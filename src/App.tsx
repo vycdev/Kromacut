@@ -22,6 +22,7 @@ import ImageStartScreen from './components/ImageStartScreen';
 import sampleImage from './assets/logo.png';
 import CanvasPreview from './components/CanvasPreview';
 import type { CanvasPreviewHandle } from './components/CanvasPreview';
+import ThresholdPanel from './components/ThresholdPanel';
 import { SwatchesPanel } from './components/SwatchesPanel';
 import { ColorCleanupActions } from './components/ColorCleanupActions';
 import { BorderToolOptions } from './components/BorderToolOptions';
@@ -403,6 +404,14 @@ function App(): React.ReactElement | null {
     // adjustments managed locally inside AdjustmentsPanel now
     const inputRef = useRef<HTMLInputElement | null>(null);
     const canvasPreviewRef = useRef<CanvasPreviewHandle | null>(null);
+    const renderThreshold: CanvasPreviewHandle['renderThresholdImage'] = useCallback(
+        (source, bands, output, signal) => {
+            const canvas = canvasPreviewRef.current;
+            if (!canvas) return Promise.reject(new Error('Image preview unavailable'));
+            return canvas.renderThresholdImage(source, bands, output, signal);
+        },
+        []
+    );
     const downloadMenuButtonRef = useRef<HTMLButtonElement | null>(null);
     // Buttons that load or remove the image disappear with the start screen or the image
     // tools, so focus moves on: to Choose image after Remove, to Choose file after a sample.
@@ -1231,6 +1240,26 @@ function App(): React.ReactElement | null {
                                             >
                                                 <ColorCleanupActions cleanup={colorCleanup} />
                                             </SwatchesPanel>
+                                            <ThresholdPanel
+                                                disabled={imageToolDisabled || isImporting}
+                                                imageSrc={imageSrc}
+                                                currentColors={swatches
+                                                    .filter(
+                                                        (swatch) =>
+                                                            swatch.a > 0 && !swatch.isTransparent
+                                                    )
+                                                    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
+                                                    .map((swatch) => swatch.hex)}
+                                                getSnapshot={async (signal) =>
+                                                    (await canvasPreviewRef.current?.exportAdjustedImageBlob?.(
+                                                        undefined,
+                                                        signal
+                                                    )) ?? null
+                                                }
+                                                render={renderThreshold}
+                                                palettes={allPalettes}
+                                                onApply={imageActions.commitAdjustedImage}
+                                            />
                                         </fieldset>
                                     </>
                                 )}

@@ -166,6 +166,13 @@ export function useImageEditingActions({
             if (sourceUrl) URL.revokeObjectURL(sourceUrl);
         }
     };
+    const commitAdjustedImage = (blob: Blob) => {
+        if (!beginEdit()) return false;
+        commit(blob);
+        setAdjustments(ADJUSTMENT_DEFAULTS);
+        resetAdjustmentsPanel();
+        return true;
+    };
     // Apply renders in the background. Until it lands, the adjustment controls and touch-up
     // input are paused and slider commits are ignored, so a change made meanwhile is not baked
     // over and then reset with the panel. Touch-up saves already queued land first, as their
@@ -190,9 +197,7 @@ export function useImageEditingActions({
             if (!current || !canvasPreviewRef.current) return;
             const blob = await canvasPreviewRef.current.exportAdjustedImageBlob?.(values);
             if (!blob || !current()) return;
-            commit(blob);
-            setAdjustments(ADJUSTMENT_DEFAULTS);
-            resetAdjustmentsPanel();
+            commitAdjustedImage(blob);
         } catch (error) {
             if (current?.()) {
                 console.warn('Bake adjustments failed', error);
@@ -283,6 +288,7 @@ export function useImageEditingActions({
         bakeAdjustments,
         bakingAdjustments,
         isBakingAdjustments,
+        commitAdjustedImage,
         saveCrop,
         cancelCrop,
         commitTouchUp,

@@ -108,4 +108,10 @@ Recolorir e fundir alteram todas as correspondências exatas em toda a imagem. U
 
 As instruções manuais ficam desativadas acima de 64 cores não transparentes. Menos cores podem simplificar mesmo abaixo disso, mas menos alvos não significam automaticamente menos trocas na pintura automática.
 
+## Limiares de brilho em direto
+
+Em **Cores da imagem**, abra o editor de limiares para definir 2 a 64 bandas. Arraste os triângulos de duas cores ou introduza valores de 1 a 255. A pré-visualização atualiza-se ao arrastar.
+
+Compare com a imagem ajustada. Aplicar preserva a resolução e a transparência e cria um passo para desfazer. Cancelar descarta o rascunho e interrompe o processamento.
+
 Seguinte: [Remoção de pontilhamento e limpeza](dedithering-cleanup).

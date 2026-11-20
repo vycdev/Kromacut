@@ -11,6 +11,7 @@ import React, {
 } from 'react';
 import { applyAdjustments, isAllDefault } from '../lib/applyAdjustments';
 import { useImageEditRenderer } from '../hooks/useImageEditRenderer';
+import type { ThresholdBands } from '../lib/thresholds';
 import { Check, Move, X } from 'lucide-react';
 import {
     brushSpans,
@@ -49,8 +50,15 @@ export interface CanvasPreviewHandle {
     hasValidCropSelection: () => boolean;
     onCropSelectionChange?: (hasValid: boolean) => void;
     exportAdjustedImageBlob?: (
-        adjustmentsOverride?: Record<string, number>
+        adjustmentsOverride?: Record<string, number>,
+        signal?: AbortSignal
     ) => Promise<Blob | null>;
+    renderThresholdImage: (
+        source: HTMLCanvasElement | Blob,
+        bands: ThresholdBands,
+        output: 'preview' | 'png',
+        signal: AbortSignal
+    ) => Promise<HTMLCanvasElement | ImageBitmap | Blob>;
 }
 
 interface Props {
@@ -216,6 +224,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             editPreview,
             exportAdjusted,
             previewFailed,
+            render,
         } = useImageEditRenderer(imageSrc);
         const mountedRef = useRef(true);
         const activeTouchStrokeRef = useRef<ActiveTouchStroke | null>(null);
@@ -1624,13 +1633,16 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 return sctx ? sctx.getImageData(0, 0, source.width, source.height) : null;
             },
             exportAdjustedImageBlob: async (
-                adjustmentsOverride?: Record<string, number>
+                adjustmentsOverride?: Record<string, number>,
+                signal?: AbortSignal
             ): Promise<Blob | null> => {
                 if (!hasCurrentImagePixels()) return null;
                 const source = originalCanvasRef.current ?? committedCanvasRef.current;
                 if (!source) return null;
-                return exportAdjusted(source, adjustmentsOverride ?? adjustments ?? {});
+                return exportAdjusted(source, adjustmentsOverride ?? adjustments ?? {}, signal);
             },
+            renderThresholdImage: (source, thresholds, output, signal) =>
+                render(source, { adjustments: {}, thresholds }, output, signal),
         }));
 
         return (

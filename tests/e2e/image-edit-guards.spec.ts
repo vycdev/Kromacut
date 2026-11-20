@@ -215,6 +215,9 @@ for (const operation of ['quantize', 'dedither']) {
         await waitForEncoding(page);
         await expect(input).toBeDisabled();
         await expect(resizeApply(page)).toBeDisabled();
+        await expect(
+            page.getByRole('button', { name: 'Edit thresholds', exact: true })
+        ).toBeDisabled();
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
         await expect(
             page.getByRole('button', { name: 'Remove image', exact: true })
@@ -231,6 +234,9 @@ for (const operation of ['quantize', 'dedither']) {
         await expect(currentSize(page)).toContainText('64x64');
         await releaseEncoding(page);
         await expect(input).toBeEnabled();
+        await expect(
+            page.getByRole('button', { name: 'Edit thresholds', exact: true })
+        ).toBeEnabled();
         await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
         await expect(currentSize(page)).toContainText('64x64');
