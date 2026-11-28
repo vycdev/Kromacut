@@ -233,9 +233,15 @@ async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
                 const written = await writeWithQuotaRelief(store, raw, base);
                 if (mode.kind === 'indexedDB' && mode.store === store) {
                     mode.confirmed = written;
-                    if (written !== raw && queuedRaw === null) {
-                        // Profiles another tab added are now in this tab's list too.
-                        mode.raw = written;
+                    if (written !== raw) {
+                        // Profiles another tab added are now in this tab's list too,
+                        // including a save already queued from the list without them.
+                        if (queuedRaw !== null) {
+                            queuedRaw = keepProfilesAddedElsewhere(queuedRaw, written, raw);
+                            mode.raw = queuedRaw;
+                        } else {
+                            mode.raw = written;
+                        }
                         for (const listener of changeListeners) listener();
                     }
                 }
@@ -256,7 +262,8 @@ async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
  * The list to store when this tab saves `ours` but IndexedDB no longer holds
  * `base`, the list this tab last confirmed: another tab saved in between, for
  * instance a migration that merged an older version's profiles. This tab's
- * list wins, as whole-list saves did in localStorage, except that profiles the
+ * edits and deletions win, as whole-list saves did in localStorage. A profile
+ * this tab left as it was in `base` takes the stored version, and profiles the
  * other tab added (absent from both `base` and `ours`) are kept, not erased.
  */
 export function keepProfilesAddedElsewhere(
@@ -268,9 +275,33 @@ export function keepProfilesAddedElsewhere(
     const stored = parseList(current);
     const mine = parseList(ours);
     if (!stored || !mine) return ours;
-    const known = new Set([...(parseList(base) ?? []), ...mine].map((profile) => profile?.id));
+    const before = parseList(base) ?? [];
+    const byId = (list: RawProfile[]) => {
+        const map = new Map<unknown, string>();
+        for (const profile of list) {
+            if (profile && !map.has(profile.id)) map.set(profile.id, JSON.stringify(profile));
+        }
+        return map;
+    };
+    const baseById = byId(before);
+    const storedById = new Map<unknown, RawProfile>();
+    for (const profile of stored) {
+        if (profile && !storedById.has(profile.id)) storedById.set(profile.id, profile);
+    }
+    let changed = false;
+    const merged = mine.map((profile) => {
+        const other = profile ? storedById.get(profile.id) : undefined;
+        const original = profile ? baseById.get(profile.id) : undefined;
+        if (other && original === JSON.stringify(profile) && JSON.stringify(other) !== original) {
+            changed = true;
+            return other;
+        }
+        return profile;
+    });
+    const known = new Set([...before, ...mine].map((profile) => profile?.id));
     const added = stored.filter((profile) => profile && !known.has(profile.id));
-    return added.length === 0 ? ours : JSON.stringify([...mine, ...added]);
+    if (!changed && added.length === 0) return ours;
+    return JSON.stringify([...merged, ...added]);
 }
 
 /**

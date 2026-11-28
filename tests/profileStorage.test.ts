@@ -828,3 +828,38 @@ test("keeping profiles added elsewhere leaves this tab's own changes alone", () 
         ours
     );
 });
+
+test('a save queued behind a merging write keeps the other tab’s profiles too', async () => {
+    for (const [second, expected] of [
+        [profileList({ id: 'a' }, { id: 'b', name: 'edited' }), ['a', 'b', 'migrated']],
+        [profileList({ id: 'a' }), ['a', 'migrated']],
+    ] as const) {
+        const storage = createMemoryStorage();
+        const store = createRecordStore(profileList({ id: 'a' }, { id: 'x' }));
+        await withStorage(storage, async () => {
+            await initProfileStorage({ openStore: async () => store, storage });
+            store.value = profileList({ id: 'a' }, { id: 'x' }, { id: 'migrated' });
+            // Two saves in a row: the second is queued while the first commits.
+            writeStoredProfiles(profileList({ id: 'a' }, { id: 'b' }));
+            writeStoredProfiles(second);
+            await flushStoredProfiles();
+            assert.deepEqual(
+                JSON.parse(store.value!).map((profile: { id: string }) => profile.id),
+                expected
+            );
+        });
+    }
+});
+
+test('a profile this tab did not touch keeps the version another tab saved', () => {
+    const base = profileList({ id: 'a', name: 'old' }, { id: 'b' });
+    const current = profileList({ id: 'a', name: 'migrated newer' }, { id: 'b' });
+    // This tab only renamed b; its copy of a is still the old one.
+    const ours = profileList({ id: 'a', name: 'old' }, { id: 'b', name: 'renamed' });
+    assert.deepEqual(
+        JSON.parse(keepProfilesAddedElsewhere(ours, current, base)).map(
+            (profile: { name: string }) => profile.name
+        ),
+        ['migrated newer', 'renamed']
+    );
+});
