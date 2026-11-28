@@ -28,6 +28,8 @@ import { useImageHistory } from './hooks/useImageHistory';
 import { useImageEditingActions } from './hooks/useImageEditingActions';
 import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
 import { useImageCanvas } from './hooks/useImageCanvas';
+import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
+import { hasPrefetchedImageSession } from './lib/imageSession';
 import { useImageImport, type ImageImportError } from './hooks/useImageImport';
 import { useQuantize } from './hooks/useQuantize';
 import Header from './components/Header';
@@ -332,14 +334,43 @@ function App(): React.ReactElement | null {
         importError: imageImportError,
         dismissImportError,
         cancelPendingImport,
+        importPending,
+        importCommitted,
     } = useImageImport();
-    const { imageSrc, setImage, clearCurrent, undo, redo, canUndo, canRedo, past, future } =
-        useImageHistory(logo, cancelPendingImport);
-    const { imageCanvas, imageCanvasLoading, prepareImageCanvas } = useImageCanvas(
+    // Start empty rather than flash the starter image when a session will be recovered.
+    const [initialImage] = useState(() => (hasPrefetchedImageSession() ? null : logo));
+    const {
+        imageSrc,
+        setImage,
+        restore: restoreImageHistory,
+        clearCurrent,
+        undo,
+        redo,
+        canUndo,
+        canRedo,
+        past,
+        future,
+    } = useImageHistory(initialImage, cancelPendingImport);
+    const {
+        imageCanvas,
+        imageCanvasLoading,
+        prepareImageCanvas,
+        adoptImportedFile,
+        importedFileFor,
+    } = useImageCanvas(imageSrc, past, future);
+    const { recovering: recoveringImage } = useImageSessionRecovery({
         imageSrc,
         past,
-        future
-    );
+        future,
+        starterSrc: logo,
+        initialSrc: initialImage,
+        restore: restoreImageHistory,
+        prepareImageCanvas,
+        adoptImportedFile,
+        importedFileFor,
+        importPending,
+        importCommitted,
+    });
     const { swatches, swatchesLoading, imageDimensions, invalidate, immediateOverride } =
         useSwatches(imageCanvas, imageCanvasLoading);
     // adjustments managed locally inside AdjustmentsPanel now
@@ -975,7 +1006,7 @@ function App(): React.ReactElement | null {
                                             }}
                                             onTouchUpExit={() => setTouchUpTool(null)}
                                         />
-                                        {isImporting && (
+                                        {(isImporting || recoveringImage) && (
                                             <div
                                                 role="status"
                                                 data-testid="image-import-busy"
@@ -985,7 +1016,9 @@ function App(): React.ReactElement | null {
                                                     className="h-4 w-4 animate-spin"
                                                     aria-hidden
                                                 />
-                                                {t('app.checkingImage')}
+                                                {isImporting
+                                                    ? t('app.checkingImage')
+                                                    : t('app.restoringImage')}
                                             </div>
                                         )}
                                         {imageImportError && (

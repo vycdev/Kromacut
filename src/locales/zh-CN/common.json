@@ -89,6 +89,7 @@
     },
     "app": {
         "checkingImage": "正在检查图像…",
+        "restoringImage": "正在恢复上次的图像…",
         "uploadImage": "请上传图片文件",
         "resizeFailed": "图片缩放失败，请查看控制台了解详情。",
         "imageImportFailed": "无法打开图片",

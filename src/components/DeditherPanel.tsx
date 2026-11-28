@@ -8,6 +8,7 @@ import { RotateCcw, Check, Loader } from 'lucide-react';
 import type { CanvasPreviewHandle } from './CanvasPreview';
 import { deditherRowProgress } from '../lib/progress';
 import { decodeImage } from '../lib/decodeImage';
+import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 
 interface Props {
     beginEdit: () => (() => boolean) | null;
@@ -206,7 +207,7 @@ export const DeditherPanel: React.FC<Props> = ({
             );
             if (!outBlob || !isCurrent()) return;
             onProgress?.(1);
-            const url = URL.createObjectURL(outBlob);
+            const url = createHistoryImageUrl(outBlob);
             onApplyResult(url);
         } catch (err) {
             if (isCurrent()) console.warn('Dedither failed', err);

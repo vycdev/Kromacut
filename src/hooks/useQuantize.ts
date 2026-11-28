@@ -20,6 +20,7 @@ import {
     quantizeSwatchProgress,
 } from '../lib/progress';
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
+import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 
 interface Params {
     algorithm: string;
@@ -299,7 +300,7 @@ export function useQuantize({
         if (!outBlob || !current()) return;
         reportStep(5, 'Encoding processed image', 1);
         bump(1);
-        const url = URL.createObjectURL(outBlob);
+        const url = createHistoryImageUrl(outBlob);
         setImage(url, true);
     };
 

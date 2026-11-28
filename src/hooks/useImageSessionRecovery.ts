@@ -1,0 +1,391 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+    createHistoryImageUrl,
+    historyImageBlob,
+    pruneHistoryImageBlobs,
+    revokeHistoryImageUrl,
+} from '../lib/historyImageBlobs';
+import { loadImageCanvas } from '../lib/imageCanvas';
+import { isQuotaExceeded } from '../lib/kromacutDb';
+import {
+    canStoreImageSession,
+    clearImageSession,
+    discardRecoveredImageSession,
+    hasPrefetchedImageSession,
+    imageSessionStoresBytes,
+    keepHistoryWithinBudget,
+    MissingImageSnapshotError,
+    MAX_RECOVERED_BYTES,
+    MAX_RECOVERED_HISTORY,
+    planImageSessionSnapshot,
+    prefetchImageSession,
+    releasePrefetchedImageSession,
+    setImageSnapshotsInUse,
+    STARTER_IMAGE_ID,
+    SupersededImageSaveError,
+    storeImageEntry,
+    writeImageSession,
+    type ImageHistorySnapshot,
+    type RecoveredImageEntry,
+} from '../lib/imageSession';
+import type { useImageCanvas } from './useImageCanvas';
+import type { useImageHistory } from './useImageHistory';
+
+// Coalesce bursts such as touch-up strokes into one write.
+const SAVE_DELAY_MS = 400;
+
+interface Params {
+    imageSrc: string | null;
+    past: readonly string[];
+    future: readonly string[];
+    /** The bundled starter image, which is never stored. */
+    starterSrc: string;
+    /** The image history started with: the starter, or nothing while a session is pending. */
+    initialSrc: string | null;
+    restore: ReturnType<typeof useImageHistory>['restore'];
+    prepareImageCanvas: ReturnType<typeof useImageCanvas>['prepareImageCanvas'];
+    adoptImportedFile: ReturnType<typeof useImageCanvas>['adoptImportedFile'];
+    importedFileFor: ReturnType<typeof useImageCanvas>['importedFileFor'];
+    /** True while a file the user picked is still being checked. */
+    importPending: () => boolean;
+    /** True once a picked file has been committed to history (before it renders). */
+    importCommitted: () => boolean;
+}
+
+// A picked file is usually checked within a frame or two.
+const IMPORT_POLL_MS = 50;
+
+function revokeAll(urls: readonly string[]) {
+    for (const url of urls) revokeHistoryImageUrl(url);
+}
+
+/**
+ * Restores the image session stored before a crash or reload, then keeps the
+ * stored copy in step with image history. Nothing is written until the
+ * restore has finished or been refused, so startup never overwrites the
+ * session it is about to recover.
+ */
+export function useImageSessionRecovery({
+    imageSrc,
+    past,
+    future,
+    starterSrc,
+    initialSrc,
+    restore,
+    prepareImageCanvas,
+    adoptImportedFile,
+    importedFileFor,
+    importPending,
+    importCommitted,
+}: Params) {
+    const latestRef = useRef({ imageSrc, past, future });
+    // Any image change before recovery finishes is the user's choice, and it wins.
+    const touchedRef = useRef(false);
+    const userActed = useCallback(() => touchedRef.current || importCommitted(), [importCommitted]);
+    const [recovering, setRecovering] = useState(() => hasPrefetchedImageSession() === true);
+    // Recovered snapshots still in history, by URL. Their stored records are
+    // kept while history uses them: a Blob read from IndexedDB may depend on it.
+    const saverRef = useRef({
+        ready: false,
+        saving: false,
+        dirty: false,
+        timer: null as number | null,
+        // Snapshots already stored, by history URL: their id and encoded size.
+        stored: new Map<string, { id: string; size: number }>(),
+        // Halved after each full-storage error, so later saves do not churn.
+        maxHistory: MAX_RECOVERED_HISTORY,
+        recovered: new Map<string, string>(),
+        // The history recovery put in place; it is already stored, so it is not saved again.
+        restoredState: null as {
+            imageSrc: string | null;
+            past: readonly string[];
+            future: readonly string[];
+        } | null,
+    });
+
+    /** Recovered snapshot ids that history still uses, beyond those a save lists. */
+    const recoveredInUse = useCallback(() => {
+        const { imageSrc, past, future } = latestRef.current;
+        const inHistory = new Set([imageSrc, ...past, ...future]);
+        const ids: string[] = [];
+        for (const [url, id] of saverRef.current.recovered) {
+            if (inHistory.has(url)) ids.push(id);
+            else saverRef.current.recovered.delete(url);
+        }
+        return ids;
+    }, []);
+
+    /** Stores the plan's snapshots that fit the byte budget, then its record. */
+    const storeSnapshot = useCallback(
+        async (plan: ImageHistorySnapshot) => {
+            const saver = saverRef.current;
+            const kept = new Map<string, { id: string; size: number }>();
+            let bytes = 0;
+            // Uses the Blob each history URL already holds, one at a time, so
+            // storing adds no copy in memory.
+            const store = async (src: string, force: boolean) => {
+                // The same image can appear twice; it is stored and counted once.
+                if (src === starterSrc || kept.has(src)) return true;
+                const known = saver.stored.get(src);
+                if (known) {
+                    if (!force && bytes + known.size > MAX_RECOVERED_BYTES) return false;
+                    bytes += known.size;
+                    kept.set(src, known);
+                    return true;
+                }
+                const file = importedFileFor(src);
+                // Reading the URL back is only a fallback for images from elsewhere.
+                const blob = file ?? historyImageBlob(src) ?? (await (await fetch(src)).blob());
+                if (!force && bytes + blob.size > MAX_RECOVERED_BYTES) return false;
+                const id = crypto.randomUUID();
+                await storeImageEntry(id, { kind: file ? 'import' : 'edit', blob });
+                const entry = { id, size: blob.size };
+                saver.stored.set(src, entry);
+                kept.set(src, entry);
+                bytes += blob.size;
+                return true;
+            };
+            const planned = latestRef.current;
+            const keptPlan = await keepHistoryWithinBudget(plan, store);
+            // History moved on (Remove image, say): its own save must win, so a
+            // crash now cannot bring back this one.
+            const stillCurrent = () => latestRef.current === planned;
+            if (!stillCurrent()) throw new SupersededImageSaveError();
+            const idOf = (src: string) =>
+                src === starterSrc ? STARTER_IMAGE_ID : kept.get(src)!.id;
+            await writeImageSession(
+                {
+                    current: idOf(keptPlan.current),
+                    past: keptPlan.past.map(idOf),
+                    future: keptPlan.future.map(idOf),
+                },
+                stillCurrent
+            );
+            // The write deleted every snapshot it did not list.
+            saver.stored = kept;
+        },
+        [importedFileFor, starterSrc]
+    );
+
+    const save = useCallback(async () => {
+        const saver = saverRef.current;
+        if (saver.timer !== null) window.clearTimeout(saver.timer);
+        saver.timer = null;
+        if (saver.saving) {
+            saver.dirty = true;
+            return;
+        }
+        saver.saving = true;
+        try {
+            if (!(await canStoreImageSession())) return;
+            // Byte-stored snapshots live in memory (ephemeral sessions), so keep only
+            // the current image there.
+            if (await imageSessionStoresBytes()) saver.maxHistory = 0;
+            let retried = false;
+            let retriedFull = false;
+            do {
+                saver.dirty = false;
+                const planned = latestRef.current;
+                const { imageSrc, past, future } = planned;
+                const plan = planImageSessionSnapshot(
+                    imageSrc,
+                    past,
+                    future,
+                    starterSrc,
+                    saver.maxHistory
+                );
+                try {
+                    if (!plan) {
+                        // Cleared, or back to the starter: nothing to bring back.
+                        saver.stored = new Map();
+                        await clearImageSession();
+                        continue;
+                    }
+                    await storeSnapshot(plan);
+                } catch (error) {
+                    // Once history has moved on, any failure (such as reading a
+                    // redo image a new edit just released) belongs to an outdated
+                    // plan: save the current history at once instead of clearing.
+                    if (
+                        error instanceof SupersededImageSaveError ||
+                        latestRef.current !== planned
+                    ) {
+                        saver.dirty = true;
+                        continue;
+                    }
+                    if (error instanceof MissingImageSnapshotError && !retried) {
+                        // Another tab's save pruned a snapshot; store it again.
+                        retried = true;
+                        saver.stored = new Map();
+                        saver.dirty = true;
+                        continue;
+                    }
+                    // A stale copy must not come back as the current image.
+                    console.warn('Image recovery copy could not be saved', error);
+                    saver.stored = new Map();
+                    await clearImageSession().catch(() => {});
+                    // Out of space: keep fewer steps and try again at once.
+                    if (isQuotaExceeded(error) && saver.maxHistory > 0) {
+                        saver.maxHistory = Math.floor(saver.maxHistory / 2);
+                        saver.dirty = true;
+                    } else if (isQuotaExceeded(error) && !retriedFull) {
+                        // The clear above freed this tab's copies; try the current image once more.
+                        retriedFull = true;
+                        saver.dirty = true;
+                    }
+                }
+            } while (saver.dirty);
+        } finally {
+            saver.saving = false;
+        }
+    }, [starterSrc, storeSnapshot]);
+
+    const scheduleSave = useCallback(() => {
+        const saver = saverRef.current;
+        if (!saver.ready) return;
+        if (saver.timer !== null) window.clearTimeout(saver.timer);
+        const restored = saver.restoredState;
+        const latest = latestRef.current;
+        if (
+            restored &&
+            restored.imageSrc === latest.imageSrc &&
+            restored.past === latest.past &&
+            restored.future === latest.future
+        ) {
+            // Rewriting the record just restored could undo another tab's Remove image.
+            saver.timer = null;
+            return;
+        }
+        // A removed image must not survive a crash in the next moments.
+        const { imageSrc } = latestRef.current;
+        if (!imageSrc || imageSrc === starterSrc) {
+            saver.timer = null;
+            void save();
+            return;
+        }
+        saver.timer = window.setTimeout(() => void save(), SAVE_DELAY_MS);
+    }, [save, starterSrc]);
+
+    useEffect(() => {
+        latestRef.current = { imageSrc, past, future };
+        const inHistory = new Set(past.concat(future));
+        if (imageSrc) inHistory.add(imageSrc);
+        pruneHistoryImageBlobs(inHistory);
+        if (imageSrc !== initialSrc || past.length > 0 || future.length > 0) {
+            touchedRef.current = true;
+            // The user's image wins, so save it even if recovery is still reading.
+            saverRef.current.ready = true;
+        }
+        scheduleSave();
+    }, [imageSrc, past, future, initialSrc, scheduleSave]);
+
+    useEffect(() => {
+        setImageSnapshotsInUse(recoveredInUse);
+        return () => setImageSnapshotsInUse(() => []);
+    }, [recoveredInUse]);
+
+    // Write a pending change at once when the page is hidden or closed.
+    useEffect(() => {
+        const flush = () => {
+            if (saverRef.current.timer !== null) void save();
+        };
+        const onVisibility = () => {
+            if (document.visibilityState === 'hidden') flush();
+        };
+        window.addEventListener('pagehide', flush);
+        document.addEventListener('visibilitychange', onVisibility);
+        return () => {
+            window.removeEventListener('pagehide', flush);
+            document.removeEventListener('visibilitychange', onVisibility);
+        };
+    }, [save]);
+
+    useEffect(() => {
+        let cancelled = false;
+        const created: string[] = [];
+        const finish = () => {
+            if (cancelled) return;
+            saverRef.current.ready = true;
+            setRecovering(false);
+            // Only the user's own change is saved; recovery itself leaves the store alone.
+            if (touchedRef.current) scheduleSave();
+        };
+        // Wait while a picked file is checked: if it is refused, recovery goes on.
+        const importSettled = async () => {
+            while (!cancelled && importPending() && !importCommitted()) {
+                await new Promise((resolve) => window.setTimeout(resolve, IMPORT_POLL_MS));
+            }
+        };
+        void (async () => {
+            const session = await prefetchImageSession();
+            if (cancelled) return;
+            // History owns the snapshots from here; the startup copy can go.
+            releasePrefetchedImageSession();
+            await importSettled();
+            if (cancelled) return;
+            if (!session || userActed()) {
+                finish();
+                return;
+            }
+            const toUrl = ({ entry }: RecoveredImageEntry) => {
+                if (!entry) return starterSrc;
+                const url = createHistoryImageUrl(entry.blob);
+                created.push(url);
+                return url;
+            };
+            const current = session.current.entry!;
+            const currentUrl = toUrl(session.current);
+            const canvas = await loadImageCanvas(
+                currentUrl,
+                () => !cancelled && !userActed(),
+                current.kind === 'import' ? current.blob : undefined
+            ).catch(() => null);
+            await importSettled();
+            if (cancelled) {
+                revokeAll(created);
+                return;
+            }
+            if (userActed()) {
+                revokeAll(created);
+                finish();
+                return;
+            }
+            if (!canvas) {
+                console.warn('Discarding a recovered image that could not be decoded');
+                revokeAll(created);
+                await discardRecoveredImageSession(session).catch(() => {});
+                if (cancelled) return;
+                if (!userActed()) restore({ imageSrc: starterSrc, past: [], future: [] });
+                finish();
+                return;
+            }
+            const pastUrls = session.past.map(toUrl);
+            const futureUrls = session.future.map(toUrl);
+            saverRef.current.restoredState = {
+                imageSrc: currentUrl,
+                past: pastUrls,
+                future: futureUrls,
+            };
+            restore({ imageSrc: currentUrl, past: pastUrls, future: futureUrls });
+            const stored = new Map<string, { id: string; size: number }>();
+            const entries = [session.current, ...session.past, ...session.future];
+            const urls = [currentUrl, ...pastUrls, ...futureUrls];
+            entries.forEach(({ id, entry }, index) => {
+                if (!entry) return;
+                stored.set(urls[index], { id, size: entry.blob.size });
+                saverRef.current.recovered.set(urls[index], id);
+                if (entry.kind === 'import') adoptImportedFile(urls[index], entry.blob);
+            });
+            prepareImageCanvas(currentUrl, canvas);
+            saverRef.current.stored = stored;
+            finish();
+        })();
+        return () => {
+            cancelled = true;
+        };
+        // Recovery runs once per mount; later renders only save.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    return { recovering };
+}

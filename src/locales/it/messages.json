@@ -88,6 +88,8 @@
   },
   "profiles": {
     "saveFailed": "Impossibile salvare le modifiche al profilo. Profili esistenti e selezione non sono stati modificati; libera spazio nel browser e riprova.",
+    "backgroundSaveFailed": "Le ultime modifiche al profilo non sono state salvate e andranno perse alla chiusura di Kromacut. Esporta i profili per conservarli, poi libera spazio nel browser.",
+    "storageDegraded": "Questa volta non è stato possibile caricare i profili salvati, quindi l’elenco può sembrare vuoto. Riavvia Kromacut per recuperarli; i profili salvati ora vengono conservati accanto a essi.",
     "estimated": "{{name}} caricato — le distanze di copertura sono stimate dal colore. Calibra prima di stampare.",
     "unsavedExport": "Modifiche ai filamenti non salvate esportate come nuovo profilo senza dati di calibrazione incompatibili.",
     "exportFailed": "Impossibile esportare il profilo filamenti. Prova a salvare di nuovo.",
