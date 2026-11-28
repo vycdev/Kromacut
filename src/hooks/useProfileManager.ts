@@ -36,7 +36,11 @@ import {
 import { deduplicateName } from '../lib/nameUtils';
 import { saveBlobToFile } from './saveBlobToFile';
 import { persistProfilesBeforeCommit } from '../lib/profilePersistence';
-import { subscribeToProfileSaveFailures } from '../lib/profileStorage';
+import {
+    profileStorageDegraded,
+    subscribeToProfileSaveFailures,
+    subscribeToStoredProfileChanges,
+} from '../lib/profileStorage';
 import { TEMPLATE_PROFILES, isTemplateProfileId } from '../data/supplierFilaments';
 
 /** Built-in template profile ids are reserved — imported files can never claim them. */
@@ -46,6 +50,13 @@ const PROFILE_STORAGE_FAILURE_MESSAGE =
     'Profile changes could not be saved. Existing profiles and selection were left unchanged; free browser storage and try again.';
 const PROFILE_BACKGROUND_SAVE_FAILURE_MESSAGE =
     'Recent profile changes could not be stored and will be lost when Kromacut closes. Export your profiles to keep them, then free browser storage.';
+const PROFILE_STORAGE_DEGRADED_MESSAGE =
+    'Your saved profiles could not be loaded this time, so the list may look empty. Restart Kromacut to get them back; profiles saved now are kept beside them.';
+// Warnings about stored data stay until something replaces them.
+const PERSISTENT_FEEDBACK = new Set([
+    PROFILE_BACKGROUND_SAVE_FAILURE_MESSAGE,
+    PROFILE_STORAGE_DEGRADED_MESSAGE,
+]);
 
 export interface UseProfileManagerOptions {
     /** Current filament list (used for save/export operations). */
@@ -477,10 +488,18 @@ export function useProfileManager({
             ),
         []
     );
+    // Another tab's save must be the base for this panel's next save.
+    useEffect(
+        () => subscribeToStoredProfileChanges(() => setProfiles(loadProfiles())),
+        [setProfiles]
+    );
+    useEffect(() => {
+        if (profileStorageDegraded()) setImportFeedback(PROFILE_STORAGE_DEGRADED_MESSAGE);
+    }, []);
 
     // Clear import feedback after a few seconds
     useEffect(() => {
-        if (!importFeedback) return;
+        if (!importFeedback || PERSISTENT_FEEDBACK.has(importFeedback)) return;
         const timer = setTimeout(() => setImportFeedback(null), 4000);
         return () => clearTimeout(timer);
     }, [importFeedback]);

@@ -79,6 +79,15 @@ test('@smoke a large edited image and its undo history survive a crash', async (
     // A crash runs no shutdown code, so recovery must not depend on any. (CDP Page.crash
     // hangs headless Chromium, so the tab is closed with every such handler disabled.)
     await page.addInitScript(() => {
+        // The desktop app's content security policy refuses fetch() of blob: URLs,
+        // so recovery must store edits from the Blob it already has.
+        const fetchUrl = window.fetch;
+        window.fetch = (input, init) => {
+            const url =
+                typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+            if (url.startsWith('blob:')) return Promise.reject(new TypeError('Refused by CSP'));
+            return fetchUrl(input, init);
+        };
         const add = EventTarget.prototype.addEventListener;
         EventTarget.prototype.addEventListener = function (type, ...rest) {
             if (['pagehide', 'beforeunload', 'unload', 'visibilitychange'].includes(type)) return;

@@ -1,8 +1,9 @@
-import { prefetchImageSession } from './imageSession.ts';
+import { clearImageSession, prefetchImageSession } from './imageSession.ts';
 import {
     initProfileStorage,
     listenForProfileChangesInOtherTabs,
     openIndexedDbProfileStore,
+    setProfileQuotaRelief,
 } from './profileStorage.ts';
 
 // Past this, the app starts on localStorage profiles rather than wait longer.
@@ -21,7 +22,10 @@ export function prepareAppStorage(): Promise<void> {
             openStore: openIndexedDbProfileStore,
             isCurrent: () => current,
         }).then((backend) => {
-            if (backend === 'indexedDB') listenForProfileChangesInOtherTabs();
+            if (backend !== 'indexedDB') return;
+            listenForProfileChangesInOtherTabs();
+            // Saved calibrations matter more than the crash-recovery image.
+            setProfileQuotaRelief(() => clearImageSession());
         }),
         prefetchImageSession(),
     ]).then(

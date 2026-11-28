@@ -334,6 +334,7 @@ function App(): React.ReactElement | null {
         importError: imageImportError,
         dismissImportError,
         cancelPendingImport,
+        importStarted,
     } = useImageImport();
     // Start empty rather than flash the starter image when a session will be recovered.
     const [initialImage] = useState(() => (hasPrefetchedImageSession() ? null : logo));
@@ -356,7 +357,7 @@ function App(): React.ReactElement | null {
         adoptImportedFile,
         importedFileFor,
     } = useImageCanvas(imageSrc, past, future);
-    useImageSessionRecovery({
+    const { recovering: recoveringImage } = useImageSessionRecovery({
         imageSrc,
         past,
         future,
@@ -366,6 +367,7 @@ function App(): React.ReactElement | null {
         prepareImageCanvas,
         adoptImportedFile,
         importedFileFor,
+        importStarted,
     });
     const { swatches, swatchesLoading, imageDimensions, invalidate, immediateOverride } =
         useSwatches(imageCanvas, imageCanvasLoading);
@@ -1002,7 +1004,7 @@ function App(): React.ReactElement | null {
                                             }}
                                             onTouchUpExit={() => setTouchUpTool(null)}
                                         />
-                                        {isImporting && (
+                                        {(isImporting || recoveringImage) && (
                                             <div
                                                 role="status"
                                                 data-testid="image-import-busy"
@@ -1012,7 +1014,9 @@ function App(): React.ReactElement | null {
                                                     className="h-4 w-4 animate-spin"
                                                     aria-hidden
                                                 />
-                                                {t('app.checkingImage')}
+                                                {isImporting
+                                                    ? t('app.checkingImage')
+                                                    : t('app.restoringImage')}
                                             </div>
                                         )}
                                         {imageImportError && (

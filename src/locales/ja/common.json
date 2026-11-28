@@ -89,6 +89,7 @@
     },
     "app": {
         "checkingImage": "画像を確認中…",
+        "restoringImage": "前回の画像を復元中…",
         "uploadImage": "画像ファイルをアップロードしてください",
         "resizeFailed": "画像のサイズ変更に失敗しました。詳細はコンソールを確認してください。",
         "imageImportFailed": "画像を開けませんでした",

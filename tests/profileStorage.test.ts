@@ -6,9 +6,13 @@ import {
     initProfileStorage,
     mergeStoredProfileLists,
     profileStorageBackend,
+    profileStorageDegraded,
+    PROFILES_MOVED_KEY,
+    PROFILES_SOURCE_KEY,
     PROFILES_STORAGE_KEY,
     readStoredProfiles,
     resetProfileStorageForTests,
+    setProfileQuotaRelief,
     subscribeToProfileSaveFailures,
     writeStoredProfiles,
     type ProfileRecordStore,
@@ -55,6 +59,12 @@ function createRecordStore(initial: string | null = null) {
             if (store.failWrites) throw new Error('QuotaExceededError');
             store.writes.push(raw);
             store.value = raw;
+        },
+        async update(transform: (current: string | null) => string | null) {
+            if (store.failReads) throw new Error('read failed');
+            const next = transform(store.value);
+            if (next !== null) await store.write(next);
+            return store.value;
         },
     };
     return store satisfies ProfileRecordStore;
@@ -373,5 +383,93 @@ test('rapid saves write in order and end with the latest list', async () => {
         await flushStoredProfiles();
         assert.equal(JSON.parse(store.value!).length, 5);
         assert.ok(store.writes.length <= 2, 'superseded lists are skipped');
+    });
+});
+
+test('a profile deleted during a localStorage fallback stays deleted', async () => {
+    const storage = createMemoryStorage();
+    const store = createRecordStore(profileList({ id: 'keep' }, { id: 'deleted' }));
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        assert.equal(storage.getItem(PROFILES_MOVED_KEY), '1');
+        store.failWrites = true;
+        writeStoredProfiles(profileList({ id: 'keep' }));
+        await flushStoredProfiles();
+        assert.equal(storage.getItem(PROFILES_SOURCE_KEY), 'fallback');
+        assert.equal(profileStorageDegraded(), false);
+    });
+    store.failWrites = false;
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        assert.deepEqual(
+            loadProfiles().map((profile) => profile.id),
+            ['keep']
+        );
+        assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
+        assert.equal(storage.getItem(PROFILES_SOURCE_KEY), null);
+    });
+});
+
+test('a session that cannot read moved profiles never overwrites them', async () => {
+    const saved = profileList({ id: 'calibrated', name: 'Calibrated', updatedAt: 5 });
+    const storage = createMemoryStorage({ [PROFILES_MOVED_KEY]: '1' });
+    const store = createRecordStore(saved);
+    await withStorage(storage, async () => {
+        // IndexedDB fails this time: the list looks empty, and the session says so.
+        assert.equal(
+            await initProfileStorage({ openStore: async () => null, storage }),
+            'localStorage'
+        );
+        assert.equal(profileStorageDegraded(), true);
+        assert.deepEqual(loadProfiles(), []);
+        // Re-importing an older backup of the same profile stamps it as newer.
+        writeStoredProfiles(
+            profileList(
+                { id: 'calibrated', name: 'Calibrated', updatedAt: 9 },
+                { id: 'new-one', name: 'New one' }
+            )
+        );
+        assert.equal(storage.getItem(PROFILES_SOURCE_KEY), 'degraded');
+    });
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        const profiles = JSON.parse(store.value!) as {
+            id: string;
+            name: string;
+            updatedAt: number;
+        }[];
+        // The stored profile is untouched; both other versions are kept beside it.
+        assert.deepEqual(profiles[0], JSON.parse(saved)[0]);
+        assert.deepEqual(
+            profiles.map((profile) => profile.name),
+            ['Calibrated', 'Calibrated (recovered)', 'New one']
+        );
+        assert.notEqual(profiles[1].id, 'calibrated');
+        assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
+        assert.equal(storage.getItem(PROFILES_SOURCE_KEY), null);
+    });
+});
+
+test('a full store frees the image recovery copy before giving up on profiles', async () => {
+    const storage = createMemoryStorage();
+    const store = createRecordStore();
+    let quotaErrors = 1;
+    const write = store.write;
+    store.write = async (raw) => {
+        if (quotaErrors-- > 0) throw new DOMException('full', 'QuotaExceededError');
+        await write(raw);
+    };
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        let relieved = 0;
+        setProfileQuotaRelief(async () => {
+            relieved++;
+        });
+        writeStoredProfiles(profileList({ id: 'big' }));
+        await flushStoredProfiles();
+        assert.equal(relieved, 1);
+        assert.equal(profileStorageBackend(), 'indexedDB');
+        assert.equal(store.value, profileList({ id: 'big' }));
+        assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
     });
 });

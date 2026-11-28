@@ -67,6 +67,8 @@ export function useImageImport() {
     // Each import takes a token and commits only if no newer image change has
     // happened while it was being checked.
     const requestRef = useRef(0);
+    // Crash recovery yields to the first file the user picks, even while it is checked.
+    const startedRef = useRef(false);
     const busyTimerRef = useRef<number | null>(null);
     const [isImporting, setIsImporting] = useState(false);
     const [importError, setImportError] = useState<ImageImportError | null>(null);
@@ -106,6 +108,7 @@ export function useImageImport() {
             commit: (url: string, canvas: HTMLCanvasElement, sourceFile: File) => void
         ) => {
             const request = ++requestRef.current;
+            startedRef.current = true;
             finishChecking();
             // Avoid flashing a spinner for the usual fast checks.
             busyTimerRef.current = window.setTimeout(() => {
@@ -165,5 +168,14 @@ export function useImageImport() {
         [finishChecking]
     );
 
-    return { importFile, importError, isImporting, dismissImportError, cancelPendingImport };
+    const importStarted = useCallback(() => startedRef.current, []);
+
+    return {
+        importFile,
+        importError,
+        isImporting,
+        dismissImportError,
+        cancelPendingImport,
+        importStarted,
+    };
 }

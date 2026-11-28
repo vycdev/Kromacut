@@ -8,6 +8,7 @@ import { decodeImage } from '../lib/decodeImage';
 import { saveBlobToFile } from './saveBlobToFile';
 import { openModelInSlicer, type SlicerApp } from '../lib/desktopSlicer';
 import type * as THREE from 'three';
+import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 
 export interface UseAppHandlersParams {
     beginEdit: () => (() => boolean) | null;
@@ -487,7 +488,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                     c.toBlob((b) => res(b), 'image/png')
                 );
                 if (!outBlob || !current()) return;
-                const url = URL.createObjectURL(outBlob);
+                const url = createHistoryImageUrl(outBlob);
                 invalidate();
                 setImage(url, true);
             } catch (err) {

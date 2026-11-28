@@ -1,14 +1,23 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+    createHistoryImageUrl,
+    historyImageBlob,
+    pruneHistoryImageBlobs,
+} from '../lib/historyImageBlobs';
 import { loadImageCanvas } from '../lib/imageCanvas';
+import { isQuotaExceeded } from '../lib/kromacutDb';
 import {
     canStoreImageSession,
     clearImageSession,
+    hasPrefetchedImageSession,
+    imageSessionStoresBytes,
     keepHistoryWithinBudget,
     MissingImageSnapshotError,
     MAX_RECOVERED_BYTES,
     MAX_RECOVERED_HISTORY,
     planImageSessionSnapshot,
     prefetchImageSession,
+    releasePrefetchedImageSession,
     STARTER_IMAGE_ID,
     storeImageEntry,
     writeImageSession,
@@ -33,6 +42,8 @@ interface Params {
     prepareImageCanvas: ReturnType<typeof useImageCanvas>['prepareImageCanvas'];
     adoptImportedFile: ReturnType<typeof useImageCanvas>['adoptImportedFile'];
     importedFileFor: ReturnType<typeof useImageCanvas>['importedFileFor'];
+    /** True once the user has started importing a file, even before it is checked. */
+    importStarted: () => boolean;
 }
 
 function revokeAll(urls: readonly string[]) {
@@ -55,10 +66,15 @@ export function useImageSessionRecovery({
     prepareImageCanvas,
     adoptImportedFile,
     importedFileFor,
+    importStarted,
 }: Params) {
     const latestRef = useRef({ imageSrc, past, future });
     // Any image change before recovery finishes is the user's choice, and it wins.
     const touchedRef = useRef(false);
+    const userActed = useCallback(() => touchedRef.current || importStarted(), [importStarted]);
+    const [recovering, setRecovering] = useState(() => hasPrefetchedImageSession() === true);
+    // Recovered snapshots still in history, by URL. Their stored records are
+    // kept while history uses them: a Blob read from IndexedDB may depend on it.
     const saverRef = useRef({
         ready: false,
         saving: false,
@@ -68,7 +84,20 @@ export function useImageSessionRecovery({
         stored: new Map<string, { id: string; size: number }>(),
         // Halved after each full-storage error, so later saves do not churn.
         maxHistory: MAX_RECOVERED_HISTORY,
+        recovered: new Map<string, string>(),
     });
+
+    /** Recovered snapshot ids that history still uses, beyond those a save lists. */
+    const recoveredInUse = useCallback(() => {
+        const { imageSrc, past, future } = latestRef.current;
+        const inHistory = new Set([imageSrc, ...past, ...future]);
+        const ids: string[] = [];
+        for (const [url, id] of saverRef.current.recovered) {
+            if (inHistory.has(url)) ids.push(id);
+            else saverRef.current.recovered.delete(url);
+        }
+        return ids;
+    }, []);
 
     /** Stores the plan's snapshots that fit the byte budget, then its record. */
     const storeSnapshot = useCallback(
@@ -76,8 +105,8 @@ export function useImageSessionRecovery({
             const saver = saverRef.current;
             const kept = new Map<string, { id: string; size: number }>();
             let bytes = 0;
-            // Fetches one snapshot at a time and drops it once stored, so at
-            // most one transient copy is in memory.
+            // Uses the Blob each history URL already holds, one at a time, so
+            // storing adds no copy in memory.
             const store = async (src: string, force: boolean) => {
                 // The same image can appear twice; it is stored and counted once.
                 if (src === starterSrc || kept.has(src)) return true;
@@ -89,7 +118,8 @@ export function useImageSessionRecovery({
                     return true;
                 }
                 const file = importedFileFor(src);
-                const blob = file ?? (await (await fetch(src)).blob());
+                // Reading the URL back is only a fallback for images from elsewhere.
+                const blob = file ?? historyImageBlob(src) ?? (await (await fetch(src)).blob());
                 if (!force && bytes + blob.size > MAX_RECOVERED_BYTES) return false;
                 const id = crypto.randomUUID();
                 await storeImageEntry(id, { kind: file ? 'import' : 'edit', blob });
@@ -102,15 +132,18 @@ export function useImageSessionRecovery({
             const keptPlan = await keepHistoryWithinBudget(plan, store);
             const idOf = (src: string) =>
                 src === starterSrc ? STARTER_IMAGE_ID : kept.get(src)!.id;
-            await writeImageSession({
-                current: idOf(keptPlan.current),
-                past: keptPlan.past.map(idOf),
-                future: keptPlan.future.map(idOf),
-            });
+            await writeImageSession(
+                {
+                    current: idOf(keptPlan.current),
+                    past: keptPlan.past.map(idOf),
+                    future: keptPlan.future.map(idOf),
+                },
+                recoveredInUse()
+            );
             // The write deleted every snapshot it did not list.
             saver.stored = kept;
         },
-        [importedFileFor, starterSrc]
+        [importedFileFor, recoveredInUse, starterSrc]
     );
 
     const save = useCallback(async () => {
@@ -124,6 +157,9 @@ export function useImageSessionRecovery({
         saver.saving = true;
         try {
             if (!(await canStoreImageSession())) return;
+            // Byte-stored snapshots live in memory (ephemeral sessions), so keep only
+            // the current image there.
+            if (await imageSessionStoresBytes()) saver.maxHistory = 0;
             let retried = false;
             do {
                 saver.dirty = false;
@@ -139,7 +175,7 @@ export function useImageSessionRecovery({
                     if (!plan) {
                         // Cleared, or back to the starter: nothing to bring back.
                         saver.stored = new Map();
-                        await clearImageSession();
+                        await clearImageSession(recoveredInUse());
                         continue;
                     }
                     await storeSnapshot(plan);
@@ -154,11 +190,9 @@ export function useImageSessionRecovery({
                     // A stale copy must not come back as the current image.
                     console.warn('Image recovery copy could not be saved', error);
                     saver.stored = new Map();
-                    await clearImageSession().catch(() => {});
+                    await clearImageSession(recoveredInUse()).catch(() => {});
                     // Out of space: keep fewer steps and try again at once.
-                    const full =
-                        error instanceof DOMException && error.name === 'QuotaExceededError';
-                    if (full && saver.maxHistory > 0) {
+                    if (isQuotaExceeded(error) && saver.maxHistory > 0) {
                         saver.maxHistory = Math.floor(saver.maxHistory / 2);
                         saver.dirty = true;
                     }
@@ -167,19 +201,31 @@ export function useImageSessionRecovery({
         } finally {
             saver.saving = false;
         }
-    }, [starterSrc, storeSnapshot]);
+    }, [recoveredInUse, starterSrc, storeSnapshot]);
 
     const scheduleSave = useCallback(() => {
         const saver = saverRef.current;
         if (!saver.ready) return;
         if (saver.timer !== null) window.clearTimeout(saver.timer);
+        // A removed image must not survive a crash in the next moments.
+        const { imageSrc } = latestRef.current;
+        if (!imageSrc || imageSrc === starterSrc) {
+            saver.timer = null;
+            void save();
+            return;
+        }
         saver.timer = window.setTimeout(() => void save(), SAVE_DELAY_MS);
-    }, [save]);
+    }, [save, starterSrc]);
 
     useEffect(() => {
         latestRef.current = { imageSrc, past, future };
+        const inHistory = new Set(past.concat(future));
+        if (imageSrc) inHistory.add(imageSrc);
+        pruneHistoryImageBlobs(inHistory);
         if (imageSrc !== initialSrc || past.length > 0 || future.length > 0) {
             touchedRef.current = true;
+            // The user's image wins, so save it even if recovery is still reading.
+            saverRef.current.ready = true;
         }
         scheduleSave();
     }, [imageSrc, past, future, initialSrc, scheduleSave]);
@@ -206,18 +252,21 @@ export function useImageSessionRecovery({
         const finish = () => {
             if (cancelled) return;
             saverRef.current.ready = true;
+            setRecovering(false);
             scheduleSave();
         };
         void (async () => {
             const session = await prefetchImageSession();
             if (cancelled) return;
-            if (!session || touchedRef.current) {
+            // History owns the snapshots from here; the startup copy can go.
+            releasePrefetchedImageSession();
+            if (!session || userActed()) {
                 finish();
                 return;
             }
             const toUrl = ({ entry }: RecoveredImageEntry) => {
                 if (!entry) return starterSrc;
-                const url = URL.createObjectURL(entry.blob);
+                const url = createHistoryImageUrl(entry.blob);
                 created.push(url);
                 return url;
             };
@@ -225,11 +274,16 @@ export function useImageSessionRecovery({
             const currentUrl = toUrl(session.current);
             const canvas = await loadImageCanvas(
                 currentUrl,
-                () => !cancelled,
+                () => !cancelled && !userActed(),
                 current.kind === 'import' ? current.blob : undefined
             ).catch(() => null);
             if (cancelled) {
                 revokeAll(created);
+                return;
+            }
+            if (userActed()) {
+                revokeAll(created);
+                finish();
                 return;
             }
             if (!canvas) {
@@ -237,12 +291,7 @@ export function useImageSessionRecovery({
                 revokeAll(created);
                 await clearImageSession().catch(() => {});
                 if (cancelled) return;
-                if (!touchedRef.current) restore({ imageSrc: starterSrc, past: [], future: [] });
-                finish();
-                return;
-            }
-            if (touchedRef.current) {
-                revokeAll(created);
+                if (!userActed()) restore({ imageSrc: starterSrc, past: [], future: [] });
                 finish();
                 return;
             }
@@ -255,6 +304,7 @@ export function useImageSessionRecovery({
             entries.forEach(({ id, entry }, index) => {
                 if (!entry) return;
                 stored.set(urls[index], { id, size: entry.blob.size });
+                saverRef.current.recovered.set(urls[index], id);
                 if (entry.kind === 'import') adoptImportedFile(urls[index], entry.blob);
             });
             prepareImageCanvas(currentUrl, canvas);
@@ -267,4 +317,6 @@ export function useImageSessionRecovery({
         // Recovery runs once per mount; later renders only save.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    return { recovering };
 }

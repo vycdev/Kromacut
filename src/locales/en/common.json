@@ -89,6 +89,7 @@
     },
     "app": {
         "checkingImage": "Checking image…",
+        "restoringImage": "Restoring your last image…",
         "uploadImage": "Please upload an image file",
         "resizeFailed": "Image resize failed. See console for details.",
         "imageImportFailed": "Couldn't open image",

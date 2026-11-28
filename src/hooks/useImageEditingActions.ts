@@ -9,6 +9,7 @@ import type { useImageImport } from './useImageImport';
 import type { useImageCanvas } from './useImageCanvas';
 import type { useProcessingState } from './useProcessingState';
 import type { useQuantize } from './useQuantize';
+import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 
 interface Params {
     imageSrc: string | null;
@@ -85,7 +86,7 @@ export function useImageEditingActions({
         operation.current.generation++;
     };
     const commit = (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
+        const url = createHistoryImageUrl(blob);
         invalidate();
         setImage(url, true);
         return url;

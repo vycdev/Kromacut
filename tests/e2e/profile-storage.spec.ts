@@ -106,7 +106,9 @@ test('@smoke without IndexedDB profiles keep saving to localStorage', async ({ p
         Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
     });
     await openAutoPaint(page);
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(fixture('2_Colors.kapp'));
+    await page
+        .getByTestId('autopaint-profile-import-input')
+        .setInputFiles(fixture('2_Colors.kapp'));
     await expect(page.getByText(/1 imported/)).toBeVisible();
     const saved = JSON.parse((await localProfiles(page))!);
     expect(saved.map((profile: { name: string }) => profile.name)).toEqual(['B&W']);
@@ -116,4 +118,42 @@ test('@smoke without IndexedDB profiles keep saving to localStorage', async ({ p
     await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
     await expect(profileSelect(page)).toContainText('B&W');
     expect(JSON.parse((await localProfiles(page))!)).toEqual(saved);
+});
+
+test('@smoke a session that cannot open IndexedDB warns and leaves moved profiles intact', async ({
+    page,
+}) => {
+    await openAutoPaint(page);
+    await page
+        .getByTestId('autopaint-profile-import-input')
+        .setInputFiles(fixture('2_Colors.kapp'));
+    await expect(page.getByText(/1 imported/)).toBeVisible();
+    await expect.poll(() => storedProfilesText(page)).not.toBeNull();
+    const saved = await storedProfilesText(page);
+    expect(await localProfiles(page)).toBeNull();
+
+    // Next start, IndexedDB is unavailable: the list looks empty, and the panel says why.
+    await page.addInitScript(() => {
+        if (sessionStorage.getItem('idb-blocked-once')) return;
+        sessionStorage.setItem('idb-blocked-once', '1');
+        Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
+    });
+    await page.reload();
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    const warning = page.getByText(/Your saved profiles could not be loaded this time/);
+    await expect(warning).toBeVisible();
+    await page.waitForTimeout(4500);
+    await expect(warning).toBeVisible();
+    // Importing the same profile again is kept beside the saved one, not over it.
+    await page
+        .getByTestId('autopaint-profile-import-input')
+        .setInputFiles(fixture('2_Colors.kapp'));
+    await expect(page.getByText(/1 imported/)).toBeVisible();
+
+    await page.reload();
+    await expect.poll(() => localProfiles(page)).toBeNull();
+    const after = await storedProfiles<{ id: string; name: string }>(page);
+    expect(after[0]).toEqual(JSON.parse(saved!)[0]);
+    expect(after.map((profile) => profile.name)).toEqual(['B&W', 'B&W (recovered)']);
 });

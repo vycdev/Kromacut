@@ -202,11 +202,15 @@ async function readStoredSession(): Promise<RecoveredImageSession | null> {
     if (!db) return null;
     const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readonly');
     const done = transactionDone(transaction);
+    // A failed request also fails the transaction; that rejection is reported once, below.
+    done.catch(() => {});
     const rawRecord = await requestResult(
         transaction.objectStore(IMAGE_SESSION_STORE).get(SESSION_KEY)
     );
     if (rawRecord === undefined) {
         await done;
+        // Snapshots stored by a save that never wrote its record (a crash).
+        await clearImageSession();
         return null;
     }
     const record = parseImageSessionRecord(rawRecord);
@@ -258,6 +262,17 @@ export function hasPrefetchedImageSession(): boolean | undefined {
     return prefetchedHasSession;
 }
 
+/** Drops the startup copy once history owns the recovered snapshots. */
+export function releasePrefetchedImageSession(): void {
+    if (prefetched) prefetched = Promise.resolve(null);
+}
+
+/** True where snapshots are stored as bytes, which an ephemeral store keeps in memory. */
+export async function imageSessionStoresBytes(): Promise<boolean> {
+    const db = await openKromacutDb();
+    return db !== null && !(await canStoreBlobs(db));
+}
+
 /** False when IndexedDB cannot be used, so the image is simply not kept. */
 export async function canStoreImageSession(): Promise<boolean> {
     return (await openKromacutDb()) !== null;
@@ -286,7 +301,10 @@ export class MissingImageSnapshotError extends Error {
     }
 }
 
-export async function writeImageSession(snapshot: ImageHistorySnapshot): Promise<void> {
+export async function writeImageSession(
+    snapshot: ImageHistorySnapshot,
+    keep: Iterable<string> = []
+): Promise<void> {
     const db = await openKromacutDb();
     if (!db) throw new Error('IndexedDB is unavailable');
     const referenced = new Set(
@@ -306,8 +324,9 @@ export async function writeImageSession(snapshot: ImageHistorySnapshot): Promise
             transaction.abort();
             return;
         }
+        const kept = new Set([...referenced, ...keep]);
         for (const key of keys) {
-            if (typeof key !== 'string' || !referenced.has(key)) blobs.delete(key);
+            if (typeof key !== 'string' || !kept.has(key)) blobs.delete(key);
         }
         const record: StoredImageSession = {
             version: IMAGE_SESSION_VERSION,
@@ -365,13 +384,28 @@ export function historyStepsByPriority(
     return order;
 }
 
-/** Forgets the stored session and every stored snapshot. */
-export async function clearImageSession(): Promise<void> {
+/**
+ * Forgets the stored session and every stored snapshot except `keep`: ones
+ * still shown in history, whose Blobs may read from their stored records.
+ */
+export async function clearImageSession(keep: Iterable<string> = []): Promise<void> {
     const db = await openKromacutDb();
     if (!db) return;
+    const kept = new Set(keep);
     const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
     const done = transactionDone(transaction);
     transaction.objectStore(IMAGE_SESSION_STORE).clear();
-    transaction.objectStore(IMAGE_BLOB_STORE).clear();
+    const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
+    if (kept.size === 0) {
+        blobs.clear();
+    } else {
+        // Without a record these are never restored; they go with the next save.
+        const keys = blobs.getAllKeys();
+        keys.onsuccess = () => {
+            for (const key of keys.result) {
+                if (typeof key !== 'string' || !kept.has(key)) blobs.delete(key);
+            }
+        };
+    }
     await done;
 }

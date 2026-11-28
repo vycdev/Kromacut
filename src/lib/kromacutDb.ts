@@ -84,13 +84,29 @@ export function requestResult<T>(request: IDBRequest<T>): Promise<T> {
     });
 }
 
-/** Resolves once the transaction has committed; this is the durable-write confirmation. */
+/**
+ * Resolves once the transaction has committed; this is the durable-write
+ * confirmation. A failed request's error (such as QuotaExceededError) reaches
+ * the transaction before `transaction.error` is set, so it is kept from the event.
+ */
 export function transactionDone(transaction: IDBTransaction): Promise<void> {
     return new Promise((resolve, reject) => {
         transaction.oncomplete = () => resolve();
-        transaction.onerror = () =>
-            reject(transaction.error ?? new Error('IndexedDB transaction failed'));
+        transaction.onerror = (event) =>
+            reject(
+                (event.target as IDBRequest | null)?.error ??
+                    transaction.error ??
+                    new Error('IndexedDB transaction failed')
+            );
         transaction.onabort = () =>
             reject(transaction.error ?? new Error('IndexedDB transaction aborted'));
     });
+}
+
+export function isQuotaExceeded(error: unknown): boolean {
+    return (
+        typeof error === 'object' &&
+        error !== null &&
+        (error as { name?: unknown }).name === 'QuotaExceededError'
+    );
 }

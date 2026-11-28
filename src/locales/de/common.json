@@ -89,6 +89,7 @@
   },
   "app": {
     "checkingImage": "Bild wird geprüft…",
+    "restoringImage": "Dein letztes Bild wird wiederhergestellt…",
     "uploadImage": "Bitte lade eine Bilddatei hoch",
     "resizeFailed": "Die Bildskalierung ist fehlgeschlagen. Einzelheiten stehen in der Konsole.",
     "imageImportFailed": "Bild konnte nicht geöffnet werden",

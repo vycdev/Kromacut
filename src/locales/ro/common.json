@@ -89,6 +89,7 @@
   },
   "app": {
     "checkingImage": "Se verifică imaginea…",
+    "restoringImage": "Se restaurează ultima imagine…",
     "uploadImage": "Încarcă un fișier imagine",
     "resizeFailed": "Redimensionarea imaginii a eșuat. Consultă consola pentru detalii.",
     "imageImportFailed": "Imaginea nu a putut fi deschisă",
