@@ -334,7 +334,8 @@ function App(): React.ReactElement | null {
         importError: imageImportError,
         dismissImportError,
         cancelPendingImport,
-        importStarted,
+        importPending,
+        importCommitted,
     } = useImageImport();
     // Start empty rather than flash the starter image when a session will be recovered.
     const [initialImage] = useState(() => (hasPrefetchedImageSession() ? null : logo));
@@ -367,7 +368,8 @@ function App(): React.ReactElement | null {
         prepareImageCanvas,
         adoptImportedFile,
         importedFileFor,
-        importStarted,
+        importPending,
+        importCommitted,
     });
     const { swatches, swatchesLoading, imageDimensions, invalidate, immediateOverride } =
         useSwatches(imageCanvas, imageCanvasLoading);

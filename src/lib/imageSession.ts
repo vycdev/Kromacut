@@ -210,7 +210,7 @@ async function readStoredSession(): Promise<RecoveredImageSession | null> {
     if (rawRecord === undefined) {
         await done;
         // Snapshots stored by a save that never wrote its record (a crash).
-        await clearImageSession();
+        await clearImageSessionIfRecordIs(undefined);
         return null;
     }
     const record = parseImageSessionRecord(rawRecord);
@@ -228,9 +228,19 @@ async function readStoredSession(): Promise<RecoveredImageSession | null> {
     const session = record ? resolveImageSession(record, entries) : null;
     if (!session) {
         console.warn('Discarding an unreadable recovered image session');
-        await clearImageSession();
+        await clearImageSessionIfRecordIs(rawRecord);
     }
     return session;
+}
+
+let inUse: () => Iterable<string> = () => [];
+
+/**
+ * Registers which stored snapshots the open workspace still shows. Every clear
+ * and prune keeps them: a Blob read from IndexedDB may depend on its record.
+ */
+export function setImageSnapshotsInUse(provider: () => Iterable<string>): void {
+    inUse = provider;
 }
 
 let prefetched: Promise<RecoveredImageSession | null> | null = null;
@@ -324,7 +334,7 @@ export async function writeImageSession(
             transaction.abort();
             return;
         }
-        const kept = new Set([...referenced, ...keep]);
+        const kept = new Set([...referenced, ...keep, ...inUse()]);
         for (const key of keys) {
             if (typeof key !== 'string' || !kept.has(key)) blobs.delete(key);
         }
@@ -389,16 +399,37 @@ export function historyStepsByPriority(
  * still shown in history, whose Blobs may read from their stored records.
  */
 export async function clearImageSession(keep: Iterable<string> = []): Promise<void> {
+    await clearWhere(() => true, keep);
+}
+
+/**
+ * Clears only if the record is still the one this tab saw (undefined: none),
+ * so startup cleanup cannot delete a record another tab has just written.
+ */
+async function clearImageSessionIfRecordIs(expected: unknown): Promise<void> {
+    const seen = JSON.stringify(expected ?? null);
+    await clearWhere((record) => JSON.stringify(record ?? null) === seen);
+}
+
+async function clearWhere(
+    shouldClear: (record: unknown) => boolean,
+    keep: Iterable<string> = []
+): Promise<void> {
     const db = await openKromacutDb();
     if (!db) return;
-    const kept = new Set(keep);
+    const kept = new Set([...keep, ...inUse()]);
     const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
     const done = transactionDone(transaction);
-    transaction.objectStore(IMAGE_SESSION_STORE).clear();
+    const sessions = transaction.objectStore(IMAGE_SESSION_STORE);
     const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
-    if (kept.size === 0) {
-        blobs.clear();
-    } else {
+    const current = sessions.get(SESSION_KEY);
+    current.onsuccess = () => {
+        if (!shouldClear(current.result)) return;
+        sessions.clear();
+        if (kept.size === 0) {
+            blobs.clear();
+            return;
+        }
         // Without a record these are never restored; they go with the next save.
         const keys = blobs.getAllKeys();
         keys.onsuccess = () => {
@@ -406,6 +437,6 @@ export async function clearImageSession(keep: Iterable<string> = []): Promise<vo
                 if (typeof key !== 'string' || !kept.has(key)) blobs.delete(key);
             }
         };
-    }
+    };
     await done;
 }

@@ -67,8 +67,9 @@ export function useImageImport() {
     // Each import takes a token and commits only if no newer image change has
     // happened while it was being checked.
     const requestRef = useRef(0);
-    // Crash recovery yields to the first file the user picks, even while it is checked.
-    const startedRef = useRef(false);
+    // Crash recovery waits while a picked file is checked, and yields once one lands.
+    const pendingRef = useRef(0);
+    const committedRef = useRef(false);
     const busyTimerRef = useRef<number | null>(null);
     const [isImporting, setIsImporting] = useState(false);
     const [importError, setImportError] = useState<ImageImportError | null>(null);
@@ -101,14 +102,13 @@ export function useImageImport() {
      * the encoded file while the URL is in history. Unreadable or
      * oversized files leave the image, undo stack, and swatches intact.
      */
-    const importFile = useCallback(
+    const checkAndImport = useCallback(
         async (
             file: File,
             hasImage: boolean,
             commit: (url: string, canvas: HTMLCanvasElement, sourceFile: File) => void
         ) => {
             const request = ++requestRef.current;
-            startedRef.current = true;
             finishChecking();
             // Avoid flashing a spinner for the usual fast checks.
             busyTimerRef.current = window.setTimeout(() => {
@@ -168,7 +168,22 @@ export function useImageImport() {
         [finishChecking]
     );
 
-    const importStarted = useCallback(() => startedRef.current, []);
+    const importFile = useCallback(
+        async (...[file, hasImage, commit]: Parameters<typeof checkAndImport>) => {
+            pendingRef.current++;
+            try {
+                await checkAndImport(file, hasImage, (...committed) => {
+                    committedRef.current = true;
+                    commit(...committed);
+                });
+            } finally {
+                pendingRef.current--;
+            }
+        },
+        [checkAndImport]
+    );
+    const importPending = useCallback(() => pendingRef.current > 0, []);
+    const importCommitted = useCallback(() => committedRef.current, []);
 
     return {
         importFile,
@@ -176,6 +191,7 @@ export function useImageImport() {
         isImporting,
         dismissImportError,
         cancelPendingImport,
-        importStarted,
+        importPending,
+        importCommitted,
     };
 }

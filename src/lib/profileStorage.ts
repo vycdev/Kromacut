@@ -31,7 +31,9 @@ export const PROFILES_MOVED_KEY = 'kromacut.autopaint.profilesInIndexedDB';
  * Says how a localStorage list written after the move relates to IndexedDB:
  * `fallback` lists were saved from the complete list after an IndexedDB write
  * failed, so they replace it; `degraded` lists were saved by a session that
- * never saw the IndexedDB list, so they are added beside it.
+ * never saw the IndexedDB list, so they are added beside it. The value carries
+ * a checksum of the list it describes (`fallback:1a2b3c4d`), so a marker left
+ * over from a failed or older write never applies to a different list.
  */
 export const PROFILES_SOURCE_KEY = 'kromacut.autopaint.profiles.source';
 
@@ -57,6 +59,8 @@ type StorageMode =
 
 let mode: StorageMode = { kind: 'localStorage' };
 let queuedRaw: string | null = null;
+// Set when a save could not be stored anywhere; another tab's list must not replace it.
+let unsavedLocalChanges = false;
 let flushing: Promise<void> | null = null;
 let quotaRelief: (() => Promise<void>) | null = null;
 const failureListeners = new Set<() => void>();
@@ -90,9 +94,42 @@ export function profileStorageBackend(): ProfileStorageBackend {
  * so the list shown is not the user's saved list.
  */
 export function profileStorageDegraded(): boolean {
-    return (
-        mode.kind === 'localStorage' && mode.source !== 'fallback' && profilesMoved(localStore())
-    );
+    if (mode.kind !== 'localStorage') return false;
+    const storage = localStore();
+    return localSource(storage) !== 'fallback' && profilesMoved(storage);
+}
+
+/** FNV-1a over UTF-16 code units: cheap, and only has to tell lists apart. */
+export function profileListChecksum(raw: string): string {
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < raw.length; i++) {
+        hash ^= raw.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193);
+    }
+    return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+/** The marker for the localStorage list, if it was written for exactly that list. */
+function readSource(storage: Storage | null, listRaw: string | null): LocalSource | undefined {
+    try {
+        const value = storage?.getItem(PROFILES_SOURCE_KEY);
+        if (!value || listRaw === null) return undefined;
+        const [source, checksum] = value.split(':');
+        if (source !== 'fallback' && source !== 'degraded') return undefined;
+        return checksum === profileListChecksum(listRaw) ? source : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/** This session's localStorage source, kept across restarts that still lack IndexedDB. */
+function localSource(storage: Storage | null): LocalSource | undefined {
+    if (mode.kind === 'localStorage' && mode.source) return mode.source;
+    try {
+        return readSource(storage, storage?.getItem(PROFILES_STORAGE_KEY) ?? null);
+    } catch {
+        return undefined;
+    }
 }
 
 /** The stored profile list text, or null when nothing is stored. May throw in localStorage mode. */
@@ -104,9 +141,9 @@ export function readStoredProfiles(): string | null {
 }
 
 function writeLocalList(storage: Storage, raw: string, source: LocalSource | undefined) {
-    // The marker goes first: a list without its marker would be merged as legacy data.
-    if (source) storage.setItem(PROFILES_SOURCE_KEY, source);
+    // A list whose marker is missing or stale merges as legacy data, which keeps every profile.
     storage.setItem(PROFILES_STORAGE_KEY, raw);
+    if (source) storage.setItem(PROFILES_SOURCE_KEY, `${source}:${profileListChecksum(raw)}`);
 }
 
 /**
@@ -124,8 +161,9 @@ export function writeStoredProfiles(raw: string): void {
     }
     const storage = localStore();
     if (!storage) throw new Error('Browser storage is unavailable');
-    const source = mode.source ?? (profilesMoved(storage) ? 'degraded' : undefined);
+    const source = localSource(storage) ?? (profilesMoved(storage) ? 'degraded' : undefined);
     writeLocalList(storage, raw, source);
+    if (source) mode = { kind: 'localStorage', source };
 }
 
 async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
@@ -136,6 +174,7 @@ async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
             queuedRaw = null;
             try {
                 await writeWithQuotaRelief(store, raw);
+                unsavedLocalChanges = false;
                 announceProfilesChanged();
             } catch (error) {
                 console.warn('Saving profiles to IndexedDB failed', error);
@@ -171,9 +210,11 @@ function fallBackToLocalStorage(raw: string): void {
         // This is the complete list, so the next startup replaces IndexedDB with it.
         writeLocalList(storage, raw, 'fallback');
         mode = { kind: 'localStorage', source: 'fallback' };
+        unsavedLocalChanges = false;
     } catch (error) {
         // Keep the in-memory list and try IndexedDB again on the next save.
         console.warn('Saving profiles to localStorage failed', error);
+        unsavedLocalChanges = true;
         for (const listener of failureListeners) listener();
     }
 }
@@ -252,7 +293,11 @@ export function mergeStoredProfileLists(
                 const base = typeof profile.name === 'string' ? profile.name : 'Profile';
                 const name = deduplicateName(`${base} (recovered)`, names);
                 names.add(name);
-                merged.push({ ...profile, id: crypto.randomUUID(), name });
+                // The copy's id comes from its content, so a repeated or concurrent
+                // migration of the same list adds it only once.
+                const id = `recovered-${profileListChecksum(JSON.stringify(profile))}`;
+                if (merged.some((existing) => existing?.id === id)) continue;
+                merged.push({ ...profile, id, name });
             }
         }
     } else {
@@ -275,15 +320,6 @@ export interface InitProfileStorageOptions {
     storage?: Storage | null;
     /** Returns false once startup stopped waiting, so a late result changes nothing. */
     isCurrent?: () => boolean;
-}
-
-function readSource(storage: Storage | null): LocalSource | undefined {
-    try {
-        const value = storage?.getItem(PROFILES_SOURCE_KEY);
-        return value === 'fallback' || value === 'degraded' ? value : undefined;
-    } catch {
-        return undefined;
-    }
 }
 
 function switchToIndexedDb(store: ProfileRecordStore, raw: string | null, storage: Storage | null) {
@@ -317,14 +353,14 @@ export async function initProfileStorage({
         } catch {
             localRaw = null;
         }
-        const source = readSource(storage);
+        const source = readSource(storage, localRaw);
         if (localRaw === null) {
             const indexedRaw = await store.read();
             if (!isCurrent()) return mode.kind;
             switchToIndexedDb(store, indexedRaw, storage);
             try {
                 // A marker whose list never got written means nothing.
-                if (source) storage?.removeItem(PROFILES_SOURCE_KEY);
+                storage?.removeItem(PROFILES_SOURCE_KEY);
             } catch {
                 // Harmless: it only changes how a later localStorage list merges.
             }
@@ -332,6 +368,9 @@ export async function initProfileStorage({
         }
         let unreadable = false;
         const stored = await store.update((indexedRaw) => {
+            // Past the startup deadline the session already runs on localStorage,
+            // so this list must stay there until the next start.
+            if (!isCurrent()) return null;
             const merged = mergeStoredProfileLists(localRaw, indexedRaw, source);
             unreadable = merged === null;
             return merged === indexedRaw ? null : merged;
@@ -368,6 +407,7 @@ export function resetProfileStorageForTests(storage: Storage | null = null): voi
     queuedRaw = null;
     flushing = null;
     quotaRelief = null;
+    unsavedLocalChanges = false;
 }
 
 const PROFILE_CHANNEL = 'kromacut.autopaint.profiles';
@@ -394,7 +434,9 @@ export function listenForProfileChangesInOtherTabs(): void {
         void current.store.read().then(
             (raw) => {
                 // A local save since then is newer than what the other tab wrote.
-                if (mode !== current || queuedRaw !== null || flushing) return;
+                if (mode !== current || queuedRaw !== null || flushing || unsavedLocalChanges) {
+                    return;
+                }
                 if (current.raw === raw) return;
                 current.raw = raw;
                 for (const listener of changeListeners) listener();
