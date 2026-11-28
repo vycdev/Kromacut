@@ -387,8 +387,14 @@ export function useProfileManager({
                     'Save or overwrite the edited filament profile before creating a Stack Matrix'
                 );
             }
-            const appearance = upsertStackMatrixCalibration(activeProfile.appearance, record);
-            const updated = profiles.map((profile) =>
+            // Export finishes after its worker and file save: merge into the latest
+            // saved list, which another tab or import may have changed meanwhile.
+            const owner = profilesRef.current.find((profile) => profile.id === activeProfileId);
+            if (!owner || !profileFilamentsEqual(owner.filaments, activeProfile.filaments)) {
+                throw new Error('Load the filament profile that owns this Stack Matrix');
+            }
+            const appearance = upsertStackMatrixCalibration(owner.appearance, record);
+            const updated = profilesRef.current.map((profile) =>
                 profile.id === activeProfileId
                     ? { ...profile, appearance, updatedAt: Date.now() }
                     : profile
@@ -398,7 +404,7 @@ export function useProfileManager({
             }
             setProfiles(updated);
         },
-        [activeProfile, activeProfileId, isDirty, profiles, setProfiles]
+        [activeProfile, activeProfileId, isDirty, setProfiles]
     );
 
     const handleDeleteStackMatrixCalibration = useCallback(
@@ -489,10 +495,13 @@ export function useProfileManager({
         []
     );
     // Another tab's save must be the base for this panel's next save.
-    useEffect(
-        () => subscribeToStoredProfileChanges(() => setProfiles(loadProfiles())),
-        [setProfiles]
-    );
+    useEffect(() => {
+        const unsubscribe = subscribeToStoredProfileChanges(() => setProfiles(loadProfiles()));
+        // A refresh may have landed between the first render and this subscription.
+        const latest = loadProfiles();
+        if (latest !== profilesRef.current) setProfiles(latest);
+        return unsubscribe;
+    }, [setProfiles]);
     useEffect(() => {
         if (profileStorageDegraded()) setImportFeedback(PROFILE_STORAGE_DEGRADED_MESSAGE);
     }, []);

@@ -756,3 +756,32 @@ test("a failed write keeps another tab's fallback marker for the list that stays
         );
     });
 });
+
+test('a migration that changes IndexedDB tells open tabs to reload', async () => {
+    const otherTab = new BroadcastChannel('kromacut.autopaint.profiles');
+    const messages: unknown[] = [];
+    otherTab.onmessage = (event) => messages.push(event.data);
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+    try {
+        const store = createRecordStore(profileList({ id: 'a' }));
+        // An older app version wrote a list to localStorage after the move.
+        const storage = createMemoryStorage({
+            [PROFILES_STORAGE_KEY]: profileList({ id: 'from-old-tab' }),
+        });
+        await withStorage(storage, async () => {
+            await initProfileStorage({ openStore: async () => store, storage });
+            await settle();
+        });
+        assert.deepEqual(messages, ['changed']);
+
+        // A copy that changes nothing says nothing.
+        const unchanged = createMemoryStorage({ [PROFILES_STORAGE_KEY]: store.value! });
+        await withStorage(unchanged, async () => {
+            await initProfileStorage({ openStore: async () => store, storage: unchanged });
+            await settle();
+        });
+        assert.deepEqual(messages, ['changed']);
+    } finally {
+        otherTab.close();
+    }
+});

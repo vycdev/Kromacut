@@ -407,9 +407,11 @@ export interface InitProfileStorageOptions {
 }
 
 /**
- * Returns whether the moved flag is stored. Without it a later session that
- * cannot use IndexedDB would not know its empty list is not the real one, so
- * the localStorage copy is only removed once the flag is in place.
+ * Returns whether the moved flag is stored. Without it, a later session that
+ * cannot use IndexedDB would not know its empty list is not the real one. The
+ * migrated copy is removed either way (keeping it would keep localStorage
+ * full, usually the reason the flag failed); a false result only means the
+ * flag is written again once that space is free.
  */
 function switchToIndexedDb(
     store: ProfileRecordStore,
