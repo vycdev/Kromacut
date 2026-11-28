@@ -195,6 +195,56 @@ test('all smoothing strengths keep every 3x3 footprint manifold after export rou
     }
 });
 
+test('aggressive smoothing triangulates a thin photo strip with nearly collinear cap vertices', async () => {
+    // Reduced from a 30-color photo layer that failed with "Unable to triangulate
+    // a smoothed cap". The float32 and 3MF-rounded cap points only disagree at
+    // this absolute position, so the strip keeps its original offset.
+    const strip = maskFromRows([
+        '...#........',
+        '....#.#.....',
+        '.....#......',
+        '.....#......',
+        '......##....',
+        '.....#......',
+        '.......#...#',
+        '....#.#.####',
+        '.....#.#....',
+        '......#.#...',
+        '.......#....',
+        '......#.#...',
+        '.......#....',
+        '......#.#...',
+        ...Array.from({ length: 44 }, () => '......#.....'),
+        '..####......',
+        '.#....#.....',
+        '#...###.....',
+        '.###........',
+    ]);
+    const offsetX = 488;
+    const offsetY = 666;
+    const width = offsetX + strip.width;
+    const height = offsetY + strip.height;
+    const activePixels = new Uint8Array(width * height);
+    for (let y = 0; y < strip.height; y++) {
+        for (let x = 0; x < strip.width; x++) {
+            activePixels[(offsetY + y) * width + offsetX + x] =
+                strip.activePixels[y * strip.width + x];
+        }
+    }
+
+    const mesh = await generateSmoothMesh(activePixels, width, height, 0.16, 0, 0.1, 1, {
+        ...noYieldOptions,
+        strength: 'aggressive',
+    });
+
+    assertHealthyMesh('thin photo strip', mesh, { capWinding: true });
+    assert.deepEqual(inspectRoundedExportTopology(mesh), {
+        boundaryEdgeCount: 0,
+        overusedEdgeCount: 0,
+        skippedTriangleCount: 0,
+    });
+});
+
 function maskFromRows(rows: string[]): RasterMask {
     const width = rows[0].length;
     const height = rows.length;
