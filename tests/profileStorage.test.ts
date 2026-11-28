@@ -622,3 +622,52 @@ test('a recovered copy whose id is taken by a different profile gets its own id'
         ['p', takenId, `${takenId}-2`]
     );
 });
+
+test('a failed list write keeps an earlier fallback list complete', async () => {
+    const storage = createMemoryStorage();
+    const store = createRecordStore(profileList({ id: 'a' }, { id: 'b' }));
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        store.failWrites = true;
+        // Delete b: the write falls back, and this list is the complete one.
+        writeStoredProfiles(profileList({ id: 'a' }));
+        await flushStoredProfiles();
+        // The next save's list write hits the quota after its marker was written.
+        const setItem = storage.setItem;
+        storage.setItem = (key, value) => {
+            if (key === PROFILES_STORAGE_KEY) throw new DOMException('full', 'QuotaExceededError');
+            setItem(key, value);
+        };
+        assert.throws(() => writeStoredProfiles(profileList({ id: 'a' }, { id: 'c' })));
+        storage.setItem = setItem;
+    });
+    store.failWrites = false;
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        assert.deepEqual(
+            loadProfiles().map((profile) => profile.id),
+            ['a']
+        );
+    });
+});
+
+test('migration keeps a same-text list that another tab saved with a different marker', async () => {
+    const list = profileList({ id: 'a' });
+    const storage = createMemoryStorage({ [PROFILES_STORAGE_KEY]: list });
+    const store = createRecordStore(profileList({ id: 'a' }, { id: 'c' }));
+    const update = store.update;
+    store.update = async (transform) => {
+        const result = await update(transform);
+        // Meanwhile another tab's fallback wrote the same text, based on [a, c].
+        storage.setItem(
+            PROFILES_SOURCE_KEY,
+            `fallback:${profileListChecksum(list)}:${profileListChecksum(store.value!)}`
+        );
+        return result;
+    };
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        assert.equal(storage.getItem(PROFILES_STORAGE_KEY), list);
+        assert.notEqual(storage.getItem(PROFILES_SOURCE_KEY), null);
+    });
+});

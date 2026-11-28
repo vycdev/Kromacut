@@ -276,13 +276,28 @@ test('@smoke a file refused during recovery leaves the recovered image and its c
     await waitForStoredHistory(page, 1, 0);
     const before = (await storedImageSession(page))!;
 
+    // Hold the recovered image's decode until the refused file has been picked.
+    await page.addInitScript(() => {
+        if (sessionStorage.getItem('decode-held')) return;
+        sessionStorage.setItem('decode-held', '1');
+        const decode = window.createImageBitmap.bind(window);
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => (release = resolve));
+        (window as unknown as { releaseDecode: () => void }).releaseDecode = release;
+        window.createImageBitmap = (async (...args: Parameters<typeof createImageBitmap>) => {
+            await held;
+            return decode(...args);
+        }) as typeof createImageBitmap;
+    });
     await page.reload();
-    // Pick a file that is not an image straight away, while recovery may still run.
+    await expect(page.getByTestId('image-import-busy')).toContainText('Restoring');
     await page.getByTestId('image-file-input').setInputFiles({
         name: 'notes.txt',
         mimeType: 'text/plain',
         buffer: Buffer.from('not an image'),
     });
+    await expect(page.getByText(/notes\.txt|upload an image|image file/i).first()).toBeVisible();
+    await page.evaluate(() => (window as unknown as { releaseDecode: () => void }).releaseDecode());
     await expect(currentSize(page)).toContainText('36x18');
     await page.waitForTimeout(800);
     expect((await storedImageSession(page))!.record).toEqual(before.record);

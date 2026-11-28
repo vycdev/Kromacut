@@ -159,13 +159,12 @@ export function useImageSessionRecovery({
                     past: keptPlan.past.map(idOf),
                     future: keptPlan.future.map(idOf),
                 },
-                recoveredInUse(),
                 stillCurrent
             );
             // The write deleted every snapshot it did not list.
             saver.stored = kept;
         },
-        [importedFileFor, recoveredInUse, starterSrc]
+        [importedFileFor, starterSrc]
     );
 
     const save = useCallback(async () => {
@@ -198,7 +197,7 @@ export function useImageSessionRecovery({
                     if (!plan) {
                         // Cleared, or back to the starter: nothing to bring back.
                         saver.stored = new Map();
-                        await clearImageSession(recoveredInUse());
+                        await clearImageSession();
                         continue;
                     }
                     await storeSnapshot(plan);
@@ -217,7 +216,7 @@ export function useImageSessionRecovery({
                     // A stale copy must not come back as the current image.
                     console.warn('Image recovery copy could not be saved', error);
                     saver.stored = new Map();
-                    await clearImageSession(recoveredInUse()).catch(() => {});
+                    await clearImageSession().catch(() => {});
                     // Out of space: keep fewer steps and try again at once.
                     if (isQuotaExceeded(error) && saver.maxHistory > 0) {
                         saver.maxHistory = Math.floor(saver.maxHistory / 2);
@@ -232,7 +231,7 @@ export function useImageSessionRecovery({
         } finally {
             saver.saving = false;
         }
-    }, [recoveredInUse, starterSrc, storeSnapshot]);
+    }, [starterSrc, storeSnapshot]);
 
     const scheduleSave = useCallback(() => {
         const saver = saverRef.current;

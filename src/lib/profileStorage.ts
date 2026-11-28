@@ -120,8 +120,9 @@ export function profileListChecksum(raw: string): string {
     return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-function formatMarker(marker: LocalMarker, listRaw: string): string {
-    const parts = [marker.source, profileListChecksum(listRaw)];
+/** `source:checksum[,checksum]:base`; the second checksum covers a list write in progress. */
+function formatMarker(marker: LocalMarker, checksums: string[]): string {
+    const parts = [marker.source, checksums.join(',')];
     if (marker.base) parts.push(marker.base);
     return parts.join(':');
 }
@@ -129,10 +130,14 @@ function formatMarker(marker: LocalMarker, listRaw: string): string {
 /** The marker for the localStorage list, if it was written for exactly that list. */
 function readMarker(value: string | null, listRaw: string | null): LocalMarker | undefined {
     if (!value || listRaw === null) return undefined;
-    const [source, checksum, base] = value.split(':');
+    const [source, checksums = '', base] = value.split(':');
     if (source !== 'fallback' && source !== 'degraded') return undefined;
-    if (checksum !== profileListChecksum(listRaw)) return undefined;
+    if (!checksums.split(',').includes(profileListChecksum(listRaw))) return undefined;
     return base ? { source, base } : { source };
+}
+
+function sameMarker(a: LocalMarker | undefined, b: LocalMarker): boolean {
+    return a?.source === b.source && a.base === b.base;
 }
 
 /** This session's localStorage marker, kept across restarts that still lack IndexedDB. */
@@ -157,11 +162,31 @@ export function readStoredProfiles(): string | null {
 }
 
 function writeLocalList(storage: Storage, raw: string, marker: LocalMarker | undefined) {
-    // The marker names its list's checksum, so either write failing is safe: a
-    // failed marker write stops the save, and a marker whose list was never
-    // written does not match the list that is there.
-    if (marker) storage.setItem(PROFILES_SOURCE_KEY, formatMarker(marker, raw));
+    if (!marker) {
+        storage.setItem(PROFILES_STORAGE_KEY, raw);
+        return;
+    }
+    // The marker names its list's checksum, so a failed marker write stops the
+    // save before the list changes. Until the new list is written, the marker
+    // also covers the list already there, when that list carried the same
+    // marker, so a failed list write leaves it as it was.
+    const checksum = profileListChecksum(raw);
+    const previousList = storage.getItem(PROFILES_STORAGE_KEY);
+    const covered = sameMarker(
+        readMarker(storage.getItem(PROFILES_SOURCE_KEY), previousList),
+        marker
+    )
+        ? [checksum, profileListChecksum(previousList!)]
+        : [checksum];
+    storage.setItem(PROFILES_SOURCE_KEY, formatMarker(marker, covered));
     storage.setItem(PROFILES_STORAGE_KEY, raw);
+    if (covered.length > 1) {
+        try {
+            storage.setItem(PROFILES_SOURCE_KEY, formatMarker(marker, [checksum]));
+        } catch {
+            // Still valid: it covers the list just written.
+        }
+    }
 }
 
 /**
@@ -452,9 +477,18 @@ export async function initProfileStorage({
         }
         if (!isCurrent()) return mode.kind;
         switchToIndexedDb(store, stored, storage);
-        if (storage?.getItem(PROFILES_STORAGE_KEY) === localRaw) {
-            removeIfUnchanged(PROFILES_STORAGE_KEY, localRaw);
-            removeIfUnchanged(PROFILES_SOURCE_KEY, markerRaw);
+        try {
+            // Only the exact copy merged here goes: another tab may have saved
+            // the same list with a different marker (a different base).
+            if (
+                storage?.getItem(PROFILES_STORAGE_KEY) === localRaw &&
+                storage.getItem(PROFILES_SOURCE_KEY) === markerRaw
+            ) {
+                storage.removeItem(PROFILES_STORAGE_KEY);
+                if (markerRaw !== null) storage.removeItem(PROFILES_SOURCE_KEY);
+            }
+        } catch {
+            // A copy left behind merges again on the next startup.
         }
         return mode.kind;
     } catch (error) {

@@ -67,8 +67,9 @@ export function useImageImport() {
     // Each import takes a token and commits only if no newer image change has
     // happened while it was being checked.
     const requestRef = useRef(0);
-    // Crash recovery waits while a picked file is checked, and yields once one lands.
-    const pendingRef = useRef(0);
+    // Crash recovery waits while the latest picked file is checked, and yields once one lands.
+    const callRef = useRef(0);
+    const pendingCallRef = useRef(0);
     const committedRef = useRef(false);
     const busyTimerRef = useRef<number | null>(null);
     const [isImporting, setIsImporting] = useState(false);
@@ -170,19 +171,21 @@ export function useImageImport() {
 
     const importFile = useCallback(
         async (...[file, hasImage, commit]: Parameters<typeof checkAndImport>) => {
-            pendingRef.current++;
+            // A newer pick supersedes this one, which then can never commit.
+            const call = ++callRef.current;
+            pendingCallRef.current = call;
             try {
                 await checkAndImport(file, hasImage, (...committed) => {
                     committedRef.current = true;
                     commit(...committed);
                 });
             } finally {
-                pendingRef.current--;
+                if (pendingCallRef.current === call) pendingCallRef.current = 0;
             }
         },
         [checkAndImport]
     );
-    const importPending = useCallback(() => pendingRef.current > 0, []);
+    const importPending = useCallback(() => pendingCallRef.current !== 0, []);
     const importCommitted = useCallback(() => committedRef.current, []);
 
     return {

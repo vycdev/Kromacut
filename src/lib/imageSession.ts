@@ -324,7 +324,6 @@ export class SupersededImageSaveError extends Error {
 
 export async function writeImageSession(
     snapshot: ImageHistorySnapshot,
-    keep: Iterable<string> = [],
     stillCurrent: () => boolean = () => true
 ): Promise<void> {
     const db = await openKromacutDb();
@@ -354,7 +353,7 @@ export async function writeImageSession(
             transaction.abort();
             return;
         }
-        const kept = new Set([...referenced, ...keep, ...pinned]);
+        const kept = new Set([...referenced, ...pinned]);
         for (const key of keys) {
             if (typeof key !== 'string' || !kept.has(key)) blobs.delete(key);
         }
@@ -416,11 +415,11 @@ export function historyStepsByPriority(
 }
 
 /**
- * Forgets the stored session and every stored snapshot except `keep`: ones
- * still shown in history, whose Blobs may read from their stored records.
+ * Forgets the stored session and every stored snapshot except those still
+ * shown in history (see `setImageSnapshotsInUse`).
  */
-export async function clearImageSession(keep: Iterable<string> = []): Promise<void> {
-    await clearWhere(() => true, keep);
+export async function clearImageSession(): Promise<void> {
+    await clearWhere(() => true);
 }
 
 /**
@@ -480,13 +479,10 @@ async function pinnedSnapshots(db: IDBDatabase): Promise<string[]> {
     return [...inUse()];
 }
 
-async function clearWhere(
-    shouldClear: (record: unknown) => boolean,
-    keep: Iterable<string> = []
-): Promise<void> {
+async function clearWhere(shouldClear: (record: unknown) => boolean): Promise<void> {
     const db = await openKromacutDb();
     if (!db) return;
-    const kept = new Set([...keep, ...(await pinnedSnapshots(db))]);
+    const kept = new Set(await pinnedSnapshots(db));
     const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
     const done = transactionDone(transaction);
     const sessions = transaction.objectStore(IMAGE_SESSION_STORE);
