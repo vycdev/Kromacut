@@ -263,8 +263,9 @@ async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
  * `base`, the list this tab last confirmed: another tab saved in between, for
  * instance a migration that merged an older version's profiles. This tab's
  * edits and deletions win, as whole-list saves did in localStorage. A profile
- * this tab left as it was in `base` takes the stored version, and profiles the
- * other tab added (absent from both `base` and `ours`) are kept, not erased.
+ * this tab left as it was in `base` follows the stored list (another tab's
+ * newer version, or its deletion), and profiles the other tab added (absent
+ * from both `base` and `ours`) are kept, not erased.
  */
 export function keepProfilesAddedElsewhere(
     ours: string,
@@ -276,32 +277,59 @@ export function keepProfilesAddedElsewhere(
     const mine = parseList(ours);
     if (!stored || !mine) return ours;
     const before = parseList(base) ?? [];
+    // Stored lists can be in an older form than the loaded ones this tab saves,
+    // so profiles are compared in the form loading gives them.
+    const key = (profile: RawProfile) => JSON.stringify(normalizeProfile(profile));
     const byId = (list: RawProfile[]) => {
-        const map = new Map<unknown, string>();
+        const map = new Map<string, RawProfile>();
         for (const profile of list) {
-            if (profile && !map.has(profile.id)) map.set(profile.id, JSON.stringify(profile));
+            if (typeof profile?.id === 'string' && !map.has(profile.id)) {
+                map.set(profile.id, profile);
+            }
         }
         return map;
     };
     const baseById = byId(before);
-    const storedById = new Map<unknown, RawProfile>();
-    for (const profile of stored) {
-        if (profile && !storedById.has(profile.id)) storedById.set(profile.id, profile);
-    }
+    const storedById = byId(stored);
     let changed = false;
-    const merged = mine.map((profile) => {
-        const other = profile ? storedById.get(profile.id) : undefined;
-        const original = profile ? baseById.get(profile.id) : undefined;
-        if (other && original === JSON.stringify(profile) && JSON.stringify(other) !== original) {
-            changed = true;
-            return other;
+    const merged: RawProfile[] = [];
+    for (const profile of mine) {
+        const id = typeof profile?.id === 'string' ? profile.id : undefined;
+        const original = id === undefined ? undefined : baseById.get(id);
+        const untouched = original !== undefined && key(original) === key(profile);
+        if (!untouched) {
+            merged.push(profile);
+            continue;
         }
-        return profile;
-    });
-    const known = new Set([...before, ...mine].map((profile) => profile?.id));
-    const added = stored.filter((profile) => profile && !known.has(profile.id));
+        const other = storedById.get(id!);
+        if (!other) {
+            // Deleted in another tab, and left alone here: the deletion stands.
+            changed = true;
+        } else if (key(other) !== key(original)) {
+            // Changed in another tab (a migrated, newer calibration): keep that.
+            changed = true;
+            merged.push(other);
+        } else {
+            merged.push(profile);
+        }
+    }
+    const known = new Set(
+        [...before, ...mine].flatMap((profile) =>
+            typeof profile?.id === 'string' ? [profile.id] : []
+        )
+    );
+    const added = stored.filter(
+        (profile) => typeof profile?.id === 'string' && !known.has(profile.id)
+    );
     if (!changed && added.length === 0) return ours;
     return JSON.stringify([...merged, ...added]);
+}
+
+let normalizeProfile: (profile: unknown) => unknown = (profile) => profile;
+
+/** Registers how loading sanitizes a stored profile (profileManager does this). */
+export function setStoredProfileNormalizer(normalize: (profile: unknown) => unknown): void {
+    normalizeProfile = normalize;
 }
 
 /**

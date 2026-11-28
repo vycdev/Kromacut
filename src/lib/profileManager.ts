@@ -9,7 +9,11 @@ import { FRONTLIT_TD_SCALE, sanitizeFrontlitCalibration } from './calibration.ts
 import { normalizeHexColor } from './colorUtils.ts';
 import { deduplicateName } from './nameUtils.ts';
 import { isTemplateProfileId } from './reservedIds.ts';
-import { readStoredProfiles, writeStoredProfiles } from './profileStorage.ts';
+import {
+    readStoredProfiles,
+    setStoredProfileNormalizer,
+    writeStoredProfiles,
+} from './profileStorage.ts';
 
 export interface AutoPaintProfile {
     id: string;
@@ -176,6 +180,9 @@ function sanitizeProfile(value: unknown): AutoPaintProfile | null {
     }
     return profile;
 }
+
+// Cross-tab saves compare stored profiles in the form loading gives them.
+setStoredProfileNormalizer(sanitizeProfile);
 
 export function loadProfiles(): AutoPaintProfile[] {
     try {

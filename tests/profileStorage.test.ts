@@ -20,7 +20,12 @@ import {
     writeStoredProfiles,
     type ProfileRecordStore,
 } from '../src/lib/profileStorage.ts';
-import { createProfile, loadProfiles, saveProfilesToStorage } from '../src/lib/profileManager.ts';
+import {
+    createProfile,
+    loadProfiles,
+    renameProfile,
+    saveProfilesToStorage,
+} from '../src/lib/profileManager.ts';
 
 const LAST_PROFILE_KEY = 'kromacut.autopaint.lastProfileId';
 
@@ -862,4 +867,63 @@ test('a profile this tab did not touch keeps the version another tab saved', () 
         ),
         ['migrated newer', 'renamed']
     );
+});
+
+test('an unrelated rename keeps a newer calibration another tab saved for a legacy profile', async () => {
+    // Stored in the v1 form, which loading upgrades: an untouched profile must not look edited.
+    const legacy = JSON.stringify([
+        {
+            id: 'p',
+            name: 'P',
+            version: 1,
+            filaments: [{ id: 'f', color: '#ffffff', td: 3 }],
+            createdAt: 1,
+            updatedAt: 1,
+        },
+        { id: 'q', name: 'Q', version: 3, filaments: [], createdAt: 1, updatedAt: 1 },
+    ]);
+    const storage = createMemoryStorage();
+    const store = createRecordStore(legacy);
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        const loaded = loadProfiles();
+        // Another tab saves a new hiding distance for p.
+        const newer = JSON.parse(legacy);
+        newer[0] = {
+            ...newer[0],
+            version: 3,
+            updatedAt: 5,
+            filaments: [{ id: 'f', color: '#ffffff', td: 0.8 }],
+        };
+        store.value = JSON.stringify(newer);
+        // This tab, not yet reloaded, renames q.
+        assert.equal(saveProfilesToStorage(renameProfile(loaded, 'q', 'Q renamed')), true);
+        await flushStoredProfiles();
+        const saved = JSON.parse(store.value!) as {
+            id: string;
+            name: string;
+            filaments: { td: number }[];
+        }[];
+        assert.equal(saved.find((profile) => profile.id === 'p')!.filaments[0].td, 0.8);
+        assert.equal(saved.find((profile) => profile.id === 'q')!.name, 'Q renamed');
+    });
+});
+
+test('a deletion made in another tab stays deleted when this tab saves something else', async () => {
+    const storage = createMemoryStorage();
+    const store = createRecordStore(profileList({ id: 'a' }, { id: 'b' }));
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        const loaded = loadProfiles();
+        store.value = profileList({ id: 'a' });
+        assert.equal(saveProfilesToStorage(renameProfile(loaded, 'a', 'A renamed')), true);
+        await flushStoredProfiles();
+        assert.deepEqual(
+            JSON.parse(store.value!).map((profile: { id: string; name: string }) => [
+                profile.id,
+                profile.name,
+            ]),
+            [['a', 'A renamed']]
+        );
+    });
 });
