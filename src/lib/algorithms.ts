@@ -684,8 +684,19 @@ export async function wuImageData(
         m2[idx] += (e.r * e.r + e.g * e.g + e.b * e.b) * e.count;
     }
 
-    // compute cumulative moments
+    // compute cumulative moments: each cell becomes the sum over [1..r]x[1..g]x[1..b].
+    // `area*` carries the running (g, b) plane sum for the current r slice.
+    const areaW = new Float64Array(SIDE);
+    const areaR = new Float64Array(SIDE);
+    const areaG = new Float64Array(SIDE);
+    const areaB = new Float64Array(SIDE);
+    const areaM2 = new Float64Array(SIDE);
     for (let r = 1; r < SIDE; r++) {
+        areaW.fill(0);
+        areaR.fill(0);
+        areaG.fill(0);
+        areaB.fill(0);
+        areaM2.fill(0);
         for (let g = 1; g < SIDE; g++) {
             let rowW = 0,
                 rowR = 0,
@@ -699,13 +710,18 @@ export async function wuImageData(
                 rowG += vmg[idx];
                 rowB += vmb[idx];
                 rowM2 += m2[idx];
+                areaW[b] += rowW;
+                areaR[b] += rowR;
+                areaG[b] += rowG;
+                areaB[b] += rowB;
+                areaM2[b] += rowM2;
 
                 const prev = getIndex(r - 1, g, b);
-                vwt[idx] = vwt[prev] + rowW;
-                vmr[idx] = vmr[prev] + rowR;
-                vmg[idx] = vmg[prev] + rowG;
-                vmb[idx] = vmb[prev] + rowB;
-                m2[idx] = m2[prev] + rowM2;
+                vwt[idx] = vwt[prev] + areaW[b];
+                vmr[idx] = vmr[prev] + areaR[b];
+                vmg[idx] = vmg[prev] + areaG[b];
+                vmb[idx] = vmb[prev] + areaB[b];
+                m2[idx] = m2[prev] + areaM2[b];
             }
         }
     }
