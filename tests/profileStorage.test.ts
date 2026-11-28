@@ -672,12 +672,15 @@ test('migration keeps a same-text list that another tab saved with a different m
     });
 });
 
-test('the localStorage copy stays until the moved flag is stored', async () => {
+test('a moved flag refused for lack of space is stored once the copy is freed', async () => {
     const raw = profileList({ id: 'one' });
     const storage = createMemoryStorage({ [PROFILES_STORAGE_KEY]: raw });
     const setItem = storage.setItem;
+    // localStorage is full while the old list is in it.
     storage.setItem = (key, value) => {
-        if (key === PROFILES_MOVED_KEY) throw new DOMException('full', 'QuotaExceededError');
+        if (storage.getItem(PROFILES_STORAGE_KEY) !== null) {
+            throw new DOMException('full', 'QuotaExceededError');
+        }
         setItem(key, value);
     };
     const store = createRecordStore();
@@ -687,8 +690,33 @@ test('the localStorage copy stays until the moved flag is stored', async () => {
             'indexedDB'
         );
         assert.equal(store.value, raw);
-        // Without the flag, a later session without IndexedDB would not know to warn.
-        assert.equal(storage.getItem(PROFILES_STORAGE_KEY), raw);
+        assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
+        assert.equal(storage.getItem(PROFILES_MOVED_KEY), '1');
+    });
+});
+
+test('a moved flag that can never be stored still frees the copy and loses nothing', async () => {
+    const raw = profileList({ id: 'one' }, { id: 'deleted-later' });
+    const storage = createMemoryStorage({ [PROFILES_STORAGE_KEY]: raw });
+    const setItem = storage.setItem;
+    storage.setItem = (key, value) => {
+        if (key === PROFILES_MOVED_KEY) throw new DOMException('full', 'QuotaExceededError');
+        setItem(key, value);
+    };
+    const store = createRecordStore();
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
+        // A deletion in IndexedDB is not undone by a leftover copy on the next start.
+        writeStoredProfiles(profileList({ id: 'one' }));
+        await flushStoredProfiles();
+    });
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        assert.deepEqual(
+            loadProfiles().map((profile) => profile.id),
+            ['one']
+        );
     });
 });
 

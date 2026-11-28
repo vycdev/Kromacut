@@ -113,9 +113,11 @@ export function profileStorageDegraded(): boolean {
     return localMarker(storage)?.source !== 'fallback' && profilesMoved(storage);
 }
 
-/** FNV-1a over UTF-16 code units: cheap, and only has to tell lists apart. */
+/**
+ * cyrb53 (a 53-bit hash) over UTF-16 code units, prefixed with the length:
+ * cheap, and unrelated lists never share one in practice.
+ */
 export function profileListChecksum(raw: string): string {
-    // cyrb53: a 53-bit hash, with the length, so unrelated lists never share one in practice.
     let h1 = 0xdeadbeef;
     let h2 = 0x41c6ce57;
     for (let i = 0; i < raw.length; i++) {
@@ -478,7 +480,9 @@ export async function initProfileStorage({
             return mode.kind;
         }
         let unreadable = false;
+        let before: string | null = null;
         const stored = await store.update((indexedRaw) => {
+            before = indexedRaw;
             // Past the startup deadline the session already runs on localStorage,
             // so this list must stay there until the next start.
             if (!isCurrent()) return null;
@@ -495,7 +499,10 @@ export async function initProfileStorage({
             throw new Error('Migrated profiles did not read back intact');
         }
         if (!isCurrent()) return mode.kind;
-        if (!switchToIndexedDb(store, stored, storage)) return mode.kind;
+        const flagged = switchToIndexedDb(store, stored, storage);
+        // Open tabs reload, so none saves over the profiles merged in here.
+        listenForProfileChangesInOtherTabs();
+        if (stored !== before) announceProfilesChanged();
         try {
             // Only the exact copy merged here goes: another tab may have saved
             // the same list with a different marker (a different base).
@@ -505,9 +512,14 @@ export async function initProfileStorage({
             ) {
                 storage.removeItem(PROFILES_STORAGE_KEY);
                 if (markerRaw !== null) storage.removeItem(PROFILES_SOURCE_KEY);
+                // A full localStorage, usually filled by this very list, is the
+                // likely reason the flag failed; with the space freed, retry it.
+                if (!flagged) storage.setItem(PROFILES_MOVED_KEY, '1');
             }
         } catch {
-            // A copy left behind merges again on the next startup.
+            // A copy left behind merges again on the next startup. Without the
+            // flag, a later session lacking IndexedDB shows no warning, but
+            // nothing is lost: the profiles are in IndexedDB.
         }
         return mode.kind;
     } catch (error) {
@@ -524,6 +536,8 @@ export function resetProfileStorageForTests(storage: Storage | null = null): voi
     flushing = null;
     quotaRelief = null;
     unsavedLocalChanges = false;
+    channel?.close();
+    channel = null;
 }
 
 const PROFILE_CHANNEL = 'kromacut.autopaint.profiles';
@@ -544,6 +558,8 @@ function announceProfilesChanged(): void {
 export function listenForProfileChangesInOtherTabs(): void {
     if (channel || typeof BroadcastChannel === 'undefined') return;
     channel = new BroadcastChannel(PROFILE_CHANNEL);
+    // Node (tests) would otherwise keep running for the open channel.
+    (channel as BroadcastChannel & { unref?: () => void }).unref?.();
     channel.onmessage = () => {
         const current = mode;
         if (current.kind !== 'indexedDB') return;
