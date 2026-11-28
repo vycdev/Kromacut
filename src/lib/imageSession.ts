@@ -22,6 +22,12 @@ const SESSION_KEY = 'current';
 export const STARTER_IMAGE_ID = 'starter';
 /** Undo and redo steps kept per side; older steps are not recovered. */
 export const MAX_RECOVERED_HISTORY = 30;
+/**
+ * Stored bytes across all steps. About 60 steps of a 736×1313 photo fit;
+ * 4096-pixel images keep fewer, nearest steps first. The current image is
+ * always kept, even when it alone is larger.
+ */
+export const MAX_RECOVERED_BYTES = 256 * 1024 * 1024;
 
 export type ImageEntryKind = 'import' | 'edit';
 
@@ -65,14 +71,12 @@ export function planImageSessionSnapshot(
     imageSrc: string | null,
     past: readonly string[],
     future: readonly string[],
-    starterSrc: string
+    starterSrc: string,
+    maxHistory = MAX_RECOVERED_HISTORY
 ): ImageHistorySnapshot | null {
     if (!imageSrc || imageSrc === starterSrc) return null;
-    return {
-        current: imageSrc,
-        past: past.slice(-MAX_RECOVERED_HISTORY),
-        future: future.slice(-MAX_RECOVERED_HISTORY),
-    };
+    const keep = (list: readonly string[]) => (maxHistory > 0 ? list.slice(-maxHistory) : []);
+    return { current: imageSrc, past: keep(past), future: keep(future) };
 }
 
 function isIdList(value: unknown): value is string[] {
@@ -259,39 +263,106 @@ export async function canStoreImageSession(): Promise<boolean> {
     return (await openKromacutDb()) !== null;
 }
 
-/**
- * Replaces the stored session. `newEntries` are the snapshots not stored yet;
- * every stored snapshot the new record does not list is deleted. The whole
- * change commits or fails together.
- */
-export async function writeImageSession(
-    snapshot: ImageHistorySnapshot,
-    newEntries: ReadonlyMap<string, StoredImageEntry>
-): Promise<void> {
+/** Stores one snapshot in its own transaction, so only one copy is in flight at a time. */
+export async function storeImageEntry(id: string, entry: StoredImageEntry): Promise<void> {
     const db = await openKromacutDb();
     if (!db) throw new Error('IndexedDB is unavailable');
-    const asBytes = !(await canStoreBlobs(db));
-    // Read any bytes before the transaction starts; it cannot wait across awaits.
-    const records = new Map<string, StoredImageRecord>();
-    for (const [id, entry] of newEntries) records.set(id, await toStoredRecord(entry, asBytes));
-    const referenced = new Set([snapshot.current, ...snapshot.past, ...snapshot.future]);
+    const record = await toStoredRecord(entry, !(await canStoreBlobs(db)));
+    const transaction = db.transaction(IMAGE_BLOB_STORE, 'readwrite');
+    const done = transactionDone(transaction);
+    transaction.objectStore(IMAGE_BLOB_STORE).put(record, id);
+    await done;
+}
+
+/**
+ * Replaces the session record and deletes every snapshot it does not list,
+ * in one transaction. If a listed snapshot is missing (another tab's save
+ * pruned it), nothing changes and this rejects, so the caller stores it again.
+ */
+export class MissingImageSnapshotError extends Error {
+    constructor() {
+        super('A stored image snapshot was removed before the session could list it');
+        this.name = 'MissingImageSnapshotError';
+    }
+}
+
+export async function writeImageSession(snapshot: ImageHistorySnapshot): Promise<void> {
+    const db = await openKromacutDb();
+    if (!db) throw new Error('IndexedDB is unavailable');
+    const referenced = new Set(
+        [snapshot.current, ...snapshot.past, ...snapshot.future].filter(
+            (id) => id !== STARTER_IMAGE_ID
+        )
+    );
     const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
     const done = transactionDone(transaction);
     const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
-    for (const [id, record] of records) blobs.put(record, id);
-    const record: StoredImageSession = {
-        version: IMAGE_SESSION_VERSION,
-        ...snapshot,
-        savedAt: Date.now(),
-    };
-    transaction.objectStore(IMAGE_SESSION_STORE).put(record, SESSION_KEY);
+    let missing = false;
     const keysRequest = blobs.getAllKeys();
     keysRequest.onsuccess = () => {
-        for (const key of keysRequest.result) {
+        const keys = new Set(keysRequest.result);
+        if ([...referenced].some((id) => !keys.has(id))) {
+            missing = true;
+            transaction.abort();
+            return;
+        }
+        for (const key of keys) {
             if (typeof key !== 'string' || !referenced.has(key)) blobs.delete(key);
         }
+        const record: StoredImageSession = {
+            version: IMAGE_SESSION_VERSION,
+            ...snapshot,
+            savedAt: Date.now(),
+        };
+        transaction.objectStore(IMAGE_SESSION_STORE).put(record, SESSION_KEY);
     };
-    await done;
+    try {
+        await done;
+    } catch (error) {
+        throw missing ? new MissingImageSnapshotError() : error;
+    }
+}
+
+/**
+ * Trims a plan to the steps `tryKeep` accepts, in `historyStepsByPriority`
+ * order. The current image is always offered with `force`. Returns the plan
+ * that was kept.
+ */
+export async function keepHistoryWithinBudget(
+    plan: ImageHistorySnapshot,
+    tryKeep: (src: string, force: boolean) => Promise<boolean>
+): Promise<ImageHistorySnapshot> {
+    await tryKeep(plan.current, true);
+    const length = { past: 0, future: 0 };
+    const closed = { past: false, future: false };
+    for (const step of historyStepsByPriority(plan)) {
+        if (closed[step.side]) continue;
+        if (await tryKeep(step.src, false)) length[step.side]++;
+        else closed[step.side] = true;
+    }
+    return {
+        current: plan.current,
+        past: plan.past.slice(plan.past.length - length.past),
+        future: plan.future.slice(plan.future.length - length.future),
+    };
+}
+
+/**
+ * The order history steps are kept in when space runs short: the current
+ * image, then alternately the nearest undo and redo steps. Each side is a
+ * stack, so once a step is left out, every step beyond it is left out too.
+ */
+export function historyStepsByPriority(
+    snapshot: ImageHistorySnapshot
+): { side: 'past' | 'future'; src: string }[] {
+    const order: { side: 'past' | 'future'; src: string }[] = [];
+    const past = [...snapshot.past].reverse();
+    const future = [...snapshot.future].reverse();
+    for (let i = 0; i < Math.max(past.length, future.length); i++) {
+        if (i < past.length) order.push({ side: 'past', src: past[i] });
+        if (i < future.length) order.push({ side: 'future', src: future[i] });
+    }
+    return order;
 }
 
 /** Forgets the stored session and every stored snapshot. */

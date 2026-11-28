@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+    historyStepsByPriority,
     IMAGE_SESSION_VERSION,
+    keepHistoryWithinBudget,
     MAX_RECOVERED_HISTORY,
     parseImageSessionRecord,
     parseStoredImageEntry,
@@ -109,4 +111,41 @@ test('snapshots stored as bytes come back as the same file or blob', async () =>
     assert.ok(!(edit.blob instanceof File));
     assert.equal(edit.blob.size, 4);
     assert.equal(parseStoredImageEntry({ kind: 'edit', bytes: new ArrayBuffer(0) }), null);
+});
+
+test('a full store keeps fewer steps per side', () => {
+    const plan = planImageSessionSnapshot('blob:now', ['a', 'b', 'c'], ['x', 'y'], STARTER, 1)!;
+    assert.deepEqual(plan, { current: 'blob:now', past: ['c'], future: ['y'] });
+    assert.deepEqual(planImageSessionSnapshot('blob:now', ['a'], ['x'], STARTER, 0), {
+        current: 'blob:now',
+        past: [],
+        future: [],
+    });
+});
+
+test('the byte budget keeps the nearest steps and never leaves a gap in either stack', async () => {
+    const sizes: Record<string, number> = { now: 50, p1: 10, p2: 10, p3: 40, p4: 1, f1: 20, f2: 5 };
+    const plan = { current: 'now', past: ['p4', 'p3', 'p2', 'p1'], future: ['f2', 'f1'] };
+    assert.deepEqual(
+        historyStepsByPriority(plan).map((step) => step.src),
+        ['p1', 'f1', 'p2', 'f2', 'p3', 'p4']
+    );
+    const offered: string[] = [];
+    let total = 0;
+    const kept = await keepHistoryWithinBudget(plan, async (src, force) => {
+        offered.push(src);
+        if (!force && total + sizes[src] > 100) return false;
+        total += sizes[src];
+        return true;
+    });
+    // p3 does not fit, so p4 is left out even though it would.
+    assert.deepEqual(kept, { current: 'now', past: ['p2', 'p1'], future: ['f2', 'f1'] });
+    assert.deepEqual(offered, ['now', 'p1', 'f1', 'p2', 'f2', 'p3']);
+
+    // The current image is kept even when it alone exceeds the budget.
+    const alone = await keepHistoryWithinBudget(
+        { current: 'huge', past: ['p'], future: [] },
+        async (_src, force) => force
+    );
+    assert.deepEqual(alone, { current: 'huge', past: [], future: [] });
 });

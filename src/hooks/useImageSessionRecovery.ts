@@ -3,12 +3,17 @@ import { loadImageCanvas } from '../lib/imageCanvas';
 import {
     canStoreImageSession,
     clearImageSession,
+    keepHistoryWithinBudget,
+    MissingImageSnapshotError,
+    MAX_RECOVERED_BYTES,
+    MAX_RECOVERED_HISTORY,
     planImageSessionSnapshot,
     prefetchImageSession,
     STARTER_IMAGE_ID,
+    storeImageEntry,
     writeImageSession,
+    type ImageHistorySnapshot,
     type RecoveredImageEntry,
-    type StoredImageEntry,
 } from '../lib/imageSession';
 import type { useImageCanvas } from './useImageCanvas';
 import type { useImageHistory } from './useImageHistory';
@@ -59,9 +64,54 @@ export function useImageSessionRecovery({
         saving: false,
         dirty: false,
         timer: null as number | null,
-        // Stored snapshot ids for the URLs in the last saved session.
-        idsByUrl: new Map<string, string>(),
+        // Snapshots already stored, by history URL: their id and encoded size.
+        stored: new Map<string, { id: string; size: number }>(),
+        // Halved after each full-storage error, so later saves do not churn.
+        maxHistory: MAX_RECOVERED_HISTORY,
     });
+
+    /** Stores the plan's snapshots that fit the byte budget, then its record. */
+    const storeSnapshot = useCallback(
+        async (plan: ImageHistorySnapshot) => {
+            const saver = saverRef.current;
+            const kept = new Map<string, { id: string; size: number }>();
+            let bytes = 0;
+            // Fetches one snapshot at a time and drops it once stored, so at
+            // most one transient copy is in memory.
+            const store = async (src: string, force: boolean) => {
+                // The same image can appear twice; it is stored and counted once.
+                if (src === starterSrc || kept.has(src)) return true;
+                const known = saver.stored.get(src);
+                if (known) {
+                    if (!force && bytes + known.size > MAX_RECOVERED_BYTES) return false;
+                    bytes += known.size;
+                    kept.set(src, known);
+                    return true;
+                }
+                const file = importedFileFor(src);
+                const blob = file ?? (await (await fetch(src)).blob());
+                if (!force && bytes + blob.size > MAX_RECOVERED_BYTES) return false;
+                const id = crypto.randomUUID();
+                await storeImageEntry(id, { kind: file ? 'import' : 'edit', blob });
+                const entry = { id, size: blob.size };
+                saver.stored.set(src, entry);
+                kept.set(src, entry);
+                bytes += blob.size;
+                return true;
+            };
+            const keptPlan = await keepHistoryWithinBudget(plan, store);
+            const idOf = (src: string) =>
+                src === starterSrc ? STARTER_IMAGE_ID : kept.get(src)!.id;
+            await writeImageSession({
+                current: idOf(keptPlan.current),
+                past: keptPlan.past.map(idOf),
+                future: keptPlan.future.map(idOf),
+            });
+            // The write deleted every snapshot it did not list.
+            saver.stored = kept;
+        },
+        [importedFileFor, starterSrc]
+    );
 
     const save = useCallback(async () => {
         const saver = saverRef.current;
@@ -74,55 +124,50 @@ export function useImageSessionRecovery({
         saver.saving = true;
         try {
             if (!(await canStoreImageSession())) return;
+            let retried = false;
             do {
                 saver.dirty = false;
                 const { imageSrc, past, future } = latestRef.current;
-                const plan = planImageSessionSnapshot(imageSrc, past, future, starterSrc);
+                const plan = planImageSessionSnapshot(
+                    imageSrc,
+                    past,
+                    future,
+                    starterSrc,
+                    saver.maxHistory
+                );
                 try {
                     if (!plan) {
                         // Cleared, or back to the starter: nothing to bring back.
-                        saver.idsByUrl = new Map();
+                        saver.stored = new Map();
                         await clearImageSession();
                         continue;
                     }
-                    const idsByUrl = new Map<string, string>();
-                    const newEntries = new Map<string, StoredImageEntry>();
-                    // One snapshot at a time keeps at most one transient copy in memory.
-                    const idFor = async (src: string) => {
-                        if (src === starterSrc) return STARTER_IMAGE_ID;
-                        let id = saver.idsByUrl.get(src) ?? idsByUrl.get(src);
-                        if (!id) {
-                            id = crypto.randomUUID();
-                            const file = importedFileFor(src);
-                            const blob = file ?? (await (await fetch(src)).blob());
-                            newEntries.set(id, { kind: file ? 'import' : 'edit', blob });
-                        }
-                        idsByUrl.set(src, id);
-                        return id;
-                    };
-                    const ids = async (list: string[]) => {
-                        const result: string[] = [];
-                        for (const src of list) result.push(await idFor(src));
-                        return result;
-                    };
-                    const snapshot = {
-                        current: await idFor(plan.current),
-                        past: await ids(plan.past),
-                        future: await ids(plan.future),
-                    };
-                    await writeImageSession(snapshot, newEntries);
-                    saver.idsByUrl = idsByUrl;
+                    await storeSnapshot(plan);
                 } catch (error) {
+                    if (error instanceof MissingImageSnapshotError && !retried) {
+                        // Another tab's save pruned a snapshot; store it again.
+                        retried = true;
+                        saver.stored = new Map();
+                        saver.dirty = true;
+                        continue;
+                    }
                     // A stale copy must not come back as the current image.
                     console.warn('Image recovery copy could not be saved', error);
-                    saver.idsByUrl = new Map();
+                    saver.stored = new Map();
                     await clearImageSession().catch(() => {});
+                    // Out of space: keep fewer steps and try again at once.
+                    const full =
+                        error instanceof DOMException && error.name === 'QuotaExceededError';
+                    if (full && saver.maxHistory > 0) {
+                        saver.maxHistory = Math.floor(saver.maxHistory / 2);
+                        saver.dirty = true;
+                    }
                 }
             } while (saver.dirty);
         } finally {
             saver.saving = false;
         }
-    }, [importedFileFor, starterSrc]);
+    }, [starterSrc, storeSnapshot]);
 
     const scheduleSave = useCallback(() => {
         const saver = saverRef.current;
@@ -204,16 +249,16 @@ export function useImageSessionRecovery({
             const pastUrls = session.past.map(toUrl);
             const futureUrls = session.future.map(toUrl);
             restore({ imageSrc: currentUrl, past: pastUrls, future: futureUrls });
-            const idsByUrl = new Map<string, string>();
+            const stored = new Map<string, { id: string; size: number }>();
             const entries = [session.current, ...session.past, ...session.future];
             const urls = [currentUrl, ...pastUrls, ...futureUrls];
             entries.forEach(({ id, entry }, index) => {
                 if (!entry) return;
-                idsByUrl.set(urls[index], id);
+                stored.set(urls[index], { id, size: entry.blob.size });
                 if (entry.kind === 'import') adoptImportedFile(urls[index], entry.blob);
             });
             prepareImageCanvas(currentUrl, canvas);
-            saverRef.current.idsByUrl = idsByUrl;
+            saverRef.current.stored = stored;
             finish();
         })();
         return () => {
