@@ -280,6 +280,9 @@ export function keepProfilesAddedElsewhere(
     // Stored lists can be in an older form than the loaded ones this tab saves,
     // so profiles are compared in the form loading gives them.
     const key = (profile: RawProfile) => JSON.stringify(normalizeProfile(profile));
+    // Identical text needs no sanitizing, which keeps the usual case cheap.
+    const same = (a: RawProfile, b: RawProfile) =>
+        JSON.stringify(a) === JSON.stringify(b) || key(a) === key(b);
     const byId = (list: RawProfile[]) => {
         const map = new Map<string, RawProfile>();
         for (const profile of list) {
@@ -296,7 +299,7 @@ export function keepProfilesAddedElsewhere(
     for (const profile of mine) {
         const id = typeof profile?.id === 'string' ? profile.id : undefined;
         const original = id === undefined ? undefined : baseById.get(id);
-        const untouched = original !== undefined && key(original) === key(profile);
+        const untouched = original !== undefined && same(original, profile);
         if (!untouched) {
             merged.push(profile);
             continue;
@@ -305,12 +308,11 @@ export function keepProfilesAddedElsewhere(
         if (!other) {
             // Deleted in another tab, and left alone here: the deletion stands.
             changed = true;
-        } else if (key(other) !== key(original)) {
-            // Changed in another tab (a migrated, newer calibration): keep that.
-            changed = true;
-            merged.push(other);
         } else {
-            merged.push(profile);
+            // Changed in another tab (a migrated, newer calibration): keep that.
+            // Unchanged, the stored copy still keeps fields this version drops.
+            if (!same(other, original)) changed = true;
+            merged.push(other);
         }
     }
     const known = new Set(

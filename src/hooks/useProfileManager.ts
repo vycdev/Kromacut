@@ -121,13 +121,19 @@ export function useProfileManager({
         () => profiles.find((profile) => profile.id === activeProfileId),
         [activeProfileId, profiles]
     );
+    // Saves build on the latest stored list, which a refresh from another tab can
+    // update before React renders it; the rendered `profiles` may still be older.
+    const latestActiveProfile = useCallback(
+        () => profilesRef.current.find((profile) => profile.id === activeProfileId),
+        [activeProfileId]
+    );
 
     // Save New: always creates a new profile
     const handleSaveNewProfile = useCallback(
         (name: string) => {
             if (!name.trim()) return;
             const newProfile = createProfile(name, filaments);
-            const updated = [...profiles, newProfile];
+            const updated = [...profilesRef.current, newProfile];
             if (
                 !persistProfilesBeforeCommit(
                     updated,
@@ -145,13 +151,13 @@ export function useProfileManager({
                 setImportFeedback(PROFILE_STORAGE_FAILURE_MESSAGE);
             }
         },
-        [filaments, profiles, setProfiles, setShowSaveNewPopover]
+        [filaments, setProfiles, setShowSaveNewPopover]
     );
 
     // Save (overwrite): updates existing profile in-place (templates are read-only)
     const handleOverwriteProfile = useCallback(() => {
         if (!activeProfileId || isTemplateProfileId(activeProfileId)) return;
-        const updated = overwriteProfile(profiles, activeProfileId, filaments);
+        const updated = overwriteProfile(profilesRef.current, activeProfileId, filaments);
         if (
             !persistProfilesBeforeCommit(updated, saveProfilesToStorage, (persistedProfiles) => {
                 setProfiles(persistedProfiles);
@@ -160,12 +166,12 @@ export function useProfileManager({
         ) {
             setImportFeedback(PROFILE_STORAGE_FAILURE_MESSAGE);
         }
-    }, [activeProfileId, filaments, profiles, setProfiles]);
+    }, [activeProfileId, filaments, setProfiles]);
 
     const handleRenameProfile = useCallback(
         (name: string) => {
             if (!activeProfileId || isTemplateProfileId(activeProfileId) || !name.trim()) return;
-            const updated = renameProfile(profiles, activeProfileId, name);
+            const updated = renameProfile(profilesRef.current, activeProfileId, name);
             if (
                 !persistProfilesBeforeCommit(
                     updated,
@@ -180,7 +186,7 @@ export function useProfileManager({
                 setImportFeedback(PROFILE_STORAGE_FAILURE_MESSAGE);
             }
         },
-        [activeProfileId, profiles, setProfiles, setShowRenamePopover]
+        [activeProfileId, setProfiles, setShowRenamePopover]
     );
 
     const handleLoadProfile = useCallback(
@@ -202,7 +208,7 @@ export function useProfileManager({
     const handleDeleteProfile = useCallback(
         (id: string) => {
             if (isTemplateProfileId(id)) return;
-            const updated = deleteProfileFromList(profiles, id);
+            const updated = deleteProfileFromList(profilesRef.current, id);
             if (
                 !persistProfilesBeforeCommit(
                     updated,
@@ -220,7 +226,7 @@ export function useProfileManager({
                 setImportFeedback(PROFILE_STORAGE_FAILURE_MESSAGE);
             }
         },
-        [profiles, activeProfileId, setProfiles]
+        [activeProfileId, setProfiles]
     );
 
     const handleExportProfile = useCallback(async () => {
@@ -293,12 +299,12 @@ export function useProfileManager({
                 throw new Error('Save or revert filament edits before recording proof results');
             }
             const appearance = setPaletteTargetResponse(
-                activeProfile.appearance,
+                latestActiveProfile()?.appearance ?? activeProfile.appearance,
                 proofId,
                 column,
                 response
             );
-            const updated = profiles.map((profile) =>
+            const updated = profilesRef.current.map((profile) =>
                 profile.id === activeProfileId
                     ? { ...profile, appearance, updatedAt: Date.now() }
                     : profile
@@ -308,7 +314,7 @@ export function useProfileManager({
             }
             setProfiles(updated);
         },
-        [activeProfile, activeProfileId, isDirty, profiles, setProfiles]
+        [activeProfile, activeProfileId, isDirty, latestActiveProfile, setProfiles]
     );
 
     const handleCompletePaletteProofEvaluation = useCallback(
@@ -319,8 +325,11 @@ export function useProfileManager({
             if (isDirty) {
                 throw new Error('Save or revert filament edits before completing proof results');
             }
-            const appearance = completePaletteProofEvaluation(activeProfile.appearance, proofId);
-            const updated = profiles.map((profile) =>
+            const appearance = completePaletteProofEvaluation(
+                latestActiveProfile()?.appearance ?? activeProfile.appearance,
+                proofId
+            );
+            const updated = profilesRef.current.map((profile) =>
                 profile.id === activeProfileId
                     ? { ...profile, appearance, updatedAt: Date.now() }
                     : profile
@@ -330,7 +339,7 @@ export function useProfileManager({
             }
             setProfiles(updated);
         },
-        [activeProfile, activeProfileId, isDirty, profiles, setProfiles]
+        [activeProfile, activeProfileId, isDirty, latestActiveProfile, setProfiles]
     );
 
     const handleReopenPaletteProofEvaluation = useCallback(
@@ -341,8 +350,11 @@ export function useProfileManager({
             if (isDirty) {
                 throw new Error('Save or revert filament edits before editing proof results');
             }
-            const appearance = reopenPaletteProofEvaluation(activeProfile.appearance, proofId);
-            const updated = profiles.map((profile) =>
+            const appearance = reopenPaletteProofEvaluation(
+                latestActiveProfile()?.appearance ?? activeProfile.appearance,
+                proofId
+            );
+            const updated = profilesRef.current.map((profile) =>
                 profile.id === activeProfileId
                     ? { ...profile, appearance, updatedAt: Date.now() }
                     : profile
@@ -352,7 +364,7 @@ export function useProfileManager({
             }
             setProfiles(updated);
         },
-        [activeProfile, activeProfileId, isDirty, profiles, setProfiles]
+        [activeProfile, activeProfileId, isDirty, latestActiveProfile, setProfiles]
     );
 
     const handleDeletePaletteProof = useCallback(
@@ -363,8 +375,11 @@ export function useProfileManager({
             if (isDirty) {
                 throw new Error('Save or revert filament edits before deleting this proof');
             }
-            const appearance = deletePaletteProof(activeProfile.appearance, proofId);
-            const updated = profiles.map((profile) =>
+            const appearance = deletePaletteProof(
+                latestActiveProfile()?.appearance ?? activeProfile.appearance,
+                proofId
+            );
+            const updated = profilesRef.current.map((profile) =>
                 profile.id === activeProfileId
                     ? { ...profile, appearance, updatedAt: Date.now() }
                     : profile
@@ -374,7 +389,7 @@ export function useProfileManager({
             }
             setProfiles(updated);
         },
-        [activeProfile, activeProfileId, isDirty, profiles, setProfiles]
+        [activeProfile, activeProfileId, isDirty, latestActiveProfile, setProfiles]
     );
 
     const handleUpsertStackMatrixCalibration = useCallback(
@@ -415,8 +430,11 @@ export function useProfileManager({
             if (isDirty) {
                 throw new Error('Save or revert filament edits before deleting this Stack Matrix');
             }
-            const appearance = deleteStackMatrixCalibration(activeProfile.appearance, matrixId);
-            const updated = profiles.map((profile) =>
+            const appearance = deleteStackMatrixCalibration(
+                latestActiveProfile()?.appearance ?? activeProfile.appearance,
+                matrixId
+            );
+            const updated = profilesRef.current.map((profile) =>
                 profile.id === activeProfileId
                     ? { ...profile, appearance, updatedAt: Date.now() }
                     : profile
@@ -426,7 +444,7 @@ export function useProfileManager({
             }
             setProfiles(updated);
         },
-        [activeProfile, activeProfileId, isDirty, profiles, setProfiles]
+        [activeProfile, activeProfileId, isDirty, latestActiveProfile, setProfiles]
     );
 
     const importText = useCallback(
