@@ -156,16 +156,27 @@ function pointInsideTriangle(
     );
 }
 
+function longestEdgeSquared(a: Vector2, b: Vector2, c: Vector2) {
+    return Math.max(a.distanceToSquared(b), b.distanceToSquared(c), c.distanceToSquared(a));
+}
+
+/**
+ * Clipping the first valid ear is fast but can fan long slivers across thin
+ * caps until a nearly collinear vertex leaves no valid ear. `pickBestEar`
+ * clips the fattest ear instead, so those caps still triangulate.
+ */
 function triangulateBoundaryByEarClipping(
     points: Vector2[],
     roundedPoints: Vector2[],
-    areaEpsilon: number
+    areaEpsilon: number,
+    pickBestEar = false
 ) {
     const remaining = points.map((_, index) => index);
     const faces: Array<[number, number, number]> = [];
 
     while (remaining.length > 3) {
-        let clippedEar = false;
+        let bestOffset = -1;
+        let bestQuality = -Infinity;
 
         for (let offset = 0; offset < remaining.length; offset++) {
             const previous = remaining[(offset - 1 + remaining.length) % remaining.length];
@@ -213,13 +224,24 @@ function triangulateBoundaryByEarClipping(
                 }
             }
 
-            faces.push([previous, current, next]);
-            remaining.splice(offset, 1);
-            clippedEar = true;
-            break;
+            if (!pickBestEar) {
+                bestOffset = offset;
+                break;
+            }
+            const quality = triangleArea2(a, b, c) / longestEdgeSquared(a, b, c);
+            if (quality > bestQuality) {
+                bestQuality = quality;
+                bestOffset = offset;
+            }
         }
 
-        if (!clippedEar) return null;
+        if (bestOffset < 0) return null;
+        faces.push([
+            remaining[(bestOffset - 1 + remaining.length) % remaining.length],
+            remaining[bestOffset],
+            remaining[(bestOffset + 1) % remaining.length],
+        ]);
+        remaining.splice(bestOffset, 1);
     }
 
     if (
@@ -257,7 +279,8 @@ export function triangulateBoundaryPreservingVertices(
         boundaryEdgeKeys.add(edgeKey(index, (index + 1) % points.length));
     }
     const triangulateFallback = () =>
-        triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon);
+        triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon) ??
+        triangulateBoundaryByEarClipping(points, roundedPoints, areaEpsilon, true);
 
     const findBoundaryChain = (start: number, end: number) => {
         const a = roundedPoints[start];
