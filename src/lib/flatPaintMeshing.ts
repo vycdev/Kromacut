@@ -4,6 +4,7 @@ import {
     createBoundaryVertexMapperAsync,
     triangulateBoundaryPreservingVertices,
     type MeshData,
+    type MeshProgress,
     type MeshYieldOptions,
 } from './meshing.ts';
 
@@ -417,6 +418,13 @@ interface CellEdges {
 }
 
 const NO_RUNS: readonly number[] = [];
+// Where each pass of the solid mesher ends, as a share of its progress, from
+// timings of 736×1313 photo layouts. Separating contacts takes the rest.
+const SOLID_PROGRESS = { edges: 0.03, caps: 0.45, walls: 0.51, wallSplits: 0.56 };
+
+function progressBetween(start: number, end: number, fraction: number) {
+    return start + (end - start) * Math.max(0, Math.min(1, fraction));
+}
 // Whole-mesh loops check for a due yield this often.
 const YIELD_CHECK_EVERY = 1 << 14;
 
@@ -437,7 +445,8 @@ async function splitPinchedVertices(
     positions: number[],
     indices: number[],
     capSides: number[],
-    maybeYield: () => Promise<void>
+    maybeYield: () => Promise<void>,
+    onProgress?: (fraction: number) => void
 ): Promise<{ positions: number[]; indices: number[] }> {
     const corners = indices.length;
     const vertexCount = positions.length / 3;
@@ -450,7 +459,10 @@ async function splitPinchedVertices(
         const key = u < v ? u * vertexCount + v : v * vertexCount + u;
         edgeLink[h] = edgeHead.get(key) ?? -1;
         edgeHead.set(key, h);
-        if (h % YIELD_CHECK_EVERY === 0) await maybeYield();
+        if (h % YIELD_CHECK_EVERY === 0) {
+            onProgress?.((0.35 * h) / corners);
+            await maybeYield();
+        }
     }
 
     // Half-edge h runs from corner h to corner next(h); its mate runs back.
@@ -506,7 +518,10 @@ async function splitPinchedVertices(
     };
     let checked = 0;
     for (const first of edgeHead.values()) {
-        if (++checked % YIELD_CHECK_EVERY === 0) await maybeYield();
+        if (++checked % YIELD_CHECK_EVERY === 0) {
+            onProgress?.(0.35 + (0.25 * checked) / edgeHead.size);
+            await maybeYield();
+        }
         const edges: number[] = [];
         for (let h = first; h !== -1; h = edgeLink[h]) edges.push(h);
         if (edges.length === 2 && indices[edges[0]] === indices[next(edges[1])]) {
@@ -576,14 +591,20 @@ async function splitPinchedVertices(
         });
         if (!flipped) break;
         if (round > 64) throw new Error('Unable to separate a pinched Flat Paint solid');
+        // Rounds rarely run long; approach the split pass without reaching it.
+        onProgress?.(0.85 - 0.25 / (round + 2));
         await maybeYield();
     }
+    onProgress?.(0.85);
 
     const copies = new Map<number, number>();
     const splitPositions: number[] = [];
     const splitIndices = new Array<number>(corners);
     for (let h = 0; h < corners; h++) {
-        if (h % YIELD_CHECK_EVERY === 0) await maybeYield();
+        if (h % YIELD_CHECK_EVERY === 0) {
+            onProgress?.(0.85 + (0.15 * h) / corners);
+            await maybeYield();
+        }
         const root = find(h);
         let index = copies.get(root);
         if (index === undefined) {
@@ -682,7 +703,10 @@ export async function createFlatPaintSolidMesher(
     return async ({ levels, profiles, runs }, meshOptions = {}) => {
         const startedAt = performance.now();
         const yieldMesh = createYield(meshOptions);
+        const report = (phase: MeshProgress['phase'], label: string, progress: number) =>
+            meshOptions.onProgress?.({ phase, label, progress });
         const edges = await cellEdges(profiles, yieldMesh);
+        report('topology', 'Tracing solid edges', SOLID_PROGRESS.edges);
         const levelCount = levels.length;
         const positions: number[] = [];
         const indices: number[] = [];
@@ -797,7 +821,18 @@ export async function createFlatPaintSolidMesher(
                 for (const cell of cells) mask[cell] = 1;
                 for (let k = 0; k < cells.length; k++) {
                     // Dense regions may hold many small special-cell caps.
-                    if (k % 128 === 0) await yieldMesh();
+                    if (k % 128 === 0) {
+                        report(
+                            'caps',
+                            'Building solid caps',
+                            progressBetween(
+                                SOLID_PROGRESS.edges,
+                                SOLID_PROGRESS.caps,
+                                (level + (up ? 0.5 : 0) + (0.5 * k) / cells.length) / levelCount
+                            )
+                        );
+                        await yieldMesh();
+                    }
                     const index = cells[k];
                     if (visited[index]) continue;
                     const x = index % width;
@@ -880,7 +915,18 @@ export async function createFlatPaintSolidMesher(
                 if (side !== 0) open = { side, start, end: marks[k + 1] };
             }
             close();
-            if (edge % 1024 === 0) await yieldMesh();
+            if (edge % 1024 === 0) {
+                report(
+                    'walls',
+                    'Building solid walls',
+                    progressBetween(
+                        SOLID_PROGRESS.caps,
+                        SOLID_PROGRESS.walls,
+                        edge / edges.a.length
+                    )
+                );
+                await yieldMesh();
+            }
         }
         for (const used of pointLevels.values()) used.sort((p, q) => p - q);
         const levelsBetween = (point: Point, start: number, end: number) => {
@@ -915,10 +961,29 @@ export async function createFlatPaintSolidMesher(
                 }
                 capSides.push(0);
             }
-            if (index % 1024 === 0) await yieldMesh();
+            if (index % 1024 === 0) {
+                report(
+                    'walls',
+                    'Splitting solid walls',
+                    progressBetween(
+                        SOLID_PROGRESS.walls,
+                        SOLID_PROGRESS.wallSplits,
+                        index / walls.length
+                    )
+                );
+                await yieldMesh();
+            }
         }
 
-        const split = await splitPinchedVertices(positions, indices, capSides, yieldMesh);
+        report('topology', 'Separating solid contacts', SOLID_PROGRESS.wallSplits);
+        const split = await splitPinchedVertices(positions, indices, capSides, yieldMesh, (f) =>
+            report(
+                'topology',
+                'Separating solid contacts',
+                progressBetween(SOLID_PROGRESS.wallSplits, 1, f)
+            )
+        );
+        report('topology', 'Solid mesh complete', 1);
         return {
             positions: new Float32Array(split.positions),
             indices: split.indices,

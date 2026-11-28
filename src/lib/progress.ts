@@ -7,18 +7,37 @@ export function progressInSpan(start: number, span: number, fraction: number): n
     return clampProgress(start + Math.max(0, span) * clampProgress(fraction));
 }
 
+// Geometry, including any export solids the model builds first, owns the first
+// 80% of a 3MF export. Building the solids takes about as long as writing them.
+const EXPORT_GEOMETRY_SPAN = 0.8;
+const EXPORT_BUILD_SHARE = 0.5;
+
+export function exportBuildSpan(): number {
+    return EXPORT_GEOMETRY_SPAN * EXPORT_BUILD_SHARE;
+}
+
+export function exportBuildProgress(fraction: number): number {
+    return progressInSpan(0, exportBuildSpan(), fraction);
+}
+
 export function exportMeshProgress(
     meshIndex: number,
     meshCount: number,
-    meshFraction: number
+    meshFraction: number,
+    start = 0
 ): number {
     const safeMeshCount = Math.max(1, Math.floor(meshCount));
     const boundedMeshIndex = Math.max(0, Math.min(safeMeshCount - 1, Math.floor(meshIndex)));
-    return progressInSpan(0, 0.8, (boundedMeshIndex + clampProgress(meshFraction)) / safeMeshCount);
+    const safeStart = Math.max(0, Math.min(EXPORT_GEOMETRY_SPAN, start));
+    return progressInSpan(
+        safeStart,
+        EXPORT_GEOMETRY_SPAN - safeStart,
+        (boundedMeshIndex + clampProgress(meshFraction)) / safeMeshCount
+    );
 }
 
 export function exportZipProgress(fraction: number): number {
-    return progressInSpan(0.8, 0.2, fraction);
+    return progressInSpan(EXPORT_GEOMETRY_SPAN, 1 - EXPORT_GEOMETRY_SPAN, fraction);
 }
 
 export function quantizeAlgorithmProgress(fraction: number): number {

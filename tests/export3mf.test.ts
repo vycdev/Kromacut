@@ -1451,11 +1451,76 @@ test('3MF export streams generated model XML without FileReader', async () => {
     }
 });
 
-test('3MF export keeps generated model XML chunked for large models', () => {
+test('3MF export compresses model XML chunk by chunk instead of keeping it whole', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/lib/export3mf.ts'), 'utf8');
 
-    assert.doesNotMatch(source, /xmlParts\.join\(/);
-    assert.match(source, /encodeXmlChunks\(xmlParts\.splice\(0\)\)/);
+    assert.doesNotMatch(source, /xmlParts/);
+    assert.doesNotMatch(source, /jszip/i);
+    assert.match(source, /modelXml\.write\(xmlEncoder\.encode\(/);
+});
+
+test('3MF export keeps a model XML that spans several chunks intact', async () => {
+    const { exportObjectTo3MFBlob } = await loadExport3mfModule();
+    // A strip of quads big enough for its XML to pass the 8 MB chunk size.
+    const quads = 120_000;
+    const positions = new Float32Array((quads + 1) * 2 * 3);
+    for (let i = 0; i <= quads; i++) {
+        positions.set([i * 0.01, 0, 0, i * 0.01, 1, 0], i * 6);
+    }
+    const indices: number[] = [];
+    for (let i = 0; i < quads; i++) {
+        const a = i * 2;
+        indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setIndex(indices);
+    const root = new THREE.Group();
+    root.add(createLayerMesh(geometry, 0x336699));
+
+    const blob = await exportObjectTo3MFBlob(root);
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer(), { checkCRC32: true });
+    const xml = await zip.file('3D/3dmodel.model')!.async('string');
+
+    assert.ok(xml.length > 8 * 1024 * 1024, 'fixture should span more than one XML chunk');
+    assert.ok(xml.startsWith('<?xml'));
+    assert.ok(xml.endsWith('</model>'));
+    assert.equal(xml.match(/<vertex /g)?.length, (quads + 1) * 2);
+    assert.equal(xml.match(/<triangle /g)?.length, quads * 2);
+    assert.deepEqual(Object.keys(zip.files), [
+        '[Content_Types].xml',
+        '_rels/',
+        '_rels/.rels',
+        '3D/',
+        '3D/3dmodel.model',
+        'Metadata/',
+        'Metadata/model_settings.config',
+        'Metadata/kromacut.config',
+        'Metadata/project_settings.config',
+    ]);
+});
+
+test('3MF export reports progress while the model builds its export meshes', async () => {
+    const { exportObjectTo3MFBlob, KROMACUT_BUILD_EXPORT_MESHES } = await loadExport3mfModule();
+    const root = new THREE.Group();
+    root.add(createLayerMesh(createSharedCubeGeometry(), 0xff0000));
+    const samples: number[] = [];
+    let samplesAtBuildEnd = -1;
+    root.userData[KROMACUT_BUILD_EXPORT_MESHES] = async (onProgress?: (f: number) => void) => {
+        onProgress?.(0.25);
+        onProgress?.(1);
+        samplesAtBuildEnd = samples.length;
+        return [createLayerMesh(createSharedCubeGeometry(), 0x00ff00)];
+    };
+
+    await exportObjectTo3MFBlob(root, { onProgress: (value) => samples.push(value) });
+
+    assert.deepEqual(samples.slice(0, samplesAtBuildEnd), [0.1, 0.4]);
+    for (let i = 1; i < samples.length; i++) {
+        assert.ok(samples[i] >= samples[i - 1], `progress went back at sample ${i}`);
+    }
+    assert.ok(samples.slice(samplesAtBuildEnd).every((value) => value >= 0.4));
+    assert.equal(samples.at(-1), 1);
 });
 
 test('3MF export never reads the preview-only color-mode userData tags', () => {

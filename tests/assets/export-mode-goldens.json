@@ -1,0 +1,236 @@
+{
+    "STL (Standard, medium)": {
+        "model.stl": {
+            "bytes": 26484,
+            "sha256": "d7af4bc57af84fbdcebed06c5c3a640b9cd888e6115070e2f945cfb23f359424"
+        }
+    },
+    "3MF Standard (none)": {
+        "[Content_Types].xml": {
+            "bytes": 617,
+            "sha256": "77fb7b95f343978146e15438502cd54b09737f8dd4972b1dc01f2b57b7d453c1"
+        },
+        "_rels/": {
+            "dir": true
+        },
+        "_rels/.rels": {
+            "bytes": 398,
+            "sha256": "dfe3d714a7edea19183b384cb92c15c1e8a4862293c06a5aa62ed5a869ee6816"
+        },
+        "3D/": {
+            "dir": true
+        },
+        "3D/3dmodel.model": {
+            "bytes": 33413,
+            "sha256": "e471ed5ce852447b16e4a0405692e08c38d94ad15c073a51636e637325a6b0f6",
+            "counts": "objects 6, vertices 274, triangles 528"
+        },
+        "Metadata/": {
+            "dir": true
+        },
+        "Metadata/model_settings.config": {
+            "bytes": 1266,
+            "sha256": "3545097e6b7073065b959f3cfbeb8e2ad8114b3daa8845e6b67861bc0e73587a"
+        },
+        "Metadata/kromacut.config": {
+            "bytes": 407,
+            "sha256": "21300c80a510741114fd72e4e1b6bf49a8b16a903f2232b28e5cfda42f8cd110"
+        },
+        "Metadata/project_settings.config": {
+            "bytes": 1017,
+            "sha256": "6f55a165dc5b38595ad173c3c5d659c7d721c5b3d8680ee6f1c8eeecb2580829"
+        },
+        "Metadata/kromacut-note.json": {
+            "bytes": 7,
+            "sha256": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862"
+        }
+    },
+    "3MF Standard (aggressive)": {
+        "[Content_Types].xml": {
+            "bytes": 617,
+            "sha256": "77fb7b95f343978146e15438502cd54b09737f8dd4972b1dc01f2b57b7d453c1"
+        },
+        "_rels/": {
+            "dir": true
+        },
+        "_rels/.rels": {
+            "bytes": 398,
+            "sha256": "dfe3d714a7edea19183b384cb92c15c1e8a4862293c06a5aa62ed5a869ee6816"
+        },
+        "3D/": {
+            "dir": true
+        },
+        "3D/3dmodel.model": {
+            "bytes": 35655,
+            "sha256": "0f25b90f6cd41b6ddde65c316be45f226aca3d9ed4cfcf27e55eb0fda9e89b8a",
+            "counts": "objects 6, vertices 274, triangles 528"
+        },
+        "Metadata/": {
+            "dir": true
+        },
+        "Metadata/model_settings.config": {
+            "bytes": 1266,
+            "sha256": "3545097e6b7073065b959f3cfbeb8e2ad8114b3daa8845e6b67861bc0e73587a"
+        },
+        "Metadata/kromacut.config": {
+            "bytes": 407,
+            "sha256": "21300c80a510741114fd72e4e1b6bf49a8b16a903f2232b28e5cfda42f8cd110"
+        },
+        "Metadata/project_settings.config": {
+            "bytes": 1017,
+            "sha256": "6f55a165dc5b38595ad173c3c5d659c7d721c5b3d8680ee6f1c8eeecb2580829"
+        },
+        "Metadata/kromacut-note.json": {
+            "bytes": 7,
+            "sha256": "015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862"
+        }
+    },
+    "3MF Per-region stacks (relief)": {
+        "[Content_Types].xml": {
+            "bytes": 533,
+            "sha256": "c5e2b9d1ad11f0ea98f93bcb7da1afd2261460086e4785b01f68ac3de2744cf4"
+        },
+        "_rels/": {
+            "dir": true
+        },
+        "_rels/.rels": {
+            "bytes": 398,
+            "sha256": "dfe3d714a7edea19183b384cb92c15c1e8a4862293c06a5aa62ed5a869ee6816"
+        },
+        "3D/": {
+            "dir": true
+        },
+        "3D/3dmodel.model": {
+            "bytes": 91124,
+            "sha256": "2926d9ebb9cfbdf2bcca6dd84257d7587cb191c6b647f3a2e21b4e31e9c9bc76",
+            "counts": "objects 6, vertices 730, triangles 1432"
+        },
+        "Metadata/": {
+            "dir": true
+        },
+        "Metadata/model_settings.config": {
+            "bytes": 1271,
+            "sha256": "ea12cadfee31ea48d204517a2b9fe83dc590471e4856f02124e19f68ed97574a"
+        },
+        "Metadata/kromacut.config": {
+            "bytes": 407,
+            "sha256": "21300c80a510741114fd72e4e1b6bf49a8b16a903f2232b28e5cfda42f8cd110"
+        },
+        "Metadata/project_settings.config": {
+            "bytes": 1017,
+            "sha256": "14d110359d9f2d53860efc0c7d57aa7a145eec7efe4af772d1fae821a2b76f8b"
+        }
+    },
+    "3MF Per-region stacks (face-down)": {
+        "[Content_Types].xml": {
+            "bytes": 533,
+            "sha256": "c5e2b9d1ad11f0ea98f93bcb7da1afd2261460086e4785b01f68ac3de2744cf4"
+        },
+        "_rels/": {
+            "dir": true
+        },
+        "_rels/.rels": {
+            "bytes": 398,
+            "sha256": "dfe3d714a7edea19183b384cb92c15c1e8a4862293c06a5aa62ed5a869ee6816"
+        },
+        "3D/": {
+            "dir": true
+        },
+        "3D/3dmodel.model": {
+            "bytes": 130200,
+            "sha256": "dee811cf43e0fab41292233df320773856a3c426e430f889745a390bc58e3d44",
+            "counts": "objects 7, vertices 1041, triangles 2050"
+        },
+        "Metadata/": {
+            "dir": true
+        },
+        "Metadata/model_settings.config": {
+            "bytes": 1500,
+            "sha256": "fcc8889b8936191522a0182798a94bf9f0ecfed1c208ec858057f08632820898"
+        },
+        "Metadata/kromacut.config": {
+            "bytes": 407,
+            "sha256": "21300c80a510741114fd72e4e1b6bf49a8b16a903f2232b28e5cfda42f8cd110"
+        },
+        "Metadata/project_settings.config": {
+            "bytes": 1130,
+            "sha256": "d1054c56f0ae277c2709dad65314ae4a54ddca588142418b212e09eaa17e8695"
+        }
+    },
+    "3MF Flat Paint (face-down)": {
+        "[Content_Types].xml": {
+            "bytes": 533,
+            "sha256": "c5e2b9d1ad11f0ea98f93bcb7da1afd2261460086e4785b01f68ac3de2744cf4"
+        },
+        "_rels/": {
+            "dir": true
+        },
+        "_rels/.rels": {
+            "bytes": 398,
+            "sha256": "dfe3d714a7edea19183b384cb92c15c1e8a4862293c06a5aa62ed5a869ee6816"
+        },
+        "3D/": {
+            "dir": true
+        },
+        "3D/3dmodel.model": {
+            "bytes": 254318,
+            "sha256": "12405c75a6305e5d38a43da45909d85ebf6c96348df3309315adeb3c141ee94e",
+            "counts": "objects 7, vertices 2022, triangles 3984"
+        },
+        "Metadata/": {
+            "dir": true
+        },
+        "Metadata/model_settings.config": {
+            "bytes": 1500,
+            "sha256": "fcc8889b8936191522a0182798a94bf9f0ecfed1c208ec858057f08632820898"
+        },
+        "Metadata/kromacut.config": {
+            "bytes": 407,
+            "sha256": "21300c80a510741114fd72e4e1b6bf49a8b16a903f2232b28e5cfda42f8cd110"
+        },
+        "Metadata/project_settings.config": {
+            "bytes": 1130,
+            "sha256": "d1054c56f0ae277c2709dad65314ae4a54ddca588142418b212e09eaa17e8695"
+        }
+    },
+    "3MF multi-head": {
+        "[Content_Types].xml": {
+            "bytes": 533,
+            "sha256": "c5e2b9d1ad11f0ea98f93bcb7da1afd2261460086e4785b01f68ac3de2744cf4"
+        },
+        "_rels/": {
+            "dir": true
+        },
+        "_rels/.rels": {
+            "bytes": 398,
+            "sha256": "dfe3d714a7edea19183b384cb92c15c1e8a4862293c06a5aa62ed5a869ee6816"
+        },
+        "3D/": {
+            "dir": true
+        },
+        "3D/3dmodel.model": {
+            "bytes": 133360,
+            "sha256": "e4b9fdef319f6c09f998b0f8fc5a5c26bea0ddc58e0620124eeed445a89d2e0e",
+            "counts": "objects 20, vertices 1142, triangles 2100"
+        },
+        "Metadata/": {
+            "dir": true
+        },
+        "Metadata/model_settings.config": {
+            "bytes": 3449,
+            "sha256": "282e7866af6b7bf8d10db416d800cdbaf7b9ded1374f152c53661527c175c9ec"
+        },
+        "Metadata/kromacut.config": {
+            "bytes": 407,
+            "sha256": "21300c80a510741114fd72e4e1b6bf49a8b16a903f2232b28e5cfda42f8cd110"
+        },
+        "Metadata/project_settings.config": {
+            "bytes": 3985,
+            "sha256": "ee16f2ff1f6cdb33b893f175ad6c0596b295c6f58267497d103f6aa04a88277b"
+        },
+        "Metadata/custom_gcode_per_layer.xml": {
+            "bytes": 567,
+            "sha256": "a4a3278f0a83a04996aaa95190f9d205c885b2fc6abab24aae0d74e7ad7da49e"
+        }
+    }
+}
