@@ -31,9 +31,12 @@ export const PROFILES_MOVED_KEY = 'kromacut.autopaint.profilesInIndexedDB';
  * Says how a localStorage list written after the move relates to IndexedDB:
  * `fallback` lists were saved from the complete list after an IndexedDB write
  * failed, so they replace it; `degraded` lists were saved by a session that
- * never saw the IndexedDB list, so they are added beside it. The value carries
- * a checksum of the list it describes (`fallback:1a2b3c4d`), so a marker left
- * over from a failed or older write never applies to a different list.
+ * never saw the IndexedDB list, so they are added beside it. Each entry
+ * carries a checksum of the list it describes (`fallback:<list>:<base>`), so a
+ * marker left over from a failed or older write never applies to a different
+ * list. While a list write is in progress the value holds two entries
+ * (`new|previous`), so the list already there keeps its own meaning if the
+ * write fails.
  */
 export const PROFILES_SOURCE_KEY = 'kromacut.autopaint.profiles.source';
 
@@ -112,32 +115,41 @@ export function profileStorageDegraded(): boolean {
 
 /** FNV-1a over UTF-16 code units: cheap, and only has to tell lists apart. */
 export function profileListChecksum(raw: string): string {
-    let hash = 0x811c9dc5;
+    // cyrb53: a 53-bit hash, with the length, so unrelated lists never share one in practice.
+    let h1 = 0xdeadbeef;
+    let h2 = 0x41c6ce57;
     for (let i = 0; i < raw.length; i++) {
-        hash ^= raw.charCodeAt(i);
-        hash = Math.imul(hash, 0x01000193);
+        const code = raw.charCodeAt(i);
+        h1 = Math.imul(h1 ^ code, 2654435761);
+        h2 = Math.imul(h2 ^ code, 1597334677);
     }
-    return (hash >>> 0).toString(16).padStart(8, '0');
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    const hash = 4294967296 * (2097151 & h2) + (h1 >>> 0);
+    return `${raw.length.toString(36)}-${hash.toString(36)}`;
 }
 
-/** `source:checksum[,checksum]:base`; the second checksum covers a list write in progress. */
-function formatMarker(marker: LocalMarker, checksums: string[]): string {
-    const parts = [marker.source, checksums.join(',')];
+/** One marker entry: `source:checksum[:base]`. */
+function formatMarker(marker: LocalMarker, listRaw: string): string {
+    const parts = [marker.source, profileListChecksum(listRaw)];
     if (marker.base) parts.push(marker.base);
     return parts.join(':');
 }
 
-/** The marker for the localStorage list, if it was written for exactly that list. */
-function readMarker(value: string | null, listRaw: string | null): LocalMarker | undefined {
+/** The entry of `value` written for exactly this list, if any. */
+function matchingEntry(value: string | null, listRaw: string | null): string | undefined {
     if (!value || listRaw === null) return undefined;
-    const [source, checksums = '', base] = value.split(':');
-    if (source !== 'fallback' && source !== 'degraded') return undefined;
-    if (!checksums.split(',').includes(profileListChecksum(listRaw))) return undefined;
-    return base ? { source, base } : { source };
+    const checksum = profileListChecksum(listRaw);
+    return value.split('|').find((entry) => entry.split(':')[1] === checksum);
 }
 
-function sameMarker(a: LocalMarker | undefined, b: LocalMarker): boolean {
-    return a?.source === b.source && a.base === b.base;
+/** The marker for the localStorage list, if it was written for exactly that list. */
+function readMarker(value: string | null, listRaw: string | null): LocalMarker | undefined {
+    const entry = matchingEntry(value, listRaw);
+    if (!entry) return undefined;
+    const [source, , base] = entry.split(':');
+    if (source !== 'fallback' && source !== 'degraded') return undefined;
+    return base ? { source, base } : { source };
 }
 
 /** This session's localStorage marker, kept across restarts that still lack IndexedDB. */
@@ -168,21 +180,18 @@ function writeLocalList(storage: Storage, raw: string, marker: LocalMarker | und
     }
     // The marker names its list's checksum, so a failed marker write stops the
     // save before the list changes. Until the new list is written, the marker
-    // also covers the list already there, when that list carried the same
-    // marker, so a failed list write leaves it as it was.
-    const checksum = profileListChecksum(raw);
-    const previousList = storage.getItem(PROFILES_STORAGE_KEY);
-    const covered = sameMarker(
-        readMarker(storage.getItem(PROFILES_SOURCE_KEY), previousList),
-        marker
-    )
-        ? [checksum, profileListChecksum(previousList!)]
-        : [checksum];
-    storage.setItem(PROFILES_SOURCE_KEY, formatMarker(marker, covered));
+    // also keeps the entry of the list already there (whatever its source or
+    // base, perhaps another tab's), so a failed list write leaves it as it was.
+    const entry = formatMarker(marker, raw);
+    const previous = matchingEntry(
+        storage.getItem(PROFILES_SOURCE_KEY),
+        storage.getItem(PROFILES_STORAGE_KEY)
+    );
+    storage.setItem(PROFILES_SOURCE_KEY, previous ? `${entry}|${previous}` : entry);
     storage.setItem(PROFILES_STORAGE_KEY, raw);
-    if (covered.length > 1) {
+    if (previous) {
         try {
-            storage.setItem(PROFILES_SOURCE_KEY, formatMarker(marker, [checksum]));
+            storage.setItem(PROFILES_SOURCE_KEY, entry);
         } catch {
             // Still valid: it covers the list just written.
         }
@@ -395,12 +404,22 @@ export interface InitProfileStorageOptions {
     isCurrent?: () => boolean;
 }
 
-function switchToIndexedDb(store: ProfileRecordStore, raw: string | null, storage: Storage | null) {
+/**
+ * Returns whether the moved flag is stored. Without it a later session that
+ * cannot use IndexedDB would not know its empty list is not the real one, so
+ * the localStorage copy is only removed once the flag is in place.
+ */
+function switchToIndexedDb(
+    store: ProfileRecordStore,
+    raw: string | null,
+    storage: Storage | null
+): boolean {
     mode = { kind: 'indexedDB', store, raw, confirmed: raw };
     try {
         storage?.setItem(PROFILES_MOVED_KEY, '1');
+        return storage?.getItem(PROFILES_MOVED_KEY) === '1';
     } catch {
-        // Only the warning in a later localStorage-only session depends on it.
+        return false;
     }
 }
 
@@ -476,7 +495,7 @@ export async function initProfileStorage({
             throw new Error('Migrated profiles did not read back intact');
         }
         if (!isCurrent()) return mode.kind;
-        switchToIndexedDb(store, stored, storage);
+        if (!switchToIndexedDb(store, stored, storage)) return mode.kind;
         try {
             // Only the exact copy merged here goes: another tab may have saved
             // the same list with a different marker (a different base).

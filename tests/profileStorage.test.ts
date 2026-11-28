@@ -671,3 +671,60 @@ test('migration keeps a same-text list that another tab saved with a different m
         assert.notEqual(storage.getItem(PROFILES_SOURCE_KEY), null);
     });
 });
+
+test('the localStorage copy stays until the moved flag is stored', async () => {
+    const raw = profileList({ id: 'one' });
+    const storage = createMemoryStorage({ [PROFILES_STORAGE_KEY]: raw });
+    const setItem = storage.setItem;
+    storage.setItem = (key, value) => {
+        if (key === PROFILES_MOVED_KEY) throw new DOMException('full', 'QuotaExceededError');
+        setItem(key, value);
+    };
+    const store = createRecordStore();
+    await withStorage(storage, async () => {
+        assert.equal(
+            await initProfileStorage({ openStore: async () => store, storage }),
+            'indexedDB'
+        );
+        assert.equal(store.value, raw);
+        // Without the flag, a later session without IndexedDB would not know to warn.
+        assert.equal(storage.getItem(PROFILES_STORAGE_KEY), raw);
+    });
+});
+
+test("a failed write keeps another tab's fallback marker for the list that stays", async () => {
+    const tabA = profileList({ id: 'a' });
+    const listA = profileList({ id: 'a' }, { id: 'deleted' });
+    const storage = createMemoryStorage({ [PROFILES_MOVED_KEY]: '1' });
+    // Tab B is already running on a different IndexedDB list.
+    const storeB = createRecordStore(profileList({ id: 'a' }, { id: 'deleted' }, { id: 'x' }));
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => storeB, storage });
+        // Meanwhile tab A deleted a profile and fell back, complete relative to listA.
+        storage.setItem(PROFILES_STORAGE_KEY, tabA);
+        storage.setItem(
+            PROFILES_SOURCE_KEY,
+            `fallback:${profileListChecksum(tabA)}:${profileListChecksum(listA)}`
+        );
+        // Tab B falls back too, but its list write hits the quota after its marker.
+        const setItem = storage.setItem;
+        storage.setItem = (key, value) => {
+            if (key === PROFILES_STORAGE_KEY) throw new DOMException('full', 'QuotaExceededError');
+            setItem(key, value);
+        };
+        storeB.failWrites = true;
+        writeStoredProfiles(profileList({ id: 'b-only' }));
+        await flushStoredProfiles();
+        storage.setItem = setItem;
+        assert.match(storage.getItem(PROFILES_SOURCE_KEY)!, /\|fallback:/);
+    });
+    // IndexedDB still holds the list tab A was based on, so tab A's deletion holds.
+    const store = createRecordStore(listA);
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        assert.deepEqual(
+            loadProfiles().map((profile) => profile.id),
+            ['a']
+        );
+    });
+});

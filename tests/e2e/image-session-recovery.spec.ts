@@ -296,7 +296,7 @@ test('@smoke a file refused during recovery leaves the recovered image and its c
         mimeType: 'text/plain',
         buffer: Buffer.from('not an image'),
     });
-    await expect(page.getByText(/notes\.txt|upload an image|image file/i).first()).toBeVisible();
+    await expect(page.getByTestId('image-import-error')).toContainText('upload an image');
     await page.evaluate(() => (window as unknown as { releaseDecode: () => void }).releaseDecode());
     await expect(currentSize(page)).toContainText('36x18');
     await page.waitForTimeout(800);
