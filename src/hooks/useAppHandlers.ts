@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { translate } from '../lib/i18n';
 import type { RefObject } from 'react';
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
@@ -131,6 +131,25 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         onModelExported,
     } = params;
 
+    const exportResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const cancelExportReset = useCallback(() => {
+        if (exportResetTimerRef.current === null) return;
+        clearTimeout(exportResetTimerRef.current);
+        exportResetTimerRef.current = null;
+    }, []);
+
+    const scheduleExportReset = useCallback(() => {
+        cancelExportReset();
+        exportResetTimerRef.current = setTimeout(() => {
+            exportResetTimerRef.current = null;
+            setExportProgress(0);
+            setExportStep?.(DEFAULT_EXPORT_STEP);
+        }, 300);
+    }, [cancelExportReset, setExportProgress, setExportStep]);
+
+    useEffect(() => cancelExportReset, [cancelExportReset]);
+
     const onExportImage = useCallback(async () => {
         if (!canvasPreviewRef.current) return;
         try {
@@ -165,6 +184,8 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             alert(translate('messages:files.modelNotReady'));
             return;
         }
+        // A previous export's reset must not overwrite this export's progress.
+        cancelExportReset();
         setExportingSTL(true);
         setExportStep?.({
             title: 'Exporting STL',
@@ -215,10 +236,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         } finally {
             await keepOverlayVisibleSince(overlayStartedAt);
             setExportingSTL(false);
-            setTimeout(() => {
-                setExportProgress(0);
-                setExportStep?.(DEFAULT_EXPORT_STEP);
-            }, 300);
+            scheduleExportReset();
         }
         if (exported) onModelExported?.();
     }, [
@@ -226,6 +244,8 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         threeDBuildBusy,
         stlUnavailable,
         exportObjectToStlBlob,
+        cancelExportReset,
+        scheduleExportReset,
         setExportingSTL,
         setExportProgress,
         setExportStep,
@@ -244,6 +264,8 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 alert(translate('messages:files.modelNotReady'));
                 return;
             }
+            // A previous export's reset must not overwrite this export's progress.
+            cancelExportReset();
             setExportingSTL(true);
             setExportStep?.({
                 title: 'Exporting 3MF',
@@ -343,10 +365,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             } finally {
                 await keepOverlayVisibleSince(overlayStartedAt);
                 setExportingSTL(false);
-                setTimeout(() => {
-                    setExportProgress(0);
-                    setExportStep?.(DEFAULT_EXPORT_STEP);
-                }, 300);
+                scheduleExportReset();
             }
             if (exported) onModelExported?.();
         },
@@ -354,6 +373,8 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             exportingSTL,
             threeDBuildBusy,
             exportObjectTo3MFBlob,
+            cancelExportReset,
+            scheduleExportReset,
             setExportingSTL,
             setExportProgress,
             setExportStep,
