@@ -185,7 +185,8 @@ export function useImageSessionRecovery({
             let retriedFull = false;
             do {
                 saver.dirty = false;
-                const { imageSrc, past, future } = latestRef.current;
+                const planned = latestRef.current;
+                const { imageSrc, past, future } = planned;
                 const plan = planImageSessionSnapshot(
                     imageSrc,
                     past,
@@ -202,7 +203,13 @@ export function useImageSessionRecovery({
                     }
                     await storeSnapshot(plan);
                 } catch (error) {
-                    if (error instanceof SupersededImageSaveError) {
+                    // Once history has moved on, any failure (such as reading a
+                    // redo image a new edit just released) belongs to an outdated
+                    // plan: save the current history at once instead of clearing.
+                    if (
+                        error instanceof SupersededImageSaveError ||
+                        latestRef.current !== planned
+                    ) {
                         saver.dirty = true;
                         continue;
                     }

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
     flushStoredProfiles,
     initProfileStorage,
+    keepProfilesAddedElsewhere,
     mergeStoredProfileLists,
     profileListChecksum,
     profileStorageBackend,
@@ -15,6 +16,7 @@ import {
     resetProfileStorageForTests,
     setProfileQuotaRelief,
     subscribeToProfileSaveFailures,
+    subscribeToStoredProfileChanges,
     writeStoredProfiles,
     type ProfileRecordStore,
 } from '../src/lib/profileStorage.ts';
@@ -784,4 +786,45 @@ test('a migration that changes IndexedDB tells open tabs to reload', async () =>
     } finally {
         otherTab.close();
     }
+});
+
+test("a save from a tab that missed another tab's change keeps the profiles that tab added", async () => {
+    const storage = createMemoryStorage();
+    const store = createRecordStore(profileList({ id: 'a' }, { id: 'x' }));
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        // Before this tab hears about it, another tab migrates in an older version's profile.
+        store.value = profileList({ id: 'a' }, { id: 'x' }, { id: 'migrated' });
+        let reloads = 0;
+        const unsubscribe = subscribeToStoredProfileChanges(() => reloads++);
+        // This tab deletes x and adds b, from the list it last saw.
+        writeStoredProfiles(profileList({ id: 'a' }, { id: 'b' }));
+        await flushStoredProfiles();
+        unsubscribe();
+        assert.deepEqual(
+            JSON.parse(store.value!).map((profile: { id: string }) => profile.id),
+            ['a', 'b', 'migrated']
+        );
+        assert.deepEqual(
+            loadProfiles().map((profile) => profile.id),
+            ['a', 'b', 'migrated']
+        );
+        assert.equal(reloads, 1);
+    });
+});
+
+test("keeping profiles added elsewhere leaves this tab's own changes alone", () => {
+    const base = profileList({ id: 'a' }, { id: 'x' });
+    const ours = profileList({ id: 'a', name: 'renamed' });
+    assert.equal(keepProfilesAddedElsewhere(ours, base, base), ours);
+    assert.equal(keepProfilesAddedElsewhere(ours, null, base), ours);
+    // Another tab edited x, which this tab deleted: this tab's deletion stands.
+    assert.equal(
+        keepProfilesAddedElsewhere(
+            ours,
+            profileList({ id: 'a' }, { id: 'x', name: 'edited' }),
+            base
+        ),
+        ours
+    );
 });

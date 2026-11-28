@@ -229,8 +229,16 @@ async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
             const raw = queuedRaw;
             queuedRaw = null;
             try {
-                await writeWithQuotaRelief(store, raw);
-                if (mode.kind === 'indexedDB' && mode.store === store) mode.confirmed = raw;
+                const base = mode.kind === 'indexedDB' ? mode.confirmed : null;
+                const written = await writeWithQuotaRelief(store, raw, base);
+                if (mode.kind === 'indexedDB' && mode.store === store) {
+                    mode.confirmed = written;
+                    if (written !== raw && queuedRaw === null) {
+                        // Profiles another tab added are now in this tab's list too.
+                        mode.raw = written;
+                        for (const listener of changeListeners) listener();
+                    }
+                }
                 unsavedLocalChanges = false;
                 announceProfilesChanged();
             } catch (error) {
@@ -244,15 +252,51 @@ async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
     }
 }
 
-/** Profiles outrank the image recovery copy: free its space before giving up. */
-async function writeWithQuotaRelief(store: ProfileRecordStore, raw: string): Promise<void> {
+/**
+ * The list to store when this tab saves `ours` but IndexedDB no longer holds
+ * `base`, the list this tab last confirmed: another tab saved in between, for
+ * instance a migration that merged an older version's profiles. This tab's
+ * list wins, as whole-list saves did in localStorage, except that profiles the
+ * other tab added (absent from both `base` and `ours`) are kept, not erased.
+ */
+export function keepProfilesAddedElsewhere(
+    ours: string,
+    current: string | null,
+    base: string | null
+): string {
+    if (current === base || current === null) return ours;
+    const stored = parseList(current);
+    const mine = parseList(ours);
+    if (!stored || !mine) return ours;
+    const known = new Set([...(parseList(base) ?? []), ...mine].map((profile) => profile?.id));
+    const added = stored.filter((profile) => profile && !known.has(profile.id));
+    return added.length === 0 ? ours : JSON.stringify([...mine, ...added]);
+}
+
+/**
+ * Writes in one transaction against what IndexedDB holds at that moment, so
+ * profiles another tab added are kept. Profiles outrank the image recovery
+ * copy: its space is freed before giving up. Resolves to the stored list.
+ */
+async function writeWithQuotaRelief(
+    store: ProfileRecordStore,
+    raw: string,
+    base: string | null
+): Promise<string> {
+    let written = raw;
+    const write = () =>
+        store.update((current) => {
+            written = keepProfilesAddedElsewhere(raw, current, base);
+            return written;
+        });
     try {
-        await store.write(raw);
+        await write();
     } catch (error) {
         if (!isQuotaExceeded(error) || !quotaRelief) throw error;
         await quotaRelief().catch(() => {});
-        await store.write(raw);
+        await write();
     }
+    return written;
 }
 
 /** Registers what to delete when a profile save runs out of space. */
