@@ -54,6 +54,8 @@ export interface RecoveredImageSession {
     current: RecoveredImageEntry;
     past: RecoveredImageEntry[];
     future: RecoveredImageEntry[];
+    /** The stored record as read, so a later discard can check it is unchanged. */
+    record?: unknown;
 }
 
 export interface ImageHistorySnapshot {
@@ -209,8 +211,9 @@ async function readStoredSession(): Promise<RecoveredImageSession | null> {
     );
     if (rawRecord === undefined) {
         await done;
-        // Snapshots stored by a save that never wrote its record (a crash).
-        await clearImageSessionIfRecordIs(undefined);
+        // Snapshots stored by a save that never wrote its record (a crash). The
+        // clean-up is not awaited, so it never holds up startup.
+        void clearImageSessionIfRecordIs(undefined).catch(() => {});
         return null;
     }
     const record = parseImageSessionRecord(rawRecord);
@@ -229,8 +232,9 @@ async function readStoredSession(): Promise<RecoveredImageSession | null> {
     if (!session) {
         console.warn('Discarding an unreadable recovered image session');
         await clearImageSessionIfRecordIs(rawRecord);
+        return null;
     }
-    return session;
+    return { ...session, record: rawRecord };
 }
 
 let inUse: () => Iterable<string> = () => [];
@@ -311,12 +315,21 @@ export class MissingImageSnapshotError extends Error {
     }
 }
 
+export class SupersededImageSaveError extends Error {
+    constructor() {
+        super('Image history changed while its recovery copy was being saved');
+        this.name = 'SupersededImageSaveError';
+    }
+}
+
 export async function writeImageSession(
     snapshot: ImageHistorySnapshot,
-    keep: Iterable<string> = []
+    keep: Iterable<string> = [],
+    stillCurrent: () => boolean = () => true
 ): Promise<void> {
     const db = await openKromacutDb();
     if (!db) throw new Error('IndexedDB is unavailable');
+    const pinned = await pinnedSnapshots(db);
     const referenced = new Set(
         [snapshot.current, ...snapshot.past, ...snapshot.future].filter(
             (id) => id !== STARTER_IMAGE_ID
@@ -326,15 +339,22 @@ export async function writeImageSession(
     const done = transactionDone(transaction);
     const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
     let missing = false;
+    let superseded = false;
     const keysRequest = blobs.getAllKeys();
     keysRequest.onsuccess = () => {
+        // Checked inside the transaction: a Remove image made while it waited wins.
+        if (!stillCurrent()) {
+            superseded = true;
+            transaction.abort();
+            return;
+        }
         const keys = new Set(keysRequest.result);
         if ([...referenced].some((id) => !keys.has(id))) {
             missing = true;
             transaction.abort();
             return;
         }
-        const kept = new Set([...referenced, ...keep, ...inUse()]);
+        const kept = new Set([...referenced, ...keep, ...pinned]);
         for (const key of keys) {
             if (typeof key !== 'string' || !kept.has(key)) blobs.delete(key);
         }
@@ -348,6 +368,7 @@ export async function writeImageSession(
     try {
         await done;
     } catch (error) {
+        if (superseded) throw new SupersededImageSaveError();
         throw missing ? new MissingImageSnapshotError() : error;
     }
 }
@@ -411,13 +432,61 @@ async function clearImageSessionIfRecordIs(expected: unknown): Promise<void> {
     await clearWhere((record) => JSON.stringify(record ?? null) === seen);
 }
 
+/** Discards a recovered session that turned out unusable, unless another tab replaced it. */
+export async function discardRecoveredImageSession(session: RecoveredImageSession): Promise<void> {
+    await clearImageSessionIfRecordIs(session.record);
+}
+
+/**
+ * Frees space for a profile save: deletes every snapshot the open workspace
+ * does not use, and the record only if that left it pointing at a deleted
+ * one. When everything is in use, nothing changes, so recovery is not lost
+ * for no gain.
+ */
+export async function relieveImageStorage(): Promise<void> {
+    const db = await openKromacutDb();
+    if (!db) return;
+    const pinned = new Set(await pinnedSnapshots(db));
+    const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
+    const done = transactionDone(transaction);
+    const sessions = transaction.objectStore(IMAGE_SESSION_STORE);
+    const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
+    const keys = blobs.getAllKeys();
+    keys.onsuccess = () => {
+        const deleted = new Set<string>();
+        for (const key of keys.result) {
+            if (typeof key === 'string' && pinned.has(key)) continue;
+            blobs.delete(key);
+            deleted.add(String(key));
+        }
+        if (deleted.size === 0) return;
+        const current = sessions.get(SESSION_KEY);
+        current.onsuccess = () => {
+            const record = parseImageSessionRecord(current.result);
+            const ids = record ? [record.current, ...record.past, ...record.future] : [];
+            if (!record || ids.some((id) => deleted.has(id))) sessions.delete(SESSION_KEY);
+        };
+    };
+    await done;
+}
+
+/**
+ * Snapshots whose stored records must outlive a clear: those the open
+ * workspace still shows, read from IndexedDB. Byte-stored snapshots were
+ * copied into memory when read, so they need nothing kept.
+ */
+async function pinnedSnapshots(db: IDBDatabase): Promise<string[]> {
+    if (!(await canStoreBlobs(db))) return [];
+    return [...inUse()];
+}
+
 async function clearWhere(
     shouldClear: (record: unknown) => boolean,
     keep: Iterable<string> = []
 ): Promise<void> {
     const db = await openKromacutDb();
     if (!db) return;
-    const kept = new Set([...keep, ...inUse()]);
+    const kept = new Set([...keep, ...(await pinnedSnapshots(db))]);
     const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
     const done = transactionDone(transaction);
     const sessions = transaction.objectStore(IMAGE_SESSION_STORE);

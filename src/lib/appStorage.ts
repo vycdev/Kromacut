@@ -1,4 +1,4 @@
-import { clearImageSession, prefetchImageSession } from './imageSession.ts';
+import { prefetchImageSession, relieveImageStorage } from './imageSession.ts';
 import {
     initProfileStorage,
     listenForProfileChangesInOtherTabs,
@@ -25,7 +25,7 @@ export function prepareAppStorage(): Promise<void> {
             if (backend !== 'indexedDB') return;
             listenForProfileChangesInOtherTabs();
             // Saved calibrations matter more than the crash-recovery image.
-            setProfileQuotaRelief(() => clearImageSession());
+            setProfileQuotaRelief(() => relieveImageStorage());
         }),
         prefetchImageSession(),
     ]).then(

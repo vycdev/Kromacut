@@ -31,3 +31,9 @@ export function pruneHistoryImageBlobs(retained: ReadonlySet<string>, now = Date
         else if (entry.seen || now - entry.created > UNSEEN_GRACE_MS) blobs.delete(url);
     }
 }
+
+/** Revokes a URL that will not reach history and forgets its Blob at once. */
+export function revokeHistoryImageUrl(url: string): void {
+    blobs.delete(url);
+    URL.revokeObjectURL(url);
+}

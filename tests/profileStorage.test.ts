@@ -5,6 +5,7 @@ import {
     flushStoredProfiles,
     initProfileStorage,
     mergeStoredProfileLists,
+    profileListChecksum,
     profileStorageBackend,
     profileStorageDegraded,
     PROFILES_MOVED_KEY,
@@ -537,8 +538,8 @@ test('a complete fallback list stays complete across a restart without IndexedDB
 test('migrating the same degraded list twice adds its recovered copy once', async () => {
     const local = profileList({ id: 'p', name: 'P', updatedAt: 9 });
     const indexed = profileList({ id: 'p', name: 'P', updatedAt: 5 });
-    const once = mergeStoredProfileLists(local, indexed, 'degraded')!;
-    const twice = mergeStoredProfileLists(local, once, 'degraded')!;
+    const once = mergeStoredProfileLists(local, indexed, { source: 'degraded' })!;
+    const twice = mergeStoredProfileLists(local, once, { source: 'degraded' })!;
     assert.equal(twice, once);
     assert.deepEqual(
         JSON.parse(once).map((profile: { name: string }) => profile.name),
@@ -568,4 +569,56 @@ test('a migration that finishes after startup stopped waiting leaves both copies
         assert.equal(store.value, null);
         assert.equal(storage.getItem(PROFILES_STORAGE_KEY), raw);
     });
+});
+
+test('a fallback list does not replace a newer save another tab made meanwhile', async () => {
+    const storage = createMemoryStorage();
+    const store = createRecordStore(profileList({ id: 'a' }, { id: 'b' }));
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        store.failWrites = true;
+        // This tab deletes b, but its write fails and the list falls back.
+        writeStoredProfiles(profileList({ id: 'a' }));
+        await flushStoredProfiles();
+    });
+    // Another tab then saved a new calibration to IndexedDB.
+    store.failWrites = false;
+    store.value = profileList({ id: 'a' }, { id: 'b' }, { id: 'other-tab' });
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => store, storage });
+        assert.deepEqual(
+            loadProfiles().map((profile) => profile.id),
+            ['a', 'b', 'other-tab']
+        );
+    });
+});
+
+test('a marker that cannot be written fails the save before the list changes', async () => {
+    const storage = createMemoryStorage({ [PROFILES_MOVED_KEY]: '1' });
+    await withStorage(storage, async () => {
+        await initProfileStorage({ openStore: async () => null, storage });
+        const setItem = storage.setItem;
+        storage.setItem = (key, value) => {
+            if (key === PROFILES_SOURCE_KEY) throw new DOMException('full', 'QuotaExceededError');
+            setItem(key, value);
+        };
+        assert.throws(() => writeStoredProfiles(profileList({ id: 'x' })));
+        assert.equal(storage.getItem(PROFILES_STORAGE_KEY), null);
+        storage.setItem = setItem;
+    });
+});
+
+test('a recovered copy whose id is taken by a different profile gets its own id', () => {
+    const localProfile = { id: 'p', name: 'P', updatedAt: 9 };
+    const local = profileList(localProfile);
+    const takenId = `recovered-${profileListChecksum(JSON.parse(local).map((p: unknown) => JSON.stringify(p))[0])}`;
+    const indexed = profileList(
+        { id: 'p', name: 'P', updatedAt: 5 },
+        { id: takenId, name: 'Unrelated', updatedAt: 1 }
+    );
+    const merged = JSON.parse(mergeStoredProfileLists(local, indexed, { source: 'degraded' })!);
+    assert.deepEqual(
+        merged.map((profile: { id: string }) => profile.id),
+        ['p', takenId, `${takenId}-2`]
+    );
 });

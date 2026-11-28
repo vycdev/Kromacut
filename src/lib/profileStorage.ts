@@ -38,6 +38,11 @@ export const PROFILES_MOVED_KEY = 'kromacut.autopaint.profilesInIndexedDB';
 export const PROFILES_SOURCE_KEY = 'kromacut.autopaint.profiles.source';
 
 type LocalSource = 'fallback' | 'degraded';
+/** A localStorage list's source; a fallback also names the IndexedDB list it was based on. */
+export interface LocalMarker {
+    source: LocalSource;
+    base?: string;
+}
 
 /** One stored text value; the IndexedDB adapter is swapped for a fake in tests. */
 export interface ProfileRecordStore {
@@ -54,8 +59,14 @@ export interface ProfileRecordStore {
 export type ProfileStorageBackend = 'indexedDB' | 'localStorage';
 
 type StorageMode =
-    | { kind: 'localStorage'; source?: LocalSource }
-    | { kind: 'indexedDB'; store: ProfileRecordStore; raw: string | null };
+    | { kind: 'localStorage'; marker?: LocalMarker }
+    | {
+          kind: 'indexedDB';
+          store: ProfileRecordStore;
+          raw: string | null;
+          // The list IndexedDB last confirmed holding (shares the string; no copy).
+          confirmed: string | null;
+      };
 
 let mode: StorageMode = { kind: 'localStorage' };
 let queuedRaw: string | null = null;
@@ -96,7 +107,7 @@ export function profileStorageBackend(): ProfileStorageBackend {
 export function profileStorageDegraded(): boolean {
     if (mode.kind !== 'localStorage') return false;
     const storage = localStore();
-    return localSource(storage) !== 'fallback' && profilesMoved(storage);
+    return localMarker(storage)?.source !== 'fallback' && profilesMoved(storage);
 }
 
 /** FNV-1a over UTF-16 code units: cheap, and only has to tell lists apart. */
@@ -109,24 +120,29 @@ export function profileListChecksum(raw: string): string {
     return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-/** The marker for the localStorage list, if it was written for exactly that list. */
-function readSource(storage: Storage | null, listRaw: string | null): LocalSource | undefined {
-    try {
-        const value = storage?.getItem(PROFILES_SOURCE_KEY);
-        if (!value || listRaw === null) return undefined;
-        const [source, checksum] = value.split(':');
-        if (source !== 'fallback' && source !== 'degraded') return undefined;
-        return checksum === profileListChecksum(listRaw) ? source : undefined;
-    } catch {
-        return undefined;
-    }
+function formatMarker(marker: LocalMarker, listRaw: string): string {
+    const parts = [marker.source, profileListChecksum(listRaw)];
+    if (marker.base) parts.push(marker.base);
+    return parts.join(':');
 }
 
-/** This session's localStorage source, kept across restarts that still lack IndexedDB. */
-function localSource(storage: Storage | null): LocalSource | undefined {
-    if (mode.kind === 'localStorage' && mode.source) return mode.source;
+/** The marker for the localStorage list, if it was written for exactly that list. */
+function readMarker(value: string | null, listRaw: string | null): LocalMarker | undefined {
+    if (!value || listRaw === null) return undefined;
+    const [source, checksum, base] = value.split(':');
+    if (source !== 'fallback' && source !== 'degraded') return undefined;
+    if (checksum !== profileListChecksum(listRaw)) return undefined;
+    return base ? { source, base } : { source };
+}
+
+/** This session's localStorage marker, kept across restarts that still lack IndexedDB. */
+function localMarker(storage: Storage | null): LocalMarker | undefined {
+    if (mode.kind === 'localStorage' && mode.marker) return mode.marker;
     try {
-        return readSource(storage, storage?.getItem(PROFILES_STORAGE_KEY) ?? null);
+        // Read the (small) marker first; the list is only read when there is one.
+        const value = storage?.getItem(PROFILES_SOURCE_KEY) ?? null;
+        if (!value) return undefined;
+        return readMarker(value, storage?.getItem(PROFILES_STORAGE_KEY) ?? null);
     } catch {
         return undefined;
     }
@@ -140,10 +156,12 @@ export function readStoredProfiles(): string | null {
     return storage.getItem(PROFILES_STORAGE_KEY);
 }
 
-function writeLocalList(storage: Storage, raw: string, source: LocalSource | undefined) {
-    // A list whose marker is missing or stale merges as legacy data, which keeps every profile.
+function writeLocalList(storage: Storage, raw: string, marker: LocalMarker | undefined) {
+    // The marker names its list's checksum, so either write failing is safe: a
+    // failed marker write stops the save, and a marker whose list was never
+    // written does not match the list that is there.
+    if (marker) storage.setItem(PROFILES_SOURCE_KEY, formatMarker(marker, raw));
     storage.setItem(PROFILES_STORAGE_KEY, raw);
-    if (source) storage.setItem(PROFILES_SOURCE_KEY, `${source}:${profileListChecksum(raw)}`);
 }
 
 /**
@@ -161,9 +179,11 @@ export function writeStoredProfiles(raw: string): void {
     }
     const storage = localStore();
     if (!storage) throw new Error('Browser storage is unavailable');
-    const source = localSource(storage) ?? (profilesMoved(storage) ? 'degraded' : undefined);
-    writeLocalList(storage, raw, source);
-    if (source) mode = { kind: 'localStorage', source };
+    const marker =
+        localMarker(storage) ??
+        (profilesMoved(storage) ? ({ source: 'degraded' } as const) : undefined);
+    writeLocalList(storage, raw, marker);
+    if (marker) mode = { kind: 'localStorage', marker };
 }
 
 async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
@@ -174,6 +194,7 @@ async function flushQueuedWrites(store: ProfileRecordStore): Promise<void> {
             queuedRaw = null;
             try {
                 await writeWithQuotaRelief(store, raw);
+                if (mode.kind === 'indexedDB' && mode.store === store) mode.confirmed = raw;
                 unsavedLocalChanges = false;
                 announceProfilesChanged();
             } catch (error) {
@@ -207,9 +228,12 @@ function fallBackToLocalStorage(raw: string): void {
     try {
         const storage = localStore();
         if (!storage) throw new Error('Browser storage is unavailable');
-        // This is the complete list, so the next startup replaces IndexedDB with it.
-        writeLocalList(storage, raw, 'fallback');
-        mode = { kind: 'localStorage', source: 'fallback' };
+        // This is the complete list. The next startup replaces IndexedDB with it,
+        // unless IndexedDB has changed since (another tab saved): then both are kept.
+        const base = mode.kind === 'indexedDB' ? (mode.confirmed ?? '') : '';
+        const marker: LocalMarker = { source: 'fallback', base: profileListChecksum(base) };
+        writeLocalList(storage, raw, marker);
+        mode = { kind: 'localStorage', marker };
         unsavedLocalChanges = false;
     } catch (error) {
         // Keep the in-memory list and try IndexedDB again on the next save.
@@ -259,7 +283,9 @@ function updatedAt(profile: RawProfile): number {
  * side's profiles. Without a source marker, localStorage holds data from before
  * the move or from an older app version: for a profile in both lists the newer
  * `updatedAt` wins, and localStorage wins a tie. A `fallback` list replaces
- * IndexedDB, since it was saved from the complete list. A `degraded` list was
+ * IndexedDB, since it was saved from the complete list, but only if IndexedDB
+ * still holds the list it was based on; otherwise it is treated like a
+ * `degraded` list so another tab's later save is kept. A `degraded` list was
  * saved without seeing IndexedDB: its new profiles are added, and a profile
  * that differs from the IndexedDB one with the same id is kept as a renamed
  * copy rather than replacing it. Returns null when the localStorage text is not
@@ -268,11 +294,15 @@ function updatedAt(profile: RawProfile): number {
 export function mergeStoredProfileLists(
     localRaw: string,
     indexedRaw: string | null,
-    source?: LocalSource
+    marker?: LocalMarker
 ): string | null {
     const local = parseList(localRaw);
     if (!local) return null;
-    if (source === 'fallback') return localRaw;
+    let source = marker?.source;
+    if (source === 'fallback') {
+        if (marker?.base === profileListChecksum(indexedRaw ?? '')) return localRaw;
+        source = 'degraded';
+    }
     const indexed = parseList(indexedRaw) ?? [];
     if (indexed.length === 0) return localRaw;
     const indexedById = new Map<unknown, RawProfile>();
@@ -290,13 +320,31 @@ export function mergeStoredProfileLists(
             if (!other) {
                 merged.push(profile);
             } else if (JSON.stringify(other) !== JSON.stringify(profile)) {
+                // The copy's id comes from its content, so a repeated or concurrent
+                // migration of the same list adds it only once. A different profile
+                // whose checksum collides gets its own id.
+                const content = JSON.stringify({ ...profile, id: undefined, name: undefined });
+                const baseId = `recovered-${profileListChecksum(JSON.stringify(profile))}`;
+                let id = baseId;
+                let duplicate = false;
+                for (let n = 2; ; n++) {
+                    const existing = merged.find((candidate) => candidate?.id === id);
+                    if (!existing) break;
+                    const existingContent = JSON.stringify({
+                        ...existing,
+                        id: undefined,
+                        name: undefined,
+                    });
+                    if (existingContent === content) {
+                        duplicate = true;
+                        break;
+                    }
+                    id = `${baseId}-${n}`;
+                }
+                if (duplicate) continue;
                 const base = typeof profile.name === 'string' ? profile.name : 'Profile';
                 const name = deduplicateName(`${base} (recovered)`, names);
                 names.add(name);
-                // The copy's id comes from its content, so a repeated or concurrent
-                // migration of the same list adds it only once.
-                const id = `recovered-${profileListChecksum(JSON.stringify(profile))}`;
-                if (merged.some((existing) => existing?.id === id)) continue;
                 merged.push({ ...profile, id, name });
             }
         }
@@ -323,7 +371,7 @@ export interface InitProfileStorageOptions {
 }
 
 function switchToIndexedDb(store: ProfileRecordStore, raw: string | null, storage: Storage | null) {
-    mode = { kind: 'indexedDB', store, raw };
+    mode = { kind: 'indexedDB', store, raw, confirmed: raw };
     try {
         storage?.setItem(PROFILES_MOVED_KEY, '1');
     } catch {
@@ -353,16 +401,35 @@ export async function initProfileStorage({
         } catch {
             localRaw = null;
         }
-        const source = readSource(storage, localRaw);
+        let markerRaw: string | null = null;
+        try {
+            markerRaw = storage?.getItem(PROFILES_SOURCE_KEY) ?? null;
+        } catch {
+            markerRaw = null;
+        }
+        const marker = readMarker(markerRaw, localRaw);
+        // Removes our localStorage copy only if no other tab has written since.
+        const removeIfUnchanged = (key: string, expected: string | null) => {
+            try {
+                if (expected !== null && storage?.getItem(key) === expected) {
+                    storage.removeItem(key);
+                }
+            } catch {
+                // A copy left behind merges again on the next startup.
+            }
+        };
         if (localRaw === null) {
             const indexedRaw = await store.read();
             if (!isCurrent()) return mode.kind;
             switchToIndexedDb(store, indexedRaw, storage);
+            // A marker whose list never got written means nothing, unless a list
+            // has appeared since (another tab's fallback).
             try {
-                // A marker whose list never got written means nothing.
-                storage?.removeItem(PROFILES_SOURCE_KEY);
+                if (storage?.getItem(PROFILES_STORAGE_KEY) === null) {
+                    removeIfUnchanged(PROFILES_SOURCE_KEY, markerRaw);
+                }
             } catch {
-                // Harmless: it only changes how a later localStorage list merges.
+                // Harmless: a stale marker never matches another list.
             }
             return mode.kind;
         }
@@ -371,7 +438,7 @@ export async function initProfileStorage({
             // Past the startup deadline the session already runs on localStorage,
             // so this list must stay there until the next start.
             if (!isCurrent()) return null;
-            const merged = mergeStoredProfileLists(localRaw, indexedRaw, source);
+            const merged = mergeStoredProfileLists(localRaw, indexedRaw, marker);
             unreadable = merged === null;
             return merged === indexedRaw ? null : merged;
         });
@@ -385,13 +452,9 @@ export async function initProfileStorage({
         }
         if (!isCurrent()) return mode.kind;
         switchToIndexedDb(store, stored, storage);
-        try {
-            if (storage?.getItem(PROFILES_STORAGE_KEY) === localRaw) {
-                storage.removeItem(PROFILES_STORAGE_KEY);
-                storage.removeItem(PROFILES_SOURCE_KEY);
-            }
-        } catch {
-            // A copy left behind merges again on the next startup.
+        if (storage?.getItem(PROFILES_STORAGE_KEY) === localRaw) {
+            removeIfUnchanged(PROFILES_STORAGE_KEY, localRaw);
+            removeIfUnchanged(PROFILES_SOURCE_KEY, markerRaw);
         }
         return mode.kind;
     } catch (error) {
@@ -437,6 +500,7 @@ export function listenForProfileChangesInOtherTabs(): void {
                 if (mode !== current || queuedRaw !== null || flushing || unsavedLocalChanges) {
                     return;
                 }
+                current.confirmed = raw;
                 if (current.raw === raw) return;
                 current.raw = raw;
                 for (const listener of changeListeners) listener();

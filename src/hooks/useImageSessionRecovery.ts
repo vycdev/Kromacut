@@ -3,12 +3,14 @@ import {
     createHistoryImageUrl,
     historyImageBlob,
     pruneHistoryImageBlobs,
+    revokeHistoryImageUrl,
 } from '../lib/historyImageBlobs';
 import { loadImageCanvas } from '../lib/imageCanvas';
 import { isQuotaExceeded } from '../lib/kromacutDb';
 import {
     canStoreImageSession,
     clearImageSession,
+    discardRecoveredImageSession,
     hasPrefetchedImageSession,
     imageSessionStoresBytes,
     keepHistoryWithinBudget,
@@ -20,6 +22,7 @@ import {
     releasePrefetchedImageSession,
     setImageSnapshotsInUse,
     STARTER_IMAGE_ID,
+    SupersededImageSaveError,
     storeImageEntry,
     writeImageSession,
     type ImageHistorySnapshot,
@@ -52,11 +55,8 @@ interface Params {
 // A picked file is usually checked within a frame or two.
 const IMPORT_POLL_MS = 50;
 
-/** Thrown when history changed while a save was storing snapshots. */
-class SupersededSaveError extends Error {}
-
 function revokeAll(urls: readonly string[]) {
-    for (const url of urls) URL.revokeObjectURL(url);
+    for (const url of urls) revokeHistoryImageUrl(url);
 }
 
 /**
@@ -149,7 +149,8 @@ export function useImageSessionRecovery({
             const keptPlan = await keepHistoryWithinBudget(plan, store);
             // History moved on (Remove image, say): its own save must win, so a
             // crash now cannot bring back this one.
-            if (latestRef.current !== planned) throw new SupersededSaveError();
+            const stillCurrent = () => latestRef.current === planned;
+            if (!stillCurrent()) throw new SupersededImageSaveError();
             const idOf = (src: string) =>
                 src === starterSrc ? STARTER_IMAGE_ID : kept.get(src)!.id;
             await writeImageSession(
@@ -158,7 +159,8 @@ export function useImageSessionRecovery({
                     past: keptPlan.past.map(idOf),
                     future: keptPlan.future.map(idOf),
                 },
-                recoveredInUse()
+                recoveredInUse(),
+                stillCurrent
             );
             // The write deleted every snapshot it did not list.
             saver.stored = kept;
@@ -201,7 +203,7 @@ export function useImageSessionRecovery({
                     }
                     await storeSnapshot(plan);
                 } catch (error) {
-                    if (error instanceof SupersededSaveError) {
+                    if (error instanceof SupersededImageSaveError) {
                         saver.dirty = true;
                         continue;
                     }
@@ -304,7 +306,7 @@ export function useImageSessionRecovery({
         };
         // Wait while a picked file is checked: if it is refused, recovery goes on.
         const importSettled = async () => {
-            while (!cancelled && importPending()) {
+            while (!cancelled && importPending() && !importCommitted()) {
                 await new Promise((resolve) => window.setTimeout(resolve, IMPORT_POLL_MS));
             }
         };
@@ -345,7 +347,7 @@ export function useImageSessionRecovery({
             if (!canvas) {
                 console.warn('Discarding a recovered image that could not be decoded');
                 revokeAll(created);
-                await clearImageSession().catch(() => {});
+                await discardRecoveredImageSession(session).catch(() => {});
                 if (cancelled) return;
                 if (!userActed()) restore({ imageSrc: starterSrc, past: [], future: [] });
                 finish();

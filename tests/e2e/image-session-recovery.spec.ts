@@ -248,3 +248,66 @@ test('@smoke without IndexedDB the app still edits images and starts fresh', asy
     await expect(currentSize(page)).toContainText('1024x1024');
     expect(errors).toEqual([]);
 });
+
+test('@smoke a restored session is not saved again until it changes', async ({ page }) => {
+    await openApp(page);
+    await upload(page, 'kept.png', 40, 20, 9);
+    await resizeByHalf(page, '20x10');
+    await waitForStoredHistory(page, 2, 0);
+    const before = (await storedImageSession(page))!;
+
+    await page.reload();
+    await expect(currentSize(page)).toContainText('20x10');
+    // Past the save delay: recovery alone must not rewrite the record, or a
+    // restore in one tab could undo a Remove image made in another.
+    await page.waitForTimeout(1200);
+    const after = (await storedImageSession(page))!;
+    expect(after.record).toEqual(before.record);
+    expect(after.blobs.map((blob) => blob.id).sort()).toEqual(
+        before.blobs.map((blob) => blob.id).sort()
+    );
+});
+
+test('@smoke a file refused during recovery leaves the recovered image and its copy', async ({
+    page,
+}) => {
+    await openApp(page);
+    await upload(page, 'survivor.png', 36, 18, 10);
+    await waitForStoredHistory(page, 1, 0);
+    const before = (await storedImageSession(page))!;
+
+    await page.reload();
+    // Pick a file that is not an image straight away, while recovery may still run.
+    await page.getByTestId('image-file-input').setInputFiles({
+        name: 'notes.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('not an image'),
+    });
+    await expect(currentSize(page)).toContainText('36x18');
+    await page.waitForTimeout(800);
+    expect((await storedImageSession(page))!.record).toEqual(before.record);
+});
+
+test('@smoke snapshots left without a record are deleted at startup', async ({ page }) => {
+    await openApp(page);
+    await upload(page, 'orphan.png', 12, 12, 11);
+    await waitForStoredHistory(page, 1, 0);
+    // A crash between storing a snapshot and writing its record leaves it orphaned.
+    await page.evaluate(async () => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = indexedDB.open('kromacut');
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+        const transaction = db.transaction(['imageSession', 'imageBlobs'], 'readwrite');
+        transaction.objectStore('imageSession').delete('current');
+        transaction
+            .objectStore('imageBlobs')
+            .put({ kind: 'edit', bytes: new Uint8Array([1]).buffer, type: 'image/png' }, 'orphan');
+        await new Promise((resolve) => (transaction.oncomplete = resolve));
+        db.close();
+    });
+    await page.reload();
+    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect.poll(async () => (await storedImageSession(page))?.blobs.length).toBe(0);
+});
