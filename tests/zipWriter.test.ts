@@ -125,3 +125,18 @@ for (const count of [0xfffe, 0xffff]) {
         assert.ok(jszip.files[`d${count - 1}/`].dir);
     });
 }
+
+test('an entry over 4 GB that compresses small gets the Zip64 end records', async () => {
+    const zip = new StreamingZipWriter({ date: DATE });
+    zip.addFile('big.bin', 'stand-in');
+    // Writing 4 GB takes too long here: give the recorded entry that size instead.
+    (zip as unknown as { records: { size: number }[] }).records[0].size = 2 ** 32 + 5;
+    const bytes = await bytesOf(zip.finish());
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const end = bytes.length - 22;
+    assert.equal(view.getUint32(end - 20, true), 0x07064b50, 'Zip64 locator');
+    const zip64End = Number(view.getBigUint64(end - 20 + 8, true));
+    assert.equal(view.getUint32(zip64End, true), 0x06064b50, 'Zip64 end record');
+    assert.equal(Number(view.getBigUint64(zip64End + 32, true)), 1, 'entry count');
+    assert.equal(view.getUint16(end + 10, true), 0xffff);
+});
