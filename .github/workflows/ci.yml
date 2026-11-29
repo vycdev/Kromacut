@@ -169,6 +169,21 @@ jobs:
               with:
                   persist-credentials: false
 
+            # Release builds the WebAssembly kernels on every one of these platforms; build them
+            # here too. Before Rust stable, so stable stays the default for the cargo tests below.
+            - name: Set up the WebAssembly build
+              uses: ./.github/actions/setup-wasm
+              with:
+                  cache: 'false'
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: '22'
+
+            - name: Build the WebAssembly kernels
+              run: node scripts/build-wasm.mjs
+
             - name: Install Rust stable
               uses: dtolnay/rust-toolchain@stable
 

@@ -3,6 +3,11 @@ description: >-
     Pinned Rust with the wasm32 target, the wasm-bindgen CLI matching wasm/Cargo.lock, and a cargo
     cache for wasm/, so npm run build can build the WebAssembly kernels.
 inputs:
+    cache:
+        # The cache is saved by the ubuntu-24.04 checks job. Other runner images must not reuse
+        # its host build scripts and proc-macros (glibc differs), and releases build from scratch.
+        description: Whether to restore the shared wasm cargo cache.
+        default: 'true'
     save-cache:
         description: Whether this job saves the shared wasm cargo cache.
         default: 'false'
@@ -28,6 +33,7 @@ runs:
               tool: wasm-bindgen@0.2.130
 
         - name: Cache wasm cargo build
+          if: inputs.cache == 'true'
           uses: Swatinem/rust-cache@v2
           with:
               workspaces: wasm -> target

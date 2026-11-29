@@ -158,5 +158,23 @@ test('@smoke dedither falls back to JavaScript when WebAssembly fails to load', 
     );
     await roccoWithWasm(page);
     expect(await dedither(page)).toBe(goldens['rocco w4 p1']);
+    expect((await warning).text()).toContain('404');
+});
+
+test('@smoke dedither falls back to JavaScript when the WebAssembly download stalls', async ({
+    page,
+}) => {
+    // Never answer: the loader gives up after 10 s and the job runs in JavaScript.
+    await page.route('**/*.wasm', () => {});
+    const warning = page.waitForEvent('console', {
+        predicate: (message) =>
+            message.type() === 'warning' &&
+            message.text().startsWith('Dedither used JavaScript instead of WebAssembly'),
+        timeout: 60_000,
+    });
+    await roccoWithWasm(page);
+    await page.getByTestId('dedither-apply').click();
+    await expect.poll(async () => (await encodedDigests(page)).length, { timeout: 60_000 }).toBe(2);
+    expect((await encodedDigests(page))[1]).toBe(goldens['rocco w4 p1']);
     await warning;
 });

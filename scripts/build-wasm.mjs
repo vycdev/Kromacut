@@ -29,7 +29,8 @@ function run(command, args, options = {}) {
     if (result.status !== 0) fail(`${command} ${args.join(' ')} exited with ${result.status}`);
 }
 
-const lock = readFileSync(path.join(workspace, 'Cargo.lock'), 'utf8');
+// Windows checkouts may have CRLF line endings.
+const lock = readFileSync(path.join(workspace, 'Cargo.lock'), 'utf8').replaceAll('\r\n', '\n');
 const bindgenVersion = /\[\[package\]\]\nname = "wasm-bindgen"\nversion = "([^"]+)"/.exec(
     lock
 )?.[1];
@@ -55,6 +56,8 @@ if (installed !== bindgenVersion) {
 
 // CI pins the toolchain through KROMACUT_WASM_TOOLCHAIN; locally the default toolchain is used.
 const toolchain = process.env.KROMACUT_WASM_TOOLCHAIN;
+// Explicit, so a CARGO_TARGET_DIR override cannot leave wasm-bindgen reading a stale binary.
+const targetDir = path.join(workspace, 'target');
 run(
     'cargo',
     [
@@ -64,6 +67,8 @@ run(
         '--locked',
         '--target',
         'wasm32-unknown-unknown',
+        '--target-dir',
+        targetDir,
     ],
     { cwd: workspace }
 );
@@ -76,6 +81,6 @@ run(bindgen, [
     '--out-name',
     'kromacut_wasm',
     '--no-typescript',
-    path.join(workspace, 'target/wasm32-unknown-unknown/release/kromacut_wasm.wasm'),
+    path.join(targetDir, 'wasm32-unknown-unknown/release/kromacut_wasm.wasm'),
 ]);
 console.log(`Built WebAssembly kernels into ${path.relative(root, outDir)}`);

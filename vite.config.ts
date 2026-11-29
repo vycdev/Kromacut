@@ -60,7 +60,7 @@ export default defineConfig({
     server: {
         watch: {
             // Tauri watches native sources itself. Cargo outputs can be locked while linking.
-            ignored: ['**/src-tauri/**'],
+            ignored: ['**/src-tauri/**', '**/wasm/target/**'],
         },
     },
     resolve: {

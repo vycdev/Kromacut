@@ -10,7 +10,9 @@
 import type { DeditherWasm } from '../lib/deditherWasm.ts';
 
 interface KernelPackage {
-    default: (options: { module_or_path: string }) => Promise<{ memory: WebAssembly.Memory }>;
+    default: (options: {
+        module_or_path: Promise<Response>;
+    }) => Promise<{ memory: WebAssembly.Memory }>;
     Dedither: DeditherWasm['Dedither'];
 }
 
@@ -21,6 +23,9 @@ const wasmUrls = import.meta.glob<string>('../wasm/pkg/kromacut_wasm_bg.wasm', {
     eager: true,
 });
 
+// A stalled download would hold the edit open; give up and let the job run in JavaScript.
+const FETCH_TIMEOUT_MS = 10_000;
+
 let loaded: Promise<DeditherWasm | null> | undefined;
 
 export function loadDeditherWasm(): Promise<DeditherWasm | null> {
@@ -28,7 +33,9 @@ export function loadDeditherWasm(): Promise<DeditherWasm | null> {
         const kernels = Object.values(packages)[0];
         const url = Object.values(wasmUrls)[0];
         if (!kernels || !url) return null;
-        const { memory } = await kernels.default({ module_or_path: url });
+        const { memory } = await kernels.default({
+            module_or_path: fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }),
+        });
         return { memory, Dedither: kernels.Dedither };
     })();
     return loaded;
