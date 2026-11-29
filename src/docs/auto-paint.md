@@ -164,7 +164,25 @@ Transition detail affects upper material transitions, not the opaque-foundation 
 
 For the same seed, higher heuristic tiers retain the best result from the lower tier. This is still optimization of predictions. Exact base order checks 109,600 nonempty orders at eight filaments and 986,409 at nine. Repeats use separate refinement, not exhaustive proof of every repeated stack.
 
+## Results View
+
+After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D Model** switches back to **3D model**. Recomputing keeps the view you chose.
+
+| Section                              | What it shows                                                                                                                                                         |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Summary**                          | One line for **Result Confidence** and how sure Kromacut is about the colors, plus average ΔE, certainty, and stack height.                                           |
+| **Next step**                        | What to do next: print a Palette Proof for the largest simulated colors, complete a validation proof, or try another filament. **Suggest next filament** is here too. |
+| **Colors**                           | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged.                    |
+| **Error totals**                     | **Typical** is the median ΔE by image area. Only 5% of the image is worse than the **95th percentile**. **Worst** is the single worst color.                          |
+| **Transition zones** and **Details** | Collapsed by default. Details holds Result Confidence factors, the appearance model, and optimizer statistics described below.                                        |
+
+ΔE compares a target color with Kromacut's prediction for it. A small ΔE only means the prediction is close; a simulated prediction can still differ from the real print.
+
+When the built model is older than the current results, the **3D model** tab shows a dot and the viewport shows a small **Outdated** chip. The old model stays visible and you can still rotate, zoom, and export it. Click **Rebuild** in the chip, or **Build 3D Model**, when you want the model to match the results.
+
 ## Transition Zones And Confidence
+
+These readouts are in the Results view: zones under **Transition zones**, the rest under **Details**.
 
 | Readout                                     | Interpretation                                                                                                                                                                                           |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -186,7 +204,7 @@ After changing process or layer height, inspect this evidence summary. A high ge
 
 ## Suggest Next Filament
 
-**Suggest next filament** appears after a result exists. It seeks a hypothetical color that could improve this image's coverage. It is not a product listing or a spool already loaded in the printer.
+**Suggest next filament** is in the **Next step** section of the Results view. It seeks a hypothetical color that could improve this image's coverage. It is not a product listing or a spool already loaded in the printer.
 
 | Field or action      | Meaning                                                                                                                 |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |

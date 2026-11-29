@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useTranslation } from 'react-i18next';
 import { translateRuntimeMessage } from './lib/runtimeMessages';
-import ThreeDControls from './components/ThreeDControls';
+import ThreeDControls, { type AutoPaintPaneStatus } from './components/ThreeDControls';
+import ModelOutdatedChip from './components/ModelOutdatedChip';
+import PreviewPaneSwitch from './components/PreviewPaneSwitch';
+import { PREVIEW_PANE_IDS, type PreviewPaneView } from './lib/previewPane';
 import {
     AUTO_PAINT_REPEAT_LIMITS,
     AUTO_PAINT_TRANSITION_OPACITIES,
@@ -506,6 +509,15 @@ function App(): React.ReactElement | null {
         if (completedPaletteFileId !== null) finishDesktopFile(completedPaletteFileId);
     }, [completedPaletteFileId, finishDesktopFile]);
     const [isOrtho, setIsOrtho] = useState(loadCameraMode);
+    // Right pane in 3D: the model or the Auto-paint Results report (#122).
+    const [previewView, setPreviewView] = useState<PreviewPaneView>('results');
+    const [autoPaintPaneStatus, setAutoPaintPaneStatus] = useState<AutoPaintPaneStatus>({
+        available: false,
+        modelOutdated: false,
+        canRebuild: false,
+    });
+    const [resultsHost, setResultsHost] = useState<HTMLDivElement | null>(null);
+    const [rebuildRequest, setRebuildRequest] = useState(0);
     const [previewRenderMode, setPreviewRenderMode] =
         useState<PreviewRenderMode>(loadPreviewRenderMode);
     const [previewColorMode, setPreviewColorMode] =
@@ -538,6 +550,22 @@ function App(): React.ReactElement | null {
         cancelBuild,
         markBuildStarted,
     } = useBuildWarning({ imageSrc, imageCanvas, initialState: autopaintHydrated });
+
+    // Open Results when they first appear, and the model after each build. Recomputing
+    // Auto-paint keeps the current view, so inspecting an outdated model is never interrupted.
+    const [resultsWereAvailable, setResultsWereAvailable] = useState(false);
+    if (autoPaintPaneStatus.available !== resultsWereAvailable) {
+        setResultsWereAvailable(autoPaintPaneStatus.available);
+        if (autoPaintPaneStatus.available) setPreviewView('results');
+    }
+    const [lastBuildSignal, setLastBuildSignal] = useState(threeDBuildSignal);
+    if (threeDBuildSignal !== lastBuildSignal) {
+        setLastBuildSignal(threeDBuildSignal);
+        setPreviewView('model');
+    }
+    const previewSwitchShown = mode === '3d' && autoPaintPaneStatus.available;
+    const resultsShown = previewSwitchShown && previewView === 'results';
+    const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
     // The build overlays cover the preview actions, but not from keyboard or screen readers.
     const threeDBuildBusy = isBuildStarting || isThreeDBuilding;
@@ -962,6 +990,9 @@ function App(): React.ReactElement | null {
                                             profileRenameOpen={profileRenameOpen}
                                             onProfileRenameOpenChange={setProfileRenameOpen}
                                             onFilamentEditingChange={setFilamentEditing}
+                                            resultsContainer={resultsHost}
+                                            onAutoPaintStatusChange={setAutoPaintPaneStatus}
+                                            rebuildRequest={rebuildRequest}
                                         />
                                     </div>
                                 )}
@@ -1064,9 +1095,20 @@ function App(): React.ReactElement | null {
                                 )}
                                 {hasMountedThreeDControls && (
                                     <div
-                                        className={`absolute inset-0 ${mode === '3d' ? '' : 'hidden'}`}
+                                        className={`absolute inset-0 flex-col ${mode === '3d' ? 'flex' : 'hidden'}`}
                                     >
-                                        <>
+                                        {previewSwitchShown && (
+                                            <PreviewPaneSwitch
+                                                value={previewView}
+                                                onChange={setPreviewView}
+                                                modelOutdated={autoPaintPaneStatus.modelOutdated}
+                                            />
+                                        )}
+                                        <div
+                                            className="relative min-h-0 flex-1"
+                                            id={PREVIEW_PANE_IDS.model}
+                                            role={previewSwitchShown ? 'tabpanel' : undefined}
+                                        >
                                             <ThreeDView
                                                 imageSrc={builtModelValid ? imageSrc : null}
                                                 imageCanvas={builtModelValid ? imageCanvas : null}
@@ -1135,6 +1177,17 @@ function App(): React.ReactElement | null {
                                                 onBuildStarted={markBuildStarted}
                                                 onBuildingChange={setIsThreeDBuilding}
                                                 active={mode === '3d'}
+                                                topLeftAccessory={
+                                                    previewSwitchShown &&
+                                                    autoPaintPaneStatus.modelOutdated ? (
+                                                        <ModelOutdatedChip
+                                                            canRebuild={
+                                                                autoPaintPaneStatus.canRebuild
+                                                            }
+                                                            onRebuild={requestRebuild}
+                                                        />
+                                                    ) : undefined
+                                                }
                                             />
                                             {isBuildStarting && (
                                                 <ProgressOverlay
@@ -1156,7 +1209,15 @@ function App(): React.ReactElement | null {
                                                     indeterminate={exportProgress <= 0}
                                                 />
                                             )}
-                                        </>
+                                            {/* Results stay mounted so their scroll position survives switching views. */}
+                                            <div
+                                                ref={setResultsHost}
+                                                id={PREVIEW_PANE_IDS.results}
+                                                role={previewSwitchShown ? 'tabpanel' : undefined}
+                                                data-testid="autopaint-results-pane"
+                                                className={`absolute inset-0 z-30 overflow-y-auto bg-background ${resultsShown ? '' : 'hidden'}`}
+                                            />
+                                        </div>
                                     </div>
                                 )}
                                 <PreviewActions

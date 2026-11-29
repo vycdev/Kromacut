@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import ThreeDColorRow from './ThreeDColorRow';
 import { Sortable, SortableContent, SortableOverlay } from '@/components/ui/sortable';
@@ -39,6 +40,8 @@ import type {
 import PrintSettingsCard from './PrintSettingsCard';
 import PrintInstructions from './PrintInstructions';
 import AutoPaintTab from './AutoPaintTab';
+import AutoPaintResults from './AutoPaintResults';
+import type { CalibrationSurface } from './FilamentCalibrationDialog';
 import type { ImageDimensions } from '../hooks/useSwatches';
 import { concealPrintableFeatureBuffers } from '../lib/printableFeatures.ts';
 import {
@@ -84,6 +87,22 @@ interface ThreeDControlsProps {
     profileRenameOpen: boolean;
     onProfileRenameOpenChange: (open: boolean) => void;
     onFilamentEditingChange: (editing: boolean) => void;
+    /** Element in the right pane where the Auto-paint Results report renders. */
+    resultsContainer?: HTMLElement | null;
+    /** Reports whether Results exist and whether the built model predates them. */
+    onAutoPaintStatusChange?: (status: AutoPaintPaneStatus) => void;
+    /** Incremented by the right pane's Rebuild action. */
+    rebuildRequest?: number;
+}
+
+/** Auto-paint state the right pane needs for its 3D model / Results switch. */
+export interface AutoPaintPaneStatus {
+    /** Auto-paint is active and has a result, or is computing one. */
+    available: boolean;
+    /** The built model predates the current Auto-paint result. */
+    modelOutdated: boolean;
+    /** Rebuild can start now. */
+    canRebuild: boolean;
 }
 
 export default function ThreeDControls({
@@ -107,6 +126,9 @@ export default function ThreeDControls({
     profileRenameOpen,
     onProfileRenameOpenChange,
     onFilamentEditingChange,
+    resultsContainer = null,
+    onAutoPaintStatusChange,
+    rebuildRequest = 0,
 }: ThreeDControlsProps) {
     const { t } = useTranslation('printing');
     // --- Filaments ---
@@ -813,9 +835,101 @@ export default function ThreeDControls({
             !printableFeatureSimulation ||
             !autoPaintResult ||
             !autoPaintSliceData);
+    const buildDisabled =
+        !imageCanvas ||
+        isAutoPaintComputing ||
+        isMultiHeadComputing ||
+        isRegionStacksComputing ||
+        (autoPaintBuildUnavailable && !isAwaitingStart) ||
+        (paintMode === 'autopaint' &&
+            isAwaitingStart &&
+            (!printableFeatureSimulation || filaments.length === 0));
+
+    // --- Right pane: Results report, outdated model, and Rebuild ---
+    // Snapshots restored from older sessions or test fixtures may lack a final stack.
+    const builtResultFingerprint =
+        builtState?.paintMode === 'autopaint'
+            ? builtState.autoPaintResult?.finalStack?.fingerprint
+            : undefined;
+    const currentResultFingerprint = autoPaintResult?.finalStack?.fingerprint;
+    const paneStatus: AutoPaintPaneStatus = {
+        available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
+        modelOutdated:
+            paintMode === 'autopaint' &&
+            !!autoPaintResult &&
+            !!builtState &&
+            (builtResultFingerprint === undefined ||
+                builtResultFingerprint !== currentResultFingerprint),
+        canRebuild: !buildDisabled && !(paintMode === 'autopaint' && isAwaitingStart),
+    };
+    useEffect(() => {
+        onAutoPaintStatusChange?.({
+            available: paneStatus.available,
+            modelOutdated: paneStatus.modelOutdated,
+            canRebuild: paneStatus.canRebuild,
+        });
+    }, [
+        onAutoPaintStatusChange,
+        paneStatus.available,
+        paneStatus.modelOutdated,
+        paneStatus.canRebuild,
+    ]);
+
+    const handledRebuildRequestRef = useRef(rebuildRequest);
+    useEffect(() => {
+        if (rebuildRequest === handledRebuildRequestRef.current) return;
+        handledRebuildRequestRef.current = rebuildRequest;
+        if (paneStatus.canRebuild) void handleApply();
+    }, [rebuildRequest, paneStatus.canRebuild, handleApply]);
+
+    const [calibrationInitialSurface, setCalibrationInitialSurface] = useState<
+        CalibrationSurface | undefined
+    >(undefined);
+    const handleCalibrationDialogOpenChange = useCallback(
+        (open: boolean) => {
+            // The sidebar's Calibrate button opens on the default tab.
+            if (open) setCalibrationInitialSurface(undefined);
+            onCalibrationDialogOpenChange(open);
+        },
+        [onCalibrationDialogOpenChange]
+    );
+    const openPaletteProof = useCallback(() => {
+        setCalibrationInitialSurface('palette-proof');
+        onCalibrationDialogOpenChange(true);
+    }, [onCalibrationDialogOpenChange]);
+
+    const resultsPortal =
+        resultsContainer && paneStatus.available
+            ? createPortal(
+                  autoPaintResult ? (
+                      <AutoPaintResults
+                          result={autoPaintResult}
+                          physicalLayerCount={autoPaintSliceData?.virtualSwatches.length}
+                          autoPaintMaxHeight={autoPaintMaxHeight}
+                          filaments={filaments}
+                          imageSwatches={printableSwatches}
+                          addFilamentWithProps={addFilamentWithProps}
+                          onOpenPaletteProof={openPaletteProof}
+                      />
+                  ) : (
+                      <div
+                          className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground"
+                          role="status"
+                          data-testid="autopaint-results-computing"
+                      >
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                          {t('threeDControls.computing', {
+                              percentage: autoPaintProgressPercent,
+                          })}
+                      </div>
+                  ),
+                  resultsContainer
+              )
+            : null;
 
     return (
         <div className="space-y-4">
+            {resultsPortal}
             {profileReady && onDesktopFileFinished && (
                 <DesktopProfileImport
                     file={desktopProfileFile}
@@ -835,16 +949,7 @@ export default function ThreeDControls({
                         paintMode === 'autopaint' && isAwaitingStart ? startAutoPaint : handleApply
                     }
                     data-testid="build-3d-model"
-                    disabled={
-                        !imageCanvas ||
-                        isAutoPaintComputing ||
-                        isMultiHeadComputing ||
-                        isRegionStacksComputing ||
-                        (autoPaintBuildUnavailable && !isAwaitingStart) ||
-                        (paintMode === 'autopaint' &&
-                            isAwaitingStart &&
-                            (!printableFeatureSimulation || filaments.length === 0))
-                    }
+                    disabled={buildDisabled}
                     className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5 disabled:opacity-60"
                 >
                     {isAutoPaintComputing || isMultiHeadComputing || isRegionStacksComputing ? (
@@ -958,10 +1063,10 @@ export default function ThreeDControls({
                 <AutoPaintTab
                     onFilamentEditingChange={handleFilamentEditingChange}
                     calibrationDialogOpen={calibrationDialogOpen}
-                    onCalibrationDialogOpenChange={onCalibrationDialogOpenChange}
+                    calibrationInitialSurface={calibrationInitialSurface}
+                    onCalibrationDialogOpenChange={handleCalibrationDialogOpenChange}
                     filaments={filaments}
                     addFilament={addFilament}
-                    addFilamentWithProps={addFilamentWithProps}
                     removeFilament={removeFilament}
                     updateFilament={updateFilament}
                     profiles={profileManager.profiles}
@@ -1002,7 +1107,6 @@ export default function ThreeDControls({
                     autoPaintMaxHeight={autoPaintMaxHeight}
                     setAutoPaintMaxHeight={setAutoPaintMaxHeight}
                     autoPaintResult={autoPaintResult}
-                    autoPaintSliceData={autoPaintSliceData}
                     isComputing={isAutoPaintComputing}
                     progress={autoPaintProgress}
                     error={autoPaintError}
@@ -1013,7 +1117,6 @@ export default function ThreeDControls({
                     setCalibrationLayerHeight={setCalibrationLayerHeight}
                     firstLayerHeight={slicerFirstLayerHeight}
                     filteredCount={printableSwatches.length}
-                    imageSwatches={printableSwatches}
                     paletteProofImageCanvas={imageCanvas}
                     enhancedColorMatch={enhancedColorMatch}
                     setEnhancedColorMatch={handleEnhancedColorMatchChange}

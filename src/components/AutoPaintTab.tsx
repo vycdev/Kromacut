@@ -1,4 +1,4 @@
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { translateRuntimeMessage } from '../lib/runtimeMessages';
 import React from 'react';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
@@ -31,7 +31,6 @@ import {
     MIN_SEPARATION_MAX_DELTA_E,
     normalizeSeparationMaxDeltaE,
     type AutoPaintResult,
-    type TransitionZone,
 } from '../lib/autoPaint';
 import type {
     PaletteProofRecord,
@@ -45,15 +44,14 @@ import type {
     AutoPaintTransitionOpacity,
     Filament,
     FinalPrintableStackSnapshot,
-    Swatch,
 } from '../types';
 import FilamentRow from './FilamentRow';
 import {
     FilamentCalibrationDialog,
     type CalibrationApplyUpdate,
+    type CalibrationSurface,
 } from './FilamentCalibrationDialog';
 import { TEMPLATE_PROFILES, isTemplateProfileId } from '../data/supplierFilaments';
-import { getConfidenceLabel, getConfidenceColor } from '../lib/calibration';
 import { getExactBaseOrderCount } from '../lib/optimizer';
 import { MAX_MULTI_HEAD_HEADS } from '../lib/multiHeadAnalysisColorFirst';
 import {
@@ -61,29 +59,9 @@ import {
     MIN_MAX_FILAMENTS_PER_LAYER,
     normalizeMaxFilamentsPerLayer,
 } from '../lib/regionStacks';
-import { useNextBestColorWorker } from '../hooks/useNextBestColorWorker';
 import type { PrintableFeatureSimulation } from '../lib/printableFeatures.ts';
 import PrintableFeaturePreview from './PrintableFeaturePreview';
 import { formatColorSeparationStatus } from '../lib/colorSeparationStatus';
-
-/** Percentage stat tile with a slim progress bar, colored by confidence band. */
-function ConfidenceStat({ label, value }: { label: string; value: number }) {
-    const pct = Math.round(value * 100);
-    return (
-        <div className="text-center p-2 rounded bg-background">
-            <div className="text-muted-foreground mb-1">{label}</div>
-            <div className={`font-semibold ${getConfidenceColor(value)}`}>
-                {pct}%
-                <div className="mt-1 h-1 rounded-full bg-muted overflow-hidden">
-                    <div
-                        className="h-full rounded-full bg-current"
-                        style={{ width: `${Math.max(4, Math.min(100, pct))}%` }}
-                    />
-                </div>
-            </div>
-        </div>
-    );
-}
 
 function ColorSeparationStatus({ result }: { result: AutoPaintResult }) {
     const report = result.colorSeparation;
@@ -103,195 +81,6 @@ function ColorSeparationStatus({ result }: { result: AutoPaintResult }) {
         >
             {translateRuntimeMessage(formatColorSeparationStatus(report, extraRepeatCount))}
         </p>
-    );
-}
-
-function AppearanceModelStat({ result }: { result: AutoPaintResult }) {
-    const { t } = useTranslation('printing');
-    const model = result.finalStack.appearanceModel;
-    const effectiveOptics = model.effectiveOptics;
-    const physicalFitApplied = effectiveOptics?.applied ?? false;
-    const exactAnchorCount = model.exactAnchors?.length ?? 0;
-    const matrixAnchorCount =
-        model.exactAnchors?.filter((anchor) => anchor.source === 'stack-matrix').length ?? 0;
-    const matrixLutSampleCount =
-        model.empiricalLuts?.reduce((sum, lut) => sum + lut.samples.length, 0) ?? 0;
-    const localEvidenceCount = model.localEvidence?.length ?? 0;
-    const proofAnchorCount = exactAnchorCount - matrixAnchorCount;
-    const comparedStackKeys = new Set(model.comparedStackKeys);
-    const comparedCoverage = result.finalStack.targetMappings
-        .filter((mapping) => comparedStackKeys.has(mapping.canonicalStackKey))
-        .reduce((sum, mapping) => sum + mapping.usageWeight, 0);
-    const localCoverage = result.finalStack.targetMappings
-        .filter(
-            (mapping) =>
-                (result.finalStack.palette[mapping.paletteIndex]?.localEvidenceIds?.length ?? 0) > 0
-        )
-        .reduce((sum, mapping) => sum + mapping.usageWeight, 0);
-    const mappedPredictionConfidence = result.finalStack.targetMappings
-        .map((mapping) => ({
-            confidence: mapping.predictionConfidence,
-            weight: mapping.usageWeight,
-        }))
-        .filter(
-            (
-                entry
-            ): entry is {
-                confidence: NonNullable<typeof entry.confidence>;
-                weight: number;
-            } => Boolean(entry.confidence)
-        );
-    const predictionWeight = mappedPredictionConfidence.reduce(
-        (sum, entry) => sum + entry.weight,
-        0
-    );
-    const averagePredictionConfidence =
-        predictionWeight > 0
-            ? mappedPredictionConfidence.reduce(
-                  (sum, entry) => sum + entry.confidence.confidence * entry.weight,
-                  0
-              ) / predictionWeight
-            : null;
-    const minimumPredictionConfidence =
-        mappedPredictionConfidence.length > 0
-            ? Math.min(...mappedPredictionConfidence.map((entry) => entry.confidence.confidence))
-            : null;
-    const predictionMethods = new Map<string, number>();
-    for (const entry of mappedPredictionConfidence) {
-        const method = entry.confidence.method;
-        predictionMethods.set(method, (predictionMethods.get(method) ?? 0) + 1);
-    }
-    const evidenceNeeds = [
-        model.trainingObservationCount < 8
-            ? t('autoPaintTab.moreTrainingChoices', { count: 8 - model.trainingObservationCount })
-            : null,
-        model.trainingDistinctStackCount < 8
-            ? t('autoPaintTab.moreTrainingStacks', { count: 8 - model.trainingDistinctStackCount })
-            : null,
-    ].filter((need): need is string => need !== null);
-    const gateDetail =
-        model.gateReason === 'insufficient-evidence'
-            ? evidenceNeeds.join(' / ')
-            : model.gateReason === 'insufficient-heldout'
-              ? t('autoPaintTab.completeValidationProof')
-              : model.gateReason === 'no-training-improvement'
-                ? t('autoPaintTab.baseModelRanksChoices')
-                : model.gateReason === 'heldout-below-threshold'
-                  ? t('autoPaintTab.heldOutAgreementLow')
-                  : model.gateReason === 'heldout-no-improvement'
-                    ? t('autoPaintTab.heldOutGainLow')
-                    : null;
-
-    return (
-        <div className="rounded border border-border/50 bg-background/40 px-2 py-1.5 text-[10px]">
-            <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold">{t('autoPaintTab.appearanceModel')}</span>
-                <span
-                    className={
-                        model.applied || physicalFitApplied
-                            ? getConfidenceColor(
-                                  physicalFitApplied
-                                      ? (effectiveOptics?.confidence ?? 0)
-                                      : model.confidence
-                              )
-                            : exactAnchorCount > 0 || localEvidenceCount > 0
-                              ? 'text-green-500'
-                              : 'text-muted-foreground'
-                    }
-                >
-                    {physicalFitApplied
-                        ? t('autoPaintTab.matrixPhysicalFit', {
-                              percentage: ((effectiveOptics?.confidence ?? 0) * 100).toFixed(0),
-                          })
-                        : model.applied
-                          ? localEvidenceCount > 0
-                              ? t('autoPaintTab.globalLocalFit', {
-                                    percentage: (model.confidence * 100).toFixed(0),
-                                })
-                              : t('autoPaintTab.fittedEstimate', {
-                                    percentage: (model.confidence * 100).toFixed(0),
-                                })
-                          : localEvidenceCount > 0
-                            ? exactAnchorCount > 0 || matrixLutSampleCount > 0
-                                ? t('autoPaintTab.measuredLocalEvidenceActive')
-                                : t('autoPaintTab.localPaletteProofEvidenceActive')
-                            : exactAnchorCount > 0 || matrixLutSampleCount > 0
-                              ? matrixAnchorCount > 0 && proofAnchorCount === 0
-                                  ? t('autoPaintTab.stackMatrixLUTActive')
-                                  : t('autoPaintTab.measuredAnchorsActive')
-                              : model.observationCount > 0 || model.noneCount > 0
-                                ? t('autoPaintTab.evidenceGatheredFitGated')
-                                : t('autoPaintTab.estimatedOnly')}
-                </span>
-            </div>
-            <div className="mt-0.5 text-muted-foreground">
-                {t('autoPaintTab.evidenceSets', { count: model.sourceProofIds.length })} {' / '}
-                {t('autoPaintTab.comparedStacks', { count: model.distinctStackCount })} {' / '}
-                {t('autoPaintTab.exactAnchors', { count: proofAnchorCount })} {' / '}
-                {t('autoPaintTab.localNeighborhoods', { count: localEvidenceCount })} {' / '}
-                {t('autoPaintTab.matrixRecipes', { count: matrixLutSampleCount })} {' / '}
-                {t('autoPaintTab.noMatches', { count: model.noneCount })}
-            </div>
-            {effectiveOptics && effectiveOptics.sampleCount > 0 && (
-                <div className="mt-0.5 text-muted-foreground">
-                    {t('autoPaintTab.physicalFitSamples', { count: effectiveOptics.sampleCount })}{' '}
-                    {' / '}
-                    {t('autoPaintTab.substratePairs', {
-                        count: effectiveOptics.substrateInteractions.length,
-                    })}
-                    {physicalFitApplied && (
-                        <>
-                            {' / '}
-                            {t('autoPaintTab.meanDeltaEChange', {
-                                before: effectiveOptics.baselineMeanDeltaE.toFixed(1),
-                                after: effectiveOptics.fittedMeanDeltaE.toFixed(1),
-                            })}
-                            {effectiveOptics.crossValidationSampleCount > 0 && (
-                                <>
-                                    {' / '}
-                                    {t('autoPaintTab.heldOutDeltaE', {
-                                        value: effectiveOptics.crossValidationMeanDeltaE.toFixed(1),
-                                    })}
-                                </>
-                            )}
-                        </>
-                    )}
-                </div>
-            )}
-            {averagePredictionConfidence !== null && minimumPredictionConfidence !== null && (
-                <div className="mt-0.5 text-muted-foreground">
-                    {t('autoPaintTab.predictionConfidence', {
-                        average: (averagePredictionConfidence * 100).toFixed(0),
-                        lowest: (minimumPredictionConfidence * 100).toFixed(0),
-                    })}
-                    {[...predictionMethods.entries()].map(([method, count]) => (
-                        <span key={method}>
-                            {' / '}
-                            {t(`autoPaintTab.predictionMethod.${method}`, { count })}
-                        </span>
-                    ))}
-                </div>
-            )}
-            <div className="mt-0.5 text-muted-foreground">
-                {t('autoPaintTab.trainingChoices', { count: model.trainingObservationCount })}{' '}
-                {' / '}
-                {t('autoPaintTab.trainingStacks', { count: model.trainingDistinctStackCount })}{' '}
-                {' / '}
-                {t('autoPaintTab.heldOutChoices', { count: model.heldOutCount })} {' / '}
-                {t('autoPaintTab.heldOutStacks', { count: model.heldOutDistinctStackCount })}
-            </div>
-            {(model.applied || physicalFitApplied || localEvidenceCount > 0) && (
-                <div className="mt-0.5 text-muted-foreground">
-                    {t('autoPaintTab.evidenceCoverage', {
-                        compared: (comparedCoverage * 100).toFixed(0),
-                        local: (localCoverage * 100).toFixed(0),
-                    })}
-                </div>
-            )}
-            {gateDetail && (model.observationCount > 0 || model.noneCount > 0) && (
-                <div className="mt-0.5 text-muted-foreground">{gateDetail}</div>
-            )}
-        </div>
     );
 }
 
@@ -332,20 +121,14 @@ function formatBaseOrderCount(count: number, locale: string): string {
     }).format(count);
 }
 
-interface AutoPaintSliceData {
-    virtualSwatches: Swatch[];
-    colorSliceHeights: number[];
-    colorOrder: number[];
-    filamentSwatches: Swatch[];
-}
-
 interface AutoPaintTabProps {
     calibrationDialogOpen: boolean;
+    /** Calibration tab to open on; set when the Results pane asks for a Palette Proof. */
+    calibrationInitialSurface?: CalibrationSurface;
     onCalibrationDialogOpenChange: (open: boolean) => void;
     // Filament state
     filaments: Filament[];
     addFilament: () => void;
-    addFilamentWithProps: (props: { color: string; td: number; name: string }) => void;
     removeFilament: (id: string) => void;
     updateFilament: (id: string, updates: Partial<Omit<Filament, 'id'>>) => void;
     onFilamentEditingChange: (id: string, editing: boolean) => void;
@@ -390,7 +173,6 @@ interface AutoPaintTabProps {
     autoPaintMaxHeight: number | undefined;
     setAutoPaintMaxHeight: (v: number | undefined) => void;
     autoPaintResult?: AutoPaintResult;
-    autoPaintSliceData?: AutoPaintSliceData;
     isComputing?: boolean;
     progress?: number;
     error?: string;
@@ -403,7 +185,6 @@ interface AutoPaintTabProps {
 
     // Image colors
     filteredCount: number;
-    imageSwatches: Array<{ hex: string; count?: number }>;
     paletteProofImageCanvas: HTMLCanvasElement | null;
 
     // Enhanced matching options
@@ -458,10 +239,10 @@ interface AutoPaintTabProps {
 
 export default function AutoPaintTab({
     calibrationDialogOpen,
+    calibrationInitialSurface,
     onCalibrationDialogOpenChange,
     filaments,
     addFilament,
-    addFilamentWithProps,
     removeFilament,
     updateFilament,
     onFilamentEditingChange,
@@ -495,7 +276,6 @@ export default function AutoPaintTab({
     autoPaintMaxHeight,
     setAutoPaintMaxHeight,
     autoPaintResult,
-    autoPaintSliceData,
     isComputing = false,
     progress = 0,
     error,
@@ -505,7 +285,6 @@ export default function AutoPaintTab({
     calibrationLayerHeight,
     firstLayerHeight,
     filteredCount,
-    imageSwatches,
     paletteProofImageCanvas,
     enhancedColorMatch,
     setEnhancedColorMatch,
@@ -553,18 +332,6 @@ export default function AutoPaintTab({
         () => profiles.find((profile) => profile.id === activeProfileId),
         [activeProfileId, profiles]
     );
-    const {
-        result: nextBestResult,
-        isComputing: isNextBestComputing,
-        error: nextBestError,
-        requestSuggestion: requestNextBestSuggestion,
-        reset: resetNextBestSuggestion,
-    } = useNextBestColorWorker();
-    const suggestionCountRef = React.useRef(0);
-
-    React.useEffect(() => {
-        resetNextBestSuggestion();
-    }, [filaments, imageSwatches, resetNextBestSuggestion]);
     const [localSeparationMaxDeltaE, setLocalSeparationMaxDeltaE] = React.useState(
         separationMaxDeltaE.toString()
     );
@@ -953,6 +720,7 @@ export default function AutoPaintTab({
                             </div>
                             <div className="flex items-center gap-2">
                                 <NumberInput
+                                    data-testid="autopaint-max-height"
                                     min={0.5}
                                     max={20}
                                     step={0.1}
@@ -1586,7 +1354,10 @@ export default function AutoPaintTab({
                                         {t('multiHead.incompatibleWithRegionStacks')}
                                     </p>
                                     <div className="flex items-center gap-2">
-                                        <Label htmlFor="multi-head-count" className="text-xs text-muted-foreground whitespace-nowrap">
+                                        <Label
+                                            htmlFor="multi-head-count"
+                                            className="text-xs text-muted-foreground whitespace-nowrap"
+                                        >
                                             {t('multiHead.headCount')}
                                         </Label>
                                         <NumberInput
@@ -1599,20 +1370,32 @@ export default function AutoPaintTab({
                                             onChange={(e) => {
                                                 const v = parseInt(e.target.value, 10);
                                                 if (v >= 2) {
-                                                    setMultiHeadCount(Math.min(v, MAX_MULTI_HEAD_HEADS));
+                                                    setMultiHeadCount(
+                                                        Math.min(v, MAX_MULTI_HEAD_HEADS)
+                                                    );
                                                 }
                                             }}
                                         />
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <Label htmlFor="multi-head-search-depth" className="text-xs text-muted-foreground whitespace-nowrap">
+                                        <Label
+                                            htmlFor="multi-head-search-depth"
+                                            className="text-xs text-muted-foreground whitespace-nowrap"
+                                        >
                                             {t('multiHead.searchDepth')}
                                         </Label>
                                         <Select
                                             value={multiHeadSearchDepth}
-                                            onValueChange={(v) => setMultiHeadSearchDepth(v as 'fast' | 'balanced' | 'thorough')}
+                                            onValueChange={(v) =>
+                                                setMultiHeadSearchDepth(
+                                                    v as 'fast' | 'balanced' | 'thorough'
+                                                )
+                                            }
                                         >
-                                            <SelectTrigger id="multi-head-search-depth" className="h-7 text-xs flex-1">
+                                            <SelectTrigger
+                                                id="multi-head-search-depth"
+                                                className="h-7 text-xs flex-1"
+                                            >
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1632,14 +1415,22 @@ export default function AutoPaintTab({
                                         {t('multiHead.searchHelp')}
                                     </p>
                                     <div className="flex items-center gap-2">
-                                        <Label htmlFor="multi-head-color-mode" className="text-xs text-muted-foreground whitespace-nowrap">
+                                        <Label
+                                            htmlFor="multi-head-color-mode"
+                                            className="text-xs text-muted-foreground whitespace-nowrap"
+                                        >
                                             {t('multiHead.colorGrouping')}
                                         </Label>
                                         <Select
                                             value={multiHeadColorMode}
-                                            onValueChange={(v) => setMultiHeadColorMode(v as 'luminance' | 'color')}
+                                            onValueChange={(v) =>
+                                                setMultiHeadColorMode(v as 'luminance' | 'color')
+                                            }
                                         >
-                                            <SelectTrigger id="multi-head-color-mode" className="h-7 text-xs flex-1">
+                                            <SelectTrigger
+                                                id="multi-head-color-mode"
+                                                className="h-7 text-xs flex-1"
+                                            >
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1660,120 +1451,6 @@ export default function AutoPaintTab({
                         </div>
                     )}
 
-                    {/* Auto-paint transition zones preview */}
-                    {autoPaintResult && autoPaintResult.transitionZones.length > 0 && (
-                        <>
-                            <div className="h-px bg-border/50 my-4" />
-                            <div className="space-y-2">
-                                <div className="flex items-center gap-2">
-                                    <span className="text-xs font-semibold text-foreground">
-                                        {t('autoPaintTab.transitionZones')}
-                                    </span>
-                                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
-                                        {t('autoPaintTab.zoneCount', {
-                                            count: autoPaintResult.transitionZones.length,
-                                        })}
-                                    </span>
-                                </div>
-                                <div className="text-[10px] text-muted-foreground space-y-0.5">
-                                    <div>
-                                        {t('autoPaintTab.totalHeight', {
-                                            height: autoPaintResult.totalHeight.toFixed(2),
-                                        })}
-                                        {autoPaintSliceData && (
-                                            <span className="ml-2 text-muted-foreground/70">
-                                                {t('autoPaintTab.physicalLayers', {
-                                                    count: autoPaintSliceData.virtualSwatches
-                                                        .length,
-                                                })}
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Proportional stack bar: left = build plate, right = top */}
-                                <div className="space-y-1">
-                                    <div className="flex h-4 w-full overflow-hidden rounded-md border border-border/60">
-                                        {autoPaintResult.transitionZones.map(
-                                            (zone: TransitionZone, idx: number) => (
-                                                <div
-                                                    key={`bar-${idx}`}
-                                                    className="h-full"
-                                                    style={{
-                                                        width: `${(zone.actualThickness / autoPaintResult.totalHeight) * 100}%`,
-                                                        backgroundColor: zone.filamentColor,
-                                                    }}
-                                                    title={`${zone.filamentColor} · ${zone.startHeight.toFixed(2)}–${zone.endHeight.toFixed(2)} mm · Δ${zone.actualThickness.toFixed(2)} mm`}
-                                                />
-                                            )
-                                        )}
-                                    </div>
-                                    <div className="flex justify-between text-[9px] text-muted-foreground/70">
-                                        <span>{t('autoPaintTab.0MmPlate')}</span>
-                                        <span>
-                                            {t('autoPaintTab.topHeight', {
-                                                height: autoPaintResult.totalHeight.toFixed(2),
-                                            })}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
-                                    {autoPaintResult.transitionZones.map(
-                                        (zone: TransitionZone, idx: number) => {
-                                            const isCompressed =
-                                                autoPaintMaxHeight !== undefined &&
-                                                autoPaintMaxHeight < autoPaintResult.autoHeight &&
-                                                zone.actualThickness < zone.idealThickness - 0.01;
-                                            return (
-                                                <div
-                                                    key={`zone-${idx}`}
-                                                    className={`flex items-center gap-2 px-2 py-1 rounded-md border ${
-                                                        isCompressed
-                                                            ? 'bg-amber-500/5 border-amber-500/30'
-                                                            : 'bg-muted/30 border-border/30'
-                                                    }`}
-                                                    title={
-                                                        isCompressed
-                                                            ? t('autoPaintTab.compressedZone', {
-                                                                  thickness:
-                                                                      zone.idealThickness.toFixed(
-                                                                          2
-                                                                      ),
-                                                              })
-                                                            : undefined
-                                                    }
-                                                >
-                                                    <span
-                                                        className="w-3.5 h-3.5 rounded-full border border-border flex-shrink-0 shadow-sm"
-                                                        style={{
-                                                            backgroundColor: zone.filamentColor,
-                                                        }}
-                                                    />
-                                                    <span className="text-[10px] font-mono text-foreground">
-                                                        {zone.filamentColor}
-                                                    </span>
-                                                    {isCompressed && (
-                                                        <span className="text-[9px] px-1 py-0.5 rounded bg-amber-500/20 text-amber-600 font-medium">
-                                                            {t('autoPaintTab.compressed')}
-                                                        </span>
-                                                    )}
-                                                    <span className="ml-auto text-[10px] text-muted-foreground tabular-nums">
-                                                        {zone.startHeight.toFixed(2)} →{' '}
-                                                        {zone.endHeight.toFixed(2)} mm
-                                                    </span>
-                                                    <span className="text-[10px] text-primary font-medium tabular-nums w-14 text-right">
-                                                        Δ{zone.actualThickness.toFixed(2)}
-                                                    </span>
-                                                </div>
-                                            );
-                                        }
-                                    )}
-                                </div>
-                            </div>
-                        </>
-                    )}
-
                     {/* Warning when no filaments */}
                     {filaments.length === 0 && (
                         <div className="mt-3 p-2 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-600 text-[10px]">
@@ -1785,317 +1462,6 @@ export default function AutoPaintTab({
                     {filaments.length > 0 && filteredCount === 0 && (
                         <div className="mt-3 p-2 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-600 text-[10px]">
                             {t('autoPaintTab.loadAnImageToGenerateAutoPaintLayers')}
-                        </div>
-                    )}
-
-                    {/* Overall Confidence Indicator */}
-                    {autoPaintResult && (
-                        <div className="mt-4 p-3 rounded-md border border-border/50 bg-muted/30 space-y-2">
-                            <AppearanceModelStat result={autoPaintResult} />
-                            <div className="flex items-center justify-between">
-                                <span className="text-xs font-semibold">
-                                    {t('autoPaintTab.resultConfidence')}
-                                </span>
-                                <span
-                                    className={`text-sm font-bold ${getConfidenceColor(autoPaintResult.confidence)}`}
-                                >
-                                    {t('autoPaintTab.confidenceValue', {
-                                        confidence: translateRuntimeMessage(
-                                            getConfidenceLabel(autoPaintResult.confidence)
-                                        ),
-                                        percentage: (autoPaintResult.confidence * 100).toFixed(0),
-                                    })}
-                                </span>
-                            </div>
-                            <div className={getConfidenceColor(autoPaintResult.confidence)}>
-                                <div className="h-1 rounded-full bg-muted overflow-hidden">
-                                    <div
-                                        className="h-full rounded-full bg-current"
-                                        style={{
-                                            width: `${Math.max(4, Math.min(100, Math.round(autoPaintResult.confidence * 100)))}%`,
-                                        }}
-                                    />
-                                </div>
-                            </div>
-                            <div className="grid grid-cols-3 gap-2 text-[10px]">
-                                <ConfidenceStat
-                                    label={t('autoPaintTab.calibration')}
-                                    value={autoPaintResult.confidenceFactors.calibrationQuality}
-                                />
-                                <ConfidenceStat
-                                    label={t('autoPaintTab.coverage')}
-                                    value={autoPaintResult.confidenceFactors.filamentCoverage}
-                                />
-                                <ConfidenceStat
-                                    label={t('autoPaintTab.compression')}
-                                    value={autoPaintResult.confidenceFactors.compressionImpact}
-                                />
-                            </div>
-                            {autoPaintResult.confidence < 0.7 && (
-                                <p className="text-[10px] text-amber-600 dark:text-amber-400">
-                                    {t('autoPaintTab.tipCalibrateYourFilamentsForBetterAccuracy')}
-                                </p>
-                            )}
-                            {/* Optimizer Metadata */}
-                            {autoPaintResult.optimizerMetadata && (
-                                <div className="space-y-1.5 pt-2">
-                                    <div className="h-px bg-border/50" />
-                                    <div className="flex items-center gap-1.5">
-                                        <span className="text-xs font-semibold text-foreground">
-                                            {t('autoPaintTab.optimizerPerformance')}
-                                        </span>
-                                        <span className="ml-auto flex items-center gap-1.5 text-[9px] text-muted-foreground">
-                                            {autoPaintResult.optimizerMetadata.cacheHit && (
-                                                <span className="px-1.5 py-0.5 rounded border border-border/60 bg-background/50">
-                                                    {t('autoPaintTab.cacheHit')}
-                                                </span>
-                                            )}
-                                            <span
-                                                className="px-1.5 py-0.5 rounded border border-border/60 bg-background/50"
-                                                title={
-                                                    autoPaintResult.optimizerMetadata.optimality ===
-                                                    'exact'
-                                                        ? t(
-                                                              'autoPaintTab.everyCandidateInTheApplicableExactSearchSpaceWas'
-                                                          )
-                                                        : t(
-                                                              'autoPaintTab.heuristicSearchResultABetterCombinedOrderMayStill'
-                                                          )
-                                                }
-                                            >
-                                                {autoPaintResult.optimizerMetadata.optimality ===
-                                                'exact'
-                                                    ? t('autoPaintTab.exactOptimum')
-                                                    : t('autoPaintTab.bestFound')}
-                                            </span>
-                                            {autoPaintResult.optimizerMetadata
-                                                .singleRemovalMinimal && (
-                                                <span
-                                                    className="px-1.5 py-0.5 rounded border border-border/60 bg-background/50"
-                                                    title={t(
-                                                        'autoPaintTab.removingAnyOneFilamentOccurrenceWorsensPreservedColorsCoverage'
-                                                    )}
-                                                >
-                                                    {t('autoPaintTab.noRemovableRun')}
-                                                </span>
-                                            )}
-                                        </span>
-                                    </div>
-                                    <div className="grid grid-cols-3 gap-2 text-[10px]">
-                                        <div className="text-center p-2 rounded bg-background">
-                                            <div className="text-muted-foreground mb-1">
-                                                {t('autoPaintTab.algorithm')}
-                                            </div>
-                                            <div className="font-semibold text-foreground capitalize">
-                                                {t(
-                                                    `autoPaintTab.algorithms.${autoPaintResult.optimizerMetadata.algorithm}`,
-                                                    {
-                                                        defaultValue:
-                                                            autoPaintResult.optimizerMetadata.algorithm.replace(
-                                                                /-/g,
-                                                                ' '
-                                                            ),
-                                                    }
-                                                )}
-                                            </div>
-                                        </div>
-                                        <div className="text-center p-2 rounded bg-background">
-                                            <div className="text-muted-foreground mb-1">
-                                                {t('autoPaintTab.qualityScore')}
-                                            </div>
-                                            <div
-                                                className={`font-semibold ${
-                                                    autoPaintResult.colorSeparation?.satisfied ===
-                                                    false
-                                                        ? 'text-amber-600 dark:text-amber-400'
-                                                        : 'text-green-600 dark:text-green-400'
-                                                }`}
-                                                title={
-                                                    autoPaintResult.colorSeparation?.satisfied ===
-                                                    false
-                                                        ? t(
-                                                              'autoPaintTab.someSourceColorsHadNoDistinctPrintableMatchInside'
-                                                          )
-                                                        : t('autoPaintTab.lowerIsBetter')
-                                                }
-                                            >
-                                                {autoPaintResult.colorSeparation?.satisfied ===
-                                                false
-                                                    ? t('autoPaintTab.partialPalette')
-                                                    : Number.isFinite(
-                                                            autoPaintResult.optimizerMetadata.score
-                                                        )
-                                                      ? autoPaintResult.optimizerMetadata.score.toFixed(
-                                                            2
-                                                        )
-                                                      : t('autoPaintTab.unavailable')}
-                                            </div>
-                                        </div>
-                                        <div className="text-center p-2 rounded bg-background">
-                                            <div className="text-muted-foreground mb-1">
-                                                {t('autoPaintTab.iterations')}
-                                            </div>
-                                            <div className="font-semibold text-foreground">
-                                                {autoPaintResult.optimizerMetadata.iterations.toLocaleString(
-                                                    i18n.resolvedLanguage
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Next-best-color suggestion */}
-                    {autoPaintResult && imageSwatches.length > 0 && (
-                        <div className="mt-3 space-y-2">
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                className="w-full h-7 text-xs"
-                                disabled={isNextBestComputing}
-                                onClick={() => requestNextBestSuggestion(filaments, imageSwatches)}
-                            >
-                                {isNextBestComputing && (
-                                    <Loader2 className="w-3 h-3 mr-1.5 animate-spin" />
-                                )}
-                                {isNextBestComputing
-                                    ? t('autoPaintTab.findingSuggestion')
-                                    : t('autoPaintTab.suggestNextFilament')}
-                            </Button>
-                            {nextBestResult?.candidate && (
-                                <div className="p-2.5 rounded-md border border-border/50 bg-muted/30 space-y-1.5">
-                                    <div className="flex items-center gap-2">
-                                        <span
-                                            className="w-5 h-5 rounded border border-border/50 flex-shrink-0"
-                                            style={{
-                                                backgroundColor: nextBestResult.candidate.hex,
-                                            }}
-                                        />
-                                        <span className="text-xs font-mono font-semibold flex-1">
-                                            {nextBestResult.candidate.hex.toUpperCase()}
-                                        </span>
-                                        <span
-                                            className="text-xs font-semibold cursor-default"
-                                            title={t(
-                                                'autoPaintTab.estimatedReductionInBlendAwareAverageColorErrorE'
-                                            )}
-                                        >
-                                            <Trans
-                                                ns="printing"
-                                                i18nKey="autoPaintTab.estimatedImprovement"
-                                                values={{
-                                                    percentage:
-                                                        nextBestResult.candidate.improvementPct.toFixed(
-                                                            1
-                                                        ),
-                                                }}
-                                                components={{
-                                                    value: (
-                                                        <span className="text-sm font-bold text-green-600 dark:text-green-400" />
-                                                    ),
-                                                }}
-                                            />
-                                        </span>
-                                    </div>
-                                    <div className="grid grid-cols-3 gap-1.5 text-[10px] text-muted-foreground">
-                                        <span
-                                            title={t(
-                                                'autoPaintTab.recommendedStartingHidingDistanceMmBorrowedFromTheNearest'
-                                            )}
-                                        >
-                                            <Trans
-                                                ns="printing"
-                                                i18nKey="autoPaintTab.suggestedHd"
-                                                values={{
-                                                    value: nextBestResult.candidate.td.toFixed(2),
-                                                }}
-                                                components={{
-                                                    value: (
-                                                        <span className="font-semibold text-foreground" />
-                                                    ),
-                                                }}
-                                            />
-                                        </span>
-                                        <span
-                                            title={t(
-                                                'autoPaintTab.percentageOfImagePixelsWhoseBlendAwareColorError'
-                                            )}
-                                        >
-                                            <Trans
-                                                ns="printing"
-                                                i18nKey="autoPaintTab.capturesPixels"
-                                                values={{
-                                                    percentage: (
-                                                        (nextBestResult.candidate.pixelsCaptured /
-                                                            nextBestResult.totalPixels) *
-                                                        100
-                                                    ).toFixed(1),
-                                                }}
-                                                components={{
-                                                    value: (
-                                                        <span className="font-semibold text-foreground" />
-                                                    ),
-                                                }}
-                                            />
-                                        </span>
-                                        <span
-                                            title={t(
-                                                'autoPaintTab.howFarThisColorSitsFromExistingFilamentsIn'
-                                            )}
-                                        >
-                                            <Trans
-                                                ns="printing"
-                                                i18nKey="autoPaintTab.isolationValue"
-                                                values={{
-                                                    value: nextBestResult.candidate.isolationScore.toFixed(
-                                                        2
-                                                    ),
-                                                }}
-                                                components={{
-                                                    value: (
-                                                        <span className="font-semibold text-foreground" />
-                                                    ),
-                                                }}
-                                            />
-                                        </span>
-                                    </div>
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        className="w-full h-7 text-xs mt-0.5"
-                                        onClick={() => {
-                                            suggestionCountRef.current += 1;
-                                            const nn = String(suggestionCountRef.current).padStart(
-                                                2,
-                                                '0'
-                                            );
-                                            addFilamentWithProps({
-                                                color: nextBestResult.candidate!.hex,
-                                                td: nextBestResult.candidate!.td,
-                                                name: `Kromacut-Suggestion-${nn}`,
-                                            });
-                                            resetNextBestSuggestion();
-                                        }}
-                                    >
-                                        <Plus className="w-3 h-3 mr-1.5" />
-                                        {t('autoPaintTab.addToFilaments')}
-                                    </Button>
-                                </div>
-                            )}
-                            {nextBestResult && !nextBestResult.candidate && (
-                                <p className="text-[10px] text-muted-foreground text-center">
-                                    {t(
-                                        'autoPaintTab.currentFilamentSetAlreadyCoversAllImageColorsWell'
-                                    )}
-                                </p>
-                            )}
-                            {nextBestError && (
-                                <p className="text-[10px] text-destructive text-center">
-                                    {translateRuntimeMessage(nextBestError)}
-                                </p>
-                            )}
                         </div>
                     )}
                 </div>
@@ -2121,6 +1487,7 @@ export default function AutoPaintTab({
                 onUpsertStackMatrixCalibration={handleUpsertStackMatrixCalibration}
                 onDeleteStackMatrixCalibration={handleDeleteStackMatrixCalibration}
                 onApply={handleApplyCalibration}
+                initialSurface={calibrationInitialSurface}
             />
         </TabsContent>
     );

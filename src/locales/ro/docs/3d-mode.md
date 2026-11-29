@@ -133,7 +133,7 @@ Creează o placă multimaterial în locul reliefului în trepte, fie cu fața î
 
 ## Zonele de tranziție și încrederea
 
-Zonele descriu secvențe fizice; încrederea descrie datele și limitele modelării, nu precizia măsurată a imprimării. Consultă [Interpretarea rezultatului](auto-paint#transition-zones-and-confidence).
+După ce Auto-paint termină calculul, comută panoul din dreapta între **Model 3D** și **Rezultate**. O mică etichetă **Învechit** marchează un model generat înainte de cel mai recent rezultat; nu blochează niciodată modelul. Zonele descriu secvențe fizice; încrederea descrie datele și limitele modelării, nu precizia măsurată a imprimării. Consultă [Vizualizarea rezultatelor](auto-paint#results-view) și [Interpretarea rezultatului](auto-paint#transition-zones-and-confidence).
 
 ## Palette Proof
 

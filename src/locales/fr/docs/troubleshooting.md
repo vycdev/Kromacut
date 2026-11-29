@@ -57,7 +57,7 @@ Causes courantes :
 - L’optimiseur a besoin de la **Correspondance des couleurs améliorée**.
 - Le sujet important se situe au centre ou sur les bords, mais la **Priorité régionale** est **Uniforme**.
 
-Étalonnez vos filaments et consultez la **Confiance du résultat** pour trouver des indices.
+Étalonnez vos filaments et ouvrez **Résultats** pour trouver des indices : la liste **Couleurs** montre les couleurs mal reproduites, et **Étape suivante** indique quoi imprimer ou ajouter.
 
 Vérifiez séparément la ligne **Modèle d’apparence**. Un score global élevé ne garantit pas l’exactitude physique. **Estimations seules** ou aucune recette de matrice active signifie qu’aucune mesure de matrice applicable n’est utilisée par le résultat actuel. Enregistrer un profil étalonné ne rend pas ses observations compatibles avec toutes les hauteurs de couche ou tous les jeux de filaments modifiés. Consultez [Méthodes d’étalonnage](calibration-workflows).
 

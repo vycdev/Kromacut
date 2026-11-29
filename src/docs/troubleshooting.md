@@ -57,7 +57,7 @@ Common causes:
 - The optimizer needs **Enhanced color matching** enabled.
 - The important subject is in the center or edges but **Region priority** is set to **Uniform**.
 
-Calibrate your filaments and check **Result Confidence** for clues.
+Calibrate your filaments and open **Results** for clues: the **Colors** list shows which colors miss, and **Next step** says what to print or add.
 
 Check the **Appearance model** row separately. A high summary score does not guarantee physical accuracy. **Estimated only** or zero active matrix recipes means the current result has no applicable matrix measurements. Saving a calibrated profile does not make its evidence compatible with every layer height or changed filament set. See [Calibration workflows](calibration-workflows).
 

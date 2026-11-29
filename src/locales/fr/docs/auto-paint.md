@@ -164,7 +164,25 @@ Le détail des transitions affecte les transitions des matériaux supérieurs, p
 
 À graine identique, les niveaux heuristiques supérieurs conservent le meilleur résultat du niveau inférieur. Cela reste une optimisation de prédictions. L’ordre de base exact vérifie 109 600 ordres non vides à huit filaments et 986 409 à neuf. Les répétitions utilisent un raffinement séparé, pas une preuve exhaustive de chaque empilement répété.
 
+## Vue des résultats
+
+Une fois la peinture automatique calculée, le volet de droite affiche un sélecteur **Modèle 3D** / **Résultats**. **Résultats** s’ouvre la première fois que des résultats apparaissent, et chaque **Générer le modèle 3D** rebascule sur **Modèle 3D**. Un nouveau calcul conserve la vue choisie.
+
+| Section | Contenu |
+| ------- | ------- |
+| **Résumé** | Une ligne sur la **Confiance dans le résultat** et sur le degré de certitude de Kromacut pour les couleurs, plus le ΔE moyen, la certitude et la hauteur de l’empilement. |
+| **Étape suivante** | Que faire ensuite : imprimer une épreuve de palette pour les plus grandes couleurs simulées, terminer une épreuve de validation ou essayer un autre filament. **Suggérer le prochain filament** se trouve aussi ici. |
+| **Couleurs** | Chaque couleur de l’image à côté de la couleur d’impression prédite, avec son ΔE, l’origine de la prédiction et sa part de l’image. La couleur la moins fidèle est signalée. |
+| **Totaux d’erreur** | **Typique** est le ΔE médian pondéré par la surface de l’image. Seuls 5 % de l’image sont moins bons que le **95e centile**. **Pire** est la couleur la moins fidèle. |
+| **Zones de transition** et **Détails** | Repliées par défaut. Détails regroupe les facteurs de confiance dans le résultat, le modèle d’apparence et les statistiques de l’optimiseur décrits ci-dessous. |
+
+Le ΔE compare une couleur cible à la prédiction que Kromacut en fait. Un faible ΔE signifie seulement que la prédiction est proche ; une prédiction simulée peut tout de même différer de l’impression réelle.
+
+Lorsque le modèle généré est plus ancien que les résultats actuels, l’onglet **Modèle 3D** affiche un point et la vue 3D affiche une petite pastille **Obsolète**. L’ancien modèle reste visible : vous pouvez toujours le faire pivoter, zoomer et l’exporter. Cliquez sur **Régénérer** dans la pastille, ou sur **Générer le modèle 3D**, quand vous voulez que le modèle corresponde aux résultats.
+
 ## Zones de transition et confiance
+
+Ces indicateurs se trouvent dans la vue des résultats : les zones sous **Zones de transition**, le reste sous **Détails**.
 
 | Indicateur | Interprétation |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -186,7 +204,7 @@ Après un changement de procédé ou de hauteur de couche, examinez ce résumé.
 
 ## Suggérer le prochain filament
 
-**Suggérer le prochain filament** apparaît après l’obtention d’un résultat. Cette fonction cherche une couleur hypothétique susceptible d’améliorer la couverture de l’image. Ce n’est ni une fiche produit ni une bobine déjà chargée dans l’imprimante.
+**Suggérer le prochain filament** se trouve dans la section **Étape suivante** de la vue des résultats. Cette fonction cherche une couleur hypothétique susceptible d’améliorer la couverture de l’image. Ce n’est ni une fiche produit ni une bobine déjà chargée dans l’imprimante.
 
 | Champ ou action | Signification |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |

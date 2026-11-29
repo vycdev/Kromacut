@@ -3,7 +3,7 @@ import { buildRegionStackLayout, regionStackLabels } from '../lib/regionStacks';
 import { useTranslation } from 'react-i18next';
 import { translateRuntimeMessage } from '../lib/runtimeMessages';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import * as THREE from 'three';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import useThreeScene from '../hooks/useThreeScene';
@@ -102,6 +102,8 @@ interface ThreeDViewProps {
     onBuildingChange?: (building: boolean) => void;
     /** Pauses continuous preview rendering while the retained 3D workspace is hidden. */
     active?: boolean;
+    /** Small status shown beside the model size in the top-left corner; must not cover the model. */
+    topLeftAccessory?: ReactNode;
 }
 
 // Convert hex color to RGB tuple
@@ -422,6 +424,7 @@ export default function ThreeDView({
     onBuildStarted,
     onBuildingChange,
     active = true,
+    topLeftAccessory,
 }: ThreeDViewProps) {
     const { t } = useTranslation('printing');
     const mountRef = useRef<HTMLDivElement | null>(null);
@@ -1005,9 +1008,7 @@ export default function ThreeDView({
                             multiHeadPlan.colorLayerFilaments.keys(),
                             minimumSurfaceHeight,
                             maxHeight,
-                            heightDithering && !preserveSeparation
-                                ? { layerHeight }
-                                : undefined
+                            heightDithering && !preserveSeparation ? { layerHeight } : undefined
                         );
                         for (let y = 0; y < boxH; y++) {
                             for (let x = 0; x < boxW; x++) {
@@ -1018,7 +1019,8 @@ export default function ThreeDView({
                                     (data[source + 1] << 8) |
                                     data[source + 2];
                                 const height = targets.get(key);
-                                if (height === undefined) throw new Error(translate('printing:multiHead.invalidPlan'));
+                                if (height === undefined)
+                                    throw new Error(translate('printing:multiHead.invalidPlan'));
                                 pixelHeightMap[y * boxW + x] = height;
                             }
                             pushScanDetail(
@@ -2314,18 +2316,25 @@ export default function ThreeDView({
                     progress={buildProgress}
                 />
             )}
-            {modelDimensions && (
-                <div
-                    className="absolute top-2 left-2 px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold z-10"
-                    aria-hidden
-                >
-                    {t('threeDView.modelDimensions', {
-                        width: modelDimensions.width.toFixed(1),
-                        height: modelDimensions.height.toFixed(1),
-                        depth: modelDimensions.depth.toFixed(1),
-                    })}
-                    {slabLayout &&
-                        ` ${t('autoPaintTab.physicalLayers', { count: flatPreviewHeights.length - 1 })}`}
+            {(modelDimensions || topLeftAccessory) && (
+                <div className="pointer-events-none absolute top-2 left-2 right-2 z-10 flex flex-wrap items-center gap-2">
+                    {modelDimensions && (
+                        <div
+                            className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold"
+                            aria-hidden
+                        >
+                            {t('threeDView.modelDimensions', {
+                                width: modelDimensions.width.toFixed(1),
+                                height: modelDimensions.height.toFixed(1),
+                                depth: modelDimensions.depth.toFixed(1),
+                            })}
+                            {slabLayout &&
+                                ` ${t('autoPaintTab.physicalLayers', { count: flatPreviewHeights.length - 1 })}`}
+                        </div>
+                    )}
+                    {topLeftAccessory && (
+                        <div className="pointer-events-auto">{topLeftAccessory}</div>
+                    )}
                 </div>
             )}
             {/* Layer Preview Slider */}
@@ -2385,7 +2394,9 @@ export default function ThreeDView({
                                     }
                                     onValueChange={handlePreviewRangeChange}
                                     min={0}
-                                    max={slabLayout ? flatPreviewHeights.length - 1 : maxModelHeight}
+                                    max={
+                                        slabLayout ? flatPreviewHeights.length - 1 : maxModelHeight
+                                    }
                                     step={slabLayout ? 1 : 0.01}
                                     minStepsBetweenThumbs={0}
                                     className="relative flex h-4 w-full touch-none select-none items-center"

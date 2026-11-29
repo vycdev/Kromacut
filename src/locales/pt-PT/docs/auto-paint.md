@@ -164,7 +164,25 @@ O detalhe afeta transições superiores, não a fundação opaca. Não aumenta r
 
 Com a mesma semente, níveis heurísticos superiores conservam o melhor inferior. Continua a ser otimização de previsões. A ordem exata verifica 109 600 ordens não vazias com oito filamentos e 986 409 com nove. Repetições usam refinamento separado, não prova exaustiva de todos os empilhamentos repetidos.
 
+## Vista de resultados
+
+Depois de a Pintura automática concluir o cálculo, o painel direito mostra um seletor **Modelo 3D** / **Resultados**. **Resultados** abre na primeira vez que surgem resultados, e cada **Gerar modelo 3D** volta a **Modelo 3D**. Recalcular mantém a vista que escolheu.
+
+| Secção | O que mostra |
+| ------ | ------------ |
+| **Resumo** | Uma linha sobre a **Confiança no resultado** e a segurança do Kromacut quanto às cores, mais ΔE médio, certeza e altura do empilhamento. |
+| **Próximo passo** | O que fazer a seguir: imprimir uma Prova de paleta para as maiores cores simuladas, concluir uma prova de validação ou experimentar outro filamento. **Sugerir o próximo filamento** também está aqui. |
+| **Cores** | Cada cor da imagem ao lado da cor de impressão prevista, o seu ΔE, a origem da previsão e a sua parte da imagem. A pior cor fica assinalada. |
+| **Totais de erro** | **Típico** é a mediana do ΔE por área da imagem. Apenas 5% da imagem está pior do que o **Percentil 95**. **Pior** é a pior cor individual. |
+| **Zonas de transição** e **Detalhes** | Recolhidos por predefinição. Detalhes contém os fatores da Confiança no resultado, o modelo de aparência e as estatísticas do otimizador descritas abaixo. |
+
+O ΔE compara uma cor-alvo com a previsão do Kromacut para ela. Um ΔE pequeno só significa que a previsão está próxima; uma previsão simulada pode ainda diferir da impressão real.
+
+Quando o modelo gerado é mais antigo do que os resultados atuais, o separador **Modelo 3D** mostra um ponto e a vista 3D mostra uma pequena etiqueta **Desatualizado**. O modelo antigo continua visível e ainda o pode rodar, ampliar e exportar. Clique em **Gerar de novo** na etiqueta, ou em **Gerar modelo 3D**, quando quiser que o modelo corresponda aos resultados.
+
 ## Zonas de transição e confiança
+
+Estas leituras estão na vista de resultados: as zonas em **Zonas de transição** e o resto em **Detalhes**.
 
 | Leitura | Interpretação |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -186,7 +204,7 @@ Depois de mudar processo ou altura, examine o resumo. Alta calibração geral n�
 
 ## Sugerir o próximo filamento
 
-**Sugerir o próximo filamento** aparece após existir resultado. Procura uma cor hipotética que melhore cobertura, não um produto anunciado nem bobina carregada.
+**Sugerir o próximo filamento** está na secção **Próximo passo** da vista de resultados. Procura uma cor hipotética que melhore cobertura, não um produto anunciado nem bobina carregada.
 
 | Campo ou ação | Significado |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |

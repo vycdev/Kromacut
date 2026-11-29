@@ -133,7 +133,7 @@ Crea una lastra multimateriale anziché un rilievo a gradini, con la faccia in g
 
 ## Zone di transizione e affidabilità
 
-Le zone descrivono sequenze fisiche; l’affidabilità descrive dati disponibili e limiti del modello, non la precisione di stampa misurata. Vedi [Leggere il risultato](auto-paint#transition-zones-and-confidence).
+Dopo il calcolo di Auto-paint, alterna il riquadro destro tra **Modello 3D** e **Risultati**. Una piccola etichetta **Obsoleto** segnala un modello creato prima dell’ultimo risultato; non blocca mai il modello. Le zone descrivono sequenze fisiche; l’affidabilità descrive dati disponibili e limiti del modello, non la precisione di stampa misurata. Vedi [Vista dei risultati](auto-paint#results-view) e [Leggere il risultato](auto-paint#transition-zones-and-confidence).
 
 ## Palette Proof
 

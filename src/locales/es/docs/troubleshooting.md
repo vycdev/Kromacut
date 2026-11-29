@@ -57,7 +57,7 @@ Causas habituales:
 - El optimizador necesita **Correspondencia de color mejorada**.
 - El sujeto importante está en el centro o los bordes, pero **Prioridad regional** está en **Uniforme**.
 
-Calibra los filamentos y consulta **Confianza del resultado** para obtener pistas.
+Calibra los filamentos y abre **Resultados** para obtener pistas: la lista **Colores** muestra qué colores fallan y **Siguiente paso** indica qué imprimir o añadir.
 
 Comprueba por separado **Modelo de apariencia**. Una puntuación global alta no garantiza exactitud física. **Solo estimaciones** o cero recetas de matriz activas significa que no hay mediciones de matriz aplicables. Guardar un perfil calibrado no hace compatible su evidencia con cualquier altura de capa o conjunto modificado. Consulta [Flujos de calibración](calibration-workflows).
 
