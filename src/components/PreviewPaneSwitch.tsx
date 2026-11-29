@@ -30,7 +30,7 @@ export default function PreviewPaneSwitch({
                     className="gap-1.5"
                 >
                     <Box className="h-3.5 w-3.5" aria-hidden />
-                    <span>{t('autoPaintResults.viewModel')}</span>
+                    <span className="@max-[22rem]:sr-only">{t('autoPaintResults.viewModel')}</span>
                     {modelOutdated && (
                         <>
                             <span
@@ -50,7 +50,9 @@ export default function PreviewPaneSwitch({
                     className="gap-1.5"
                 >
                     <ChartColumn className="h-3.5 w-3.5" aria-hidden />
-                    <span>{t('autoPaintResults.viewResults')}</span>
+                    <span className="@max-[22rem]:sr-only">
+                        {t('autoPaintResults.viewResults')}
+                    </span>
                 </TabsTrigger>
             </TabsList>
         </Tabs>

@@ -228,7 +228,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
         <div
             className={
                 placement === 'inline'
-                    ? 'flex flex-wrap justify-end gap-2'
+                    ? 'relative z-40 ml-auto flex flex-wrap justify-end gap-2'
                     : 'absolute top-4 right-4 flex flex-wrap justify-end gap-2 z-40'
             }
             inert={inert}

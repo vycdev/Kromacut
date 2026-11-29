@@ -572,7 +572,8 @@ function App(): React.ReactElement | null {
     const resultsShown = previewSwitchShown && previewView === 'results';
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
-    // The build overlays cover the preview actions, but not from keyboard or screen readers.
+    // While building, the preview actions are inert: the build overlays cover only the preview,
+    // and never block keyboard or screen-reader access on their own.
     const threeDBuildBusy = isBuildStarting || isThreeDBuilding;
     const builtModelState = builtThreeDState ?? threeDState;
     const builtModelAutoPaint = builtModelState.paintMode === 'autopaint';
@@ -1179,7 +1180,7 @@ function App(): React.ReactElement | null {
                                     >
                                         {previewSwitchShown && (
                                             <div
-                                                className="flex flex-shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3"
+                                                className="@container flex flex-shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3"
                                                 data-testid="preview-view-switch"
                                             >
                                                 <PreviewPaneSwitch

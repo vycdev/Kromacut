@@ -262,6 +262,8 @@ export default function ThreeDControls({
         normalizeMaxFilamentsPerLayer(persisted?.regionStacksMaxFilaments)
     );
     const [regionStacksNotice, setRegionStacksNotice] = useState(false);
+    // The result whose Per-region stacks plan failed, so a newer result is not assumed to fail too.
+    const [regionStacksFallbackFor, setRegionStacksFallbackFor] = useState<string | undefined>();
 
     // --- Optimizer Options ---
     const [optimizerAlgorithm, setOptimizerAlgorithm] = useState<
@@ -691,7 +693,10 @@ export default function ThreeDControls({
                     : undefined,
             });
             if (!isCurrentBuild()) return;
-            if (!regionStackPlan) setRegionStacksNotice(true);
+            if (!regionStackPlan) {
+                setRegionStacksNotice(true);
+                setRegionStacksFallbackFor(autoPaintResult.finalStack?.fingerprint);
+            }
         }
 
         if (paintMode === 'autopaint') {
@@ -913,8 +918,10 @@ export default function ThreeDControls({
     const predictionBasis = resultPredictionBasis({
         enhancedColorMatch,
         multiHeadActive: multiHeadMode && !flatPaint,
-        // A failed plan falls back to the shared sequence, which the brightness rule covers.
-        regionStacks: regionStacks && !regionStacksNotice,
+        // A failed plan for this result falls back to the shared sequence.
+        regionStacks:
+            regionStacks &&
+            !(regionStacksNotice && regionStacksFallbackFor === currentResultFingerprint),
     });
 
     const resultsPortal =

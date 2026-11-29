@@ -215,14 +215,18 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
         header.getByTestId('preview-view-results'),
         header.getByTestId('download-3d-model'),
     ];
-    for (const target of targets) {
-        const reachable = await target.evaluate((element) => {
-            const box = element.getBoundingClientRect();
-            const y = box.top + box.height / 2;
-            return [box.left + 2, box.left + box.width / 2, box.right - 2].every((x) =>
-                element.contains(document.elementFromPoint(x, y))
-            );
-        });
-        expect(reachable).toBe(true);
+    // 650 px fits labelled tabs; at phone width the tabs turn icon-only and still fit.
+    for (const width of [650, 375]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const target of targets) {
+            const reachable = await target.evaluate((element) => {
+                const box = element.getBoundingClientRect();
+                const y = box.top + box.height / 2;
+                return [box.left + 2, box.left + box.width / 2, box.right - 2].every((x) =>
+                    element.contains(document.elementFromPoint(x, y))
+                );
+            });
+            expect(reachable, `${width}px`).toBe(true);
+        }
     }
 });
