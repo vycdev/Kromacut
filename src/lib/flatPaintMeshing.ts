@@ -817,338 +817,358 @@ export async function createFlatPaintSolidMesher(
             meshOptions.onProgress?.({ phase, label, progress });
         const edges = await cellEdges(profiles, yieldMesh);
         report('topology', 'Tracing solid edges', SOLID_PROGRESS.edges);
-        const levelCount = levels.length;
-        const positions = growable((length) => new Float64Array(length));
-        const indices = growable((length) => new Int32Array(length));
-        const capSides = growable((length) => new Int8Array(length));
-        const vertices = new IntIndexMap();
-        // Each vertex's point and level, for splitting walls.
-        const vertexPoints = growable((length) => new Float64Array(length));
-        const vertexLevels = growable((length) => new Int32Array(length));
-        let vertexCount = 0;
-        const getVertex = (point: Point, level: number) => {
-            const key = point.id * levelCount + level;
-            let index = vertices.get(key);
-            if (index === -1) {
-                index = vertexCount++;
-                positions.push(point.x * pixelSize);
-                positions.push(point.y * pixelSize);
-                positions.push(levels[level]);
-                vertexPoints.push(point.id);
-                vertexLevels.push(level);
-                vertices.set(key, index);
-            }
-            return index;
-        };
+        // Cap and wall building: everything made here but the mesh itself
+        // is garbage before the topology pass allocates its own buffers.
+        const surface = await (async () => {
+            const levelCount = levels.length;
+            const positions = growable((length) => new Float64Array(length));
+            const indices = growable((length) => new Int32Array(length));
+            const capSides = growable((length) => new Int8Array(length));
+            const vertices = new IntIndexMap();
+            // Each vertex's point and level, for splitting walls.
+            const vertexPoints = growable((length) => new Float64Array(length));
+            const vertexLevels = growable((length) => new Int32Array(length));
+            let vertexCount = 0;
+            const getVertex = (point: Point, level: number) => {
+                const key = point.id * levelCount + level;
+                let index = vertices.get(key);
+                if (index === -1) {
+                    index = vertexCount++;
+                    positions.push(point.x * pixelSize);
+                    positions.push(point.y * pixelSize);
+                    positions.push(levels[level]);
+                    vertexPoints.push(point.id);
+                    vertexLevels.push(level);
+                    vertices.set(key, index);
+                }
+                return index;
+            };
 
-        // Caps: one pass per level for bottoms (facing down) and tops.
-        const bottoms = Array.from({ length: levelCount }, () => [] as number[]);
-        const tops = Array.from({ length: levelCount }, () => [] as number[]);
-        let activePixelCount = 0;
-        for (let cell = 0; cell < width * height; cell++) {
-            const cellRuns = profiles[cell] < 0 ? NO_RUNS : runs[profiles[cell]];
-            if (cellRuns.length > 0) activePixelCount++;
-            for (let i = 0; i < cellRuns.length; i += 2) {
-                bottoms[cellRuns[i]].push(cell);
-                tops[cellRuns[i + 1]].push(cell);
+            // Caps: one pass per level for bottoms (facing down) and tops.
+            const bottoms = Array.from({ length: levelCount }, () => [] as number[]);
+            const tops = Array.from({ length: levelCount }, () => [] as number[]);
+            let activePixelCount = 0;
+            for (let cell = 0; cell < width * height; cell++) {
+                const cellRuns = profiles[cell] < 0 ? NO_RUNS : runs[profiles[cell]];
+                if (cellRuns.length > 0) activePixelCount++;
+                for (let i = 0; i < cellRuns.length; i += 2) {
+                    bottoms[cellRuns[i]].push(cell);
+                    tops[cellRuns[i + 1]].push(cell);
+                }
             }
-        }
-        const emitCap = (polygon: Point[], level: number, up: boolean) => {
-            const points = polygon.map(
-                (p) => new Vector2(Math.fround(p.x * pixelSize), Math.fround(p.y * pixelSize))
-            );
-            const rounded = points.map(
-                (p) => new Vector2(Math.round(p.x * 100_000), Math.round(p.y * 100_000))
-            );
-            const faces = triangulateBoundaryPreservingVertices(
-                points,
-                rounded,
-                Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize)
-            );
-            if (!faces) return false;
-            const ids = polygon.map((p) => getVertex(p, level));
-            for (const [a, b, c] of faces) {
-                indices.push(ids[a]);
-                indices.push(ids[up ? b : c]);
-                indices.push(ids[up ? c : b]);
-                capSides.push(up ? 1 : -1);
-            }
-            return true;
-        };
-        const emitRectangle = async (rectangle: Rect, level: number, up: boolean) => {
-            const pending = [rectangle];
-            while (pending.length > 0) {
-                const { x, y, w, h } = pending.pop()!;
-                if (2 * (w + h) <= MAX_CAP_BOUNDARY_VERTICES) {
-                    // Every grid vertex on the outline, as on neighboring walls.
-                    const polygon: Point[] = [];
-                    for (let dx = 0; dx < w; dx++) polygon.push(gridPoint(x + dx, y));
-                    for (let dy = 0; dy < h; dy++) polygon.push(gridPoint(x + w, y + dy));
-                    for (let dx = w; dx > 0; dx--) polygon.push(gridPoint(x + dx, y + h));
-                    for (let dy = h; dy > 0; dy--) polygon.push(gridPoint(x, y + dy));
-                    if (emitCap(polygon, level, up)) {
-                        await yieldMesh();
-                        continue;
+            const emitCap = (polygon: Point[], level: number, up: boolean) => {
+                const points = polygon.map(
+                    (p) => new Vector2(Math.fround(p.x * pixelSize), Math.fround(p.y * pixelSize))
+                );
+                const rounded = points.map(
+                    (p) => new Vector2(Math.round(p.x * 100_000), Math.round(p.y * 100_000))
+                );
+                const faces = triangulateBoundaryPreservingVertices(
+                    points,
+                    rounded,
+                    Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize)
+                );
+                if (!faces) return false;
+                const ids = polygon.map((p) => getVertex(p, level));
+                for (const [a, b, c] of faces) {
+                    indices.push(ids[a]);
+                    indices.push(ids[up ? b : c]);
+                    indices.push(ids[up ? c : b]);
+                    capSides.push(up ? 1 : -1);
+                }
+                return true;
+            };
+            const emitRectangle = async (rectangle: Rect, level: number, up: boolean) => {
+                const pending = [rectangle];
+                while (pending.length > 0) {
+                    const { x, y, w, h } = pending.pop()!;
+                    if (2 * (w + h) <= MAX_CAP_BOUNDARY_VERTICES) {
+                        // Every grid vertex on the outline, as on neighboring walls.
+                        const polygon: Point[] = [];
+                        for (let dx = 0; dx < w; dx++) polygon.push(gridPoint(x + dx, y));
+                        for (let dy = 0; dy < h; dy++) polygon.push(gridPoint(x + w, y + dy));
+                        for (let dx = w; dx > 0; dx--) polygon.push(gridPoint(x + dx, y + h));
+                        for (let dy = h; dy > 0; dy--) polygon.push(gridPoint(x, y + dy));
+                        if (emitCap(polygon, level, up)) {
+                            await yieldMesh();
+                            continue;
+                        }
+                    }
+                    if (w >= h && w > 1) {
+                        const left = Math.floor(w / 2);
+                        pending.push({ x: x + left, y, w: w - left, h }, { x, y, w: left, h });
+                    } else if (h > 1) {
+                        const upper = Math.floor(h / 2);
+                        pending.push({ x, y: y + upper, w, h: h - upper }, { x, y, w, h: upper });
+                    } else {
+                        throw new Error(
+                            'Unable to triangulate a smoothed cap without breaking topology'
+                        );
                     }
                 }
-                if (w >= h && w > 1) {
-                    const left = Math.floor(w / 2);
-                    pending.push({ x: x + left, y, w: w - left, h }, { x, y, w: left, h });
-                } else if (h > 1) {
-                    const upper = Math.floor(h / 2);
-                    pending.push({ x, y: y + upper, w, h: h - upper }, { x, y, w, h: upper });
-                } else {
+            };
+            const emitSpecialCell = (x: number, y: number, level: number, up: boolean) => {
+                if (emitCap(cellPolygon(x, y), level, up)) return;
+                // Same fallback as the slab mesher: split off the owned diamonds.
+                const pieces = [cellPolygon(x, y, false)];
+                for (const [vx, vy] of [
+                    [x, y],
+                    [x + 1, y],
+                    [x + 1, y + 1],
+                    [x, y + 1],
+                ]) {
+                    if (diamondOwners.get(vy * stride + vx) === y * width + x) {
+                        pieces.push(
+                            directions.map((_, direction) => diamondPoint(vx, vy, direction))
+                        );
+                    }
+                }
+                if (!pieces.every((piece) => emitCap(piece, level, up))) {
                     throw new Error(
-                        'Unable to triangulate a smoothed cap without breaking topology'
+                        `Unable to triangulate a Flat Paint cap at pixel (${x}, ${y}) without breaking topology`
                     );
                 }
-            }
-        };
-        const emitSpecialCell = (x: number, y: number, level: number, up: boolean) => {
-            if (emitCap(cellPolygon(x, y), level, up)) return;
-            // Same fallback as the slab mesher: split off the owned diamonds.
-            const pieces = [cellPolygon(x, y, false)];
-            for (const [vx, vy] of [
-                [x, y],
-                [x + 1, y],
-                [x + 1, y + 1],
-                [x, y + 1],
-            ]) {
-                if (diamondOwners.get(vy * stride + vx) === y * width + x) {
-                    pieces.push(directions.map((_, direction) => diamondPoint(vx, vy, direction)));
+            };
+            const mask = new Uint8Array(width * height);
+            const visited = new Uint8Array(width * height);
+            for (let level = 0; level < levelCount; level++) {
+                for (const [cells, up] of [
+                    [bottoms[level], false],
+                    [tops[level], true],
+                ] as const) {
+                    if (cells.length === 0) continue;
+                    for (const cell of cells) mask[cell] = 1;
+                    for (let k = 0; k < cells.length; k++) {
+                        // Dense regions may hold many small special-cell caps.
+                        if (k % 128 === 0) {
+                            report(
+                                'caps',
+                                'Building solid caps',
+                                progressBetween(
+                                    SOLID_PROGRESS.edges,
+                                    SOLID_PROGRESS.caps,
+                                    (level + (up ? 0.5 : 0) + (0.5 * k) / cells.length) / levelCount
+                                )
+                            );
+                            await yieldMesh();
+                        }
+                        const index = cells[k];
+                        if (visited[index]) continue;
+                        const x = index % width;
+                        const y = (index - x) / width;
+                        if (specialCells[index]) {
+                            visited[index] = 1;
+                            emitSpecialCell(x, y, level, up);
+                            continue;
+                        }
+                        let w = 1;
+                        while (
+                            x + w < width &&
+                            mask[index + w] &&
+                            !visited[index + w] &&
+                            !specialCells[index + w]
+                        )
+                            w++;
+                        let h = 1;
+                        while (y + h < height) {
+                            let extend = true;
+                            for (let dx = 0; dx < w; dx++) {
+                                const next = (y + h) * width + x + dx;
+                                if (!mask[next] || visited[next] || specialCells[next]) {
+                                    extend = false;
+                                    break;
+                                }
+                            }
+                            if (!extend) break;
+                            h++;
+                        }
+                        for (let dy = 0; dy < h; dy++)
+                            visited.fill(1, (y + dy) * width + x, (y + dy) * width + x + w);
+                        await emitRectangle({ x, y, w, h }, level, up);
+                    }
+                    for (const cell of cells) {
+                        mask[cell] = 0;
+                        visited[cell] = 0;
+                    }
+                    await yieldMesh();
                 }
             }
-            if (!pieces.every((piece) => emitCap(piece, level, up))) {
-                throw new Error(
-                    `Unable to triangulate a Flat Paint cap at pixel (${x}, ${y}) without breaking topology`
-                );
-            }
-        };
-        const mask = new Uint8Array(width * height);
-        const visited = new Uint8Array(width * height);
-        for (let level = 0; level < levelCount; level++) {
-            for (const [cells, up] of [
-                [bottoms[level], false],
-                [tops[level], true],
-            ] as const) {
-                if (cells.length === 0) continue;
-                for (const cell of cells) mask[cell] = 1;
-                for (let k = 0; k < cells.length; k++) {
-                    // Dense regions may hold many small special-cell caps.
-                    if (k % 128 === 0) {
-                        report(
-                            'caps',
-                            'Building solid caps',
-                            progressBetween(
-                                SOLID_PROGRESS.edges,
-                                SOLID_PROGRESS.caps,
-                                (level + (up ? 0.5 : 0) + (0.5 * k) / cells.length) / levelCount
-                            )
-                        );
-                        await yieldMesh();
+
+            // Walls: level ranges where exactly one side of an edge is covered,
+            // facing the uncovered side.
+            // Each wall: its edge, whether it runs a→b, and its level range.
+            const wallEdges = growable((length) => new Int32Array(length));
+            const wallForward = growable((length) => new Int8Array(length));
+            const wallStarts = growable((length) => new Int32Array(length));
+            const wallEnds = growable((length) => new Int32Array(length));
+            for (let edge = 0; edge < edges.a.length; edge++) {
+                const leftProfile = profiles[edges.left[edge]];
+                const rightProfile = edges.right[edge] < 0 ? -1 : profiles[edges.right[edge]];
+                if (leftProfile === rightProfile) continue;
+                const leftRuns = runs[leftProfile];
+                const rightRuns = rightProfile < 0 ? NO_RUNS : runs[rightProfile];
+                if (leftRuns.length === 0 && rightRuns.length === 0) continue;
+                const marks = [...new Set([...leftRuns, ...rightRuns])].sort((p, q) => p - q);
+                let i = 0;
+                let j = 0;
+                let open: { side: number; start: number; end: number } | undefined;
+                const close = () => {
+                    if (!open) return;
+                    const [from, to] =
+                        open.side > 0
+                            ? [edges.a[edge], edges.b[edge]]
+                            : [edges.b[edge], edges.a[edge]];
+                    for (const point of [from, to]) {
+                        getVertex(point, open.start);
+                        getVertex(point, open.end);
                     }
-                    const index = cells[k];
-                    if (visited[index]) continue;
-                    const x = index % width;
-                    const y = (index - x) / width;
-                    if (specialCells[index]) {
-                        visited[index] = 1;
-                        emitSpecialCell(x, y, level, up);
+                    wallEdges.push(edge);
+                    wallForward.push(open.side > 0 ? 1 : 0);
+                    wallStarts.push(open.start);
+                    wallEnds.push(open.end);
+                    open = undefined;
+                };
+                for (let k = 0; k + 1 < marks.length; k++) {
+                    const start = marks[k];
+                    while (i < leftRuns.length && leftRuns[i + 1] <= start) i += 2;
+                    while (j < rightRuns.length && rightRuns[j + 1] <= start) j += 2;
+                    const inLeft = i < leftRuns.length && leftRuns[i] <= start;
+                    const inRight = j < rightRuns.length && rightRuns[j] <= start;
+                    const side = inLeft === inRight ? 0 : inLeft ? 1 : -1;
+                    if (open && open.side === side) {
+                        open.end = marks[k + 1];
                         continue;
                     }
-                    let w = 1;
-                    while (
-                        x + w < width &&
-                        mask[index + w] &&
-                        !visited[index + w] &&
-                        !specialCells[index + w]
-                    )
-                        w++;
-                    let h = 1;
-                    while (y + h < height) {
-                        let extend = true;
-                        for (let dx = 0; dx < w; dx++) {
-                            const next = (y + h) * width + x + dx;
-                            if (!mask[next] || visited[next] || specialCells[next]) {
-                                extend = false;
-                                break;
-                            }
-                        }
-                        if (!extend) break;
-                        h++;
-                    }
-                    for (let dy = 0; dy < h; dy++)
-                        visited.fill(1, (y + dy) * width + x, (y + dy) * width + x + w);
-                    await emitRectangle({ x, y, w, h }, level, up);
-                }
-                for (const cell of cells) {
-                    mask[cell] = 0;
-                    visited[cell] = 0;
-                }
-                await yieldMesh();
-            }
-        }
-
-        // Walls: level ranges where exactly one side of an edge is covered,
-        // facing the uncovered side.
-        // Each wall: its edge, whether it runs a→b, and its level range.
-        const wallEdges = growable((length) => new Int32Array(length));
-        const wallForward = growable((length) => new Int8Array(length));
-        const wallStarts = growable((length) => new Int32Array(length));
-        const wallEnds = growable((length) => new Int32Array(length));
-        for (let edge = 0; edge < edges.a.length; edge++) {
-            const leftProfile = profiles[edges.left[edge]];
-            const rightProfile = edges.right[edge] < 0 ? -1 : profiles[edges.right[edge]];
-            if (leftProfile === rightProfile) continue;
-            const leftRuns = runs[leftProfile];
-            const rightRuns = rightProfile < 0 ? NO_RUNS : runs[rightProfile];
-            if (leftRuns.length === 0 && rightRuns.length === 0) continue;
-            const marks = [...new Set([...leftRuns, ...rightRuns])].sort((p, q) => p - q);
-            let i = 0;
-            let j = 0;
-            let open: { side: number; start: number; end: number } | undefined;
-            const close = () => {
-                if (!open) return;
-                const [from, to] =
-                    open.side > 0 ? [edges.a[edge], edges.b[edge]] : [edges.b[edge], edges.a[edge]];
-                for (const point of [from, to]) {
-                    getVertex(point, open.start);
-                    getVertex(point, open.end);
-                }
-                wallEdges.push(edge);
-                wallForward.push(open.side > 0 ? 1 : 0);
-                wallStarts.push(open.start);
-                wallEnds.push(open.end);
-                open = undefined;
-            };
-            for (let k = 0; k + 1 < marks.length; k++) {
-                const start = marks[k];
-                while (i < leftRuns.length && leftRuns[i + 1] <= start) i += 2;
-                while (j < rightRuns.length && rightRuns[j + 1] <= start) j += 2;
-                const inLeft = i < leftRuns.length && leftRuns[i] <= start;
-                const inRight = j < rightRuns.length && rightRuns[j] <= start;
-                const side = inLeft === inRight ? 0 : inLeft ? 1 : -1;
-                if (open && open.side === side) {
-                    open.end = marks[k + 1];
-                    continue;
+                    close();
+                    if (side !== 0) open = { side, start, end: marks[k + 1] };
                 }
                 close();
-                if (side !== 0) open = { side, start, end: marks[k + 1] };
-            }
-            close();
-            if (edge % 1024 === 0) {
-                report(
-                    'walls',
-                    'Building solid walls',
-                    progressBetween(
-                        SOLID_PROGRESS.caps,
-                        SOLID_PROGRESS.walls,
-                        edge / edges.a.length
-                    )
-                );
-                await yieldMesh();
-            }
-        }
-        // Each point's levels with a vertex, sorted. Every vertex exists by
-        // now: splitting walls only reuses them.
-        const pointSlots = new IntIndexMap();
-        const slotOf = new Int32Array(vertexCount);
-        let slotCount = 0;
-        for (let vertex = 0; vertex < vertexCount; vertex++) {
-            const pointId = vertexPoints.data[vertex];
-            let slot = pointSlots.get(pointId);
-            if (slot === -1) {
-                slot = slotCount++;
-                pointSlots.set(pointId, slot);
-            }
-            slotOf[vertex] = slot;
-        }
-        const slotStarts = new Int32Array(slotCount + 1);
-        for (let vertex = 0; vertex < vertexCount; vertex++) slotStarts[slotOf[vertex] + 1]++;
-        for (let slot = 0; slot < slotCount; slot++) slotStarts[slot + 1] += slotStarts[slot];
-        const slotFill = slotStarts.slice(0, slotCount);
-        const pointLevels = new Int32Array(vertexCount);
-        for (let vertex = 0; vertex < vertexCount; vertex++) {
-            pointLevels[slotFill[slotOf[vertex]]++] = vertexLevels.data[vertex];
-        }
-        for (let slot = 0; slot < slotCount; slot++) {
-            const end = slotStarts[slot + 1];
-            if (end - slotStarts[slot] > 32) {
-                pointLevels.subarray(slotStarts[slot], end).sort();
-                continue;
-            }
-            // Most points have a few levels, mostly in order already.
-            for (let k = slotStarts[slot] + 1; k < end; k++) {
-                const level = pointLevels[k];
-                let j = k - 1;
-                while (j >= slotStarts[slot] && pointLevels[j] > level) {
-                    pointLevels[j + 1] = pointLevels[j];
-                    j--;
+                if (edge % 1024 === 0) {
+                    report(
+                        'walls',
+                        'Building solid walls',
+                        progressBetween(
+                            SOLID_PROGRESS.caps,
+                            SOLID_PROGRESS.walls,
+                            edge / edges.a.length
+                        )
+                    );
+                    await yieldMesh();
                 }
-                pointLevels[j + 1] = level;
             }
-        }
-        // Levels in [start, end] with a vertex at the point.
-        const levelsBetween = (point: Point, start: number, end: number) => {
-            const slot = pointSlots.get(point.id);
-            let low = slotStarts[slot];
-            let high = slotStarts[slot + 1];
-            const last = high;
-            while (low < high) {
-                const mid = (low + high) >> 1;
-                if (pointLevels[mid] < start) low = mid + 1;
-                else high = mid;
+            // Each point's levels with a vertex, sorted. Every vertex exists by
+            // now: splitting walls only reuses them.
+            const pointSlots = new IntIndexMap();
+            const slotOf = new Int32Array(vertexCount);
+            let slotCount = 0;
+            for (let vertex = 0; vertex < vertexCount; vertex++) {
+                if (vertex % YIELD_CHECK_EVERY === 0) await yieldMesh();
+                const pointId = vertexPoints.data[vertex];
+                let slot = pointSlots.get(pointId);
+                if (slot === -1) {
+                    slot = slotCount++;
+                    pointSlots.set(pointId, slot);
+                }
+                slotOf[vertex] = slot;
             }
-            const result: number[] = [];
-            for (let k = low; k < last && pointLevels[k] <= end; k++) result.push(pointLevels[k]);
-            return result;
-        };
-        const wallCount = wallEdges.length;
-        for (let index = 0; index < wallCount; index++) {
-            const edge = wallEdges.data[index];
-            const forward = wallForward.data[index] === 1;
-            const from = forward ? edges.a[edge] : edges.b[edge];
-            const to = forward ? edges.b[edge] : edges.a[edge];
-            const start = wallStarts.data[index];
-            const end = wallEnds.data[index];
-            const fromLevels = levelsBetween(from, start, end);
-            const toLevels = levelsBetween(to, start, end);
-            let i = 0;
-            let j = 0;
-            while (i + 1 < fromLevels.length || j + 1 < toLevels.length) {
-                const a = getVertex(from, fromLevels[i]);
-                const b = getVertex(to, toLevels[j]);
-                const c =
-                    i + 1 === fromLevels.length ||
-                    (j + 1 < toLevels.length && toLevels[j + 1] <= fromLevels[i + 1])
-                        ? getVertex(to, toLevels[++j])
-                        : getVertex(from, fromLevels[++i]);
-                indices.push(a);
-                indices.push(b);
-                indices.push(c);
-                capSides.push(0);
+            const slotStarts = new Int32Array(slotCount + 1);
+            for (let vertex = 0; vertex < vertexCount; vertex++) slotStarts[slotOf[vertex] + 1]++;
+            for (let slot = 0; slot < slotCount; slot++) slotStarts[slot + 1] += slotStarts[slot];
+            const slotFill = slotStarts.slice(0, slotCount);
+            const pointLevels = new Int32Array(vertexCount);
+            for (let vertex = 0; vertex < vertexCount; vertex++) {
+                if (vertex % YIELD_CHECK_EVERY === 0) await yieldMesh();
+                pointLevels[slotFill[slotOf[vertex]]++] = vertexLevels.data[vertex];
             }
-            if (index % 1024 === 0) {
-                report(
-                    'walls',
-                    'Splitting solid walls',
-                    progressBetween(
-                        SOLID_PROGRESS.walls,
-                        SOLID_PROGRESS.wallSplits,
-                        index / wallCount
-                    )
-                );
-                await yieldMesh();
+            for (let slot = 0; slot < slotCount; slot++) {
+                if (slot % YIELD_CHECK_EVERY === 0) await yieldMesh();
+                const end = slotStarts[slot + 1];
+                if (end - slotStarts[slot] > 32) {
+                    pointLevels.subarray(slotStarts[slot], end).sort();
+                    continue;
+                }
+                // Most points have a few levels, mostly in order already.
+                for (let k = slotStarts[slot] + 1; k < end; k++) {
+                    const level = pointLevels[k];
+                    let j = k - 1;
+                    while (j >= slotStarts[slot] && pointLevels[j] > level) {
+                        pointLevels[j + 1] = pointLevels[j];
+                        j--;
+                    }
+                    pointLevels[j + 1] = level;
+                }
             }
-        }
+            // Levels in [start, end] with a vertex at the point.
+            const levelsBetween = (point: Point, start: number, end: number) => {
+                const slot = pointSlots.get(point.id);
+                let low = slotStarts[slot];
+                let high = slotStarts[slot + 1];
+                const last = high;
+                while (low < high) {
+                    const mid = (low + high) >> 1;
+                    if (pointLevels[mid] < start) low = mid + 1;
+                    else high = mid;
+                }
+                const result: number[] = [];
+                for (let k = low; k < last && pointLevels[k] <= end; k++)
+                    result.push(pointLevels[k]);
+                return result;
+            };
+            const wallCount = wallEdges.length;
+            for (let index = 0; index < wallCount; index++) {
+                const edge = wallEdges.data[index];
+                const forward = wallForward.data[index] === 1;
+                const from = forward ? edges.a[edge] : edges.b[edge];
+                const to = forward ? edges.b[edge] : edges.a[edge];
+                const start = wallStarts.data[index];
+                const end = wallEnds.data[index];
+                const fromLevels = levelsBetween(from, start, end);
+                const toLevels = levelsBetween(to, start, end);
+                let i = 0;
+                let j = 0;
+                while (i + 1 < fromLevels.length || j + 1 < toLevels.length) {
+                    const a = getVertex(from, fromLevels[i]);
+                    const b = getVertex(to, toLevels[j]);
+                    const c =
+                        i + 1 === fromLevels.length ||
+                        (j + 1 < toLevels.length && toLevels[j + 1] <= fromLevels[i + 1])
+                            ? getVertex(to, toLevels[++j])
+                            : getVertex(from, fromLevels[++i]);
+                    indices.push(a);
+                    indices.push(b);
+                    indices.push(c);
+                    capSides.push(0);
+                }
+                if (index % 1024 === 0) {
+                    report(
+                        'walls',
+                        'Splitting solid walls',
+                        progressBetween(
+                            SOLID_PROGRESS.walls,
+                            SOLID_PROGRESS.wallSplits,
+                            index / wallCount
+                        )
+                    );
+                    await yieldMesh();
+                }
+            }
+            return {
+                positions: positions.data,
+                vertexCount,
+                indices: indices.data,
+                cornerCount: indices.length,
+                capSides: capSides.data,
+                activePixelCount,
+            };
+        })();
 
         report('topology', 'Separating solid contacts', SOLID_PROGRESS.wallSplits);
         const split = await splitPinchedVertices(
-            positions.data,
-            vertexCount,
-            indices.data,
-            indices.length,
-            capSides.data,
+            surface.positions,
+            surface.vertexCount,
+            surface.indices,
+            surface.cornerCount,
+            surface.capSides,
             yieldMesh,
             (f) =>
                 report(
@@ -1164,7 +1184,7 @@ export async function createFlatPaintSolidMesher(
             metrics: {
                 mesher: strength === 'none' ? 'greedy' : 'smooth',
                 elapsedMs: performance.now() - startedAt,
-                activePixelCount,
+                activePixelCount: surface.activePixelCount,
                 vertexCount: split.positions.length / 3,
                 triangleCount: split.indices.length / 3,
             },
