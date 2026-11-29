@@ -176,5 +176,5 @@ test('@smoke dedither falls back to JavaScript when the WebAssembly download sta
     await page.getByTestId('dedither-apply').click();
     await expect.poll(async () => (await encodedDigests(page)).length, { timeout: 60_000 }).toBe(2);
     expect((await encodedDigests(page))[1]).toBe(goldens['rocco w4 p1']);
-    await warning;
+    expect((await warning).text()).toContain('timed out');
 });
