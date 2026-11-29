@@ -101,10 +101,12 @@ test('Zip64 starts exactly where a 32-bit field would hold its 0xFFFFFFFF marker
     assert.deepEqual(entryZip64(max, 0, 0), { sizes: true, offset: false });
     assert.deepEqual(entryZip64(0, max, 0), { sizes: true, offset: false });
     assert.deepEqual(entryZip64(0, 0, max), { sizes: false, offset: true });
-    assert.equal(endZip64(0xfffe, max - 1, max - 1), false);
-    assert.equal(endZip64(0xffff, 0, 0), true);
-    assert.equal(endZip64(1, max, 0), true);
-    assert.equal(endZip64(1, 0, max), true);
+    assert.equal(endZip64(0xfffe, max - 1, max - 1, false), false);
+    assert.equal(endZip64(0xffff, 0, 0, false), true);
+    assert.equal(endZip64(1, max, 0, false), true);
+    assert.equal(endZip64(1, 0, max, false), true);
+    // An entry over 4 GB that compresses small still needs the Zip64 end records.
+    assert.equal(endZip64(1, 100, 1000, true), true);
 });
 
 for (const count of [0xfffe, 0xffff]) {

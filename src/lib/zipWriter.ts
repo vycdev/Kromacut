@@ -72,9 +72,23 @@ export function entryZip64(size: number, compressedSize: number, offset: number)
     };
 }
 
-/** Whether the end of the archive needs Zip64 records; 0xFFFF entries already does. */
-export function endZip64(count: number, centralSize: number, centralOffset: number) {
-    return count >= UINT16_MAX || centralSize >= UINT32_MAX || centralOffset >= UINT32_MAX;
+/**
+ * Whether the end of the archive needs Zip64 records: 0xFFFF entries already
+ * does, and so does any entry with a Zip64 field, since some readers only
+ * look for Zip64 extra fields once they have found the Zip64 end records.
+ */
+export function endZip64(
+    count: number,
+    centralSize: number,
+    centralOffset: number,
+    entryUsesZip64: boolean
+) {
+    return (
+        entryUsesZip64 ||
+        count >= UINT16_MAX ||
+        centralSize >= UINT32_MAX ||
+        centralOffset >= UINT32_MAX
+    );
 }
 
 function setUint64(view: DataView, offset: number, value: number) {
@@ -211,7 +225,12 @@ export class StreamingZipWriter {
         for (const record of this.records) this.push(this.centralHeader(record));
         const centralSize = this.offset - centralOffset;
         const count = this.records.length;
-        const zip64 = this.forceZip64 || endZip64(count, centralSize, centralOffset);
+        const entryUsesZip64 = this.records.some((record) => {
+            const needs = this.zip64(record);
+            return needs.sizes || needs.offset;
+        });
+        const zip64 =
+            this.forceZip64 || endZip64(count, centralSize, centralOffset, entryUsesZip64);
         if (zip64) {
             const zip64EndOffset = this.offset;
             const end = new DataView(new ArrayBuffer(56));

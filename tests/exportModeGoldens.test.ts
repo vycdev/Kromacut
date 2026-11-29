@@ -332,22 +332,28 @@ async function multiHeadRoot() {
     };
 }
 
-type Golden = Record<string, { dir?: true; bytes?: number; sha256?: string; counts?: string }>;
+type Golden = {
+    /** Entries in archive order. */
+    order: string[];
+    files: Record<string, { dir?: true; bytes?: number; sha256?: string; counts?: string }>;
+};
 
 function sha256(bytes: Uint8Array) {
     return createHash('sha256').update(bytes).digest('hex');
 }
 
-/** Each file's digest, with the random object UUIDs blanked out. */
+/** Each file's digest, with the random object UUIDs and the export date blanked out. */
 async function describe3mf(blob: Blob): Promise<Golden> {
     const zip = await JSZip.loadAsync(await blob.arrayBuffer(), { checkCRC32: true });
-    const files: Golden = {};
+    const files: Golden['files'] = {};
     for (const [name, entry] of Object.entries(zip.files)) {
         if (entry.dir) {
             files[name] = { dir: true };
             continue;
         }
-        const text = (await entry.async('string')).replace(/p:UUID="[^"]*"/g, 'p:UUID=""');
+        const text = (await entry.async('string'))
+            .replace(/p:UUID="[^"]*"/g, 'p:UUID=""')
+            .replace(/key="CreationDate" value="[^"]*"/g, 'key="CreationDate" value=""');
         const bytes = new TextEncoder().encode(text);
         files[name] = { bytes: bytes.length, sha256: sha256(bytes) };
         if (name === '3D/3dmodel.model') {
@@ -358,7 +364,22 @@ async function describe3mf(blob: Blob): Promise<Golden> {
             ].join(', ');
         }
     }
-    return files;
+    return { order: Object.keys(zip.files), files };
+}
+
+/** A strip of quads whose model XML spans several 8 MB chunks. */
+function stripRoot() {
+    const quads = 120_000;
+    const positions = new Float32Array((quads + 1) * 2 * 3);
+    for (let i = 0; i <= quads; i++) positions.set([i * 0.01, 0, 0, i * 0.01, 1, 0], i * 6);
+    const indices: number[] = [];
+    for (let i = 0; i < quads; i++) {
+        const a = i * 2;
+        indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+    const root = new THREE.Group();
+    root.add(meshFrom(positions, indices, COLORS[1]));
+    return root;
 }
 
 const goldens: Record<string, Golden> = UPDATE
@@ -374,7 +395,10 @@ const cases: Array<[string, () => Promise<Golden>]> = [
                     await modules.exportStl.exportObjectToStlBlob(await standardRoot('medium'))
                 ).arrayBuffer()
             );
-            return { 'model.stl': { bytes: bytes.length, sha256: sha256(bytes) } };
+            return {
+                order: ['model.stl'],
+                files: { 'model.stl': { bytes: bytes.length, sha256: sha256(bytes) } },
+            };
         },
     ],
     ...(['none', 'aggressive'] as const).map((strength): [string, () => Promise<Golden>] => [
@@ -408,6 +432,14 @@ const cases: Array<[string, () => Promise<Golden>]> = [
         async () => {
             const { root, options } = await flatPaintRoot();
             return describe3mf(await exportObjectTo3MFBlob(root, options));
+        },
+    ],
+    [
+        '3MF Standard (model XML over several chunks)',
+        async () => {
+            const golden = await describe3mf(await exportObjectTo3MFBlob(stripRoot()));
+            assert.ok(golden.files['3D/3dmodel.model'].bytes! > 8 * 1024 * 1024);
+            return golden;
         },
     ],
     [
