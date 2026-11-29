@@ -445,7 +445,7 @@
     "pass1NewImagePass2NewImage": "Durchlauf 1 → neues Bild → Durchlauf 2 → neues Bild. Mehr Durchläufe können kleine Merkmale löschen.",
     "weight19Default4": "Gewichtung 1–9 (Standard 4)",
     "passes110Default1": "Durchläufe 1–10 (Standard 1)",
-    "tiedChoicesCanVary": "Auswahl bei Gleichstand kann variieren."
+    "tiesFollowAFixedPattern": "Gleichstand folgt einem festen Muster."
   },
   "40_build_export_snapshot": {
     "title": "Erstellen hält das zu exportierende Modell fest",

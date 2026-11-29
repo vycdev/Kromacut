@@ -15,7 +15,7 @@ Use it on repeated-color dither patterns or a reduced image with isolated speckl
 
 ![Eight surrounding pixels vote by exact color. Weight sets the matching neighbors needed to keep the center; repeated passes use each preceding result.](36_dedither_neighbors.svg)
 
-Each pixel checks its eight immediate neighbors, including diagonals. If enough match its **exact RGB and alpha**, it stays. Otherwise, it adopts the most frequent different neighboring color. Ties are chosen randomly, so identical settings need not produce identical runs.
+Each pixel checks its eight immediate neighbors, including diagonals. If enough match its **exact RGB and alpha**, it stays. Otherwise, it adopts the most frequent different neighboring color. Ties are broken by a fixed pattern based on each pixel's position, so the same image and settings always produce the same result.
 
 Only existing neighboring colors, including transparent pixels, are used. They are not averaged into a new shade.
 

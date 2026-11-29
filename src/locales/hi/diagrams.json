@@ -445,7 +445,7 @@
     "pass1NewImagePass2NewImage": "पास 1 → नया चित्र → पास 2 → नया चित्र। अधिक पास छोटी आकृतियाँ मिटा सकते हैं।",
     "weight19Default4": "भार 1–9 (डिफ़ॉल्ट 4)",
     "passes110Default1": "पास 1–10 (डिफ़ॉल्ट 1)",
-    "tiedChoicesCanVary": "बराबरी वाले विकल्प बदल सकते हैं।"
+    "tiesFollowAFixedPattern": "बराबरी पर तय पैटर्न से चुनाव होता है।"
   },
   "40_build_export_snapshot": {
     "title": "निर्माण निर्यात होने वाले मॉडल को दर्ज करता है",

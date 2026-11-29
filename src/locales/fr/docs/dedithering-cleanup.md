@@ -15,7 +15,7 @@ Utilisez-le sur des motifs tramés à couleurs répétées ou sur une image réd
 
 ![Les huit pixels voisins votent par couleur exacte. Le poids fixe le nombre de voisins identiques nécessaire pour conserver le centre ; chaque passe reprend le résultat précédent.](36_dedither_neighbors.svg)
 
-Chaque pixel examine ses huit voisins immédiats, diagonales incluses. Si un nombre suffisant possède exactement les mêmes **valeurs RVB et alpha**, il reste inchangé. Sinon, il adopte la couleur différente la plus fréquente parmi ses voisins. Les ex æquo sont départagés aléatoirement : des réglages identiques peuvent donc produire des résultats différents.
+Chaque pixel examine ses huit voisins immédiats, diagonales incluses. Si un nombre suffisant possède exactement les mêmes **valeurs RVB et alpha**, il reste inchangé. Sinon, il adopte la couleur différente la plus fréquente parmi ses voisins. Les ex æquo sont départagés selon un motif fixe qui dépend de la position de chaque pixel : la même image avec les mêmes réglages donne donc toujours le même résultat.
 
 Seules les couleurs voisines existantes, y compris les pixels transparents, sont utilisées. Elles ne sont pas moyennées pour créer une nouvelle nuance.
 

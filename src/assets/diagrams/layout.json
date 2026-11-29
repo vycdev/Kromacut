@@ -1783,7 +1783,7 @@
       "fontSize": 18,
       "fontWeight": 400
     },
-    "tiedChoicesCanVary": {
+    "tiesFollowAFixedPattern": {
       "width": 296,
       "fontSize": 18,
       "fontWeight": 400

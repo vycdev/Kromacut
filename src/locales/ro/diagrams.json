@@ -445,7 +445,7 @@
     "pass1NewImagePass2NewImage": "Trecerea 1 → imagine nouă → Trecerea 2 → imagine nouă. Mai multe treceri pot șterge detalii mici.",
     "weight19Default4": "Intensitate 1–9 (implicit 4)",
     "passes110Default1": "Treceri 1–10 (implicit 1)",
-    "tiedChoicesCanVary": "Alegerile la egalitate pot varia."
+    "tiesFollowAFixedPattern": "Egalitățile urmează un model fix."
   },
   "40_build_export_snapshot": {
     "title": "Generarea fixează modelul pe care îl vei exporta",

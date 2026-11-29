@@ -15,7 +15,7 @@ Use em padrões pontilhados com cores repetidas ou numa imagem reduzida com pont
 
 ![Os oito píxeis vizinhos votam pela cor exata. O peso define quantos iguais são necessários para manter o centro; cada passagem usa o resultado anterior.](36_dedither_neighbors.svg)
 
-Cada píxel verifica oito vizinhos imediatos, incluindo diagonais. Se houver suficientes com **RGB e alfa exatamente iguais**, mantém-se. Caso contrário, adota a cor diferente mais frequente. Os empates são aleatórios, pelo que definições iguais podem produzir resultados diferentes.
+Cada píxel verifica oito vizinhos imediatos, incluindo diagonais. Se houver suficientes com **RGB e alfa exatamente iguais**, mantém-se. Caso contrário, adota a cor diferente mais frequente. Os empates seguem um padrão fixo baseado na posição de cada píxel, pelo que a mesma imagem com as mesmas definições produz sempre o mesmo resultado.
 
 Só se usam cores vizinhas existentes, incluindo píxeis transparentes. Não são combinadas numa média para criar outra tonalidade.
 

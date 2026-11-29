@@ -15,7 +15,7 @@ description: Limpieza del vecindario por colores exactos y sus efectos sobre mot
 
 ![Los ocho píxeles vecinos votan por color exacto. El peso define cuántos vecinos iguales hacen falta para conservar el centro; cada pasada usa el resultado anterior.](36_dedither_neighbors.svg)
 
-Cada píxel comprueba sus ocho vecinos inmediatos, incluidas las diagonales. Si suficientes coinciden exactamente en **RGB y alfa**, se conserva. Si no, adopta el color diferente más frecuente del vecindario. Los empates se resuelven al azar, por lo que los mismos ajustes no tienen por qué producir ejecuciones idénticas.
+Cada píxel comprueba sus ocho vecinos inmediatos, incluidas las diagonales. Si suficientes coinciden exactamente en **RGB y alfa**, se conserva. Si no, adopta el color diferente más frecuente del vecindario. Los empates se resuelven con un patrón fijo basado en la posición de cada píxel, por lo que la misma imagen con los mismos ajustes siempre produce el mismo resultado.
 
 Solo se usan colores vecinos existentes, incluidos píxeles transparentes. No se promedian para crear una nueva tonalidad.
 
