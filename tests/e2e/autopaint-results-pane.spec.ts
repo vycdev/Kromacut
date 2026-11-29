@@ -192,23 +192,37 @@ test('@smoke the Results next step opens the Palette Proof calibration tab', asy
     );
 });
 
-test('@smoke the view switch stays clickable beside the toolbar in a narrow pane', async ({
-    page,
-}) => {
-    await page.setViewportSize({ width: 760, height: 900 });
+test('@smoke the view switch and toolbar stay clickable in a narrow pane', async ({ page }) => {
+    await page.setViewportSize({ width: 650, height: 900 });
     await openApp(page);
     await loadTwoColorImage(page);
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
     await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
     await expect(page.getByTestId('autopaint-results')).toBeVisible({ timeout: 90_000 });
-    for (const tab of ['preview-view-model', 'preview-view-results']) {
-        const reachable = await page.getByTestId(tab).evaluate((element) => {
+
+    // A built Auto-paint model shows the full toolbar; a new result adds the outdated dot.
+    await page.getByTestId('build-3d-model').click();
+    await waitForBuild(page, 0);
+    const maxHeight = page.getByTestId('autopaint-max-height');
+    await maxHeight.fill('0.6');
+    await maxHeight.blur();
+    await expect(page.getByTestId('model-outdated-dot')).toBeVisible({ timeout: 90_000 });
+
+    const header = page.getByTestId('preview-view-switch');
+    const targets = [
+        header.getByTestId('preview-view-model'),
+        header.getByTestId('preview-view-results'),
+        header.getByTestId('download-3d-model'),
+    ];
+    for (const target of targets) {
+        const reachable = await target.evaluate((element) => {
             const box = element.getBoundingClientRect();
-            return [box.left + 2, box.right - 2].every((x) =>
-                element.contains(document.elementFromPoint(x, box.top + box.height / 2))
+            const y = box.top + box.height / 2;
+            return [box.left + 2, box.left + box.width / 2, box.right - 2].every((x) =>
+                element.contains(document.elementFromPoint(x, y))
             );
         });
-        expect(reachable, tab).toBe(true);
+        expect(reachable).toBe(true);
     }
 });

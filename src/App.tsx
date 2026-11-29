@@ -805,6 +805,81 @@ function App(): React.ReactElement | null {
     const slicerChoice = useSlicerChoice(onOpenInSlicer);
     useExportFocus(exportingSTL, exportOverlayRef, downloadMenuButtonRef);
 
+    // In 3D with Results, the actions join the view switch in a header row that wraps,
+    // instead of floating over it.
+    const previewActions = (
+        <PreviewActions
+            placement={previewSwitchShown ? 'inline' : 'overlay'}
+            mode={mode}
+            canUndo={canUndo && !processingActive}
+            canRedo={canRedo && !processingActive}
+            isCropMode={isCropMode}
+            imageAvailable={!!imageSrc && !processingActive}
+            hasValidCropSelection={hasValidCropSelection}
+            exportingSTL={exportingSTL}
+            exportProgress={exportProgress}
+            onUndo={() => {
+                if (imageActions.beginEdit()) undo();
+            }}
+            onRedo={() => {
+                if (imageActions.beginEdit()) redo();
+            }}
+            onEnterCrop={() => {
+                if (!imageSrc || !imageActions.beginEdit()) return;
+                setTouchUpTool(null);
+                setIsCropMode(true);
+            }}
+            onSaveCrop={imageActions.saveCrop}
+            onCancelCrop={imageActions.cancelCrop}
+            onToggleCheckerboard={() => setShowCheckerboard((s) => !s)}
+            onPickFile={() => inputRef.current?.click()}
+            pickFileDisabled={processingActive}
+            onClear={imageActions.clearImage}
+            onExportImage={onExportImage}
+            onExportStl={onExportStl}
+            onExport3MF={onExport3MF}
+            onOpenInSlicer={isTauri() ? slicerChoice.onOpenInSlicer : undefined}
+            savedSlicerName={
+                slicerChoice.preference?.kind === 'app'
+                    ? slicerChoice.preference.app.name
+                    : undefined
+            }
+            onChooseSlicer={slicerChoice.preference ? slicerChoice.onChooseSlicer : undefined}
+            downloadMenuButtonRef={downloadMenuButtonRef}
+            stlUnavailable={builtModelStlUnavailable}
+            modelExportDisabled={!builtModelValid || threeDBuildBusy}
+            inert={mode === '3d' && threeDBuildBusy}
+            isOrtho={isOrtho}
+            previewRenderMode={previewRenderMode}
+            onPreviewRenderModeChange={(next) => {
+                setPreviewRenderMode(next);
+                savePreviewRenderMode(next);
+            }}
+            autoPaintEnabled={builtModelAutoPaint}
+            previewColorMode={previewColorMode}
+            onPreviewColorModeChange={(next) => {
+                setPreviewColorMode(next);
+                savePreviewColorMode(next);
+            }}
+            touchUpTool={touchUpTool}
+            onTouchUpToolChange={handleTouchUpToolChange}
+            touchUpColor={touchUpColor}
+            onTouchUpColorChange={setTouchUpColor}
+            touchUpBrushSize={touchUpBrushSize}
+            onTouchUpBrushSizeChange={setTouchUpBrushSize}
+            touchUpTextSize={touchUpTextSize}
+            onTouchUpTextSizeChange={setTouchUpTextSize}
+            paletteColors={touchUpPaletteColors}
+            onToggleCamera={() =>
+                setIsOrtho((v) => {
+                    const next = !v;
+                    saveCameraMode(next);
+                    return next;
+                })
+            }
+        />
+    );
+
     return (
         <>
             <div className="box-border text-inherit font-sans flex flex-col flex-1 min-w-0 max-w-full min-h-0 h-screen w-full">
@@ -1103,11 +1178,19 @@ function App(): React.ReactElement | null {
                                         className={`absolute inset-0 flex-col ${mode === '3d' ? 'flex' : 'hidden'}`}
                                     >
                                         {previewSwitchShown && (
-                                            <PreviewPaneSwitch
-                                                value={previewView}
-                                                onChange={setPreviewView}
-                                                modelOutdated={autoPaintPaneStatus.modelOutdated}
-                                            />
+                                            <div
+                                                className="flex flex-shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3"
+                                                data-testid="preview-view-switch"
+                                            >
+                                                <PreviewPaneSwitch
+                                                    value={previewView}
+                                                    onChange={setPreviewView}
+                                                    modelOutdated={
+                                                        autoPaintPaneStatus.modelOutdated
+                                                    }
+                                                />
+                                                {previewActions}
+                                            </div>
                                         )}
                                         <div className="relative min-h-0 flex-1">
                                             {/* Behind Results the model stays mounted but out of reach of
@@ -1252,81 +1335,7 @@ function App(): React.ReactElement | null {
                                         </div>
                                     </div>
                                 )}
-                                <PreviewActions
-                                    mode={mode}
-                                    canUndo={canUndo && !processingActive}
-                                    canRedo={canRedo && !processingActive}
-                                    isCropMode={isCropMode}
-                                    imageAvailable={!!imageSrc && !processingActive}
-                                    hasValidCropSelection={hasValidCropSelection}
-                                    exportingSTL={exportingSTL}
-                                    exportProgress={exportProgress}
-                                    onUndo={() => {
-                                        if (imageActions.beginEdit()) undo();
-                                    }}
-                                    onRedo={() => {
-                                        if (imageActions.beginEdit()) redo();
-                                    }}
-                                    onEnterCrop={() => {
-                                        if (!imageSrc || !imageActions.beginEdit()) return;
-                                        setTouchUpTool(null);
-                                        setIsCropMode(true);
-                                    }}
-                                    onSaveCrop={imageActions.saveCrop}
-                                    onCancelCrop={imageActions.cancelCrop}
-                                    onToggleCheckerboard={() => setShowCheckerboard((s) => !s)}
-                                    onPickFile={() => inputRef.current?.click()}
-                                    pickFileDisabled={processingActive}
-                                    onClear={imageActions.clearImage}
-                                    onExportImage={onExportImage}
-                                    onExportStl={onExportStl}
-                                    onExport3MF={onExport3MF}
-                                    onOpenInSlicer={
-                                        isTauri() ? slicerChoice.onOpenInSlicer : undefined
-                                    }
-                                    savedSlicerName={
-                                        slicerChoice.preference?.kind === 'app'
-                                            ? slicerChoice.preference.app.name
-                                            : undefined
-                                    }
-                                    onChooseSlicer={
-                                        slicerChoice.preference
-                                            ? slicerChoice.onChooseSlicer
-                                            : undefined
-                                    }
-                                    downloadMenuButtonRef={downloadMenuButtonRef}
-                                    stlUnavailable={builtModelStlUnavailable}
-                                    modelExportDisabled={!builtModelValid || threeDBuildBusy}
-                                    inert={mode === '3d' && threeDBuildBusy}
-                                    isOrtho={isOrtho}
-                                    previewRenderMode={previewRenderMode}
-                                    onPreviewRenderModeChange={(next) => {
-                                        setPreviewRenderMode(next);
-                                        savePreviewRenderMode(next);
-                                    }}
-                                    autoPaintEnabled={builtModelAutoPaint}
-                                    previewColorMode={previewColorMode}
-                                    onPreviewColorModeChange={(next) => {
-                                        setPreviewColorMode(next);
-                                        savePreviewColorMode(next);
-                                    }}
-                                    touchUpTool={touchUpTool}
-                                    onTouchUpToolChange={handleTouchUpToolChange}
-                                    touchUpColor={touchUpColor}
-                                    onTouchUpColorChange={setTouchUpColor}
-                                    touchUpBrushSize={touchUpBrushSize}
-                                    onTouchUpBrushSizeChange={setTouchUpBrushSize}
-                                    touchUpTextSize={touchUpTextSize}
-                                    onTouchUpTextSizeChange={setTouchUpTextSize}
-                                    paletteColors={touchUpPaletteColors}
-                                    onToggleCamera={() =>
-                                        setIsOrtho((v) => {
-                                            const next = !v;
-                                            saveCameraMode(next);
-                                            return next;
-                                        })
-                                    }
-                                />
+                                {!previewSwitchShown && previewActions}
                             </div>
                         </main>
                     </ResizableSplitter>

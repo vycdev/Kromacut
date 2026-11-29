@@ -913,7 +913,8 @@ export default function ThreeDControls({
     const predictionBasis = resultPredictionBasis({
         enhancedColorMatch,
         multiHeadActive: multiHeadMode && !flatPaint,
-        regionStacks,
+        // A failed plan falls back to the shared sequence, which the brightness rule covers.
+        regionStacks: regionStacks && !regionStacksNotice,
     });
 
     const resultsPortal =

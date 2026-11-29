@@ -71,6 +71,8 @@ export interface PreviewActionsProps {
     modelExportDisabled?: boolean;
     /** Covered by a build overlay: keep keyboard and screen-reader users out as well. */
     inert?: boolean;
+    /** 'overlay' floats over the preview; 'inline' sits in a header row and wraps with it. */
+    placement?: 'overlay' | 'inline';
     isOrtho?: boolean;
     onToggleCamera?: () => void;
     previewRenderMode?: PreviewRenderMode;
@@ -120,6 +122,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     stlUnavailable = false,
     modelExportDisabled = false,
     inert = false,
+    placement = 'overlay',
     isOrtho = false,
     onToggleCamera,
     previewRenderMode = 'shaded',
@@ -222,7 +225,14 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     };
 
     return (
-        <div className="absolute top-4 right-4 flex flex-wrap justify-end gap-2 z-40" inert={inert}>
+        <div
+            className={
+                placement === 'inline'
+                    ? 'flex flex-wrap justify-end gap-2'
+                    : 'absolute top-4 right-4 flex flex-wrap justify-end gap-2 z-40'
+            }
+            inert={inert}
+        >
             {mode === '3d' && onPreviewRenderModeChange && (
                 <Popover open={previewModeMenuOpen} onOpenChange={setPreviewModeMenuOpen}>
                     <PopoverTrigger asChild>

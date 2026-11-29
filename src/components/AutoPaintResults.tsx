@@ -750,7 +750,7 @@ function UnmappedColorRow({ hex, share }: { hex: string; share: number }) {
             <span className="w-16 flex-shrink-0 font-mono text-xs">{hex}</span>
             <span className="flex flex-shrink-0 items-center gap-1.5 text-xs">
                 <CircleHelp className="h-3.5 w-3.5" aria-hidden />
-                {t('autoPaintResults.method.unknown')}
+                {t('autoPaintResults.noPrediction')}
             </span>
             <span className="ml-auto text-xs tabular-nums">
                 {t('autoPaintResults.colorShare', { percentage: (share * 100).toFixed(1) })}
