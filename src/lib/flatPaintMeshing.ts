@@ -822,6 +822,9 @@ export async function createFlatPaintSolidMesher(
         const indices = growable((length) => new Int32Array(length));
         const capSides = growable((length) => new Int8Array(length));
         const vertices = new IntIndexMap();
+        // Each vertex's point and level, for splitting walls.
+        const vertexPoints = growable((length) => new Float64Array(length));
+        const vertexLevels = growable((length) => new Int32Array(length));
         let vertexCount = 0;
         const getVertex = (point: Point, level: number) => {
             const key = point.id * levelCount + level;
@@ -831,6 +834,8 @@ export async function createFlatPaintSolidMesher(
                 positions.push(point.x * pixelSize);
                 positions.push(point.y * pixelSize);
                 positions.push(levels[level]);
+                vertexPoints.push(point.id);
+                vertexLevels.push(level);
                 vertices.set(key, index);
             }
             return index;
@@ -1044,13 +1049,58 @@ export async function createFlatPaintSolidMesher(
                 await yieldMesh();
             }
         }
-        // Levels in [start, end] with a vertex at the point. Every vertex
-        // exists by now: splitting walls only reuses them.
-        const levelsBetween = (point: Point, start: number, end: number) => {
-            const result: number[] = [];
-            for (let level = start; level <= end; level++) {
-                if (vertices.get(point.id * levelCount + level) !== -1) result.push(level);
+        // Each point's levels with a vertex, sorted. Every vertex exists by
+        // now: splitting walls only reuses them.
+        const pointSlots = new IntIndexMap();
+        const slotOf = new Int32Array(vertexCount);
+        let slotCount = 0;
+        for (let vertex = 0; vertex < vertexCount; vertex++) {
+            const pointId = vertexPoints.data[vertex];
+            let slot = pointSlots.get(pointId);
+            if (slot === -1) {
+                slot = slotCount++;
+                pointSlots.set(pointId, slot);
             }
+            slotOf[vertex] = slot;
+        }
+        const slotStarts = new Int32Array(slotCount + 1);
+        for (let vertex = 0; vertex < vertexCount; vertex++) slotStarts[slotOf[vertex] + 1]++;
+        for (let slot = 0; slot < slotCount; slot++) slotStarts[slot + 1] += slotStarts[slot];
+        const slotFill = slotStarts.slice(0, slotCount);
+        const pointLevels = new Int32Array(vertexCount);
+        for (let vertex = 0; vertex < vertexCount; vertex++) {
+            pointLevels[slotFill[slotOf[vertex]]++] = vertexLevels.data[vertex];
+        }
+        for (let slot = 0; slot < slotCount; slot++) {
+            const end = slotStarts[slot + 1];
+            if (end - slotStarts[slot] > 32) {
+                pointLevels.subarray(slotStarts[slot], end).sort();
+                continue;
+            }
+            // Most points have a few levels, mostly in order already.
+            for (let k = slotStarts[slot] + 1; k < end; k++) {
+                const level = pointLevels[k];
+                let j = k - 1;
+                while (j >= slotStarts[slot] && pointLevels[j] > level) {
+                    pointLevels[j + 1] = pointLevels[j];
+                    j--;
+                }
+                pointLevels[j + 1] = level;
+            }
+        }
+        // Levels in [start, end] with a vertex at the point.
+        const levelsBetween = (point: Point, start: number, end: number) => {
+            const slot = pointSlots.get(point.id);
+            let low = slotStarts[slot];
+            let high = slotStarts[slot + 1];
+            const last = high;
+            while (low < high) {
+                const mid = (low + high) >> 1;
+                if (pointLevels[mid] < start) low = mid + 1;
+                else high = mid;
+            }
+            const result: number[] = [];
+            for (let k = low; k < last && pointLevels[k] <= end; k++) result.push(pointLevels[k]);
             return result;
         };
         const wallCount = wallEdges.length;

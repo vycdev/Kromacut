@@ -1636,9 +1636,7 @@ export default function ThreeDView({
                             onYield: () => new Promise<void>((r) => setTimeout(r, 0)),
                         };
                         const buildExportMeshes: BuildExportMeshes = async (onProgress) => {
-                            let meshSolid:
-                                | Awaited<ReturnType<typeof createFlatPaintSolidMesher>>
-                                | undefined = await createFlatPaintSolidMesher(
+                            const meshSolid = await createFlatPaintSolidMesher(
                                 exportGrid,
                                 boxW,
                                 boxH,
@@ -1653,7 +1651,14 @@ export default function ThreeDView({
                             onProgress?.(1);
                             // Each solid is made as the export writes its object
                             // and dropped after, so one is in memory at a time.
-                            // The last one also lets the shared tessellation go.
+                            // The last one also lets the tessellation and columns go.
+                            let shared:
+                                | {
+                                      meshSolid: typeof meshSolid;
+                                      profiles: Int32Array;
+                                      levels: number[];
+                                  }
+                                | undefined = { meshSolid, profiles: columns.profiles, levels };
                             let unmade = columns.filaments.length;
                             return columns.filaments.map((filament) => {
                                 const exportMesh = new THREE.Mesh();
@@ -1664,16 +1669,20 @@ export default function ThreeDView({
                                 // Self-contacts keep a vertex per side.
                                 exportMesh.userData.kromacutPreserveVertexIndices = true;
                                 const loadGeometry: LoadExportGeometry = async (onMeshProgress) => {
-                                    if (!meshSolid) throw new Error('Export solids already made');
-                                    const data = await meshSolid(
-                                        { levels, profiles: columns.profiles, runs: filament.runs },
+                                    if (!shared) throw new Error('Export solids already made');
+                                    const data = await shared.meshSolid(
+                                        {
+                                            levels: shared.levels,
+                                            profiles: shared.profiles,
+                                            runs: filament.runs,
+                                        },
                                         {
                                             ...exportYield,
                                             onProgress: (progress) =>
                                                 onMeshProgress?.(progress.progress),
                                         }
                                     );
-                                    if (--unmade === 0) meshSolid = undefined;
+                                    if (--unmade === 0) shared = undefined;
                                     return data;
                                 };
                                 exportMesh.userData[KROMACUT_LOAD_EXPORT_GEOMETRY] = loadGeometry;
