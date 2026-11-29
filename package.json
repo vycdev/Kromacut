@@ -9,6 +9,7 @@
         "build": "npm run check:i18n && tsc -b && vite build && node --no-warnings --experimental-strip-types scripts/generate-localized-pages.mjs",
         "test": "node --no-warnings --experimental-strip-types tests/run-tests.ts",
         "test:autopaint:update": "node --no-warnings --experimental-strip-types scripts/generate-auto-paint-goldens.ts",
+        "test:dedither:update": "node --no-warnings --experimental-strip-types scripts/generate-dedither-goldens.ts",
         "benchmark:autopaint": "node --no-warnings --experimental-strip-types tests/benchmark/autoPaintBench.ts",
         "benchmark:appearance": "node --no-warnings --experimental-strip-types scripts/validate-appearance.ts",
         "diagnostics:print": "node --no-warnings --experimental-strip-types scripts/prepare-diagnostic-print.ts",

@@ -445,7 +445,7 @@
     "pass1NewImagePass2NewImage": "1回目 → 新しい画像 → 2回目 → 新しい画像。回数が多いと小さな形状が消える場合があります。",
     "weight19Default4": "重み1〜9（既定4）",
     "passes110Default1": "回数1〜10（既定1）",
-    "tiedChoicesCanVary": "同数の場合、選択が変わることがあります。"
+    "tiesFollowAFixedPattern": "同数の場合は固定のパターンで選びます。"
   },
   "40_build_export_snapshot": {
     "title": "作成時のモデルが書き出し対象になります",

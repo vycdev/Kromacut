@@ -15,7 +15,7 @@ Folosește-o pe modele de dithering cu culori repetate sau pe o imagine redusă 
 
 ![Cei opt pixeli din jur votează după culoarea exactă. Intensitatea stabilește câți vecini identici sunt necesari pentru păstrarea centrului; trecerile repetate folosesc fiecare rezultatul anterior.](36_dedither_neighbors.svg)
 
-Fiecare pixel verifică cei opt vecini imediați, inclusiv diagonalele. Dacă suficienți au **exact același RGB și alfa**, rămâne neschimbat. Altfel, preia cea mai frecventă culoare diferită din vecinătate. Egalitățile sunt rezolvate aleatoriu, deci aceleași setări nu produc neapărat rezultate identice la rulări diferite.
+Fiecare pixel verifică cei opt vecini imediați, inclusiv diagonalele. Dacă suficienți au **exact același RGB și alfa**, rămâne neschimbat. Altfel, preia cea mai frecventă culoare diferită din vecinătate. Egalitățile sunt rezolvate după un model fix, bazat pe poziția fiecărui pixel, deci aceeași imagine cu aceleași setări dă mereu același rezultat.
 
 Se folosesc numai culori vecine existente, inclusiv pixeli transparenți. Acestea nu sunt mediate într-o nuanță nouă.
 

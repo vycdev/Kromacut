@@ -15,7 +15,7 @@ Usalo su retinature con colori ripetuti o immagini ridotte con puntini isolati. 
 
 ![Otto pixel vicini votano per colore esatto. Il peso determina quanti devono coincidere per conservare il centro; ogni passaggio usa il risultato precedente.](36_dedither_neighbors.svg)
 
-Ogni pixel controlla gli otto vicini immediati, diagonali comprese. Se abbastanza coincidono in **RGB e alfa esatti**, rimane. Altrimenti adotta il colore diverso più frequente. I pareggi sono casuali, quindi impostazioni uguali possono produrre risultati diversi.
+Ogni pixel controlla gli otto vicini immediati, diagonali comprese. Se abbastanza coincidono in **RGB e alfa esatti**, rimane. Altrimenti adotta il colore diverso più frequente. I pareggi seguono uno schema fisso basato sulla posizione di ogni pixel, quindi la stessa immagine con le stesse impostazioni dà sempre lo stesso risultato.
 
 Si usano solo colori vicini esistenti, compresi pixel trasparenti. Non vengono mediati in una nuova sfumatura.
 

@@ -445,7 +445,7 @@
     "pass1NewImagePass2NewImage": "পাস 1 → নতুন ছবি → পাস 2 → নতুন ছবি। বেশি পাস ছোট বৈশিষ্ট্য মুছে দিতে পারে।",
     "weight19Default4": "ভার 1–9 (ডিফল্ট 4)",
     "passes110Default1": "পাস 1–10 (ডিফল্ট 1)",
-    "tiedChoicesCanVary": "সমান সংখ্যার পছন্দ বদলাতে পারে।"
+    "tiesFollowAFixedPattern": "সমান ভোটে নির্দিষ্ট নিয়মে বাছাই হয়।"
   },
   "40_build_export_snapshot": {
     "title": "নির্মাণ এক্সপোর্টের মডেল ধরে রাখে",

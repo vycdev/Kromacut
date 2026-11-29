@@ -445,7 +445,7 @@
     "pass1NewImagePass2NewImage": "Passaggio 1 → nuova immagine → Passaggio 2 → nuova immagine. Più passaggi possono cancellare piccoli dettagli.",
     "weight19Default4": "Peso 1–9 (predefinito 4)",
     "passes110Default1": "Passaggi 1–10 (predefinito 1)",
-    "tiedChoicesCanVary": "Le scelte a pari merito possono variare."
+    "tiesFollowAFixedPattern": "I pareggi seguono uno schema fisso."
   },
   "40_build_export_snapshot": {
     "title": "La generazione fissa il modello che esporterai",

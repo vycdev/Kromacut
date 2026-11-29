@@ -192,7 +192,7 @@
     },
     "36_dedither_neighbors": {
       "sameColorSupportIsEnough": 248,
-      "tiedChoicesCanVary": 296
+      "tiesFollowAFixedPattern": 296
     },
     "40_build_export_snapshot": {
       "imagePrintSettings": 240,
@@ -309,7 +309,7 @@
     "36_dedither_neighbors": {
       "sameColorSupportIsEnough": 248,
       "pass1NewImagePass2NewImage": 920,
-      "tiedChoicesCanVary": 296
+      "tiesFollowAFixedPattern": 296
     },
     "40_build_export_snapshot": {
       "imagePrintSettings": 240,
@@ -580,7 +580,7 @@
     "35_swatch_operations": {},
     "36_dedither_neighbors": {
       "pinkCenter3Pink5Cyan": 248,
-      "tiedChoicesCanVary": 296
+      "tiesFollowAFixedPattern": 296
     },
     "40_build_export_snapshot": {},
     "41_swap_layers": {
@@ -740,7 +740,8 @@
     },
     "36_dedither_neighbors": {
       "sameColorSupportIsEnough": 248,
-      "pass1NewImagePass2NewImage": 920
+      "pass1NewImagePass2NewImage": 920,
+      "tiesFollowAFixedPattern": 296
     },
     "40_build_export_snapshot": {
       "imagePrintSettings": 240,
@@ -869,7 +870,8 @@
       "pinkCenter3Pink5Cyan": 248,
       "sameColorSupportIsEnough": 248,
       "label34ChooseCyan": 248,
-      "pass1NewImagePass2NewImage": 920
+      "pass1NewImagePass2NewImage": 920,
+      "tiesFollowAFixedPattern": 296
     },
     "40_build_export_snapshot": {
       "imagePrintSettings": 240,

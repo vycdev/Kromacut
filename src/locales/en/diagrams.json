@@ -445,7 +445,7 @@
     "pass1NewImagePass2NewImage": "Pass 1 → new image → Pass 2 → new image. More passes can erase small features.",
     "weight19Default4": "Weight 1–9 (default 4)",
     "passes110Default1": "Passes 1–10 (default 1)",
-    "tiedChoicesCanVary": "Tied choices can vary."
+    "tiesFollowAFixedPattern": "Ties follow a fixed pattern."
   },
   "40_build_export_snapshot": {
     "title": "Build captures the model you will export",

@@ -445,7 +445,7 @@
     "pass1NewImagePass2NewImage": "第1遍 → 新图像 → 第2遍 → 新图像。更多遍数可能擦除小特征。",
     "weight19Default4": "权重1–9（默认4）",
     "passes110Default1": "遍数1–10（默认1）",
-    "tiedChoicesCanVary": "并列时的选择可能不同。"
+    "tiesFollowAFixedPattern": "并列时按固定规则选择。"
   },
   "40_build_export_snapshot": {
     "title": "构建确定将导出的模型",

@@ -15,7 +15,7 @@ Nutze die Funktion bei Dither-Mustern aus wiederkehrenden Farben oder bei einem 
 
 ![Die acht umgebenden Pixel stimmen nach exakter Farbe ab. Die Stärke legt fest, wie viele übereinstimmende Nachbarn den mittleren Pixel erhalten; weitere Durchläufe verwenden das vorherige Ergebnis.](36_dedither_neighbors.svg)
 
-Jeder Pixel prüft seine acht unmittelbaren Nachbarn einschließlich der Diagonalen. Stimmen genügend Nachbarn in **RGB und Alpha exakt** überein, bleibt er erhalten. Andernfalls übernimmt er die häufigste abweichende Nachbarfarbe. Bei Gleichstand wird zufällig gewählt. Identische Einstellungen müssen daher nicht zu identischen Ergebnissen führen.
+Jeder Pixel prüft seine acht unmittelbaren Nachbarn einschließlich der Diagonalen. Stimmen genügend Nachbarn in **RGB und Alpha exakt** überein, bleibt er erhalten. Andernfalls übernimmt er die häufigste abweichende Nachbarfarbe. Bei Gleichstand entscheidet ein festes Muster anhand der Pixelposition. Dasselbe Bild mit denselben Einstellungen ergibt daher immer dasselbe Ergebnis.
 
 Es werden nur vorhandene Nachbarfarben einschließlich transparenter Pixel verwendet. Daraus wird kein neuer Farbton gemittelt.
 
