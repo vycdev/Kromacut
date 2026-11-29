@@ -288,3 +288,34 @@ test('next step never names colors that cover none of the image', async () => {
         ['kept']
     );
 });
+
+test('colors without a prediction keep their area, so the others are not inflated', async () => {
+    const { summarizeAutoPaintResult } = await loadSummary();
+    // Edge priority gave the center color no weight, so the optimizer left it out.
+    const summary = summarizeAutoPaintResult(
+        resultWith([{ id: 'aaaaaa', target: [70, 0, 0], predicted: [70, 0, 0], weight: 1 }]),
+        {
+            pixelCounts: new Map([
+                ['#aaaaaa', 2],
+                ['#333333', 1],
+            ]),
+        }
+    );
+    assert.equal(summary.colors.length, 1);
+    assert.ok(Math.abs(summary.colors[0].share - 2 / 3) < 1e-9);
+    assert.deepEqual(summary.unmappedColors.length, 1);
+    assert.equal(summary.unmappedColors[0].hex, '#333333');
+    assert.ok(Math.abs(summary.unmappedColors[0].share - 1 / 3) < 1e-9);
+});
+
+test('routed builds take precedence over brightness mapping in the prediction basis', async () => {
+    const { resultPredictionBasis } = await loadSummary();
+    const basis = (enhancedColorMatch: boolean, multiHeadActive: boolean, regionStacks: boolean) =>
+        resultPredictionBasis({ enhancedColorMatch, multiHeadActive, regionStacks });
+    assert.equal(basis(true, false, false), 'match');
+    assert.equal(basis(false, false, false), 'brightness');
+    // Multi-head and Per-region stacks ignore Enhanced color matching when they build.
+    assert.equal(basis(false, true, false), 'routed');
+    assert.equal(basis(false, false, true), 'routed');
+    assert.equal(basis(true, true, false), 'routed');
+});

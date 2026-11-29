@@ -20,6 +20,7 @@ import {
     summarizeAutoPaintResult,
     type ResultColorSummary,
     type ResultNextStep,
+    type ResultPredictionBasis,
 } from '../lib/autoPaintResultSummary';
 import { getConfidenceLabel } from '../lib/calibration';
 import { translateRuntimeMessage } from '../lib/runtimeMessages';
@@ -46,7 +47,6 @@ interface AutoPaintResultsProps {
     onOpenSectionsChange: (sections: ResultOpenSections) => void;
 }
 
-export type ResultPredictionBasis = 'match' | 'brightness' | 'routed';
 export interface ResultOpenSections {
     zones: boolean;
     details: boolean;
@@ -735,6 +735,30 @@ function ColorRow({
     );
 }
 
+/** An image color the result has no prediction for, e.g. one Region priority gave no weight. */
+function UnmappedColorRow({ hex, share }: { hex: string; share: number }) {
+    const { t } = useTranslation('printing');
+    return (
+        <li
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/60 py-2 text-muted-foreground last:border-b-0"
+            data-testid="autopaint-results-unmapped-color"
+        >
+            <span className="flex flex-shrink-0 overflow-hidden rounded-md border border-border">
+                <span className="h-5 w-5" style={{ backgroundColor: hex }} />
+                <span className="h-5 w-5 bg-muted" />
+            </span>
+            <span className="w-16 flex-shrink-0 font-mono text-xs">{hex}</span>
+            <span className="flex flex-shrink-0 items-center gap-1.5 text-xs">
+                <CircleHelp className="h-3.5 w-3.5" aria-hidden />
+                {t('autoPaintResults.method.unknown')}
+            </span>
+            <span className="ml-auto text-xs tabular-nums">
+                {t('autoPaintResults.colorShare', { percentage: (share * 100).toFixed(1) })}
+            </span>
+        </li>
+    );
+}
+
 function FoldSection({
     id,
     title,
@@ -817,6 +841,11 @@ export default function AutoPaintResults({
                 : t('autoPaintResults.summaryMeasured');
 
     const scrollTo = (id: string) => {
+        // Folded sections open when their link is used.
+        if (id === SECTION_IDS.zones && !openSections.zones)
+            onOpenSectionsChange({ ...openSections, zones: true });
+        if (id === SECTION_IDS.details && !openSections.details)
+            onOpenSectionsChange({ ...openSections, details: true });
         document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     };
     const nav: Array<[string, string]> = [
@@ -998,6 +1027,13 @@ export default function AutoPaintResults({
                                         MIN_FULL_BAR_DELTA_E,
                                         summary.error.worst?.deltaE ?? 0
                                     )}
+                                />
+                            ))}
+                            {summary.unmappedColors.map((color) => (
+                                <UnmappedColorRow
+                                    key={color.hex}
+                                    hex={color.hex}
+                                    share={color.share}
                                 />
                             ))}
                         </ul>

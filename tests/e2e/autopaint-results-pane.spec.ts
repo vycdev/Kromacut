@@ -181,4 +181,34 @@ test('@smoke the Results next step opens the Palette Proof calibration tab', asy
         'aria-selected',
         'true'
     );
+
+    // Per-region stacks route their own recipes even with Enhanced color matching off.
+    await page.keyboard.press('Escape');
+    await page.getByTestId('autopaint-region-stacks').click();
+    await expect(page.getByTestId('autopaint-results-basis-note')).toHaveAttribute(
+        'data-basis',
+        'routed',
+        { timeout: 90_000 }
+    );
+});
+
+test('@smoke the view switch stays clickable beside the toolbar in a narrow pane', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 760, height: 900 });
+    await openApp(page);
+    await loadTwoColorImage(page);
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('tab', { name: 'Auto-paint' }).click();
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
+    await expect(page.getByTestId('autopaint-results')).toBeVisible({ timeout: 90_000 });
+    for (const tab of ['preview-view-model', 'preview-view-results']) {
+        const reachable = await page.getByTestId(tab).evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            return [box.left + 2, box.right - 2].every((x) =>
+                element.contains(document.elementFromPoint(x, box.top + box.height / 2))
+            );
+        });
+        expect(reachable, tab).toBe(true);
+    }
 });

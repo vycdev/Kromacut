@@ -40,10 +40,8 @@ import type {
 import PrintSettingsCard from './PrintSettingsCard';
 import PrintInstructions from './PrintInstructions';
 import AutoPaintTab from './AutoPaintTab';
-import AutoPaintResults, {
-    type ResultOpenSections,
-    type ResultPredictionBasis,
-} from './AutoPaintResults';
+import AutoPaintResults, { type ResultOpenSections } from './AutoPaintResults';
+import { resultPredictionBasis } from '../lib/autoPaintResultSummary';
 import type { CalibrationSurface } from './FilamentCalibrationDialog';
 import type { ImageDimensions } from '../hooks/useSwatches';
 import { concealPrintableFeatureBuffers } from '../lib/printableFeatures.ts';
@@ -911,13 +909,12 @@ export default function ThreeDControls({
         zones: false,
         details: false,
     });
-    // Brightness mapping (Enhanced color matching off) and routed builds can print
-    // other recipes than the shared-sequence matches the report lists.
-    const resultPredictionBasis: ResultPredictionBasis = !enhancedColorMatch
-        ? 'brightness'
-        : (multiHeadMode && !flatPaint) || regionStacks
-          ? 'routed'
-          : 'match';
+    // Routed builds and brightness mapping can print other recipes than the listed matches.
+    const predictionBasis = resultPredictionBasis({
+        enhancedColorMatch,
+        multiHeadActive: multiHeadMode && !flatPaint,
+        regionStacks,
+    });
 
     const resultsPortal =
         resultsContainer && paneStatus.available
@@ -931,7 +928,7 @@ export default function ThreeDControls({
                           imageSwatches={printableSwatches}
                           addFilamentWithProps={addFilamentWithProps}
                           onOpenPaletteProof={openPaletteProof}
-                          predictionBasis={resultPredictionBasis}
+                          predictionBasis={predictionBasis}
                           openSections={resultsOpenSections}
                           onOpenSectionsChange={setResultsOpenSections}
                       />

@@ -60,6 +60,11 @@ export interface AutoPaintResultSummary {
     methodCounts: Record<AppearancePredictionMethod, number>;
     /** Colors sorted by image share, largest first. */
     colors: ResultColorSummary[];
+    /**
+     * Image colors the result has no prediction for, such as colors Region priority gave
+     * no weight. Only known when pixel counts are given; shares use all printable pixels.
+     */
+    unmappedColors: Array<{ hex: string; share: number }>;
     error: ResultErrorStats;
     nextStep: ResultNextStep;
 }
@@ -131,7 +136,21 @@ export function summarizeAutoPaintResult(
             0,
             counts ? (counts.get(hexKey(mapping.targetColor.hex)) ?? 0) : mapping.usageWeight
         );
-    const totalWeight = mappings.reduce((sum, mapping) => sum + areaOf(mapping), 0);
+    const mappedKeys = new Set(mappings.map((mapping) => hexKey(mapping.targetColor.hex)));
+    const unmappedCounts = counts
+        ? [...counts].filter(([hex, count]) => count > 0 && !mappedKeys.has(hexKey(hex)))
+        : [];
+    // With pixel counts, shares are of all printable pixels, including colors without a
+    // prediction, so a dropped color never inflates the others.
+    const totalWeight =
+        mappings.reduce((sum, mapping) => sum + areaOf(mapping), 0) +
+        unmappedCounts.reduce((sum, [, count]) => sum + count, 0);
+    const unmappedColors =
+        totalWeight > 0
+            ? unmappedCounts
+                  .map(([hex, count]) => ({ hex, share: count / totalWeight }))
+                  .sort((a, b) => b.share - a.share || a.hex.localeCompare(b.hex))
+            : [];
 
     const colors: ResultColorSummary[] = mappings
         .map((mapping) => ({
@@ -190,6 +209,7 @@ export function summarizeAutoPaintResult(
         certaintyBand: certainty === null ? null : certaintyBand(certainty),
         methodCounts,
         colors,
+        unmappedColors,
         error,
         nextStep: chooseNextStep(result, colors),
     };
@@ -215,4 +235,27 @@ function chooseNextStep(
         return { kind: 'add-filament' };
     }
     return { kind: 'none' };
+}
+
+/**
+ * How the build turns the listed matches into a print:
+ * - 'routed': Multi-head and Per-region stacks route their own recipes (and ignore
+ *   Enhanced color matching), so the listed colors are estimates.
+ * - 'brightness': a standard build with Enhanced color matching off sets heights by
+ *   brightness, so the listed colors are only the closest printable matches.
+ * - 'match': the build prints the listed matches.
+ */
+export type ResultPredictionBasis = 'match' | 'brightness' | 'routed';
+
+export function resultPredictionBasis({
+    enhancedColorMatch,
+    multiHeadActive,
+    regionStacks,
+}: {
+    enhancedColorMatch: boolean;
+    multiHeadActive: boolean;
+    regionStacks: boolean;
+}): ResultPredictionBasis {
+    if (multiHeadActive || regionStacks) return 'routed';
+    return enhancedColorMatch ? 'match' : 'brightness';
 }

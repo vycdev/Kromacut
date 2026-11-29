@@ -176,7 +176,7 @@ After Auto-paint computes, the right pane shows a **3D model** / **Results** swi
 | **Typical** / **95th percentile** / **Worst** | **Typical** is the median ΔE by image area. Only 5% of the image is worse than the **95th percentile**. **Worst** is the single worst color.                          |
 | **Transition zones** and **Details**          | Collapsed by default. Details holds Result Confidence factors, the appearance model, and optimizer statistics described below.                                        |
 
-ΔE compares a target color with Kromacut's prediction for it. A small ΔE only means the prediction is close; a simulated prediction can still differ from the real print. With **Enhanced color matching** off, the print sets heights by brightness instead of by these matches, so the report says the listed colors are only the closest printable matches.
+ΔE compares a target color with Kromacut's prediction for it. A small ΔE only means the prediction is close; a simulated prediction can still differ from the real print. With **Enhanced color matching** off, a standard build sets heights by brightness instead of by these matches, so the report says the listed colors are only the closest printable matches. With **Multi-head mode** or **Per-region stacks**, the print can use other stacks than the shared sequence, so the report marks the listed colors and ΔE as estimates.
 
 When the built model is older than the current results, the **3D model** tab shows a dot and the viewport shows a small **Outdated** chip. The old model stays visible and you can still rotate, zoom, and export it. Click **Rebuild** in the chip, or **Build 3D Model**, when you want the model to match the results.
 

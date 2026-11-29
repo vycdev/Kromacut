@@ -409,7 +409,7 @@
         "summaryWorst": "The weakest color is {{hex}} at ΔE {{value}}.",
         "kpiConfidence": "Result confidence ({{label}})",
         "basisBrightness": "Enhanced color matching is off, so the print sets heights by brightness instead of by these matches. The colors and ΔE below are the closest printable matches, and the print can differ. Turn on Enhanced color matching to print these matches.",
-        "basisRouted": "Multi-head and Per-region stacks can print other stacks than the shared sequence shown here, so treat these colors and ΔE as estimates.",
+        "basisRouted": "Multi-head mode and Per-region stacks can print other stacks than the shared sequence shown here, so treat these colors and ΔE as estimates.",
         "kpiAverageDeltaE": "Average ΔE",
         "kpiCertainty": "Certainty (average)",
         "kpiLayersZones": "Layers: {{layers}} · Zones: {{zones}}",
