@@ -84,6 +84,9 @@ jobs:
             - name: Install dependencies
               run: npm ci
 
+            - name: Set up the WebAssembly build
+              uses: ./.github/actions/setup-wasm
+
             - name: Type check
               run: npx tsc --noEmit
 

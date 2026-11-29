@@ -46,6 +46,10 @@ Im 2D-Modus macht **Strg+Z** (**Cmd+Z** unter macOS) eine Bildbearbeitung rückg
 
 Der Schalter **Mehrplattenmodus** in den Einstellungen gehört zu einem unfertigen Ablauf. Er merkt sich die Auswahl und kann eine Vorschauanimation abspielen, teilt das Bild derzeit aber nicht auf, erstellt keine Kacheln, verteilt keine Objekte auf Druckplatten und verändert keine Exportgeometrie. Lass ihn für normale Drucke ausgeschaltet. Er ist keine Möglichkeit, ein zu großes Modell auf das Druckbett zu bringen.
 
+## Experimentelle WebAssembly-Beschleunigung
+
+Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster glätten** mit einer schnelleren WebAssembly-Version derselben Bereinigung aus. Er ist standardmäßig aus. Das Ergebnis ist Pixel für Pixel identisch, du kannst ihn also jederzeit ein- oder ausschalten. Lässt sich die WebAssembly-Version nicht laden oder ausführen, nutzt Raster glätten die Standardversion und wird trotzdem fertig. Andere Werkzeuge sind noch nicht betroffen.
+
 ## Gespeicherte Druckeinstellungen
 
 Kromacut merkt sich im Browser Druckeinstellungen wie **Pixelgröße (XY)**, **Schichthöhe**, **Höhe der ersten Schicht**, **Effektive Linienbreite** und **Glatte Vernetzung**.

@@ -46,6 +46,10 @@ Em 2D, **Ctrl+Z** (**Cmd+Z** no macOS) anula e **Ctrl+Shift+Z** (**Cmd+Shift+Z**
 
 **Modo multiplaca** nas Definições é um fluxo inacabado. Guarda a preferência e pode mostrar uma animação, mas ainda não divide imagem, cria mosaicos, distribui objetos nem muda geometria exportada. Deixe desligado para imprimir normalmente. Não serve para caber um modelo demasiado grande na base.
 
+## Aceleração WebAssembly experimental
+
+O interruptor **Aceleração WebAssembly** nas Definições executa **Remover pontilhamento** com uma versão WebAssembly mais rápida da mesma limpeza. Está desligado por predefinição. O resultado é idêntico píxel a píxel, por isso pode ligá-lo ou desligá-lo a qualquer momento. Se a versão WebAssembly não carregar ou não funcionar, Remover pontilhamento usa a versão normal e termina na mesma. As outras ferramentas ainda não são afetadas.
+
 ## Definições de impressão guardadas
 
 O Kromacut recorda no navegador **Tamanho do píxel (XY)**, **Altura de camada**, **Altura da primeira camada**, **Largura de linha efetiva** e **Malha suavizada**.

@@ -42,6 +42,15 @@ jobs:
             - name: Install dependencies
               run: npm ci
 
+            - name: Set up the WebAssembly build
+              uses: ./.github/actions/setup-wasm
+              with:
+                  save-cache: ${{ github.event_name != 'pull_request' }}
+
+            - name: Test the WebAssembly kernels natively
+              working-directory: wasm
+              run: cargo +1.100.0 test --locked
+
             - name: Lint
               run: npm run lint
 
@@ -99,6 +108,10 @@ jobs:
 
             - name: Install dependencies
               run: npm ci
+
+            # The suite's web server runs npm run build, which builds the WebAssembly kernels.
+            - name: Set up the WebAssembly build
+              uses: ./.github/actions/setup-wasm
 
             # ImageOS (for example ubuntu24) keys the browser cache by runner image, so a cache built on
             # another Ubuntu release is never restored here.

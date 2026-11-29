@@ -46,6 +46,10 @@ En 2D, **Ctrl+Z** (**Cmd+Z** sous macOS) annule une modification de l’image et
 
 L’option **Mode multiplateau** des paramètres est une fonctionnalité inachevée. Elle mémorise la préférence et peut jouer une animation d’aperçu, mais ne découpe pas encore l’image, ne crée pas de tuiles, ne répartit pas les objets sur des plateaux et ne change pas la géométrie exportée. Laissez-la désactivée pour l’impression normale. Ne l’utilisez pas pour faire tenir un modèle trop grand sur votre plateau.
 
+## Accélération WebAssembly expérimentale
+
+L’option **Accélération WebAssembly** des paramètres exécute le **Détramage** avec une version WebAssembly plus rapide du même nettoyage. Elle est désactivée par défaut. Le résultat est identique pixel par pixel : vous pouvez donc l’activer ou la désactiver à tout moment. Si la version WebAssembly ne peut pas être chargée ou exécutée, le Détramage utilise la version standard et se termine quand même. Les autres outils ne sont pas encore concernés.
+
 ## Paramètres d’impression enregistrés
 
 Kromacut mémorise dans le navigateur des paramètres comme **Taille du pixel (XY)**, **Hauteur de couche**, **Hauteur de première couche**, **Largeur de ligne effective** et **Maillage lissé**.

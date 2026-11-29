@@ -46,8 +46,11 @@ import {
 } from '@/lib/updatePreferences';
 import {
     getMultiPlateEnabled,
+    getWasmEnabled,
     saveMultiPlateEnabled,
+    saveWasmEnabled,
     subscribeToMultiPlateEnabled,
+    subscribeToWasmEnabled,
 } from '@/lib/experimentalFeatures';
 import logo from '../assets/logo.png';
 import redditIcon from '../assets/reddit.svg';
@@ -92,6 +95,7 @@ export const Header: React.FC<Props> = ({ docsOpen, onBackToApp, onOpenDocs, sli
     const [settingsOpen, setSettingsOpen] = React.useState(false);
     const [checkOnStartup, setCheckOnStartup] = React.useState(() => getUpdateCheckOnStartup());
     const [multiPlateEnabled, setMultiPlateEnabled] = React.useState(() => getMultiPlateEnabled());
+    const [wasmEnabled, setWasmEnabled] = React.useState(() => getWasmEnabled());
     const [diagnosticsEnabled, setDiagnosticsEnabled] = React.useState(() =>
         getAutoPaintDiagnosticsEnabled()
     );
@@ -106,6 +110,7 @@ export const Header: React.FC<Props> = ({ docsOpen, onBackToApp, onOpenDocs, sli
     const settingsTitleId = React.useId();
     const updateStartupSwitchId = React.useId();
     const multiPlateSwitchId = React.useId();
+    const wasmSwitchId = React.useId();
     const slicerTitleId = React.useId();
     const slicerCurrentId = React.useId();
     const diagnosticsSwitchId = React.useId();
@@ -191,6 +196,10 @@ export const Header: React.FC<Props> = ({ docsOpen, onBackToApp, onOpenDocs, sli
 
     React.useEffect(() => {
         return subscribeToMultiPlateEnabled(setMultiPlateEnabled);
+    }, []);
+
+    React.useEffect(() => {
+        return subscribeToWasmEnabled(setWasmEnabled);
     }, []);
 
     React.useEffect(() => {
@@ -799,6 +808,31 @@ export const Header: React.FC<Props> = ({ docsOpen, onBackToApp, onOpenDocs, sli
                                         checked={multiPlateEnabled}
                                         onCheckedChange={setMultiPlate}
                                         aria-label={t('settings.multiPlateEnable')}
+                                    />
+                                </div>
+                            </div>
+                            <div className="rounded-md border border-border bg-background p-3">
+                                <div className="flex items-center justify-between gap-4">
+                                    <label
+                                        htmlFor={wasmSwitchId}
+                                        className="min-w-0 cursor-pointer"
+                                    >
+                                        <div className="text-sm font-medium text-foreground">
+                                            {t('settings.wasm')}
+                                        </div>
+                                        <div className="mt-1 text-xs text-muted-foreground">
+                                            {t('settings.wasmDescription')}
+                                        </div>
+                                    </label>
+                                    <Switch
+                                        id={wasmSwitchId}
+                                        checked={wasmEnabled}
+                                        onCheckedChange={(enabled) => {
+                                            saveWasmEnabled(enabled);
+                                            setWasmEnabled(enabled);
+                                        }}
+                                        aria-label={t('settings.wasmEnable')}
+                                        data-testid="settings-wasm-switch"
                                     />
                                 </div>
                             </div>

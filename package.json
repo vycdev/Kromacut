@@ -6,7 +6,8 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "npm run check:i18n && tsc -b && vite build && node --no-warnings --experimental-strip-types scripts/generate-localized-pages.mjs",
+        "build": "npm run check:i18n && npm run build:wasm && tsc -b && vite build && node --no-warnings --experimental-strip-types scripts/generate-localized-pages.mjs",
+        "build:wasm": "node scripts/build-wasm.mjs",
         "test": "node --no-warnings --experimental-strip-types tests/run-tests.ts",
         "test:autopaint:update": "node --no-warnings --experimental-strip-types scripts/generate-auto-paint-goldens.ts",
         "test:dedither:update": "node --no-warnings --experimental-strip-types scripts/generate-dedither-goldens.ts",

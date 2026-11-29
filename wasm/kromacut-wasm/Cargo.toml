@@ -1,0 +1,16 @@
+[package]
+name = "kromacut-wasm"
+version = "0.1.0"
+description = "WebAssembly kernels for Kromacut"
+authors = ["vycdev"]
+license = "AGPL-3.0-only"
+repository = "https://github.com/vycdev/Kromacut"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Must match the wasm-bindgen CLI exactly; scripts/build-wasm.mjs checks it.
+wasm-bindgen = "=0.2.130"

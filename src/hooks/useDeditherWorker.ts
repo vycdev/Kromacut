@@ -4,11 +4,14 @@
  * `run()` transfers the pixel buffer to a fresh worker and resolves with the result, or null if
  * it was cancelled. Calling it again or `cancel()` stops the run in flight. Unmounting does not:
  * switching to 3D unmounts the panel, and a dedither started in 2D still finishes and commits.
+ * With experimental WebAssembly on, the worker tries the WebAssembly kernel first and falls back to
+ * JavaScript, which gives the same pixels, if it cannot load or run.
  */
 
 import { useCallback, useRef } from 'react';
 import type { DeditherSettings } from '../lib/dedither';
-import type { DeditherWorkerRequest, DeditherWorkerResponse } from '../workers/dedither.worker';
+import type { DeditherJobRequest, DeditherJobResponse } from '../lib/deditherJob';
+import { getWasmEnabled } from '../lib/experimentalFeatures';
 
 export interface DeditherProgress {
     pass: number;
@@ -29,6 +32,7 @@ export interface UseDeditherWorkerResult {
 }
 
 let nextId = 1;
+let warnedFallback = false;
 
 export function useDeditherWorker(): UseDeditherWorkerResult {
     const workerRef = useRef<Worker | null>(null);
@@ -71,7 +75,7 @@ export function useDeditherWorker(): UseDeditherWorkerResult {
                     return;
                 }
 
-                worker.onmessage = (e: MessageEvent<DeditherWorkerResponse>) => {
+                worker.onmessage = (e: MessageEvent<DeditherJobResponse>) => {
                     const response = e.data;
                     if (response.id !== id || pendingResolveRef.current !== resolve) return;
                     if (response.type === 'progress') {
@@ -80,6 +84,12 @@ export function useDeditherWorker(): UseDeditherWorkerResult {
                         fail(response.error);
                     } else {
                         finish();
+                        if (response.fallbackReason && !warnedFallback) {
+                            warnedFallback = true;
+                            console.warn(
+                                `Dedither used JavaScript instead of WebAssembly: ${response.fallbackReason}`
+                            );
+                        }
                         resolve(new Uint8ClampedArray(response.pixels));
                     }
                 };
@@ -95,12 +105,13 @@ export function useDeditherWorker(): UseDeditherWorkerResult {
                         ? pixels
                         : pixels.slice();
                 const buffer = owned.buffer as ArrayBuffer;
-                const request: DeditherWorkerRequest = {
+                const request: DeditherJobRequest = {
                     id,
                     width,
                     height,
                     pixels: buffer,
                     settings,
+                    backend: getWasmEnabled() ? 'wasm' : 'js',
                 };
                 try {
                     worker.postMessage(request, [buffer]);

@@ -1,0 +1,11 @@
+# Rust compiled to WebAssembly for Kromacut's compute hot paths. Separate from src-tauri:
+# the web build needs it on every platform, and it uses no desktop dependencies.
+[workspace]
+members = ["kromacut-wasm"]
+resolver = "2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

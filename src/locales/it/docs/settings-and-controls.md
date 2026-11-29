@@ -46,6 +46,10 @@ In 2D, **Ctrl+Z** (**Cmd+Z** su macOS) annulla una modifica all’immagine e **C
 
 **Modalità multipiatto** è incompleta. Ricorda la preferenza e può mostrare un’animazione, ma non divide immagini, crea tasselli, distribuisce oggetti o cambia export. Lasciala spenta per uso normale. Non serve a far entrare un modello troppo grande sul piano.
 
+## Accelerazione WebAssembly sperimentale
+
+L’interruttore **Accelerazione WebAssembly** nelle Impostazioni esegue la **Rimozione dithering** con una versione WebAssembly più veloce della stessa pulizia. È spento per impostazione predefinita. Il risultato è identico pixel per pixel, quindi puoi attivarlo o disattivarlo in qualsiasi momento. Se la versione WebAssembly non si carica o non funziona, la Rimozione dithering usa la versione standard e termina comunque. Gli altri strumenti non cambiano ancora.
+
 ## Impostazioni di stampa salvate
 
 Kromacut ricorda nel browser **Dimensione pixel (XY)**, **Altezza strato**, **Altezza primo strato**, **Larghezza linea effettiva** e **Mesh levigata**.

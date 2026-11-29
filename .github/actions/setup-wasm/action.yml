@@ -1,0 +1,35 @@
+name: Set up the WebAssembly build
+description: >-
+    Pinned Rust with the wasm32 target, the wasm-bindgen CLI matching wasm/Cargo.lock, and a cargo
+    cache for wasm/, so npm run build can build the WebAssembly kernels.
+inputs:
+    save-cache:
+        description: Whether this job saves the shared wasm cargo cache.
+        default: 'false'
+runs:
+    using: composite
+    steps:
+        # Pinned here only. scripts/build-wasm.mjs runs cargo +$KROMACUT_WASM_TOOLCHAIN, so a
+        # job's default toolchain (stable for the Tauri app) is left alone.
+        - name: Install Rust 1.100.0 with the wasm32 target
+          uses: dtolnay/rust-toolchain@master
+          with:
+              toolchain: 1.100.0
+              targets: wasm32-unknown-unknown
+
+        - name: Pin the WebAssembly toolchain
+          shell: bash
+          run: echo "KROMACUT_WASM_TOOLCHAIN=1.100.0" >> "$GITHUB_ENV"
+
+        # Must equal the wasm-bindgen crate version; build-wasm.mjs refuses a mismatch.
+        - name: Install wasm-bindgen-cli
+          uses: taiki-e/install-action@v2
+          with:
+              tool: wasm-bindgen@0.2.130
+
+        - name: Cache wasm cargo build
+          uses: Swatinem/rust-cache@v2
+          with:
+              workspaces: wasm -> target
+              shared-key: wasm
+              save-if: ${{ inputs.save-cache }}

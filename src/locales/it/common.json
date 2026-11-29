@@ -51,7 +51,10 @@
     "experimental": "Sperimentale",
     "multiPlate": "Modalità multipiatto",
     "multiPlateDescription": "Flusso di lavoro multipiatto incompleto. Non ha ancora effetto; può cambiare o non funzionare correttamente.",
-    "multiPlateEnable": "Abilita la modalità multipiatto sperimentale"
+    "multiPlateEnable": "Abilita la modalità multipiatto sperimentale",
+    "wasm": "Accelerazione WebAssembly",
+    "wasmDescription": "Esegue la rimozione del dithering con un kernel WebAssembly più veloce. I risultati sono identici; se non si carica, viene usata la versione standard.",
+    "wasmEnable": "Abilita l’accelerazione WebAssembly sperimentale"
   },
   "diagnostics": {
     "title": "Diagnostica",

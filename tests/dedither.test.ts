@@ -9,6 +9,7 @@ import {
     deditherTieHash,
     deditherTieIndex,
 } from '../src/lib/dedither.ts';
+import { runDeditherJob, type DeditherJobResponse } from '../src/lib/deditherJob.ts';
 import {
     deditherCases,
     deditherFixtures,
@@ -140,63 +141,49 @@ test('dedither chunks are about a quarter megapixel and never empty', () => {
     assert.equal(deditherChunkRows(0), 262_144);
 });
 
-test('dedither worker transfers the buffer back and reports progress between chunks', async () => {
-    const messages: Array<{ message: unknown; transfer?: unknown[] }> = [];
-    const scope = globalThis as unknown as {
-        self?: unknown;
-        onmessage?: (event: { data: unknown }) => void;
-    };
-    const previousSelf = scope.self;
-    const workerScope: {
-        onmessage?: (event: { data: unknown }) => void;
-        postMessage: (message: unknown, options?: { transfer?: unknown[] }) => void;
-    } = {
-        postMessage: (message, options) => messages.push({ message, transfer: options?.transfer }),
-    };
-    scope.self = workerScope;
-    try {
-        await import(`../src/workers/dedither.worker.ts?test=${Date.now()}`);
-        const { width, height, rgba } = fixtures.find(({ name }) => name === 'logo')!;
-        const pixels = new Uint8ClampedArray(rgba).buffer;
-        workerScope.onmessage!({
-            data: { id: 7, width, height, pixels, settings: { weight: 4, passes: 2 } },
-        });
-        const progress = messages.slice(0, -1).map(({ message }) => message);
-        // 1024 rows per pass in 256-row chunks: 8 chunks, the last one answered by the result.
-        assert.deepEqual(
-            progress.map((message) => (message as { processedRows: number }).processedRows),
-            [256, 512, 768, 1024, 1280, 1536, 1792]
-        );
-        assert.deepEqual(progress[4], {
-            id: 7,
-            type: 'progress',
-            pass: 1,
-            row: 256,
-            processedRows: 1280,
-        });
-        const last = messages.at(-1)!;
-        assert.deepEqual(last.transfer, [pixels]);
-        const result = last.message as { id: number; type: string; pixels: ArrayBuffer };
-        assert.equal(result.type, 'result');
-        assert.equal(result.id, 7);
-        assert.equal(
-            rgbaDigest(new Uint8ClampedArray(result.pixels)),
-            rgbaDigest(run(rgba, width, height, 4, 2))
-        );
+test('dedither job transfers the buffer back and reports progress between chunks', async () => {
+    const messages: Array<{ response: DeditherJobResponse; transfer?: Transferable[] }> = [];
+    const post = (response: DeditherJobResponse, transfer?: Transferable[]) =>
+        messages.push({ response, transfer });
+    const noWasm = async () => assert.fail('a JavaScript job must not load WebAssembly');
+    const { width, height, rgba } = fixtures.find(({ name }) => name === 'logo')!;
+    const pixels = new Uint8ClampedArray(rgba).buffer;
+    const settings = { weight: 4, passes: 2 };
+    await runDeditherJob({ id: 7, width, height, pixels, settings, backend: 'js' }, post, noWasm);
+    const progress = messages.slice(0, -1).map(({ response }) => response);
+    // 1024 rows per pass in 256-row chunks: 8 chunks, the last one answered by the result.
+    assert.deepEqual(
+        progress.map((response) => (response as { processedRows: number }).processedRows),
+        [256, 512, 768, 1024, 1280, 1536, 1792]
+    );
+    assert.deepEqual(progress[4], {
+        id: 7,
+        type: 'progress',
+        pass: 1,
+        row: 256,
+        processedRows: 1280,
+    });
+    const last = messages.at(-1)!;
+    assert.deepEqual(last.transfer, [pixels]);
+    assert.deepEqual(
+        { ...last.response, pixels: undefined },
+        { id: 7, type: 'result', pixels: undefined, backend: 'js', fallbackReason: undefined }
+    );
+    assert.equal(
+        rgbaDigest(new Uint8ClampedArray(pixels)),
+        rgbaDigest(run(rgba, width, height, 4, 2))
+    );
 
-        messages.length = 0;
-        workerScope.onmessage!({
-            data: {
-                id: 8,
-                width: 3,
-                height: 3,
-                pixels: new ArrayBuffer(4),
-                settings: { weight: 4, passes: 1 },
-            },
-        });
-        assert.equal(messages.length, 1);
-        assert.equal((messages[0].message as { type: string }).type, 'error');
-    } finally {
-        scope.self = previousSelf;
-    }
+    messages.length = 0;
+    const bad = {
+        id: 8,
+        width: 3,
+        height: 3,
+        pixels: new ArrayBuffer(4),
+        settings,
+        backend: 'js' as const,
+    };
+    await runDeditherJob(bad, post, noWasm);
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].response.type, 'error');
 });
