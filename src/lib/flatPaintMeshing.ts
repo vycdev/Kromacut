@@ -465,7 +465,8 @@ class IntIndexMap {
 
     constructor(capacity = 1024) {
         let size = 1024;
-        while (size < capacity * 2) size *= 2;
+        // Start between a third and two thirds full.
+        while (size * 2 < capacity * 3) size *= 2;
         this.keys = new Float64Array(size);
         this.values = new Int32Array(size).fill(-1);
         this.mask = size - 1;
@@ -765,8 +766,9 @@ export async function createFlatPaintSolidMesher(
         if (cached) return cached;
         const edges: CellEdges = { a: [], b: [], left: [], right: [] };
         const numericKeys = pointIdCount * pointIdCount <= Number.MAX_SAFE_INTEGER;
-        const numericSlots = new IntIndexMap(width * height * 2);
-        const textSlots = new Map<string, number>();
+        // Grows with the edges found: sparse crops trace few of them.
+        const numericSlots = numericKeys ? new IntIndexMap() : undefined;
+        const textSlots = numericKeys ? undefined : new Map<string, number>();
         for (let y = 0; y < height; y++) {
             for (let x = 0; x < width; x++) {
                 const cell = y * width + x;
@@ -787,11 +789,11 @@ export async function createFlatPaintSolidMesher(
                     const key = numericKeys ? low * pointIdCount + high : `${low}|${high}`;
                     const slot =
                         typeof key === 'number'
-                            ? numericSlots.get(key)
-                            : (textSlots.get(key) ?? -1);
+                            ? numericSlots!.get(key)
+                            : (textSlots!.get(key) ?? -1);
                     if (slot === -1) {
-                        if (typeof key === 'number') numericSlots.set(key, edges.a.length);
-                        else textSlots.set(key, edges.a.length);
+                        if (typeof key === 'number') numericSlots!.set(key, edges.a.length);
+                        else textSlots!.set(key, edges.a.length);
                         edges.a.push(a);
                         edges.b.push(b);
                         edges.left.push(cell);
