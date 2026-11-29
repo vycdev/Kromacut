@@ -588,8 +588,11 @@ for (const orientation of ['relief', 'face-up', 'face-down'] as const) {
     });
 
     test(`${orientation} region stack export has no walls between same-filament regions`, async () => {
-        const { exportObjectTo3MFBlob, KROMACUT_BUILD_EXPORT_MESHES } =
-            await loadViteModule<typeof import('../src/lib/export3mf.ts')>('/src/lib/export3mf.ts');
+        const {
+            exportObjectTo3MFBlob,
+            KROMACUT_BUILD_EXPORT_MESHES,
+            KROMACUT_LOAD_EXPORT_GEOMETRY,
+        } = await loadViteModule<typeof import('../src/lib/export3mf.ts')>('/src/lib/export3mf.ts');
         const result = layout(orientation);
         const meshMask = await createFlatPaintMesher(
             LABELS,
@@ -673,6 +676,34 @@ for (const orientation of ['relief', 'face-up', 'face-down'] as const) {
         root.add(...(await toMeshes(result.parts)));
         root.userData[KROMACUT_BUILD_EXPORT_MESHES] = toSolids;
         const xml = await exportXml(root);
+
+        // Solids made one at a time as the export writes them, as ThreeDView
+        // does, export the same model.
+        const lazyRoot = new THREE.Group();
+        lazyRoot.position.set(3, -2, 0);
+        lazyRoot.userData[KROMACUT_BUILD_EXPORT_MESHES] = async () => {
+            const columns = layoutFilamentColumns(result.parts, WIDTH * HEIGHT);
+            return columns.filaments.map((filament) => {
+                const object = new THREE.Mesh();
+                object.userData.kromacutExportGroup = filament.exportGroup;
+                object.userData.kromacutFilamentHex = filament.filamentHex;
+                object.userData.kromacutMaterialKey = filament.exportGroup;
+                object.userData.kromacutPartName = filament.partName;
+                object.userData.kromacutPreserveVertexIndices = true;
+                object.userData[KROMACUT_LOAD_EXPORT_GEOMETRY] = () =>
+                    meshSolid(
+                        {
+                            levels: columns.heights,
+                            profiles: columns.profiles,
+                            runs: filament.runs,
+                        },
+                        noYieldOptions
+                    );
+                return object;
+            });
+        };
+        const withoutUuids = (text: string) => text.replace(/p:UUID="[^"]*"/g, '');
+        assert.equal(withoutUuids(await exportXml(lazyRoot)), withoutUuids(xml));
         const objects = parseObjects(xml);
         assert.deepEqual(
             objects.map((object) => object.name),

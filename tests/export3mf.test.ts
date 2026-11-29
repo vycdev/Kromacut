@@ -5,6 +5,7 @@ import test, { type TestContext } from 'node:test';
 import JSZip from 'jszip';
 import * as THREE from 'three';
 import { exportObjectToStlBlob } from '../src/lib/exportStl.ts';
+import { exportBuildProgress } from '../src/lib/progress.ts';
 import { generateGreedyMesh, generateSmoothMesh, type MeshData } from '../src/lib/meshing.ts';
 import {
     largeIssueFixturePath,
@@ -1515,11 +1516,91 @@ test('3MF export reports progress while the model builds its export meshes', asy
 
     await exportObjectTo3MFBlob(root, { onProgress: (value) => samples.push(value) });
 
-    assert.deepEqual(samples.slice(0, samplesAtBuildEnd), [0.1, 0.4]);
+    const buildEnd = exportBuildProgress(1);
+    assert.deepEqual(samples.slice(0, samplesAtBuildEnd), [exportBuildProgress(0.25), buildEnd]);
     for (let i = 1; i < samples.length; i++) {
         assert.ok(samples[i] >= samples[i - 1], `progress went back at sample ${i}`);
     }
-    assert.ok(samples.slice(samplesAtBuildEnd).every((value) => value >= 0.4));
+    assert.ok(samples.slice(samplesAtBuildEnd).every((value) => value >= buildEnd));
+    assert.equal(samples.at(-1), 1);
+});
+
+test('3MF export makes deferred export geometry one mesh at a time, with the same files', async () => {
+    const { exportObjectTo3MFBlob, KROMACUT_BUILD_EXPORT_MESHES, KROMACUT_LOAD_EXPORT_GEOMETRY } =
+        await loadExport3mfModule();
+    const colors = ['#FF0000', '#00FF00', '#0000FF'];
+    const cube = (index: number) => {
+        const geometry = createSharedCubeGeometry();
+        geometry.translate(index * 3, 0, 0);
+        return {
+            positions: geometry.getAttribute('position').array as Float32Array,
+            indices: Array.from(geometry.getIndex()!.array),
+        };
+    };
+    const tag = (mesh: THREE.Mesh, index: number) => {
+        mesh.userData.kromacutExportGroup = `filament:${index}`;
+        mesh.userData.kromacutFilamentHex = colors[index];
+        mesh.userData.kromacutMaterialKey = `filament:${index}`;
+        mesh.userData.kromacutPartName = `Filament ${index}`;
+        mesh.userData.kromacutPreserveVertexIndices = true;
+        return mesh;
+    };
+    const eagerRoot = new THREE.Group();
+    eagerRoot.userData[KROMACUT_BUILD_EXPORT_MESHES] = async () =>
+        colors.map((_, index) => {
+            const { positions, indices } = cube(index);
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setIndex(indices);
+            geometry.userData.kromacutExportGeometry = { positions, indices };
+            return tag(new THREE.Mesh(geometry), index);
+        });
+
+    const events: string[] = [];
+    let building = false;
+    const lazyRoot = new THREE.Group();
+    lazyRoot.userData[KROMACUT_BUILD_EXPORT_MESHES] = async () => {
+        building = true;
+        const meshes = colors.map((_, index) => {
+            const mesh = tag(new THREE.Mesh(), index);
+            mesh.userData[KROMACUT_LOAD_EXPORT_GEOMETRY] = async (
+                onProgress?: (fraction: number) => void
+            ) => {
+                assert.equal(building, false, 'geometry must wait for its object to be written');
+                events.push(`load ${index}`);
+                onProgress?.(0.5);
+                await new Promise((resolve) => setTimeout(resolve, 0));
+                onProgress?.(1);
+                events.push(`loaded ${index}`);
+                return cube(index);
+            };
+            return mesh;
+        });
+        building = false;
+        return meshes;
+    };
+
+    const samples: number[] = [];
+    const normalize = async (blob: Blob) => {
+        const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+        const files: Record<string, string> = {};
+        for (const [name, entry] of Object.entries(zip.files)) {
+            if (!entry.dir)
+                files[name] = (await entry.async('string')).replace(/p:UUID="[^"]*"/g, '');
+        }
+        return files;
+    };
+    const eager = await normalize(await exportObjectTo3MFBlob(eagerRoot));
+    const lazy = await normalize(
+        await exportObjectTo3MFBlob(lazyRoot, { onProgress: (value) => samples.push(value) })
+    );
+
+    assert.deepEqual(lazy, eager);
+    // Each mesh loads only after the previous one finished.
+    assert.deepEqual(events, ['load 0', 'loaded 0', 'load 1', 'loaded 1', 'load 2', 'loaded 2']);
+    for (let i = 1; i < samples.length; i++) {
+        assert.ok(samples[i] >= samples[i - 1], `progress went back at sample ${i}`);
+    }
     assert.equal(samples.at(-1), 1);
 });
 

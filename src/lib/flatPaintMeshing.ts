@@ -428,6 +428,91 @@ function progressBetween(start: number, end: number, fraction: number) {
 // Whole-mesh loops check for a due yield this often.
 const YIELD_CHECK_EVERY = 1 << 14;
 
+type NumberArray = Float64Array | Int32Array | Int8Array;
+
+/** Numbers in a typed array that doubles as it fills, so large meshes stay off the JS heap. */
+function growable<T extends NumberArray>(create: (length: number) => T) {
+    let data = create(1024);
+    let length = 0;
+    return {
+        push(value: number) {
+            if (length === data.length) {
+                const grown = create(data.length * 2);
+                grown.set(data);
+                data = grown;
+            }
+            data[length++] = value;
+        },
+        get length() {
+            return length;
+        },
+        /** Backing array; entries past `length` are unused. */
+        get data() {
+            return data;
+        },
+    };
+}
+
+/**
+ * Integer keys (up to 2^53) to non-negative integers, held in typed arrays.
+ * A Map would box keys past 2^31 and keep a heap entry for every one of them.
+ */
+class IntIndexMap {
+    private keys: Float64Array;
+    private values: Int32Array;
+    private mask: number;
+    private count = 0;
+
+    constructor(capacity = 1024) {
+        let size = 1024;
+        while (size < capacity * 2) size *= 2;
+        this.keys = new Float64Array(size);
+        this.values = new Int32Array(size).fill(-1);
+        this.mask = size - 1;
+    }
+
+    private slot(key: number) {
+        const high = Math.floor(key / 4294967296);
+        let hash = Math.imul((key >>> 0) ^ Math.imul(high, 0x9e3779b1), 0x85ebca6b);
+        hash ^= hash >>> 13;
+        let slot = hash & this.mask;
+        while (this.values[slot] !== -1 && this.keys[slot] !== key) slot = (slot + 1) & this.mask;
+        return slot;
+    }
+
+    /** The value for `key`, or -1. */
+    get(key: number) {
+        return this.values[this.slot(key)];
+    }
+
+    set(key: number, value: number) {
+        const slot = this.slot(key);
+        if (this.values[slot] === -1) {
+            if ((this.count + 1) * 4 > this.values.length * 3) {
+                this.grow();
+                this.set(key, value);
+                return;
+            }
+            this.count++;
+            this.keys[slot] = key;
+        }
+        this.values[slot] = value;
+    }
+
+    private grow() {
+        const { keys, values } = this;
+        this.keys = new Float64Array(keys.length * 2);
+        this.values = new Int32Array(values.length * 2).fill(-1);
+        this.mask = this.values.length - 1;
+        for (let slot = 0; slot < values.length; slot++) {
+            if (values[slot] === -1) continue;
+            const target = this.slot(keys[slot]);
+            this.keys[target] = keys[slot];
+            this.values[target] = values[slot];
+        }
+    }
+}
+
 /**
  * Gives each sheet its own vertex copies where a closed surface touches itself
  * along an edge or at a point, so every edge joins exactly two triangles.
@@ -442,23 +527,32 @@ const YIELD_CHECK_EVERY = 1 << 14;
  * triangle's third vertex can lie on either side of the edge.
  */
 async function splitPinchedVertices(
-    positions: number[],
-    indices: number[],
-    capSides: number[],
+    positions: Float64Array,
+    vertexCount: number,
+    indices: Int32Array,
+    corners: number,
+    capSides: Int8Array,
     maybeYield: () => Promise<void>,
     onProgress?: (fraction: number) => void
-): Promise<{ positions: number[]; indices: number[] }> {
-    const corners = indices.length;
-    const vertexCount = positions.length / 3;
+): Promise<{ positions: Float32Array; indices: number[] }> {
     const next = (h: number) => (h % 3 === 2 ? h - 2 : h + 1);
-    const edgeHead = new Map<number, number>();
+    // Each edge's half-edges, linked newest first; edges in first-seen order.
+    const edgeIds = new IntIndexMap(corners / 2);
+    const edgeHeads = growable((length) => new Int32Array(length));
     const edgeLink = new Int32Array(corners);
     for (let h = 0; h < corners; h++) {
         const u = indices[h];
         const v = indices[next(h)];
         const key = u < v ? u * vertexCount + v : v * vertexCount + u;
-        edgeLink[h] = edgeHead.get(key) ?? -1;
-        edgeHead.set(key, h);
+        const id = edgeIds.get(key);
+        if (id === -1) {
+            edgeIds.set(key, edgeHeads.length);
+            edgeHeads.push(h);
+            edgeLink[h] = -1;
+        } else {
+            edgeLink[h] = edgeHeads.data[id];
+            edgeHeads.data[id] = h;
+        }
         if (h % YIELD_CHECK_EVERY === 0) {
             onProgress?.((0.35 * h) / corners);
             await maybeYield();
@@ -516,10 +610,11 @@ async function splitPinchedVertices(
         }
         return order;
     };
-    let checked = 0;
-    for (const first of edgeHead.values()) {
-        if (++checked % YIELD_CHECK_EVERY === 0) {
-            onProgress?.(0.35 + (0.25 * checked) / edgeHead.size);
+    const edgeCount = edgeHeads.length;
+    for (let id = 0; id < edgeCount; id++) {
+        const first = edgeHeads.data[id];
+        if ((id + 1) % YIELD_CHECK_EVERY === 0) {
+            onProgress?.(0.35 + (0.25 * (id + 1)) / edgeCount);
             await maybeYield();
         }
         const edges: number[] = [];
@@ -597,23 +692,31 @@ async function splitPinchedVertices(
     }
     onProgress?.(0.85);
 
-    const copies = new Map<number, number>();
-    const splitPositions: number[] = [];
+    // Number the copies in corner order, then fill their positions.
+    const copies = new Int32Array(corners).fill(-1);
+    const copySource = new Int32Array(corners);
     const splitIndices = new Array<number>(corners);
+    let copyCount = 0;
     for (let h = 0; h < corners; h++) {
         if (h % YIELD_CHECK_EVERY === 0) {
             onProgress?.(0.85 + (0.15 * h) / corners);
             await maybeYield();
         }
         const root = find(h);
-        let index = copies.get(root);
-        if (index === undefined) {
-            index = splitPositions.length / 3;
-            const source = indices[h] * 3;
-            splitPositions.push(positions[source], positions[source + 1], positions[source + 2]);
-            copies.set(root, index);
+        let index = copies[root];
+        if (index === -1) {
+            index = copyCount++;
+            copySource[index] = indices[h];
+            copies[root] = index;
         }
         splitIndices[h] = index;
+    }
+    const splitPositions = new Float32Array(copyCount * 3);
+    for (let index = 0; index < copyCount; index++) {
+        const source = copySource[index] * 3;
+        splitPositions[index * 3] = positions[source];
+        splitPositions[index * 3 + 1] = positions[source + 1];
+        splitPositions[index * 3 + 2] = positions[source + 2];
     }
     return { positions: splitPositions, indices: splitIndices };
 }
@@ -661,8 +764,9 @@ export async function createFlatPaintSolidMesher(
         const cached = edgeCache.get(profiles);
         if (cached) return cached;
         const edges: CellEdges = { a: [], b: [], left: [], right: [] };
-        const slots = new Map<number | string, number>();
         const numericKeys = pointIdCount * pointIdCount <= Number.MAX_SAFE_INTEGER;
+        const numericSlots = new IntIndexMap(width * height * 2);
+        const textSlots = new Map<string, number>();
         for (let y = 0; y < height; y++) {
             for (let x = 0; x < width; x++) {
                 const cell = y * width + x;
@@ -681,9 +785,13 @@ export async function createFlatPaintSolidMesher(
                     const low = Math.min(a.id, b.id);
                     const high = Math.max(a.id, b.id);
                     const key = numericKeys ? low * pointIdCount + high : `${low}|${high}`;
-                    const slot = slots.get(key);
-                    if (slot === undefined) {
-                        slots.set(key, edges.a.length);
+                    const slot =
+                        typeof key === 'number'
+                            ? numericSlots.get(key)
+                            : (textSlots.get(key) ?? -1);
+                    if (slot === -1) {
+                        if (typeof key === 'number') numericSlots.set(key, edges.a.length);
+                        else textSlots.set(key, edges.a.length);
                         edges.a.push(a);
                         edges.b.push(b);
                         edges.left.push(cell);
@@ -708,22 +816,20 @@ export async function createFlatPaintSolidMesher(
         const edges = await cellEdges(profiles, yieldMesh);
         report('topology', 'Tracing solid edges', SOLID_PROGRESS.edges);
         const levelCount = levels.length;
-        const positions: number[] = [];
-        const indices: number[] = [];
-        const capSides: number[] = [];
-        const vertices = new Map<number, number>();
-        // Levels with a vertex at each point, for splitting walls.
-        const pointLevels = new Map<number, number[]>();
+        const positions = growable((length) => new Float64Array(length));
+        const indices = growable((length) => new Int32Array(length));
+        const capSides = growable((length) => new Int8Array(length));
+        const vertices = new IntIndexMap();
+        let vertexCount = 0;
         const getVertex = (point: Point, level: number) => {
             const key = point.id * levelCount + level;
             let index = vertices.get(key);
-            if (index === undefined) {
-                index = positions.length / 3;
-                positions.push(point.x * pixelSize, point.y * pixelSize, levels[level]);
+            if (index === -1) {
+                index = vertexCount++;
+                positions.push(point.x * pixelSize);
+                positions.push(point.y * pixelSize);
+                positions.push(levels[level]);
                 vertices.set(key, index);
-                const used = pointLevels.get(point.id);
-                if (used) used.push(level);
-                else pointLevels.set(point.id, [level]);
             }
             return index;
         };
@@ -755,8 +861,9 @@ export async function createFlatPaintSolidMesher(
             if (!faces) return false;
             const ids = polygon.map((p) => getVertex(p, level));
             for (const [a, b, c] of faces) {
-                if (up) indices.push(ids[a], ids[b], ids[c]);
-                else indices.push(ids[a], ids[c], ids[b]);
+                indices.push(ids[a]);
+                indices.push(ids[up ? b : c]);
+                indices.push(ids[up ? c : b]);
                 capSides.push(up ? 1 : -1);
             }
             return true;
@@ -877,7 +984,11 @@ export async function createFlatPaintSolidMesher(
 
         // Walls: level ranges where exactly one side of an edge is covered,
         // facing the uncovered side.
-        const walls: Array<{ from: Point; to: Point; start: number; end: number }> = [];
+        // Each wall: its edge, whether it runs a→b, and its level range.
+        const wallEdges = growable((length) => new Int32Array(length));
+        const wallForward = growable((length) => new Int8Array(length));
+        const wallStarts = growable((length) => new Int32Array(length));
+        const wallEnds = growable((length) => new Int32Array(length));
         for (let edge = 0; edge < edges.a.length; edge++) {
             const leftProfile = profiles[edges.left[edge]];
             const rightProfile = edges.right[edge] < 0 ? -1 : profiles[edges.right[edge]];
@@ -897,7 +1008,10 @@ export async function createFlatPaintSolidMesher(
                     getVertex(point, open.start);
                     getVertex(point, open.end);
                 }
-                walls.push({ from, to, start: open.start, end: open.end });
+                wallEdges.push(edge);
+                wallForward.push(open.side > 0 ? 1 : 0);
+                wallStarts.push(open.start);
+                wallEnds.push(open.end);
                 open = undefined;
             };
             for (let k = 0; k + 1 < marks.length; k++) {
@@ -928,22 +1042,23 @@ export async function createFlatPaintSolidMesher(
                 await yieldMesh();
             }
         }
-        for (const used of pointLevels.values()) used.sort((p, q) => p - q);
+        // Levels in [start, end] with a vertex at the point. Every vertex
+        // exists by now: splitting walls only reuses them.
         const levelsBetween = (point: Point, start: number, end: number) => {
-            const used = pointLevels.get(point.id)!;
-            let low = 0;
-            let high = used.length;
-            while (low < high) {
-                const mid = (low + high) >> 1;
-                if (used[mid] < start) low = mid + 1;
-                else high = mid;
-            }
             const result: number[] = [];
-            for (let k = low; k < used.length && used[k] <= end; k++) result.push(used[k]);
+            for (let level = start; level <= end; level++) {
+                if (vertices.get(point.id * levelCount + level) !== -1) result.push(level);
+            }
             return result;
         };
-        for (let index = 0; index < walls.length; index++) {
-            const { from, to, start, end } = walls[index];
+        const wallCount = wallEdges.length;
+        for (let index = 0; index < wallCount; index++) {
+            const edge = wallEdges.data[index];
+            const forward = wallForward.data[index] === 1;
+            const from = forward ? edges.a[edge] : edges.b[edge];
+            const to = forward ? edges.b[edge] : edges.a[edge];
+            const start = wallStarts.data[index];
+            const end = wallEnds.data[index];
             const fromLevels = levelsBetween(from, start, end);
             const toLevels = levelsBetween(to, start, end);
             let i = 0;
@@ -951,14 +1066,14 @@ export async function createFlatPaintSolidMesher(
             while (i + 1 < fromLevels.length || j + 1 < toLevels.length) {
                 const a = getVertex(from, fromLevels[i]);
                 const b = getVertex(to, toLevels[j]);
-                if (
+                const c =
                     i + 1 === fromLevels.length ||
                     (j + 1 < toLevels.length && toLevels[j + 1] <= fromLevels[i + 1])
-                ) {
-                    indices.push(a, b, getVertex(to, toLevels[++j]));
-                } else {
-                    indices.push(a, b, getVertex(from, fromLevels[++i]));
-                }
+                        ? getVertex(to, toLevels[++j])
+                        : getVertex(from, fromLevels[++i]);
+                indices.push(a);
+                indices.push(b);
+                indices.push(c);
                 capSides.push(0);
             }
             if (index % 1024 === 0) {
@@ -968,7 +1083,7 @@ export async function createFlatPaintSolidMesher(
                     progressBetween(
                         SOLID_PROGRESS.walls,
                         SOLID_PROGRESS.wallSplits,
-                        index / walls.length
+                        index / wallCount
                     )
                 );
                 await yieldMesh();
@@ -976,16 +1091,23 @@ export async function createFlatPaintSolidMesher(
         }
 
         report('topology', 'Separating solid contacts', SOLID_PROGRESS.wallSplits);
-        const split = await splitPinchedVertices(positions, indices, capSides, yieldMesh, (f) =>
-            report(
-                'topology',
-                'Separating solid contacts',
-                progressBetween(SOLID_PROGRESS.wallSplits, 1, f)
-            )
+        const split = await splitPinchedVertices(
+            positions.data,
+            vertexCount,
+            indices.data,
+            indices.length,
+            capSides.data,
+            yieldMesh,
+            (f) =>
+                report(
+                    'topology',
+                    'Separating solid contacts',
+                    progressBetween(SOLID_PROGRESS.wallSplits, 1, f)
+                )
         );
         report('topology', 'Solid mesh complete', 1);
         return {
-            positions: new Float32Array(split.positions),
+            positions: split.positions,
             indices: split.indices,
             metrics: {
                 mesher: strength === 'none' ? 'greedy' : 'smooth',
