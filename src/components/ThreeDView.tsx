@@ -30,7 +30,12 @@ import {
     layoutFilamentColumns,
     orientFlatPaintLayerCounts,
 } from '../lib/flatPaint';
-import { KROMACUT_BUILD_EXPORT_MESHES, type BuildExportMeshes } from '../lib/export3mf';
+import {
+    KROMACUT_BUILD_EXPORT_MESHES,
+    KROMACUT_LOAD_EXPORT_GEOMETRY,
+    type BuildExportMeshes,
+    type LoadExportGeometry,
+} from '../lib/export3mf';
 import {
     createFinalStackTargetHeightCache,
     mapTargetsToPrintablePalette,
@@ -1631,8 +1636,6 @@ export default function ThreeDView({
                             onYield: () => new Promise<void>((r) => setTimeout(r, 0)),
                         };
                         const buildExportMeshes: BuildExportMeshes = async (onProgress) => {
-                            // The shared tessellation is a small part of the build.
-                            const TESSELLATION_SHARE = 0.05;
                             const meshSolid = await createFlatPaintSolidMesher(
                                 exportGrid,
                                 boxW,
@@ -1645,44 +1648,46 @@ export default function ThreeDView({
                             const levels = columns.heights.map(
                                 (height) => height * exportHeightScale
                             );
-                            onProgress?.(TESSELLATION_SHARE);
-                            const meshes: THREE.Mesh[] = [];
-                            const filamentCount = columns.filaments.length;
-                            for (const [index, filament] of columns.filaments.entries()) {
-                                const data = await meshSolid(
-                                    { levels, profiles: columns.profiles, runs: filament.runs },
-                                    {
-                                        ...exportYield,
-                                        onProgress: (progress) =>
-                                            onProgress?.(
-                                                progressInSpan(
-                                                    TESSELLATION_SHARE,
-                                                    1 - TESSELLATION_SHARE,
-                                                    (index + progress.progress) / filamentCount
-                                                )
-                                            ),
-                                    }
-                                );
-                                const geometry = new THREE.BufferGeometry();
-                                geometry.setAttribute(
-                                    'position',
-                                    new THREE.BufferAttribute(data.positions, 3)
-                                );
-                                geometry.setIndex(data.indices);
-                                geometry.userData.kromacutExportGeometry = {
-                                    positions: data.positions,
-                                    indices: data.indices,
-                                };
-                                const exportMesh = new THREE.Mesh(geometry);
+                            onProgress?.(1);
+                            // Each solid is made as the export writes its object
+                            // and dropped after, so one is in memory at a time.
+                            // The last one also lets the tessellation and columns go.
+                            let shared:
+                                | {
+                                      meshSolid: typeof meshSolid;
+                                      profiles: Int32Array;
+                                      levels: number[];
+                                  }
+                                | undefined = { meshSolid, profiles: columns.profiles, levels };
+                            let unmade = columns.filaments.length;
+                            return columns.filaments.map((filament) => {
+                                const exportMesh = new THREE.Mesh();
                                 exportMesh.userData.kromacutExportGroup = filament.exportGroup;
                                 exportMesh.userData.kromacutFilamentHex = filament.filamentHex;
                                 exportMesh.userData.kromacutMaterialKey = filament.exportGroup;
                                 exportMesh.userData.kromacutPartName = filament.partName;
                                 // Self-contacts keep a vertex per side.
                                 exportMesh.userData.kromacutPreserveVertexIndices = true;
-                                meshes.push(exportMesh);
-                            }
-                            return meshes;
+                                const loadGeometry: LoadExportGeometry = async (onMeshProgress) => {
+                                    if (!shared) throw new Error('Export solids already made');
+                                    const data = await shared.meshSolid(
+                                        {
+                                            levels: shared.levels,
+                                            profiles: shared.profiles,
+                                            runs: filament.runs,
+                                        },
+                                        {
+                                            ...exportYield,
+                                            onProgress: (progress) =>
+                                                onMeshProgress?.(progress.progress),
+                                        }
+                                    );
+                                    if (--unmade === 0) shared = undefined;
+                                    return data;
+                                };
+                                exportMesh.userData[KROMACUT_LOAD_EXPORT_GEOMETRY] = loadGeometry;
+                                return exportMesh;
+                            });
                         };
                         modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES] = buildExportMeshes;
                     } else if (multiHeadPlan) {

@@ -65,6 +65,24 @@ export const KROMACUT_BUILD_EXPORT_MESHES = 'kromacutBuildExportMeshes';
 export type BuildExportMeshes = (onProgress?: (fraction: number) => void) => Promise<THREE.Mesh[]>;
 
 /**
+ * Mesh `userData` key for a function that makes the mesh's export geometry
+ * when its object is written, reporting progress from 0 to 1. The geometry is
+ * dropped once written, so only one such mesh is in memory at a time. These
+ * meshes need `kromacutFilamentHex`.
+ */
+export const KROMACUT_LOAD_EXPORT_GEOMETRY = 'kromacutLoadExportGeometry';
+export type LoadExportGeometry = (
+    onProgress?: (fraction: number) => void
+) => Promise<{ positions: ArrayLike<number>; indices: ArrayLike<number> }>;
+
+function exportGeometryLoader(mesh: THREE.Mesh): LoadExportGeometry | undefined {
+    const load = (mesh.userData as Record<string, unknown> | undefined)?.[
+        KROMACUT_LOAD_EXPORT_GEOMETRY
+    ];
+    return typeof load === 'function' ? (load as LoadExportGeometry) : undefined;
+}
+
+/**
  * Meshes tagged with the same `userData.kromacutExportGroup` key are merged
  * into a single 3MF object (used by Flat Paint to export one object per
  * physical filament). Untagged meshes keep the one-object-per-mesh behavior.
@@ -562,15 +580,30 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
 `);
             const phaseProgress = (value: number) =>
                 progressInSpan(progressStart, progressSpan, value);
+            // Geometry made at export takes about as long as writing it.
+            const LOAD_SHARE = groupMeshes.some((mesh) => exportGeometryLoader(mesh)) ? 0.5 : 0;
+            const writePhase = (value: number) =>
+                phaseProgress(LOAD_SHARE + (1 - LOAD_SHARE) * value);
             const COLLECT_START = phaseProgress(0);
-            const COLLECT_END = phaseProgress(0.42);
-            const VERTEX_WRITE_END = phaseProgress(0.68);
-            const TRIANGLE_WRITE_END = phaseProgress(1);
+            const COLLECT_END = writePhase(0.42);
+            const VERTEX_WRITE_END = writePhase(0.68);
+            const TRIANGLE_WRITE_END = writePhase(1);
 
             // Shared output buffers for the whole object. Vertex welding is
             // reset per member mesh so each member stays an independent
             // closed shell inside the exported object.
-            const exportVertexCoords: number[] = [];
+            let exportVertexCoords = new Float64Array(3 * 1024);
+            let exportVertexLength = 0;
+            const pushExportVertex = (x: number, y: number, z: number) => {
+                if (exportVertexLength + 3 > exportVertexCoords.length) {
+                    const grown = new Float64Array(exportVertexCoords.length * 2);
+                    grown.set(exportVertexCoords);
+                    exportVertexCoords = grown;
+                }
+                exportVertexCoords[exportVertexLength++] = x;
+                exportVertexCoords[exportVertexLength++] = y;
+                exportVertexCoords[exportVertexLength++] = z;
+            };
             const triangleChunks: TriangleIndexChunk[] = [];
             const TRIANGLE_CHUNK_INDICES = 300000;
             let currentTriangleChunk = new Uint32Array(TRIANGLE_CHUNK_INDICES);
@@ -631,15 +664,32 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
                 const geom = mesh.geometry;
                 const pos = geom.getAttribute('position');
                 const index = geom.getIndex();
-                const source = getKromacutExportGeometry(geom);
-                const memberCollectStart = COLLECT_START + (collectSpan * memberIdx) / memberCount;
-                const memberCollectSpan = collectSpan / memberCount;
+                const memberStart = COLLECT_START + (collectSpan * memberIdx) / memberCount;
+                // A member made at export loads in the first part of its span.
+                const load = exportGeometryLoader(mesh);
+                const memberLoadSpan = load ? (LOAD_SHARE * progressSpan) / memberCount : 0;
+                const memberCollectStart = memberStart + memberLoadSpan;
+                const memberCollectSpan = collectSpan / memberCount - memberLoadSpan;
                 const reportCollect = (fraction: number) => {
                     reportMeshProgress(
                         i,
                         progressInSpan(memberCollectStart, memberCollectSpan, fraction)
                     );
                 };
+                const source: ExportGeometrySource | null = load
+                    ? {
+                          ...(await load((fraction) =>
+                              reportMeshProgress(
+                                  i,
+                                  progressInSpan(memberStart, memberLoadSpan, fraction)
+                              )
+                          )),
+                          itemSize: 3,
+                      }
+                    : getKromacutExportGeometry(geom);
+                if (load && !source?.indices) {
+                    throw new Error('Export geometry loader returned no indices');
+                }
 
                 // Per-member welding map. Voxel surfaces retain their indexed fans
                 // even when separate sheets touch at identical coordinates.
@@ -648,14 +698,18 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
                 const addCoordVertex = (
                     coordX: number, coordY: number, coordZ: number, sourceIndex?: number
                 ) => {
-                    const key = sourceIndex === undefined
-                        ? `${coordX},${coordY},${coordZ}` : `source:${sourceIndex}`;
+                    // A source index is seen once: its caller caches the result.
+                    if (sourceIndex !== undefined) {
+                        pushExportVertex(coordX, coordY, coordZ);
+                        return exportVertexLength / 3 - 1;
+                    }
+                    const key = `${coordX},${coordY},${coordZ}`;
                     let exportIndex = exportVertexMap.get(key);
 
                     if (exportIndex === undefined) {
-                        exportIndex = exportVertexCoords.length / 3;
+                        exportIndex = exportVertexLength / 3;
                         exportVertexMap.set(key, exportIndex);
-                        exportVertexCoords.push(coordX, coordY, coordZ);
+                        pushExportVertex(coordX, coordY, coordZ);
                     }
 
                     return exportIndex;
@@ -799,8 +853,8 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
             write(`  <vertices>
 `);
 
-            const exportVertexCount = exportVertexCoords.length / 3;
-            for (let j = 0; j < exportVertexCoords.length; j += 3) {
+            const exportVertexCount = exportVertexLength / 3;
+            for (let j = 0; j < exportVertexLength; j += 3) {
                 const vertexIndex = j / 3;
                 write(`   <vertex x="${formatCoord(exportVertexCoords[j])}" y="${formatCoord(exportVertexCoords[j + 1])}" z="${formatCoord(exportVertexCoords[j + 2])}" />
 `);
@@ -854,7 +908,8 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
 `);
             write(`</object>
 `);
-            exportVertexCoords.length = 0;
+            exportVertexCoords = new Float64Array(0);
+            exportVertexLength = 0;
             triangleChunks.length = 0;
             currentTriangleChunk = new Uint32Array(0);
         };

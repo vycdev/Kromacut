@@ -7,10 +7,11 @@ export function progressInSpan(start: number, span: number, fraction: number): n
     return clampProgress(start + Math.max(0, span) * clampProgress(fraction));
 }
 
-// Geometry, including any export solids the model builds first, owns the first
-// 80% of a 3MF export. Building the solids takes about as long as writing them.
+// Geometry, including any export meshes the model builds, owns the first 80%
+// of a 3MF export. Slab layouts only set up their shared tessellation first;
+// each filament's solid is made as its object is written.
 const EXPORT_GEOMETRY_SPAN = 0.8;
-const EXPORT_BUILD_SHARE = 0.5;
+const EXPORT_BUILD_SHARE = 0.06;
 
 export function exportBuildSpan(): number {
     return EXPORT_GEOMETRY_SPAN * EXPORT_BUILD_SHARE;
