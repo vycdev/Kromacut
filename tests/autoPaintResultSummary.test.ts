@@ -205,15 +205,86 @@ test('summary of a real Auto-paint result covers every target and matches its pr
         0.2
     );
     const summary = summarizeAutoPaintResult(result);
+    const { deltaE2000Lab, rgbToLab } = await loadViteModule<ColorDifferenceModule>(
+        '/src/lib/colorDifference.ts'
+    );
+    const rgb = (hex: string) =>
+        [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)) as [
+            number,
+            number,
+            number,
+        ];
 
     assert.equal(summary.colors.length, result.finalStack.targetMappings.length);
     assert.ok(Math.abs(summary.colors.reduce((sum, color) => sum + color.share, 0) - 1) < 1e-9);
     for (const color of summary.colors) {
         const mapping = result.finalStack.targetMappings.find((entry) => entry.id === color.id)!;
         assert.equal(color.predictedHex, mapping.predictedColor.hex);
-        assert.ok(color.deltaE >= 0 && Number.isFinite(color.deltaE));
+        // Independent check of units and fields: recompute from the displayed sRGB hex
+        // colors. Only the 8-bit rounding of the predicted swatch may differ.
+        const fromHex = deltaE2000Lab(
+            rgbToLab(rgb(color.targetHex)),
+            rgbToLab(rgb(color.predictedHex))
+        );
+        assert.ok(
+            Math.abs(fromHex - color.deltaE) < 0.5,
+            `${color.targetHex}: summary ΔE ${color.deltaE} vs sRGB ${fromHex}`
+        );
     }
     assert.ok(summary.error.median <= summary.error.p95);
     assert.ok(summary.error.p95 <= (summary.error.worst?.deltaE ?? 0));
     assert.equal(summary.quality, result.confidence);
+});
+
+test('pixel counts set the shares even when region priority reweights the targets', async () => {
+    const { summarizeAutoPaintResult } = await loadSummary();
+    // Center priority gave the small color most of the optimizer weight.
+    const result = resultWith([
+        { id: '111111', target: [20, 0, 0], predicted: [20, 0, 0], weight: 9, method: 'simulated' },
+        { id: 'eeeeee', target: [90, 0, 0], predicted: [90, 0, 0], weight: 1, method: 'simulated' },
+    ]);
+    const pixelCounts = new Map([
+        ['#111111', 10],
+        ['#eeeeee', 90],
+    ]);
+    const byArea = summarizeAutoPaintResult(result, { pixelCounts });
+    assert.deepEqual(
+        byArea.colors.map((color) => [color.id, color.share]),
+        [
+            ['eeeeee', 0.9],
+            ['111111', 0.1],
+        ]
+    );
+    // Without counts for every color, the stored weights are used instead.
+    const partial = summarizeAutoPaintResult(result, { pixelCounts: new Map([['#111111', 10]]) });
+    assert.equal(partial.colors[0].id, '111111');
+    assert.equal(partial.colors[0].share, 0.9);
+});
+
+test('next step never names colors that cover none of the image', async () => {
+    const { summarizeAutoPaintResult } = await loadSummary();
+    const step = summarizeAutoPaintResult(
+        resultWith([
+            {
+                id: 'zero',
+                target: [50, 0, 0],
+                predicted: [50, 0, 0],
+                weight: 0,
+                method: 'simulated',
+            },
+            {
+                id: 'kept',
+                target: [50, 0, 0],
+                predicted: [50, 0, 0],
+                weight: 1,
+                method: 'simulated',
+            },
+        ])
+    ).nextStep;
+    assert.equal(step.kind, 'measure-colors');
+    if (step.kind !== 'measure-colors') return;
+    assert.deepEqual(
+        step.colors.map((color) => color.id),
+        ['kept']
+    );
 });

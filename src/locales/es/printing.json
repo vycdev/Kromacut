@@ -427,12 +427,11 @@
     "onThisPage": "En esta página",
     "eyebrow": "Resultado de Pintura automática",
     "headline": {
-      "high": "Calidad del resultado: {{quality}} · certeza alta",
-      "medium": "Calidad del resultado: {{quality}} · certeza media",
-      "low": "Calidad del resultado: {{quality}} · certeza baja"
+      "high": "Confianza del resultado: {{quality}} · certeza alta",
+      "medium": "Confianza del resultado: {{quality}} · certeza media",
+      "low": "Confianza del resultado: {{quality}} · certeza baja"
     },
-    "headlineUnknown": "Calidad del resultado: {{quality}}",
-    "summaryConfidence": "Confianza del resultado: {{label}} ({{percentage}} %).",
+    "headlineUnknown": "Confianza del resultado: {{quality}}",
     "summaryAllSimulated_one": "La única predicción de color es simulada, así que el aspecto real de la impresión es incierto hasta que calibres.",
     "summaryAllSimulated_many": "Las {{count}} predicciones de color son simuladas, así que el aspecto real de la impresión es incierto hasta que calibres.",
     "summaryAllSimulated_other": "Las {{count}} predicciones de color son simuladas, así que el aspecto real de la impresión es incierto hasta que calibres.",
@@ -440,6 +439,8 @@
     "summaryMeasured": "Todas las predicciones de color se basan en tus mediciones.",
     "summaryWorst": "El color más débil es {{hex}}, con ΔE {{value}}.",
     "kpiConfidence": "Confianza del resultado ({{label}})",
+    "basisBrightness": "La correspondencia de colores mejorada está desactivada, así que la impresión fija las alturas según la luminancia y no según estas coincidencias. Los colores y ΔE de abajo son las coincidencias imprimibles más cercanas, y la impresión puede diferir. Activa la correspondencia de colores mejorada para imprimir estas coincidencias.",
+    "basisRouted": "El modo multicabezal y las pilas por región pueden imprimir pilas distintas de la secuencia compartida que se muestra aquí, así que toma estos colores y ΔE como estimaciones.",
     "kpiAverageDeltaE": "ΔE medio",
     "kpiCertainty": "Certeza (media)",
     "kpiLayersZones": "Capas: {{layers}} · Zonas: {{zones}}",

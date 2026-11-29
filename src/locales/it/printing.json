@@ -427,12 +427,11 @@
     "onThisPage": "In questa pagina",
     "eyebrow": "Risultato Auto-paint",
     "headline": {
-      "high": "Risultato: {{quality}}, certezza alta",
-      "medium": "Risultato: {{quality}}, certezza media",
-      "low": "Risultato: {{quality}}, certezza bassa"
+      "high": "Affidabilità del risultato: {{quality}} · certezza alta",
+      "medium": "Affidabilità del risultato: {{quality}} · certezza media",
+      "low": "Affidabilità del risultato: {{quality}} · certezza bassa"
     },
-    "headlineUnknown": "Risultato: {{quality}}",
-    "summaryConfidence": "Affidabilità del risultato: {{label}} ({{percentage}}%).",
+    "headlineUnknown": "Affidabilità del risultato: {{quality}}",
     "summaryAllSimulated_one": "L’unica previsione di colore è simulata, quindi l’aspetto reale della stampa resta incerto finché non calibri.",
     "summaryAllSimulated_many": "Tutte le {{count}} previsioni di colore sono simulate, quindi l’aspetto reale della stampa resta incerto finché non calibri.",
     "summaryAllSimulated_other": "Tutte le {{count}} previsioni di colore sono simulate, quindi l’aspetto reale della stampa resta incerto finché non calibri.",
@@ -440,6 +439,8 @@
     "summaryMeasured": "Ogni previsione di colore si basa sulle tue misure.",
     "summaryWorst": "Il colore più debole è {{hex}}, con ΔE {{value}}.",
     "kpiConfidence": "Affidabilità del risultato ({{label}})",
+    "basisBrightness": "La corrispondenza colori avanzata è disattivata, quindi la stampa imposta le altezze in base alla luminanza anziché a queste corrispondenze. I colori e i ΔE qui sotto sono le corrispondenze stampabili più vicine e la stampa può differire. Attiva la corrispondenza colori avanzata per stampare queste corrispondenze.",
+    "basisRouted": "La modalità multi-testa e le pile per regione possono stampare pile diverse dalla sequenza condivisa mostrata qui, quindi considera questi colori e ΔE come stime.",
     "kpiAverageDeltaE": "ΔE medio",
     "kpiCertainty": "Certezza (media)",
     "kpiLayersZones": "Strati: {{layers}} · Zone: {{zones}}",

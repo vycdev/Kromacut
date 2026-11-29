@@ -6,3 +6,9 @@ export const PREVIEW_PANE_IDS: Record<PreviewPaneView, string> = {
     model: 'preview-pane-model',
     results: 'preview-pane-results',
 };
+
+/** Element ids of the view switch's tabs, which label the panels. */
+export const PREVIEW_TAB_IDS: Record<PreviewPaneView, string> = {
+    model: 'preview-tab-model',
+    results: 'preview-tab-results',
+};

@@ -427,12 +427,11 @@
     "onThisPage": "Sur cette page",
     "eyebrow": "Résultat de peinture automatique",
     "headline": {
-      "high": "Résultat : {{quality}}, certitude élevée",
-      "medium": "Résultat : {{quality}}, certitude moyenne",
-      "low": "Résultat : {{quality}}, certitude faible"
+      "high": "Confiance dans le résultat : {{quality}} · certitude élevée",
+      "medium": "Confiance dans le résultat : {{quality}} · certitude moyenne",
+      "low": "Confiance dans le résultat : {{quality}} · certitude faible"
     },
-    "headlineUnknown": "Résultat : {{quality}}",
-    "summaryConfidence": "Confiance dans le résultat : {{label}} ({{percentage}} %).",
+    "headlineUnknown": "Confiance dans le résultat : {{quality}}",
     "summaryAllSimulated_one": "La seule prédiction de couleur est simulée : le rendu réel de l’impression reste incertain tant que vous n’avez pas étalonné.",
     "summaryAllSimulated_many": "Les {{count}} prédictions de couleur sont toutes simulées : le rendu réel de l’impression reste incertain tant que vous n’avez pas étalonné.",
     "summaryAllSimulated_other": "Les {{count}} prédictions de couleur sont toutes simulées : le rendu réel de l’impression reste incertain tant que vous n’avez pas étalonné.",
@@ -440,6 +439,8 @@
     "summaryMeasured": "Toutes les prédictions de couleur reposent sur vos mesures.",
     "summaryWorst": "La couleur la moins fidèle est {{hex}} (ΔE {{value}}).",
     "kpiConfidence": "Confiance dans le résultat ({{label}})",
+    "basisBrightness": "La correspondance des couleurs améliorée est désactivée : l’impression règle donc les hauteurs selon la luminance plutôt que selon ces correspondances. Les couleurs et les ΔE ci-dessous sont les correspondances imprimables les plus proches, et l’impression peut différer. Activez la correspondance des couleurs améliorée pour imprimer ces correspondances.",
+    "basisRouted": "Le mode multi-têtes et les empilements par région peuvent imprimer d’autres empilements que la séquence commune affichée ici : considérez donc ces couleurs et ces ΔE comme des estimations.",
     "kpiAverageDeltaE": "ΔE moyen",
     "kpiCertainty": "Certitude (moyenne)",
     "kpiLayersZones": "Couches : {{layers}} · Zones : {{zones}}",

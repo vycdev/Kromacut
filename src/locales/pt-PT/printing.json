@@ -427,12 +427,11 @@
     "onThisPage": "Nesta página",
     "eyebrow": "Resultado da Pintura automática",
     "headline": {
-      "high": "Qualidade do resultado: {{quality}} · certeza alta",
-      "medium": "Qualidade do resultado: {{quality}} · certeza média",
-      "low": "Qualidade do resultado: {{quality}} · certeza baixa"
+      "high": "Confiança no resultado: {{quality}} · certeza alta",
+      "medium": "Confiança no resultado: {{quality}} · certeza média",
+      "low": "Confiança no resultado: {{quality}} · certeza baixa"
     },
-    "headlineUnknown": "Qualidade do resultado: {{quality}}",
-    "summaryConfidence": "Confiança no resultado: {{label}} ({{percentage}}%).",
+    "headlineUnknown": "Confiança no resultado: {{quality}}",
     "summaryAllSimulated_one": "A única previsão de cor é simulada, por isso o aspeto real da impressão é incerto até calibrar.",
     "summaryAllSimulated_many": "As {{count}} previsões de cor são simuladas, por isso o aspeto real da impressão é incerto até calibrar.",
     "summaryAllSimulated_other": "As {{count}} previsões de cor são simuladas, por isso o aspeto real da impressão é incerto até calibrar.",
@@ -440,6 +439,8 @@
     "summaryMeasured": "Todas as previsões de cor se baseiam nas suas medições.",
     "summaryWorst": "A cor mais fraca é {{hex}}, com ΔE {{value}}.",
     "kpiConfidence": "Confiança no resultado ({{label}})",
+    "basisBrightness": "A correspondência de cores melhorada está desativada, por isso a impressão define as alturas pela luminância e não por estas correspondências. As cores e os ΔE abaixo são as correspondências imprimíveis mais próximas, e a impressão pode ser diferente. Ative a correspondência de cores melhorada para imprimir estas correspondências.",
+    "basisRouted": "O modo multicabeças e as pilhas por região podem imprimir pilhas diferentes da sequência partilhada mostrada aqui, por isso considera estas cores e ΔE como estimativas.",
     "kpiAverageDeltaE": "ΔE médio",
     "kpiCertainty": "Certeza (média)",
     "kpiLayersZones": "Camadas: {{layers}} · Zonas: {{zones}}",

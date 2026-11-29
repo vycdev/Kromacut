@@ -173,10 +173,10 @@ Cuando la Pintura automática termina el cálculo, el panel derecho muestra un s
 | **Resumen** | Una línea sobre la **Confianza del resultado** y la seguridad de Kromacut sobre los colores, además de ΔE medio, certeza y altura del apilamiento. |
 | **Siguiente paso** | Qué hacer a continuación: imprimir una Prueba de paleta para los colores simulados más grandes, completar una prueba de validación o probar otro filamento. **Sugerir el siguiente filamento** también está aquí. |
 | **Colores** | Cada color de la imagen junto a su color de impresión previsto, su ΔE, el origen de la predicción y su proporción de la imagen. El peor color va marcado. |
-| **Totales de error** | **Típico** es la mediana de ΔE por área de imagen. Solo el 5 % de la imagen está peor que el **Percentil 95**. **Peor** es el peor color individual. |
+| **Típico** / **Percentil 95** / **Peor** | **Típico** es la mediana de ΔE por área de imagen. Solo el 5 % de la imagen está peor que el **Percentil 95**. **Peor** es el peor color individual. |
 | **Zonas de transición** y **Detalles** | Contraídos por defecto. Detalles contiene los factores de la Confianza del resultado, el modelo de apariencia y las estadísticas del optimizador descritas más abajo. |
 
-ΔE compara un color objetivo con la predicción de Kromacut para él. Un ΔE pequeño solo significa que la predicción está cerca; una predicción simulada aún puede diferir de la impresión real.
+ΔE compara un color objetivo con la predicción de Kromacut para él. Un ΔE pequeño solo significa que la predicción está cerca; una predicción simulada aún puede diferir de la impresión real. Con **Correspondencia de colores mejorada** desactivada, la impresión fija las alturas según la luminancia y no según estas coincidencias, así que el informe indica que los colores listados son solo las coincidencias imprimibles más cercanas.
 
 Cuando el modelo generado es anterior a los resultados actuales, la pestaña **Modelo 3D** muestra un punto y la vista 3D muestra una pequeña etiqueta **Desactualizado**. El modelo anterior sigue visible y aún puedes girarlo, ampliarlo y exportarlo. Pulsa **Regenerar** en la etiqueta, o **Generar modelo 3D**, cuando quieras que el modelo coincida con los resultados.
 

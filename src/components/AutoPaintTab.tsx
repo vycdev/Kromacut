@@ -1354,10 +1354,7 @@ export default function AutoPaintTab({
                                         {t('multiHead.incompatibleWithRegionStacks')}
                                     </p>
                                     <div className="flex items-center gap-2">
-                                        <Label
-                                            htmlFor="multi-head-count"
-                                            className="text-xs text-muted-foreground whitespace-nowrap"
-                                        >
+                                        <Label htmlFor="multi-head-count" className="text-xs text-muted-foreground whitespace-nowrap">
                                             {t('multiHead.headCount')}
                                         </Label>
                                         <NumberInput
@@ -1370,32 +1367,20 @@ export default function AutoPaintTab({
                                             onChange={(e) => {
                                                 const v = parseInt(e.target.value, 10);
                                                 if (v >= 2) {
-                                                    setMultiHeadCount(
-                                                        Math.min(v, MAX_MULTI_HEAD_HEADS)
-                                                    );
+                                                    setMultiHeadCount(Math.min(v, MAX_MULTI_HEAD_HEADS));
                                                 }
                                             }}
                                         />
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <Label
-                                            htmlFor="multi-head-search-depth"
-                                            className="text-xs text-muted-foreground whitespace-nowrap"
-                                        >
+                                        <Label htmlFor="multi-head-search-depth" className="text-xs text-muted-foreground whitespace-nowrap">
                                             {t('multiHead.searchDepth')}
                                         </Label>
                                         <Select
                                             value={multiHeadSearchDepth}
-                                            onValueChange={(v) =>
-                                                setMultiHeadSearchDepth(
-                                                    v as 'fast' | 'balanced' | 'thorough'
-                                                )
-                                            }
+                                            onValueChange={(v) => setMultiHeadSearchDepth(v as 'fast' | 'balanced' | 'thorough')}
                                         >
-                                            <SelectTrigger
-                                                id="multi-head-search-depth"
-                                                className="h-7 text-xs flex-1"
-                                            >
+                                            <SelectTrigger id="multi-head-search-depth" className="h-7 text-xs flex-1">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1415,22 +1400,14 @@ export default function AutoPaintTab({
                                         {t('multiHead.searchHelp')}
                                     </p>
                                     <div className="flex items-center gap-2">
-                                        <Label
-                                            htmlFor="multi-head-color-mode"
-                                            className="text-xs text-muted-foreground whitespace-nowrap"
-                                        >
+                                        <Label htmlFor="multi-head-color-mode" className="text-xs text-muted-foreground whitespace-nowrap">
                                             {t('multiHead.colorGrouping')}
                                         </Label>
                                         <Select
                                             value={multiHeadColorMode}
-                                            onValueChange={(v) =>
-                                                setMultiHeadColorMode(v as 'luminance' | 'color')
-                                            }
+                                            onValueChange={(v) => setMultiHeadColorMode(v as 'luminance' | 'color')}
                                         >
-                                            <SelectTrigger
-                                                id="multi-head-color-mode"
-                                                className="h-7 text-xs flex-1"
-                                            >
+                                            <SelectTrigger id="multi-head-color-mode" className="h-7 text-xs flex-1">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -1464,6 +1441,7 @@ export default function AutoPaintTab({
                             {t('autoPaintTab.loadAnImageToGenerateAutoPaintLayers')}
                         </div>
                     )}
+
                 </div>
             </CollapsibleCard>
 

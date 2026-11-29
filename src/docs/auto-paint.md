@@ -168,15 +168,15 @@ For the same seed, higher heuristic tiers retain the best result from the lower 
 
 After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D Model** switches back to **3D model**. Recomputing keeps the view you chose.
 
-| Section                              | What it shows                                                                                                                                                         |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Summary**                          | One line for **Result Confidence** and how sure Kromacut is about the colors, plus average ΔE, certainty, and stack height.                                           |
-| **Next step**                        | What to do next: print a Palette Proof for the largest simulated colors, complete a validation proof, or try another filament. **Suggest next filament** is here too. |
-| **Colors**                           | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged.                    |
-| **Error totals**                     | **Typical** is the median ΔE by image area. Only 5% of the image is worse than the **95th percentile**. **Worst** is the single worst color.                          |
-| **Transition zones** and **Details** | Collapsed by default. Details holds Result Confidence factors, the appearance model, and optimizer statistics described below.                                        |
+| Section                                       | What it shows                                                                                                                                                         |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Summary**                                   | One line for **Result Confidence** and how sure Kromacut is about the colors, plus average ΔE, certainty, and stack height.                                           |
+| **Next step**                                 | What to do next: print a Palette Proof for the largest simulated colors, complete a validation proof, or try another filament. **Suggest next filament** is here too. |
+| **Colors**                                    | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged.                    |
+| **Typical** / **95th percentile** / **Worst** | **Typical** is the median ΔE by image area. Only 5% of the image is worse than the **95th percentile**. **Worst** is the single worst color.                          |
+| **Transition zones** and **Details**          | Collapsed by default. Details holds Result Confidence factors, the appearance model, and optimizer statistics described below.                                        |
 
-ΔE compares a target color with Kromacut's prediction for it. A small ΔE only means the prediction is close; a simulated prediction can still differ from the real print.
+ΔE compares a target color with Kromacut's prediction for it. A small ΔE only means the prediction is close; a simulated prediction can still differ from the real print. With **Enhanced color matching** off, the print sets heights by brightness instead of by these matches, so the report says the listed colors are only the closest printable matches.
 
 When the built model is older than the current results, the **3D model** tab shows a dot and the viewport shows a small **Outdated** chip. The old model stays visible and you can still rotate, zoom, and export it. Click **Rebuild** in the chip, or **Build 3D Model**, when you want the model to match the results.
 

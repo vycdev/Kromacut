@@ -173,10 +173,10 @@ Dopo il calcolo di Auto-paint, il riquadro destro mostra un selettore **Modello 
 | **Riepilogo** | Una riga sull’**Affidabilità del risultato** e su quanto Kromacut è sicuro dei colori, più ΔE medio, certezza e altezza della pila. |
 | **Passo successivo** | Cosa fare dopo: stampare una Palette Proof per i colori simulati più estesi, completare una prova di convalida o provare un altro filamento. Qui si trova anche **Suggerisci il prossimo filamento**. |
 | **Colori** | Ogni colore dell’immagine accanto al colore di stampa previsto, con il suo ΔE, l’origine della previsione e la sua quota dell’immagine. Il colore peggiore è contrassegnato. |
-| **Totali di errore** | **Tipico** è il ΔE mediano ponderato per area dell’immagine. Solo il 5% dell’immagine è peggiore del **95° percentile**. **Peggiore** è il singolo colore peggiore. |
+| **Tipico** / **95° percentile** / **Peggiore** | **Tipico** è il ΔE mediano ponderato per area dell’immagine. Solo il 5% dell’immagine è peggiore del **95° percentile**. **Peggiore** è il singolo colore peggiore. |
 | **Zone di transizione** e **Dettagli** | Comprimate per impostazione predefinita. Dettagli contiene i fattori dell’affidabilità del risultato, il modello di aspetto e le statistiche dell’ottimizzatore descritti sotto. |
 
-Il ΔE confronta un colore obiettivo con la previsione di Kromacut per quel colore. Un ΔE basso significa solo che la previsione è vicina; una previsione simulata può comunque differire dalla stampa reale.
+Il ΔE confronta un colore obiettivo con la previsione di Kromacut per quel colore. Un ΔE basso significa solo che la previsione è vicina; una previsione simulata può comunque differire dalla stampa reale. Con **Corrispondenza colori avanzata** disattivata, la stampa imposta le altezze in base alla luminanza anziché a queste corrispondenze, quindi il report indica che i colori elencati sono solo le corrispondenze stampabili più vicine.
 
 Quando il modello creato è più vecchio dei risultati attuali, la scheda **Modello 3D** mostra un punto e la vista mostra una piccola etichetta **Obsoleto**. Il vecchio modello resta visibile e puoi ancora ruotarlo, ingrandirlo ed esportarlo. Fai clic su **Ricrea** nell’etichetta, o su **Crea modello 3D**, quando vuoi che il modello corrisponda ai risultati.
 

@@ -14,7 +14,6 @@ export default function ModelOutdatedChip({ canRebuild, onRebuild }: ModelOutdat
     const { t } = useTranslation('printing');
     return (
         <div
-            role="status"
             data-testid="model-outdated-chip"
             className="flex items-center gap-2 rounded-full border border-border bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground shadow-sm backdrop-blur-sm"
         >

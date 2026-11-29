@@ -85,7 +85,12 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     const results = page.getByTestId('autopaint-results');
     await expect(results).toBeVisible({ timeout: 90_000 });
     await expect(page.getByTestId('preview-view-results')).toHaveAttribute('data-state', 'active');
-    await expect(page.getByTestId('autopaint-results-headline')).toHaveText(/result/);
+    await expect(page.getByTestId('autopaint-results-headline')).toHaveText(/^Result confidence: /);
+    // Enhanced color matching is off by default: the print maps by brightness, and the report says so.
+    await expect(results.getByTestId('autopaint-results-basis-note')).toHaveAttribute(
+        'data-basis',
+        'brightness'
+    );
     await expect(results.getByTestId('autopaint-results-color')).toHaveCount(2);
     await expect(results.getByTestId('autopaint-results-next-step')).toBeVisible();
     await expect(results.getByTestId('autopaint-results-error-stats')).toContainText(
@@ -108,9 +113,28 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await expect(page.getByTestId('model-outdated-dot')).toBeVisible();
     await expect(results.getByText(/outdated/i)).toHaveCount(0);
 
+    // The model behind Results is out of reach of the keyboard and screen readers.
+    const modelPanel = page.locator('#preview-pane-model');
+    await expect(modelPanel).toHaveAttribute('inert', '');
+    await expect(modelPanel).toHaveAttribute('aria-hidden', 'true');
+    expect(
+        await page.getByTestId('model-outdated-rebuild').evaluate((button) => {
+            (button as HTMLButtonElement).focus();
+            return document.activeElement === button;
+        })
+    ).toBe(false);
+    await page.getByTestId('preview-view-results').focus();
+    for (let i = 0; i < 12; i++) {
+        await page.keyboard.press('Tab');
+        expect(
+            await page.evaluate(() => !!document.activeElement?.closest('#preview-pane-model'))
+        ).toBe(false);
+    }
+
     // The old model stays fully visible and inspectable, with a quiet chip.
     await page.getByTestId('preview-view-model').click();
     await expect(page.getByTestId('model-outdated-chip')).toBeVisible();
+    await expect(modelPanel).not.toHaveAttribute('inert', '');
     await expect(results).toBeHidden();
     await expectModelUnobstructed(page);
     const before = await buildCount(page);

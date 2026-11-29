@@ -19,7 +19,7 @@ export interface ResultColorSummary {
     id: string;
     targetHex: string;
     predictedHex: string;
-    /** Share of the printed image, 0–1 (normalized usage weight). */
+    /** Share of the image by pixel area, 0–1. */
     share: number;
     /** CIEDE2000 between the target and the predicted print color. */
     deltaE: number;
@@ -103,25 +103,42 @@ export function weightedPercentile(
 
 const toLab = ([L, a, b]: readonly [number, number, number]) => ({ L, a, b });
 
+export interface SummarizeOptions {
+    /**
+     * Pixel count per image color (`#rrggbb`). Shares and error statistics use these areas.
+     * Region priority replaces the stored usage weights with center or edge weights, so
+     * without counts the shares follow those weights instead of image area.
+     */
+    pixelCounts?: ReadonlyMap<string, number>;
+}
+
+const hexKey = (hex: string) => hex.slice(0, 7).toLowerCase();
+
 export function summarizeAutoPaintResult(
-    result: Pick<AutoPaintResult, 'confidence' | 'confidenceFactors' | 'finalStack'>
+    result: Pick<AutoPaintResult, 'confidence' | 'confidenceFactors' | 'finalStack'>,
+    { pixelCounts }: SummarizeOptions = {}
 ): AutoPaintResultSummary {
     const { finalStack } = result;
     const mappings = finalStack.targetMappings;
-    const totalWeight = mappings.reduce(
-        (sum, mapping) => sum + Math.max(0, mapping.usageWeight),
-        0
-    );
+    const counts =
+        pixelCounts &&
+        mappings.length > 0 &&
+        mappings.every((mapping) => pixelCounts.has(hexKey(mapping.targetColor.hex)))
+            ? pixelCounts
+            : null;
+    const areaOf = (mapping: (typeof mappings)[number]) =>
+        Math.max(
+            0,
+            counts ? (counts.get(hexKey(mapping.targetColor.hex)) ?? 0) : mapping.usageWeight
+        );
+    const totalWeight = mappings.reduce((sum, mapping) => sum + areaOf(mapping), 0);
 
     const colors: ResultColorSummary[] = mappings
         .map((mapping) => ({
             id: mapping.id,
             targetHex: mapping.targetColor.hex,
             predictedHex: mapping.predictedColor.hex,
-            share:
-                totalWeight > 0
-                    ? Math.max(0, mapping.usageWeight) / totalWeight
-                    : 1 / mappings.length,
+            share: totalWeight > 0 ? areaOf(mapping) / totalWeight : 1 / mappings.length,
             deltaE: deltaE2000Lab(toLab(mapping.targetLab), toLab(mapping.predictedLab)),
             method: mapping.predictionConfidence?.method ?? null,
             predictionConfidence: mapping.predictionConfidence?.confidence ?? null,
@@ -182,7 +199,7 @@ function chooseNextStep(
     result: Pick<AutoPaintResult, 'confidenceFactors' | 'finalStack'>,
     colors: readonly ResultColorSummary[]
 ): ResultNextStep {
-    const simulated = colors.filter((color) => color.method === 'simulated');
+    const simulated = colors.filter((color) => color.method === 'simulated' && color.share > 0);
     if (simulated.length > 0) {
         const picked = simulated.slice(0, MAX_NEXT_STEP_COLORS);
         return {

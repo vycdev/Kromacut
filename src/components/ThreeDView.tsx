@@ -1008,7 +1008,9 @@ export default function ThreeDView({
                             multiHeadPlan.colorLayerFilaments.keys(),
                             minimumSurfaceHeight,
                             maxHeight,
-                            heightDithering && !preserveSeparation ? { layerHeight } : undefined
+                            heightDithering && !preserveSeparation
+                                ? { layerHeight }
+                                : undefined
                         );
                         for (let y = 0; y < boxH; y++) {
                             for (let x = 0; x < boxW; x++) {
@@ -1019,8 +1021,7 @@ export default function ThreeDView({
                                     (data[source + 1] << 8) |
                                     data[source + 2];
                                 const height = targets.get(key);
-                                if (height === undefined)
-                                    throw new Error(translate('printing:multiHead.invalidPlan'));
+                                if (height === undefined) throw new Error(translate('printing:multiHead.invalidPlan'));
                                 pixelHeightMap[y * boxW + x] = height;
                             }
                             pushScanDetail(
@@ -2394,9 +2395,7 @@ export default function ThreeDView({
                                     }
                                     onValueChange={handlePreviewRangeChange}
                                     min={0}
-                                    max={
-                                        slabLayout ? flatPreviewHeights.length - 1 : maxModelHeight
-                                    }
+                                    max={slabLayout ? flatPreviewHeights.length - 1 : maxModelHeight}
                                     step={slabLayout ? 1 : 0.01}
                                     minStepsBetweenThumbs={0}
                                     className="relative flex h-4 w-full touch-none select-none items-center"

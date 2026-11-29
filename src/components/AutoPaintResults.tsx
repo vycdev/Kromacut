@@ -5,6 +5,7 @@ import {
     CircleHelp,
     Cpu,
     FlaskConical,
+    Info,
     Loader2,
     MoveHorizontal,
     Plus,
@@ -35,6 +36,30 @@ interface AutoPaintResultsProps {
     imageSwatches: Array<{ hex: string; count?: number }>;
     addFilamentWithProps: (props: { color: string; td: number; name: string }) => void;
     onOpenPaletteProof: () => void;
+    /**
+     * How the build turns these matches into heights. 'brightness' (Enhanced color matching
+     * off) and 'routed' (Multi-head or Per-region stacks) can print other colors than listed.
+     */
+    predictionBasis: ResultPredictionBasis;
+    /** Open state of the collapsible sections, kept by the parent across recomputes. */
+    openSections: ResultOpenSections;
+    onOpenSectionsChange: (sections: ResultOpenSections) => void;
+}
+
+export type ResultPredictionBasis = 'match' | 'brightness' | 'routed';
+export interface ResultOpenSections {
+    zones: boolean;
+    details: boolean;
+}
+
+/** Next free number for `Kromacut-Suggestion-NN`, so names stay unique across recomputes. */
+function nextSuggestionName(filaments: readonly Filament[]): string {
+    const used = filaments
+        .map((filament) => /^Kromacut-Suggestion-(\d+)$/.exec(filament.name ?? '')?.[1])
+        .filter((match): match is string => match !== undefined)
+        .map(Number);
+    const next = (used.length > 0 ? Math.max(...used) : 0) + 1;
+    return `Kromacut-Suggestion-${String(next).padStart(2, '0')}`;
 }
 
 const METHOD_ICONS: Record<
@@ -515,8 +540,6 @@ function NextFilamentSuggestion({
         requestSuggestion: requestNextBestSuggestion,
         reset: resetNextBestSuggestion,
     } = useNextBestColorWorker();
-    const suggestionCountRef = React.useRef(0);
-
     React.useEffect(() => {
         resetNextBestSuggestion();
     }, [filaments, imageSwatches, resetNextBestSuggestion]);
@@ -620,12 +643,10 @@ function NextFilamentSuggestion({
                         variant="outline"
                         className="w-full"
                         onClick={() => {
-                            suggestionCountRef.current += 1;
-                            const nn = String(suggestionCountRef.current).padStart(2, '0');
                             addFilamentWithProps({
                                 color: candidate.hex,
                                 td: candidate.td,
-                                name: `Kromacut-Suggestion-${nn}`,
+                                name: nextSuggestionName(filaments),
                             });
                             resetNextBestSuggestion();
                         }}
@@ -660,7 +681,7 @@ function ColorRow({
     const MethodIcon = color.method ? METHOD_ICONS[color.method] : CircleHelp;
     return (
         <li
-            className="flex items-center gap-3 border-b border-border/60 py-2 last:border-b-0"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/60 py-2 last:border-b-0"
             data-testid="autopaint-results-color"
         >
             <span
@@ -681,7 +702,7 @@ function ColorRow({
             <span className="w-16 flex-shrink-0 font-mono text-xs text-muted-foreground">
                 {color.targetHex}
             </span>
-            <span className="hidden h-1.5 max-w-48 flex-1 overflow-hidden rounded-full bg-muted sm:block">
+            <span className="hidden h-1.5 max-w-48 min-w-16 flex-1 overflow-hidden rounded-full bg-muted @lg:block">
                 <span
                     className="block h-full rounded-full bg-primary"
                     style={{
@@ -719,17 +740,23 @@ function FoldSection({
     title,
     meta,
     testId,
+    open,
+    onOpenChange,
     children,
 }: {
     id: string;
     title: string;
     meta: React.ReactNode;
     testId: string;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
     children: React.ReactNode;
 }) {
     return (
         <Collapsible
             id={id}
+            open={open}
+            onOpenChange={onOpenChange}
             className="scroll-mt-4 rounded-xl border border-border bg-card"
             data-testid={testId}
         >
@@ -755,9 +782,19 @@ export default function AutoPaintResults({
     imageSwatches,
     addFilamentWithProps,
     onOpenPaletteProof,
+    predictionBasis,
+    openSections,
+    onOpenSectionsChange,
 }: AutoPaintResultsProps) {
     const { t } = useTranslation('printing');
-    const summary = React.useMemo(() => summarizeAutoPaintResult(result), [result]);
+    const summary = React.useMemo(() => {
+        const pixelCounts = new Map<string, number>();
+        for (const swatch of imageSwatches) {
+            const key = swatch.hex.slice(0, 7).toLowerCase();
+            pixelCounts.set(key, (pixelCounts.get(key) ?? 0) + (swatch.count ?? 0));
+        }
+        return summarizeAutoPaintResult(result, { pixelCounts });
+    }, [result, imageSwatches]);
     const qualityLabel = translateRuntimeMessage(getConfidenceLabel(result.confidence));
     const qualityPercent = Math.round(result.confidence * 100);
     const knownMethodCount = Object.values(summary.methodCounts).reduce((a, b) => a + b, 0);
@@ -818,199 +855,222 @@ export default function AutoPaintResults({
     ];
 
     return (
-        <div className="mx-auto flex max-w-5xl gap-8 px-6 py-6" data-testid="autopaint-results">
-            <nav
-                className="sticky top-6 hidden w-40 flex-shrink-0 self-start xl:block"
-                aria-label={t('autoPaintResults.onThisPage')}
-            >
-                <div className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    {t('autoPaintResults.onThisPage')}
-                </div>
-                <ul className="space-y-0.5">
-                    {nav.map(([id, label]) => (
-                        <li key={id}>
-                            <button
-                                type="button"
-                                onClick={() => scrollTo(id)}
-                                className="w-full rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                                {label}
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            </nav>
-
-            <div className="min-w-0 max-w-3xl flex-1 space-y-6">
-                <section id={SECTION_IDS.summary} className="scroll-mt-4 space-y-3">
-                    <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        {t('autoPaintResults.eyebrow')}
+        <div className="@container" data-testid="autopaint-results">
+            <div className="mx-auto flex max-w-5xl gap-8 px-4 py-6 @lg:px-6">
+                <nav
+                    className="sticky top-6 hidden w-40 flex-shrink-0 self-start @4xl:block"
+                    aria-label={t('autoPaintResults.onThisPage')}
+                >
+                    <div className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        {t('autoPaintResults.onThisPage')}
                     </div>
-                    <h2 className="text-2xl font-bold" data-testid="autopaint-results-headline">
-                        {headline}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                        {t('autoPaintResults.summaryConfidence', {
-                            label: qualityLabel,
-                            percentage: qualityPercent,
-                        })}{' '}
-                        {evidenceSentence}{' '}
-                        {summary.error.worst &&
-                            t('autoPaintResults.summaryWorst', {
-                                hex: summary.error.worst.targetHex,
-                                value: summary.error.worst.deltaE.toFixed(1),
-                            })}
-                    </p>
-                    <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card md:grid-cols-4">
-                        {kpis.map((kpi, index) => (
-                            <div
-                                key={index}
-                                className="border-border p-3 [&:not(:first-child)]:border-l max-md:[&:nth-child(3)]:border-l-0 max-md:[&:nth-child(n+3)]:border-t"
-                            >
-                                <dd className="text-xl font-bold tabular-nums">{kpi.value}</dd>
-                                <dt className="mt-0.5 text-xs text-muted-foreground">
-                                    {kpi.label}
-                                </dt>
-                            </div>
+                    <ul className="space-y-0.5">
+                        {nav.map(([id, label]) => (
+                            <li key={id}>
+                                <button
+                                    type="button"
+                                    onClick={() => scrollTo(id)}
+                                    className="w-full rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                    {label}
+                                </button>
+                            </li>
                         ))}
-                    </dl>
-                </section>
+                    </ul>
+                </nav>
 
-                <section id={SECTION_IDS.nextStep} className="scroll-mt-4 space-y-2">
-                    <h3 className="text-base font-semibold">
-                        {t('autoPaintResults.sectionNextStep')}
-                    </h3>
-                    <NextStepCard
-                        step={summary.nextStep}
-                        coverage={result.confidenceFactors.filamentCoverage}
-                        onOpenPaletteProof={onOpenPaletteProof}
-                    />
-                    <NextFilamentSuggestion
-                        filaments={filaments}
-                        imageSwatches={imageSwatches}
-                        addFilamentWithProps={addFilamentWithProps}
-                    />
-                </section>
-
-                <section id={SECTION_IDS.colors} className="scroll-mt-4 space-y-2">
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <h3 className="text-base font-semibold">
-                            {t('autoPaintResults.sectionColors')}
-                        </h3>
-                        <span className="text-xs text-muted-foreground">
-                            {t('autoPaintResults.colorsHint')}
-                        </span>
-                    </div>
-                    <div
-                        className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
-                        data-testid="autopaint-results-error-stats"
-                    >
-                        <span>
-                            {t('autoPaintResults.statTypical')}{' '}
-                            <b className="tabular-nums text-foreground">
-                                {t('autoPaintResults.deltaE', {
-                                    value: summary.error.median.toFixed(1),
+                <div className="min-w-0 max-w-3xl flex-1 space-y-6">
+                    <section id={SECTION_IDS.summary} className="scroll-mt-4 space-y-3">
+                        <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                            {t('autoPaintResults.eyebrow')}
+                        </div>
+                        <h2 className="text-2xl font-bold" data-testid="autopaint-results-headline">
+                            {headline}
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            {evidenceSentence}{' '}
+                            {summary.error.worst &&
+                                t('autoPaintResults.summaryWorst', {
+                                    hex: summary.error.worst.targetHex,
+                                    value: summary.error.worst.deltaE.toFixed(1),
                                 })}
-                            </b>
-                        </span>
-                        <span title={t('autoPaintResults.statP95Hint')}>
-                            {t('autoPaintResults.statP95')}{' '}
-                            <b className="tabular-nums text-foreground">
-                                {t('autoPaintResults.deltaE', {
-                                    value: summary.error.p95.toFixed(1),
-                                })}
-                            </b>
-                        </span>
-                        {summary.error.worst && (
-                            <span className="inline-flex items-center gap-1">
-                                {t('autoPaintResults.statWorst')}
-                                <span
-                                    className="h-3 w-3 rounded border border-border"
-                                    style={{ backgroundColor: summary.error.worst.targetHex }}
+                        </p>
+                        <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card @2xl:grid-cols-4">
+                            {kpis.map((kpi, index) => (
+                                <div
+                                    key={index}
+                                    className="flex flex-col-reverse border-border p-3 [&:not(:first-child)]:border-l @max-2xl:[&:nth-child(3)]:border-l-0 @max-2xl:[&:nth-child(n+3)]:border-t"
+                                >
+                                    <dt className="mt-0.5 text-xs text-muted-foreground">
+                                        {kpi.label}
+                                    </dt>
+                                    <dd className="text-xl font-bold tabular-nums">{kpi.value}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                        {predictionBasis !== 'match' && (
+                            <p
+                                className="flex items-start gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+                                data-testid="autopaint-results-basis-note"
+                                data-basis={predictionBasis}
+                            >
+                                <Info
+                                    className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary"
                                     aria-hidden
                                 />
+                                {predictionBasis === 'brightness'
+                                    ? t('autoPaintResults.basisBrightness')
+                                    : t('autoPaintResults.basisRouted')}
+                            </p>
+                        )}
+                    </section>
+
+                    <section id={SECTION_IDS.nextStep} className="scroll-mt-4 space-y-2">
+                        <h3 className="text-base font-semibold">
+                            {t('autoPaintResults.sectionNextStep')}
+                        </h3>
+                        <NextStepCard
+                            step={summary.nextStep}
+                            coverage={result.confidenceFactors.filamentCoverage}
+                            onOpenPaletteProof={onOpenPaletteProof}
+                        />
+                        <NextFilamentSuggestion
+                            filaments={filaments}
+                            imageSwatches={imageSwatches}
+                            addFilamentWithProps={addFilamentWithProps}
+                        />
+                    </section>
+
+                    <section id={SECTION_IDS.colors} className="scroll-mt-4 space-y-2">
+                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <h3 className="text-base font-semibold">
+                                {t('autoPaintResults.sectionColors')}
+                            </h3>
+                            <span className="text-xs text-muted-foreground">
+                                {t('autoPaintResults.colorsHint')}
+                            </span>
+                        </div>
+                        <div
+                            className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+                            data-testid="autopaint-results-error-stats"
+                        >
+                            <span>
+                                {t('autoPaintResults.statTypical')}{' '}
                                 <b className="tabular-nums text-foreground">
                                     {t('autoPaintResults.deltaE', {
-                                        value: summary.error.worst.deltaE.toFixed(1),
+                                        value: summary.error.median.toFixed(1),
                                     })}
                                 </b>
                             </span>
-                        )}
-                    </div>
-                    <ul>
-                        {summary.colors.map((color) => (
-                            <ColorRow
-                                key={color.id}
-                                color={color}
-                                isWorst={summary.colors.length > 1 && color === summary.error.worst}
-                                fullBarDeltaE={Math.max(
-                                    MIN_FULL_BAR_DELTA_E,
-                                    summary.error.worst?.deltaE ?? 0
-                                )}
-                            />
-                        ))}
-                    </ul>
-                </section>
-
-                <FoldSection
-                    id={SECTION_IDS.zones}
-                    testId="autopaint-results-transition-zones"
-                    title={t('autoPaintResults.sectionTransitionZones')}
-                    meta={
-                        <>
-                            {t('autoPaintTab.zoneCount', { count: result.transitionZones.length })}
-                            {' · '}
-                            {t('autoPaintTab.totalHeight', {
-                                height: result.totalHeight.toFixed(2),
-                            })}
-                        </>
-                    }
-                >
-                    <TransitionZones
-                        result={result}
-                        physicalLayerCount={physicalLayerCount}
-                        autoPaintMaxHeight={autoPaintMaxHeight}
-                    />
-                </FoldSection>
-
-                <FoldSection
-                    id={SECTION_IDS.details}
-                    testId="autopaint-results-details"
-                    title={t('autoPaintResults.sectionDetails')}
-                    meta={t('autoPaintResults.detailsHint')}
-                >
-                    <div className="space-y-4">
-                        <div className="space-y-2 text-xs">
-                            <div className="flex items-center justify-between">
-                                <span className="font-semibold">
-                                    {t('autoPaintTab.resultConfidence')}
-                                </span>
-                                <span className="font-semibold text-primary">
-                                    {t('autoPaintTab.confidenceValue', {
-                                        confidence: qualityLabel,
-                                        percentage: qualityPercent,
+                            <span title={t('autoPaintResults.statP95Hint')}>
+                                {t('autoPaintResults.statP95')}{' '}
+                                <b className="tabular-nums text-foreground">
+                                    {t('autoPaintResults.deltaE', {
+                                        value: summary.error.p95.toFixed(1),
                                     })}
+                                </b>
+                            </span>
+                            {summary.error.worst && (
+                                <span className="inline-flex items-center gap-1">
+                                    {t('autoPaintResults.statWorst')}
+                                    <span
+                                        className="h-3 w-3 rounded border border-border"
+                                        style={{ backgroundColor: summary.error.worst.targetHex }}
+                                        aria-hidden
+                                    />
+                                    <b className="tabular-nums text-foreground">
+                                        {t('autoPaintResults.deltaE', {
+                                            value: summary.error.worst.deltaE.toFixed(1),
+                                        })}
+                                    </b>
                                 </span>
-                            </div>
-                            <div className="grid grid-cols-3 gap-2">
-                                <ConfidenceStat
-                                    label={t('autoPaintTab.calibration')}
-                                    value={result.confidenceFactors.calibrationQuality}
-                                />
-                                <ConfidenceStat
-                                    label={t('autoPaintTab.coverage')}
-                                    value={result.confidenceFactors.filamentCoverage}
-                                />
-                                <ConfidenceStat
-                                    label={t('autoPaintTab.compression')}
-                                    value={result.confidenceFactors.compressionImpact}
-                                />
-                            </div>
+                            )}
                         </div>
-                        <AppearanceModelStat result={result} />
-                        <OptimizerStats result={result} />
-                    </div>
-                </FoldSection>
+                        <ul>
+                            {summary.colors.map((color) => (
+                                <ColorRow
+                                    key={color.id}
+                                    color={color}
+                                    isWorst={
+                                        summary.colors.length > 1 && color === summary.error.worst
+                                    }
+                                    fullBarDeltaE={Math.max(
+                                        MIN_FULL_BAR_DELTA_E,
+                                        summary.error.worst?.deltaE ?? 0
+                                    )}
+                                />
+                            ))}
+                        </ul>
+                    </section>
+
+                    <FoldSection
+                        id={SECTION_IDS.zones}
+                        testId="autopaint-results-transition-zones"
+                        open={openSections.zones}
+                        onOpenChange={(zones) => onOpenSectionsChange({ ...openSections, zones })}
+                        title={t('autoPaintResults.sectionTransitionZones')}
+                        meta={
+                            <>
+                                {t('autoPaintTab.zoneCount', {
+                                    count: result.transitionZones.length,
+                                })}
+                                {' · '}
+                                {t('autoPaintTab.totalHeight', {
+                                    height: result.totalHeight.toFixed(2),
+                                })}
+                            </>
+                        }
+                    >
+                        <TransitionZones
+                            result={result}
+                            physicalLayerCount={physicalLayerCount}
+                            autoPaintMaxHeight={autoPaintMaxHeight}
+                        />
+                    </FoldSection>
+
+                    <FoldSection
+                        id={SECTION_IDS.details}
+                        testId="autopaint-results-details"
+                        open={openSections.details}
+                        onOpenChange={(details) =>
+                            onOpenSectionsChange({ ...openSections, details })
+                        }
+                        title={t('autoPaintResults.sectionDetails')}
+                        meta={t('autoPaintResults.detailsHint')}
+                    >
+                        <div className="space-y-4">
+                            <div className="space-y-2 text-xs">
+                                <div className="flex items-center justify-between">
+                                    <span className="font-semibold">
+                                        {t('autoPaintTab.resultConfidence')}
+                                    </span>
+                                    <span className="font-semibold text-primary">
+                                        {t('autoPaintTab.confidenceValue', {
+                                            confidence: qualityLabel,
+                                            percentage: qualityPercent,
+                                        })}
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2">
+                                    <ConfidenceStat
+                                        label={t('autoPaintTab.calibration')}
+                                        value={result.confidenceFactors.calibrationQuality}
+                                    />
+                                    <ConfidenceStat
+                                        label={t('autoPaintTab.coverage')}
+                                        value={result.confidenceFactors.filamentCoverage}
+                                    />
+                                    <ConfidenceStat
+                                        label={t('autoPaintTab.compression')}
+                                        value={result.confidenceFactors.compressionImpact}
+                                    />
+                                </div>
+                            </div>
+                            <AppearanceModelStat result={result} />
+                            <OptimizerStats result={result} />
+                        </div>
+                    </FoldSection>
+                </div>
             </div>
         </div>
     );

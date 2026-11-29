@@ -171,12 +171,12 @@ Nach der Auto-paint-Berechnung zeigt der rechte Bereich einen Umschalter **3D-Mo
 | Abschnitt | Inhalt |
 | --------- | ------ |
 | **Zusammenfassung** | Eine Zeile zur **Ergebniszuverlässigkeit** und dazu, wie sicher Kromacut bei den Farben ist, außerdem durchschnittlicher ΔE, Sicherheit und Stapelhöhe. |
-| **Nächster Schritt** | Was als Nächstes zu tun ist: einen Palette Proof für die größten simulierten Farben drucken, eine Validierungsprobe abschließen oder ein anderes Filament ausprobieren. Auch **Nächstes Filament vorschlagen** befindet sich hier. |
+| **Nächster Schritt** | Was als Nächstes zu tun ist: einen Palette Proof für die größten simulierten Farben drucken, eine Validierungsprobe abschließen oder ein anderes Filament ausprobieren. Auch **Nächstes Filament empfehlen** befindet sich hier. |
 | **Farben** | Jede Bildfarbe neben ihrer vorhergesagten Druckfarbe, mit ΔE, Herkunft der Vorhersage und Bildanteil. Die schlechteste Farbe ist markiert. |
-| **Fehlerwerte** | **Typisch** ist der flächengewichtete Median-ΔE des Bildes. Nur 5 % des Bildes sind schlechter als das **95. Perzentil**. **Schlechtester Wert** ist die einzelne schlechteste Farbe. |
+| **Typisch** / **95. Perzentil** / **Schlechtester Wert** | **Typisch** ist der flächengewichtete Median-ΔE des Bildes. Nur 5 % des Bildes sind schlechter als das **95. Perzentil**. **Schlechtester Wert** ist die einzelne schlechteste Farbe. |
 | **Übergangszonen** und **Details** | Standardmäßig eingeklappt. Details enthält die unten beschriebenen Faktoren der Ergebniszuverlässigkeit, das Erscheinungsmodell und Optimierungsstatistiken. |
 
-ΔE vergleicht eine Zielfarbe mit der Vorhersage von Kromacut für diese Farbe. Ein kleiner ΔE bedeutet nur, dass die Vorhersage nah dran ist; eine simulierte Vorhersage kann trotzdem vom echten Druck abweichen.
+ΔE vergleicht eine Zielfarbe mit der Vorhersage von Kromacut für diese Farbe. Ein kleiner ΔE bedeutet nur, dass die Vorhersage nah dran ist; eine simulierte Vorhersage kann trotzdem vom echten Druck abweichen. Ist **Verbesserte Farbabstimmung** aus, legt der Druck die Höhen nach Helligkeit statt nach diesen Treffern fest; der Bericht weist die aufgeführten Farben daher nur als nächste druckbare Treffer aus.
 
 Wenn das erstellte Modell älter als die aktuellen Ergebnisse ist, zeigt der Tab **3D-Modell** einen Punkt und die Ansicht einen kleinen **Veraltet**-Hinweis. Das alte Modell bleibt sichtbar und lässt sich weiterhin drehen, zoomen und exportieren. Klicke im Hinweis auf **Neu erstellen** oder auf **3D-Modell erstellen**, wenn das Modell den Ergebnissen entsprechen soll.
 
@@ -204,7 +204,7 @@ Prüfe diese Datenzusammenfassung nach Änderungen an Prozess oder Schichthöhe.
 
 ## Nächstes Filament vorschlagen
 
-**Nächstes Filament vorschlagen** befindet sich im Abschnitt **Nächster Schritt** der Ergebnisansicht. Die Funktion sucht eine hypothetische Farbe, die die Abdeckung dieses Bildes verbessern könnte. Sie ist weder ein Produktangebot noch eine bereits im Drucker geladene Spule.
+**Nächstes Filament empfehlen** befindet sich im Abschnitt **Nächster Schritt** der Ergebnisansicht. Die Funktion sucht eine hypothetische Farbe, die die Abdeckung dieses Bildes verbessern könnte. Sie ist weder ein Produktangebot noch eine bereits im Drucker geladene Spule.
 
 | Feld oder Aktion | Bedeutung |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |

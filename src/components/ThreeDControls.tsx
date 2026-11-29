@@ -40,7 +40,10 @@ import type {
 import PrintSettingsCard from './PrintSettingsCard';
 import PrintInstructions from './PrintInstructions';
 import AutoPaintTab from './AutoPaintTab';
-import AutoPaintResults from './AutoPaintResults';
+import AutoPaintResults, {
+    type ResultOpenSections,
+    type ResultPredictionBasis,
+} from './AutoPaintResults';
 import type { CalibrationSurface } from './FilamentCalibrationDialog';
 import type { ImageDimensions } from '../hooks/useSwatches';
 import { concealPrintableFeatureBuffers } from '../lib/printableFeatures.ts';
@@ -97,6 +100,8 @@ interface ThreeDControlsProps {
 
 /** Auto-paint state the right pane needs for its 3D model / Results switch. */
 export interface AutoPaintPaneStatus {
+    /** Auto-paint is the selected paint mode. */
+    autoPaintActive: boolean;
     /** Auto-paint is active and has a result, or is computing one. */
     available: boolean;
     /** The built model predates the current Auto-paint result. */
@@ -853,6 +858,7 @@ export default function ThreeDControls({
             : undefined;
     const currentResultFingerprint = autoPaintResult?.finalStack?.fingerprint;
     const paneStatus: AutoPaintPaneStatus = {
+        autoPaintActive: paintMode === 'autopaint',
         available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
         modelOutdated:
             paintMode === 'autopaint' &&
@@ -864,12 +870,14 @@ export default function ThreeDControls({
     };
     useEffect(() => {
         onAutoPaintStatusChange?.({
+            autoPaintActive: paneStatus.autoPaintActive,
             available: paneStatus.available,
             modelOutdated: paneStatus.modelOutdated,
             canRebuild: paneStatus.canRebuild,
         });
     }, [
         onAutoPaintStatusChange,
+        paneStatus.autoPaintActive,
         paneStatus.available,
         paneStatus.modelOutdated,
         paneStatus.canRebuild,
@@ -898,6 +906,19 @@ export default function ThreeDControls({
         onCalibrationDialogOpenChange(true);
     }, [onCalibrationDialogOpenChange]);
 
+    // The report remounts while Auto-paint recomputes; keep its open sections here.
+    const [resultsOpenSections, setResultsOpenSections] = useState<ResultOpenSections>({
+        zones: false,
+        details: false,
+    });
+    // Brightness mapping (Enhanced color matching off) and routed builds can print
+    // other recipes than the shared-sequence matches the report lists.
+    const resultPredictionBasis: ResultPredictionBasis = !enhancedColorMatch
+        ? 'brightness'
+        : (multiHeadMode && !flatPaint) || regionStacks
+          ? 'routed'
+          : 'match';
+
     const resultsPortal =
         resultsContainer && paneStatus.available
             ? createPortal(
@@ -910,6 +931,9 @@ export default function ThreeDControls({
                           imageSwatches={printableSwatches}
                           addFilamentWithProps={addFilamentWithProps}
                           onOpenPaletteProof={openPaletteProof}
+                          predictionBasis={resultPredictionBasis}
+                          openSections={resultsOpenSections}
+                          onOpenSectionsChange={setResultsOpenSections}
                       />
                   ) : (
                       <div

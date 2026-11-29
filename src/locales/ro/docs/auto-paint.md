@@ -173,10 +173,10 @@ După ce Auto-paint termină calculul, panoul din dreapta afișează un comutato
 | **Rezumat** | Un rând despre **Încrederea în rezultat** și cât de sigur este Kromacut pe culori, plus ΔE mediu, certitudinea și înălțimea stivei. |
 | **Pasul următor** | Ce urmează: imprimă un Palette Proof pentru cele mai mari culori simulate, finalizează o probă de validare sau încearcă alt filament. **Sugerează următorul filament** se află tot aici. |
 | **Culori** | Fiecare culoare a imaginii lângă culoarea de imprimare prezisă, ΔE-ul ei, sursa predicției și ponderea ei în imagine. Cea mai slabă culoare este marcată. |
-| **Totaluri de eroare** | **Tipic** este mediana ΔE după suprafața imaginii. Doar 5% din imagine iese mai rău decât **Percentila 95**. **Cel mai slab** este cea mai slabă culoare individuală. |
-| **Zone de tranziție** și **Detalii** | Restrânse implicit. Detalii conține factorii Încrederii în rezultat, modelul de aspect și statisticile optimizatorului descrise mai jos. |
+| **Tipic** / **Percentila 95** / **Cel mai slab** | **Tipic** este mediana ΔE după suprafața imaginii. Doar 5% din imagine iese mai rău decât **Percentila 95**. **Cel mai slab** este cea mai slabă culoare individuală. |
+| **Zone de tranziție** și **Detalii** | Restrânse implicit. Detalii conține factorii Încrederii rezultatului, modelul de aspect și statisticile optimizatorului descrise mai jos. |
 
-ΔE compară o culoare țintă cu predicția Kromacut pentru ea. Un ΔE mic înseamnă doar că predicția este apropiată; o predicție simulată poate totuși să difere de imprimarea reală.
+ΔE compară o culoare țintă cu predicția Kromacut pentru ea. Un ΔE mic înseamnă doar că predicția este apropiată; o predicție simulată poate totuși să difere de imprimarea reală. Cu **Potrivire îmbunătățită a culorilor** dezactivată, imprimarea stabilește înălțimile după luminanță, nu după aceste potriviri, așa că raportul arată că culorile listate sunt doar cele mai apropiate potriviri imprimabile.
 
 Când modelul generat este mai vechi decât rezultatele curente, fila **Model 3D** afișează un punct, iar vizualizarea 3D afișează o mică etichetă **Învechit**. Modelul vechi rămâne vizibil și îl poți în continuare roti, mări și exporta. Apasă **Regenerează** în etichetă sau **Generează modelul 3D** când vrei ca modelul să corespundă rezultatelor.
 

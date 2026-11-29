@@ -427,12 +427,11 @@
     "onThisPage": "Pe această pagină",
     "eyebrow": "Rezultat Auto-paint",
     "headline": {
-      "high": "Calitatea rezultatului: {{quality}} · certitudine ridicată",
-      "medium": "Calitatea rezultatului: {{quality}} · certitudine medie",
-      "low": "Calitatea rezultatului: {{quality}} · certitudine scăzută"
+      "high": "Încrederea în rezultat: {{quality}} · certitudine ridicată",
+      "medium": "Încrederea în rezultat: {{quality}} · certitudine medie",
+      "low": "Încrederea în rezultat: {{quality}} · certitudine scăzută"
     },
-    "headlineUnknown": "Calitatea rezultatului: {{quality}}",
-    "summaryConfidence": "Încrederea în rezultat: {{label}} ({{percentage}}%).",
+    "headlineUnknown": "Încrederea în rezultat: {{quality}}",
     "summaryAllSimulated_one": "Singura predicție de culoare este simulată, deci aspectul real al imprimării rămâne incert până la calibrare.",
     "summaryAllSimulated_few": "Toate cele {{count}} predicții de culoare sunt simulate, deci aspectul real al imprimării rămâne incert până la calibrare.",
     "summaryAllSimulated_other": "Toate cele {{count}} de predicții de culoare sunt simulate, deci aspectul real al imprimării rămâne incert până la calibrare.",
@@ -440,6 +439,8 @@
     "summaryMeasured": "Toate predicțiile de culoare se bazează pe măsurătorile tale.",
     "summaryWorst": "Cea mai slabă culoare este {{hex}}, cu ΔE {{value}}.",
     "kpiConfidence": "Încrederea în rezultat ({{label}})",
+    "basisBrightness": "Potrivirea îmbunătățită a culorilor este dezactivată, așa că imprimarea stabilește înălțimile după luminanță, nu după aceste potriviri. Culorile și ΔE de mai jos sunt cele mai apropiate potriviri imprimabile, iar imprimarea poate diferi. Activează Potrivirea îmbunătățită a culorilor pentru a imprima aceste potriviri.",
+    "basisRouted": "Modul cu mai multe capete și stivele pe regiune pot imprima alte stive decât secvența comună afișată aici, așa că tratează aceste culori și ΔE ca estimări.",
     "kpiAverageDeltaE": "ΔE mediu",
     "kpiCertainty": "Certitudine (medie)",
     "kpiLayersZones": "Straturi: {{layers}} · Zone: {{zones}}",

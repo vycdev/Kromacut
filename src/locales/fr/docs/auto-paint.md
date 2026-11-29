@@ -173,10 +173,10 @@ Une fois la peinture automatique calculée, le volet de droite affiche un sélec
 | **Résumé** | Une ligne sur la **Confiance dans le résultat** et sur le degré de certitude de Kromacut pour les couleurs, plus le ΔE moyen, la certitude et la hauteur de l’empilement. |
 | **Étape suivante** | Que faire ensuite : imprimer une épreuve de palette pour les plus grandes couleurs simulées, terminer une épreuve de validation ou essayer un autre filament. **Suggérer le prochain filament** se trouve aussi ici. |
 | **Couleurs** | Chaque couleur de l’image à côté de la couleur d’impression prédite, avec son ΔE, l’origine de la prédiction et sa part de l’image. La couleur la moins fidèle est signalée. |
-| **Totaux d’erreur** | **Typique** est le ΔE médian pondéré par la surface de l’image. Seuls 5 % de l’image sont moins bons que le **95e centile**. **Pire** est la couleur la moins fidèle. |
-| **Zones de transition** et **Détails** | Repliées par défaut. Détails regroupe les facteurs de confiance dans le résultat, le modèle d’apparence et les statistiques de l’optimiseur décrits ci-dessous. |
+| **Typique** / **95e centile** / **Pire** | **Typique** est le ΔE médian pondéré par la surface de l’image. Seuls 5 % de l’image sont moins bons que le **95e centile**. **Pire** est la couleur la moins fidèle. |
+| **Zones de transition** et **Détails** | Repliées par défaut. Détails regroupe les facteurs de la confiance du résultat, le modèle d’apparence et les statistiques de l’optimiseur décrits ci-dessous. |
 
-Le ΔE compare une couleur cible à la prédiction que Kromacut en fait. Un faible ΔE signifie seulement que la prédiction est proche ; une prédiction simulée peut tout de même différer de l’impression réelle.
+Le ΔE compare une couleur cible à la prédiction que Kromacut en fait. Un faible ΔE signifie seulement que la prédiction est proche ; une prédiction simulée peut tout de même différer de l’impression réelle. Lorsque **Correspondance des couleurs améliorée** est désactivée, l’impression règle les hauteurs selon la luminance plutôt que selon ces correspondances : le rapport indique donc que les couleurs listées sont seulement les correspondances imprimables les plus proches.
 
 Lorsque le modèle généré est plus ancien que les résultats actuels, l’onglet **Modèle 3D** affiche un point et la vue 3D affiche une petite pastille **Obsolète**. L’ancien modèle reste visible : vous pouvez toujours le faire pivoter, zoomer et l’exporter. Cliquez sur **Régénérer** dans la pastille, ou sur **Générer le modèle 3D**, quand vous voulez que le modèle corresponde aux résultats.
 
