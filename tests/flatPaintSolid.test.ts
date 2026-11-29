@@ -537,3 +537,39 @@ async function checkSelfContacts(
         }
     }
 }
+
+test('the solid mesher reports progress through to completion', async () => {
+    const width = 24;
+    const height = 18;
+    const { labels, layout } = randomLayout(11, width, height, 'relief');
+    const meshSolid = await createFlatPaintSolidMesher(
+        labels,
+        width,
+        height,
+        PIXEL,
+        'medium',
+        noYield
+    );
+    const columns = layoutFilamentColumns(layout.parts, width * height);
+    // Report on every pass, not only at yields: an unbounded interval never yields.
+    const yieldAlways = { yieldIntervalMs: 0, onYield: async () => undefined };
+    for (const filament of columns.filaments) {
+        const samples: number[] = [];
+        const reported = await meshSolid(
+            { levels: columns.heights, profiles: columns.profiles, runs: filament.runs },
+            { ...yieldAlways, onProgress: (progress) => samples.push(progress.progress) }
+        );
+        const silent = await meshSolid(
+            { levels: columns.heights, profiles: columns.profiles, runs: filament.runs },
+            noYield
+        );
+        assert.ok(samples.length > 2, `${filament.exportGroup} should report progress`);
+        for (let i = 1; i < samples.length; i++) {
+            assert.ok(samples[i] >= samples[i - 1], `${filament.exportGroup} progress went back`);
+        }
+        assert.equal(samples.at(-1), 1);
+        // Reporting must not change the geometry.
+        assert.deepEqual(reported.positions, silent.positions);
+        assert.deepEqual(reported.indices, silent.indices);
+    }
+});

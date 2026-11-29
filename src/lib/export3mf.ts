@@ -1,9 +1,16 @@
-import JSZip from 'jszip';
 import * as THREE from 'three';
 import { MINIMAL_PROJECT_SETTINGS, KROMACUT_CONFIG } from './slicerDefaults';
-import { clampProgress, exportMeshProgress, exportZipProgress, progressInSpan } from './progress';
+import {
+    clampProgress,
+    exportBuildProgress,
+    exportBuildSpan,
+    exportMeshProgress,
+    exportZipProgress,
+    progressInSpan,
+} from './progress';
 import { normalizeHexColor } from './colorUtils';
 import { escapeXmlAttribute } from './xml';
+import { StreamingZipWriter } from './zipWriter';
 import type { SmoothMeshingStrength } from '../types';
 
 export interface Export3MFOptions {
@@ -48,61 +55,14 @@ type ExportGeometrySource = {
     itemSize?: number;
 };
 
-function utf8ByteLength(value: string): number {
-    let length = 0;
-    for (let index = 0; index < value.length; index++) {
-        const code = value.charCodeAt(index);
-        if (code < 0x80) {
-            length += 1;
-        } else if (code < 0x800) {
-            length += 2;
-        } else if (
-            code >= 0xd800 &&
-            code <= 0xdbff &&
-            index + 1 < value.length &&
-            value.charCodeAt(index + 1) >= 0xdc00 &&
-            value.charCodeAt(index + 1) <= 0xdfff
-        ) {
-            length += 4;
-            index++;
-        } else {
-            // This also matches TextEncoder's replacement behavior for an
-            // unpaired UTF-16 surrogate.
-            length += 3;
-        }
-    }
-    return length;
-}
-
-/**
- * Encodes XML chunks straight into one JSZip-supported byte buffer. This
- * avoids both Blob/FileReader reads in desktop WebViews and Array.join's
- * string-size limit without making temporary copies of every XML chunk.
- */
-function encodeXmlChunks(chunks: string[]): Uint8Array {
-    const byteLength = chunks.reduce((total, chunk) => total + utf8ByteLength(chunk), 0);
-    const output = new Uint8Array(byteLength);
-    const encoder = new TextEncoder();
-    let offset = 0;
-
-    for (const chunk of chunks) {
-        const { read, written } = encoder.encodeInto(chunk, output.subarray(offset));
-        if (read !== chunk.length) {
-            throw new Error('Could not encode complete 3MF model XML');
-        }
-        offset += written;
-    }
-
-    return output;
-}
-
 /**
  * Root `userData` key for a function that returns the meshes to export in
  * place of the root's own preview meshes, in the root's local coordinates.
  * Slab layouts preview one part per color class but export merged slabs.
+ * The function reports how far it has got, from 0 to 1.
  */
 export const KROMACUT_BUILD_EXPORT_MESHES = 'kromacutBuildExportMeshes';
-export type BuildExportMeshes = () => Promise<THREE.Mesh[]>;
+export type BuildExportMeshes = (onProgress?: (fraction: number) => void) => Promise<THREE.Mesh[]>;
 
 /**
  * Meshes tagged with the same `userData.kromacutExportGroup` key are merged
@@ -143,7 +103,6 @@ export async function exportObjectTo3MFBlob(
     root: THREE.Object3D,
     options?: Export3MFOptions
 ): Promise<Blob> {
-    const zip = new JSZip();
     const metadataFiles = options?.metadataFiles ?? [];
     const metadataNames = new Set<string>();
     for (const file of metadataFiles) {
@@ -178,7 +137,10 @@ export async function exportObjectTo3MFBlob(
  <Default Extension="config" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
  <Default Extension="xml" ContentType="application/xml"/>
 ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
-    zip.file('[Content_Types].xml', contentTypes);
+    // Each part is compressed as it is written, so the model XML never has to
+    // exist whole in memory, and Zip64 keeps a model over 4 GB readable.
+    const zip = new StreamingZipWriter({ level: 1 });
+    zip.addFile('[Content_Types].xml', contentTypes);
 
     // _rels/.rels
     const rels = `<?xml version="1.0" encoding="UTF-8"?>
@@ -186,7 +148,13 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
  <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
  <Relationship Target="/Metadata/model_settings.config" Id="rel1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
 </Relationships>`;
-    zip.folder('_rels')?.file('.rels', rels);
+    zip.addDirectory('_rels/');
+    zip.addFile('_rels/.rels', rels);
+
+    const onProgress = options?.onProgress;
+    const reportProgress = (value: number) => {
+        onProgress?.(clampProgress(value));
+    };
 
     // Collect generated meshes. Preview range controls may hide layers in the scene,
     // but exports must still include every generated physical layer.
@@ -195,12 +163,16 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
     const buildExportMeshes = (root.userData as Record<string, unknown> | undefined)?.[
         KROMACUT_BUILD_EXPORT_MESHES
     ];
-    if (typeof buildExportMeshes === 'function') {
+    const buildsExportMeshes = typeof buildExportMeshes === 'function';
+    if (buildsExportMeshes) {
         // The model supplies its own export geometry, placed like its preview.
         const holder = new THREE.Group();
         holder.matrixAutoUpdate = false;
         holder.matrix.copy(root.matrixWorld);
-        for (const mesh of await (buildExportMeshes as BuildExportMeshes)()) holder.add(mesh);
+        const built = await (buildExportMeshes as BuildExportMeshes)((fraction) =>
+            reportProgress(exportBuildProgress(fraction))
+        );
+        for (const mesh of built) holder.add(mesh);
         holder.updateMatrixWorld(true);
         meshes.push(...(holder.children as THREE.Mesh[]));
     } else {
@@ -215,11 +187,6 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
     }
 
     if (meshes.length === 0) throw new Error('No meshes to export');
-
-    const onProgress = options?.onProgress;
-    const reportProgress = (value: number) => {
-        onProgress?.(clampProgress(value));
-    };
 
     // Group meshes into exported objects (see ExportMeshGroup).
     const groups: ExportMeshGroup[] = [];
@@ -464,15 +431,18 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
         );
     }
 
-    // Build object resources using a chunked writer to avoid OOM with massive arrays
-    const xmlParts: string[] = [];
+    // Build object resources in chunks: each chunk is encoded and compressed
+    // into the package as soon as it fills, then dropped.
+    zip.addDirectory('3D/');
+    const modelXml = zip.beginFile('3D/3dmodel.model');
+    const xmlEncoder = new TextEncoder();
     let currentChunkParts: string[] = [];
     let currentChunkLength = 0;
     const XML_CHUNK_SIZE = 8 * 1024 * 1024;
 
     const flushXmlChunk = () => {
         if (currentChunkLength === 0) return;
-        xmlParts.push(currentChunkParts.join(''));
+        modelXml.write(xmlEncoder.encode(currentChunkParts.join('')));
         currentChunkParts = [];
         currentChunkLength = 0;
     };
@@ -542,10 +512,12 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
 
     // Progress tracking
     const totalGroups = groups.length;
-    // Mesh serialization owns the first 80%; ZIP owns the final 20%.
+    // Mesh serialization and its compression own the first 80%, after any
+    // export solids the model built; finishing the package owns the last 20%.
+    const meshProgressStart = buildsExportMeshes ? exportBuildSpan() : 0;
     const reportMeshProgress = (groupIdx: number, meshFrac: number) => {
         if (!onProgress) return;
-        reportProgress(exportMeshProgress(groupIdx, totalGroups, meshFrac));
+        reportProgress(exportMeshProgress(groupIdx, totalGroups, meshFrac, meshProgressStart));
     };
 
     for (let i = 0; i < groups.length; i++) {
@@ -918,12 +890,9 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
     write(`</model>`);
 
     flushXmlChunk();
-
-    // JSZip accepts Uint8Array directly. Encoding into it chunk-by-chunk
-    // avoids both the Tauri WebView FileReader failure for Blobs and
-    // Array.join's string-size limit for large models.
-    const modelXmlBytes = encodeXmlChunks(xmlParts.splice(0));
-    zip.folder('3D')?.file('3dmodel.model', modelXmlBytes, { binary: true });
+    modelXml.close();
+    reportProgress(exportZipProgress(0));
+    options?.onZipProgress?.({ percent: 0, currentFile: null });
 
     // Generate Metadata/model_settings.config
     // This is required for Bambu Studio / Orca Slicer / Creality Print to correctly identify
@@ -958,16 +927,14 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
  </assemble>
 </config>`;
 
-    zip.folder('Metadata')?.file('model_settings.config', modelSettings);
+    zip.addDirectory('Metadata/');
+    zip.addFile('Metadata/model_settings.config', modelSettings);
 
-    zip.folder('Metadata')?.file('kromacut.config', KROMACUT_CONFIG);
-    zip.folder('Metadata')?.file(
-        'project_settings.config',
-        JSON.stringify(projectSettings, null, 4)
-    );
+    zip.addFile('Metadata/kromacut.config', KROMACUT_CONFIG);
+    zip.addFile('Metadata/project_settings.config', JSON.stringify(projectSettings, null, 4));
 
     for (const file of metadataFiles) {
-        zip.folder('Metadata')?.file(file.name, file.content);
+        zip.addFile(`Metadata/${file.name}`, file.content);
     }
 
     // Manual head-swap pauses (multi-head Head Schedule). Each swap layer becomes a
@@ -997,30 +964,11 @@ ${layerLines}
 </plate>
 </custom_gcodes_per_layer>
 `;
-        zip.folder('Metadata')?.file('custom_gcode_per_layer.xml', customGcodeXml);
+        zip.addFile('Metadata/custom_gcode_per_layer.xml', customGcodeXml);
     }
 
-    reportProgress(exportZipProgress(0));
-
-    const blob = await zip.generateAsync(
-        {
-            type: 'blob',
-            compression: 'DEFLATE',
-            compressionOptions: {
-                level: 1,
-            },
-        },
-        onProgress
-            ? (meta) => {
-                  options?.onZipProgress?.({
-                      percent: meta.percent,
-                      currentFile: meta.currentFile ?? null,
-                  });
-                  // zip progress goes from 80% to 100%
-                  reportProgress(exportZipProgress(meta.percent / 100));
-              }
-            : undefined
-    );
+    const blob = zip.finish();
+    options?.onZipProgress?.({ percent: 100, currentFile: null });
     reportProgress(exportZipProgress(1));
     return blob;
 }

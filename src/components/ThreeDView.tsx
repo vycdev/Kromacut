@@ -1630,7 +1630,9 @@ export default function ThreeDView({
                             yieldIntervalMs: 100,
                             onYield: () => new Promise<void>((r) => setTimeout(r, 0)),
                         };
-                        const buildExportMeshes: BuildExportMeshes = async () => {
+                        const buildExportMeshes: BuildExportMeshes = async (onProgress) => {
+                            // The shared tessellation is a small part of the build.
+                            const TESSELLATION_SHARE = 0.05;
                             const meshSolid = await createFlatPaintSolidMesher(
                                 exportGrid,
                                 boxW,
@@ -1643,11 +1645,23 @@ export default function ThreeDView({
                             const levels = columns.heights.map(
                                 (height) => height * exportHeightScale
                             );
+                            onProgress?.(TESSELLATION_SHARE);
                             const meshes: THREE.Mesh[] = [];
-                            for (const filament of columns.filaments) {
+                            const filamentCount = columns.filaments.length;
+                            for (const [index, filament] of columns.filaments.entries()) {
                                 const data = await meshSolid(
                                     { levels, profiles: columns.profiles, runs: filament.runs },
-                                    exportYield
+                                    {
+                                        ...exportYield,
+                                        onProgress: (progress) =>
+                                            onProgress?.(
+                                                progressInSpan(
+                                                    TESSELLATION_SHARE,
+                                                    1 - TESSELLATION_SHARE,
+                                                    (index + progress.progress) / filamentCount
+                                                )
+                                            ),
+                                    }
                                 );
                                 const geometry = new THREE.BufferGeometry();
                                 geometry.setAttribute(
