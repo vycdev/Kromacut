@@ -2,10 +2,11 @@
  * Hook that dedithers pixels in a Web Worker.
  *
  * `run()` transfers the pixel buffer to a fresh worker and resolves with the result, or null if
- * it was cancelled. Calling it again, `cancel()`, or unmounting stops the run in flight.
+ * it was cancelled. Calling it again or `cancel()` stops the run in flight. Unmounting does not:
+ * switching to 3D unmounts the panel, and a dedither started in 2D still finishes and commits.
  */
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import type { DeditherSettings } from '../lib/dedither';
 import type { DeditherWorkerRequest, DeditherWorkerResponse } from '../workers/dedither.worker';
 
@@ -41,8 +42,6 @@ export function useDeditherWorker(): UseDeditherWorkerResult {
         pendingResolveRef.current?.(null);
         pendingResolveRef.current = null;
     }, []);
-
-    useEffect(() => cancel, [cancel]);
 
     const run = useCallback<UseDeditherWorkerResult['run']>(
         (pixels, width, height, settings, onProgress) => {

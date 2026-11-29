@@ -67,3 +67,42 @@ test('@smoke dedither applies the pinned deterministic result in the browser wor
         await expect(apply).toBeEnabled();
     }
 });
+
+test('@smoke a dedither started in 2D still commits after switching to 3D', async ({ page }) => {
+    await page.goto('/app');
+    await expect(currentSize(page)).toContainText('1024x1024');
+    await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
+    await expect(currentSize(page)).toContainText('1000x835');
+    const passes = page.getByTestId('dedither-passes-slider').locator('[role="slider"]');
+    await passes.focus();
+    await passes.press('ArrowRight');
+    await passes.press('ArrowRight');
+    await expect(passes).toHaveAttribute('aria-valuenow', '3');
+
+    // 3D unmounts the 2D panels; switch once the worker has reported row progress.
+    await page.getByTestId('dedither-apply').click();
+    await page.evaluate(
+        () =>
+            new Promise<void>((resolve) => {
+                const check = () => {
+                    const overall = document.querySelector('[role="progressbar"]');
+                    if (Number(overall?.getAttribute('aria-valuenow')) >= 30) {
+                        const tab = Array.from(document.querySelectorAll('button')).find(
+                            (button) => button.textContent === '3D'
+                        )!;
+                        tab.click();
+                        resolve();
+                    } else {
+                        requestAnimationFrame(check);
+                    }
+                };
+                check();
+            })
+    );
+    await expect.poll(async () => (await encodedDigests(page)).length).toBe(2);
+    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await expect(page.getByTestId('dedither-apply')).toBeEnabled();
+    expect((await encodedDigests(page))[1]).toBe(goldens['rocco w4 p3']);
+    await expect(currentSize(page)).toContainText('1000x835');
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
+});
