@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { unzipSync } from 'fflate';
 import JSZip from 'jszip';
-import { StreamingZipWriter, crc32 } from '../src/lib/zipWriter.ts';
+import { StreamingZipWriter, crc32, endZip64, entryZip64 } from '../src/lib/zipWriter.ts';
 
 const DATE = new Date(Date.UTC(2026, 10, 28, 12, 30, 10));
 
@@ -94,3 +94,32 @@ test('the streaming ZIP writer rejects overlapping, duplicate and late entries',
     assert.throws(() => zip.addFile('c.txt', 'c'), /already finished/);
     assert.throws(() => zip.finish(), /already finished/);
 });
+
+test('Zip64 starts exactly where a 32-bit field would hold its 0xFFFFFFFF marker', () => {
+    const max = 0xffffffff;
+    assert.deepEqual(entryZip64(max - 1, max - 1, max - 1), { sizes: false, offset: false });
+    assert.deepEqual(entryZip64(max, 0, 0), { sizes: true, offset: false });
+    assert.deepEqual(entryZip64(0, max, 0), { sizes: true, offset: false });
+    assert.deepEqual(entryZip64(0, 0, max), { sizes: false, offset: true });
+    assert.equal(endZip64(0xfffe, max - 1, max - 1), false);
+    assert.equal(endZip64(0xffff, 0, 0), true);
+    assert.equal(endZip64(1, max, 0), true);
+    assert.equal(endZip64(1, 0, max), true);
+});
+
+for (const count of [0xfffe, 0xffff]) {
+    test(`an archive of ${count} entries ${count < 0xffff ? 'stays plain' : 'uses Zip64'} and reads back`, async () => {
+        const zip = new StreamingZipWriter({ date: DATE });
+        for (let i = 0; i < count; i++) zip.addDirectory(`d${i}/`);
+        const bytes = await bytesOf(zip.finish());
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const end = bytes.length - 22;
+        assert.equal(view.getUint32(end, true), 0x06054b50);
+        assert.equal(view.getUint16(end + 10, true), count < 0xffff ? count : 0xffff);
+        // A Zip64 locator sits right before the classic end record.
+        assert.equal(view.getUint32(end - 20, true) === 0x07064b50, count === 0xffff);
+        const jszip = await JSZip.loadAsync(bytes);
+        assert.equal(Object.keys(jszip.files).length, count);
+        assert.ok(jszip.files[`d${count - 1}/`].dir);
+    });
+}

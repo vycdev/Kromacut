@@ -61,6 +61,22 @@ export function crc32(bytes: Uint8Array, crc = 0): number {
     return ~c >>> 0;
 }
 
+/**
+ * Which Zip64 fields an entry needs. A 32-bit field holding 0xFFFFFFFF means
+ * "see the Zip64 extra field", so that value itself already needs Zip64.
+ */
+export function entryZip64(size: number, compressedSize: number, offset: number) {
+    return {
+        sizes: size >= UINT32_MAX || compressedSize >= UINT32_MAX,
+        offset: offset >= UINT32_MAX,
+    };
+}
+
+/** Whether the end of the archive needs Zip64 records; 0xFFFF entries already does. */
+export function endZip64(count: number, centralSize: number, centralOffset: number) {
+    return count >= UINT16_MAX || centralSize >= UINT32_MAX || centralOffset >= UINT32_MAX;
+}
+
 function setUint64(view: DataView, offset: number, value: number) {
     view.setUint32(offset, value >>> 0, true);
     view.setUint32(offset + 4, Math.floor(value / 0x100000000), true);
@@ -195,11 +211,7 @@ export class StreamingZipWriter {
         for (const record of this.records) this.push(this.centralHeader(record));
         const centralSize = this.offset - centralOffset;
         const count = this.records.length;
-        const zip64 =
-            this.forceZip64 ||
-            count >= UINT16_MAX ||
-            centralSize >= UINT32_MAX ||
-            centralOffset >= UINT32_MAX;
+        const zip64 = this.forceZip64 || endZip64(count, centralSize, centralOffset);
         if (zip64) {
             const zip64EndOffset = this.offset;
             const end = new DataView(new ArrayBuffer(56));
@@ -271,16 +283,19 @@ export class StreamingZipWriter {
         this.offset += compressedSize;
     }
 
-    private needsZip64(record: CentralRecord) {
-        return this.forceZip64 || record.size >= UINT32_MAX || record.compressedSize >= UINT32_MAX;
+    private zip64(record: CentralRecord) {
+        if (this.forceZip64) return { sizes: true, offset: true };
+        return entryZip64(record.size, record.compressedSize, record.offset);
     }
 
     private localHeader(record: CentralRecord): Uint8Array<ArrayBuffer> {
-        const zip64 = this.needsZip64(record);
+        const needs = this.zip64(record);
+        const zip64 = needs.sizes;
         const extraLength = zip64 ? 20 : 0;
         const view = new DataView(new ArrayBuffer(30 + record.name.length + extraLength));
         view.setUint32(0, 0x04034b50, true);
-        view.setUint16(4, zip64 ? 45 : 20, true);
+        // Matches the central header's version needed.
+        view.setUint16(4, needs.sizes || needs.offset ? 45 : 20, true);
         view.setUint16(6, record.utf8 ? 0x0800 : 0, true);
         view.setUint16(8, record.method, true);
         view.setUint16(10, this.stamp.time, true);
@@ -303,8 +318,7 @@ export class StreamingZipWriter {
     }
 
     private centralHeader(record: CentralRecord): Uint8Array<ArrayBuffer> {
-        const zip64Size = this.needsZip64(record);
-        const zip64Offset = this.forceZip64 || record.offset >= UINT32_MAX;
+        const { sizes: zip64Size, offset: zip64Offset } = this.zip64(record);
         const extraFields = (zip64Size ? 2 : 0) + (zip64Offset ? 1 : 0);
         const extraLength = extraFields > 0 ? 4 + extraFields * 8 : 0;
         const zip64 = extraFields > 0;
