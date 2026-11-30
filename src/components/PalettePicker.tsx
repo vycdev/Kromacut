@@ -192,7 +192,7 @@ export const PalettePicker: React.FC<Props> = ({
             </PopoverTrigger>
             <PopoverContent
                 align="start"
-                className="max-h-64 w-[var(--radix-popover-trigger-width)] min-w-[8rem] overflow-y-auto p-1"
+                className="max-h-[min(16rem,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[8rem] overflow-y-auto p-1"
                 onOpenAutoFocus={(e) => {
                     // Start on the first checked row, like a select opens on its value.
                     e.preventDefault();

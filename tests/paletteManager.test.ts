@@ -171,9 +171,9 @@ test('a saved selection keeps the single key readable by older versions', () => 
 test('a key that cannot be written does not outvote the saved selection', () => {
     withMemoryStorage((storage) => {
         const originalSetItem = storage.setItem;
-        const saveFailing = (failing: string, ids: string[]) => {
+        const saveFailing = (failing: string | string[], ids: string[]) => {
             storage.setItem = (key: string, value: string) => {
-                if (key === failing) throw new Error('quota exceeded');
+                if ([failing].flat().includes(key)) throw new Error('quota exceeded');
                 originalSetItem.call(storage, key, value);
             };
             try {
@@ -196,6 +196,13 @@ test('a key that cannot be written does not outvote the saved selection', () => 
 
         // The list fails with a new first palette: that palette is read alone.
         saveFailing('kromacut.palettes.selectedIds', ['g8', 'p4']);
+        assert.deepEqual(loadSelectedPaletteIds(), ['g8']);
+
+        // Neither can be written: the last saved state stays, here an older version's choice.
+        saveSelectedPaletteIds(['p4', 'g4']);
+        storage.setItem('kromacut.palettes.selected', 'g8');
+        saveFailing(['kromacut.palettes.selectedIds', 'kromacut.palettes.selected'], ['custom-1']);
+        assert.equal(storage.getItem('kromacut.palettes.selected'), 'g8');
         assert.deepEqual(loadSelectedPaletteIds(), ['g8']);
     });
 });
