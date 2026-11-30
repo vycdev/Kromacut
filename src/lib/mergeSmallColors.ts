@@ -125,8 +125,10 @@ export function planMergeSmallColors(
     const { colors, opaquePixels } = stats;
     const P = colors.length;
     const maxDeltaE = options.maxDeltaE ?? MERGE_SMALL_COLORS_MAX_DELTA_E;
-    // A color exactly at the threshold is not under it, despite rounding in the percentage.
-    const limit = (Math.max(0, options.thresholdPercent) / 100) * opaquePixels * (1 - 1e-12);
+    // Compare each share with the typed percentage directly, so a color exactly at the
+    // threshold is not under it.
+    const threshold = Math.max(0, options.thresholdPercent);
+    const isUnder = (pixels: number) => (pixels * 100) / opaquePixels < threshold;
     const lab = paletteLab(colors.map((c) => c.rgb));
     const protect = options.keepThinLines;
     const parent = Int32Array.from({ length: P }, (_, i) => i);
@@ -144,7 +146,7 @@ export function planMergeSmallColors(
     let under = 0;
     let keptLines = 0;
     for (let c = 0; c < P; c++) {
-        if (colors[c].count >= limit) continue;
+        if (!isUnder(colors[c].count)) continue;
         under++;
         if (protect && colors[c].line) keptLines++;
     }
@@ -154,7 +156,7 @@ export function planMergeSmallColors(
         // The smallest unprotected color under the threshold.
         let small = -1;
         for (let c = 0; c < P; c++) {
-            if (!alive[c] || skipped[c] || (protect && colors[c].line) || mass[c] >= limit)
+            if (!alive[c] || skipped[c] || (protect && colors[c].line) || !isUnder(mass[c]))
                 continue;
             if (small < 0 || mass[c] < mass[small]) small = c;
         }
@@ -163,9 +165,12 @@ export function planMergeSmallColors(
         // Ties resolve by color order.
         let to = -1;
         let best = Infinity;
+        // A line shade's near-duplicate merges only into that line color, and receives nothing
+        // itself: other colors go to the line color instead.
         const owner = protect ? colors[small].lineOf : -1;
         for (let c = 0; c < P; c++) {
             if (!alive[c] || c === small || (owner >= 0 && c !== owner)) continue;
+            if (protect && colors[c].lineOf >= 0) continue;
             const d = dist2(small, c);
             if (d >= best || d > maxDist2) continue;
             if (members[small].some((m) => dist2(m, c) > maxDist2)) continue;

@@ -185,12 +185,12 @@ test('the worker job reports a size mismatch as an error', () => {
 });
 
 // Hand-built statistics for the merge plan. Colors are listed in image order.
-function stats(colors: [number[], number, boolean?][]): MergeColorStats {
-    const list = colors.map(([c, count, line]) => ({
+function stats(colors: [number[], number, boolean?, number?][]): MergeColorStats {
+    const list = colors.map(([c, count, line, lineOf]) => ({
         rgb: rgb(c),
         count,
         line: !!line,
-        lineOf: -1,
+        lineOf: lineOf ?? -1,
     }));
     return { colors: list, opaquePixels: list.reduce((s, c) => s + c.count, 0) };
 }
@@ -275,9 +275,9 @@ test('Merge small colors on line art: pinned golden, determinism and the preview
             keptDistinct: planA.keptDistinct,
             keptLines: planA.keptLines,
         },
-        { under: 30, merged: 21, colorsAfter: 14, keptDistinct: 3, keptLines: 5 }
+        { under: 30, merged: 21, colorsAfter: 14, keptDistinct: 2, keptLines: 5 }
     );
-    assert.equal(digest(a), 'caa7df0df3fb00b3');
+    assert.equal(digest(a), 'b675e4d10050c4ae');
     // Keep thin lines protects line tones that the plain merge removes.
     const plain = new Uint8ClampedArray(src.data);
     const plainPlan = mergeSmallColors(plain, src.width, src.height, {
@@ -504,4 +504,43 @@ test('a color exactly at the threshold is not under it', () => {
     );
     assert.equal(plan.under, 0);
     assert.equal(plan.merged, 0);
+});
+
+test('a line shade merges only into its line color and never receives other colors', () => {
+    const grey = (v: number) => [v, v, v];
+    const input = stats([
+        [grey(0xd0), 9000],
+        [grey(0x30), 400, true],
+        [grey(0x36), 100, false, 1], // near-duplicate of the #303030 line
+        [grey(0x3a), 500],
+    ]);
+    const plan = planMergeSmallColors(input, { thresholdPercent: 2, keepThinLines: true });
+    // Without the rule, #363636 would drift to the closer #3a3a3a.
+    assert.deepEqual([...plan.target], [0, 1, 1, 3]);
+    // A patch next to the shade goes to the line color, not into the shade.
+    const patch = planMergeSmallColors(
+        stats([
+            [grey(0xd0), 9000],
+            [grey(0x30), 180, true],
+            [grey(0x38), 120, false, 1],
+            [grey(0x4a), 81],
+        ]),
+        { thresholdPercent: 2, keepThinLines: true }
+    );
+    assert.deepEqual([...patch.target], [0, 1, 1, 1]);
+    // With Keep thin lines off, the shade is an ordinary color.
+    const plain = planMergeSmallColors(input, { thresholdPercent: 2, keepThinLines: false });
+    assert.equal(plain.target[2], 3);
+});
+
+test('a share just under a typed threshold counts as under it', () => {
+    const plan = planMergeSmallColors(
+        stats([
+            [RED, 50],
+            [LIGHT, 43],
+            [[205, 50, 75], 7],
+        ]),
+        { thresholdPercent: 7.000000000001, keepThinLines: false }
+    );
+    assert.equal(plan.under, 1);
 });

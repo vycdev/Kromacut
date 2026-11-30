@@ -131,7 +131,7 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                                 inputMode="decimal"
                                 min={MERGE_THRESHOLD_MIN}
                                 max={MERGE_THRESHOLD_MAX}
-                                step="any"
+                                step={0.01}
                                 aria-invalid={!draftInRange}
                                 value={thresholdText}
                                 aria-label={t('colorCleanup.mergeThresholdLabel')}
