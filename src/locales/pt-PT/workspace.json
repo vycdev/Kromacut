@@ -343,5 +343,19 @@
     "cleanEdgesNothing": "Limpar contornos: nada a alterar, os contornos já estão limpos.",
     "mergeCountFailed": "Não foi possível contar as cores.",
     "retry": "Tentar novamente"
+  },
+  "project": {
+    "title": "Projeto",
+    "name": "Nome do projeto",
+    "save": "Guardar projeto",
+    "open": "Abrir projeto",
+    "busy": "A processar…",
+    "saved": "Projeto guardado.",
+    "opened": "Projeto aberto. Reconstrua o 3D quando necessário.",
+    "error": "Não foi possível ler ou guardar. A sessão atual foi mantida.",
+    "version": "Versão do projeto não suportada.",
+    "tooLarge": "O projeto excede os limites de tamanho.",
+    "replace": "Abrir substitui esta sessão. Guarde-a primeiro se a quiser manter.",
+    "cancel": "Cancelar"
   }
 }

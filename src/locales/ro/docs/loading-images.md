@@ -89,3 +89,9 @@ Nu există selecție automată a subiectului sau comandă AI de eliminare a fund
 **Elimină imaginea** golește spațiul de lucru, nu setările, și afișează din nou zona de plasare. Nu te baza pe ea ca editare reversibilă: nu adaugă imaginea eliminată ca pas nou de anulare. Descarcă întâi o copie dacă trebuie să o păstrezi. Eliminarea imaginii șterge și copia de recuperare, deci nu reapare la următoarea deschidere a Kromacut.
 
 În continuare: [Ajustările imaginii](image-adjustments).
+
+## Salvarea și deschiderea proiectelor
+
+**Salvează proiectul** include imaginea, ajustările, cuantizarea, paleta selectată, setările de imprimare și filamentele de lucru într-un fișier `.kromacut`. Confirmă **Deschide proiectul** pentru a înlocui sesiunea. O paletă personalizată absentă este copiată. Setările de imprimare salvate se păstrează.
+
+La deschidere începe un istoric nou. Reconstruiește modelul 3D când este necesar. Limita este de 16 megapixeli și 128 MiB.

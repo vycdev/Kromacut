@@ -343,5 +343,19 @@
     "cleanEdgesNothing": "Ripulisci i bordi: niente da cambiare, i bordi sono già puliti.",
     "mergeCountFailed": "Impossibile contare i colori.",
     "retry": "Riprova"
+  },
+  "project": {
+    "title": "Progetto",
+    "name": "Nome del progetto",
+    "save": "Salva progetto",
+    "open": "Apri progetto",
+    "busy": "Elaborazione…",
+    "saved": "Progetto salvato.",
+    "opened": "Progetto aperto. Ricostruisci il 3D quando serve.",
+    "error": "Lettura o salvataggio non riusciti. Sessione attuale conservata.",
+    "version": "Versione del progetto non supportata.",
+    "tooLarge": "Il progetto supera i limiti di dimensione.",
+    "replace": "L’apertura sostituisce questa sessione. Salvala prima per conservarla.",
+    "cancel": "Annulla"
   }
 }

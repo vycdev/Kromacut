@@ -89,3 +89,9 @@ Não há seleção automática do motivo nem remoção por IA. Para um fundo uni
 **Remover imagem** limpa a área, não as definições, e volta a mostrar a zona para largar. Não conte com reversibilidade: não acrescenta a imagem removida como novo passo de Anular. Transfira uma cópia antes se a quiser preservar. Remover a imagem também apaga a cópia de recuperação, pelo que ela não volta a aparecer quando abrir o Kromacut novamente.
 
 Seguinte: [Ajustes de imagem](image-adjustments).
+
+## Guardar e abrir projetos
+
+**Guardar projeto** inclui a imagem, os ajustes, a quantização, a paleta selecionada, as definições de impressão e os filamentos de trabalho num ficheiro `.kromacut`. Confirme **Abrir projeto** para substituir a sessão. Uma paleta personalizada em falta é copiada. As predefinições de impressão são preservadas.
+
+Ao abrir começa um novo histórico. Reconstrua o modelo 3D quando necessário. Limite de 16 megapíxeis e 128 MiB.

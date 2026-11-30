@@ -336,5 +336,19 @@
         "cleanEdgesNothing": "Clean edges: nothing to change, the edges are already clean.",
         "mergeCountFailed": "Couldn't count the colors.",
         "retry": "Retry"
+    },
+    "project": {
+        "title": "Project",
+        "name": "Project name",
+        "save": "Save project",
+        "open": "Open project",
+        "busy": "Working…",
+        "saved": "Project saved.",
+        "opened": "Project opened. Rebuild 3D when needed.",
+        "error": "Project could not be read or saved. Current session retained.",
+        "version": "This project version is unsupported.",
+        "tooLarge": "Project exceeds size limits.",
+        "replace": "Opening replaces this session. Save it first if you want to keep it.",
+        "cancel": "Cancel"
     }
 }
