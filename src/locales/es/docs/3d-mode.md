@@ -9,7 +9,7 @@ description: Dimensiones físicas, apilamientos manuales de color, mallas y cont
 
 El modo 3D convierte colores de imagen en capas físicas. Prepara la imagen en 2D, elige dimensiones y método de impresión y pulsa **Generar modelo 3D**. Cambiar un ajuste no regenera automáticamente el modelo mostrado.
 
-Usa **Manual** para elegir orden y grosor de colores. Usa **Pintura automática** para predecir mezclas de filamentos reales y encontrar un apilamiento. Ningún método maneja la impresora: exporta y comprueba el modelo en el laminador.
+Usa **Pintura automática** para predecir mezclas de filamentos reales y encontrar un apilamiento. Usa **Manual** para elegir orden y grosor de colores. Al empezar desde cero, 3D se abre en **Pintura automática**; después, Kromacut recuerda el último que usaste. Ningún método maneja la impresora: exporta y comprueba el modelo en el laminador.
 
 ## Ajustes de impresión 3D
 

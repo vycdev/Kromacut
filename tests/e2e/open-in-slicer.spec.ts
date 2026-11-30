@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import JSZip from 'jszip';
 import { fakeDesktopBeforeLoad, fakeDesktopCalls } from './helpers/fakeDesktop';
+import { chooseManualPaint } from './helpers/paintMode';
 
 type Outcome = 'success' | 'failure';
 type SlicerApp = { name: string; path: string };
@@ -75,6 +76,7 @@ async function buildLoadedModel(page: Page) {
         buffer: Buffer.from(png, 'base64'),
     });
     await page.getByRole('button', { name: '3D', exact: true }).click();
+    await chooseManualPaint(page);
     await page.getByTestId('build-3d-model').click();
     await page.waitForFunction(
         () => (window as unknown as SlicerTestWindow).__KROMACUT_E2E.buildHistory.length > 0

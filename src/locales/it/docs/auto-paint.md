@@ -9,13 +9,15 @@ description: Dati dei filamenti, dettagli stampabili, corrispondenza, limiti di 
 
 Auto-paint prevede l’effetto di strati sottili di filamento sovrapposti e sceglie altezze stampabili per l’immagine preparata. Più colori visibili possono derivare da spessori diversi dello stesso filamento fisico. Venti colori nell’immagine, quindi, non richiedono necessariamente venti bobine.
 
-Imposta [dimensioni fisiche, altezze degli strati e larghezza effettiva della linea](3d-mode#3d-print-settings), aggiungi i filamenti che puoi effettivamente caricare, attendi il calcolo, quindi usa **Genera modello 3D**. Le modifiche avviano automaticamente un nuovo calcolo; la geometria visualizzata si aggiorna solo quando generi il modello.
+Auto-paint è la prima scheda del 3D e i nuovi utenti partono da qui. Kromacut ricorda se hai usato per ultimo **Auto-paint** o **Manuale**. Imposta [dimensioni fisiche, altezze degli strati e larghezza effettiva della linea](3d-mode#3d-print-settings), aggiungi i filamenti che puoi effettivamente caricare, attendi il calcolo, quindi fai clic su **Crea modello 3D**. Le modifiche avviano automaticamente un nuovo calcolo; la geometria visualizzata si aggiorna solo quando generi il modello.
+
+Se non hai ancora filamenti, l’elenco vuoto propone i [modelli](#templates) dei fornitori come punto di partenza. Caricarne uno riempie l’elenco; rimuovi i colori che non possiedi e calibra prima di stampare.
 
 ## Palette grandi e annullamento
 
 Il tempo di ricerca dipende dai colori di destinazione distinti, non solo dalle dimensioni. Da 1.024 colori, la corrispondenza avanzata mostra indicazioni e attende **Avvia Auto-paint**. Per le foto, prova prima **2D → Impostazioni di quantizzazione → Applica** con 16–32 colori. Disattivare il **Limite totale ripetizioni** o scegliere **Veloce** e **Compatto** riduce anche il lavoro; queste scelte possono cambiare il risultato. La scorciatoia imposta tutte e tre le opzioni, poi attende l’avvio. Nessun colore viene ridotto automaticamente. La soglia è un avviso basato su ricerche Bilanciato con ripetizioni, non un limite di tempo; anche palette più piccole possono essere lente con ricerche più approfondite o più filamenti.
 
-Durante la ricerca dei filamenti, **Annulla Auto-paint** interrompe il processo in background. La ricerca resta ferma fino a **Avvia Auto-paint** o a una modifica delle impostazioni. Anche modificare le impostazioni o passare a 2D annulla il lavoro attivo. La percentuale è approssimativa, non una stima del tempo. L’annullamento non crea un nuovo modello; l’anteprima precedente può restare visibile. Al termine del calcolo, scegli **Costruisci modello 3D**.
+Durante la ricerca dei filamenti, **Annulla Auto-paint** interrompe il processo in background. La ricerca resta ferma fino a **Avvia Auto-paint** o a una modifica delle impostazioni. Anche modificare le impostazioni o passare a 2D annulla il lavoro attivo. La percentuale è approssimativa, non una stima del tempo. L’annullamento non crea un nuovo modello; l’anteprima precedente può restare visibile. Al termine del calcolo, scegli **Crea modello 3D**.
 
 ## Dati dei filamenti
 
@@ -99,7 +101,7 @@ Usa **Apri anteprima** per esaminare:
 
 Quando vengono esclusi colori di puntini idonei, Auto-paint usa l’immagine ripulita per contare i colori obiettivo e pianificare la pila. Rimuovere un intero colore obiettivo può cambiare le scelte di corrispondenza altrove, quindi esamina il risultato rigenerato. Una percentuale di avvisi non nulla con **0 pixel esclusi** significa che la pulizia ha conservato tutti i dettagli sorgente.
 
-Dopo aver cambiato l’interruttore, lascia che Auto-paint completi il calcolo e fai nuovamente clic su **Genera modello 3D**. L’analisi misura regioni connesse dei colori sorgente, non strati fisici di materiale, pareti, riempimento o estrusione a larghezza variabile. Controlla sempre i percorsi generati dallo slicer. Se lì il dettaglio viene davvero perso, aumenta le dimensioni XY del modello, allargalo in 2D oppure scegli una larghezza di estrusione più fine supportata da stampante e slicer.
+Dopo aver cambiato l’interruttore, lascia che Auto-paint completi il calcolo e fai nuovamente clic su **Crea modello 3D**. L’analisi misura regioni connesse dei colori sorgente, non strati fisici di materiale, pareti, riempimento o estrusione a larghezza variabile. Controlla sempre i percorsi generati dallo slicer. Se lì il dettaglio viene davvero perso, aumenta le dimensioni XY del modello, allargalo in 2D oppure scegli una larghezza di estrusione più fine supportata da stampante e slicer.
 
 ## Corrispondenza colori avanzata
 

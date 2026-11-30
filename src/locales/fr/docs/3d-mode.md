@@ -9,7 +9,7 @@ description: Dimensions physiques, empilements de couleurs manuels, maillage et 
 
 Le mode 3D transforme les couleurs de l’image en couches physiques. Préparez l’image en 2D, choisissez les dimensions et une méthode d’impression, puis cliquez sur **Générer le modèle 3D**. Changer un réglage ne régénère pas automatiquement le modèle affiché.
 
-Utilisez **Manuel** pour choisir vous-même l’ordre des couleurs et leurs épaisseurs. Utilisez **Peinture automatique** pour prédire les mélanges de vos filaments réels et trouver un empilement adapté à l’image. Aucune méthode ne commande l’imprimante : exportez le modèle et vérifiez-le dans votre logiciel de découpe.
+Utilisez **Peinture automatique** pour prédire les mélanges de vos filaments réels et trouver un empilement adapté à l’image. Utilisez **Manuel** pour choisir vous-même l’ordre des couleurs et leurs épaisseurs. Lors d’un démarrage à neuf, le mode 3D s’ouvre sur **Peinture automatique** ; ensuite, Kromacut retient le dernier mode utilisé. Aucune méthode ne commande l’imprimante : exportez le modèle et vérifiez-le dans votre logiciel de découpe.
 
 ## Paramètres d’impression 3D
 

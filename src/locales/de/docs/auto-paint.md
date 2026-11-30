@@ -9,7 +9,9 @@ description: Filamentdaten, druckbare Details, Farbabstimmung, Höhenbegrenzunge
 
 Auto-paint sagt das Aussehen dünner, übereinanderliegender Filamentschichten voraus und wählt druckbare Höhen für das vorbereitete Bild. Mehrere sichtbare Farben können durch unterschiedliche Dicken desselben physischen Filaments entstehen. Zwanzig Bildfarben benötigen daher nicht zwangsläufig zwanzig Spulen.
 
-Lege [physische Größe, Schichthöhen und effektive Linienbreite](3d-mode#3d-print-settings) fest, füge tatsächlich verfügbare Filamente hinzu, warte auf die Berechnung und klicke auf **3D-Modell erstellen**. Eingaben lösen automatisch eine Neuberechnung aus; die angezeigte Geometrie aktualisiert sich erst beim Erstellen.
+Auto-paint ist der erste Tab im 3D-Modus, und neue Nutzer starten dort. Kromacut merkt sich, ob du zuletzt **Auto-paint** oder **Manuell** verwendet hast. Lege [physische Größe, Schichthöhen und effektive Linienbreite](3d-mode#3d-print-settings) fest, füge tatsächlich verfügbare Filamente hinzu, warte auf die Berechnung und klicke auf **3D-Modell erstellen**. Eingaben lösen automatisch eine Neuberechnung aus; die angezeigte Geometrie aktualisiert sich erst beim Erstellen.
+
+Solange noch keine Filamente vorhanden sind, bietet die leere Filamentliste die [Vorlagen](#templates) der Hersteller als Ausgangspunkt an. Das Laden einer Vorlage füllt die Liste; entferne Farben, die du nicht besitzt, und kalibriere vor dem Drucken.
 
 ## Große Paletten und Abbrechen
 

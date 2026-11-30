@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { chooseManualPaint } from './helpers/paintMode';
 
 type ResultsTestWindow = Window & { __KROMACUT_E2E: { buildHistory: unknown[] } };
 
@@ -74,6 +75,7 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await page.getByRole('button', { name: '3D', exact: true }).click();
 
     // A Manual build becomes the model that Auto-paint later makes outdated.
+    await chooseManualPaint(page);
     await page.getByTestId('build-3d-model').click();
     await waitForBuild(page, 0);
     await expect(page.getByTestId('preview-view-switch')).toHaveCount(0);
@@ -200,10 +202,13 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
     await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
     await expect(page.getByTestId('autopaint-results')).toBeVisible({ timeout: 90_000 });
+    // The Simulated/Physical toggle recolors a built model, so it waits for one.
+    await expect(page.getByTestId('preview-color-mode-toggle')).toHaveCount(0);
 
     // A built Auto-paint model shows the full toolbar; a new result adds the outdated dot.
     await page.getByTestId('build-3d-model').click();
     await waitForBuild(page, 0);
+    await expect(page.getByTestId('preview-color-mode-toggle')).toBeVisible();
     const maxHeight = page.getByTestId('autopaint-max-height');
     await maxHeight.fill('0.6');
     await maxHeight.blur();

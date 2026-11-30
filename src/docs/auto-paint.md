@@ -9,7 +9,9 @@ description: Filament inputs, printable detail, matching, height constraints, an
 
 Auto-paint predicts thin filament layers over one another and chooses printable heights for the prepared image. Several visible colors can come from different thicknesses of one physical filament. Twenty image colors therefore do not necessarily need twenty spools.
 
-Set [physical size, layer heights, and effective line width](3d-mode#3d-print-settings), add filaments you can actually load, wait for calculation, then **Build 3D Model**. Inputs recalculate automatically; displayed geometry updates only when you build.
+Auto-paint is the first tab in 3D, and new users start on it. Kromacut remembers whether you last used **Auto-paint** or **Manual**. Set [physical size, layer heights, and effective line width](3d-mode#3d-print-settings), add filaments you can actually load, wait for calculation, then **Build 3D Model**. Inputs recalculate automatically; displayed geometry updates only when you build.
+
+With no filaments yet, the empty filament list offers the supplier [templates](#templates) as a starting point. Loading one fills the list; remove colors you don't own and calibrate before printing.
 
 ## Large palettes and cancellation
 

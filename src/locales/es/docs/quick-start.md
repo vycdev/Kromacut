@@ -51,15 +51,17 @@ Haz clic en **3D**. Ajusta primero los parámetros básicos:
 - **Altura de primera capa** debe coincidir con ese ajuste del laminador.
 - **Malla suavizada** puede suavizar los límites conectados entre colores para obtener una geometría más lisa.
 
-## Elegir Manual o Pintura automática
+## Elegir Pintura automática o Manual
 
-Usa **Manual** para controlar directamente los colores de la imagen reducida. El modo Manual usa las muestras de **Colores de la imagen**: arrástralas al orden de impresión deseado y usa el deslizador de cada fila para decidir cuánto grosor aporta ese color. Es una buena primera opción si ya conoces el orden de capas o trabajas con una paleta pequeña y sencilla.
+Al empezar desde cero, 3D se abre en **Pintura automática**. Kromacut recuerda si usaste por última vez **Pintura automática** o **Manual**. Las versiones anteriores guardaban **Manual** nada más abrirse, así que, si ya has usado Kromacut, 3D puede abrirse en **Manual** hasta que elijas **Pintura automática** una vez.
 
 Usa **Pintura automática** para que Kromacut planifique el apilamiento físico. Parte de tus filamentos reales en vez de las muestras de la imagen reducida y utiliza el color y la **Distancia de ocultación (HD)** de cada filamento —la profundidad a la que oculta lo que hay debajo— para estimar cómo se verán las capas apiladas.
 
+Usa **Manual** para controlar directamente los colores de la imagen reducida. El modo Manual usa las muestras de **Colores de la imagen**: arrástralas al orden de impresión deseado y usa el deslizador de cada fila para decidir cuánto grosor aporta ese color. Es una buena opción si ya conoces el orden de capas o trabajas con una paleta pequeña y sencilla.
+
 Para una primera prueba de pintura automática:
 
-1. Añade los filamentos que realmente vayas a usar.
+1. Añade los filamentos que realmente vayas a usar. Si la lista está vacía, puedes cargar desde ella una plantilla de proveedor y luego quitar los colores que no tengas. Consulta [Plantillas](auto-paint#templates).
 2. Define cada color de filamento con la mayor precisión posible.
 3. Define su **HD**. La estimación de la varita sirve para experimentar, y puedes convertir un valor TD convencional (≈10 veces la HD); las distancias calibradas suelen dar los mejores resultados.
 4. Deja **Altura máxima** en **Auto** al principio.

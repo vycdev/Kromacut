@@ -51,15 +51,17 @@ Fai clic su **3D**. Imposta prima i parametri essenziali:
 - **Altezza primo strato** deve corrispondere alla relativa impostazione dello slicer.
 - **Mesh levigata** può ammorbidire confini collegati tra colori.
 
-## Scegliere Manuale o Auto-paint
+## Scegliere Auto-paint o Manuale
 
-Usa **Manuale** per controllare direttamente i colori ridotti. Usa i campioni di **Colori dell’immagine**: trascinali nell’ordine di stampa e regola con ogni cursore lo spessore del colore. È una buona prima scelta se conosci l’ordine o usi una tavolozza piccola e semplice.
+A un avvio da zero, il 3D si apre su **Auto-paint**. Kromacut ricorda se hai usato per ultimo **Auto-paint** o **Manuale**. Le versioni precedenti salvavano **Manuale** appena aperte, quindi, se hai già usato Kromacut, il 3D potrebbe aprirsi su **Manuale** finché non scegli **Auto-paint** una volta.
 
 Usa **Auto-paint** per pianificare la pila fisica. Parte dai filamenti reali anziché dai campioni ridotti e usa colore e **Distanza di copertura (HD)** di ciascuno — la profondità alla quale nasconde ciò che sta sotto — per stimare l’aspetto sovrapposto.
 
+Usa **Manuale** per controllare direttamente i colori ridotti. Usa i campioni di **Colori dell’immagine**: trascinali nell’ordine di stampa e regola con ogni cursore lo spessore del colore. È una buona scelta se conosci l’ordine o usi una tavolozza piccola e semplice.
+
 Per una prima prova:
 
-1. Aggiungi i filamenti che userai davvero.
+1. Aggiungi i filamenti che userai davvero. Se l’elenco è vuoto, puoi invece caricare da lì un modello del fornitore, poi rimuovere i colori che non possiedi. Vedi [Modelli](auto-paint#templates).
 2. Imposta ogni colore il più accuratamente possibile.
 3. Imposta **HD**. La bacchetta va bene per sperimentare e puoi convertire una TD convenzionale (≈10 volte HD); valori calibrati danno in genere i risultati migliori.
 4. Lascia inizialmente **Altezza massima** su **Automatico**.
@@ -69,7 +71,7 @@ Dopo il calcolo, verifica transizioni e affidabilità prima di esportare. Una ba
 
 ## Generare ed esportare
 
-Fai clic su **Genera modello 3D**. Quando appare, usa **Anteprima strati** per vedere la costruzione dal basso verso l’alto.
+Fai clic su **Crea modello 3D**. Quando appare, usa **Anteprima strati** per vedere la costruzione dal basso verso l’alto.
 
 Apri il menu di download e scegli **Scarica STL** o **Scarica 3MF**. Copia le **Istruzioni di stampa** per conservare colore iniziale, strati di cambio e impostazioni consigliate.
 

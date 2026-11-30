@@ -9,7 +9,9 @@ description: Filamentos, detalles imprimibles, correspondencia de colores, lími
 
 La pintura automática predice capas finas de filamento superpuestas y elige alturas imprimibles para la imagen preparada. Varios colores visibles pueden proceder de distintos grosores de un mismo filamento físico. Veinte colores de imagen no necesitan necesariamente veinte bobinas.
 
-Define [tamaño físico, alturas de capa y ancho efectivo](3d-mode#3d-print-settings), añade filamentos que realmente puedas cargar, espera al cálculo y pulsa **Generar modelo 3D**. Las entradas recalculan automáticamente; la geometría mostrada solo cambia al generar.
+La pintura automática es la primera pestaña de 3D y es donde empiezan los usuarios nuevos. Kromacut recuerda si usaste por última vez **Pintura automática** o **Manual**. Define [tamaño físico, alturas de capa y ancho efectivo](3d-mode#3d-print-settings), añade filamentos que realmente puedas cargar, espera al cálculo y pulsa **Generar modelo 3D**. Las entradas recalculan automáticamente; la geometría mostrada solo cambia al generar.
+
+Si aún no tienes filamentos, la lista vacía ofrece las [plantillas](#templates) de proveedores como punto de partida. Al cargar una, se llena la lista; quita los colores que no tengas y calibra antes de imprimir.
 
 ## Paletas grandes y cancelación
 

@@ -9,7 +9,7 @@ description: Dimensiuni fizice, succesiuni manuale de culori, geometrie și come
 
 Modul 3D transformă culorile imaginii în straturi fizice. Pregătește imaginea în 2D, alege dimensiunile și metoda de imprimare, apoi apasă **Generează modelul 3D**. Schimbarea unei setări nu regenerează automat modelul afișat.
 
-Folosește **Manual** pentru a alege singur ordinea culorilor și grosimea. Folosește **Auto-paint** pentru a prezice amestecurile filamentelor reale și a găsi o stivă pentru imagine. Niciuna dintre metode nu comandă imprimanta: exportă modelul și verifică-l în slicer.
+Folosește **Auto-paint** pentru a prezice amestecurile filamentelor reale și a găsi o stivă pentru imagine. Folosește **Manual** pentru a alege singur ordinea culorilor și grosimea. La o pornire de la zero, 3D se deschide pe **Auto-paint**; după aceea, Kromacut reține ce ai folosit ultima dată. Niciuna dintre metode nu comandă imprimanta: exportă modelul și verifică-l în slicer.
 
 ## Setări de imprimare 3D
 

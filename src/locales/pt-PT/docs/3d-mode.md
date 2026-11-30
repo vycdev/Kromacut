@@ -9,7 +9,7 @@ description: Dimensões físicas, empilhamentos manuais de cor, malhas e control
 
 O modo 3D transforma cores em camadas físicas. Prepare a imagem em 2D, escolha dimensões e método de impressão e clique em **Gerar modelo 3D**. Alterar uma definição não regenera automaticamente o modelo mostrado.
 
-Use **Manual** para escolher ordem e espessuras. Use **Pintura automática** para prever misturas dos filamentos reais e encontrar um empilhamento. Nenhum controla a impressora: exporte e verifique no laminador.
+Use **Pintura automática** para prever misturas dos filamentos reais e encontrar um empilhamento. Use **Manual** para escolher ordem e espessuras. Num início de raiz, o 3D abre em **Pintura automática**; depois, o Kromacut memoriza o último usado. Nenhum controla a impressora: exporte e verifique no laminador.
 
 ## Definições de impressão 3D
 

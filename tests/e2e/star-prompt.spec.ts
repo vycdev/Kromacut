@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fakeDesktopBeforeLoad, fakeDesktopCalls } from './helpers/fakeDesktop';
+import { chooseManualPaint } from './helpers/paintMode';
 
 type StarTestWindow = Window & {
     __KROMACUT_E2E: { buildHistory: unknown[] };
@@ -40,6 +41,7 @@ async function buildModel(page: Page) {
         buffer: Buffer.from(png, 'base64'),
     });
     await page.getByRole('button', { name: '3D', exact: true }).click();
+    await chooseManualPaint(page);
     await page.getByTestId('build-3d-model').click();
     await page.waitForFunction(
         () => (window as unknown as StarTestWindow).__KROMACUT_E2E.buildHistory.length > 0

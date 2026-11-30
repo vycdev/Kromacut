@@ -51,15 +51,17 @@ Cliquez sur **3D**. Définissez d’abord les paramètres d’impression essenti
 - **Hauteur de première couche** doit correspondre au réglage de première couche de votre logiciel de découpe.
 - **Maillage lissé** peut adoucir les frontières de couleurs connectées pour obtenir une géométrie plus lisse.
 
-## Choisir Manuel ou Peinture automatique
+## Choisir Peinture automatique ou Manuel
 
-Utilisez **Manuel** pour contrôler directement les couleurs de l’image réduite. Le mode Manuel reprend les échantillons de **Couleurs de l’image** : faites glisser les couleurs dans l’ordre d’impression souhaité, puis utilisez le curseur de chaque ligne pour définir l’épaisseur apportée par cette couleur. C’est un bon premier choix si vous connaissez déjà l’ordre souhaité ou si votre palette est petite et simple.
+Lors d’un démarrage à neuf, le mode 3D s’ouvre sur **Peinture automatique**. Kromacut retient si vous avez utilisé en dernier **Peinture automatique** ou **Manuel**. Les versions précédentes enregistraient **Manuel** dès leur ouverture ; si vous avez déjà utilisé Kromacut, le mode 3D peut donc s’ouvrir sur **Manuel** jusqu’à ce que vous choisissiez une fois **Peinture automatique**.
 
 Utilisez **Peinture automatique** pour laisser Kromacut préparer l’empilement physique des filaments. La peinture automatique part de vos filaments réels plutôt que des échantillons de l’image réduite, puis utilise la couleur et la **Distance de masquage (HD)** de chaque filament — la profondeur à laquelle il masque ce qui se trouve dessous — pour estimer l’apparence des couches empilées.
 
+Utilisez **Manuel** pour contrôler directement les couleurs de l’image réduite. Le mode Manuel reprend les échantillons de **Couleurs de l’image** : faites glisser les couleurs dans l’ordre d’impression souhaité, puis utilisez le curseur de chaque ligne pour définir l’épaisseur apportée par cette couleur. C’est un bon choix si vous connaissez déjà l’ordre souhaité ou si votre palette est petite et simple.
+
 Pour un premier essai en peinture automatique :
 
-1. Ajoutez les filaments que vous comptez réellement utiliser.
+1. Ajoutez les filaments que vous comptez réellement utiliser. Si la liste est vide, vous pouvez plutôt y charger un modèle de fournisseur, puis retirer les couleurs que vous ne possédez pas. Voir [Modèles](auto-paint#templates).
 2. Définissez aussi précisément que possible la couleur de chaque filament.
 3. Renseignez sa **HD**. L’estimation par baguette convient pour expérimenter ; vous pouvez aussi convertir une valeur TD conventionnelle (≈10 fois la HD). Des distances de masquage étalonnées donnent généralement les meilleurs résultats.
 4. Laissez d’abord **Hauteur maximale** sur **Auto**.

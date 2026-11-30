@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseManualPaint } from './helpers/paintMode';
 
 test('@smoke relief layer handles step physical boundaries with the keyboard', async ({ page }) => {
     await page.addInitScript(() => {
@@ -34,6 +35,7 @@ test('@smoke relief layer handles step physical boundaries with the keyboard', a
         buffer: Buffer.from(png, 'base64'),
     });
     await page.getByRole('button', { name: '3D', exact: true }).click();
+    await chooseManualPaint(page);
     await page.getByTestId('build-3d-model').click();
     const low = page.getByRole('slider', { name: 'Preview bottom layer cutoff', exact: true });
     const high = page.getByRole('slider', { name: 'Preview top layer cutoff', exact: true });
