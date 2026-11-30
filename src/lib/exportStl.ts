@@ -202,6 +202,9 @@ async function buildSmoothReliefStlSolid(
             source.pixelSize === undefined ||
             source.topZ === undefined ||
             source.baseZ === undefined ||
+            !Number.isFinite(source.topZ) ||
+            !Number.isFinite(source.baseZ) ||
+            source.activePixels.length !== source.width * source.height ||
             !mesh.matrixWorld.equals(matrix)
         ) {
             return null;
@@ -219,7 +222,8 @@ async function buildSmoothReliefStlSolid(
         }
         layers.push({ mask: source.activePixels, baseZ: source.baseZ, topZ: source.topZ });
     }
-    if (!shape || !strength || layers.length === 0) return null;
+    // One closed slab has no inner caps: keep it exactly as built.
+    if (!shape || !strength || layers.length < 2) return null;
     layers.sort((a, b) => a.topZ - b.topZ);
     // One stack: each layer starts where the one below it ends.
     const levels = [layers[0].baseZ];
@@ -232,20 +236,26 @@ async function buildSmoothReliefStlSolid(
     const masks = layers.map((layer) => Uint8Array.from(layer.mask, (value) => (value ? 1 : 0)));
     const counts = reliefLevelCounts(masks, shape.width * shape.height);
     if (!counts) return null;
-    const mesh = await buildSmoothReliefSolid(
-        counts,
-        levels,
-        shape.width,
-        shape.height,
-        shape.pixelSize,
-        strength,
-        {
-            yieldIntervalMs: 100,
-            onYield: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
-            onProgress: (progress) => onProgress?.(progress.progress),
-        }
-    );
-    return { mesh, matrix: matrix.clone() };
+    try {
+        const mesh = await buildSmoothReliefSolid(
+            counts,
+            levels,
+            shape.width,
+            shape.height,
+            shape.pixelSize,
+            strength,
+            {
+                yieldIntervalMs: 100,
+                onYield: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+                onProgress: (progress) => onProgress?.(progress.progress),
+            }
+        );
+        return { mesh, matrix: matrix.clone() };
+    } catch (error) {
+        // A solid the mesher cannot build safely still exports as the layers did before.
+        console.warn('Smoothed relief STL solid failed; writing the layers instead', error);
+        return null;
+    }
 }
 
 function buildKromacutHeightfieldQuads(meshes: THREE.Mesh[]): CompactHeightfieldResult | null {

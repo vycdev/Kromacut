@@ -184,6 +184,11 @@ test('a smoothed relief STL is one closed solid without internal layer caps (#11
         const stl = await readStl(await exportObjectToStlBlob(root));
         const report = assertPrintable(stl, `${strength} STL`);
         assert.ok(Math.abs(report.bounds!.maxZ - 1.28) < 1e-6, `${strength}: 1.28 mm tall`);
+        // Placed like the preview: same corner, not flipped or shifted.
+        const footprint = inspectMeshIntegrity(layers[0]).bounds!;
+        assert.ok(Math.abs(report.bounds!.minX - footprint.minX) < 0.05, `${strength}: x`);
+        assert.ok(Math.abs(report.bounds!.minY - footprint.minY) < 0.05, `${strength}: y`);
+        assert.equal(report.bounds!.minZ, 0);
         // Exactly the union of the layers over the solid's tessellation.
         const union = await tessellatedLayerVolume(fixture, strength);
         assert.ok(Math.abs(report.signedVolume - union) < 1e-6, `${strength}: union`);
@@ -237,6 +242,54 @@ test('STL export keeps writing layers that are not one smoothed relief stack', a
     const stl = await readStl(await exportObjectToStlBlob(root));
     const triangles = layers.reduce((sum, layer) => sum + layer.indices.length / 3, 0);
     assert.equal(stl.indices.length / 3, triangles);
+    // Layers placed differently are not one stack either.
+    const moved = await reliefRoot(fixture, 'medium');
+    moved.root.children[1].position.x = 1;
+    const shifted = await readStl(await exportObjectToStlBlob(moved.root));
+    assert.equal(shifted.indices.length / 3, triangles);
+    // One layer is already a closed slab without inner caps: it is written as built.
+    const single = await reliefRoot({ ...fixture, thicknesses: [0.2] }, 'medium');
+    const slab = await readStl(await exportObjectToStlBlob(single.root));
+    assert.equal(slab.indices.length / 3, single.layers[0].indices.length / 3);
+});
+
+test('a moved smoothed relief keeps its place in the STL', async () => {
+    const fixture = nestedRectangles();
+    const { root } = await reliefRoot(fixture, 'medium');
+    const before = inspectMeshIntegrity(await readStl(await exportObjectToStlBlob(root))).bounds!;
+    root.position.set(5, -2, 1);
+    const after = assertPrintable(
+        await readStl(await exportObjectToStlBlob(root)),
+        'moved'
+    ).bounds!;
+    assert.ok(Math.abs(after.minX - before.minX - 5) < 1e-5);
+    assert.ok(Math.abs(after.minY - before.minY + 2) < 1e-5);
+    assert.ok(Math.abs(after.minZ - before.minZ - 1) < 1e-5);
+});
+
+test('diagonal pixel contacts keep their full-pixel bridges, as the layers had', async () => {
+    // A checkerboard over a solid base: every top pixel touches the next only at a corner.
+    const width = 16;
+    const height = 12;
+    const counts = Uint16Array.from({ length: width * height }, (_, i) =>
+        ((i % width) + Math.floor(i / width)) % 2 ? 2 : 1
+    );
+    for (const strength of strengths) {
+        const { root, layers } = await reliefRoot(
+            { width, height, counts, thicknesses: [0.2, 0.2] },
+            strength,
+            0.4
+        );
+        const report = assertPrintable(
+            await readStl(await exportObjectToStlBlob(root)),
+            `checkerboard ${strength}`
+        );
+        const preview = layerVolume(layers);
+        assert.ok(
+            Math.abs(report.signedVolume - preview) < preview * 0.08,
+            `${strength}: ${report.signedVolume} vs ${preview}`
+        );
+    }
 });
 
 test('relief level counts accept nested masks only, and corner contacts are bridged', async () => {
@@ -260,23 +313,33 @@ test('relief level counts accept nested masks only, and corner contacts are brid
         ),
         null
     );
-    // Diagonal pixels of different heights over a lower pair: the solid would touch itself
-    // along the corner's vertical edge, so the higher of the lower pair is raised to bridge it.
-    const counts = Uint16Array.from([3, 1, 0, 2]);
-    assert.equal(repairReliefCornerContacts(counts, 2, 2), true);
-    assert.deepEqual(counts, Uint16Array.from([3, 2, 0, 2]));
-    assert.equal(repairReliefCornerContacts(counts, 2, 2), false);
-    // Equal diagonals, diagonals over empty pixels, and an equal lower pair are joined or kept
-    // apart by the tessellation's corner diamond instead.
-    for (const joined of [
-        [2, 1, 1, 2],
-        [3, 0, 0, 1],
-        [3, 1, 1, 2],
+    // Diagonal pixels standing above both others: the solid would touch itself at the corner,
+    // so the higher of the lower pair is raised to the lower diagonal, as the unsmoothed STL does.
+    for (const [contact, bridged] of [
+        [
+            [3, 1, 0, 2],
+            [3, 2, 0, 2],
+        ],
+        [
+            [2, 1, 1, 2],
+            [2, 2, 1, 2],
+        ],
+        [
+            [3, 0, 0, 1],
+            [3, 1, 0, 1],
+        ],
+        [
+            [0, 2, 3, 0],
+            [2, 2, 3, 0],
+        ],
     ]) {
-        const unchanged = Uint16Array.from(joined);
-        assert.equal(repairReliefCornerContacts(unchanged, 2, 2), false);
-        assert.deepEqual([...unchanged], joined);
+        const counts = Uint16Array.from(contact);
+        assert.equal(repairReliefCornerContacts(counts, 2, 2), true);
+        assert.deepEqual([...counts], bridged);
+        assert.equal(repairReliefCornerContacts(counts, 2, 2), false);
     }
+    const flat = Uint16Array.from([2, 1, 2, 0]);
+    assert.equal(repairReliefCornerContacts(flat, 2, 2), false);
     for (const strength of strengths) {
         const levels = [0, 0.2, 0.4, 0.6];
         const solid = await buildSmoothReliefSolid(

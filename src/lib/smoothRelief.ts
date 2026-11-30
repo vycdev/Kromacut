@@ -32,21 +32,16 @@ export function reliefLevelCounts(
 }
 
 /**
- * Raise pixels so no two diagonal pixels stand above both others at a grid corner that the
- * shared tessellation leaves as a single point: there the solid would touch itself along an
- * edge, which an STL cannot keep apart. The tessellation
- * already joins diagonals of equal count, and diagonals over two empty pixels, with a small
- * diamond, so those corners are left alone. Elsewhere the higher of the two lower pixels is
- * raised to the lower diagonal, as the unsmoothed STL does.
- * Works in place and returns whether anything changed.
+ * Raise pixels so no two diagonal pixels stand above both others at a grid corner: there the
+ * solid would touch itself along an edge or at a point, which an STL cannot keep apart. The
+ * higher of the two lower pixels is raised to the lower diagonal, as the unsmoothed STL does,
+ * and as the per-layer smoothing fills a pixel at each diagonal contact. Works in place and
+ * returns whether anything changed.
  */
 export function repairReliefCornerContacts(counts: Uint16Array, width: number, height: number) {
-    // The diamond rule of the shared tessellation (createTessellation in flatPaintMeshing).
-    const diamondAt = (a: number, b: number, c: number, d: number) =>
-        (a > 0 && d > 0 && ((a === d && a !== b && a !== c) || (!b && !c))) ||
-        (b > 0 && c > 0 && ((b === c && b !== a && b !== d) || (!a && !d)));
     let repaired = false;
     let changed = true;
+    // Each raise only lifts a pixel to a count already present, so this ends.
     while (changed) {
         changed = false;
         for (let y = 1; y < height; y++) {
@@ -55,14 +50,14 @@ export function repairReliefCornerContacts(counts: Uint16Array, width: number, h
                 const ne = nw + 1;
                 const sw = nw + width;
                 const se = sw + 1;
-                for (const [p, q, r, s] of [
-                    [nw, se, ne, sw],
-                    [ne, sw, nw, se],
-                ]) {
-                    if (diamondAt(counts[nw], counts[ne], counts[sw], counts[se])) break;
-                    const diagonal = Math.min(counts[p], counts[q]);
-                    if (diagonal <= Math.max(counts[r], counts[s])) continue;
-                    counts[counts[r] >= counts[s] ? r : s] = diagonal;
+                let diagonal = Math.min(counts[nw], counts[se]);
+                if (diagonal > Math.max(counts[ne], counts[sw])) {
+                    counts[counts[ne] >= counts[sw] ? ne : sw] = diagonal;
+                    changed = repaired = true;
+                }
+                diagonal = Math.min(counts[ne], counts[sw]);
+                if (diagonal > Math.max(counts[nw], counts[se])) {
+                    counts[counts[nw] >= counts[se] ? nw : se] = diagonal;
                     changed = repaired = true;
                 }
             }
@@ -94,13 +89,21 @@ export async function buildSmoothReliefSolid(
         profiles[i] = counts[i] - 1;
     }
     const runs = Array.from({ length: levels.length - 1 }, (_, profile) => [0, profile + 1]);
+    // The tessellation takes the first fifth of the progress, the solid the rest.
+    const phase = (start: number, span: number): MeshYieldOptions => ({
+        ...options,
+        onProgress:
+            options.onProgress &&
+            ((progress) =>
+                options.onProgress!({ ...progress, progress: start + progress.progress * span })),
+    });
     const meshSolid = await createFlatPaintSolidMesher(
         counts,
         width,
         height,
         pixelSize,
         strength,
-        options
+        phase(0, 0.2)
     );
-    return meshSolid({ levels, profiles, runs }, options);
+    return meshSolid({ levels, profiles, runs }, phase(0.2, 0.8));
 }
