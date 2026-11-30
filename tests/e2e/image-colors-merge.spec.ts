@@ -255,6 +255,7 @@ test('@smoke The merge popover works in the list view and keeps Recolor', async 
     await picker.getByPlaceholder('#RRGGBBAA').fill('#00000000');
     await picker.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect(colorCount(page)).toHaveText('5');
+    await expect(page.getByTestId('swatch-panel')).toBeFocused();
     await expect
         .poll(() => swatchTitles(page, 'swatch-list'))
         .toEqual([

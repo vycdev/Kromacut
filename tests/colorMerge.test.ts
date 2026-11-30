@@ -140,6 +140,27 @@ test('a touching limit keeps the same leaders as the full ranking', () => {
     assert.deepEqual(touchingColors(data, width, height, pixels, BLUR, 0), []);
 });
 
+test('touching ties sort like hex text: opaque first, then alpha variants', () => {
+    // A source pixel row with one neighbour of each color above and below, so all tie.
+    const A: Rgba = [17, 34, 51, 255];
+    const A_HALF: Rgba = [17, 34, 51, 128];
+    const SRC: Rgba = [200, 200, 200, 255];
+    const { data, width, height } = image(['bcah', 'ssss', 'hacb'], {
+        a: A,
+        b: A_HALF,
+        c: [17, 34, 50, 255],
+        h: HOLE_A,
+        s: SRC,
+    });
+    const pixels = findColorPixels(data, SRC);
+    const order = touchingColors(data, width, height, pixels, SRC).map((t) => rgbaToHex(t.color));
+    assert.deepEqual(order, ['#00000000', '#112232', '#112233', '#11223380']);
+    assert.deepEqual(
+        touchingColors(data, width, height, pixels, SRC, 2).map((t) => rgbaToHex(t.color)),
+        order.slice(0, 2)
+    );
+});
+
 test('transparent neighbours count as one touching swatch', () => {
     const { data, width, height } = image(ROWS, PALETTE);
     const pixels = findColorPixels(data, SKIN);

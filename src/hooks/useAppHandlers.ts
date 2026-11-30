@@ -426,7 +426,12 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             // The lock is taken now, on the image the selection belongs to.
             const current = beginExclusiveEdit();
             if (!current) return false;
-            const data = preview.readImageData();
+            let data: ImageData | null = null;
+            try {
+                data = preview.readImageData();
+            } catch (err) {
+                console.warn('swatch remap readback failed', err);
+            }
             if (!data) {
                 endExclusiveEdit();
                 return false;

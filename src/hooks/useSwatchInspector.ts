@@ -82,6 +82,10 @@ export function useSwatchInspector({
         target: Rgba | null;
     } | null>(null);
     const current = selection && selection.image === imageCanvas ? selection : null;
+    // Drop a selection made on an earlier image, so it doesn't keep that image's pixels alive.
+    useEffect(() => {
+        if (selection && selection.image !== imageCanvas) setSelection(null);
+    }, [selection, imageCanvas]);
     const selectedColor = current?.color ?? null;
     const targetColor = current?.target ?? null;
     const imageRef = useRef(imageCanvas);

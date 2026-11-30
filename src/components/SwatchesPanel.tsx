@@ -485,7 +485,10 @@ export const SwatchesPanel: React.FC<Props> = ({
                                         // Not started yet (another edit is being saved): stay open.
                                         if (onSwatchApply && !onSwatchApply(openSwatch, hex))
                                             return;
-                                        closeModal();
+                                        // The recolored swatch is recounted away; keep focus in
+                                        // the card (Cancel and Escape go back to the swatch).
+                                        panelRef.current?.focus();
+                                        setOpenSwatch(null);
                                     }}
                                 >
                                     {t('swatchesPanel.apply')}

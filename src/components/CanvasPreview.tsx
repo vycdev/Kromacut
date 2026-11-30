@@ -1557,7 +1557,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     outCanvas.toBlob((b) => resolve(b), 'image/png')
                 );
             },
-            hasPendingTouchUps: () => pendingTouchUpCommitsRef.current > 0,
+            // A stroke still being drawn has already changed the live pixels.
+            hasPendingTouchUps: () =>
+                pendingTouchUpCommitsRef.current > 0 || !!activeTouchStrokeRef.current,
             readImageData: (): ImageData | null => {
                 if (!hasCurrentImagePixels()) return null;
                 const source = originalCanvasRef.current ?? committedCanvasRef.current;
