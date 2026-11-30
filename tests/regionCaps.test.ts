@@ -5,6 +5,7 @@ import {
     tilesCapExactly,
     traceLabelBoundaries,
     traceMaskBoundary,
+    traceMaskBoundarySteps,
     triangulateCapRegion,
     type CapPolygon,
 } from '../src/lib/capRegions.ts';
@@ -192,6 +193,60 @@ test('outline tracing keeps diagonal neighbors apart', () => {
             [6, 6],
         ]
     );
+});
+
+test('tracing pauses partway through one long outline', () => {
+    // A one-pixel spiral corridor: one region whose outline is far longer than its area.
+    const size = 256;
+    const spiral = new Uint8Array(size * size);
+    let [x, y, dx, dy] = [1, 1, 1, 0];
+    let leg = size - 3;
+    for (let turn = 0; leg > 0; turn++) {
+        for (let step = 0; step < leg; step++) {
+            spiral[y * size + x] = 1;
+            x += dx;
+            y += dy;
+        }
+        [dx, dy] = [-dy, dx];
+        if (turn % 2 === 1) leg -= 2;
+    }
+    const square = new Uint8Array(size * size).fill(1);
+    let perimeter = 0;
+    for (let index = 0; index < spiral.length; index++) {
+        if (!spiral[index]) continue;
+        const px = index % size;
+        const py = (index - px) / size;
+        for (const [nx, ny] of [
+            [px - 1, py],
+            [px + 1, py],
+            [px, py - 1],
+            [px, py + 1],
+        ]) {
+            if (nx < 0 || ny < 0 || nx >= size || ny >= size || !spiral[ny * size + nx])
+                perimeter++;
+        }
+    }
+    const pauseWork = 256;
+    const run = (mask: Uint8Array) => {
+        const steps = traceMaskBoundarySteps(mask, size, size, () => false, pauseWork);
+        let pauses = 0;
+        let step = steps.next();
+        while (!step.done) {
+            pauses++;
+            step = steps.next();
+        }
+        return { boundary: step.value, pauses };
+    };
+
+    const traced = run(spiral);
+    assert.deepEqual(
+        traced.boundary,
+        traceMaskBoundary(spiral, size, size, () => false)
+    );
+    assert.equal(traced.boundary!.loops.length, 1);
+    // A filled square does the same full-grid work but has almost no outline.
+    const extra = traced.pauses - run(square).pauses;
+    assert.ok(extra >= 0.8 * (perimeter / pauseWork), `${extra} extra pauses, ${perimeter} steps`);
 });
 
 test('heightfield faces mesh a stacked photo with the same solid and fewer triangles', () => {
