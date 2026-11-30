@@ -412,9 +412,9 @@
     "transparentPixelsStayTransparentPartiallyTransparentPixelsBecome": "透明像素保持透明；半透明像素变为不透明。"
   },
   "35_swatch_operations": {
-    "title": "重新着色、移除还是重映射？",
-    "description": "三个示意图比较应用新颜色、应用零Alpha及删除色样。删除会映射至剩余调色板，而非创建透明孔洞。",
-    "recolorRemoveOrRemap": "重新着色、移除还是重映射？",
+    "title": "重新着色、移除还是合并？",
+    "description": "三张示意图比较应用新颜色、应用零 Alpha，以及把一个色样合并到另一种颜色。合并只移动该颜色的像素，不会留下透明空洞。",
+    "recolorRemoveOrMerge": "重新着色、移除还是合并？",
     "startingImageAmberBackgroundAndTwoDisconnectedPink": "起始图像：琥珀色背景及两个不相连的粉色区域。",
     "applyANewColor": "应用新颜色",
     "allExactMatchesRecolored": "为所有精确匹配像素重新着色",
@@ -422,11 +422,11 @@
     "applyAlpha0": "应用Alpha = 0",
     "matchingPixelsDisappear": "匹配像素消失",
     "checkerboardNoMaterial": "棋盘格 = 无材料",
-    "deleteTheSwatch": "删除色样",
-    "mapToRemainingColors": "映射到剩余颜色",
+    "mergeIntoAnotherColor": "合并到另一种颜色",
+    "pixelsTakeTheTargetColor": "像素变为目标颜色",
     "noTransparentHoles": "没有透明孔洞",
-    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "不超过256色时，删除只移动该颜色的像素；超过时会先运行量化器。",
-    "above256ColorsChooseNoneForDirectRemapping": "超过256色时，选择“无”可直接重映射；使用橡皮擦或Alpha = 0移除背景。"
+    "mergeMovesOnlyThatColorsPixels": "无论颜色数量多少，合并只移动该颜色的像素；撤销一次即可还原。",
+    "toRemoveABackgroundUseEraserOrAlpha0": "要移除背景，请使用橡皮擦、Alpha = 0，或合并到透明色样。"
   },
   "36_dedither_neighbors": {
     "title": "邻域支持数，而非模糊半径",

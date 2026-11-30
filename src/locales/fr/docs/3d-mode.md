@@ -44,6 +44,8 @@ La peinture automatique utilise cette largeur pour son aperçu d’avertissement
 
 Avec une **première couche de 0,20 mm** et des **couches normales de 0,08 mm**, les sommets de couche sont à 0,20, 0,28, 0,36 et 0,44 mm, et non à 0,08, 0,16, 0,24 et 0,32 mm. Kromacut ajuste les épaisseurs de couleur à cette grille.
 
+Si la **Hauteur de première couche** est plus fine que la **Hauteur de couche**, Kromacut utilise à la place une couche normale comme première couche, et une note sous le champ l’indique. Avec une première couche de 0,10 mm et des couches normales de 0,30 mm, les dessus de couche sont à 0,30, 0,60 et 0,90 mm. Le modèle, les instructions d’impression et les réglages du slicer dans le 3MF utilisent tous cette première couche : chaque changement de couleur commence donc sur une couche du slicer. Pour un STL, réglez la première couche du slicer sur la même valeur.
+
 Changer la **Hauteur de couche** réinitialise les épaisseurs manuelles au nouveau pas normal, puis applique le minimum de la première couleur. Changer la **Hauteur de première couche** réinitialise la première couleur à son nouveau minimum. Définissez-les avant d’affiner les curseurs et revérifiez le plan si elles changent.
 
 Les champs acceptent de larges plages : 0,01–10 mm/pixel pour la taille du pixel, 0,01–10 mm pour la hauteur de couche et 0–10 mm pour la première couche. Ce sont des limites de saisie, pas des réglages recommandés ; la première couleur reste ajustée à son minimum physique. Utilisez des valeurs compatibles avec votre buse, matériau et logiciel de découpe. Une hauteur plus fine modifie les recettes disponibles en peinture automatique ; elle ne rend pas automatiquement compatible l’étalonnage existant.

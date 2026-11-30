@@ -44,6 +44,8 @@ Auto-paint usa questa larghezza per l’anteprima degli avvisi di larghezza, la 
 
 Con un **primo strato da 0,20 mm** e **strati regolari da 0,08 mm**, le sommità degli strati si trovano a 0,20, 0,28, 0,36 e 0,44 mm. Non a 0,08, 0,16, 0,24 e 0,32 mm. Kromacut allinea gli spessori dei colori a questa griglia.
 
+Se l'**Altezza del primo strato** è più sottile dell'**Altezza dello strato**, Kromacut usa invece uno strato normale come primo strato, e una nota sotto il campo lo segnala. Con un primo strato di 0,10 mm e strati normali di 0,30 mm, le sommità degli strati sono a 0,30, 0,60 e 0,90 mm. Il modello, le istruzioni di stampa e le impostazioni dello slicer nel 3MF usano tutti questo primo strato, quindi ogni cambio di colore inizia su uno strato dello slicer. Per un STL, imposta il primo strato dello slicer sullo stesso valore.
+
 Cambiare **Altezza dello strato** reimposta gli spessori manuali al nuovo passo regolare, poi applica il minimo del primo colore. Cambiare **Altezza del primo strato** reimposta il primo colore al nuovo minimo. Imposta questi valori prima di regolare i cursori e ricontrolla il piano se cambiano.
 
 I campi accettano intervalli ampi: 0,01–10 mm/pixel per la dimensione pixel, 0,01–10 mm per l’altezza dello strato e 0–10 mm per l’altezza del primo strato. Sono limiti di immissione, non impostazioni consigliate per la stampante; il primo colore viene comunque allineato al minimo fisico. Usa valori supportati da ugello, materiale e slicer. Un’altezza più fine modifica le ricette disponibili in Auto-paint; non rende automaticamente compatibile la calibrazione esistente.

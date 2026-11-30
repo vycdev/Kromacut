@@ -73,9 +73,9 @@ Il **Limite corrispondenza unica** è un limite rigido di errore previsto. Con *
 
 Fai **Applica** in Regolazioni per incorporare l’aspetto prima di quantizzare, generare o scaricare. Anteprima e sorgente sono separate. Vedi [Regolazioni dell’immagine](image-adjustments).
 
-## Eliminare un campione non ha rimosso i pixel
+## Unire un colore non ha rimosso i pixel
 
-**Elimina** rimuove un’opzione e rimappa sui colori rimasti. Non è una gomma. Usa Gomma o alfa zero per ritagliare. La quantizzazione può rendere opachi pixel semitrasparenti: ricontrolla la sagoma.
+**Unisci a…** sposta i pixel di un colore in un altro colore. Non è una gomma, a meno che la destinazione sia il campione trasparente. Per ritagliare, unisci al campione trasparente, imposta alfa zero con **Ricolora…** o usa Gomma. La quantizzazione può rendere opachi pixel semitrasparenti: ricontrolla la sagoma.
 
 ## Raccogliere una traccia diagnostica Auto-paint
 

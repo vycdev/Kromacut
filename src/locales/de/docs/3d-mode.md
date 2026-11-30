@@ -44,6 +44,8 @@ Auto-paint verwendet die Breite für die Vorschau der Breitenwarnungen, die opti
 
 Bei einer **ersten Schicht von 0,20 mm** und **regulären Schichten von 0,08 mm** liegen die Schichtoberseiten bei 0,20, 0,28, 0,36 und 0,44 mm. Sie liegen nicht bei 0,08, 0,16, 0,24 und 0,32 mm. Kromacut gleicht die Farbdicken an dieses Raster an.
 
+Ist die **Höhe der ersten Schicht** dünner als die **Schichthöhe**, verwendet Kromacut stattdessen eine reguläre Schicht als erste Schicht, und ein Hinweis unter dem Feld sagt das. Bei einer ersten Schicht von 0,10 mm und regulären Schichten von 0,30 mm liegen die Schichtoberseiten bei 0,30, 0,60 und 0,90 mm. Modell, Druckanweisungen und die Slicer-Einstellungen im 3MF verwenden alle diese erste Schicht, sodass jeder Farbwechsel auf einer Slicer-Schicht beginnt. Stelle bei einer STL die erste Schicht im Slicer auf denselben Wert.
+
 Eine Änderung der **Schichthöhe** setzt manuelle Dicken auf den neuen regulären Schritt zurück und wendet dann den Mindestwert der ersten Farbe an. Eine Änderung der **Höhe der ersten Schicht** setzt die erste Farbe auf ihren neuen Mindestwert. Lege diese Werte vor der Feinabstimmung der Regler fest und prüfe den Plan bei späteren Änderungen erneut.
 
 Die Felder erlauben breite Anwendungsbereiche: 0,01–10 mm/Pixel für die Pixelgröße, 0,01–10 mm für die Schichthöhe und 0–10 mm für die Höhe der ersten Schicht. Das sind Eingabegrenzen, keine Druckempfehlungen. Die erste Farbe wird weiterhin an ihren physischen Mindestwert angepasst. Nutze Werte, die Düse, Material und Slicer unterstützen. Eine feinere Schichthöhe verändert die verfügbaren Auto-paint-Rezepte, macht eine vorhandene Kalibrierung aber nicht automatisch kompatibel.

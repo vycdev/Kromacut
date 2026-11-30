@@ -22,12 +22,15 @@ import sampleImage from './assets/logo.png';
 import CanvasPreview from './components/CanvasPreview';
 import type { CanvasPreviewHandle } from './components/CanvasPreview';
 import { SwatchesPanel } from './components/SwatchesPanel';
+import { ColorCleanupActions } from './components/ColorCleanupActions';
+import { useColorCleanup } from './hooks/useColorCleanup';
 import AdjustmentsPanel from './components/AdjustmentsPanel';
 import DeditherPanel from './components/DeditherPanel';
 import ImageResizePanel from './components/ImageResizePanel';
 import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
 import SLIDER_DEFS from './components/sliderDefs';
 import { useSwatches } from './hooks/useSwatches';
+import { useSwatchInspector } from './hooks/useSwatchInspector';
 import type { SwatchEntry } from './hooks/useSwatches';
 import { useImageHistory } from './hooks/useImageHistory';
 import { useImageEditingActions } from './hooks/useImageEditingActions';
@@ -88,6 +91,7 @@ import {
 } from './lib/profileManager';
 import PrintUnlockEffect from './components/PrintUnlockEffect';
 import { getMultiPlateEnabled, subscribeToMultiPlateEnabled } from './lib/experimentalFeatures';
+import { printableFirstLayerHeight } from './lib/colorSliceHeight';
 import {
     AlertDialog,
     AlertDialogContent,
@@ -400,6 +404,7 @@ function App(): React.ReactElement | null {
     const {
         isQuantizing,
         isDedithering,
+        isCleaningColors,
         processingLabel,
         processingProgress,
         setProcessingProgress,
@@ -705,7 +710,11 @@ function App(): React.ReactElement | null {
         }
     };
 
-    const processingActive = isQuantizing || isDedithering;
+    const processingActive = isQuantizing || isDedithering || isCleaningColors;
+    // A swatch merge or recolor being saved holds the image-edit lock; controls that would start
+    // another image edit wait for it, like during processing.
+    const [swatchRemapping, setSwatchRemapping] = useState(false);
+    const imageEditBusy = processingActive || swatchRemapping;
     const imageActions = useImageEditingActions({
         imageSrc,
         imageCanvasLoading,
@@ -726,12 +735,30 @@ function App(): React.ReactElement | null {
         quantize,
     });
     const { handleFiles, applyQuantize } = imageActions;
+    const colorCleanup = useColorCleanup({
+        imageSrc,
+        imageCanvas,
+        swatches,
+        swatchesLoading,
+        blocked: mode !== '2d' || isCropMode || imageEditBusy || imageCanvasLoading,
+        hasPendingTouchUps: () => !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
+        beginProcessingEdit: imageActions.beginProcessingEdit,
+        onWorkingChange: imageActions.onColorCleanupWorkingChange,
+        onProgress: (value) => {
+            setProcessingProgress(clampProgress(value));
+            setProcessingStep((step) => ({ ...step, stepProgress: clampProgress(value) }));
+        },
+        commitImage: (url) => {
+            invalidate();
+            setImage(url, true);
+        },
+    });
     useImageHistoryShortcuts({
         undo,
         redo,
         canUndo,
         canRedo,
-        disabled: mode !== '2d' || docsOpen || isCropMode || processingActive,
+        disabled: mode !== '2d' || docsOpen || isCropMode || imageEditBusy,
         beginEdit: imageActions.beginEdit,
     });
 
@@ -769,15 +796,32 @@ function App(): React.ReactElement | null {
         [swatches]
     );
 
+    // Image colors highlight, merge preview, and pick-from-image, shared by the panel and canvas.
+    const swatchInspector = useSwatchInspector({
+        swatches,
+        imageCanvas,
+        pixelCount: imageDimensions ? imageDimensions.width * imageDimensions.height : undefined,
+        enabled: mode === '2d' && !docsOpen && !processingActive && !isCropMode && !!imageSrc,
+        // Also while the colors are recounted after an edit: the popover can't show until then.
+        busy: swatchRemapping || swatchesLoading,
+    });
+    const swatchInspectorBusy = swatchInspector.pickActive || !!swatchInspector.selected;
+    const resetSwatchInspector = swatchInspector.reset;
+    // Touch-up tools and Image colors picking both take left clicks on the canvas: one at a time.
+    useEffect(() => {
+        if (swatchInspectorBusy) setTouchUpTool(null);
+    }, [swatchInspectorBusy]);
+
     const handleTouchUpToolChange = (nextTool: TouchUpTool | null) => {
         if (!imageSrc || !imageActions.beginEdit()) return;
+        if (nextTool) resetSwatchInspector();
         setTouchUpTool(nextTool);
     };
 
     // Quantize and dedither commit their result through image history, which cancels a
     // pending import, so refuse new imports until they finish rather than drop one silently.
     const dropzone = useDropzone({
-        enabled: mode === '2d' && !processingActive,
+        enabled: mode === '2d' && !imageEditBusy,
         onFile: handleFiles,
     });
     const {
@@ -786,9 +830,10 @@ function App(): React.ReactElement | null {
         onExport3MF,
         onOpenInSlicer,
         onSwatchApply,
-        onSwatchDelete,
+        onSwatchMerge,
     } = useAppHandlers({
-        beginEdit: imageActions.beginEdit,
+        beginExclusiveEdit: imageActions.beginProcessingEdit,
+        endExclusiveEdit: imageActions.endProcessingEdit,
         canvasPreviewRef,
         imageSrc,
         invalidate,
@@ -804,7 +849,11 @@ function App(): React.ReactElement | null {
             exportObjectTo3MFBlob(obj, {
                 ...multiHeadExportOptions(builtMultiHeadPlan),
                 layerHeight: builtModelState.layerHeight,
-                firstLayerHeight: builtModelState.slicerFirstLayerHeight,
+                // The slicer gets the first layer the model was built on (#195).
+                firstLayerHeight: printableFirstLayerHeight(
+                    builtModelState.layerHeight,
+                    builtModelState.slicerFirstLayerHeight
+                ),
                 smoothMeshingStrength: builtModelState.smoothMeshingStrength,
                 layerFilamentColors: builtModelAutoPaint
                     ? builtModelState.autoPaintFilamentSwatches?.map((s) => s.hex)
@@ -812,9 +861,8 @@ function App(): React.ReactElement | null {
                 onProgress,
                 onZipProgress,
             }),
-        applyQuantize,
-        swatches,
         onModelExported: handleModelExported,
+        onSwatchRemapBusyChange: setSwatchRemapping,
     });
     const slicerChoice = useSlicerChoice(onOpenInSlicer);
     useExportFocus(exportingSTL, exportOverlayRef, downloadMenuButtonRef);
@@ -825,10 +873,10 @@ function App(): React.ReactElement | null {
         <PreviewActions
             placement={previewSwitchShown ? 'inline' : 'overlay'}
             mode={mode}
-            canUndo={canUndo && !processingActive}
-            canRedo={canRedo && !processingActive}
+            canUndo={canUndo && !imageEditBusy}
+            canRedo={canRedo && !imageEditBusy}
             isCropMode={isCropMode}
-            imageAvailable={!!imageSrc && !processingActive}
+            imageAvailable={!!imageSrc && !imageEditBusy}
             hasImage={!!imageSrc || recoveringImage}
             hasValidCropSelection={hasValidCropSelection}
             exportingSTL={exportingSTL}
@@ -848,7 +896,7 @@ function App(): React.ReactElement | null {
             onCancelCrop={imageActions.cancelCrop}
             onToggleCheckerboard={() => setShowCheckerboard((s) => !s)}
             onPickFile={() => inputRef.current?.click()}
-            pickFileDisabled={processingActive}
+            pickFileDisabled={imageEditBusy}
             onClear={() => {
                 setFocusStartScreen(true);
                 imageActions.clearImage();
@@ -935,7 +983,7 @@ function App(): React.ReactElement | null {
                                             ref={inputRef}
                                             type="file"
                                             accept="image/*"
-                                            disabled={processingActive}
+                                            disabled={imageEditBusy}
                                             data-testid="image-file-input"
                                             onChange={(e) => {
                                                 const file = e.currentTarget.files?.[0];
@@ -949,10 +997,10 @@ function App(): React.ReactElement | null {
                                         {/* file input stays here (hidden); uploader buttons moved to preview actions */}
                                         <fieldset
                                             className="space-y-4 min-w-0"
-                                            disabled={processingActive}
+                                            disabled={imageEditBusy}
                                         >
                                             <AdjustmentsPanel
-                                                disabled={processingActive}
+                                                disabled={imageEditBusy}
                                                 key={adjustmentsEpoch}
                                                 defs={SLIDER_DEFS}
                                                 initial={ADJUSTMENT_DEFAULTS}
@@ -972,7 +1020,7 @@ function App(): React.ReactElement | null {
                                                 disabled={
                                                     !imageSrc ||
                                                     isCropMode ||
-                                                    processingActive ||
+                                                    imageEditBusy ||
                                                     imageCanvasLoading
                                                 }
                                                 onApply={imageActions.resizeCurrentImage}
@@ -1006,7 +1054,7 @@ function App(): React.ReactElement | null {
                                                 disabled={
                                                     !imageSrc ||
                                                     isCropMode ||
-                                                    processingActive ||
+                                                    imageEditBusy ||
                                                     imageCanvasLoading
                                                 }
                                                 applying={isQuantizing}
@@ -1053,9 +1101,18 @@ function App(): React.ReactElement | null {
                                                 swatches={swatches}
                                                 loading={swatchesLoading}
                                                 cap={SWATCH_CAP}
-                                                onSwatchDelete={onSwatchDelete}
+                                                pixelCount={
+                                                    imageDimensions
+                                                        ? imageDimensions.width *
+                                                          imageDimensions.height
+                                                        : undefined
+                                                }
+                                                inspector={swatchInspector}
+                                                onSwatchMerge={onSwatchMerge}
                                                 onSwatchApply={onSwatchApply}
-                                            />
+                                            >
+                                                <ColorCleanupActions cleanup={colorCleanup} />
+                                            </SwatchesPanel>
                                         </fieldset>
                                     </>
                                 )}
@@ -1143,6 +1200,11 @@ function App(): React.ReactElement | null {
                                                 setTouchUpTool('brush');
                                             }}
                                             onTouchUpExit={() => setTouchUpTool(null)}
+                                            // Touch-up strokes draw on the live image, not a highlight.
+                                            swatchView={
+                                                touchUpTool ? null : swatchInspector.canvasView
+                                            }
+                                            swatchPick={swatchInspector.canvasPick}
                                         />
                                         {/* Hidden while a stored session is restored, so it never flashes. */}
                                         {!imageSrc && !recoveringImage && (

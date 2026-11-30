@@ -76,9 +76,9 @@ Jeder verändernde Pinselstrich, jede Füllung und jede Textplatzierung ist ein 
 
 ## Einen Hintergrund entfernen
 
-Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Öffne bei einem einfarbigen Hintergrund dessen Farbfeld unter Bildfarben, mache es vollständig transparent und klicke auf Anwenden. Das entfernt jede exakte Übereinstimmung, einschließlich gleichfarbiger Motivpixel. Verwende den Radierer für lokale Entfernungen und das Schachbrett zur Konturprüfung.
+Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Klicke bei einem einfarbigen Hintergrund unter Bildfarben auf dessen Farbfeld, wähle **Umfärben…**, mache es vollständig transparent und klicke auf Anwenden. Das entfernt jede exakte Übereinstimmung, einschließlich gleichfarbiger Motivpixel. Verwende den Radierer für lokale Entfernungen und das Schachbrett zur Konturprüfung.
 
-Verwende dafür nicht **Löschen** am Farbfeld: Es ordnet Farben neu zu, statt Pixel transparent zu machen. Siehe [Bildfarben](reducing-colors#image-colors).
+**Zusammenführen mit…** verschiebt die Pixel in eine andere Farbe, statt sie transparent zu machen, es sei denn, du führst sie mit bereits im Bild vorhandenen transparenten Pixeln zusammen. Siehe [Bildfarben](reducing-colors#image-colors).
 
 ## Rückgängig, Herunterladen und Leeren
 

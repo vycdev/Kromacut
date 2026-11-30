@@ -48,7 +48,7 @@ Comutatorul **Mod multiplacă** din Setări este un flux neterminat. Memorează 
 
 ## Accelerare WebAssembly experimentală
 
-Comutatorul **Accelerare WebAssembly** din Setări rulează **Eliminare dithering** cu o versiune WebAssembly mai rapidă a aceleiași curățări. Este dezactivat implicit. Rezultatul este identic pixel cu pixel, deci îl poți porni sau opri oricând. Dacă versiunea WebAssembly nu se poate încărca sau rula, Eliminare dithering folosește versiunea standard și se încheie oricum. Celelalte instrumente nu sunt încă afectate.
+Comutatorul **Accelerare WebAssembly** din Setări rulează **Eliminare dithering** și reducerea culorilor din spatele butonului **Aplică** din **Setări de cuantizare** cu versiuni WebAssembly mai rapide ale acelorași pași. Reducerea culorilor câștigă cel mai mult la fotografiile mari. Este dezactivat implicit. Rezultatul este identic pixel cu pixel, deci îl poți porni sau opri oricând. Dacă versiunea WebAssembly nu se poate încărca sau rula, preia versiunea standard și pasul se încheie oricum. Celelalte instrumente nu sunt încă afectate.
 
 ## Setările de imprimare salvate
 

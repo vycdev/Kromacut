@@ -34,7 +34,7 @@ Dacă imaginea este mult mai mare decât detaliile pe care vrei să le imprimi, 
 3. Lasă **Algoritm** pe opțiunea implicită **K-means**. Este algoritmul recomandat pentru început la majoritatea imaginilor.
 4. Apasă **Aplică**.
 
-Folosește panoul **Culorile imaginii** pentru a inspecta rezultatul. Apasă o mostră pentru a o edita sau a o șterge din paletă. Ștergerea remapează pixelii la culorile rămase; folosește Radiera sau setează alfa la zero (complet transparent) pentru a elimina pixeli din siluetă.
+Folosește panoul **Culorile imaginii** pentru a inspecta rezultatul. Treci cursorul peste o mostră pentru a vedea unde este folosită culoarea ei sau apasă una pentru a o îmbina cu o culoare vecină sau similară, de exemplu un ton rătăcit de estompare cu conturul. **Recolorează…** o schimbă în orice culoare; folosește Radiera sau setează alfa la zero (complet transparent) pentru a elimina pixeli din siluetă.
 
 ## Elimină ditheringul sau curăță
 

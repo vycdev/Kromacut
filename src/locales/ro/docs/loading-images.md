@@ -76,9 +76,9 @@ Fiecare trasare, umplere sau plasare de text care schimbă imaginea este un pas 
 
 ## Elimină un fundal
 
-Nu există selecție automată a subiectului sau comandă AI de eliminare a fundalului. Pentru un fundal uniform, deschide mostra sa din Culorile imaginii, fă-o complet transparentă și aplică. Se elimină fiecare potrivire exactă, inclusiv pixelii similari ai subiectului. Folosește Radiera pentru eliminare locală și tabla de șah pentru inspectarea conturului.
+Nu există selecție automată a subiectului sau comandă AI de eliminare a fundalului. Pentru un fundal uniform, apasă mostra sa din Culorile imaginii, alege **Recolorează…**, fă-o complet transparentă și aplică. Se elimină fiecare potrivire exactă, inclusiv pixelii similari ai subiectului. Folosește Radiera pentru eliminare locală și tabla de șah pentru inspectarea conturului.
 
-Nu folosi **Șterge** pe mostră în acest scop: remapează culorile, nu face pixelii transparenți. Consultă [Culorile imaginii](reducing-colors#image-colors).
+**Îmbină cu…** mută pixelii la altă culoare în loc să-i facă transparenți, cu excepția cazului în care îi îmbini cu pixeli transparenți deja existenți în imagine. Consultă [Culorile imaginii](reducing-colors#image-colors).
 
 ## Anulare, descărcare și golire
 

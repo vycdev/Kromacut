@@ -21,7 +21,15 @@ import {
     strokeLinePoints,
     wrapTextLines,
 } from '../lib/touchup';
-import type { TouchUpTool } from '../types';
+import type { SwatchCanvasPick, SwatchCanvasView, TouchUpTool } from '../types';
+import {
+    densestWindow,
+    dimOtherColors,
+    findColorPixels,
+    writePixels,
+    type PixelWindow,
+} from '../lib/colorMerge';
+import { SwatchCanvasOverlay } from './SwatchCanvasOverlay';
 
 export interface CanvasPreviewHandle {
     redraw: () => void;
@@ -30,6 +38,10 @@ export interface CanvasPreviewHandle {
     waitForNextDraw?: () => Promise<void>;
     exportCroppedImage: () => Promise<Blob | null>;
     exportImageBlob: () => Promise<Blob | null>;
+    /** The current full-size pixels (touch-ups included), or null while no image is shown. */
+    readImageData: () => ImageData | null;
+    /** True while a touch-up edit is still being saved to history. */
+    hasPendingTouchUps?: () => boolean;
     hasValidCropSelection: () => boolean;
     onCropSelectionChange?: (hasValid: boolean) => void;
     exportAdjustedImageBlob?: (
@@ -60,7 +72,16 @@ interface Props {
     onTouchUpPickColor?: (hex: string) => void;
     /** Called when the user presses Escape while a tool is active. */
     onTouchUpExit?: () => void;
+    /** Image colors highlight or merge preview; replaces the drawn image while set. */
+    swatchView?: SwatchCanvasView | null;
+    /** Image colors pick mode: a left click reports the clicked pixel's color. */
+    swatchPick?: SwatchCanvasPick | null;
 }
+
+/** Strength of the highlight's dimming: other colors keep 30% of their brightness. */
+const SWATCH_DIM = 0.7;
+/** Shown size of each before/after inset, in CSS pixels. */
+const INSET_SIZE = 128;
 
 interface ActiveTouchStroke {
     pointerId: number;
@@ -102,6 +123,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             onTouchUpCommit,
             onTouchUpPickColor,
             onTouchUpExit,
+            swatchView = null,
+            swatchPick = null,
         },
         ref
     ) => {
@@ -143,6 +166,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const originalCanvasRef = useRef<HTMLCanvasElement | null>(null);
         const processedCanvasRef = useRef<HTMLCanvasElement | null>(null);
         const lastAdjSigRef = useRef<string>('');
+        // Image colors view (dim or merge preview) at image size; null draws the image itself.
+        const swatchCanvasRef = useRef<HTMLCanvasElement | null>(null);
         const mountedRef = useRef(true);
         const activeTouchStrokeRef = useRef<ActiveTouchStroke | null>(null);
         // Object URLs of our own pending commits. When one of them arrives back
@@ -223,7 +248,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             // to show the exact pixel values after quantization.
             ctx.imageSmoothingEnabled = false;
             // imageSmoothingQuality is not relevant when smoothing is disabled
-            if (hasAdjustments) {
+            const swatchCanvas = swatchCanvasRef.current;
+            if (swatchCanvas && swatchCanvas.width === iw && swatchCanvas.height === ih) {
+                // Image colors highlight or merge preview, built from the unadjusted pixels.
+                ctx.drawImage(swatchCanvas, 0, 0, iw, ih);
+            } else if (hasAdjustments) {
                 const sig = adjustmentsSig;
                 // Recompute processed canvas only if signature changed or missing.
                 if (sig !== lastAdjSigRef.current) {
@@ -606,6 +635,264 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const isInsideImage = (x: number, y: number) => {
             const original = originalCanvasRef.current;
             return !!original && x >= 0 && y >= 0 && x < original.width && y < original.height;
+        };
+
+        // === Image colors: highlight, merge preview, and pick mode ===
+
+        const swatchViewKey = swatchView
+            ? swatchView.kind === 'dim'
+                ? `dim:${swatchView.color.join(',')}`
+                : `merge:${swatchView.from.join(',')}>${swatchView.to.join(',')}`
+            : '';
+        const swatchPickActive =
+            !!swatchPick && !touchUpActive && !isCropMode && imageLoaded && !!imageSrc;
+        const swatchViewRef = useRef(swatchView);
+        swatchViewRef.current = swatchView;
+        const adjustmentsRef = useRef(adjustments);
+        adjustmentsRef.current = adjustments;
+        /** Unadjusted pixels, read once per image; touch-up commits change imageSrc. */
+        const swatchSourceRef = useRef<{
+            canvas: HTMLCanvasElement;
+            src: string | null;
+            data: ImageData;
+            /** The same pixels with live adjustments, for display, keyed by their signature. */
+            adjusted?: { sig: string; data: ImageData };
+            /** The merge source's pixels and inset, kept while only the target changes. */
+            merge?: {
+                key: string;
+                pixels: Uint32Array;
+                win: PixelWindow | null;
+                before: HTMLCanvasElement | null;
+            };
+        } | null>(null);
+        const swatchReadFailedRef = useRef<{
+            canvas: HTMLCanvasElement;
+            src: string | null;
+        } | null>(null);
+        const readSwatchSource = () => {
+            // While a new image or edit loads, the canvases still hold the previous pixels.
+            if (!hasCurrentImagePixels()) return null;
+            const source = originalCanvasRef.current ?? committedCanvasRef.current;
+            if (!source || !source.width || !source.height) return null;
+            // A readback that failed on this image is not retried on every pointer move.
+            const failed = swatchReadFailedRef.current;
+            if (failed && failed.canvas === source && failed.src === imageSrc) return null;
+            const cached = swatchSourceRef.current;
+            if (
+                cached &&
+                cached.canvas === source &&
+                cached.src === imageSrc &&
+                cached.data.width === source.width &&
+                cached.data.height === source.height
+            ) {
+                return cached;
+            }
+            const sctx = source.getContext('2d');
+            if (!sctx) return null;
+            let data: ImageData;
+            try {
+                data = sctx.getImageData(0, 0, source.width, source.height);
+            } catch (err) {
+                // The normal image stays drawn; the highlight doesn't apply, and picking reads
+                // single pixels instead.
+                console.warn('swatch readback failed', err);
+                swatchReadFailedRef.current = { canvas: source, src: imageSrc };
+                return null;
+            }
+            const entry: NonNullable<typeof swatchSourceRef.current> = {
+                canvas: source,
+                src: imageSrc,
+                data,
+            };
+            swatchSourceRef.current = entry;
+            return entry;
+        };
+        const readSwatchSourceRef = useRef(readSwatchSource);
+        readSwatchSourceRef.current = readSwatchSource;
+        // One reusable image-sized buffer and canvas for the highlight and the preview.
+        const swatchOutRef = useRef<{ data: ImageData; canvas: HTMLCanvasElement } | null>(null);
+        const [mergeInset, setMergeInset] = useState<{
+            before: HTMLCanvasElement;
+            after: HTMLCanvasElement;
+        } | null>(null);
+        useEffect(() => {
+            const view = swatchViewRef.current;
+            if (!view || !loadedCanvas) {
+                if (!loadedCanvas) swatchSourceRef.current = null;
+                swatchOutRef.current = null;
+                if (swatchCanvasRef.current) {
+                    swatchCanvasRef.current = null;
+                    requestDraw();
+                }
+                setMergeInset(null);
+                return;
+            }
+            const run = () => {
+                const entry = readSwatchSourceRef.current();
+                if (!entry) return;
+                const raw = entry.data;
+                const w = raw.width;
+                const h = raw.height;
+                // Matching uses the raw pixels, as the swatches do; the display keeps live,
+                // unbaked adjustments so the preview looks like the result.
+                const adj = adjustmentsRef.current;
+                let shownBase = raw;
+                if (adjustmentsSig && adj) {
+                    if (entry.adjusted?.sig !== adjustmentsSig) {
+                        entry.adjusted = { sig: adjustmentsSig, data: applyAdjustments(raw, adj) };
+                    }
+                    shownBase = entry.adjusted.data;
+                }
+                let out = swatchOutRef.current;
+                if (!out || out.data.width !== w || out.data.height !== h) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    out = { data: new ImageData(w, h), canvas };
+                    swatchOutRef.current = out;
+                }
+                const crop = (from: CanvasImageSource, area: PixelWindow) => {
+                    const c = document.createElement('canvas');
+                    c.width = area.width;
+                    c.height = area.height;
+                    c.getContext('2d')?.drawImage(
+                        from,
+                        area.x,
+                        area.y,
+                        area.width,
+                        area.height,
+                        0,
+                        0,
+                        area.width,
+                        area.height
+                    );
+                    return c;
+                };
+                let inset: typeof mergeInset = null;
+                if (view.kind === 'dim') {
+                    dimOtherColors(raw.data, view.color, SWATCH_DIM, out.data.data, shownBase.data);
+                    out.canvas.getContext('2d')?.putImageData(out.data, 0, 0);
+                } else {
+                    const key = `${view.from.join(',')}|${adjustmentsSig}`;
+                    if (entry.merge?.key !== key) {
+                        const pixels = findColorPixels(raw.data, view.from);
+                        // A zoomed before/after of where the merged color is densest.
+                        const side = Math.max(12, Math.min(64, Math.round(Math.min(w, h) / 24)));
+                        const win = densestWindow(pixels, w, h, side);
+                        let before: HTMLCanvasElement | null = null;
+                        if (win) {
+                            // Only the inset's area, straight from the pixels.
+                            before = document.createElement('canvas');
+                            before.width = win.width;
+                            before.height = win.height;
+                            before
+                                .getContext('2d')
+                                ?.putImageData(
+                                    shownBase,
+                                    -win.x,
+                                    -win.y,
+                                    win.x,
+                                    win.y,
+                                    win.width,
+                                    win.height
+                                );
+                        }
+                        entry.merge = { key, pixels, win, before };
+                    }
+                    const { pixels, win, before } = entry.merge!;
+                    out.data.data.set(raw.data);
+                    writePixels(out.data.data, pixels, view.to);
+                    const merged =
+                        adjustmentsSig && adj ? applyAdjustments(out.data, adj) : out.data;
+                    out.canvas.getContext('2d')?.putImageData(merged, 0, 0);
+                    if (win && before) inset = { before, after: crop(out.canvas, win) };
+                }
+                swatchCanvasRef.current = out.canvas;
+                setMergeInset(inset);
+                drawToCanvasRef.current();
+            };
+            // Hovering across a row of swatches rebuilds once it settles; a merge preview
+            // follows the next frame.
+            if (view.kind === 'dim') {
+                const timer = setTimeout(run, 80);
+                return () => clearTimeout(timer);
+            }
+            const frame = requestAnimationFrame(run);
+            return () => cancelAnimationFrame(frame);
+            // The key captures the view; the image identity and adjustments trigger a rebuild.
+        }, [swatchViewKey, loadedCanvas, imageSrc, adjustmentsSig, requestDraw]);
+        // Pick mode samples the cached readback too; free it once neither needs it.
+        useEffect(() => {
+            if (!swatchPickActive && !swatchViewKey) swatchSourceRef.current = null;
+        }, [swatchPickActive, swatchViewKey]);
+
+        const swatchPickRef = useRef(swatchPick);
+        swatchPickRef.current = swatchPick;
+        const pickLabelRef = useRef<HTMLDivElement | null>(null);
+        useEffect(() => {
+            if (!swatchPickActive) return;
+            const onKey = (e: KeyboardEvent) => {
+                if (e.key !== 'Escape' || e.defaultPrevented) return;
+                // Escape inside a dialog, menu, or list (including the merge popover) belongs to it.
+                const target = e.target instanceof Element ? e.target : null;
+                if (target?.closest('[role="dialog"], [role="listbox"], [role="menu"]')) return;
+                swatchPickRef.current?.onExit();
+            };
+            window.addEventListener('keydown', onKey);
+            return () => window.removeEventListener('keydown', onKey);
+        }, [swatchPickActive]);
+        const readPixelAt = (clientX: number, clientY: number) => {
+            const pt = clientToImagePixel(clientX, clientY);
+            if (!pt || !isInsideImage(pt.x, pt.y)) return null;
+            // Sampled from the cached readback: no canvas read on every pointer move.
+            const raw = readSwatchSource()?.data;
+            let px: ArrayLike<number>;
+            let i = 0;
+            if (raw && pt.x < raw.width && pt.y < raw.height) {
+                i = (pt.y * raw.width + pt.x) * 4;
+                px = raw.data;
+            } else {
+                // No full readback (it failed on a very large image): read just this pixel.
+                const source = originalCanvasRef.current;
+                if (!hasCurrentImagePixels() || !source) return null;
+                try {
+                    const one = source.getContext('2d')?.getImageData(pt.x, pt.y, 1, 1).data;
+                    if (!one) return null;
+                    px = one;
+                } catch {
+                    return null;
+                }
+            }
+            const color: [number, number, number, number] =
+                px[i + 3] === 0 ? [0, 0, 0, 0] : [px[i], px[i + 1], px[i + 2], px[i + 3]];
+            return color;
+        };
+        const onSwatchPickPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+            if (!swatchPickActive || e.button !== 0) return;
+            const color = readPixelAt(e.clientX, e.clientY);
+            if (!color) return;
+            e.preventDefault();
+            swatchPick?.onPick(color);
+        };
+        const updatePickLabel = (clientX: number, clientY: number) => {
+            const el = pickLabelRef.current;
+            const container = previewContainerRef.current;
+            if (!el || !container) return;
+            const color = readPixelAt(clientX, clientY);
+            const text = color ? swatchPick?.describe(color) : null;
+            if (!text) {
+                el.style.display = 'none';
+                return;
+            }
+            const rect = container.getBoundingClientRect();
+            el.textContent = text;
+            el.style.display = 'block';
+            el.style.left = `${clientX - rect.left + 14}px`;
+            el.style.top = `${clientY - rect.top - 30}px`;
+        };
+        const hidePickLabel = () => {
+            const el = pickLabelRef.current;
+            if (el) el.style.display = 'none';
         };
 
         // Invalidate the adjustments cache so the next draw recomputes the
@@ -1010,7 +1297,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const startPan = (e: React.MouseEvent) => {
             // prevent browser's native drag behavior when dragging quickly
             e.preventDefault();
-            if (e.button === 0 && touchUpActive) {
+            if (e.button === 0 && (touchUpActive || swatchPickActive)) {
                 return;
             }
             // Middle-drag always pans, so the view stays movable with a tool active.
@@ -1301,6 +1588,16 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     outCanvas.toBlob((b) => resolve(b), 'image/png')
                 );
             },
+            // A stroke still being drawn has already changed the live pixels.
+            hasPendingTouchUps: () =>
+                pendingTouchUpCommitsRef.current > 0 || !!activeTouchStrokeRef.current,
+            readImageData: (): ImageData | null => {
+                if (!hasCurrentImagePixels()) return null;
+                const source = originalCanvasRef.current ?? committedCanvasRef.current;
+                if (!source || !source.width || !source.height) return null;
+                const sctx = source.getContext('2d', { willReadFrequently: true });
+                return sctx ? sctx.getImageData(0, 0, source.width, source.height) : null;
+            },
             exportAdjustedImageBlob: async (
                 adjustmentsOverride?: Record<string, number>
             ): Promise<Blob | null> => {
@@ -1347,14 +1644,26 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             <div
                 ref={previewContainerRef}
                 className="w-full h-full relative overflow-hidden bg-background"
-                onPointerDown={onTouchUpPointerDown}
+                data-testid="canvas-preview"
+                data-swatch-pick={swatchPickActive ? 'on' : undefined}
+                onPointerDown={(e) => {
+                    onTouchUpPointerDown(e);
+                    onSwatchPickPointerDown(e);
+                }}
                 onPointerMove={(e) => {
                     onTouchUpPointerMove(e);
                     if (showBrushOutline) updateBrushOutline(e.clientX, e.clientY);
+                    if (swatchPickActive) updatePickLabel(e.clientX, e.clientY);
                 }}
                 onPointerUp={finishTouchUpStroke}
                 onPointerCancel={finishTouchUpStroke}
-                onPointerLeave={showBrushOutline ? hideBrushOutline : undefined}
+                onPointerLeave={
+                    showBrushOutline
+                        ? hideBrushOutline
+                        : swatchPickActive
+                          ? hidePickLabel
+                          : undefined
+                }
                 onMouseDown={startPan}
                 onDragStart={(e) => e.preventDefault()}
                 style={{
@@ -1369,10 +1678,34 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                               cursor: touchUpTool === 'text' ? 'text' : 'crosshair',
                               touchAction: 'none',
                           }
-                        : null),
+                        : swatchPickActive
+                          ? { cursor: 'crosshair', touchAction: 'none' }
+                          : null),
                 }}
             >
                 <canvas ref={canvasRef} style={{ imageRendering: 'pixelated' }} />
+                {imageLoaded && (swatchPickActive || swatchView?.kind === 'merge') ? (
+                    <SwatchCanvasOverlay
+                        caption={
+                            swatchView?.kind === 'merge'
+                                ? swatchView.caption
+                                : swatchPickActive
+                                  ? (swatchPick?.hint ?? null)
+                                  : null
+                        }
+                        inset={swatchView?.kind === 'merge' ? mergeInset : null}
+                        insetSize={INSET_SIZE}
+                    />
+                ) : null}
+                {swatchPickActive ? (
+                    <div
+                        ref={pickLabelRef}
+                        className="absolute z-30 pointer-events-none rounded-md border border-border/60 bg-card/95 px-2 py-0.5 text-xs font-mono text-foreground shadow-md whitespace-nowrap"
+                        style={{ display: 'none' }}
+                        data-testid="swatch-pick-label"
+                        aria-hidden
+                    />
+                ) : null}
                 {showBrushOutline ? (
                     <div
                         ref={brushOutlineRef}

@@ -34,7 +34,7 @@ Em **Definições de quantização**:
 3. Deixe **Algoritmo** na opção predefinida **K-means**. É o ponto de partida recomendado para a maioria das imagens.
 4. Clique em **Aplicar**.
 
-Examine o resultado em **Cores da imagem**. Clique numa amostra para editar ou eliminar da paleta. Eliminar remapeia os píxeis para cores restantes; use Borracha ou alfa zero (totalmente transparente) para retirar píxeis da silhueta.
+Examine o resultado em **Cores da imagem**. Passe o ponteiro sobre uma amostra para ver onde a sua cor é usada, ou clique numa para a fundir numa cor vizinha ou semelhante, como um tom de desfocagem solto no contorno. **Recolorir…** muda-a para qualquer cor; use Borracha ou alfa zero (totalmente transparente) para retirar píxeis da silhueta.
 
 ## Remover pontilhamento ou limpar
 

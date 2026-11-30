@@ -1646,7 +1646,7 @@
     }
   },
   "35_swatch_operations": {
-    "recolorRemoveOrRemap": {
+    "recolorRemoveOrMerge": {
       "width": 920,
       "fontSize": 26,
       "fontWeight": 700
@@ -1686,12 +1686,12 @@
       "fontSize": 18,
       "fontWeight": 400
     },
-    "deleteTheSwatch": {
+    "mergeIntoAnotherColor": {
       "width": 248,
       "fontSize": 20,
       "fontWeight": 600
     },
-    "mapToRemainingColors": {
+    "pixelsTakeTheTargetColor": {
       "width": 248,
       "fontSize": 18,
       "fontWeight": 400
@@ -1701,12 +1701,12 @@
       "fontSize": 18,
       "fontWeight": 400
     },
-    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": {
+    "mergeMovesOnlyThatColorsPixels": {
       "width": 920,
       "fontSize": 18,
       "fontWeight": 400
     },
-    "above256ColorsChooseNoneForDirectRemapping": {
+    "toRemoveABackgroundUseEraserOrAlpha0": {
       "width": 920,
       "fontSize": 18,
       "fontWeight": 400

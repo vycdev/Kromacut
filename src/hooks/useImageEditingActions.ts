@@ -57,7 +57,8 @@ export function useImageEditingActions({
     quantize,
 }: Params) {
     const { t } = useTranslation('common');
-    const processingActive = processing.isQuantizing || processing.isDedithering;
+    const processingActive =
+        processing.isQuantizing || processing.isDedithering || processing.isCleaningColors;
     const beginGuardedEdit = useImageEditGuard(imageSrc, processingActive);
     const beginSourceEdit = useImageEditGuard(imageSrc, false);
     // Synchronous ownership closes the gap before React renders the processing flag.
@@ -192,7 +193,7 @@ export function useImageEditingActions({
             return;
         return commit(blob);
     };
-    const applyQuantize: Params['quantize'] = async (canvasRef, options) => {
+    const applyQuantize: Params['quantize'] = async (canvasRef) => {
         const current = beginProcessingEdit();
         if (!current) return;
         processing.setIsQuantizing(true);
@@ -207,7 +208,7 @@ export function useImageEditingActions({
         processing.setProcessingIndeterminate(false);
         try {
             await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-            if (current()) await quantize(canvasRef, options);
+            if (current()) await quantize(canvasRef);
         } finally {
             endProcessingEdit();
             processing.setIsQuantizing(false);
@@ -231,9 +232,22 @@ export function useImageEditingActions({
             endProcessingEdit();
         }
     };
+    /** Clean edges and Merge small colors own the edit lock like Dedither does. */
+    const onColorCleanupWorkingChange = (working: boolean, label: string) => {
+        processing.setIsCleaningColors(working);
+        if (working) {
+            processing.setProcessingLabel(label);
+            setProcessingStep({ stepIndex: 1, stepCount: 1, label, stepProgress: 0 });
+            processing.setProcessingProgress(0);
+            processing.setProcessingIndeterminate(false);
+        } else {
+            endProcessingEdit();
+        }
+    };
     return {
         beginEdit,
         beginProcessingEdit,
+        endProcessingEdit,
         handleFiles,
         clearImage,
         loadBundledImage,
@@ -244,5 +258,6 @@ export function useImageEditingActions({
         commitTouchUp,
         applyQuantize,
         onDeditherWorkingChange,
+        onColorCleanupWorkingChange,
     };
 }

@@ -76,9 +76,9 @@ Cada trazo modificado, relleno o colocación de texto constituye un paso del his
 
 ## Quitar un fondo
 
-No hay selección automática de sujeto ni eliminación de fondo por IA. Para un fondo liso, abre su muestra en Colores de la imagen, hazla totalmente transparente y aplica. Esto elimina todas las coincidencias exactas, incluidos píxeles del sujeto. Usa Goma para una eliminación local y el cuadriculado para revisar el contorno.
+No hay selección automática de sujeto ni eliminación de fondo por IA. Para un fondo liso, haz clic en su muestra en Colores de la imagen, elige **Recolorear…**, hazla totalmente transparente y aplica. Esto elimina todas las coincidencias exactas, incluidos píxeles del sujeto. Usa Goma para una eliminación local y el cuadriculado para revisar el contorno.
 
-No uses **Eliminar** en la muestra para esto: reasigna colores en vez de volver transparentes los píxeles. Consulta [Colores de la imagen](reducing-colors#image-colors).
+**Fusionar con…** mueve los píxeles a otro color en vez de volverlos transparentes, salvo que los fusiones con píxeles transparentes que ya estén en la imagen. Consulta [Colores de la imagen](reducing-colors#image-colors).
 
 ## Deshacer, descargar y borrar
 

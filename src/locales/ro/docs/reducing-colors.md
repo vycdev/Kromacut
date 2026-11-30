@@ -54,7 +54,11 @@ Cu **Păstrează detaliile** activat, Kromacut alege culorile din paletă pentru
 
 După Aplică cu o paletă fixă apare o notă când cel puțin un sfert din imagine se află la mai mult de ΔE 20 de fiecare culoare activată din paletă, de exemplu: „32% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri închise. Ia în calcul adăugarea unui filament închis.” Nicio potrivire nu poate recupera tonuri care lipsesc din paletă; adăugarea sau activarea unei culori mai apropiate poate. Nota este doar informativă: nu schimbă nimic și dispare după Anulează, orice altă editare a imaginii sau o schimbare a paletei. Procentul numără doar pixelii vizibili, așa cum sunt după pasul Algoritm.
 
-**Paletele furnizorilor** sunt seturi de referință neoficiale cu nume de filamente și culori hexazecimale publicate. Nu garantează disponibilitatea actuală a produselor sau precizia culorilor imprimate. De exemplu, culorile de referință Bambu folosesc [tabelul hexazecimal de filamente Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut nu este afiliat și nu este susținut de producători.
+**Paletele furnizorilor** sunt seturi de referință neoficiale cu nume de filamente și culori hexazecimale. Valorile hexazecimale provin din sursele menționate aici și pot diferi de culorile de pe paginile producătorilor. Paletele nu garantează disponibilitatea actuală a produselor sau precizia culorilor imprimate. De exemplu, culorile de referință Bambu folosesc [tabelul hexazecimal de filamente Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut nu este afiliat și nu este susținut de producători.
+
+Consultă paginile de produs ale producătorilor. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
+
+Valorile de culoare ale paletelor Polymaker, Prusament și SUNLU provin din [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). Valorile ELEGOO PLA (RFID) provin din [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Ambele surse au licență MIT.
 
 Paletele încorporate și cele ale furnizorilor sunt doar pentru citire. Clonează una pentru a o personaliza. Folosește separat [calibrarea filamentelor](calibration-theory) pentru comportamentul real al rolelor și straturilor.
 
@@ -80,19 +84,25 @@ O etichetă precum **Rolele mele (5/8)** în selector înseamnă cinci culori ac
 
 Culorile imaginii descrie imaginea de bază, nu ajustările live neaplicate. Indicatorul său exclude pixelii complet transparenți. Indiciile afișează codul hexazecimal, alfa și numărul de pixeli. Valori alfa diferite pot crea intrări separate cu același RGB. Imaginile foarte colorate au o listă afișată limitată, nu fiecare culoare fotografică.
 
-Apasă o mostră pentru **Editează culoarea**. Folosește selectorul RGBA sau câmpul hexazecimal, apoi Aplică. Codul cu șase cifre schimbă RGB păstrând alfa curent al selectorului; cel cu opt cifre include explicit alfa. Folosește comanda de transparență sau un sufix alfa explicit când contează opacitatea.
+Culorile sunt afișate începând cu **Cele mai folosite**. Bara de sub fiecare mostră compară numărul ei de pixeli cu cel al celei mai folosite culori, pe o scară cu rădăcină pătrată, ca să rămână vizibile și culorile cu pondere mică. Trecerea cu mouse-ul peste o mostră sau focalizarea ei afișează sub culori codul hex, procentul din pixelii netransparenți și numărul de pixeli. **Nuanță** grupează în schimb culorile după nuanță. Butonul de listă afișează o listă compactă cu codul hex, bara și procentul fiecărei culori. Ambele alegeri sunt memorate.
 
-![Înlocuirea opacă recolorează fiecare potrivire exactă, alfa zero elimină acei pixeli, iar Șterge remapează culorile în loc să decupeze găuri.](35_swatch_operations.svg)
+Trecerea cursorului peste o mostră, focalizarea sau deschiderea ei estompează toate celelalte culori din imagine, ca să vezi unde este folosită acea culoare. **Alege din imagine** transformă cursorul într-o pipetă: apasă pe un pixel pentru a-i deschide culoarea. Apasă Escape pentru a opri alegerea.
+
+Apasă o mostră pentru a deschide **Îmbină cu…** pentru acea culoare, cu ponderea și numărul ei de pixeli. Sugerează unde ar putea merge pixelii: **Vecine în imagine** listează culorile care au o margine comună cu ea (pentru un ton de estompare, regiunile între care se află), iar **Cele mai apropiate culori** listează culorile cele mai apropiate după ΔE (CIEDE2000, plus orice diferență de alfa). Poți apăsa și pe imagine pentru a alege orice culoare drept țintă. Cât timp este aleasă o țintă, imaginea previzualizează îmbinarea, cu un mic prim-plan înainte/după; nimic nu se schimbă până nu apeși **Îmbină cu #…**, care este un singur pas de anulare. Escape sau butonul de închidere o abandonează.
+
+**Recolorează…** deschide **Editează culoarea** pentru orice culoare nouă. Folosește selectorul RGBA sau câmpul hexazecimal, apoi Aplică. Codul cu șase cifre schimbă RGB păstrând alfa curent al selectorului; cel cu opt cifre include explicit alfa. Folosește comanda de transparență sau un sufix alfa explicit când contează opacitatea.
+
+![Înlocuirea opacă recolorează fiecare potrivire exactă, alfa zero elimină acei pixeli, iar o îmbinare mută pixelii unei culori în alta fără să decupeze găuri.](35_swatch_operations.svg)
 
 | Acțiune | Ce se schimbă |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Aplică o culoare opacă | Înlocuiește fiecare potrivire exactă RGB și alfa din întreaga imagine, inclusiv regiunile deconectate. |
 | Aplică alfa complet transparent | Elimină pixelii identici din imaginea vizibilă și silueta imprimabilă. Dispar și pixelii identici ai subiectului. |
 | Aplică mostrei transparente | Înlocuiește toți pixelii complet transparenți, putând adăuga un fundal sau umple găuri. |
-| Șterge | Recuantizează folosind paleta țintă rămasă. **Nu** șterge pixeli. Pixelii ei trec la cea mai apropiată culoare rămasă. O imagine cu peste 256 de culori este redusă mai întâi de algoritmul selectat, deci se pot schimba și alte culori. |
+| Îmbină cu altă culoare | Mută doar pixelii acelei culori la culoarea și alfa exacte ale țintei. Nu se recuantizează nimic, indiferent de numărul de culori: celelalte culori, inclusiv cele parțial transparente, rămân exact cum erau. Îmbinarea cu mostra transparentă elimină pixelii. |
 | Închide / Escape | Abandonează editarea neconfirmată. |
 
-Cu cel mult 256 de culori, Șterge mapează deja direct la paleta rămasă; peste această limită, alege mai întâi **Niciunul (doar postprocesare)** pentru mapare directă. Folosește [Umplere sau Radieră](loading-images#touch-up-pixels) pentru o schimbare locală. Anulează dacă se schimbă mai mult din imagine decât intenționai.
+Recolorarea și îmbinarea schimbă fiecare potrivire exactă din întreaga imagine. Folosește [Umplere sau Radieră](loading-images#touch-up-pixels) pentru o schimbare locală.
 
 Instrucțiunile de schimbare manuală sunt dezactivate peste 64 de culori netransparente. O paletă mai mică poate simplifica stiva chiar sub această limită, dar mai puține ținte nu înseamnă automat mai puține schimbări de filament în Auto-paint.
 

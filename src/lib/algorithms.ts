@@ -13,6 +13,16 @@ import {
     uniquePaletteColors,
     type PaletteGap,
 } from './paletteMapping.ts';
+import {
+    COLOR_PASS_MAX_COLORS,
+    WasmPassError,
+    packLookup,
+    packRgb,
+    wasmApplyLookup,
+    wasmColorHistogram,
+    type LookupMode,
+    type WasmColorPasses,
+} from './colorPassesWasm.ts';
 
 /** sRGB (0–255 per channel) to CIE Lab, D65 white; shared with fixed-palette mapping. */
 export { srgbToLab };
@@ -23,6 +33,11 @@ export interface AlgoOptions {
     onProgress?: (value: number) => void;
     /** Seed for algorithms that sample (K-means). Defaults to a fixed seed. */
     seed?: number;
+    /**
+     * WebAssembly kernels for the passes over every pixel (experimental). The output is the same
+     * with or without them; a kernel that fails is dropped and the JavaScript pass runs instead.
+     */
+    wasm?: WasmColorPasses;
 }
 
 /** Fixed K-means seed, so the same image and settings always give the same colors. */
@@ -63,20 +78,115 @@ async function buildHistogramAsync(d: Uint8ClampedArray, onProgress?: (frac: num
     return map;
 }
 
+/** A tick for a WebAssembly pass: report progress, then maybe give the browser a frame. */
+function passTick(onProgress?: (frac: number) => void) {
+    const maybeYield = createYielder();
+    return async (fraction: number) => {
+        onProgress?.(fraction);
+        await maybeYield();
+    };
+}
+
 /**
- * Async pixel-loop helper: apply a color lookup map to every pixel.
+ * The opaque colors and their pixel counts, in order of first appearance, counted in WebAssembly.
+ * Null when JavaScript has to count instead: no kernels, too many colors for them, or a kernel
+ * failed (which drops the kernels).
+ */
+async function wasmHistogramAsync(
+    d: Uint8ClampedArray,
+    onProgress: ((frac: number) => void) | undefined,
+    wasm: WasmColorPasses | undefined
+): Promise<{ keys: Uint32Array; counts: Uint32Array } | null> {
+    const kernels = wasm?.kernels;
+    if (!kernels || d.length % 4 !== 0) return null;
+    try {
+        const histogram = await wasmColorHistogram(kernels, d, passTick(onProgress));
+        if (histogram) onProgress?.(1);
+        return histogram;
+    } catch (error) {
+        if (!(error instanceof WasmPassError)) throw error;
+        wasm.fail(error.cause);
+        return null;
+    }
+}
+
+/** `wasmHistogramAsync` as histogram entries. */
+async function wasmEntriesAsync(
+    d: Uint8ClampedArray,
+    onProgress: ((frac: number) => void) | undefined,
+    wasm: WasmColorPasses | undefined
+): Promise<HistogramEntry[] | null> {
+    const histogram = await wasmHistogramAsync(d, onProgress, wasm);
+    if (!histogram) return null;
+    const { keys, counts } = histogram;
+    const entries: HistogramEntry[] = new Array(keys.length);
+    for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        entries[i] = {
+            key,
+            r: (key >> 16) & 0xff,
+            g: (key >> 8) & 0xff,
+            b: key & 0xff,
+            count: counts[i],
+        };
+    }
+    return entries;
+}
+
+/** Progress that never goes below what it already showed, for a JavaScript redo of a pass. */
+function monotonic(onProgress?: (frac: number) => void) {
+    let shown = 0;
+    return (fraction: number) => {
+        shown = Math.max(shown, fraction);
+        onProgress?.(shown);
+    };
+}
+
+/** Histogram entries of the opaque colors, in order of first appearance. */
+async function buildEntriesAsync(
+    d: Uint8ClampedArray,
+    onProgress?: (frac: number) => void,
+    wasm?: WasmColorPasses
+): Promise<HistogramEntry[]> {
+    const progress = monotonic(onProgress);
+    const entries = await wasmEntriesAsync(d, progress, wasm);
+    return entries ?? histogramToEntries(await buildHistogramAsync(d, progress));
+}
+
+/**
+ * Pixel counts of the colors of every pixel that is not fully transparent, in order of first
+ * appearance. Yields periodically, and uses WebAssembly when `opts.wasm` has kernels.
+ */
+export async function countImageColors(
+    d: Uint8ClampedArray,
+    onProgress?: (frac: number) => void,
+    opts?: Pick<AlgoOptions, 'wasm'>
+): Promise<{ key: number; count: number }[]> {
+    return buildEntriesAsync(d, onProgress, opts?.wasm);
+}
+
+/** Lookup modes of the quantize steps. */
+const QUANTIZER_LOOKUP: LookupMode = { includeTransparent: false, opaquePartial: false };
+/** The Auto step recolors transparent pixels too and makes partial alpha opaque. */
+const AUTO_LOOKUP: LookupMode = { includeTransparent: true, opaquePartial: true };
+const PALETTE_LOOKUP: LookupMode = { includeTransparent: false, opaquePartial: true };
+
+/**
+ * Async pixel-loop helper: replace each pixel color found in `lookup`, from pixel `start` on.
  * Yields periodically so the UI stays responsive.
  */
-async function applyLookupAsync(
+async function applyLookupJs(
     d: Uint8ClampedArray,
     lookup: Map<number, [number, number, number]>,
+    mode: LookupMode,
+    start: number,
     onProgress?: (frac: number) => void
 ) {
     const maybeYield = createYielder();
     const total = d.length / 4;
-    for (let i = 0; i < d.length; i += 4) {
+    for (let i = start * 4; i < d.length; i += 4) {
         const a = d[i + 3];
-        if (a !== 0) {
+        if (a !== 0 || mode.includeTransparent) {
             const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
             const v = lookup.get(key);
             if (v) {
@@ -84,6 +194,7 @@ async function applyLookupAsync(
                 d[i + 1] = v[1];
                 d[i + 2] = v[2];
             }
+            if (mode.opaquePartial && a > 0 && a < 255) d[i + 3] = 255;
         }
         if ((i & 0x3fffc) === 0) {
             onProgress?.(i / 4 / total);
@@ -91,6 +202,74 @@ async function applyLookupAsync(
         }
     }
     onProgress?.(1);
+}
+
+/** Apply a color lookup to every pixel, in WebAssembly when `wasm` has kernels. */
+async function applyLookupAsync(
+    d: Uint8ClampedArray,
+    lookup: Map<number, [number, number, number]>,
+    onProgress?: (frac: number) => void,
+    wasm?: WasmColorPasses,
+    mode: LookupMode = QUANTIZER_LOOKUP
+) {
+    if (wasm?.kernels && lookup.size <= COLOR_PASS_MAX_COLORS) {
+        const { keys, values } = packLookup(lookup);
+        const start = await wasmApplyLookupAsync(d, keys, values, onProgress, wasm, mode);
+        if (start === null) return;
+        await applyLookupJs(d, lookup, mode, start, onProgress);
+    } else {
+        await applyLookupJs(d, lookup, mode, 0, onProgress);
+    }
+}
+
+/**
+ * Apply a lookup already packed for the kernels (packed RGB keys and values), in WebAssembly when
+ * `wasm` has kernels. The JavaScript fallback builds its `Map` only when it is needed.
+ */
+async function applyPackedLookupAsync(
+    d: Uint8ClampedArray,
+    keys: Uint32Array,
+    values: Uint32Array,
+    onProgress: ((frac: number) => void) | undefined,
+    wasm: WasmColorPasses,
+    mode: LookupMode
+) {
+    const start = await wasmApplyLookupAsync(d, keys, values, onProgress, wasm, mode);
+    if (start === null) return;
+    const maybeYield = createYielder();
+    const lookup = new Map<number, [number, number, number]>();
+    for (let i = 0; i < keys.length; i++) {
+        const v = values[i];
+        lookup.set(keys[i], [(v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff]);
+        if ((i & 0x3fff) === 0x3fff) await maybeYield();
+    }
+    await applyLookupJs(d, lookup, mode, start, onProgress);
+}
+
+/**
+ * Runs a lookup pass in WebAssembly. Returns null when it is done, or the pixel JavaScript must
+ * go on from: 0 when the kernels cannot take it, or where a failed kernel stopped.
+ */
+async function wasmApplyLookupAsync(
+    d: Uint8ClampedArray,
+    keys: Uint32Array,
+    values: Uint32Array,
+    onProgress: ((frac: number) => void) | undefined,
+    wasm: WasmColorPasses,
+    mode: LookupMode
+): Promise<number | null> {
+    const kernels = wasm.kernels;
+    if (!kernels || d.length % 4 !== 0 || keys.length > COLOR_PASS_MAX_COLORS) return 0;
+    try {
+        await wasmApplyLookup(kernels, d, keys, values, mode, passTick(onProgress));
+        onProgress?.(1);
+        return null;
+    } catch (error) {
+        if (!(error instanceof WasmPassError)) throw error;
+        wasm.fail(error.cause);
+        // The pixels from here on are still the input.
+        return error.donePixels;
+    }
 }
 
 /** Convert a histogram Map into the entry array used by all algorithms. */
@@ -137,7 +316,12 @@ export async function posterizeImageData(
             }
         }
         opts?.onProgress?.(0.5);
-        return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.5 + f * 0.5));
+        return enforcePaletteSizeAsync(
+            data,
+            weight,
+            (f) => opts?.onProgress?.(0.5 + f * 0.5),
+            opts
+        );
     }
 
     // For larger palettes, distribute levels across R/G/B trying to get
@@ -187,7 +371,7 @@ export async function posterizeImageData(
     }
 
     opts?.onProgress?.(0.5);
-    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.5 + f * 0.5));
+    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.5 + f * 0.5), opts);
 }
 
 /**
@@ -204,12 +388,15 @@ export async function medianCutImageData(
     weight = Math.max(2, Math.min(256, Math.floor(weight)));
 
     // Build histogram of unique colors to reduce work
-    const map = await buildHistogramAsync(d, (f) => opts?.onProgress?.(f * 0.2));
-
-    const entries = histogramToEntries(map);
+    const entries = await buildEntriesAsync(d, (f) => opts?.onProgress?.(f * 0.2), opts?.wasm);
 
     if (entries.length <= weight) {
-        return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.2 + f * 0.8));
+        return enforcePaletteSizeAsync(
+            data,
+            weight,
+            (f) => opts?.onProgress?.(0.2 + f * 0.8),
+            opts
+        );
     }
 
     opts?.onProgress?.(0.2);
@@ -327,10 +514,10 @@ export async function medianCutImageData(
     }
 
     // apply lookup
-    await applyLookupAsync(d, lookup, (f) => opts?.onProgress?.(0.4 + f * 0.3));
+    await applyLookupAsync(d, lookup, (f) => opts?.onProgress?.(0.4 + f * 0.3), opts?.wasm);
     opts?.onProgress?.(0.7);
 
-    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3));
+    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3), opts);
 }
 
 // (default export consolidated at end)
@@ -348,11 +535,15 @@ export async function kmeansImageData(
     weight = Math.max(2, Math.min(256, Math.floor(weight)));
 
     // Build unique color entries with counts
-    const map = await buildHistogramAsync(d, (f) => opts?.onProgress?.(f * 0.2));
-    const entries = histogramToEntries(map);
+    const entries = await buildEntriesAsync(d, (f) => opts?.onProgress?.(f * 0.2), opts?.wasm);
 
     if (entries.length <= weight)
-        return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.2 + f * 0.8));
+        return enforcePaletteSizeAsync(
+            data,
+            weight,
+            (f) => opts?.onProgress?.(0.2 + f * 0.8),
+            opts
+        );
 
     opts?.onProgress?.(0.2);
     // helper: squared distance
@@ -498,10 +689,10 @@ export async function kmeansImageData(
     opts?.onProgress?.(0.5);
 
     // apply mapping
-    await applyLookupAsync(d, lookup, (f) => opts?.onProgress?.(0.5 + f * 0.2));
+    await applyLookupAsync(d, lookup, (f) => opts?.onProgress?.(0.5 + f * 0.2), opts?.wasm);
     opts?.onProgress?.(0.7);
 
-    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3));
+    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3), opts);
 }
 
 /**
@@ -517,11 +708,15 @@ export async function octreeImageData(
     weight = Math.max(2, Math.min(256, Math.floor(weight)));
 
     // build histogram of unique colors
-    const map = await buildHistogramAsync(d, (f) => opts?.onProgress?.(f * 0.2));
-    const entries = histogramToEntries(map);
+    const entries = await buildEntriesAsync(d, (f) => opts?.onProgress?.(f * 0.2), opts?.wasm);
 
     if (entries.length <= weight)
-        return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.2 + f * 0.8));
+        return enforcePaletteSizeAsync(
+            data,
+            weight,
+            (f) => opts?.onProgress?.(0.2 + f * 0.8),
+            opts
+        );
 
     opts?.onProgress?.(0.2);
     const MAX_DEPTH = 8;
@@ -654,10 +849,10 @@ export async function octreeImageData(
 
     opts?.onProgress?.(0.4);
 
-    await applyLookupAsync(d, lookup, (f) => opts?.onProgress?.(0.4 + f * 0.3));
+    await applyLookupAsync(d, lookup, (f) => opts?.onProgress?.(0.4 + f * 0.3), opts?.wasm);
     opts?.onProgress?.(0.7);
 
-    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3));
+    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3), opts);
 }
 
 export default {
@@ -683,11 +878,15 @@ export async function wuImageData(
     weight = Math.max(2, Math.min(256, Math.floor(weight)));
 
     // Build histogram of unique colors to reduce work (weighted entries)
-    const map = await buildHistogramAsync(d, (f) => opts?.onProgress?.(f * 0.2));
-    const entries = histogramToEntries(map);
+    const entries = await buildEntriesAsync(d, (f) => opts?.onProgress?.(f * 0.2), opts?.wasm);
 
     if (entries.length <= weight)
-        return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.2 + f * 0.8));
+        return enforcePaletteSizeAsync(
+            data,
+            weight,
+            (f) => opts?.onProgress?.(0.2 + f * 0.8),
+            opts
+        );
 
     opts?.onProgress?.(0.2);
     // Wu uses a 33x33x33 cube (indices 0..32) where colors are quantized by >> 3
@@ -1138,10 +1337,10 @@ export async function wuImageData(
     opts?.onProgress?.(0.5);
 
     // apply mapping
-    await applyLookupAsync(d, lookup, (f) => opts?.onProgress?.(0.5 + f * 0.2));
+    await applyLookupAsync(d, lookup, (f) => opts?.onProgress?.(0.5 + f * 0.2), opts?.wasm);
     opts?.onProgress?.(0.7);
 
-    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3));
+    return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3), opts);
 }
 
 type HistogramEntry = ReturnType<typeof histogramToEntries>[number];
@@ -1319,13 +1518,13 @@ export function enforcePaletteSize(data: ImageData, target: number): ImageData {
 export async function enforcePaletteSizeAsync(
     data: ImageData,
     target: number,
-    onProgress?: (value: number) => void
+    onProgress?: (value: number) => void,
+    opts?: Pick<AlgoOptions, 'wasm'>
 ): Promise<ImageData> {
     target = Math.max(2, Math.min(256, Math.floor(target)));
     const d = data.data;
 
-    const map = await buildHistogramAsync(d, (f) => onProgress?.(f * 0.3));
-    const entries = histogramToEntries(map);
+    const entries = await buildEntriesAsync(d, (f) => onProgress?.(f * 0.3), opts?.wasm);
     // Fewer colors than the target are allowed.
     if (entries.length <= target) {
         onProgress?.(1);
@@ -1345,23 +1544,7 @@ export async function enforcePaletteSizeAsync(
     const lookup = step.value;
     onProgress?.(0.6);
 
-    const applyMaybeYield = createYielder();
-    const total = d.length / 4;
-    for (let i = 0; i < d.length; i += 4) {
-        const v = lookup.get((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
-        if (v) {
-            d[i] = v[0];
-            d[i + 1] = v[1];
-            d[i + 2] = v[2];
-        }
-        if (d[i + 3] > 0 && d[i + 3] < 255) d[i + 3] = 255;
-        if ((i & 0x3fffc) === 0) {
-            onProgress?.(0.6 + (i / 4 / total) * 0.4);
-            await applyMaybeYield();
-        }
-    }
-
-    onProgress?.(1);
+    await applyLookupAsync(d, lookup, (f) => onProgress?.(0.6 + f * 0.4), opts?.wasm, AUTO_LOOKUP);
     return data;
 }
 
@@ -1403,23 +1586,69 @@ export async function mapImageToPalette(
 
     // Cache original color -> nearest palette color to avoid repeated Lab distance work. With
     // onPaletteGap, a fourth entry holds the color's gapVerdict.
+    // Each color is resolved once, so its Lab value needs no cache of its own.
     const cache = new Map<number, number[]>();
-    const labCache = new Map<number, [number, number, number]>();
-    const getLab = (key: number) => {
-        let v = labCache.get(key);
-        if (v) return v;
-        const r = (key >> 16) & 0xff;
-        const g = (key >> 8) & 0xff;
-        const b = key & 0xff;
-        v = srgbToLab(r, g, b) as [number, number, number];
-        labCache.set(key, v);
-        return v;
-    };
+    const getLab = (key: number) => srgbToLab((key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff);
 
     const maybeYield = createYielder();
     const total = d.length / 4;
     // Palette gap, only when asked for: each color's gapVerdict, counted per pixel.
     const gap = opts?.onPaletteGap ? new PaletteGapCounter() : null;
+
+    const resolve = (key: number): number[] => {
+        // If already exactly a palette color just reuse
+        if (allowed.has(key)) {
+            return gap
+                ? [(key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff, -1]
+                : [(key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff];
+        }
+        const lab = getLab(key);
+        let best = 0;
+        let bestD = Infinity;
+        for (let pi = 0; pi < palLab.length; pi++) {
+            const dl = lab[0] - palLab[pi][0];
+            const da = lab[1] - palLab[pi][1];
+            const db = lab[2] - palLab[pi][2];
+            const d2 = dl * dl + da * da + db * db;
+            if (d2 < bestD) {
+                bestD = d2;
+                best = pi;
+            }
+        }
+        return gap
+            ? [palRGB[best][0], palRGB[best][1], palRGB[best][2], gapVerdict(key, bestD)]
+            : [palRGB[best][0], palRGB[best][1], palRGB[best][2]];
+    };
+
+    const progress = monotonic(opts?.onProgress);
+    // With WebAssembly: count the colors, map each once, then replace them in one pass. When the
+    // kernels cannot count this image, the single JavaScript pass below is cheaper than a recount.
+    const wasm = opts?.wasm;
+    const histogram = await wasmHistogramAsync(d, (f) => progress(f * 0.4), wasm);
+    if (histogram && wasm) {
+        const { keys, counts } = histogram;
+        const values = new Uint32Array(keys.length);
+        for (let e = 0; e < keys.length; e++) {
+            const mapped = resolve(keys[e]);
+            values[e] = packRgb(mapped[0], mapped[1], mapped[2]);
+            gap?.add(mapped[3], counts[e]);
+            if ((e & 0x3ff) === 0) {
+                progress(0.4 + (0.2 * e) / keys.length);
+                await maybeYield();
+            }
+        }
+        await applyPackedLookupAsync(
+            d,
+            keys,
+            values,
+            (f) => progress(0.6 + f * 0.4),
+            wasm,
+            PALETTE_LOOKUP
+        );
+        if (gap) opts?.onPaletteGap?.(gap.result());
+        opts?.onProgress?.(1);
+        return data;
+    }
 
     for (let i = 0; i < d.length; i += 4) {
         const a = d[i + 3];
@@ -1427,29 +1656,7 @@ export async function mapImageToPalette(
         const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
         let mapped = cache.get(key);
         if (!mapped) {
-            // If already exactly a palette color just reuse
-            if (allowed.has(key)) {
-                mapped = gap
-                    ? [(key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff, -1]
-                    : [(key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff];
-            } else {
-                const lab = getLab(key);
-                let best = 0;
-                let bestD = Infinity;
-                for (let pi = 0; pi < palLab.length; pi++) {
-                    const dl = lab[0] - palLab[pi][0];
-                    const da = lab[1] - palLab[pi][1];
-                    const db = lab[2] - palLab[pi][2];
-                    const d2 = dl * dl + da * da + db * db;
-                    if (d2 < bestD) {
-                        bestD = d2;
-                        best = pi;
-                    }
-                }
-                mapped = gap
-                    ? [palRGB[best][0], palRGB[best][1], palRGB[best][2], gapVerdict(key, bestD)]
-                    : [palRGB[best][0], palRGB[best][1], palRGB[best][2]];
-            }
+            mapped = resolve(key);
             cache.set(key, mapped);
         }
         if (gap) gap.add(mapped[3]);
@@ -1458,7 +1665,7 @@ export async function mapImageToPalette(
         d[i + 2] = mapped[2];
         if (a < 255) d[i + 3] = 255; // normalize any partial alpha
         if ((i & 0x3fffc) === 0) {
-            opts?.onProgress?.(i / 4 / total);
+            progress(i / 4 / total);
             await maybeYield();
         }
     }

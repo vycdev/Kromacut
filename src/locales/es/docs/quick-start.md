@@ -34,7 +34,7 @@ En **Ajustes de cuantización**:
 3. Deja **Algoritmo** en la opción predeterminada **K-means**. Es el punto de partida recomendado para la mayoría de las imágenes.
 4. Haz clic en **Aplicar**.
 
-Usa el panel **Colores de la imagen** para revisar el resultado. Haz clic en una muestra para editarla o eliminarla de la paleta. Eliminar reasigna los píxeles a los colores restantes; usa la goma o pon el alfa a cero (totalmente transparente) para quitar píxeles de la silueta.
+Usa el panel **Colores de la imagen** para revisar el resultado. Pasa el puntero sobre una muestra para ver dónde se usa su color, o haz clic en una para fusionarla con un color vecino o parecido, como un tono suelto de desenfoque con el contorno. **Recolorear…** la cambia a cualquier color; usa la goma o pon el alfa a cero (totalmente transparente) para quitar píxeles de la silueta.
 
 ## Eliminar tramado o limpiar
 

@@ -11,6 +11,17 @@ import {
 type Point = { key: string; id: number; x: number; y: number };
 type Rect = { x: number; y: number; w: number; h: number };
 
+/** Options for one mask of {@link createFlatPaintMesher}. */
+export interface FlatPaintMaskOptions extends MeshYieldOptions {
+    /**
+     * Every set cell of the mask, as row-major indices in ascending order. Only
+     * these cells are visited, so a small or scattered region of a large image
+     * costs its own cells instead of the whole image. The mesh is the same as
+     * from a whole-image scan, in the same order.
+     */
+    cells?: ArrayLike<number>;
+}
+
 // Keep each synchronous triangulation bounded, including successful caps.
 const MAX_CAP_BOUNDARY_VERTICES = 1024;
 
@@ -184,10 +195,12 @@ export async function createFlatPaintMesher(
     pixelSize: number,
     strength: SmoothMeshingStrength,
     options: MeshYieldOptions = {}
-): Promise<(mask: Uint8Array, options?: MeshYieldOptions) => Promise<MeshData>> {
+): Promise<(mask: Uint8Array, options?: FlatPaintMaskOptions) => Promise<MeshData>> {
     const { stride, vertex, diamondPoint, directions, cellPolygon, diamondOwners, specialCells } =
         await createTessellation(layerCounts, width, height, strength, options);
 
+    let sharedVisited: Uint8Array | undefined;
+    let sharedVisitedBusy = false;
     return async (mask, meshOptions = {}) => {
         const startedAt = performance.now();
         const yieldMesh = createYield(meshOptions);
@@ -195,7 +208,17 @@ export async function createFlatPaintMesher(
         const indices: number[] = [];
         const vertices = new Map<string, number>();
         const walls = new Map<string, [Point, Point]>();
-        const visited = new Uint8Array(width * height);
+        const cells = meshOptions.cells;
+        // A listed mask reuses one visited buffer and clears what it marked,
+        // so a small region of a large image costs its own cells, not the
+        // image's. A second listed mask meshed meanwhile gets its own buffer.
+        const reuseVisited = cells !== undefined && !sharedVisitedBusy;
+        if (reuseVisited) {
+            sharedVisited ??= new Uint8Array(width * height);
+            sharedVisitedBusy = true;
+        }
+        const visited = reuseVisited ? sharedVisited! : new Uint8Array(width * height);
+        const touched: number[] | undefined = reuseVisited ? [] : undefined;
         let activePixelCount = 0;
         let completedCapCells = 0;
         let lastCapProgress = 0;
@@ -299,74 +322,142 @@ export async function createFlatPaintMesher(
                 }
             }
         };
-        reportCapsProgress(0);
-        for (let y = 0; y < height; y++) {
-            for (let x = 0; x < width; x++) {
-                // Dense rows may contain many small special-cell caps.
-                if (x % 128 === 0) await yieldMesh();
-                const index = y * width + x;
-                if (mask[index]) activePixelCount++;
-                if (!mask[index] || visited[index]) continue;
-                if (specialCells[index]) {
-                    visited[index] = 1;
-                    if (!emitPolygon(cellPolygon(x, y, true, cornerVertex))) {
-                        // A concave corner repair can defeat ear clipping when
-                        // almost-collinear edges round differently in Float32
-                        // and 3MF coordinates. Split off the owned diamonds:
-                        // the same footprint and boundary vertices are retained,
-                        // and the internal edges cancel just like rectangle caps.
-                        const pieces = [cellPolygon(x, y, false, cornerVertex)];
-                        for (const [vx, vy] of [
-                            [x, y],
-                            [x + 1, y],
-                            [x + 1, y + 1],
-                            [x, y + 1],
-                        ]) {
-                            if (diamondOwners.get(vy * stride + vx) === index) {
-                                pieces.push(
-                                    directions.map((_, direction) =>
-                                        diamondPoint(vx, vy, direction)
-                                    )
-                                );
-                            }
-                        }
-                        if (!pieces.every(emitPolygon)) {
-                            throw new Error(
-                                `Unable to triangulate a Flat Paint cap at pixel (${x}, ${y}) without breaking topology`
+        // The cap pass for one unvisited set cell: a special cell's own polygon
+        // (returns true), or else the largest rectangle that starts there, which
+        // the caller emits.
+        const visitSpecialCell = (x: number, y: number, index: number) => {
+            if (specialCells[index]) {
+                visited[index] = 1;
+                touched?.push(x, y, 1, 1);
+                if (!emitPolygon(cellPolygon(x, y, true, cornerVertex))) {
+                    // A concave corner repair can defeat ear clipping when
+                    // almost-collinear edges round differently in Float32
+                    // and 3MF coordinates. Split off the owned diamonds:
+                    // the same footprint and boundary vertices are retained,
+                    // and the internal edges cancel just like rectangle caps.
+                    const pieces = [cellPolygon(x, y, false, cornerVertex)];
+                    for (const [vx, vy] of [
+                        [x, y],
+                        [x + 1, y],
+                        [x + 1, y + 1],
+                        [x, y + 1],
+                    ]) {
+                        if (diamondOwners.get(vy * stride + vx) === index) {
+                            pieces.push(
+                                directions.map((_, direction) => diamondPoint(vx, vy, direction))
                             );
                         }
                     }
-                    completedCapCells++;
-                    continue;
-                }
-                let w = 1;
-                while (
-                    x + w < width &&
-                    mask[index + w] &&
-                    !visited[index + w] &&
-                    !specialCells[index + w]
-                )
-                    w++;
-                let h = 1;
-                while (y + h < height) {
-                    let extend = true;
-                    for (let dx = 0; dx < w; dx++) {
-                        const next = (y + h) * width + x + dx;
-                        if (!mask[next] || visited[next] || specialCells[next]) {
-                            extend = false;
-                            break;
-                        }
+                    if (!pieces.every(emitPolygon)) {
+                        throw new Error(
+                            `Unable to triangulate a Flat Paint cap at pixel (${x}, ${y}) without breaking topology`
+                        );
                     }
-                    if (!extend) break;
-                    h++;
+                }
+                completedCapCells++;
+                return true;
+            }
+            return false;
+        };
+        // The largest rectangle starting at a cell: its width, whether the next
+        // row extends it, and marking it visited. The loops grow it a row at a
+        // time with a yield between rows, as the scan always has.
+        const rectangleWidth = (x: number, index: number) => {
+            let w = 1;
+            while (
+                x + w < width &&
+                mask[index + w] &&
+                !visited[index + w] &&
+                !specialCells[index + w]
+            )
+                w++;
+            return w;
+        };
+        const rowExtends = (x: number, y: number, w: number) => {
+            for (let dx = 0; dx < w; dx++) {
+                const next = y * width + x + dx;
+                if (!mask[next] || visited[next] || specialCells[next]) return false;
+            }
+            return true;
+        };
+        const markRectangle = (x: number, y: number, w: number, h: number): Rect => {
+            for (let dy = 0; dy < h; dy++)
+                visited.fill(1, (y + dy) * width + x, (y + dy) * width + x + w);
+            touched?.push(x, y, w, h);
+            return { x, y, w, h };
+        };
+        try {
+            reportCapsProgress(0);
+            if (cells) {
+                // Only the listed cells, in the same row-major order as the
+                // whole-image scan below: unset cells add nothing to the mesh.
+                let row = -1;
+                for (let k = 0; k < cells.length; k++) {
+                    const index = cells[k];
+                    if (k > 0 && index <= cells[k - 1]) {
+                        throw new Error('Flat Paint mask cells must be in ascending order');
+                    }
+                    const y = Math.floor(index / width);
+                    const x = index - y * width;
+                    if (y !== row) {
+                        if (row >= 0) {
+                            reportCapsProgress(((row + 1) / height) * 0.9);
+                            await yieldMesh();
+                        }
+                        row = y;
+                    }
+                    if (k % 128 === 0) await yieldMesh();
+                    if (!mask[index]) continue;
+                    activePixelCount++;
+                    if (visited[index]) continue;
+                    if (visitSpecialCell(x, y, index)) continue;
+                    const w = rectangleWidth(x, index);
+                    let h = 1;
+                    while (y + h < height && rowExtends(x, y + h, w)) {
+                        h++;
+                        await yieldMesh();
+                    }
+                    await emitRectangle(markRectangle(x, y, w, h));
+                }
+                if (row >= 0) {
+                    reportCapsProgress(((row + 1) / height) * 0.9);
                     await yieldMesh();
                 }
-                for (let dy = 0; dy < h; dy++)
-                    visited.fill(1, (y + dy) * width + x, (y + dy) * width + x + w);
-                await emitRectangle({ x, y, w, h });
+            } else {
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        // Dense rows may contain many small special-cell caps.
+                        if (x % 128 === 0) await yieldMesh();
+                        const index = y * width + x;
+                        if (mask[index]) activePixelCount++;
+                        if (!mask[index] || visited[index]) continue;
+                        if (visitSpecialCell(x, y, index)) continue;
+                        const w = rectangleWidth(x, index);
+                        let h = 1;
+                        while (y + h < height && rowExtends(x, y + h, w)) {
+                            h++;
+                            await yieldMesh();
+                        }
+                        await emitRectangle(markRectangle(x, y, w, h));
+                    }
+                    reportCapsProgress(((y + 1) / height) * 0.9);
+                    await yieldMesh();
+                }
             }
-            reportCapsProgress(((y + 1) / height) * 0.9);
-            await yieldMesh();
+        } finally {
+            if (touched) {
+                // Leave the shared buffer clear for the next listed mask, even
+                // after a failed cap: every mark is recorded as it is made.
+                for (let i = 0; i < touched.length; i += 4) {
+                    const x = touched[i];
+                    const w = touched[i + 2];
+                    for (let dy = 0; dy < touched[i + 3]; dy++) {
+                        const start = (touched[i + 1] + dy) * width + x;
+                        visited.fill(0, start, start + w);
+                    }
+                }
+                sharedVisitedBusy = false;
+            }
         }
         for (const [a, b] of walls.values()) {
             const ab = getVertex(a, false);

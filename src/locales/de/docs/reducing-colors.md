@@ -54,7 +54,11 @@ Mit **Details erhalten** wählt Kromacut die Palettenfarben für alle Quellfarbe
 
 Nach Anwenden mit einer festen Palette erscheint ein Hinweis, wenn mindestens ein Viertel des Bildes mehr als ΔE 20 von jeder aktivierten Palettenfarbe entfernt ist, zum Beispiel: „32 % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem dunkle Töne. Erwäge, ein dunkles Filament hinzuzufügen.“ Keine Zuordnung kann Töne zurückholen, die der Palette fehlen; eine nähere Farbe hinzuzufügen oder zu aktivieren schon. Der Hinweis informiert nur: Er ändert nichts und verschwindet nach Rückgängig, jeder anderen Bildbearbeitung oder einer Änderung der Palette. Der Prozentwert zählt nur sichtbare Pixel, so wie sie nach dem Algorithmus-Schritt sind.
 
-**Herstellerpaletten** sind inoffizielle Referenzsets aus Filamentnamen und beworbenen Hex-Farben. Sie garantieren weder aktuelle Produktverfügbarkeit noch Genauigkeit der Druckfarben. Die Bambu-Referenzfarben verwenden beispielsweise [Bambu Labs Filament-Hex-Tabelle](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut ist weder mit Herstellern verbunden noch wird es von ihnen unterstützt oder empfohlen.
+**Herstellerpaletten** sind inoffizielle Referenzsets aus Filamentnamen und Hex-Farben. Die Hex-Werte stammen aus den hier genannten Quellen und können von den Farben auf den Herstellerseiten abweichen. Die Paletten garantieren weder aktuelle Produktverfügbarkeit noch Genauigkeit der Druckfarben. Die Bambu-Referenzfarben verwenden beispielsweise [Bambu Labs Filament-Hex-Tabelle](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut ist weder mit Herstellern verbunden noch wird es von ihnen unterstützt oder empfohlen.
+
+Die Hersteller führen diese Produktreihen auf ihren eigenen Seiten. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
+
+Die Farbwerte der Paletten von Polymaker, Prusament und SUNLU stammen aus der [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). Die Werte für ELEGOO PLA (RFID) stammen aus [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Beide Quellen stehen unter der MIT-Lizenz.
 
 Integrierte Paletten und Herstellerpaletten sind schreibgeschützt. Klone eine Palette, um sie anzupassen. Verwende die [Filamentkalibrierung](calibration-theory) getrennt davon für das tatsächliche Verhalten von Spulen und Schichten.
 
@@ -80,19 +84,25 @@ Eine Auswahlbeschriftung wie **Meine Spulen (5/8)** bedeutet fünf aktivierte Fa
 
 Bildfarben beschreibt das zugrunde liegende Bild, nicht laufende, noch nicht übernommene Anpassungen. Die Anzahl schließt vollständig transparente Pixel aus. Tooltips zeigen Hex-Wert, Alpha und Pixelanzahl. Verschiedene Alphawerte können separate Einträge mit demselben RGB erzeugen. Bei sehr farbreichen Bildern wird nur eine begrenzte Liste angezeigt, nicht jede Fotofarbe.
 
-Klicke auf ein Farbfeld, um **Farbe bearbeiten** zu öffnen. Nutze den RGBA-Farbwähler oder das Hex-Feld und anschließend Anwenden. Sechsstellige Hex-Werte ändern RGB und erhalten den aktuellen Alphawert des Farbwählers; achtstellige Hex-Werte enthalten Alpha ausdrücklich. Verwende die Transparenzsteuerung oder ein explizites Alpha-Suffix, wenn die Deckkraft wichtig ist.
+Farben werden nach **Häufigste** sortiert angezeigt. Der Balken unter jedem Farbfeld vergleicht seine Pixelanzahl mit der häufigsten Farbe auf einer Wurzelskala, damit selten genutzte Farben sichtbar bleiben. Beim Überfahren oder Fokussieren eines Farbfelds erscheinen unter den Farben sein Hex-Wert, sein Prozentsatz der nicht transparenten Pixel und seine Pixelanzahl. **Farbton** gruppiert die Farben stattdessen nach Farbton. Die Listen-Schaltfläche zeigt eine kompakte Liste mit Hex-Wert, Balken und Prozentsatz jeder Farbe. Beide Einstellungen werden gespeichert.
 
-![Ein undurchsichtiger Ersatz färbt jede exakte Übereinstimmung um, Alpha null entfernt diese Pixel, und Löschen ordnet Farben neu zu, statt Löcher auszuschneiden.](35_swatch_operations.svg)
+Beim Überfahren, Fokussieren oder Öffnen eines Farbfelds werden alle anderen Farben im Bild abgedunkelt, sodass du siehst, wo diese Farbe verwendet wird. **Aus Bild wählen** macht den Zeiger zur Pipette: Klicke auf ein Pixel, um seine Farbe zu öffnen. Drücke Escape, um das Auswählen zu beenden.
+
+Klicke auf ein Farbfeld, um **Zusammenführen mit…** für diese Farbe zu öffnen, mit ihrem Anteil und ihrer Pixelanzahl. Es schlägt vor, wohin die Pixel gehen könnten: **Grenzt im Bild daran** listet die Farben, die eine Kante mit ihr teilen (bei einem Unschärfeton die Bereiche, zwischen denen er liegt), und **Ähnlichste Farben** listet die nächstgelegenen Farben nach ΔE (CIEDE2000, zuzüglich eines etwaigen Alpha-Unterschieds). Du kannst auch auf das Bild klicken, um eine beliebige Farbe als Ziel zu wählen. Solange ein Ziel gewählt ist, zeigt das Bild eine Vorschau der Zusammenführung mit einer kleinen Vorher-nachher-Nahansicht; nichts ändert sich, bis du auf **Mit #… zusammenführen** klickst, was ein einziger Rückgängig-Schritt ist. Escape oder die Schließen-Schaltfläche verwirft sie.
+
+**Umfärben…** öffnet **Farbe bearbeiten** für eine beliebige neue Farbe. Nutze den RGBA-Farbwähler oder das Hex-Feld und anschließend Anwenden. Sechsstellige Hex-Werte ändern RGB und erhalten den aktuellen Alphawert des Farbwählers; achtstellige Hex-Werte enthalten Alpha ausdrücklich. Verwende die Transparenzsteuerung oder ein explizites Alpha-Suffix, wenn die Deckkraft wichtig ist.
+
+![Ein undurchsichtiger Ersatz färbt jede exakte Übereinstimmung um, Alpha null entfernt diese Pixel, und eine Zusammenführung verschiebt die Pixel einer Farbe in eine andere, ohne Löcher auszuschneiden.](35_swatch_operations.svg)
 
 | Aktion | Was sich ändert |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Undurchsichtige Farbe anwenden | Ersetzt jede exakte RGB-und-Alpha-Übereinstimmung im gesamten Bild, einschließlich unverbundener Bereiche. |
 | Vollständig transparentes Alpha anwenden | Entfernt exakt passende Pixel aus dem sichtbaren Bild und der druckbaren Silhouette. Passende Motivpixel verschwinden ebenfalls. |
 | Auf das transparente Farbfeld anwenden | Ersetzt alle vollständig transparenten Pixel und kann damit einen Hintergrund hinzufügen oder Löcher füllen. |
-| Löschen | Quantisiert mit der verbleibenden Zielpalette erneut. Es löscht **keine** Pixel. Seine Pixel wechseln zur nächstgelegenen verbleibenden Farbe. Ein Bild mit mehr als 256 Farben wird zuerst vom ausgewählten Algorithmus reduziert; dabei können sich auch andere Farben ändern. |
+| Mit einer anderen Farbe zusammenführen | Verschiebt nur die Pixel dieser Farbe auf die exakte Farbe und das Alpha des Ziels. Bei keiner Farbanzahl wird neu quantisiert: Andere Farben, auch teiltransparente, bleiben genau so, wie sie waren. Zusammenführen mit dem transparenten Farbfeld entfernt die Pixel. |
 | Schließen / Escape | Verwirft die noch nicht übernommene Bearbeitung. |
 
-Bei höchstens 256 Farben ordnet Löschen bereits direkt der verbleibenden Palette zu; bei mehr Farben wähle vorher **Keiner (nur Nachbearbeitung)** für eine direkte Zuordnung. Verwende [Füllen oder Radierer](loading-images#touch-up-pixels) für lokale Änderungen. Mache die Aktion rückgängig, wenn mehr vom Bild verändert wird als gewünscht.
+Umfärben und Zusammenführen ändern jede exakte Übereinstimmung im gesamten Bild. Verwende [Füllen oder Radierer](loading-images#touch-up-pixels) für lokale Änderungen.
 
 Manuelle Wechselanweisungen sind oberhalb von 64 nichttransparenten Farben deaktiviert. Auch unterhalb dieser Grenze kann eine kleinere Palette den Stapel vereinfachen. Weniger Zielfarben bedeuten aber nicht automatisch weniger Filamentwechsel in Auto-paint.
 

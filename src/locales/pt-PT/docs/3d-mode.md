@@ -44,6 +44,8 @@ A pintura automática usa-a para avisos, limpeza opcional de pontos e blocos de 
 
 Com **primeira camada de 0,20 mm** e **normais de 0,08 mm**, os topos ficam a 0,20, 0,28, 0,36 e 0,44 mm, não 0,08, 0,16, 0,24 e 0,32 mm. O Kromacut reconcilia espessuras com esta grelha.
 
+Se a **Altura da primeira camada** for mais fina do que a **Altura de camada**, o Kromacut usa em vez disso uma camada normal como primeira camada, e uma nota sob o campo indica-o. Com uma primeira camada de 0,10 mm e camadas normais de 0,30 mm, os topos das camadas ficam em 0,30, 0,60 e 0,90 mm. O modelo, as instruções de impressão e as definições do laminador no 3MF usam todos esta primeira camada, por isso cada mudança de cor começa numa camada do laminador. Num STL, defina a primeira camada do laminador para o mesmo valor.
+
 Mudar **Altura de camada** repõe espessuras manuais no novo passo e aplica o mínimo da primeira cor. Mudar **Altura da primeira camada** repõe a primeira cor no novo mínimo. Defina antes de afinar e reveja o plano se mudar.
 
 Os campos aceitam gamas amplas: 0,01–10 mm/píxel para tamanho, 0,01–10 mm para camada e 0–10 mm para primeira. São limites de entrada, não recomendações; a primeira cor respeita sempre o mínimo físico. Use valores suportados por bico, material e laminador. Uma altura mais fina muda receitas disponíveis, não torna a calibração antiga automaticamente compatível.

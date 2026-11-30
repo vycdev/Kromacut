@@ -46,6 +46,17 @@ Die einzelnen Rücksetz-Pfeile stellen Stärke 4 beziehungsweise 1 Durchlauf wie
 
 Wiederholtes Klicken auf Anwenden bereinigt das bereits bereinigte Bild weiter. Es sind keine unabhängigen Vergleiche mit dem Original.
 
+## Farben bereinigen
+
+Die Karte **Bildfarben** hat unter den Farbfeldern eine Zeile **Farben bereinigen**. Beide Aktionen arbeiten mit dem aktuellen reduzierten Bild, also nach **Farbquantisierung** → **Anwenden**. Sie brauchen höchstens 256 Farben, und jede ist ein einzelner Schritt für **Rückgängig**. Anders als Raster glätten laufen sie nach der Quantisierung.
+
+- **Kanten bereinigen** ordnet Unschärfe- und Kantenglättungstöne der Fläche oder Linie zu, zu der sie gehören. Eine Kontur wird so zu einem durchgehenden Ton statt zu einem Verlauf aus Zwischenfarben. Es verwendet nur Farben, die schon im Bild sind, und dasselbe Bild ergibt immer dasselbe Ergebnis. Der Hinweis unter den Schaltflächen zeigt, wie viele Farben übrig bleiben, aufgeteilt in Flächen- und Linienfarben.
+- **Kleine Farben zusammenführen…** öffnet eine Hilfe, die jede Farbe mit weniger als dem gewählten Bildanteil (Standard **0,5 %**) mit der ähnlichsten verbleibenden Farbe zusammenführt. Vor dem Zusammenführen zeigt sie, wie viele Farben unter dem Schwellenwert liegen und wie viele übrig bleiben. Der Anteil zählt nur deckende Pixel; transparente Bereiche zählen nicht.
+
+Mit **Dünne Linien behalten** (standardmäßig an) bleiben Farben, die dünne Linien bilden, auch dann erhalten, wenn sie klein sind, sodass Konturen und Strähnen bestehen bleiben. Eine kleine Farbe ohne ähnliche Farbe im Bild, etwa ein kleines Auge oder ein Glanzlicht, bleibt ebenfalls. Schalte Dünne Linien behalten aus, um auch Linientöne zusammenzuführen.
+
+Prüfe die Konturen danach mit starker Vergrößerung. Kanten bereinigen schiebt jedes gemischte Pixel auf eine Seite seiner Kante, daher können dicke Konturen etwas kräftiger werden und winzige Details zwischen zwei Farben sich ändern. Vergleiche mit Rückgängig.
+
 ## Auswirkungen auf den Druck
 
 Das Entfernen vereinzelter andersfarbiger Pixel kann winzige Farbinseln beseitigen, aber auch gewünschte Details entfernen. Alpha nimmt an der Abstimmung teil. Die Rasterglättung kann deshalb die Silhouette vergrößern oder verkleinern und Löcher öffnen oder schließen.

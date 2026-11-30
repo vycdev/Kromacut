@@ -78,9 +78,9 @@
       "applyANewColor": 248,
       "allExactMatchesRecolored": 248,
       "matchingPixelsDisappear": 248,
-      "mapToRemainingColors": 248,
-      "upTo256ColorsDeleteMovesOnlyThatColorsPixels": 920,
-      "above256ColorsChooseNoneForDirectRemapping": 920
+      "mergeIntoAnotherColor": 248,
+      "pixelsTakeTheTargetColor": 248,
+      "mergeMovesOnlyThatColorsPixels": 920
     },
     "36_dedither_neighbors": {
       "sameColorSupportIsEnough": 248
@@ -191,8 +191,10 @@
     },
     "35_swatch_operations": {
       "allExactMatchesRecolored": 248,
-      "mapToRemainingColors": 248,
-      "above256ColorsChooseNoneForDirectRemapping": 920
+      "mergeIntoAnotherColor": 248,
+      "pixelsTakeTheTargetColor": 248,
+      "mergeMovesOnlyThatColorsPixels": 920,
+      "toRemoveABackgroundUseEraserOrAlpha0": 920
     },
     "36_dedither_neighbors": {
       "sameColorSupportIsEnough": 248,
@@ -310,7 +312,8 @@
     "35_swatch_operations": {
       "allExactMatchesRecolored": 248,
       "matchingPixelsDisappear": 248,
-      "checkerboardNoMaterial": 248
+      "checkerboardNoMaterial": 248,
+      "pixelsTakeTheTargetColor": 248
     },
     "36_dedither_neighbors": {
       "sameColorSupportIsEnough": 248,
@@ -418,9 +421,7 @@
     },
     "35_swatch_operations": {
       "allExactMatchesRecolored": 248,
-      "disconnectedRegionsToo": 248,
-      "mapToRemainingColors": 248,
-      "above256ColorsChooseNoneForDirectRemapping": 920
+      "disconnectedRegionsToo": 248
     },
     "36_dedither_neighbors": {
       "threeMatchingNeighbors": 251.2,
@@ -525,8 +526,7 @@
       "allExactMatchesRecolored": 248,
       "disconnectedRegionsToo": 248,
       "matchingPixelsDisappear": 248,
-      "mapToRemainingColors": 248,
-      "above256ColorsChooseNoneForDirectRemapping": 920
+      "pixelsTakeTheTargetColor": 248
     },
     "36_dedither_neighbors": {
       "sameColorSupportIsEnough": 248
@@ -586,9 +586,7 @@
     "34_quantization_pipeline": {
       "notEveryColorIsUsed": 210
     },
-    "35_swatch_operations": {
-      "above256ColorsChooseNoneForDirectRemapping": 920
-    },
+    "35_swatch_operations": {},
     "36_dedither_neighbors": {
       "pinkCenter3Pink5Cyan": 248,
       "tiesFollowAFixedPattern": 296
@@ -749,8 +747,7 @@
     "35_swatch_operations": {
       "allExactMatchesRecolored": 248,
       "matchingPixelsDisappear": 248,
-      "mapToRemainingColors": 248,
-      "above256ColorsChooseNoneForDirectRemapping": 920
+      "pixelsTakeTheTargetColor": 248
     },
     "36_dedither_neighbors": {
       "sameColorSupportIsEnough": 248,
@@ -878,9 +875,9 @@
       "applyANewColor": 248,
       "allExactMatchesRecolored": 248,
       "checkerboardNoMaterial": 248,
-      "mapToRemainingColors": 248,
-      "upTo256ColorsDeleteMovesOnlyThatColorsPixels": 920,
-      "above256ColorsChooseNoneForDirectRemapping": 920
+      "mergeIntoAnotherColor": 248,
+      "pixelsTakeTheTargetColor": 248,
+      "mergeMovesOnlyThatColorsPixels": 920
     },
     "36_dedither_neighbors": {
       "threeMatchingNeighbors": 251.2,

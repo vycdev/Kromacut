@@ -255,6 +255,7 @@
         "estimatedModelSizeBeforeBuilding": "モデル作成前の推定寸法",
         "layerHeight": "レイヤー高さ",
         "firstLayerHeight": "初層の高さ",
+        "firstLayerRaised": "レイヤー高さより薄いため、Kromacut は {{height}} mm の初層でモデルを作成・書き出します。これにより、すべての色の切り替えがスライサーのレイヤー境界に揃います。",
         "effectiveLineWidth": "実効線幅",
         "smoothMeshing": "滑らかなメッシュ",
         "smoothingNone": "なし",

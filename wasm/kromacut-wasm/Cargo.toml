@@ -6,6 +6,8 @@ authors = ["vycdev"]
 license = "AGPL-3.0-only"
 repository = "https://github.com/vycdev/Kromacut"
 edition = "2021"
+# slice::as_chunks
+rust-version = "1.88"
 publish = false
 
 [lib]

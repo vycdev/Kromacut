@@ -48,7 +48,7 @@ L’option **Mode multiplateau** des paramètres est une fonctionnalité inachev
 
 ## Accélération WebAssembly expérimentale
 
-L’option **Accélération WebAssembly** des paramètres exécute le **Détramage** avec une version WebAssembly plus rapide du même nettoyage. Elle est désactivée par défaut. Le résultat est identique pixel par pixel : vous pouvez donc l’activer ou la désactiver à tout moment. Si la version WebAssembly ne peut pas être chargée ou exécutée, le Détramage utilise la version standard et se termine quand même. Les autres outils ne sont pas encore concernés.
+L’option **Accélération WebAssembly** des paramètres exécute le **Détramage**, ainsi que la réduction des couleurs derrière **Appliquer** dans les **Paramètres de quantification**, avec des versions WebAssembly plus rapides des mêmes étapes. C’est la réduction des couleurs qui gagne le plus sur les grandes photos. L’option est désactivée par défaut. Le résultat est identique pixel par pixel : vous pouvez donc l’activer ou la désactiver à tout moment. Si la version WebAssembly ne peut pas être chargée ou exécutée, la version standard prend le relais et l’étape se termine quand même. Les autres outils ne sont pas encore concernés.
 
 ## Paramètres d’impression enregistrés
 

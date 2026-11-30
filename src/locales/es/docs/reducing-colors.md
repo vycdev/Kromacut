@@ -54,7 +54,11 @@ Con **Conservar detalles** activado, Kromacut elige los colores de la paleta par
 
 Tras Aplicar con una paleta fija aparece una nota cuando al menos una cuarta parte de la imagen está a más de ΔE 20 de todos los colores activados de la paleta, por ejemplo: «El 32 % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos oscuros. Considera añadir un filamento oscuro.» Ninguna asignación puede recuperar tonos que faltan en la paleta; añadir o activar un color más cercano sí. La nota solo informa: no cambia nada y desaparece tras Deshacer, cualquier otra edición de la imagen o un cambio de paleta. El porcentaje solo cuenta los píxeles visibles, tal como quedan tras el paso Algoritmo.
 
-Las **Paletas de proveedores** son referencias no oficiales de nombres y colores hexadecimales anunciados de filamentos. No garantizan disponibilidad actual ni exactitud del color impreso. Por ejemplo, los colores de referencia Bambu usan la [tabla hexadecimal de filamentos de Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut no está afiliado ni respaldado por los fabricantes.
+Las **Paletas de proveedores** son referencias no oficiales de nombres y colores hexadecimales de filamentos. Los valores hexadecimales proceden de las fuentes citadas aquí y pueden diferir de los colores de las páginas de los fabricantes. Las paletas no garantizan disponibilidad actual ni exactitud del color impreso. Por ejemplo, los colores de referencia Bambu usan la [tabla hexadecimal de filamentos de Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut no está afiliado ni respaldado por los fabricantes.
+
+Consulta las fichas de producto de los fabricantes. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
+
+Los valores de color de las paletas de Polymaker, Prusament y SUNLU proceden de la [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). Los valores de ELEGOO PLA (RFID) proceden de [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Ambas fuentes tienen licencia MIT.
 
 Las paletas integradas y de proveedores son de solo lectura. Clona una para personalizarla. Usa por separado la [calibración de filamentos](calibration-theory) para el comportamiento real de bobinas y capas.
 
@@ -80,19 +84,25 @@ Una etiqueta como **Mis bobinas (5/8)** significa cinco colores activados de och
 
 Colores de la imagen describe la imagen subyacente, no ajustes en directo sin aplicar. Su insignia excluye píxeles totalmente transparentes. Las ayudas muestran hexadecimal, alfa y número de píxeles. Distintos valores alfa pueden crear entradas separadas con el mismo RGB. Las imágenes muy coloridas muestran una lista limitada, no todos sus colores fotográficos.
 
-Pulsa una muestra para **Editar color**. Usa el selector RGBA o el campo hexadecimal y aplica. Seis dígitos cambian RGB conservando el alfa actual del selector; ocho incluyen el alfa explícitamente. Usa el control de transparencia o un sufijo alfa explícito cuando importe la opacidad.
+Los colores se muestran con los **Más usados** primero. La barra bajo cada muestra compara su número de píxeles con el color más usado en escala de raíz cuadrada, para que los colores poco usados sigan viéndose. Al pasar el cursor o enfocar una muestra aparecen bajo los colores su hexadecimal, su porcentaje de los píxeles no transparentes y su número de píxeles. **Tono** agrupa los colores por tono. El botón de lista muestra una lista compacta con el hexadecimal, la barra y el porcentaje de cada color. Ambas opciones se recuerdan.
 
-![El reemplazo opaco recolorea cada coincidencia exacta, alfa cero quita esos píxeles y Eliminar reasigna colores en vez de recortar agujeros.](35_swatch_operations.svg)
+Al pasar el puntero sobre una muestra, enfocarla o abrirla, se atenúan los demás colores de la imagen para que veas dónde se usa ese color. **Elegir de la imagen** convierte el puntero en un cuentagotas: haz clic en un píxel para abrir su color. Pulsa Escape para dejar de elegir.
+
+Haz clic en una muestra para abrir **Fusionar con…** para ese color, con su porcentaje y su número de píxeles. Sugiere adónde podrían ir los píxeles: **Junto a él en la imagen** muestra los colores que comparten un borde con él (en un tono de desenfoque, las regiones entre las que se encuentra) y **Colores más parecidos** muestra los colores más cercanos por ΔE (CIEDE2000, más cualquier diferencia de alfa). También puedes hacer clic en la imagen para elegir cualquier color como destino. Mientras haya un destino elegido, la imagen previsualiza la fusión, con un pequeño primer plano de antes y después; nada cambia hasta que haces clic en **Fusionar con #…**, que es un solo paso de Deshacer. Escape o el botón de cerrar la descartan.
+
+**Recolorear…** abre **Editar color** para cualquier color nuevo. Usa el selector RGBA o el campo hexadecimal y aplica. Seis dígitos cambian RGB conservando el alfa actual del selector; ocho incluyen el alfa explícitamente. Usa el control de transparencia o un sufijo alfa explícito cuando importe la opacidad.
+
+![El reemplazo opaco recolorea cada coincidencia exacta, alfa cero quita esos píxeles y una fusión mueve los píxeles de un color a otro sin recortar agujeros.](35_swatch_operations.svg)
 
 | Acción | Qué cambia |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Aplicar un color opaco | Sustituye cada coincidencia exacta de RGB y alfa en toda la imagen, incluidas regiones desconectadas. |
 | Aplicar alfa totalmente transparente | Quita píxeles coincidentes de la imagen visible y la silueta imprimible. También desaparecen coincidencias del sujeto. |
 | Aplicar a la muestra transparente | Sustituye todos los píxeles completamente transparentes, pudiendo añadir fondo o rellenar agujeros. |
-| Eliminar | Recuantiza con la paleta objetivo restante. **No** borra píxeles. Sus píxeles pasan al color restante más cercano. Una imagen con más de 256 colores se reduce primero con el algoritmo elegido, así que otros colores también pueden cambiar. |
+| Fusionar con otro color | Mueve solo los píxeles de ese color al color y alfa exactos del destino. No se recuantiza nada, con ningún número de colores: los demás colores, incluidos los parcialmente transparentes, quedan exactamente como estaban. Fusionar con la muestra transparente quita los píxeles. |
 | Cerrar / Escape | Descarta la edición no confirmada. |
 
-Con 256 colores o menos, Eliminar ya asigna directamente a la paleta restante; con más, elige antes **Ninguno (solo posprocesado)** para asignar directamente. Usa [Relleno o Goma](loading-images#touch-up-pixels) para cambios locales. Deshaz si cambia más imagen de la prevista.
+Recolorear y fusionar cambian cada coincidencia exacta en toda la imagen. Usa [Relleno o Goma](loading-images#touch-up-pixels) para cambios locales.
 
 Las instrucciones manuales de cambios se desactivan por encima de 64 colores no transparentes. Una paleta menor puede simplificar el apilamiento incluso por debajo del límite, pero menos objetivos no implica automáticamente menos cambios en pintura automática.
 

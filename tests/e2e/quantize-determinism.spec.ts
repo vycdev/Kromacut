@@ -62,6 +62,78 @@ test('@smoke K-means quantization repeats exactly and Algorithm Weight is automa
     }
 });
 
+/** Turns on experimental WebAssembly in Settings. */
+async function enableWasm(page: Page) {
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    const wasmSwitch = page.getByTestId('settings-wasm-switch');
+    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'false');
+    await wasmSwitch.click();
+    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+}
+
+/** Applies the default quantization once and returns the digest of its result. */
+async function applyOnce(page: Page) {
+    const apply = page.getByTestId('quantize-apply');
+    const seen = (await encodedDigests(page)).length;
+    await apply.click();
+    await expect.poll(async () => (await encodedDigests(page)).length).toBe(seen + 2);
+    await expect(apply).toBeEnabled();
+    const [input, output] = (await encodedDigests(page)).slice(seen);
+    expect(input).toBe(ROCCO_INPUT);
+    return output;
+}
+
+test('@smoke experimental WebAssembly quantizes to the same pinned result', async ({ page }) => {
+    const wasmRequests: string[] = [];
+    const warnings: string[] = [];
+    page.on('request', (request) => {
+        if (request.url().endsWith('.wasm')) wasmRequests.push(request.url());
+    });
+    page.on('console', (message) => {
+        if (message.type() === 'warning') warnings.push(message.text());
+    });
+    const swatchTitles = () =>
+        page.locator('button[title^="#"]').evaluateAll((buttons) =>
+            buttons.map((button) => button.getAttribute('title'))
+        );
+    // JavaScript first, for the swatches to compare with.
+    expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
+    await expect.poll(async () => (await swatchTitles()).length).toBe(16);
+    const jsSwatches = await swatchTitles();
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(page.getByTestId('quantize-apply')).toBeEnabled();
+
+    await enableWasm(page);
+    // The kernels are only fetched once an Apply asks for them.
+    expect(wasmRequests).toEqual([]);
+    expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
+    expect(wasmRequests).toHaveLength(1);
+    await expect.poll(swatchTitles).toEqual(jsSwatches);
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(page.getByTestId('quantize-apply')).toBeEnabled();
+    // A second Apply reuses the loaded kernels.
+    expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
+    expect(wasmRequests).toHaveLength(1);
+    expect(warnings.filter((text) => text.includes('WebAssembly'))).toEqual([]);
+});
+
+test('@smoke quantize falls back to JavaScript when WebAssembly fails to load', async ({
+    page,
+}) => {
+    await page.route('**/*.wasm', (route) => route.fulfill({ status: 404, body: 'missing' }));
+    const warning = page.waitForEvent(
+        'console',
+        (message) =>
+            message.type() === 'warning' &&
+            message.text().startsWith('Quantize used JavaScript instead of WebAssembly')
+    );
+    await enableWasm(page);
+    expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
+    expect((await warning).text()).toContain('404');
+});
+
 test('@smoke the quantization reset arrow restores Auto, 16 colors and K-means', async ({
     page,
 }) => {
@@ -80,76 +152,6 @@ test('@smoke the quantization reset arrow restores Auto, 16 colors and K-means',
     await expect(colors).toBeEnabled();
     await expect(colors).toHaveValue('16');
     await expect(algorithm).toContainText('K-means');
-});
-
-test('@smoke deleting a swatch moves only its pixels, even with Posterize', async ({ page }) => {
-    // Two close reds and a blue. Posterize used to snap both reds onto one grid level during
-    // Delete, merging a swatch nobody deleted.
-    const png = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 30;
-        canvas.height = 10;
-        const ctx = canvas.getContext('2d')!;
-        for (const [x, color] of [
-            [0, '#f50000'],
-            [10, '#ff0000'],
-            [20, '#0000ff'],
-        ] as const) {
-            ctx.fillStyle = color;
-            ctx.fillRect(x, 0, 10, 10);
-        }
-        return canvas.toDataURL().split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'three.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
-    await expect(currentSize(page)).toContainText('30x10');
-    const algorithm = page.getByRole('combobox', { name: 'Algorithm', exact: true });
-    await algorithm.click();
-    await page.getByRole('option', { name: 'Posterize', exact: true }).click();
-
-    // Record the stripe colors of every 30x10 image the app encodes from here on.
-    await page.evaluate(() => {
-        const state = window as unknown as { stripes: string[][] };
-        state.stripes = [];
-        const toBlob = HTMLCanvasElement.prototype.toBlob;
-        HTMLCanvasElement.prototype.toBlob = function (...args: Parameters<typeof toBlob>) {
-            if (this.width === 30 && this.height === 10) {
-                const { data } = this.getContext('2d')!.getImageData(0, 0, 30, 10);
-                state.stripes.push(
-                    [5, 15, 25].map(
-                        (x) =>
-                            '#' +
-                            [0, 1, 2]
-                                .map((c) =>
-                                    data[(5 * 30 + x) * 4 + c].toString(16).padStart(2, '0')
-                                )
-                                .join('')
-                    )
-                );
-            }
-            return toBlob.apply(this, args);
-        };
-    });
-    const swatch = (hex: string) => page.locator(`button[title^="${hex} "]`);
-    await expect(swatch('#0000ff')).toHaveCount(1);
-    await swatch('#0000ff').click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
-    await expect(swatch('#0000ff')).toHaveCount(0);
-    const recorded = await page.evaluate(
-        () => (window as unknown as { stripes: string[][] }).stripes
-    );
-    // Delete encodes its input and then its result.
-    expect(recorded.length).toBeGreaterThanOrEqual(2);
-    const stripes = recorded[recorded.length - 1];
-    // Both reds keep their exact colors; only the blue stripe moves to a remaining swatch.
-    expect(stripes.slice(0, 2)).toEqual(['#f50000', '#ff0000']);
-    expect(['#f50000', '#ff0000']).toContain(stripes[2]);
-    // The result was committed to history: Undo brings the blue swatch back.
-    await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(swatch('#0000ff')).toHaveCount(1);
 });
 
 test('@smoke a fixed palette without dark tones shows a gap note, and Keep detail keeps stripes apart', async ({

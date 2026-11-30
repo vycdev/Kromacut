@@ -54,7 +54,11 @@ Com **Manter detalhes** ativado, o Kromacut escolhe as cores da paleta para toda
 
 Depois de Aplicar com uma paleta fixa, surge uma nota quando pelo menos um quarto da imagem está a mais de ΔE 20 de todas as cores ativadas da paleta, por exemplo: «32% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons escuros. Considere adicionar um filamento escuro.» Nenhuma correspondência recupera tons que faltam na paleta; acrescentar ou ativar uma cor mais próxima pode fazê-lo. A nota é apenas informativa: não altera nada e desaparece após Anular, qualquer outra edição da imagem ou uma alteração da paleta. A percentagem conta apenas os píxeis visíveis, tal como ficam após o passo Algoritmo.
 
-As **Paletas de fornecedores** são referências não oficiais de nomes e cores hexadecimais anunciadas. Não garantem disponibilidade atual nem exatidão de impressão. Por exemplo, as cores Bambu usam a [tabela hexadecimal de filamentos da Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). O Kromacut não tem afiliação nem aprovação dos fabricantes.
+As **Paletas de fornecedores** são referências não oficiais de nomes e cores hexadecimais. Os valores hexadecimais vêm das fontes indicadas aqui e podem diferir das cores nas páginas dos fabricantes. As paletas não garantem disponibilidade atual nem exatidão de impressão. Por exemplo, as cores Bambu usam a [tabela hexadecimal de filamentos da Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). O Kromacut não tem afiliação nem aprovação dos fabricantes.
+
+Consulte as páginas de produto dos fabricantes. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
+
+Os valores de cor das paletas Polymaker, Prusament e SUNLU vêm da [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). Os valores de ELEGOO PLA (RFID) vêm de [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Ambas as fontes têm licença MIT.
 
 Paletas integradas e de fornecedores são só de leitura. Clone para personalizar. Use separadamente a [calibração de filamentos](calibration-theory) para o comportamento real de bobinas e camadas.
 
@@ -80,19 +84,25 @@ Paletas integradas e de fornecedores são só de leitura. Clone para personaliza
 
 Este painel descreve a imagem subjacente, não ajustes por incorporar. O indicador exclui transparência total. As dicas mostram hexadecimal, alfa e contagem de píxeis. Alfa diferente pode criar entradas separadas com o mesmo RGB. Imagens muito coloridas mostram uma lista limitada, não todas as cores fotográficas.
 
-Clique numa amostra para **Editar cor**. Use RGBA ou hexadecimal e aplique. Seis dígitos alteram RGB mantendo o alfa do seletor; oito incluem alfa explícito. Use transparência ou sufixo alfa explícito quando a opacidade importar.
+As cores aparecem pelas **Mais usadas** primeiro. A barra sob cada amostra compara o seu número de píxeis com a cor mais usada numa escala de raiz quadrada, para que as cores pouco usadas continuem visíveis. Ao passar o cursor ou focar uma amostra surgem por baixo das cores o hexadecimal, a percentagem dos píxeis não transparentes e o número de píxeis. **Matiz** agrupa antes as cores por matiz. O botão de lista mostra uma lista compacta com o hexadecimal, a barra e a percentagem de cada cor. Ambas as escolhas ficam memorizadas.
 
-![Substituição opaca recolore cada correspondência exata, alfa zero remove píxeis e Eliminar remapeia em vez de abrir buracos.](35_swatch_operations.svg)
+Passar o ponteiro sobre uma amostra, focá-la ou abri-la escurece todas as outras cores na imagem, para ver onde essa cor é usada. **Escolher na imagem** transforma o ponteiro num conta-gotas: clique num píxel para abrir a sua cor. Prima Escape para deixar de escolher.
+
+Clique numa amostra para abrir **Fundir em…** para essa cor, com a sua percentagem e número de píxeis. Sugere para onde os píxeis podem ir: **Vizinhas na imagem** lista as cores que partilham uma aresta com ela (num tom de desfocagem, as regiões entre as quais se encontra) e **Cores mais próximas** lista as cores mais próximas por ΔE (CIEDE2000, mais qualquer diferença de alfa). Também pode clicar na imagem para escolher qualquer cor como destino. Enquanto houver um destino escolhido, a imagem pré-visualiza a fusão, com um pequeno grande plano antes/depois; nada muda até clicar em **Fundir em #…**, que é um único passo de Anular. Escape ou o botão de fechar descarta-a.
+
+**Recolorir…** abre **Editar cor** para qualquer cor nova. Use RGBA ou hexadecimal e aplique. Seis dígitos alteram RGB mantendo o alfa do seletor; oito incluem alfa explícito. Use transparência ou sufixo alfa explícito quando a opacidade importar.
+
+![Substituição opaca recolore cada correspondência exata, alfa zero remove píxeis e uma fusão move os píxeis de uma cor para outra sem abrir buracos.](35_swatch_operations.svg)
 
 | Ação | O que muda |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Aplicar cor opaca | Substitui todas as correspondências exatas RGB/alfa, incluindo regiões desligadas. |
 | Aplicar alfa totalmente transparente | Remove correspondências da imagem visível e silhueta imprimível. Píxeis iguais no motivo também desaparecem. |
 | Aplicar à amostra transparente | Substitui todos os píxeis transparentes, podendo criar fundo ou preencher buracos. |
-| Eliminar | Requantiza com a paleta restante. **Não** apaga píxeis. Os seus píxeis passam para a cor restante mais próxima. Uma imagem com mais de 256 cores é primeiro reduzida pelo algoritmo escolhido, podendo mudar outras cores. |
+| Fundir noutra cor | Move apenas os píxeis dessa cor para a cor e o alfa exatos do destino. Nada é requantizado, com qualquer número de cores: as outras cores, incluindo as parcialmente transparentes, ficam exatamente como estavam. Fundir na amostra transparente remove os píxeis. |
 | Fechar / Escape | Descarta a edição não confirmada. |
 
-Com 256 cores ou menos, Eliminar já mapeia diretamente para a paleta restante; acima disso, escolha antes **Nenhum (apenas pós-processamento)** para mapear diretamente. Use [Preencher ou Borracha](loading-images#touch-up-pixels) para alteração local. Anule se mudar mais do que pretendia.
+Recolorir e fundir alteram todas as correspondências exatas em toda a imagem. Use [Preencher ou Borracha](loading-images#touch-up-pixels) para alteração local.
 
 As instruções manuais ficam desativadas acima de 64 cores não transparentes. Menos cores podem simplificar mesmo abaixo disso, mas menos alvos não significam automaticamente menos trocas na pintura automática.
 

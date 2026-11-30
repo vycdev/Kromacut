@@ -76,9 +76,9 @@ Cada traço alterado, preenchimento ou colocação de texto é um passo do hist�
 
 ## Remover um fundo
 
-Não há seleção automática do motivo nem remoção por IA. Para um fundo uniforme, abra a amostra em Cores da imagem, torne-a transparente e aplique. Isto remove todas as correspondências exatas, incluindo píxeis do motivo. Use Borracha para remoção local e xadrez para verificar o contorno.
+Não há seleção automática do motivo nem remoção por IA. Para um fundo uniforme, clique na amostra em Cores da imagem, escolha **Recolorir…**, torne-a transparente e aplique. Isto remove todas as correspondências exatas, incluindo píxeis do motivo. Use Borracha para remoção local e xadrez para verificar o contorno.
 
-Não use **Eliminar** na amostra: remapeia cores em vez de tornar píxeis transparentes. Consulte [Cores da imagem](reducing-colors#image-colors).
+**Fundir em…** move os píxeis para outra cor em vez de os tornar transparentes, a menos que os funda em píxeis transparentes já existentes na imagem. Consulte [Cores da imagem](reducing-colors#image-colors).
 
 ## Anular, transferir e limpar
 

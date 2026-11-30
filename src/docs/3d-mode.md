@@ -44,6 +44,8 @@ Auto-paint uses this width for its width-warning preview, optional isolated-colo
 
 With a **0.20 mm first layer** and **0.08 mm regular layers**, layer tops are at 0.20, 0.28, 0.36, and 0.44 mm. They are not 0.08, 0.16, 0.24, and 0.32 mm. Kromacut reconciles color thicknesses to this grid.
 
+If **First Layer Height** is thinner than **Layer Height**, Kromacut uses one regular layer as the first layer instead, and a note under the field says so. With a 0.10 mm first layer and 0.30 mm regular layers, layer tops are at 0.30, 0.60, and 0.90 mm. The model, the print instructions, and the slicer settings in the 3MF all use this first layer, so every color change starts on a slicer layer. For an STL, set your slicer's first layer to the same value.
+
 Changing **Layer Height** resets manual thicknesses to the new regular step, then applies the first-color minimum. Changing **First Layer Height** resets the first color to its new minimum. Set these before tuning sliders and recheck the plan if they change.
 
 The fields accept broad application ranges: 0.01–10 mm/pixel for Pixel Size, 0.01–10 mm for Layer Height, and 0–10 mm for First Layer Height. These are input limits, not recommended printer settings; the first color is still reconciled to its physical minimum. Use values your nozzle, material, and slicer support. A finer height changes Auto-paint's available recipes; it does not automatically make existing calibration compatible.

@@ -46,6 +46,17 @@ As setas individuais repõem peso 4 ou passagens 1. A reposição do painel rep�
 
 Cliques repetidos em Aplicar continuam a limpar a imagem já limpa. Não são comparações independentes com a original.
 
+## Limpar cores
+
+O cartão **Cores da imagem** tem uma linha **Limpar cores** por baixo das amostras. As duas ações trabalham sobre a imagem reduzida atual, por isso use-as depois de **Definições de quantização** → **Aplicar**. Precisam de 256 cores ou menos, e cada uma é um único passo de **Anular**. Ao contrário da remoção de pontilhamento, são executadas depois da quantização.
+
+- **Limpar contornos** atribui os tons de desfocagem e suavização à zona ou linha a que pertencem, para que um contorno passe a ser um tom contínuo em vez de uma rampa de cores intermédias. Só usa cores que já existem na imagem, e a mesma imagem dá sempre o mesmo resultado. A nota por baixo dos botões mostra quantas cores restam, divididas em cores de zona e cores de linha.
+- **Juntar cores pequenas…** abre uma ajuda que junta cada cor que ocupa menos do que a percentagem escolhida da imagem (por predefinição **0,5%**) à cor restante mais próxima. Antes de juntar, mostra quantas cores estão abaixo do limite e quantas vão restar. A percentagem conta só os píxeis opacos; as zonas transparentes não contam.
+
+Com **Manter linhas finas** ativo (predefinição), as cores que formam linhas finas ficam mesmo quando são pequenas, por isso os contornos e as madeixas mantêm-se. Também fica uma cor pequena sem nada parecido na imagem, como um olho pequeno ou um reflexo. Desative Manter linhas finas para juntar também os tons das linhas.
+
+Depois, verifique os contornos com bastante zoom. Limpar contornos coloca cada píxel misturado de um dos lados da sua borda, por isso os contornos grossos podem ficar um pouco mais carregados e pormenores minúsculos entre duas cores podem mudar. Use Anular para comparar.
+
 ## Efeito na impressão
 
 Remover píxeis isolados de outra cor pode eliminar ilhas minúsculas, mas também detalhe desejado. O alfa participa na votação, pelo que a limpeza pode aumentar ou diminuir a silhueta e abrir ou fechar buracos.

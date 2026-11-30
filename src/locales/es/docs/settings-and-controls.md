@@ -48,7 +48,7 @@ La opción **Modo multiplaca** de Ajustes es un flujo sin terminar. Recuerda la 
 
 ## Aceleración WebAssembly experimental
 
-La opción **Aceleración WebAssembly** de Ajustes ejecuta **Eliminar tramado** con una versión WebAssembly más rápida de la misma limpieza. Está desactivada por defecto. El resultado es idéntico píxel a píxel, así que puedes activarla o desactivarla en cualquier momento. Si la versión WebAssembly no se puede cargar o ejecutar, Eliminar tramado usa la versión estándar y termina igualmente. Las demás herramientas aún no cambian.
+La opción **Aceleración WebAssembly** de Ajustes ejecuta **Eliminar tramado** y la reducción de colores de **Aplicar** en **Ajustes de cuantización** con versiones WebAssembly más rápidas de los mismos pasos. La reducción de colores es la que más gana con fotos grandes. Está desactivada por defecto. El resultado es idéntico píxel a píxel, así que puedes activarla o desactivarla en cualquier momento. Si la versión WebAssembly no se puede cargar o ejecutar, la versión estándar toma el relevo y el paso termina igualmente. Las demás herramientas aún no cambian.
 
 ## Ajustes de impresión guardados
 

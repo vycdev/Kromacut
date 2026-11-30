@@ -412,9 +412,9 @@
     "transparentPixelsStayTransparentPartiallyTransparentPixelsBecome": "透明ピクセルは透明のままで、半透明ピクセルは不透明になります。"
   },
   "35_swatch_operations": {
-    "title": "色を変更、透明化、再割り当て？",
-    "description": "3つの模式画像で、新しい色の適用、アルファ0の適用、色見本の削除を比較します。削除は透明な穴を作らず、残りのパレットに色を割り当てます。",
-    "recolorRemoveOrRemap": "色を変更、透明化、再割り当て？",
+    "title": "色を変更、透明化、統合？",
+    "description": "3つの模式画像で、新しい色の適用、アルファ0の適用、色見本を別の色へ統合する操作を比較します。統合はその色のピクセルだけを移し、透明な穴を作りません。",
+    "recolorRemoveOrMerge": "色を変更、透明化、統合？",
     "startingImageAmberBackgroundAndTwoDisconnectedPink": "開始画像：琥珀色の背景と、離れた2つのピンク領域。",
     "applyANewColor": "新しい色を適用",
     "allExactMatchesRecolored": "完全一致する全色を変更",
@@ -422,11 +422,11 @@
     "applyAlpha0": "アルファ = 0を適用",
     "matchingPixelsDisappear": "一致するピクセルが消える",
     "checkerboardNoMaterial": "市松模様 = 材料なし",
-    "deleteTheSwatch": "色見本を削除",
-    "mapToRemainingColors": "残りの色に割り当て",
+    "mergeIntoAnotherColor": "別の色に統合",
+    "pixelsTakeTheTargetColor": "ピクセルが統合先の色になる",
     "noTransparentHoles": "透明な穴はできない",
-    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "256色以下なら、削除はその色のピクセルだけを移します。それより多い場合は先に減色処理を実行します。",
-    "above256ColorsChooseNoneForDirectRemapping": "256色を超える場合、直接再割り当てするには「なし」を選び、背景を除去するには消しゴムかアルファ = 0を使います。"
+    "mergeMovesOnlyThatColorsPixels": "統合は色数にかかわらずその色のピクセルだけを移し、1回の元に戻すで戻せます。",
+    "toRemoveABackgroundUseEraserOrAlpha0": "背景を除去するには、消しゴム、アルファ = 0、または透明の色見本への統合を使います。"
   },
   "36_dedither_neighbors": {
     "title": "ぼかし半径ではなく、近傍の同色数",

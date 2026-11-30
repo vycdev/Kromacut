@@ -53,7 +53,7 @@
     "multiPlateDescription": "Unfertiger Arbeitsablauf für mehrere Druckplatten. Noch ohne Wirkung; kann sich ändern oder fehlerhaft sein.",
     "multiPlateEnable": "Experimentellen Mehrplattenmodus aktivieren",
     "wasm": "WebAssembly-Beschleunigung",
-    "wasmDescription": "Führt „Raster glätten“ mit einem schnelleren WebAssembly-Kern aus. Die Ergebnisse sind identisch; lässt er sich nicht laden, läuft die Standardversion.",
+    "wasmDescription": "Führt „Raster glätten“ und die Farbreduktion („Anwenden“ in der Farbquantisierung) mit schnelleren WebAssembly-Kernen aus. Die Ergebnisse sind identisch; lassen sie sich nicht laden, läuft die Standardversion.",
     "wasmEnable": "Experimentelle WebAssembly-Beschleunigung aktivieren"
   },
   "diagnostics": {

@@ -53,7 +53,7 @@
     "multiPlateDescription": "Fluxo de trabalho com múltiplas mesas ainda incompleto. Por enquanto, não tem efeito; pode mudar ou deixar de funcionar.",
     "multiPlateEnable": "Ativar o modo experimental de múltiplas mesas",
     "wasm": "Aceleração WebAssembly",
-    "wasmDescription": "Executa «Remover pontilhamento» com um núcleo WebAssembly mais rápido. Os resultados são idênticos; se não for possível carregá-lo, é usada a versão normal.",
+    "wasmDescription": "Executa «Remover pontilhamento» e a redução de cores (Aplicar nas Definições de quantização) com núcleos WebAssembly mais rápidos. Os resultados são idênticos; se não for possível carregá-los, é usada a versão normal.",
     "wasmEnable": "Ativar a aceleração WebAssembly experimental"
   },
   "diagnostics": {

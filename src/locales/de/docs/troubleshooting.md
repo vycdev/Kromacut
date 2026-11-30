@@ -73,9 +73,9 @@ Die **Grenze für eindeutige Zuordnung** ist eine feste Grenze des vorhergesagte
 
 Klicke bei den Bildanpassungen auf **Anwenden**, um das aktuelle Aussehen vor Quantisierung, Modellerstellung oder Download ins Quellbild zu übernehmen. Anpassungsvorschau und Quelle sind getrennt. Siehe [Bildanpassungen](image-adjustments).
 
-## Das Löschen eines Farbfelds hat dessen Pixel nicht entfernt
+## Das Zusammenführen einer Farbe hat deren Pixel nicht entfernt
 
-**Löschen** entfernt eine Palettenoption und ordnet das Bild den verbleibenden Farben zu. Es ist kein Radierer. Verwende für eine Aussparung den Radierer oder setze den Alphawert des Farbfelds auf null. Quantisierung kann teiltransparente Pixel undurchsichtig machen; prüfe die Silhouette danach erneut.
+**Zusammenführen mit…** verschiebt die Pixel einer Farbe in eine andere Farbe. Es ist kein Radierer, außer das Ziel ist das transparente Farbfeld. Führe für eine Aussparung mit dem transparenten Farbfeld zusammen, setze den Alphawert der Farbe mit **Umfärben…** auf null oder verwende den Radierer. Quantisierung kann teiltransparente Pixel undurchsichtig machen; prüfe die Silhouette danach erneut.
 
 ## Eine Auto-paint-Diagnoseaufzeichnung erstellen
 
