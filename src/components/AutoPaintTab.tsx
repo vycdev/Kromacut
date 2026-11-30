@@ -26,11 +26,13 @@ import {
 } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { TabsContent } from '@/components/ui/tabs';
+import { InfoTip } from '@/components/ui/info-tip';
 import {
     MAX_SEPARATION_MAX_DELTA_E,
     MIN_SEPARATION_MAX_DELTA_E,
     normalizeSeparationMaxDeltaE,
     type AutoPaintResult,
+    type ColorSeparationReport,
 } from '../lib/autoPaint';
 import type {
     PaletteProofRecord,
@@ -61,26 +63,102 @@ import {
 } from '../lib/regionStacks';
 import type { PrintableFeatureSimulation } from '../lib/printableFeatures.ts';
 import PrintableFeaturePreview from './PrintableFeaturePreview';
-import { formatColorSeparationStatus } from '../lib/colorSeparationStatus';
 
-function ColorSeparationStatus({ result }: { result: AutoPaintResult }) {
-    const report = result.colorSeparation;
-    if (!report) return null;
-    const extraRepeatCount = result.optimizerMetadata?.extraRepeatCount ?? 0;
+/** Small uppercase label that starts a group of settings inside the card. */
+function SectionLabel({ children, first = false }: { children: React.ReactNode; first?: boolean }) {
+    return (
+        <h4
+            className={`${first ? '' : 'pt-2 '}text-[11px] font-medium uppercase tracking-wider text-muted-foreground`}
+        >
+            {children}
+        </h4>
+    );
+}
 
+// Shared row styles: a label (with an optional ⓘ) on the left, its control on the right.
+const ROW = 'flex min-h-7 items-center justify-between gap-3';
+const LABEL_GROUP = 'flex min-w-0 items-center gap-1';
+const LABEL = 'cursor-pointer text-xs font-medium text-foreground';
+// Settings that belong to the switch above them: one indented list with a left rule.
+const SUBRULE = 'ml-1 border-l-2 border-border/60 pl-3';
+const SUBLIST = `${SUBRULE} space-y-2`;
+
+/** How long the "turned off" note stays next to a switch. */
+const CONFLICT_NOTE_MS = 4000;
+
+type ConflictAnchor = 'flatPaint' | 'regionStacks' | 'multiHead';
+
+interface ConflictNoteState {
+    anchor: ConflictAnchor;
+    text: string;
+}
+
+/** Brief note beside a switch whose change turned another switch off. */
+function ConflictNote({
+    note,
+    anchor,
+}: {
+    note: ConflictNoteState | null;
+    anchor: ConflictAnchor;
+}) {
+    if (note?.anchor !== anchor) return null;
+    // A card-level live region announces the same text to screen readers.
     return (
         <p
-            data-testid="autopaint-color-separation-status"
-            role="status"
-            aria-live="polite"
-            className={`font-medium ${
-                report.satisfied
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-amber-600 dark:text-amber-400'
-            }`}
+            aria-hidden
+            data-testid="autopaint-conflict-note"
+            className="text-[10px] font-medium text-primary"
         >
-            {translateRuntimeMessage(formatColorSeparationStatus(report, extraRepeatCount))}
+            {note.text}
         </p>
+    );
+}
+
+/** One-line color separation result; the full breakdown is in the Results pane. */
+function ColorSeparationSummary({
+    report,
+    onShowDetails,
+}: {
+    report: ColorSeparationReport;
+    onShowDetails?: () => void;
+}) {
+    const { t } = useTranslation('printing');
+    const kept = t('autoPaintTab.separationKept', {
+        kept: report.uniquelyPreservedWithinThresholdCount,
+        total: report.requestedColorCount,
+    });
+    const worst = Number.isFinite(report.maximumPreservedDeltaE)
+        ? t('autoPaintTab.separationWorst', {
+              value: report.maximumPreservedDeltaE.toFixed(1),
+          })
+        : null;
+    return (
+        <div className="flex items-center justify-between gap-3 text-[11px]">
+            <p
+                id="autopaint-color-separation-status"
+                data-testid="autopaint-color-separation-status"
+                role="status"
+                aria-live="polite"
+                className={`min-w-0 font-medium tabular-nums ${
+                    report.satisfied
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-amber-600 dark:text-amber-400'
+                }`}
+            >
+                {worst ? `${kept} · ${worst}` : kept}
+            </p>
+            {onShowDetails && (
+                <button
+                    type="button"
+                    data-testid="autopaint-color-separation-details"
+                    aria-describedby="autopaint-color-separation-status"
+                    onClick={onShowDetails}
+                    className="shrink-0 cursor-pointer rounded-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                    {t('autoPaintTab.showDetails')}
+                </button>
+            )}
+        </div>
     );
 }
 
@@ -238,6 +316,8 @@ interface AutoPaintTabProps {
     setMultiHeadColorMode: (v: 'luminance' | 'color') => void;
     /** Set after a build that fell back from Multi-head mode to a single-head model. */
     multiHeadNotice?: string;
+    /** Shows the full color separation breakdown in the Results pane. */
+    onShowSeparationDetails?: () => void;
 }
 
 export default function AutoPaintTab({
@@ -331,8 +411,67 @@ export default function AutoPaintTab({
     multiHeadColorMode,
     setMultiHeadColorMode,
     multiHeadNotice,
+    onShowSeparationDetails,
 }: AutoPaintTabProps) {
     const { t, i18n } = useTranslation('printing');
+    const about = (setting: string) => t('autoPaintTab.aboutSetting', { setting });
+
+    // Flat Paint and Per-region stacks each exclude Multi-head. When a toggle turns the other
+    // mode off, a short note next to the switch says so for a few seconds.
+    const [conflictNote, setConflictNote] = React.useState<ConflictNoteState | null>(null);
+    const conflictTimerRef = React.useRef<number | null>(null);
+    const showConflictNote = React.useCallback((anchor: ConflictAnchor, text: string) => {
+        if (conflictTimerRef.current !== null) window.clearTimeout(conflictTimerRef.current);
+        setConflictNote({ anchor, text });
+        conflictTimerRef.current = window.setTimeout(() => {
+            conflictTimerRef.current = null;
+            setConflictNote(null);
+        }, CONFLICT_NOTE_MS);
+    }, []);
+    React.useEffect(
+        () => () => {
+            if (conflictTimerRef.current !== null) window.clearTimeout(conflictTimerRef.current);
+        },
+        []
+    );
+    // Turning a switch back off withdraws the note it caused.
+    const clearConflictNote = (anchor: ConflictAnchor) => {
+        if (conflictNote?.anchor !== anchor) return;
+        if (conflictTimerRef.current !== null) window.clearTimeout(conflictTimerRef.current);
+        conflictTimerRef.current = null;
+        setConflictNote(null);
+    };
+    const handleFlatPaintToggle = (enabled: boolean) => {
+        if (enabled && multiHeadMode) {
+            showConflictNote('flatPaint', t('autoPaintTab.multiHeadTurnedOff'));
+        } else if (!enabled) {
+            clearConflictNote('flatPaint');
+        }
+        setFlatPaint(enabled);
+    };
+    const handleRegionStacksToggle = (enabled: boolean) => {
+        if (enabled && multiHeadMode) {
+            showConflictNote('regionStacks', t('autoPaintTab.multiHeadTurnedOff'));
+        } else if (!enabled) {
+            clearConflictNote('regionStacks');
+        }
+        setRegionStacks(enabled);
+    };
+    const handleMultiHeadToggle = (enabled: boolean) => {
+        if (enabled && (flatPaint || regionStacks)) {
+            showConflictNote(
+                'multiHead',
+                flatPaint && regionStacks
+                    ? t('autoPaintTab.flatPaintAndRegionStacksTurnedOff')
+                    : flatPaint
+                      ? t('autoPaintTab.flatPaintTurnedOff')
+                      : t('autoPaintTab.regionStacksTurnedOff')
+            );
+        } else if (!enabled) {
+            clearConflictNote('multiHead');
+        }
+        setMultiHeadMode(enabled);
+    };
     const activeProfile = React.useMemo(
         () => profiles.find((profile) => profile.id === activeProfileId),
         [activeProfileId, profiles]
@@ -420,7 +559,8 @@ export default function AutoPaintTab({
                 {/* Profiles Section */}
                 <div className="space-y-2 mb-4">
                     <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-foreground">
+                        <SectionLabel first>{t('autoPaintTab.sectionFilaments')}</SectionLabel>
+                        <span id="autopaint-profiles-label" className="sr-only">
                             {t('autoPaintTab.profiles')}
                         </span>
                         {activeProfileId && isDirty && (
@@ -431,8 +571,15 @@ export default function AutoPaintTab({
                     </div>
                     <div className="flex items-center gap-1.5">
                         <Select value={activeProfileId ?? ''} onValueChange={handleLoadProfile}>
-                            <SelectTrigger ref={profileTriggerRef} className="h-8 text-xs flex-1">
-                                <SelectValue placeholder={t('autoPaintTab.unsavedConfiguration')} />
+                            <SelectTrigger
+                                ref={profileTriggerRef}
+                                aria-labelledby="autopaint-profiles-label autopaint-profile-value"
+                                className="h-8 text-xs flex-1"
+                            >
+                                <SelectValue
+                                    id="autopaint-profile-value"
+                                    placeholder={t('autoPaintTab.unsavedConfiguration')}
+                                />
                             </SelectTrigger>
                             <SelectContent className="w-[var(--radix-select-trigger-width)]">
                                 {profiles.length === 0 ? (
@@ -766,17 +913,47 @@ export default function AutoPaintTab({
 
                     {/* Max Height Constraint */}
                     {filaments.length > 0 && (
-                        <div className="space-y-2 pt-2">
-                            <div className="flex items-center justify-between">
-                                <label className="text-xs font-medium text-foreground">
-                                    {t('autoPaintTab.maxHeight')}
-                                </label>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
-                                    mm
-                                </span>
-                            </div>
+                        <div className="space-y-2">
+                            <SectionLabel>{t('autoPaintTab.sectionSize')}</SectionLabel>
                             <div className="flex items-center gap-2">
+                                <div className="min-w-0 flex-1">
+                                    <Label
+                                        htmlFor="autopaint-max-height"
+                                        className="text-xs font-medium text-foreground"
+                                    >
+                                        {t('autoPaintTab.maxHeight')}{' '}
+                                        <span className="font-normal text-muted-foreground">
+                                            mm
+                                        </span>
+                                    </Label>
+                                    {autoPaintResult && (
+                                        <div
+                                            data-testid="autopaint-height-status"
+                                            className="text-[10px] text-muted-foreground"
+                                        >
+                                            {t('autoPaintTab.height', {
+                                                height: autoPaintResult.totalHeight.toFixed(2),
+                                            })}
+                                            {autoPaintMaxHeight === undefined && (
+                                                <span className="ml-1 text-primary">
+                                                    {t('autoPaintTab.auto2')}
+                                                </span>
+                                            )}
+                                            {autoPaintMaxHeight !== undefined &&
+                                                autoPaintMaxHeight < autoPaintResult.autoHeight && (
+                                                    <span className="ml-1 text-amber-600">
+                                                        {t('autoPaintTab.compressedBelowAuto', {
+                                                            height: autoPaintResult.autoHeight.toFixed(
+                                                                1
+                                                            ),
+                                                        })}
+                                                    </span>
+                                                )}
+                                        </div>
+                                    )}
+                                </div>
                                 <NumberInput
+                                    id="autopaint-max-height"
                                     data-testid="autopaint-max-height"
                                     min={0.5}
                                     max={20}
@@ -804,38 +981,18 @@ export default function AutoPaintTab({
                                             );
                                         }
                                     }}
-                                    className="flex-1"
+                                    className="h-8 w-24 shrink-0"
                                 />
                                 <Button
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => setAutoPaintMaxHeight(undefined)}
-                                    className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
+                                    className="h-8 shrink-0 px-2 text-xs text-muted-foreground hover:text-foreground"
                                     title={t('autoPaintTab.useAutomaticHeight')}
                                 >
                                     {t('autoPaintTab.auto')}
                                 </Button>
                             </div>
-                            {autoPaintResult && (
-                                <div className="text-[10px] text-muted-foreground">
-                                    {t('autoPaintTab.height', {
-                                        height: autoPaintResult.totalHeight.toFixed(2),
-                                    })}
-                                    {autoPaintMaxHeight === undefined && (
-                                        <span className="ml-1 text-primary">
-                                            {t('autoPaintTab.auto2')}
-                                        </span>
-                                    )}
-                                    {autoPaintMaxHeight !== undefined &&
-                                        autoPaintMaxHeight < autoPaintResult.autoHeight && (
-                                            <span className="ml-2 text-amber-600">
-                                                {t('autoPaintTab.compressedBelowAuto', {
-                                                    height: autoPaintResult.autoHeight.toFixed(1),
-                                                })}
-                                            </span>
-                                        )}
-                                </div>
-                            )}
                             {isComputing && (
                                 <div className="space-y-1">
                                     <div className="flex items-center justify-between text-[10px] text-primary">
@@ -876,51 +1033,45 @@ export default function AutoPaintTab({
                         </div>
                     )}
 
-                    {/* Effective printable feature size */}
+                    {/* Color matching */}
                     {filaments.length > 0 && (
-                        <div className="space-y-3 pt-2">
-                            <div className="h-px bg-border/50" />
-                            <div className="flex items-center justify-between gap-3">
-                                <Label
-                                    htmlFor="omit-at-risk-pixels"
-                                    className="cursor-pointer text-xs font-medium text-foreground"
-                                >
-                                    {t('autoPaintTab.omitIsolatedColorSpecks')}
-                                </Label>
+                        <div className="space-y-2">
+                            <SectionLabel>{t('autoPaintTab.sectionColorMatching')}</SectionLabel>
+                            <div className={ROW}>
+                                <span className={LABEL_GROUP}>
+                                    <Label htmlFor="omit-at-risk-pixels" className={LABEL}>
+                                        {t('autoPaintTab.omitIsolatedColorSpecks')}
+                                    </Label>
+                                    <InfoTip
+                                        label={about(t('autoPaintTab.omitIsolatedColorSpecks'))}
+                                    >
+                                        {t(
+                                            'autoPaintTab.onlyReplacesColorsUsedExclusivelyInTinyEnclosedSpecks'
+                                        )}
+                                    </InfoTip>
+                                </span>
                                 <Switch
                                     id="omit-at-risk-pixels"
                                     data-testid="autopaint-omit-at-risk-pixels"
-                                    aria-describedby="omit-color-specks-description"
                                     checked={omitAtRiskPixels}
                                     onCheckedChange={setOmitAtRiskPixels}
                                 />
                             </div>
-                            <p
-                                id="omit-color-specks-description"
-                                className="text-[10px] text-muted-foreground"
-                            >
-                                {t(
-                                    'autoPaintTab.onlyReplacesColorsUsedExclusivelyInTinyEnclosedSpecks'
-                                )}
-                            </p>
                             <PrintableFeaturePreview
                                 simulation={printableFeatureSimulation}
                                 isComputing={printableFeatureIsComputing}
+                                className={SUBRULE}
                             />
-                        </div>
-                    )}
 
-                    {/* Enhanced matching options */}
-                    {filaments.length > 0 && (
-                        <div className="space-y-3 pt-2">
-                            <div className="h-px bg-border/50" />
-                            <div className="flex items-center justify-between">
-                                <Label
-                                    htmlFor="enhanced-color-match"
-                                    className="text-xs font-medium text-foreground cursor-pointer"
-                                >
-                                    {t('autoPaintTab.enhancedColorMatching')}
-                                </Label>
+                            <div className={ROW}>
+                                <span className={LABEL_GROUP}>
+                                    <Label htmlFor="enhanced-color-match" className={LABEL}>
+                                        {t('autoPaintTab.enhancedColorMatching')}
+                                    </Label>
+                                    <InfoTip label={about(t('autoPaintTab.enhancedColorMatching'))}>
+                                        {t('autoPaintTab.enhancedColorMatchingTip')}
+                                    </InfoTip>
+                                </span>
                                 <Switch
                                     id="enhanced-color-match"
                                     data-testid="autopaint-enhanced-color-match"
@@ -928,13 +1079,13 @@ export default function AutoPaintTab({
                                     onCheckedChange={setEnhancedColorMatch}
                                 />
                             </div>
-                            <div className="space-y-3 border-l border-border/50 pl-3 ml-1">
+                            <div className={SUBLIST}>
                                 <div
-                                    className={`flex items-center gap-2 transition-opacity ${enhancedColorMatch ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}
+                                    className={`${ROW} transition-opacity ${enhancedColorMatch ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}
                                 >
                                     <Label
                                         htmlFor="repeated-swaps"
-                                        className="text-xs font-medium text-foreground whitespace-nowrap"
+                                        className={`${LABEL} whitespace-nowrap`}
                                     >
                                         {t('autoPaintTab.totalRepeatLimit')}
                                     </Label>
@@ -976,12 +1127,9 @@ export default function AutoPaintTab({
                                     </Select>
                                 </div>
                                 <div
-                                    className={`flex items-center justify-between transition-opacity ${enhancedColorMatch ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}
+                                    className={`${ROW} transition-opacity ${enhancedColorMatch ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}
                                 >
-                                    <Label
-                                        htmlFor="preserve-separation"
-                                        className="text-xs font-medium text-foreground cursor-pointer"
-                                    >
+                                    <Label htmlFor="preserve-separation" className={LABEL}>
                                         {t('autoPaintTab.preserveColorSeparation')}
                                     </Label>
                                     <Switch
@@ -993,22 +1141,28 @@ export default function AutoPaintTab({
                                     />
                                 </div>
                                 {preserveSeparation && enhancedColorMatch && (
-                                    <div className="space-y-2 rounded-md border border-border/60 bg-background/40 px-2.5 py-2 text-[10px] text-muted-foreground">
-                                        <div className="flex items-center justify-between gap-3">
-                                            <Label
-                                                htmlFor="separation-max-delta-e"
-                                                className="text-[11px] font-medium text-foreground"
-                                            >
-                                                {t('autoPaintTab.uniqueMatchLimitE')}
-                                            </Label>
+                                    <>
+                                        <div className={ROW}>
+                                            <span className={LABEL_GROUP}>
+                                                <Label
+                                                    htmlFor="separation-max-delta-e"
+                                                    className={LABEL}
+                                                >
+                                                    {t('autoPaintTab.uniqueMatchLimitE')}
+                                                </Label>
+                                                <InfoTip
+                                                    label={about(
+                                                        t('autoPaintTab.uniqueMatchLimitE')
+                                                    )}
+                                                >
+                                                    {t('autoPaintTab.separationLimitTip')}
+                                                </InfoTip>
+                                            </span>
                                             <NumberInput
                                                 id="separation-max-delta-e"
                                                 data-testid="autopaint-separation-max-delta-e"
                                                 aria-label={t(
                                                     'autoPaintTab.uniqueMatchColorErrorLimit'
-                                                )}
-                                                title={t(
-                                                    'autoPaintTab.hardColorErrorLimitForPreservingAnImageColor'
                                                 )}
                                                 min={MIN_SEPARATION_MAX_DELTA_E}
                                                 max={MAX_SEPARATION_MAX_DELTA_E}
@@ -1035,16 +1189,29 @@ export default function AutoPaintTab({
                                                         event.currentTarget.blur();
                                                     }
                                                 }}
-                                                className="h-7 w-20 text-right font-mono text-xs font-semibold"
+                                                className="h-7 w-20 shrink-0 text-right font-mono text-xs font-semibold"
                                             />
                                         </div>
-                                        <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-2">
-                                            <Label
-                                                htmlFor="fail-on-separation-error"
-                                                className="text-[11px] font-medium text-foreground cursor-pointer"
-                                            >
-                                                {t('autoPaintTab.requireAUniqueMatchForEveryColor')}
-                                            </Label>
+                                        <div className={ROW}>
+                                            <span className={LABEL_GROUP}>
+                                                <Label
+                                                    htmlFor="fail-on-separation-error"
+                                                    className={LABEL}
+                                                >
+                                                    {t(
+                                                        'autoPaintTab.requireAUniqueMatchForEveryColor'
+                                                    )}
+                                                </Label>
+                                                <InfoTip
+                                                    label={about(
+                                                        t(
+                                                            'autoPaintTab.requireAUniqueMatchForEveryColor'
+                                                        )
+                                                    )}
+                                                >
+                                                    {t('autoPaintTab.requireEveryColorTip')}
+                                                </InfoTip>
+                                            </span>
                                             <Switch
                                                 id="fail-on-separation-error"
                                                 data-testid="autopaint-fail-on-separation-error"
@@ -1052,23 +1219,18 @@ export default function AutoPaintTab({
                                                 onCheckedChange={setFailOnSeparationError}
                                             />
                                         </div>
-                                        <p className="leading-relaxed">
-                                            {t(
-                                                'autoPaintTab.colorsWithoutAUniqueMatchInsideTheLimitAre'
-                                            )}
-                                        </p>
-                                        {autoPaintResult && (
-                                            <ColorSeparationStatus result={autoPaintResult} />
+                                        {autoPaintResult?.colorSeparation && (
+                                            <ColorSeparationSummary
+                                                report={autoPaintResult.colorSeparation}
+                                                onShowDetails={onShowSeparationDetails}
+                                            />
                                         )}
-                                    </div>
+                                    </>
                                 )}
                                 <div
-                                    className={`flex items-center justify-between transition-opacity ${enhancedColorMatch ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}
+                                    className={`${ROW} transition-opacity ${enhancedColorMatch ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}
                                 >
-                                    <Label
-                                        htmlFor="height-dithering"
-                                        className="text-xs font-medium text-foreground cursor-pointer"
-                                    >
+                                    <Label htmlFor="height-dithering" className={LABEL}>
                                         {t('autoPaintTab.heightDithering')}
                                     </Label>
                                     <Switch
@@ -1083,32 +1245,32 @@ export default function AutoPaintTab({
                         </div>
                     )}
 
-                    {/* Flat Paint */}
+                    {/* Print method: Flat Paint, Per-region stacks, Multi-head */}
                     {filaments.length > 0 && (
-                        <div className="space-y-3 pt-2">
-                            <div className="h-px bg-border/50" />
-                            <div className="flex items-center justify-between">
-                                <Label
-                                    htmlFor="flat-paint"
-                                    className="text-xs font-medium text-foreground cursor-pointer"
-                                >
-                                    {t('autoPaintTab.flatPaint')}
-                                </Label>
+                        <div className="space-y-2">
+                            <SectionLabel>{t('autoPaintTab.sectionPrintMethod')}</SectionLabel>
+                            <div className={ROW}>
+                                <span className={LABEL_GROUP}>
+                                    <Label htmlFor="flat-paint" className={LABEL}>
+                                        {t('autoPaintTab.flatPaint')}
+                                    </Label>
+                                    <InfoTip label={about(t('autoPaintTab.flatPaint'))}>
+                                        {t('autoPaintTab.flatPaintTip')}
+                                    </InfoTip>
+                                </span>
                                 <Switch
                                     id="flat-paint"
                                     data-testid="autopaint-flat-paint"
                                     checked={flatPaint}
-                                    onCheckedChange={setFlatPaint}
+                                    onCheckedChange={handleFlatPaintToggle}
                                 />
                             </div>
-                            <div className="space-y-3 border-l border-border/50 pl-3 ml-1">
+                            <ConflictNote note={conflictNote} anchor="flatPaint" />
+                            <div className={SUBLIST}>
                                 <div
-                                    className={`flex items-center justify-between transition-opacity ${flatPaint ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}
+                                    className={`${ROW} transition-opacity ${flatPaint ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}
                                 >
-                                    <Label
-                                        htmlFor="flat-paint-face-up"
-                                        className="text-xs font-medium text-foreground cursor-pointer"
-                                    >
+                                    <Label htmlFor="flat-paint-face-up" className={LABEL}>
                                         {t('autoPaintTab.faceUpNoClearLayer')}
                                     </Label>
                                     <Switch
@@ -1120,32 +1282,24 @@ export default function AutoPaintTab({
                                     />
                                 </div>
                             </div>
-                        </div>
-                    )}
 
-                    {/* Per-region stacks */}
-                    {filaments.length > 0 && (
-                        <div className="space-y-3 pt-2">
-                            <div className="h-px bg-border/50" />
-                            <div className="flex items-center justify-between gap-3">
-                                <div className="space-y-0.5">
-                                    <Label
-                                        htmlFor="region-stacks"
-                                        className="text-xs font-medium text-foreground cursor-pointer"
-                                    >
+                            <div className={ROW}>
+                                <span className={LABEL_GROUP}>
+                                    <Label htmlFor="region-stacks" className={LABEL}>
                                         {t('autoPaintTab.regionStacks')}
                                     </Label>
-                                    <p className="text-[10px] text-muted-foreground">
-                                        {t('autoPaintTab.regionStacksDescription')}
-                                    </p>
-                                </div>
+                                    <InfoTip label={about(t('autoPaintTab.regionStacks'))}>
+                                        {t('autoPaintTab.regionStacksTip')}
+                                    </InfoTip>
+                                </span>
                                 <Switch
                                     id="region-stacks"
                                     data-testid="autopaint-region-stacks"
                                     checked={regionStacks}
-                                    onCheckedChange={setRegionStacks}
+                                    onCheckedChange={handleRegionStacksToggle}
                                 />
                             </div>
+                            <ConflictNote note={conflictNote} anchor="regionStacks" />
                             {regionStacksNotice && (
                                 <div
                                     role="alert"
@@ -1156,21 +1310,18 @@ export default function AutoPaintTab({
                                 </div>
                             )}
                             {regionStacks && (
-                                <div className="space-y-2 border-l border-border/50 pl-3 ml-1">
-                                    <p className="text-[10px] text-muted-foreground">
-                                        {t('autoPaintTab.regionStacksIncompatible')}
-                                    </p>
-                                    <div className="flex items-center gap-2">
+                                <div className={SUBLIST}>
+                                    <div className={ROW}>
                                         <Label
                                             htmlFor="region-stacks-max-filaments"
-                                            className="text-xs text-muted-foreground whitespace-nowrap"
+                                            className={LABEL}
                                         >
                                             {t('autoPaintTab.regionStacksMaxFilaments')}
                                         </Label>
                                         <NumberInput
                                             id="region-stacks-max-filaments"
                                             data-testid="autopaint-region-stacks-max-filaments"
-                                            className="h-7 text-xs flex-1"
+                                            className="h-7 w-20 shrink-0 text-xs"
                                             value={maxFilamentsDraft ?? regionStacksMaxFilaments}
                                             min={MIN_MAX_FILAMENTS_PER_LAYER}
                                             max={MAX_MAX_FILAMENTS_PER_LAYER}
@@ -1201,18 +1352,143 @@ export default function AutoPaintTab({
                                     </div>
                                 </div>
                             )}
+
+                            <div className={ROW}>
+                                <span className={LABEL_GROUP}>
+                                    <Label htmlFor="multi-head-mode" className={LABEL}>
+                                        {t('multiHead.mode')}
+                                    </Label>
+                                    <InfoTip label={about(t('multiHead.mode'))}>
+                                        {t('multiHead.tip', { heads: multiHeadCount })}
+                                    </InfoTip>
+                                </span>
+                                <Switch
+                                    id="multi-head-mode"
+                                    data-testid="autopaint-multi-head-mode"
+                                    checked={multiHeadMode}
+                                    onCheckedChange={handleMultiHeadToggle}
+                                />
+                            </div>
+                            <ConflictNote note={conflictNote} anchor="multiHead" />
+                            {multiHeadNotice && (
+                                <div
+                                    role="alert"
+                                    data-testid="autopaint-multi-head-notice"
+                                    className="text-[10px] text-destructive"
+                                >
+                                    {multiHeadNotice}
+                                </div>
+                            )}
+                            {multiHeadMode && (
+                                <div className={SUBLIST}>
+                                    <div className={ROW}>
+                                        <Label htmlFor="multi-head-count" className={LABEL}>
+                                            {t('multiHead.headCount')}
+                                        </Label>
+                                        <NumberInput
+                                            id="multi-head-count"
+                                            className="h-7 w-20 shrink-0 text-xs"
+                                            value={multiHeadCount}
+                                            min={2}
+                                            max={MAX_MULTI_HEAD_HEADS}
+                                            step={1}
+                                            onChange={(e) => {
+                                                const v = parseInt(e.target.value, 10);
+                                                if (v >= 2) {
+                                                    setMultiHeadCount(
+                                                        Math.min(v, MAX_MULTI_HEAD_HEADS)
+                                                    );
+                                                }
+                                            }}
+                                        />
+                                    </div>
+                                    <div className={ROW}>
+                                        <span className={LABEL_GROUP}>
+                                            <Label
+                                                htmlFor="multi-head-search-depth"
+                                                className={LABEL}
+                                            >
+                                                {t('multiHead.searchDepth')}
+                                            </Label>
+                                            <InfoTip label={about(t('multiHead.searchDepth'))}>
+                                                {t('multiHead.searchHelp')}
+                                            </InfoTip>
+                                        </span>
+                                        <Select
+                                            value={multiHeadSearchDepth}
+                                            onValueChange={(v) =>
+                                                setMultiHeadSearchDepth(
+                                                    v as 'fast' | 'balanced' | 'thorough'
+                                                )
+                                            }
+                                        >
+                                            <SelectTrigger
+                                                id="multi-head-search-depth"
+                                                className="h-7 w-36 shrink-0 text-xs"
+                                            >
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="fast" className="text-xs">
+                                                    {t('autoPaintTab.tierFast')}
+                                                </SelectItem>
+                                                <SelectItem value="balanced" className="text-xs">
+                                                    {t('autoPaintTab.tierBalanced')}
+                                                </SelectItem>
+                                                <SelectItem value="thorough" className="text-xs">
+                                                    {t('autoPaintTab.tierThorough')}
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className={ROW}>
+                                        <span className={LABEL_GROUP}>
+                                            <Label
+                                                htmlFor="multi-head-color-mode"
+                                                className={LABEL}
+                                            >
+                                                {t('multiHead.colorGrouping')}
+                                            </Label>
+                                            <InfoTip label={about(t('multiHead.colorGrouping'))}>
+                                                {t('multiHead.colorGroupingHelp')}
+                                            </InfoTip>
+                                        </span>
+                                        <Select
+                                            value={multiHeadColorMode}
+                                            onValueChange={(v) =>
+                                                setMultiHeadColorMode(v as 'luminance' | 'color')
+                                            }
+                                        >
+                                            <SelectTrigger
+                                                id="multi-head-color-mode"
+                                                className="h-7 w-36 shrink-0 text-xs"
+                                            >
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="luminance" className="text-xs">
+                                                    {t('multiHead.layerBasedGrouping')}
+                                                </SelectItem>
+                                                <SelectItem value="color" className="text-xs">
+                                                    {t('multiHead.colorBasedGrouping')}
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+                            )}
+                            <p className="sr-only" role="status" aria-live="polite">
+                                {conflictNote?.text ?? ''}
+                            </p>
                         </div>
                     )}
 
                     {/* Optimizer Settings */}
                     {filaments.length > 0 && (
                         <div
-                            className={`space-y-3 pt-2 transition-opacity ${enhancedColorMatch ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}
+                            className={`space-y-2 transition-opacity ${enhancedColorMatch ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}
                         >
-                            <div className="h-px bg-border/50" />
-                            <Label className="text-xs font-semibold text-foreground">
-                                {t('autoPaintTab.optimizerSettings')}
-                            </Label>
+                            <SectionLabel>{t('autoPaintTab.sectionOptimizer')}</SectionLabel>
                             <div className="space-y-2">
                                 <div className="flex items-center gap-2">
                                     <Label
@@ -1370,121 +1646,6 @@ export default function AutoPaintTab({
                         </div>
                     )}
 
-                    {/* Multi-head mode */}
-                    {filaments.length > 0 && (
-                        <div className="space-y-3 pt-2">
-                            <div className="h-px bg-border/50" />
-                            <div className="flex items-center justify-between">
-                                <div className="space-y-0.5">
-                                    <Label
-                                        htmlFor="multi-head-mode"
-                                        className="text-xs font-semibold text-foreground cursor-pointer"
-                                    >
-                                        {t('multiHead.mode')}
-                                    </Label>
-                                    <p className="text-[10px] text-muted-foreground">
-                                        {t('multiHead.description', { heads: multiHeadCount })}
-                                    </p>
-                                </div>
-                                <Switch
-                                    id="multi-head-mode"
-                                    data-testid="autopaint-multi-head-mode"
-                                    checked={multiHeadMode}
-                                    onCheckedChange={setMultiHeadMode}
-                                />
-                            </div>
-                            {multiHeadNotice && (
-                                <div
-                                    role="alert"
-                                    data-testid="autopaint-multi-head-notice"
-                                    className="text-[10px] text-destructive"
-                                >
-                                    {multiHeadNotice}
-                                </div>
-                            )}
-                            {multiHeadMode && (
-                                <div className="space-y-2 pl-0.5">
-                                    <p className="text-[10px] text-muted-foreground">
-                                        {t('multiHead.incompatibleWithFlatPaint')}
-                                    </p>
-                                    <p className="text-[10px] text-muted-foreground">
-                                        {t('multiHead.incompatibleWithRegionStacks')}
-                                    </p>
-                                    <div className="flex items-center gap-2">
-                                        <Label htmlFor="multi-head-count" className="text-xs text-muted-foreground whitespace-nowrap">
-                                            {t('multiHead.headCount')}
-                                        </Label>
-                                        <NumberInput
-                                            id="multi-head-count"
-                                            className="h-7 text-xs flex-1"
-                                            value={multiHeadCount}
-                                            min={2}
-                                            max={MAX_MULTI_HEAD_HEADS}
-                                            step={1}
-                                            onChange={(e) => {
-                                                const v = parseInt(e.target.value, 10);
-                                                if (v >= 2) {
-                                                    setMultiHeadCount(Math.min(v, MAX_MULTI_HEAD_HEADS));
-                                                }
-                                            }}
-                                        />
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <Label htmlFor="multi-head-search-depth" className="text-xs text-muted-foreground whitespace-nowrap">
-                                            {t('multiHead.searchDepth')}
-                                        </Label>
-                                        <Select
-                                            value={multiHeadSearchDepth}
-                                            onValueChange={(v) => setMultiHeadSearchDepth(v as 'fast' | 'balanced' | 'thorough')}
-                                        >
-                                            <SelectTrigger id="multi-head-search-depth" className="h-7 text-xs flex-1">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="fast" className="text-xs">
-                                                    {t('autoPaintTab.tierFast')}
-                                                </SelectItem>
-                                                <SelectItem value="balanced" className="text-xs">
-                                                    {t('autoPaintTab.tierBalanced')}
-                                                </SelectItem>
-                                                <SelectItem value="thorough" className="text-xs">
-                                                    {t('autoPaintTab.tierThorough')}
-                                                </SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <p className="text-[10px] text-muted-foreground">
-                                        {t('multiHead.searchHelp')}
-                                    </p>
-                                    <div className="flex items-center gap-2">
-                                        <Label htmlFor="multi-head-color-mode" className="text-xs text-muted-foreground whitespace-nowrap">
-                                            {t('multiHead.colorGrouping')}
-                                        </Label>
-                                        <Select
-                                            value={multiHeadColorMode}
-                                            onValueChange={(v) => setMultiHeadColorMode(v as 'luminance' | 'color')}
-                                        >
-                                            <SelectTrigger id="multi-head-color-mode" className="h-7 text-xs flex-1">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="luminance" className="text-xs">
-                                                    {t('multiHead.layerBasedGrouping')}
-                                                </SelectItem>
-                                                <SelectItem value="color" className="text-xs">
-                                                    {t('multiHead.colorBasedGrouping')}
-                                                </SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <p className="text-[10px] text-muted-foreground">
-                                        {t('multiHead.colorGroupingHelp')}
-                                    </p>
-                                </div>
-                            )}
-                        </div>
-                    )}
-
                     {/* Warning when no filaments */}
                     {filaments.length === 0 && (
                         <div className="mt-3 p-2 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-600 text-[10px]">
@@ -1498,7 +1659,6 @@ export default function AutoPaintTab({
                             {t('autoPaintTab.loadAnImageToGenerateAutoPaintLayers')}
                         </div>
                     )}
-
                 </div>
             </CollapsibleCard>
 

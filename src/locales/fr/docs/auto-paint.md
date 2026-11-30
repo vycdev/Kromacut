@@ -94,7 +94,7 @@ _Il s’agit d’une estimation de largeur, pas d’une trajectoire exacte de d�
 
 Les lignes fines, connexions diagonales, branches reliées à des zones plus larges, détails au bord de l’image et points voisins de transparence ou de plusieurs couleurs sont conservés. Le nettoyage ne transforme jamais un pixel en trou et ne modifie pas l’image 2D originale. Il est volontairement prudent et peut laisser des points indésirables ; utilisez le [nettoyage 2D](dedithering-cleanup) pour des retouches plus larges.
 
-Utilisez **Ouvrir l’aperçu** pour examiner :
+Utilisez **Aperçu** pour examiner :
 
 - **À risque :** l’orange marque les zones étroites de couleur source proches de couleurs plus larges ; le rose marque les zones fines sans voisin plus large. Les autres pixels sont assombris. Ce sont des avertissements, pas la prédiction qu’un détail ne peut pas être imprimé.
 - **Résultat :** les pixels reçus par la peinture automatique après le nettoyage facultatif. Ce n’est ni un aperçu de découpe ni une garantie d’imprimabilité.
@@ -129,6 +129,8 @@ La correspondance ordinaire peut associer différentes couleurs d’image au mê
 La **Limite de correspondance unique (ΔE)** est une différence maximale stricte pour qu’une couleur d’image possède un résultat imprimable distinct. Plage : 1 à 100 ; défaut : 6. Les valeurs faibles exigent des correspondances plus proches, plus difficiles à satisfaire. Les valeurs élevées autorisent davantage d’erreur, pas de meilleurs filaments physiques.
 
 **Exiger une correspondance unique pour chaque couleur** est activé par défaut. Les affectations incomplètes échouent. Désactivez-le pour une **palette partielle** : les couleurs sans correspondance perdent leurs résultats distincts et fusionnent dans les associations restantes. L’image reste remplie mais perd des distinctions. Si aucune couleur n’est admissible, même le mode partiel échoue, car il ne reste rien avec quoi fusionner.
+
+Après un calcul, une ligne sous ces réglages indique combien de couleurs ont été conservées et le pire ΔE conservé. **Détails** ouvre le détail complet dans la vue **Résultats**.
 
 L’optimiseur maximise d’abord les couleurs préservées et la couverture de l’image source. Il préfère ensuite moins d’apparitions répétées, moins de séquences de matériaux et moins de couches physiques, avant de réduire l’erreur dans la limite. Les budgets de répétition sont explorés progressivement et la recherche peut s’arrêter lorsque chaque couleur est préservée. Un contrôle final de suppression retire les séquences individuelles qui n’améliorent pas ces priorités.
 
@@ -177,7 +179,7 @@ Une fois la peinture automatique calculée, le volet de droite affiche un sélec
 | **Étape suivante** | Que faire ensuite : imprimer une épreuve de palette pour les plus grandes couleurs simulées, terminer une épreuve de validation ou essayer un autre filament. **Suggérer le prochain filament** se trouve aussi ici. |
 | **Couleurs** | Chaque couleur de l’image à côté de la couleur d’impression prédite, avec son ΔE, l’origine de la prédiction et sa part de l’image. La couleur la moins fidèle est signalée. |
 | **Typique** / **95e centile** / **Pire** | **Typique** est le ΔE médian pondéré par la surface de l’image. Au plus 5 % de la surface de l’image ayant une prédiction sont moins bons que le **95e centile**. **Pire** est la couleur la moins fidèle. |
-| **Zones de transition** et **Détails** | Repliées par défaut. Détails regroupe les facteurs de la confiance du résultat, le modèle d’apparence et les statistiques de l’optimiseur décrits ci-dessous. |
+| **Zones de transition** et **Détails** | Repliées par défaut. Détails regroupe le détail de la séparation des couleurs, les facteurs de la confiance du résultat, le modèle d’apparence et les statistiques de l’optimiseur décrits ci-dessous. |
 
 Le ΔE compare une couleur cible à la prédiction que Kromacut en fait. Un faible ΔE signifie seulement que la prédiction est proche ; une prédiction simulée peut tout de même différer de l’impression réelle. Lorsque **Correspondance des couleurs améliorée** est désactivée, une génération standard règle les hauteurs selon la luminance plutôt que selon ces correspondances : le rapport indique donc que les couleurs listées sont seulement les correspondances imprimables les plus proches. Avec **Mode multi-têtes** ou **Empilements par région**, l’impression peut utiliser d’autres empilements que la séquence commune : le rapport signale donc les couleurs listées et les ΔE comme des estimations.
 
@@ -232,6 +234,8 @@ Activez **Empilements par région** pour donner à chaque couleur de l’image s
 ## Impression multi-têtes
 
 Activez le mode multi-têtes dans Auto-paint, puis choisissez 2 à 8 têtes et une profondeur de recherche. La construction analyse les ordres de filaments en arrière-plan et attribue à chaque région de l’image son propre filament à chaque couche. L’aperçu montre le mélange simulé ; les couleurs physiques montrent le filament réel. Le mode multi-têtes et Flat Paint sont incompatibles.
+
+Activer **Mode multi-têtes** désactive **Peinture à plat** et **Empilements par région**, et activer l’une de ces deux options désactive **Mode multi-têtes**. Une courte note près de l’interrupteur indique quel mode a été désactivé.
 
 Après une construction réussie, suivez le planning des têtes dans les instructions d’impression : chargez les filaments indiqués avant d’imprimer, laissez les têtes marquées VIDE inutilisées et ne rechargez que les têtes signalées à chaque point de contrôle. Exportez en 3MF pour conserver les affectations physiques des têtes, les couleurs des filaments et les marqueurs de pause M600 aux mêmes couches de changement. Utilisez une imprimante multi-têtes compatible et vérifiez les affectations, les hauteurs de couche et les pauses dans votre trancheur.
 

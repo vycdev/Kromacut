@@ -101,6 +101,8 @@ Smooth Meshing also works with [Flat Paint](flat-paint). Both orientations keep 
 
 Auto-paint accepts real filament colors and **Hiding Distance (HD)**, predicts blends, and maps image colors onto printable heights. Read [Auto-paint controls](auto-paint) for every filament, matching, detail, and confidence control.
 
+The card groups its settings under **Filaments**, **Size**, **Color matching**, **Print method**, and **Optimizer**. Hover over or tap the ⓘ next to a setting for a short explanation.
+
 ## Calibrating Filament Hiding Distance
 
 **Calibrate** below the filament list opens **Hiding Distance**, **Palette Proof**, and **Stack Matrix**. Follow [Calibration workflows](calibration-workflows) for printing and recording results, or [Calibration theory](calibration-theory) for the optical model.
@@ -119,7 +121,7 @@ The cap shortens Auto-paint transitions on valid layer boundaries but cannot rem
 
 ## Printable Detail
 
-Set **Line width** in **3D Print Settings**, then use **Open preview** in Auto-paint to inspect thin source-color regions. **Omit isolated color specks** optionally replaces colors used only in tiny enclosed specks, while preserving thin lines and connected detail. Warnings and actual omitted-pixel counts are shown separately. See [Printable detail](auto-paint#printable-detail).
+Set **Line width** in **3D Print Settings**, then use **Preview** in Auto-paint to inspect thin source-color regions. **Omit isolated color specks** optionally replaces colors used only in tiny enclosed specks, while preserving thin lines and connected detail. Warnings and actual omitted-pixel counts are shown separately. See [Printable detail](auto-paint#printable-detail).
 
 ## Enhanced Color Matching
 

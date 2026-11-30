@@ -103,6 +103,8 @@ Glatte Vernetzung funktioniert auch mit [Flat Paint](flat-paint). Beide Ausricht
 
 Auto-paint nimmt echte Filamentfarben und **Deckdistanzen (HD)** entgegen, sagt Mischfarben voraus und ordnet Bildfarben druckbaren Höhen zu. [Auto-paint-Steuerung](auto-paint) erklärt sämtliche Einstellungen für Filamente, Abstimmung, Details und Zuverlässigkeit.
 
+Die Karte gliedert ihre Einstellungen in **Filamente**, **Größe**, **Farbabstimmung**, **Druckmethode** und **Optimierung**. Fahre mit der Maus über das ⓘ neben einer Einstellung oder tippe darauf, um eine kurze Erklärung zu sehen.
+
 ## Filament-Deckdistanz kalibrieren
 
 **Kalibrieren** unter der Filamentliste öffnet **Deckdistanz**, **Palette Proof** und **Stack Matrix**. Die [Kalibrierabläufe](calibration-workflows) erklären Druck und Ergebniserfassung, die [Kalibrierungstheorie](calibration-theory) das optische Modell.
@@ -121,7 +123,7 @@ Die Grenze verkürzt Auto-paint-Übergänge entlang gültiger Schichtgrenzen, ka
 
 ## Druckbare Details
 
-Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein und nutze anschließend **Vorschau öffnen** in Auto-paint, um schmale Quellfarbbereiche zu prüfen. **Isolierte Farbpunkte auslassen** ersetzt optional Farben, die nur in winzigen eingeschlossenen Punkten vorkommen, erhält dabei aber dünne Linien und verbundene Details. Warnungen und tatsächlich ausgelassene Pixel werden getrennt gezählt. Siehe [Druckbare Details](auto-paint#printable-detail).
+Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein und nutze anschließend **Vorschau** in Auto-paint, um schmale Quellfarbbereiche zu prüfen. **Isolierte Farbpunkte auslassen** ersetzt optional Farben, die nur in winzigen eingeschlossenen Punkten vorkommen, erhält dabei aber dünne Linien und verbundene Details. Warnungen und tatsächlich ausgelassene Pixel werden getrennt gezählt. Siehe [Druckbare Details](auto-paint#printable-detail).
 
 ## Verbesserte Farbabstimmung
 

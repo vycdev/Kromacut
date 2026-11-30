@@ -36,7 +36,7 @@ Eine Filamentzeile beschreibt eine echte Spule, keine gewünschte Bildfarbe.
 | Aus TD umrechnen… | Wandelt im Menü des Status-Chips herkömmliche TD für Hinterleuchtung/Lithophanien mit ungefähr TD × 0,1 in HD um | Herkömmliche TD hier eingeben, nicht im HD-Feld. Der umgerechnete Wert ist eine Schätzung und ersetzt die Keilkalibrierung. |
 | Filament hinzufügen / Papierkorb | Fügt dem Arbeitsset eine Spule hinzu oder entfernt sie | Verfügbare physische Farben und Datenkompatibilität können sich ändern. |
 
-Halte mit der Werkzeugleiste **Profile** ein benanntes, unverändertes Set bereit, bevor du Erscheinungsdaten erfasst:
+Halte mit der Profil-Werkzeugleiste unter **Filamente** ein benanntes, unverändertes Set bereit, bevor du Erscheinungsdaten erfasst:
 
 - **Profilauswahl:** Lädt ein gespeichertes Set in die Arbeitsfilamente. Ein anderes Set ersetzt die aktuelle Arbeitsliste; speichere gewünschte Änderungen deshalb vorher.
 - **Ausgewähltes Profil speichern:** Überschreibt dessen Filamentliste mit den Arbeitswerten. Vorhandene Proof- und Matrixaufzeichnungen bleiben erhalten, inkompatible Aufzeichnungen gelten aber nicht mehr für das geänderte Set.

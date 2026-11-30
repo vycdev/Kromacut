@@ -36,7 +36,7 @@ A filament row describes a real spool, not a desired image color.
 | Convert from TD…         | In the status chip menu, converts a conventional backlit/lithophane TD to HD using approximately TD × 0.1 | Enter a conventional TD here, not in the HD field. The converted value is an estimate and replaces the wedge calibration.             |
 | Add Filament / trash     | Adds or removes a spool from the working set                                                              | The available physical colors and evidence compatibility can change.                                                                  |
 
-Use the **Profiles** toolbar to keep a named, unchanged set before recording appearance evidence:
+Use the profile toolbar under **Filaments** to keep a named, unchanged set before recording appearance evidence:
 
 - **Profile dropdown:** loads a saved set into the working filaments. Loading another set replaces the current working list, so save any edits you want to keep first.
 - **Save selected profile:** overwrites its filament list with the working values. Existing proof and matrix records are retained, but incompatible records no longer apply to the changed set.

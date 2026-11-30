@@ -36,7 +36,7 @@ Una fila describe una bobina real, no un color deseado de imagen.
 | Convertir desde TD… | En el menú del chip de estado, convierte TD convencional de retroiluminación/litofanía con aproximadamente TD × 0,1 | Introduce TD aquí, no en HD. La conversión es estimada y sustituye la calibración de cuña. |
 | Añadir filamento / papelera | Añade o quita una bobina del conjunto | Pueden cambiar colores físicos disponibles y compatibilidad de evidencia. |
 
-Usa **Perfiles** para mantener un conjunto nombrado sin cambios antes de registrar apariencia:
+Usa la barra de perfiles bajo **Filamentos** para mantener un conjunto nombrado sin cambios antes de registrar apariencia:
 
 - **Lista de perfiles:** carga un conjunto guardado. Cargar otro sustituye la lista de trabajo; guarda antes las ediciones que quieras conservar.
 - **Guardar perfil seleccionado:** sobrescribe sus filamentos con los valores de trabajo. Conserva pruebas y matrices, pero los registros incompatibles dejan de aplicarse.

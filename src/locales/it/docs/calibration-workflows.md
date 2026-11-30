@@ -36,7 +36,7 @@ Una riga di filamento descrive una bobina reale, non un colore desiderato dell�
 | Converti da TD… | Nel menu del chip di stato, converte un TD convenzionale per retroilluminazione/litofanie in HD usando circa TD × 0,1 | Inserisci qui un TD convenzionale, non nel campo HD. Il valore convertito è una stima e sostituisce la calibrazione a cuneo. |
 | Aggiungi filamento / cestino | Aggiunge o rimuove una bobina dall’insieme di lavoro | Possono cambiare i colori fisici disponibili e la compatibilità dei dati. |
 
-Usa la barra **Profili** per conservare un insieme con nome e senza modifiche prima di registrare dati sull’aspetto:
+Usa la barra dei profili sotto **Filamenti** per conservare un insieme con nome e senza modifiche prima di registrare dati sull’aspetto:
 
 - **Menu a discesa dei profili:** carica un insieme salvato nei filamenti di lavoro. Caricare un altro insieme sostituisce l’elenco di lavoro attuale, quindi salva prima le modifiche che vuoi conservare.
 - **Salva profilo selezionato:** sovrascrive il suo elenco di filamenti con i valori di lavoro. Le registrazioni esistenti di prove e matrici vengono conservate, ma quelle incompatibili non si applicano più all’insieme modificato.

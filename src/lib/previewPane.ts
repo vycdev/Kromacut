@@ -12,3 +12,6 @@ export const PREVIEW_TAB_IDS: Record<PreviewPaneView, string> = {
     model: 'preview-tab-model',
     results: 'preview-tab-results',
 };
+
+/** Element id of the color separation breakdown in the Results report's Details section. */
+export const RESULTS_SEPARATION_ID = 'autopaint-results-color-separation';

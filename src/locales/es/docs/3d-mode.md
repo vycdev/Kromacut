@@ -103,6 +103,8 @@ Malla suavizada también funciona con [Pintura plana](flat-paint). Ambas orienta
 
 Acepta colores reales y **Distancia de ocultación (HD)**, predice mezclas y asigna colores a alturas imprimibles. Lee [Controles de pintura automática](auto-paint) para todos los controles de filamento, correspondencia, detalle y confianza.
 
+La tarjeta agrupa sus ajustes en **Filamentos**, **Tamaño**, **Correspondencia de colores**, **Método de impresión** y **Optimizador**. Pasa el cursor por encima del ⓘ junto a un ajuste o tócalo para ver una breve explicación.
+
 ## Calibrar la distancia de ocultación del filamento
 
 **Calibrar**, bajo la lista, abre **Distancia de ocultación**, **Prueba de paleta** y **Matriz de apilamientos**. Sigue [Flujos de calibración](calibration-workflows) para imprimir y registrar resultados o [Teoría de calibración](calibration-theory) para el modelo óptico.
@@ -121,7 +123,7 @@ El límite acorta las transiciones en fronteras válidas, pero no puede quitar l
 
 ## Detalles imprimibles
 
-Define **Ancho de línea** en **Ajustes de impresión 3D** y usa **Abrir vista previa** para inspeccionar regiones finas. **Omitir motas de color aisladas** sustituye opcionalmente colores usados solo en motas diminutas encerradas, manteniendo líneas y conexiones. Los avisos y píxeles realmente omitidos aparecen por separado. Consulta [Detalles imprimibles](auto-paint#printable-detail).
+Define **Ancho de línea** en **Ajustes de impresión 3D** y usa **Vista previa** para inspeccionar regiones finas. **Omitir motas de color aisladas** sustituye opcionalmente colores usados solo en motas diminutas encerradas, manteniendo líneas y conexiones. Los avisos y píxeles realmente omitidos aparecen por separado. Consulta [Detalles imprimibles](auto-paint#printable-detail).
 
 ## Correspondencia de color mejorada
 

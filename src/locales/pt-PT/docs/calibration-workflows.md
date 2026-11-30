@@ -36,7 +36,7 @@ Uma linha descreve uma bobina real, não uma cor desejada da imagem.
 | Converter de TD… | No menu do chip de estado, converte TD convencional por cerca de TD × 0,1 | Introduza aqui, não em HD. É estimativa e substitui calibração de cunha. |
 | Adicionar filamento / lixo | Adiciona ou retira bobina | Cores disponíveis e compatibilidade podem mudar. |
 
-Use a barra **Perfis** para manter um conjunto nomeado e inalterado antes de registar aparência:
+Use a barra de perfis em **Filamentos** para manter um conjunto nomeado e inalterado antes de registar aparência:
 
 - **Lista de perfis:** carrega um conjunto. Outro substitui a lista de trabalho, por isso guarde alterações desejadas primeiro.
 - **Guardar perfil selecionado:** substitui filamentos pelos valores atuais. Provas e matrizes mantêm-se, mas incompatíveis deixam de aplicar-se.

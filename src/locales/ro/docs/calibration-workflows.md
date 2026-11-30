@@ -36,7 +36,7 @@ Un rând de filament descrie o rolă reală, nu o culoare dorită a imaginii.
 | Convertește din TD… | În meniul cipului de stare, convertește TD convențional pentru retroiluminare/litofanie în HD folosind aproximativ TD × 0,1 | Introdu TD convențional aici, nu în câmpul HD. Valoarea convertită este o estimare și înlocuiește calibrarea cu pană. |
 | Adaugă filament / coș | Adaugă sau elimină o rolă din setul de lucru | Culorile fizice disponibile și compatibilitatea datelor se pot schimba. |
 
-Folosește bara **Profiluri** pentru a păstra un set denumit, nemodificat, înainte de a înregistra date de aspect:
+Folosește bara de profiluri de sub **Filamente** pentru a păstra un set denumit, nemodificat, înainte de a înregistra date de aspect:
 
 - **Lista de profiluri:** încarcă un set salvat în filamentele de lucru. Încărcarea altui set înlocuiește lista curentă, deci salvează mai întâi editările pe care vrei să le păstrezi.
 - **Salvează profilul selectat:** suprascrie lista sa de filamente cu valorile de lucru. Înregistrările existente ale probelor și matricelor sunt păstrate, dar cele incompatibile nu se mai aplică setului schimbat.

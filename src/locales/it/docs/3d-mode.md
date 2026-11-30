@@ -103,6 +103,8 @@ Mesh levigata funziona anche con [Flat Paint](flat-paint). Entrambi gli orientam
 
 Auto-paint accetta colori reali dei filamenti e **Distanza di copertura (HD)**, prevede le miscele e associa i colori dell’immagine ad altezze stampabili. Leggi [Controlli Auto-paint](auto-paint) per tutti i controlli di filamenti, corrispondenza, dettagli e affidabilità.
 
+La scheda raggruppa le impostazioni in **Filamenti**, **Dimensioni**, **Corrispondenza colori**, **Metodo di stampa** e **Ottimizzatore**. Passa il puntatore sull’ⓘ accanto a un’impostazione o toccalo per una breve spiegazione.
+
 ## Calibrare la distanza di copertura del filamento
 
 **Calibra**, sotto l’elenco dei filamenti, apre **Distanza di copertura**, **Palette Proof** e **Stack Matrix**. Segui [Flussi di calibrazione](calibration-workflows) per stampare e registrare i risultati, oppure [Teoria della calibrazione](calibration-theory) per il modello ottico.
@@ -121,7 +123,7 @@ Il limite accorcia le transizioni di Auto-paint su confini validi degli strati, 
 
 ## Dettagli stampabili
 
-Imposta **Larghezza linea** nelle **Impostazioni di stampa 3D**, quindi usa **Apri anteprima** in Auto-paint per esaminare le regioni sottili dei colori sorgente. **Escludi puntini di colore isolati** sostituisce facoltativamente i colori usati solo in minuscoli puntini circondati da un altro colore, mantenendo linee sottili e dettagli collegati. Gli avvisi e i conteggi dei pixel effettivamente esclusi sono mostrati separatamente. Vedi [Dettagli stampabili](auto-paint#printable-detail).
+Imposta **Larghezza linea** nelle **Impostazioni di stampa 3D**, quindi usa **Anteprima** in Auto-paint per esaminare le regioni sottili dei colori sorgente. **Escludi puntini di colore isolati** sostituisce facoltativamente i colori usati solo in minuscoli puntini circondati da un altro colore, mantenendo linee sottili e dettagli collegati. Gli avvisi e i conteggi dei pixel effettivamente esclusi sono mostrati separatamente. Vedi [Dettagli stampabili](auto-paint#printable-detail).
 
 ## Corrispondenza colori avanzata
 
