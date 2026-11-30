@@ -53,7 +53,7 @@ Klicke auf **3D**. Lege zuerst die grundlegenden Druckeinstellungen fest:
 
 ## Auto-paint oder Manuell wählen
 
-Beim ersten Mal öffnet sich 3D mit **Auto-paint**. Danach merkt sich Kromacut, ob du zuletzt **Auto-paint** oder **Manuell** verwendet hast.
+Bei einem frischen Start öffnet sich 3D mit **Auto-paint**. Kromacut merkt sich, ob du zuletzt **Auto-paint** oder **Manuell** verwendet hast. Frühere Versionen haben **Manuell** schon beim Öffnen gespeichert; wenn du Kromacut bereits benutzt hast, öffnet sich 3D deshalb womöglich mit **Manuell**, bis du einmal **Auto-paint** wählst.
 
 Nutze **Auto-paint**, wenn Kromacut den physischen Filamentstapel planen soll. Auto-paint beginnt bei deinen tatsächlichen Filamenten statt bei den reduzierten Bildfarbfeldern. Farbe und **Deckdistanz (HD)** jedes Filaments – die Dicke, bei der es den Untergrund verdeckt – dienen zur Abschätzung des Aussehens übereinanderliegender Schichten.
 

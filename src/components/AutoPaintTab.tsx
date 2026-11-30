@@ -351,6 +351,16 @@ export default function AutoPaintTab({
 
     // Built-in templates are read-only: no overwrite, rename, or delete
     const isTemplateActive = activeProfileId !== null && isTemplateProfileId(activeProfileId);
+    // The empty-state template button disappears once it fills the list; focus moves to the
+    // profile selector, which now names the loaded template.
+    const profileTriggerRef = React.useRef<HTMLButtonElement>(null);
+    const loadTemplateFromEmptyState = React.useCallback(
+        (id: string) => {
+            handleLoadProfile(id);
+            requestAnimationFrame(() => profileTriggerRef.current?.focus());
+        },
+        [handleLoadProfile]
+    );
 
     const handleOpenCalibration = React.useCallback(() => {
         onCalibrationDialogOpenChange(true);
@@ -416,7 +426,7 @@ export default function AutoPaintTab({
                     </div>
                     <div className="flex items-center gap-1.5">
                         <Select value={activeProfileId ?? ''} onValueChange={handleLoadProfile}>
-                            <SelectTrigger className="h-8 text-xs flex-1">
+                            <SelectTrigger ref={profileTriggerRef} className="h-8 text-xs flex-1">
                                 <SelectValue placeholder={t('autoPaintTab.unsavedConfiguration')} />
                             </SelectTrigger>
                             <SelectContent className="w-[var(--radix-select-trigger-width)]">
@@ -684,7 +694,7 @@ export default function AutoPaintTab({
                                                 aria-label={t('autoPaintTab.loadTemplateNamed', {
                                                     name: p.name,
                                                 })}
-                                                onClick={() => handleLoadProfile(p.id)}
+                                                onClick={() => loadTemplateFromEmptyState(p.id)}
                                             >
                                                 <span className="flex shrink-0 gap-0.5" aria-hidden>
                                                     {p.filaments.slice(0, 4).map((f, i) => (

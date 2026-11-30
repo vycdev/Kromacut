@@ -53,7 +53,7 @@ Cliquez sur **3D**. Définissez d’abord les paramètres d’impression essenti
 
 ## Choisir Peinture automatique ou Manuel
 
-La première fois, le mode 3D s’ouvre sur **Peinture automatique**. Ensuite, Kromacut retient si vous avez utilisé en dernier **Peinture automatique** ou **Manuel**.
+Lors d’un démarrage à neuf, le mode 3D s’ouvre sur **Peinture automatique**. Kromacut retient si vous avez utilisé en dernier **Peinture automatique** ou **Manuel**. Les versions précédentes enregistraient **Manuel** dès leur ouverture ; si vous avez déjà utilisé Kromacut, le mode 3D peut donc s’ouvrir sur **Manuel** jusqu’à ce que vous choisissiez une fois **Peinture automatique**.
 
 Utilisez **Peinture automatique** pour laisser Kromacut préparer l’empilement physique des filaments. La peinture automatique part de vos filaments réels plutôt que des échantillons de l’image réduite, puis utilise la couleur et la **Distance de masquage (HD)** de chaque filament — la profondeur à laquelle il masque ce qui se trouve dessous — pour estimer l’apparence des couches empilées.
 

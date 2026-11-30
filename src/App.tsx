@@ -873,7 +873,7 @@ function App(): React.ReactElement | null {
                 setPreviewRenderMode(next);
                 savePreviewRenderMode(next);
             }}
-            autoPaintEnabled={builtModelAutoPaint}
+            autoPaintEnabled={builtThreeDState !== null && builtModelAutoPaint}
             previewColorMode={previewColorMode}
             onPreviewColorModeChange={(next) => {
                 setPreviewColorMode(next);

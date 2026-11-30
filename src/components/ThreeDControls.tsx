@@ -993,15 +993,15 @@ export default function ThreeDControls({
                                 })}
                             </span>
                         </>
+                    ) : paintMode === 'autopaint' && filaments.length === 0 && !autoPaintError ? (
+                        <span>{t('threeDControls.addFilamentsToBuild')}</span>
                     ) : paintMode === 'autopaint' && isAwaitingStart ? (
                         <span>{t('threeDControls.runAutoPaint')}</span>
                     ) : autoPaintBuildUnavailable ? (
                         <span>
                             {autoPaintError
                                 ? t('threeDControls.autoPaintFailed')
-                                : filaments.length === 0
-                                  ? t('threeDControls.addFilamentsToBuild')
-                                  : t('threeDControls.waitingForAutoPaint')}
+                                : t('threeDControls.waitingForAutoPaint')}
                         </span>
                     ) : (
                         <>

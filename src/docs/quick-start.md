@@ -53,7 +53,7 @@ Click **3D**. Set the print basics first:
 
 ## Choose Auto-paint Or Manual
 
-3D opens on **Auto-paint** the first time. After that, Kromacut remembers whether you last used **Auto-paint** or **Manual**.
+On a fresh start, 3D opens on **Auto-paint**. Kromacut remembers whether you last used **Auto-paint** or **Manual**. Earlier versions saved **Manual** as soon as they opened, so if you have used Kromacut before, 3D may open on **Manual** until you choose **Auto-paint** once.
 
 Use **Auto-paint** when you want Kromacut to plan the physical filament stack for you. Auto-paint starts from your real filaments instead of the reduced image swatches, then uses each filament's color and **Hiding Distance (HD)** — the depth at which it hides what's beneath — to estimate how stacked layers will look.
 

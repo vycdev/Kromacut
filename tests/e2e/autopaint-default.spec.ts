@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { trySample } from './helpers/sampleImage';
 
 const AUTOPAINT_KEY = 'kromacut.autopaint.v1';
 
@@ -43,6 +44,8 @@ test('@smoke a fresh start opens 3D on Auto-paint, listed before Manual', async 
 
 test('@smoke the empty Auto-paint list loads a supplier template', async ({ page }) => {
     await openFresh(page);
+    // With an image loaded, only the missing filaments keep Build disabled.
+    await trySample(page);
     await open3D(page);
     const empty = page.getByTestId('autopaint-empty-state');
     await expect(empty).toContainText('No filaments added');
@@ -51,13 +54,19 @@ test('@smoke the empty Auto-paint list loads a supplier template', async ({ page
     await expect(page.getByTestId('build-3d-model')).toBeDisabled();
     await expect(page.getByTestId('print-instructions-pending')).toBeVisible();
     await expect(page.getByText(/did not produce a valid stack/)).toHaveCount(0);
-    const template = empty.getByRole('button', { name: 'Load template Bambu Lab PLA Basic' });
-    await expect(template).toBeVisible();
+    // Nothing is built, so there is no model to recolor.
+    await expect(page.getByTestId('preview-color-mode-toggle')).toHaveCount(0);
 
-    await template.click();
+    // Keyboard activation: the button disappears and focus lands on the profile selector.
+    const template = empty.getByRole('button', { name: 'Load template Bambu Lab PLA Basic' });
+    await template.focus();
+    await page.keyboard.press('Enter');
     await expect(empty).toHaveCount(0);
+    const profileSelect = page.getByRole('combobox').filter({ hasText: 'Bambu Lab PLA Basic' });
+    await expect(profileSelect).toBeFocused();
     await expect(page.getByText(/^Loaded Bambu Lab PLA Basic/)).toBeVisible();
     await expect(page.getByPlaceholder('Name', { exact: true }).first()).toHaveValue('Jade White');
+    await expect(page.getByTestId('build-3d-model')).not.toHaveText('Add filaments to build');
 });
 
 test('@smoke a saved Manual choice survives a reload', async ({ page }) => {

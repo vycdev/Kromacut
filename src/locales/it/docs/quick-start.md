@@ -53,7 +53,7 @@ Fai clic su **3D**. Imposta prima i parametri essenziali:
 
 ## Scegliere Auto-paint o Manuale
 
-La prima volta, il 3D si apre su **Auto-paint**. In seguito Kromacut ricorda se hai usato per ultimo **Auto-paint** o **Manuale**.
+A un avvio da zero, il 3D si apre su **Auto-paint**. Kromacut ricorda se hai usato per ultimo **Auto-paint** o **Manuale**. Le versioni precedenti salvavano **Manuale** appena aperte, quindi, se hai già usato Kromacut, il 3D potrebbe aprirsi su **Manuale** finché non scegli **Auto-paint** una volta.
 
 Usa **Auto-paint** per pianificare la pila fisica. Parte dai filamenti reali anziché dai campioni ridotti e usa colore e **Distanza di copertura (HD)** di ciascuno — la profondità alla quale nasconde ciò che sta sotto — per stimare l’aspetto sovrapposto.
 
@@ -71,7 +71,7 @@ Dopo il calcolo, verifica transizioni e affidabilità prima di esportare. Una ba
 
 ## Generare ed esportare
 
-Fai clic su **Genera modello 3D**. Quando appare, usa **Anteprima strati** per vedere la costruzione dal basso verso l’alto.
+Fai clic su **Crea modello 3D**. Quando appare, usa **Anteprima strati** per vedere la costruzione dal basso verso l’alto.
 
 Apri il menu di download e scegli **Scarica STL** o **Scarica 3MF**. Copia le **Istruzioni di stampa** per conservare colore iniziale, strati di cambio e impostazioni consigliate.
 

@@ -202,10 +202,13 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
     await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
     await expect(page.getByTestId('autopaint-results')).toBeVisible({ timeout: 90_000 });
+    // The Simulated/Physical toggle recolors a built model, so it waits for one.
+    await expect(page.getByTestId('preview-color-mode-toggle')).toHaveCount(0);
 
     // A built Auto-paint model shows the full toolbar; a new result adds the outdated dot.
     await page.getByTestId('build-3d-model').click();
     await waitForBuild(page, 0);
+    await expect(page.getByTestId('preview-color-mode-toggle')).toBeVisible();
     const maxHeight = page.getByTestId('autopaint-max-height');
     await maxHeight.fill('0.6');
     await maxHeight.blur();

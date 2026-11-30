@@ -53,7 +53,7 @@ Apasă **3D**. Stabilește întâi parametrii de bază ai imprimării:
 
 ## Alege Auto-paint sau Manual
 
-Prima dată, 3D se deschide pe **Auto-paint**. După aceea, Kromacut reține dacă ai folosit ultima dată **Auto-paint** sau **Manual**.
+La o pornire de la zero, 3D se deschide pe **Auto-paint**. Kromacut reține dacă ai folosit ultima dată **Auto-paint** sau **Manual**. Versiunile anterioare salvau **Manual** imediat ce se deschideau, așa că, dacă ai mai folosit Kromacut, 3D se poate deschide pe **Manual** până alegi o dată **Auto-paint**.
 
 Folosește **Auto-paint** când vrei ca Kromacut să planifice stiva fizică de filamente. Auto-paint pornește de la filamentele tale reale, nu de la mostrele imaginii reduse, apoi folosește culoarea și **Distanța de acoperire (HD)** a fiecărui filament — adâncimea la care acoperă ce se află dedesubt — pentru a estima aspectul straturilor suprapuse.
 

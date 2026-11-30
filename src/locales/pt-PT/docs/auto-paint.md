@@ -9,7 +9,7 @@ description: Filamentos, detalhes imprimíveis, correspondência de cores, limit
 
 A pintura automática prevê camadas finas sobrepostas e escolhe alturas imprimíveis para a imagem preparada. Várias cores visíveis podem resultar de diferentes espessuras de um só filamento. Vinte cores de imagem não exigem necessariamente vinte bobinas.
 
-A pintura automática é o primeiro separador do 3D e é por ela que os novos utilizadores começam. O Kromacut memoriza se usou por último **Pintura automática** ou **Manual**. Defina [tamanho físico, alturas e largura efetiva](3d-mode#3d-print-settings), adicione filamentos realmente disponíveis, aguarde o cálculo e **Gere o modelo 3D**. As entradas recalculam automaticamente; a geometria só atualiza ao gerar.
+A pintura automática é o primeiro separador do 3D e é por ela que os novos utilizadores começam. O Kromacut memoriza se usou por último **Pintura automática** ou **Manual**. Defina [tamanho físico, alturas e largura efetiva](3d-mode#3d-print-settings), adicione filamentos realmente disponíveis, aguarde o cálculo e clique em **Gerar modelo 3D**. As entradas recalculam automaticamente; a geometria só atualiza ao gerar.
 
 Sem filamentos, a lista vazia oferece os [modelos de perfil](#templates) dos fornecedores como ponto de partida. Carregar um preenche a lista; retire as cores que não possui e calibre antes de imprimir.
 
@@ -17,7 +17,7 @@ Sem filamentos, a lista vazia oferece os [modelos de perfil](#templates) dos for
 
 O tempo de pesquisa depende das cores de destino distintas, não apenas das dimensões. A partir de 1024 cores, a correspondência melhorada apresenta orientações e aguarda **Iniciar Auto-paint**. Para fotografias, experimente primeiro **2D → Definições de quantização → Aplicar** com 16–32 cores. Desativar o **Limite total de repetições** ou escolher **Rápido** e **Compacto** também reduz o trabalho; estas escolhas podem alterar o resultado. O atalho configura as três opções e aguarda o início. As cores não são reduzidas automaticamente. O limiar é um aviso baseado em pesquisas Equilibrado com repetições medidas, não um limite de tempo; paletas mais pequenas também podem ser lentas com pesquisas mais profundas ou mais filamentos.
 
-Durante a pesquisa de filamentos, **Cancelar Auto-paint** termina o processo em segundo plano. A pesquisa fica parada até **Iniciar Auto-paint** ou uma alteração das definições. Alterar as definições ou mudar para 2D também cancela o trabalho ativo. O progresso é aproximado, não uma estimativa de tempo. O cancelamento não cria um modelo novo; a pré-visualização anterior pode continuar visível. Após o cálculo, escolha **Construir modelo 3D**.
+Durante a pesquisa de filamentos, **Cancelar Auto-paint** termina o processo em segundo plano. A pesquisa fica parada até **Iniciar Auto-paint** ou uma alteração das definições. Alterar as definições ou mudar para 2D também cancela o trabalho ativo. O progresso é aproximado, não uma estimativa de tempo. O cancelamento não cria um modelo novo; a pré-visualização anterior pode continuar visível. Após o cálculo, escolha **Gerar modelo 3D**.
 
 ## Entradas de filamento
 

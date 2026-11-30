@@ -53,7 +53,7 @@ Haz clic en **3D**. Ajusta primero los parámetros básicos:
 
 ## Elegir Pintura automática o Manual
 
-La primera vez, 3D se abre en **Pintura automática**. Después, Kromacut recuerda si usaste por última vez **Pintura automática** o **Manual**.
+Al empezar desde cero, 3D se abre en **Pintura automática**. Kromacut recuerda si usaste por última vez **Pintura automática** o **Manual**. Las versiones anteriores guardaban **Manual** nada más abrirse, así que, si ya has usado Kromacut, 3D puede abrirse en **Manual** hasta que elijas **Pintura automática** una vez.
 
 Usa **Pintura automática** para que Kromacut planifique el apilamiento físico. Parte de tus filamentos reales en vez de las muestras de la imagen reducida y utiliza el color y la **Distancia de ocultación (HD)** de cada filamento —la profundidad a la que oculta lo que hay debajo— para estimar cómo se verán las capas apiladas.
 
