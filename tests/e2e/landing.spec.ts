@@ -248,9 +248,10 @@ test.describe('landing page smoke @smoke', () => {
         await expect(dialog.getByRole('link', { name: /GitHub/ })).toBeVisible();
         await expect(dialog.getByRole('link', { name: /Support Me/ })).toBeVisible();
 
+        // Shift+Tab from Close wraps to the last control, the experimental WebAssembly switch.
         await page.keyboard.press('Shift+Tab');
         await expect(
-            dialog.getByRole('switch', { name: 'Enable experimental multi-plate mode' })
+            dialog.getByRole('switch', { name: 'Enable experimental WebAssembly acceleration' })
         ).toBeFocused();
         await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();

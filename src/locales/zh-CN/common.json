@@ -51,7 +51,10 @@
         "experimental": "实验性功能",
         "multiPlate": "多打印板模式",
         "multiPlateDescription": "尚未完成的多打印板流程。目前不会产生任何效果，后续可能变更或出现故障。",
-        "multiPlateEnable": "启用实验性多打印板模式"
+        "multiPlateEnable": "启用实验性多打印板模式",
+        "wasm": "WebAssembly 加速",
+        "wasmDescription": "使用更快的 WebAssembly 内核运行去抖色。结果完全相同；无法加载时改用标准版本。",
+        "wasmEnable": "启用实验性 WebAssembly 加速"
     },
     "diagnostics": {
         "title": "诊断",

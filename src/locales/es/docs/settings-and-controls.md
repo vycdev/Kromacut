@@ -46,6 +46,10 @@ En 2D, **Ctrl+Z** (**Cmd+Z** en macOS) deshace y **Ctrl+Mayús+Z** (**Cmd+Mayús
 
 La opción **Modo multiplaca** de Ajustes es un flujo sin terminar. Recuerda la preferencia y puede reproducir una animación, pero aún no divide la imagen, crea mosaicos, distribuye objetos entre placas ni cambia la geometría exportada. Déjala desactivada para impresión normal. No sirve para encajar un modelo demasiado grande en la cama.
 
+## Aceleración WebAssembly experimental
+
+La opción **Aceleración WebAssembly** de Ajustes ejecuta **Eliminar tramado** con una versión WebAssembly más rápida de la misma limpieza. Está desactivada por defecto. El resultado es idéntico píxel a píxel, así que puedes activarla o desactivarla en cualquier momento. Si la versión WebAssembly no se puede cargar o ejecutar, Eliminar tramado usa la versión estándar y termina igualmente. Las demás herramientas aún no cambian.
+
 ## Ajustes de impresión guardados
 
 Kromacut recuerda en el navegador ajustes como **Tamaño de píxel (XY)**, **Altura de capa**, **Altura de primera capa**, **Ancho de línea efectivo** y **Malla suavizada**.

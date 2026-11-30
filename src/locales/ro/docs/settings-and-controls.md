@@ -46,6 +46,10 @@ Majoritatea secțiunilor laterale pot fi restrânse apăsând titlul. Restrânge
 
 Comutatorul **Mod multiplacă** din Setări este un flux neterminat. Memorează preferința și poate reda o animație de previzualizare, dar momentan nu împarte imaginea, nu creează dale, nu distribuie obiecte pe plăci și nu schimbă geometria exportată. Lasă-l dezactivat pentru imprimarea obișnuită. Nu îl folosi pentru a încadra un model prea mare pe patul imprimantei.
 
+## Accelerare WebAssembly experimentală
+
+Comutatorul **Accelerare WebAssembly** din Setări rulează **Eliminare dithering** cu o versiune WebAssembly mai rapidă a aceleiași curățări. Este dezactivat implicit. Rezultatul este identic pixel cu pixel, deci îl poți porni sau opri oricând. Dacă versiunea WebAssembly nu se poate încărca sau rula, Eliminare dithering folosește versiunea standard și se încheie oricum. Celelalte instrumente nu sunt încă afectate.
+
 ## Setările de imprimare salvate
 
 Kromacut memorează în browser setări precum **Dimensiunea pixelului (XY)**, **Înălțimea stratului**, **Înălțimea primului strat**, **Lățimea efectivă a liniei** și **Geometrie netezită**.

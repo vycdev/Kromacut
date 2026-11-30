@@ -106,3 +106,75 @@ test('@smoke a dedither started in 2D still commits after switching to 3D', asyn
     await expect(currentSize(page)).toContainText('1000x835');
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 });
+
+/** Turns on experimental WebAssembly in Settings and loads Rocco. */
+async function roccoWithWasm(page: Page) {
+    await page.goto('/app');
+    await expect(currentSize(page)).toContainText('1024x1024');
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    const wasmSwitch = page.getByTestId('settings-wasm-switch');
+    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'false');
+    await wasmSwitch.click();
+    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
+    await expect(currentSize(page)).toContainText('1000x835');
+}
+
+async function dedither(page: Page) {
+    await page.getByTestId('dedither-apply').click();
+    await expect.poll(async () => (await encodedDigests(page)).length).toBe(2);
+    await expect(page.getByTestId('dedither-apply')).toBeEnabled();
+    return (await encodedDigests(page))[1];
+}
+
+test('@smoke experimental WebAssembly dedithers to the same pinned result', async ({ page }) => {
+    const wasmRequests: string[] = [];
+    const warnings: string[] = [];
+    page.on('request', (request) => {
+        if (request.url().endsWith('.wasm')) wasmRequests.push(request.url());
+    });
+    page.on('console', (message) => {
+        if (message.type() === 'warning') warnings.push(message.text());
+    });
+    await roccoWithWasm(page);
+    // The kernels are only fetched once a dedither asks for them.
+    expect(wasmRequests).toEqual([]);
+    expect(await dedither(page)).toBe(goldens['rocco w4 p1']);
+    expect(wasmRequests).toHaveLength(1);
+    expect(warnings.filter((text) => text.includes('Dedither'))).toEqual([]);
+});
+
+test('@smoke dedither falls back to JavaScript when WebAssembly fails to load', async ({
+    page,
+}) => {
+    await page.route('**/*.wasm', (route) => route.fulfill({ status: 404, body: 'missing' }));
+    const warning = page.waitForEvent(
+        'console',
+        (message) =>
+            message.type() === 'warning' &&
+            message.text().startsWith('Dedither used JavaScript instead of WebAssembly')
+    );
+    await roccoWithWasm(page);
+    expect(await dedither(page)).toBe(goldens['rocco w4 p1']);
+    expect((await warning).text()).toContain('404');
+});
+
+test('@smoke dedither falls back to JavaScript when the WebAssembly download stalls', async ({
+    page,
+}) => {
+    // Never answer: the loader gives up after 10 s and the job runs in JavaScript.
+    await page.route('**/*.wasm', () => {});
+    const warning = page.waitForEvent('console', {
+        predicate: (message) =>
+            message.type() === 'warning' &&
+            message.text().startsWith('Dedither used JavaScript instead of WebAssembly'),
+        timeout: 60_000,
+    });
+    await roccoWithWasm(page);
+    await page.getByTestId('dedither-apply').click();
+    await expect.poll(async () => (await encodedDigests(page)).length, { timeout: 60_000 }).toBe(2);
+    expect((await encodedDigests(page))[1]).toBe(goldens['rocco w4 p1']);
+    expect((await warning).text()).toContain('timed out');
+});

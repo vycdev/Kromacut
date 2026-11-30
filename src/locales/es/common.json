@@ -51,7 +51,10 @@
     "experimental": "Experimental",
     "multiPlate": "Modo multiplaca",
     "multiPlateDescription": "Flujo de trabajo multiplaca sin terminar. Aún no tiene efecto; puede cambiar o dejar de funcionar.",
-    "multiPlateEnable": "Activar el modo multiplaca experimental"
+    "multiPlateEnable": "Activar el modo multiplaca experimental",
+    "wasm": "Aceleración WebAssembly",
+    "wasmDescription": "Ejecuta «Eliminar tramado» con un núcleo WebAssembly más rápido. Los resultados son idénticos; si no se puede cargar, se usa la versión estándar.",
+    "wasmEnable": "Activar la aceleración WebAssembly experimental"
   },
   "diagnostics": {
     "title": "Diagnóstico",

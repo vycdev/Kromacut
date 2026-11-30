@@ -42,6 +42,15 @@ jobs:
             - name: Install dependencies
               run: npm ci
 
+            - name: Set up the WebAssembly build
+              uses: ./.github/actions/setup-wasm
+              with:
+                  save-cache: ${{ github.event_name != 'pull_request' }}
+
+            - name: Test the WebAssembly kernels natively
+              working-directory: wasm
+              run: cargo +1.100.0 test --locked
+
             - name: Lint
               run: npm run lint
 
@@ -100,6 +109,10 @@ jobs:
             - name: Install dependencies
               run: npm ci
 
+            # The suite's web server runs npm run build, which builds the WebAssembly kernels.
+            - name: Set up the WebAssembly build
+              uses: ./.github/actions/setup-wasm
+
             # ImageOS (for example ubuntu24) keys the browser cache by runner image, so a cache built on
             # another Ubuntu release is never restored here.
             - name: Read Playwright version
@@ -155,6 +168,21 @@ jobs:
               uses: actions/checkout@v4
               with:
                   persist-credentials: false
+
+            # Release builds the WebAssembly kernels on every one of these platforms; build them
+            # here too. Before Rust stable, so stable stays the default for the cargo tests below.
+            - name: Set up the WebAssembly build
+              uses: ./.github/actions/setup-wasm
+              with:
+                  cache: 'false'
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: '22'
+
+            - name: Build the WebAssembly kernels
+              run: node scripts/build-wasm.mjs
 
             - name: Install Rust stable
               uses: dtolnay/rust-toolchain@stable
