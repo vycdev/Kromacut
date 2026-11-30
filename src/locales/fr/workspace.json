@@ -26,7 +26,23 @@
     "apply": "Appliquer",
     "colorCount_one": "{{count}} couleur",
     "colorCount_other": "{{count}} couleurs",
-    "colorCount_many": "{{count}} couleurs"
+    "colorCount_many": "{{count}} couleurs",
+    "keepDetail": "Conserver les détails",
+    "keepDetailDescription": "Garde distinctes les couleurs voisines quand la palette le permet, au prix d'une légère perte de fidélité des couleurs.",
+    "paletteGap": {
+      "any": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette.",
+      "dark": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons sombres. Pensez à ajouter un filament sombre.",
+      "light": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons clairs. Pensez à ajouter un filament clair.",
+      "gray": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons gris. Pensez à ajouter un filament gris.",
+      "brown": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons bruns. Pensez à ajouter un filament brun.",
+      "red": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons rouges. Pensez à ajouter un filament rouge.",
+      "orange": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons orangés. Pensez à ajouter un filament orange.",
+      "yellow": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons jaunes. Pensez à ajouter un filament jaune.",
+      "green": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons verts. Pensez à ajouter un filament vert.",
+      "blue": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons bleus. Pensez à ajouter un filament bleu.",
+      "purple": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons violets. Pensez à ajouter un filament violet.",
+      "pink": "{{percent}} % de l'image n'a aucune couleur proche dans cette palette, surtout des tons roses. Pensez à ajouter un filament rose."
+    }
   },
   "adjustmentsPanel": {
     "adjustments": "Réglages",

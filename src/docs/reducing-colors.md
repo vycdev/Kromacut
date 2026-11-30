@@ -17,14 +17,15 @@ Crop and resize first. If you changed [image adjustments](image-adjustments), cl
 
 The **Algorithm** first groups the source into an intermediate palette, and Kromacut chooses its size for you: K-means, Wu and Octree start from four times **Number of Colors** but at least 64, Median-cut from four times the count but at least 128 (all up to 256), Posterize from at least 128, and a fixed palette from 64 (128 with Posterize). Auto then merges that result to at most Number of Colors, or a fixed palette maps it to its colors. Auto first merges the colors that cost least to combine, judging both how similar two colors are and how many pixels they cover: rare in-between tones, such as anti-aliasing along an edge, join a neighbor first, while large areas and clearly different colors stay apart. A merged group keeps the color of its larger part, so Auto adds no new averaged colors.
 
-| Field or action                        | Meaning                                                                                                      |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Palette: Auto                          | Finds image-dependent colors, then limits their count.                                                       |
-| Palette: built-in, supplier, or custom | Maps the intermediate image to the selected palette's enabled colors. Not every available color must appear. |
-| Number of Colors                       | Auto's final upper limit: 2 to 256, default 16. Disabled for a fixed palette.                                |
-| Algorithm                              | First-stage reduction method. Default: K-means.                                                              |
-| Apply                                  | Processes the underlying image and creates an Undo step. Changing a setting alone does not recolor it.       |
-| Reset arrow                            | Restores Auto, 16 colors, and K-means. It does not restore an earlier image.                                 |
+| Field or action                        | Meaning                                                                                                                            |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Palette: Auto                          | Finds image-dependent colors, then limits their count.                                                                             |
+| Palette: built-in, supplier, or custom | Maps the intermediate image to the selected palette's enabled colors. Not every available color must appear.                       |
+| Keep detail                            | Fixed palettes only; off by default. Keeps neighboring colors apart when the palette allows it, at a small cost in color accuracy. |
+| Number of Colors                       | Auto's final upper limit: 2 to 256, default 16. Disabled for a fixed palette.                                                      |
+| Algorithm                              | First-stage reduction method. Default: K-means.                                                                                    |
+| Apply                                  | Processes the underlying image and creates an Undo step. Changing a setting alone does not recolor it.                             |
+| Reset arrow                            | Restores Auto, 16 colors, K-means, and Keep detail off. It does not restore an earlier image.                                      |
 
 Output can contain fewer colors than requested. Raising the target after reduction cannot recover discarded colors: **Undo** first to compare alternatives from the same source.
 
@@ -48,6 +49,10 @@ There is no universally best algorithm. Inspect the subject, small lettering, an
 ## Fixed And Supplier Palettes
 
 A fixed palette offers only its chosen colors. After any first-stage reduction, each nontransparent pixel maps to the nearest available color in Lab color space. This is image-color matching, not filament optical simulation.
+
+With **Keep detail** on, Kromacut picks the palette colors for all source colors together instead of one at a time. It weighs how close each color stays against the edges between colors that touch: when two neighboring colors would merge into one palette color, it can move one of them to another nearby palette color so the edge stays visible, and it penalizes swapping which side is lighter. Folds and outlines that nearest matching flattens can survive, for a slightly larger average color difference. On busy photos it can add specks of a nearby palette color, and next to a tone the palette lacks it can shade an edge the other way round, so compare the result with Undo. The same image and settings always give the same result. The switch lasts for the session and turns off with the Reset arrow.
+
+After Apply with a fixed palette, a note appears when at least a quarter of the image is more than ΔE 20 from every enabled palette color, for example: “32% of the image has no close color in this palette, mostly dark tones. Consider adding a dark filament.” No mapping can recover tones the palette lacks; adding or enabling a closer color can. The note only informs: it changes nothing, and it disappears after Undo or any other image edit.
 
 **Supplier Palettes** are unofficial reference sets of filament names and advertised hex colors. They do not guarantee current product availability or printed-color accuracy. For example, Bambu reference colors use [Bambu Lab's filament hex chart](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut is not affiliated with or endorsed by manufacturers.
 

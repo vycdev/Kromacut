@@ -35,7 +35,7 @@ import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
 import { useImageCanvas } from './hooks/useImageCanvas';
 import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
 import { useImageImport, type ImageImportError } from './hooks/useImageImport';
-import { useQuantize } from './hooks/useQuantize';
+import { useQuantize, type AppliedPaletteGap } from './hooks/useQuantize';
 import Header from './components/Header';
 import ModeTabs from './components/ModeTabs';
 import PreviewActions from './components/PreviewActions';
@@ -285,6 +285,9 @@ function App(): React.ReactElement | null {
     // dropzone state managed by hook below
     const [finalColors, setFinalColors] = useState<number>(16);
     const [algorithm, setAlgorithm] = useState<string>('kmeans');
+    // "Keep detail" for fixed palettes. Session state like Algorithm and Number of Colors.
+    const [keepDetail, setKeepDetail] = useState(false);
+    const [paletteGap, setPaletteGap] = useState<AppliedPaletteGap | null>(null);
     const SWATCH_CAP = 2 ** 10;
     // Palette manager: custom palettes CRUD + merged palette list + selected palette
     const {
@@ -411,6 +414,8 @@ function App(): React.ReactElement | null {
         finalColors,
         selectedPalette,
         customPalettes,
+        keepDetail,
+        onPaletteGap: setPaletteGap,
         imageSrc,
         setImage: (u, push = true) => {
             invalidate();
@@ -1010,10 +1015,23 @@ function App(): React.ReactElement | null {
                                                     // set the postprocess target to the palette size, but do not lock it
                                                     if (id !== 'auto') setFinalColors(size);
                                                 }}
+                                                keepDetail={keepDetail}
+                                                onKeepDetailChange={setKeepDetail}
+                                                paletteGap={
+                                                    // The note describes the image the last Apply
+                                                    // made with this palette; any later edit, Undo
+                                                    // or palette change hides it.
+                                                    paletteGap &&
+                                                    paletteGap.imageSrc === imageSrc &&
+                                                    paletteGap.paletteId === selectedPalette
+                                                        ? paletteGap.gap
+                                                        : null
+                                                }
                                                 onReset={() => {
                                                     setFinalColors(16);
                                                     setAlgorithm('kmeans');
                                                     setSelectedPalette('auto');
+                                                    setKeepDetail(false);
                                                 }}
                                                 allPalettes={allPalettes}
                                                 customPalettes={customPalettes}

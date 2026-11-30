@@ -26,7 +26,23 @@
     "apply": "Aplicar",
     "colorCount_one": "{{count}} color",
     "colorCount_other": "{{count}} colores",
-    "colorCount_many": "{{count}} colores"
+    "colorCount_many": "{{count}} colores",
+    "keepDetail": "Conservar detalles",
+    "keepDetailDescription": "Mantiene separados los colores vecinos cuando la paleta lo permite, a costa de un poco de fidelidad de color.",
+    "paletteGap": {
+      "any": "El {{percent}} % de la imagen no tiene ningún color cercano en esta paleta.",
+      "dark": "El {{percent}} % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos oscuros. Considera añadir un filamento oscuro.",
+      "light": "El {{percent}} % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos claros. Considera añadir un filamento claro.",
+      "gray": "El {{percent}} % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos grises. Considera añadir un filamento gris.",
+      "brown": "El {{percent}} % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos marrones. Considera añadir un filamento marrón.",
+      "red": "El {{percent}} % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos rojos. Considera añadir un filamento rojo.",
+      "orange": "El {{percent}} % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos naranjas. Considera añadir un filamento naranja.",
+      "yellow": "El {{percent}} % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos amarillos. Considera añadir un filamento amarillo.",
+      "green": "El {{percent}} % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos verdes. Considera añadir un filamento verde.",
+      "blue": "El {{percent}} % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos azules. Considera añadir un filamento azul.",
+      "purple": "El {{percent}} % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos morados. Considera añadir un filamento morado.",
+      "pink": "El {{percent}} % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos rosas. Considera añadir un filamento rosa."
+    }
   },
   "adjustmentsPanel": {
     "adjustments": "Ajustes",

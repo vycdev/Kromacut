@@ -22,12 +22,24 @@ import {
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { autoAlgorithmWeight, countOpaqueColors } from '../lib/algorithmWeight';
+import { measurePaletteGap, type PaletteGap } from '../lib/paletteMapping';
+
+/** The palette gap measured by the last Apply with a fixed palette, and the image it made. */
+export interface AppliedPaletteGap {
+    paletteId: string;
+    imageSrc: string;
+    gap: PaletteGap;
+}
 
 interface Params {
     algorithm: string;
     finalColors: number;
     selectedPalette: string;
     customPalettes: CustomPalette[];
+    /** "Keep detail" for fixed palettes; Auto and swatch Delete ignore it. */
+    keepDetail?: boolean;
+    /** Called after each Apply: the gap for a fixed palette, otherwise null. */
+    onPaletteGap?: (gap: AppliedPaletteGap | null) => void;
     imageSrc: string | null;
     setImage: (url: string | null, pushHistory?: boolean) => void;
     onImmediateSwatches: (
@@ -76,6 +88,8 @@ export function useQuantize({
     finalColors,
     selectedPalette,
     customPalettes,
+    keepDetail = false,
+    onPaletteGap,
     imageSrc,
     setImage,
     onImmediateSwatches,
@@ -217,8 +231,15 @@ export function useQuantize({
             bump(quantizePostProgress(f));
         };
         reportStep(3, postLabel, 0);
+        let paletteGap: PaletteGap | null = null;
         if (target.kind === 'auto') {
             await enforcePaletteSizeAsync(data, target.finalColors, postProgress);
+        } else if (target.kind === 'fixed-palette') {
+            paletteGap = measurePaletteGap(data.data, target.colors);
+            await mapImageToPalette(data, target.colors, {
+                onProgress: postProgress,
+                keepDetail,
+            });
         } else {
             await mapImageToPalette(data, target.colors, { onProgress: postProgress });
         }
@@ -305,6 +326,9 @@ export function useQuantize({
         bump(1);
         const url = createHistoryImageUrl(outBlob);
         setImage(url, true);
+        onPaletteGap?.(
+            paletteGap ? { paletteId: selectedPalette, imageSrc: url, gap: paletteGap } : null
+        );
     };
 
     return { applyQuantize };

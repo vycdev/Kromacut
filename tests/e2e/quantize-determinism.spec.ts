@@ -151,3 +151,105 @@ test('@smoke deleting a swatch moves only its pixels, even with Posterize', asyn
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(swatch('#0000ff')).toHaveCount(1);
 });
+
+test('@smoke a fixed palette without dark tones shows a gap note, and Keep detail keeps stripes apart', async ({
+    page,
+}) => {
+    // A black block (40% of the image), a white column, and 2-pixel stripes of two dark grays.
+    // The 4-gray palette starts at 20% lightness: black is more than ΔE 20 from all of it, and
+    // both grays are nearest to its darkest color. The white column keeps the black block from
+    // touching the stripes, so only the stripes' own boundary matters.
+    const png = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 50;
+        canvas.height = 20;
+        const ctx = canvas.getContext('2d')!;
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, 20, 20);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(20, 0, 2, 20);
+        for (let x = 22; x < 50; x += 2) {
+            ctx.fillStyle = (x / 2) % 2 ? '#2e2e2e' : '#404040';
+            ctx.fillRect(x, 0, 2, 20);
+        }
+        return canvas.toDataURL().split(',')[1];
+    });
+    await page.getByTestId('image-file-input').setInputFiles({
+        name: 'gap.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(png, 'base64'),
+    });
+    await expect(currentSize(page)).toContainText('50x20');
+    await page.evaluate(() => {
+        const state = window as unknown as { stripes: string[][] };
+        state.stripes = [];
+        const toBlob = HTMLCanvasElement.prototype.toBlob;
+        HTMLCanvasElement.prototype.toBlob = function (...args: Parameters<typeof toBlob>) {
+            if (this.width === 50 && this.height === 20) {
+                const { data } = this.getContext('2d')!.getImageData(0, 0, 50, 20);
+                state.stripes.push(
+                    [5, 22, 24].map(
+                        (x) =>
+                            '#' +
+                            [0, 1, 2]
+                                .map((c) =>
+                                    data[(10 * 50 + x) * 4 + c].toString(16).padStart(2, '0')
+                                )
+                                .join('')
+                    )
+                );
+            }
+            return toBlob.apply(this, args);
+        };
+    });
+    const lastStripes = async () => {
+        const recorded = await page.evaluate(
+            () => (window as unknown as { stripes: string[][] }).stripes
+        );
+        return recorded[recorded.length - 1];
+    };
+
+    const palette = page.locator('#palette-select');
+    const keepDetail = page.getByRole('switch', { name: 'Keep detail' });
+    // Keep detail is only offered for fixed palettes.
+    await expect(keepDetail).toHaveCount(0);
+    await palette.click();
+    // Built-in order: 4 colors (primary), 4 colors (pastel), 4 colors (grays).
+    await page
+        .getByRole('option', { name: /^4 colors/ })
+        .nth(2)
+        .click();
+    await page.getByRole('combobox', { name: 'Algorithm', exact: true }).click();
+    await page.getByRole('option', { name: 'None (postprocess only)', exact: true }).click();
+    await expect(keepDetail).not.toBeChecked();
+
+    const apply = page.getByTestId('quantize-apply');
+    const note = page.getByTestId('palette-gap-note');
+    await expect(note).toHaveCount(0);
+    await apply.click();
+    await expect(note).toHaveText(
+        '40% of the image has no close color in this palette, mostly dark tones. Consider adding a dark filament.'
+    );
+    // Nearest mapping: black and both stripe grays all become the darkest gray.
+    expect(await lastStripes()).toEqual(['#333333', '#333333', '#333333']);
+
+    // Undo hides the note: it describes the image the last Apply made.
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(note).toHaveCount(0);
+
+    await keepDetail.click();
+    await expect(keepDetail).toBeChecked();
+    await apply.click();
+    await expect(note).toBeVisible();
+    // Keep detail: the lighter stripe moves to the next gray, so the stripes survive.
+    expect(await lastStripes()).toEqual(['#333333', '#333333', '#666666']);
+
+    // Reset turns Keep detail off with the other quantization settings.
+    await page.getByRole('button', { name: 'Reset quantization settings' }).click();
+    await palette.click();
+    await page
+        .getByRole('option', { name: /^4 colors/ })
+        .nth(2)
+        .click();
+    await expect(keepDetail).not.toBeChecked();
+});

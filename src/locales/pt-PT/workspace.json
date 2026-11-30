@@ -26,7 +26,23 @@
     "apply": "Aplicar",
     "colorCount_one": "{{count}} cor",
     "colorCount_other": "{{count}} cores",
-    "colorCount_many": "{{count}} cores"
+    "colorCount_many": "{{count}} cores",
+    "keepDetail": "Manter detalhes",
+    "keepDetailDescription": "Mantém separadas as cores vizinhas quando a paleta o permite, com uma pequena perda de fidelidade de cor.",
+    "paletteGap": {
+      "any": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta.",
+      "dark": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons escuros. Considere adicionar um filamento escuro.",
+      "light": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons claros. Considere adicionar um filamento claro.",
+      "gray": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons cinzentos. Considere adicionar um filamento cinzento.",
+      "brown": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons castanhos. Considere adicionar um filamento castanho.",
+      "red": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons vermelhos. Considere adicionar um filamento vermelho.",
+      "orange": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons laranja. Considere adicionar um filamento laranja.",
+      "yellow": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons amarelos. Considere adicionar um filamento amarelo.",
+      "green": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons verdes. Considere adicionar um filamento verde.",
+      "blue": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons azuis. Considere adicionar um filamento azul.",
+      "purple": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons roxos. Considere adicionar um filamento roxo.",
+      "pink": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons rosa. Considere adicionar um filamento rosa."
+    }
   },
   "adjustmentsPanel": {
     "adjustments": "Ajustes",
