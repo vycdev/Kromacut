@@ -11,7 +11,7 @@ This guide walks through a typical project from image loading to export.
 
 ## Load Or Import An Image
 
-Use the upload button in the preview toolbar or drag an image into the 2D preview.
+When no image is loaded, the 2D preview shows a drop zone. Drag an image onto it or click **Choose image**. To explore first, click **Try a sample** to load the Kromacut logo. Later, the **Choose file** button in the preview toolbar replaces the current image.
 
 After loading, use the mouse wheel to zoom and drag the preview to pan. If the image has transparency, the checkerboard button can make transparent areas easier to see.
 

@@ -11,7 +11,7 @@ Diese Anleitung führt durch ein typisches Projekt vom Laden des Bildes bis zum 
 
 ## Ein Bild laden oder importieren
 
-Verwende die Hochladen-Schaltfläche in der Vorschau-Werkzeugleiste oder ziehe ein Bild in die 2D-Vorschau.
+Ist kein Bild geladen, zeigt die 2D-Vorschau einen Ablagebereich. Ziehe ein Bild darauf oder klicke auf **Bild auswählen**. Wenn du dich zuerst umsehen möchtest, klicke auf **Beispiel ausprobieren**, um das Kromacut-Logo zu laden. Später ersetzt die Schaltfläche **Datei auswählen** in der Vorschau-Werkzeugleiste das aktuelle Bild.
 
 Nach dem Laden kannst du mit dem Mausrad zoomen und durch Ziehen den Ausschnitt verschieben. Bei transparenten Bildern macht die Schachbrett-Schaltfläche durchsichtige Bereiche leichter erkennbar.
 

@@ -41,6 +41,8 @@ export interface PreviewActionsProps {
     canRedo: boolean;
     isCropMode: boolean;
     imageAvailable: boolean;
+    /** False when 2D has no image: the start screen offers loading one, so image tools hide. */
+    hasImage?: boolean;
     hasValidCropSelection?: boolean;
     exportingSTL: boolean;
     exportProgress: number; // 0..1
@@ -65,6 +67,8 @@ export interface PreviewActionsProps {
     onChooseSlicer?: () => void;
     /** Receives the download menu button, so the slicer chooser can return focus to it. */
     downloadMenuButtonRef?: React.Ref<HTMLButtonElement>;
+    /** The 2D Choose file button, which takes focus after Try a sample. */
+    pickFileButtonRef?: React.Ref<HTMLButtonElement>;
     /** The built model is a Flat Paint slab or a multi-head build, so STL can't represent it. */
     stlUnavailable?: boolean;
     /** No valid model exists for the selected 3D mode/settings, or a build is running. */
@@ -100,6 +104,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     canRedo,
     isCropMode,
     imageAvailable,
+    hasImage = true,
     hasValidCropSelection = false,
     exportingSTL,
     exportProgress,
@@ -119,6 +124,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     savedSlicerName,
     onChooseSlicer,
     downloadMenuButtonRef,
+    pickFileButtonRef,
     stlUnavailable = false,
     modelExportDisabled = false,
     inert = false,
@@ -209,7 +215,10 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             icon: <Pipette className="w-4 h-4" />,
         },
     ];
-    const showTouchUpTools = mode === '2d' && !isCropMode && !!onTouchUpToolChange;
+    const showImageTools = mode !== '2d' || hasImage;
+    // Undo and Redo stay while there is history to step through.
+    const showHistory = showImageTools || canUndo || canRedo;
+    const showTouchUpTools = mode === '2d' && hasImage && !isCropMode && !!onTouchUpToolChange;
     const touchUpColorRelevant =
         touchUpTool === 'brush' ||
         touchUpTool === 'fill' ||
@@ -344,26 +353,30 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                     {isOrtho ? <Box className="w-4 h-4" /> : <Camera className="w-4 h-4" />}
                 </Button>
             )}
-            <Button
-                size="icon"
-                title={t('previewActions.undo')}
-                aria-label={t('previewActions.undo')}
-                disabled={isCropMode || !canUndo}
-                onClick={onUndo}
-                className="bg-primary hover:bg-primary/80 text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-                <RotateCcw className="w-4 h-4" />
-            </Button>
-            <Button
-                size="icon"
-                title={t('previewActions.redo')}
-                aria-label={t('previewActions.redo')}
-                disabled={isCropMode || !canRedo}
-                onClick={onRedo}
-                className="bg-primary hover:bg-primary/80 text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-                <RotateCw className="w-4 h-4" />
-            </Button>
+            {showHistory && (
+                <>
+                    <Button
+                        size="icon"
+                        title={t('previewActions.undo')}
+                        aria-label={t('previewActions.undo')}
+                        disabled={isCropMode || !canUndo}
+                        onClick={onUndo}
+                        className="bg-primary hover:bg-primary/80 text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <RotateCcw className="w-4 h-4" />
+                    </Button>
+                    <Button
+                        size="icon"
+                        title={t('previewActions.redo')}
+                        aria-label={t('previewActions.redo')}
+                        disabled={isCropMode || !canRedo}
+                        onClick={onRedo}
+                        className="bg-primary hover:bg-primary/80 text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <RotateCw className="w-4 h-4" />
+                    </Button>
+                </>
+            )}
 
             {showTouchUpTools &&
                 touchUpToolOptions.map(({ value, label, icon }) => {
@@ -390,6 +403,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                     );
                 })}
             {mode === '2d' &&
+                hasImage &&
                 (!isCropMode ? (
                     <Button
                         size="icon"
@@ -427,16 +441,18 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
 
             {/* Download button logic */}
             {mode === '2d' ? (
-                <Button
-                    size="icon"
-                    title={t('previewActions.downloadImage')}
-                    aria-label={t('previewActions.downloadImage')}
-                    disabled={!imageAvailable}
-                    onClick={onExportImage}
-                    className="bg-primary hover:bg-primary/80 text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                    <Download className="w-4 h-4" />
-                </Button>
+                hasImage && (
+                    <Button
+                        size="icon"
+                        title={t('previewActions.downloadImage')}
+                        aria-label={t('previewActions.downloadImage')}
+                        disabled={!imageAvailable}
+                        onClick={onExportImage}
+                        className="bg-primary hover:bg-primary/80 text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <Download className="w-4 h-4" />
+                    </Button>
+                )
             ) : (
                 <Popover>
                     <PopoverTrigger asChild>
@@ -523,7 +539,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 </Popover>
             )}
 
-            {mode === '2d' && (
+            {mode === '2d' && hasImage && (
                 <>
                     <Button
                         size="icon"
@@ -535,6 +551,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         <Grid3x3 className="w-4 h-4" />
                     </Button>
                     <Button
+                        ref={pickFileButtonRef}
                         size="icon"
                         title={t('previewActions.chooseFile')}
                         aria-label={t('previewActions.chooseFile')}

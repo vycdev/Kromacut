@@ -257,5 +257,11 @@
         "instructionsVertical": "按空格键或 Enter 键抓取排序项。拖动时使用上下方向键移动。再次按空格键或 Enter 键将其放到新位置，或按 Esc 键取消。",
         "instructionsHorizontal": "按空格键或 Enter 键抓取排序项。拖动时使用左右方向键移动。再次按空格键或 Enter 键将其放到新位置，或按 Esc 键取消。",
         "instructionsGrid": "按空格键或 Enter 键抓取排序项。拖动时使用方向键移动。再次按空格键或 Enter 键将其放到新位置，或按 Esc 键取消。"
+    },
+    "startScreen": {
+        "title": "拖放图像即可开始",
+        "description": "支持 PNG、JPG、WebP 及浏览器能打开的任何图像。图像始终保留在此设备上。",
+        "chooseImage": "选择图像",
+        "trySample": "试用示例"
     }
 }

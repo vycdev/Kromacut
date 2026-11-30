@@ -38,9 +38,9 @@ interface Params {
     imageSrc: string | null;
     past: readonly string[];
     future: readonly string[];
-    /** The bundled starter image, which is never stored. */
+    /** The bundled sample image, which is never stored. */
     starterSrc: string;
-    /** The image history started with: the starter, or nothing while a session is pending. */
+    /** The image history started with. */
     initialSrc: string | null;
     restore: ReturnType<typeof useImageHistory>['restore'];
     prepareImageCanvas: ReturnType<typeof useImageCanvas>['prepareImageCanvas'];
@@ -82,7 +82,9 @@ export function useImageSessionRecovery({
     // Any image change before recovery finishes is the user's choice, and it wins.
     const touchedRef = useRef(false);
     const userActed = useCallback(() => touchedRef.current || importCommitted(), [importCommitted]);
-    const [recovering, setRecovering] = useState(() => hasPrefetchedImageSession() === true);
+    // Pending until the stored-session read answers, even if startup stopped waiting for it,
+    // so the start screen never shows over an image that is about to be restored.
+    const [recovering, setRecovering] = useState(() => hasPrefetchedImageSession() !== false);
     // Recovered snapshots still in history, by URL. Their stored records are
     // kept while history uses them: a Blob read from IndexedDB may depend on it.
     const saverRef = useRef({
@@ -355,7 +357,7 @@ export function useImageSessionRecovery({
                 revokeAll(created);
                 await discardRecoveredImageSession(session).catch(() => {});
                 if (cancelled) return;
-                if (!userActed()) restore({ imageSrc: starterSrc, past: [], future: [] });
+                // History is still empty, so the start screen shows.
                 finish();
                 return;
             }

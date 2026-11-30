@@ -11,7 +11,7 @@ Este guia percorre um projeto habitual, do carregamento da imagem à exportaçã
 
 ## Carregar ou importar uma imagem
 
-Use o botão de carregamento na barra da pré-visualização ou arraste uma imagem para a vista 2D.
+Sem nenhuma imagem carregada, a vista 2D mostra uma zona para largar. Arraste uma imagem para lá ou clique em **Escolher imagem**. Para explorar primeiro, clique em **Experimentar um exemplo** para carregar o logótipo do Kromacut. Mais tarde, o botão **Escolher ficheiro** na barra da pré-visualização substitui a imagem atual.
 
 Depois, use a roda do rato para ampliar e arraste a pré-visualização para a deslocar. Se houver transparência, o botão de xadrez ajuda a distinguir as zonas transparentes.
 

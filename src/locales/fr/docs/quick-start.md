@@ -11,7 +11,7 @@ Ce guide présente un projet courant, du chargement de l’image à l’export.
 
 ## Charger ou importer une image
 
-Utilisez le bouton de chargement dans la barre d’outils de l’aperçu ou faites glisser une image dans l’aperçu 2D.
+Sans image chargée, l’aperçu 2D affiche une zone de dépôt. Faites-y glisser une image ou cliquez sur **Choisir une image**. Pour explorer d’abord, cliquez sur **Essayer un exemple** afin de charger le logo de Kromacut. Par la suite, le bouton **Choisir un fichier** de la barre d’outils de l’aperçu remplace l’image actuelle.
 
 Après le chargement, utilisez la molette pour zoomer et faites glisser l’aperçu pour le déplacer. Si l’image contient de la transparence, le bouton de damier permet de mieux distinguer les zones transparentes.
 

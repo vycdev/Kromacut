@@ -260,5 +260,11 @@
     "instructionsVertical": "Para selecionar um item ordenável, prima Espaço ou Enter. Durante o arrastamento, use as setas para cima e para baixo para o mover. Prima novamente Espaço ou Enter para o soltar na nova posição, ou Escape para cancelar.",
     "instructionsHorizontal": "Para selecionar um item ordenável, prima Espaço ou Enter. Durante o arrastamento, use as setas para a esquerda e para a direita para o mover. Prima novamente Espaço ou Enter para o soltar na nova posição, ou Escape para cancelar.",
     "instructionsGrid": "Para selecionar um item ordenável, prima Espaço ou Enter. Durante o arrastamento, use as teclas de seta para o mover. Prima novamente Espaço ou Enter para o soltar na nova posição, ou Escape para cancelar."
+  },
+  "startScreen": {
+    "title": "Largue uma imagem para começar",
+    "description": "PNG, JPG, WebP ou qualquer imagem que o seu navegador abra. A imagem fica neste dispositivo.",
+    "chooseImage": "Escolher imagem",
+    "trySample": "Experimentar um exemplo"
   }
 }

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
+import { openWithSample } from './helpers/sampleImage';
 
 const source = fileURLToPath(new URL('../assets/rocco__source.png', import.meta.url));
 
@@ -44,7 +45,7 @@ test('@smoke unreadable image files report an error and keep the current image',
     page,
 }) => {
     await page.addInitScript(() => localStorage.clear());
-    await page.goto('/app');
+    await openWithSample(page);
     const input = page.getByTestId('image-file-input');
     const current = page.getByText('Current', { exact: true }).locator('..');
     const error = page.getByTestId('image-import-error');
@@ -109,7 +110,7 @@ test('@smoke images over the canvas size limit report their size and keep the cu
     page,
 }) => {
     await page.addInitScript(() => localStorage.clear());
-    await page.goto('/app');
+    await openWithSample(page);
     const input = page.getByTestId('image-file-input');
     const current = page.getByText('Current', { exact: true }).locator('..');
     const error = page.getByTestId('image-import-error');
@@ -158,7 +159,7 @@ test('@smoke images over the canvas area limit are refused through the file pick
     page,
 }) => {
     await page.addInitScript(() => localStorage.clear());
-    await page.goto('/app');
+    await openWithSample(page);
     const current = page.getByText('Current', { exact: true }).locator('..');
     await page.getByTestId('image-file-input').setInputFiles(source);
     await expect(current).toContainText('1000x835');
@@ -203,7 +204,7 @@ for (const device of [
                 maxTouchPoints: { configurable: true, get: () => device.touches },
             });
         }, device);
-        await page.goto('/app');
+        await openWithSample(page);
         const current = page.getByText('Current', { exact: true }).locator('..');
         const input = page.getByTestId('image-file-input');
         await input.setInputFiles(source);
@@ -253,7 +254,7 @@ test('@smoke canvas privacy noise allows valid imports and still rejects blank p
             return pixels;
         };
     });
-    await page.goto('/app');
+    await openWithSample(page);
     const input = page.getByTestId('image-file-input');
     const current = page.getByText('Current', { exact: true }).locator('..');
     const error = page.getByTestId('image-import-error');
@@ -300,7 +301,7 @@ for (const failure of ['silent', 'throw'] as const) {
                 },
             });
         }, failure);
-        await page.goto('/app');
+        await openWithSample(page);
         const input = page.getByTestId('image-file-input');
         const current = page.getByText('Current', { exact: true }).locator('..');
         await input.setInputFiles(source);
@@ -326,7 +327,7 @@ test('@smoke removing the image clears the import error and later errors omit th
     page,
 }) => {
     await page.addInitScript(() => localStorage.clear());
-    await page.goto('/app');
+    await openWithSample(page);
     const input = page.getByTestId('image-file-input');
     const error = page.getByTestId('image-import-error');
     const corrupt = {
@@ -351,7 +352,7 @@ test('@smoke the import error closes when the image changes and does not come ba
     page,
 }) => {
     await page.addInitScript(() => localStorage.clear());
-    await page.goto('/app');
+    await openWithSample(page);
     const input = page.getByTestId('image-file-input');
     const current = page.getByText('Current', { exact: true }).locator('..');
     const error = page.getByTestId('image-import-error');
@@ -388,7 +389,7 @@ test('@smoke the import error closes when the image changes and does not come ba
 
 test('@smoke valid JPEG and SVG files still import', async ({ page }) => {
     await page.addInitScript(() => localStorage.clear());
-    await page.goto('/app');
+    await openWithSample(page);
     const input = page.getByTestId('image-file-input');
     const current = page.getByText('Current', { exact: true }).locator('..');
     const error = page.getByTestId('image-import-error');
@@ -481,7 +482,7 @@ test('@smoke raster imports share one decode through validation, preview, and sw
         });
     });
     await page.addInitScript(() => localStorage.clear());
-    await page.goto('/app');
+    await openWithSample(page);
     const input = page.getByTestId('image-file-input');
     const current = page.getByText('Current', { exact: true }).locator('..');
     const state = () =>
@@ -505,15 +506,13 @@ test('@smoke raster imports share one decode through validation, preview, and sw
     await expect(current).toContainText('1024x1024');
 
     await input.setInputFiles(fileURLToPath(new URL('../assets/3888x2916p.jpg', import.meta.url)));
-    await expect
-        .poll(state)
-        .toEqual({
-            bitmapCalls: 1,
-            bitmapCloses: 0,
-            historyCalls: 0,
-            historyCloses: 0,
-            imageLoads: 0,
-        });
+    await expect.poll(state).toEqual({
+        bitmapCalls: 1,
+        bitmapCloses: 0,
+        historyCalls: 0,
+        historyCloses: 0,
+        imageLoads: 0,
+    });
     await expect(page.getByTestId('image-import-busy')).toHaveText('Checking image…');
     const busyBox = await page.getByTestId('image-import-busy').boundingBox();
     const chooseBox = await page
@@ -554,7 +553,7 @@ test('@smoke raster imports share one decode through validation, preview, and sw
 
 test('@smoke image files without a MIME type import by extension', async ({ page }) => {
     await page.addInitScript(() => localStorage.clear());
-    await page.goto('/app');
+    await openWithSample(page);
     const dropzone = page.getByTestId('image-dropzone');
     const current = page.getByText('Current', { exact: true }).locator('..');
     const error = page.getByTestId('image-import-error');
@@ -635,7 +634,7 @@ test('@smoke image edits made while an import is being checked cancel that impor
         };
     });
     await page.addInitScript(() => localStorage.clear());
-    await page.goto('/app');
+    await openWithSample(page);
     const input = page.getByTestId('image-file-input');
     const current = page.getByText('Current', { exact: true }).locator('..');
     const error = page.getByTestId('image-import-error');
@@ -683,10 +682,13 @@ test('@smoke image edits made while an import is being checked cancel that impor
     await input.setInputFiles(source);
     await expect.poll(held).toBe(1);
     await removeImage.click();
-    await expect(removeImage).toBeDisabled();
+    // With no image the start screen shows and the image tools, Remove included, hide.
+    await expect(page.getByTestId('image-start-screen')).toBeVisible();
+    await expect(removeImage).toHaveCount(0);
     await release();
     await expect.poll(revoked).toEqual(['3888x2916p.jpg', 'rocco__source.png']);
-    await expect(removeImage).toBeDisabled();
+    await expect(page.getByTestId('image-start-screen')).toBeVisible();
+    await expect(removeImage).toHaveCount(0);
     await expect(page.getByText('1000x835')).toHaveCount(0);
     await expect(undo).toBeDisabled();
     await expect(redo).toBeEnabled();
@@ -712,7 +714,7 @@ test('@smoke imports are refused while quantize is running', async ({ page }) =>
         };
     });
     await page.addInitScript(() => localStorage.clear());
-    await page.goto('/app');
+    await openWithSample(page);
     const input = page.getByTestId('image-file-input');
     const dropzone = page.getByTestId('image-dropzone');
     const current = page.getByText('Current', { exact: true }).locator('..');

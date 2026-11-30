@@ -260,5 +260,11 @@
     "instructionsVertical": "Pour saisir un élément à trier, appuyez sur Espace ou Entrée. Pendant le déplacement, utilisez les flèches haut et bas. Appuyez à nouveau sur Espace ou Entrée pour déposer l’élément à sa nouvelle position, ou sur Échap pour annuler.",
     "instructionsHorizontal": "Pour saisir un élément à trier, appuyez sur Espace ou Entrée. Pendant le déplacement, utilisez les flèches gauche et droite. Appuyez à nouveau sur Espace ou Entrée pour déposer l’élément à sa nouvelle position, ou sur Échap pour annuler.",
     "instructionsGrid": "Pour saisir un élément à trier, appuyez sur Espace ou Entrée. Pendant le déplacement, utilisez les touches fléchées. Appuyez à nouveau sur Espace ou Entrée pour déposer l’élément à sa nouvelle position, ou sur Échap pour annuler."
+  },
+  "startScreen": {
+    "title": "Déposez une image pour commencer",
+    "description": "PNG, JPG, WebP ou toute image que votre navigateur sait ouvrir. Elle reste sur cet appareil.",
+    "chooseImage": "Choisir une image",
+    "trySample": "Essayer un exemple"
   }
 }

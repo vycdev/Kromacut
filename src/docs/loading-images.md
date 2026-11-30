@@ -11,9 +11,9 @@ In **2D** mode, you prepare the image that the 3D model will use. Color changes 
 
 ## Choose A Source
 
-Click **Choose file** in the preview toolbar, or drag an image file into the 2D preview. Only the first file in a drop is loaded. Use an image format your browser or desktop webview can decode; PNG is useful when transparency matters. Develop camera RAW files and export an ordinary image format first. If a file cannot be read as an image, for example because it is damaged or only partly downloaded, Kromacut shows an error and keeps the current image. Kromacut uses a conservative import budget of 268 million pixels (16384×16384) and 65535 pixels per side. On iPhone and iPad, including desktop browsing mode, the pixel budget is 16 million (4096×4096) for compatibility with older Safari versions. The browser may impose a lower dimension limit. If an image is refused, the current image is kept; resize the file in an image editor using the size suggested in the error, then try again.
+With no image loaded, the 2D preview shows a drop zone: drag an image onto it, or click **Choose image**. Once an image is loaded, click **Choose file** in the preview toolbar or drag another image into the 2D preview. Only the first file in a drop is loaded. Use an image format your browser or desktop webview can decode; PNG is useful when transparency matters. Develop camera RAW files and export an ordinary image format first. If a file cannot be read as an image, for example because it is damaged or only partly downloaded, Kromacut shows an error and keeps the current image. Kromacut uses a conservative import budget of 268 million pixels (16384×16384) and 65535 pixels per side. On iPhone and iPad, including desktop browsing mode, the pixel budget is 16 million (4096×4096) for compatibility with older Safari versions. The browser may impose a lower dimension limit. If an image is refused, the current image is kept; resize the file in an image editor using the size suggested in the error, then try again.
 
-Kromacut starts with its logo as an example. Loading another image replaces the current working image. It does not publish the image or download a source from a pasted web link.
+Kromacut starts without an image, and image tools appear once one is loaded. **Try a sample** loads the Kromacut logo to experiment with. The sample itself is never saved, so a reload with the unedited sample shows the drop zone again; once you edit it, the edited image is saved like any other. After a crash or reload, Kromacut reopens your previous image when its saved copy can still be read, and otherwise shows the drop zone. Loading another image replaces the current working image. It does not publish the image or download a source from a pasted web link.
 
 ## Inspect Without Changing The Image
 
@@ -86,6 +86,6 @@ Do not use swatch **Delete** for this: it remaps colors instead of making pixels
 
 **Download image** saves the underlying working image as PNG at image-pixel resolution. It excludes zoom, checkerboard, crop handles, and text drafts. Apply text and **Apply adjustments** first to include them. Desktop uses a file-save dialog; browser placement follows browser download settings.
 
-**Remove image** clears the workspace, not the settings. Do not rely on it as a reversible edit: it does not add the cleared image as a new Undo step. Download a copy first if you need to preserve it. Removing the image also deletes the recovery copy, so it does not reappear when Kromacut opens again.
+**Remove image** clears the workspace, not the settings, and shows the drop zone again. Do not rely on it as a reversible edit: it does not add the cleared image as a new Undo step. Download a copy first if you need to preserve it. Removing the image also deletes the recovery copy, so it does not reappear when Kromacut opens again.
 
 Next: [Image adjustments](image-adjustments).

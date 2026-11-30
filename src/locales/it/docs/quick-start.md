@@ -11,7 +11,7 @@ Questa guida segue un progetto tipico dal caricamento all’esportazione.
 
 ## Caricare o importare un’immagine
 
-Usa il pulsante di caricamento nella barra dell’anteprima o trascina un’immagine nella vista 2D.
+Senza un’immagine caricata, la vista 2D mostra un’area di rilascio. Trascinaci un’immagine o fai clic su **Scegli immagine**. Per esplorare prima, fai clic su **Prova un esempio** per caricare il logo di Kromacut. In seguito, il pulsante **Scegli file** nella barra dell’anteprima sostituisce l’immagine attuale.
 
 Dopo il caricamento, usa la rotella per ingrandire e trascina per spostare la vista. Il pulsante della scacchiera rende più riconoscibili le aree trasparenti.
 

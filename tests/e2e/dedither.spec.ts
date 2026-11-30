@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { openWithSample } from './helpers/sampleImage';
 
 const { goldens } = JSON.parse(readFileSync('tests/assets/dedither-goldens.json', 'utf8')) as {
     goldens: Record<string, string>;
@@ -42,7 +43,7 @@ test.beforeEach(async ({ page }) => {
 test('@smoke dedither applies the pinned deterministic result in the browser worker', async ({
     page,
 }) => {
-    await page.goto('/app');
+    await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');
     // Rocco has about 80,000 tied pixels at the default Weight 4, so a random tie-break
     // would not repeat, and would not match the golden.
@@ -69,7 +70,7 @@ test('@smoke dedither applies the pinned deterministic result in the browser wor
 });
 
 test('@smoke a dedither started in 2D still commits after switching to 3D', async ({ page }) => {
-    await page.goto('/app');
+    await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
     await expect(currentSize(page)).toContainText('1000x835');
@@ -109,7 +110,7 @@ test('@smoke a dedither started in 2D still commits after switching to 3D', asyn
 
 /** Turns on experimental WebAssembly in Settings and loads Rocco. */
 async function roccoWithWasm(page: Page) {
-    await page.goto('/app');
+    await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');
     await page.getByRole('button', { name: 'Open settings' }).click();
     const wasmSwitch = page.getByTestId('settings-wasm-switch');

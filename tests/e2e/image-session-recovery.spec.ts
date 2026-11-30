@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { storedImageSession } from './helpers/appStorage';
+import { trySample } from './helpers/sampleImage';
 
 // The size from the crash report in issue #228. Noise keeps the PNG large (several MB).
 const WIDTH = 736;
@@ -41,9 +42,13 @@ const currentSize = (page: Page) => page.getByText('Current', { exact: true }).l
 const undo = (page: Page) => page.getByRole('button', { name: 'Undo', exact: true });
 const redo = (page: Page) => page.getByRole('button', { name: 'Redo', exact: true });
 
-async function openApp(page: Page) {
+const startScreen = (page: Page) => page.getByTestId('image-start-screen');
+
+/** Opens the app; a fresh start loads the sample first, which history keeps like any image. */
+async function openApp(page: Page, { sample = true } = {}) {
     await page.goto('/app');
     await expect(page.getByTestId('image-file-input')).toBeAttached();
+    if (sample) await trySample(page);
 }
 
 async function upload(page: Page, name: string, width: number, height: number, seed: number) {
@@ -97,7 +102,7 @@ test('@smoke a large edited image and its undo history survive a crash', async (
     await openApp(page);
     await upload(page, 'crash-case.png', WIDTH, HEIGHT, 7);
     await resizeByHalf(page, '368x657');
-    // History: starter image, the import, then the resize.
+    // History: the sample, the import, then the resize.
     await waitForStoredHistory(page, 2, 0);
     const stored = (await storedImageSession(page))!;
     expect(stored.blobs.map((blob) => blob.kind).sort()).toEqual(['edit', 'import']);
@@ -105,7 +110,7 @@ test('@smoke a large edited image and its undo history survive a crash', async (
 
     await page.close({ runBeforeUnload: false });
     const recovered = await context.newPage();
-    await openApp(recovered);
+    await openApp(recovered, { sample: false });
 
     await expect(currentSize(recovered)).toContainText('368x657');
     await expect(undo(recovered)).toBeEnabled();
@@ -163,11 +168,11 @@ test('@smoke a removed image is not restored after a reload', async ({ page }) =
         .toEqual({ record: null, blobs: 0 });
 
     await page.reload();
-    await expect(currentSize(page)).toContainText('1024x1024');
-    await expect(undo(page)).toBeDisabled();
+    await expect(startScreen(page)).toBeVisible();
+    await expect(undo(page)).toHaveCount(0);
 });
 
-test('@smoke a corrupt or partial stored session falls back to the starter image', async ({
+test('@smoke a corrupt or partial stored session falls back to the start screen', async ({
     page,
 }) => {
     await openApp(page);
@@ -224,7 +229,7 @@ test('@smoke a corrupt or partial stored session falls back to the starter image
         db.close();
     });
     await page.reload();
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(startScreen(page)).toBeVisible();
     await expect
         .poll(async () => {
             const session = await storedImageSession(page);
@@ -245,7 +250,7 @@ test('@smoke without IndexedDB the app still edits images and starts fresh', asy
     await undo(page).click();
     await expect(currentSize(page)).toContainText('30x30');
     await page.reload();
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(startScreen(page)).toBeVisible();
     expect(errors).toEqual([]);
 });
 
@@ -323,6 +328,6 @@ test('@smoke snapshots left without a record are deleted at startup', async ({ p
         db.close();
     });
     await page.reload();
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(startScreen(page)).toBeVisible();
     await expect.poll(async () => (await storedImageSession(page))?.blobs.length).toBe(0);
 });

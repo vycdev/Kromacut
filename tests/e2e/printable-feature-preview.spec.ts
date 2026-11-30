@@ -1,5 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { openWithSample } from './helpers/sampleImage';
 
 const twoColorProfile = fileURLToPath(
     new URL('../assets/filament-profiles/2_Colors.kapp', import.meta.url)
@@ -29,8 +30,7 @@ test('@smoke Printable detail paints the At-risk canvas on first open and reopen
     page,
 }) => {
     await page.addInitScript(() => localStorage.clear());
-    await page.goto('/app');
-    await expect(page.getByTestId('image-file-input')).toBeAttached();
+    await openWithSample(page);
 
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
