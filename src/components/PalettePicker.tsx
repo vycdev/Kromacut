@@ -97,6 +97,7 @@ export const PalettePicker: React.FC<Props> = ({
     };
 
     // Arrow keys, Home and End move between rows; Space and Enter check or uncheck one; Tab closes.
+    // Handled on the whole popup, so it also works after a click on its padding or a heading.
     const onListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
         const options = Array.from(
             listRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []
@@ -203,9 +204,11 @@ export const PalettePicker: React.FC<Props> = ({
                     if (tabbingOut.current) e.preventDefault();
                     tabbingOut.current = false;
                 }}
+                onKeyDown={onListKeyDown}
                 onOpenAutoFocus={(e) => {
                     // Start on the first checked row, like a select opens on its value.
                     e.preventDefault();
+                    tabbingOut.current = false;
                     const first =
                         listRef.current?.querySelector<HTMLElement>(
                             '[role="option"][aria-selected="true"]'
@@ -219,7 +222,6 @@ export const PalettePicker: React.FC<Props> = ({
                     role="listbox"
                     aria-multiselectable
                     aria-label={t('controlsPanel.palette')}
-                    onKeyDown={onListKeyDown}
                 >
                     {generic.map(option)}
                     {supplier.length > 0 && (

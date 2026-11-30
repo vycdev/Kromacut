@@ -208,7 +208,8 @@ export function loadSelectedPaletteIds(): string[] {
  * cannot be written, the last saved list is removed (and the write tried once more in the space
  * it held), so the single choice, the first checked palette, is read instead. A single choice
  * that cannot be written after the list was saved is removed, so a stale one never outvotes
- * that list. When neither can be written, storage keeps the last saved state.
+ * that list. When neither can be written, the old list is gone and the last saved single choice
+ * loads alone.
  */
 export function saveSelectedPaletteIds(ids: readonly string[]) {
     const list = JSON.stringify(ids);

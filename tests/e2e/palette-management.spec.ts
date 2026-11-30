@@ -127,6 +127,12 @@ test('@smoke several palettes can be checked at once and the saved single choice
         await page.keyboard.press(key);
         await expect(page.getByRole('listbox', { name: 'Palette' })).toHaveCount(0);
         expect(await page.evaluate(() => document.activeElement?.outerHTML)).toBe(expected);
+        // Also after a click on a group heading, which leaves focus on the popup itself.
+        await trigger.press('ArrowDown');
+        await page.getByText('Supplier Palettes', { exact: true }).click();
+        await page.keyboard.press(key);
+        await expect(page.getByRole('listbox', { name: 'Palette' })).toHaveCount(0);
+        expect(await page.evaluate(() => document.activeElement?.outerHTML)).toBe(expected);
     }
     // Checking Auto unchecks everything.
     await trigger.click();
