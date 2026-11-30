@@ -572,6 +572,12 @@ test('a faint strand keeps a line tone instead of taking a region color such as 
     const stats = cleanEdges(out, size, size);
     assert.equal(stats.lineColors, 1);
     assert.deepEqual([...strandColors(out)], [rgb(INK)]);
+
+    // Also when the strand sits between the light hair and a dark region.
+    for (let y = 60; y < 180; y++) for (let x = 103; x < 160; x++) put(x, y, [60, 40, 30]);
+    const between = new Uint8ClampedArray(data);
+    cleanEdges(between, size, size);
+    assert.deepEqual([...strandColors(between)], [rgb(INK)]);
 });
 
 test('a light highlight strand stays light when the fitted color is rejected', () => {

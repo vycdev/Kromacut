@@ -21,10 +21,10 @@
  *    blurred line resolves to one or two tones instead of a ramp.
  *    A line pixel takes the kept color that best explains its most distinct pixel as a dilution
  *    over the flank. If that color is farther than `lineFitMaxDeltaE` from the pixel, it takes
- *    the nearest kept line color on the same side of every flank instead (lighter or darker, by
- *    L*), or the nearest kept color when there is none. The prototype had no such check; on the 64-color
- *    scene from the Ward-based Auto (#252) it turned faint grey strands into the blue-grey of a
- *    nearby region.
+ *    the nearest kept line color that is lighter (or darker) than the nearer flank, as the
+ *    strand is, or the nearest kept color when there is none. The prototype had no such check;
+ *    on the 64-color scene from the Ward-based Auto (#252) it turned faint grey strands into the
+ *    blue-grey of a nearby region.
  *
  * Only fully opaque pixels take part. Transparent and semi-transparent pixels are left as they
  * are and stop the cross-section walk like the image border does.
@@ -48,10 +48,9 @@ export interface EdgeCleanOptions {
     /**
      * A line tone takes the kept color that best explains it as a dilution over its flank only
      * when that color is also within this ΔE76 of the line's most distinct pixel. Otherwise it
-     * takes the nearest kept line color that is lighter than every flank when the strand is, or
-     * darker when the strand is; with none, the nearest kept color, which may be a region color.
-     * This keeps faint strands from taking an unrelated region color such as a blue-grey hair
-     * shadow in most cases.
+     * takes the nearest kept line color that is lighter (or darker) than the flank the strand
+     * sits on, as the strand is. Only when no kept line color is on that side does it take the
+     * nearest kept color, which may be a region color such as a blue-grey hair shadow.
      */
     lineFitMaxDeltaE?: number;
 }
@@ -465,16 +464,12 @@ export function analyzeEdges(
                 v = best;
             } else {
                 // The fit is too far from the strand's own tone: take the nearest kept line color
-                // that is lighter than every flank when the strand is, or darker than every flank
-                // when the strand is (a light highlight stays light, a dark strand stays dark).
-                const sameSide = (b: number) => {
-                    for (const f of fa === fb ? [fa] : [fa, fb]) {
-                        const strand = lab[e * 3] - lab[f * 3];
-                        const line = lab[b * 3] - lab[f * 3];
-                        if (strand * line <= 0) return false;
-                    }
-                    return true;
-                };
+                // that is lighter (or darker) than the flank the strand sits on, as the strand is.
+                // That flank is the one nearest the strand in ΔE, so a light highlight stays light
+                // and a dark strand stays dark, also between two different regions.
+                const f = fa === fb || dE(e, fa) <= dE(e, fb) ? fa : fb;
+                const strandSide = lab[e * 3] - lab[f * 3];
+                const sameSide = (b: number) => strandSide * (lab[b * 3] - lab[f * 3]) > 0;
                 let lineNearest = -1;
                 let lineNearestD = Infinity;
                 for (const b of candList) {
