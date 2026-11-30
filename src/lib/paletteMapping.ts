@@ -217,13 +217,19 @@ export async function solveKeepDetail(
     const { lambda, mu, budget, maxCandidates, contrastCap, minEdge, minFlip, maxSweeps } =
         KEEP_DETAIL;
 
-    // Palette-pair distances, looked up instead of recomputed in every sweep.
-    const paletteDist = new Float64Array(M * M);
-    for (let m = 0; m < M; m++) {
-        for (let k = 0; k < M; k++) {
-            paletteDist[m * M + k] = Math.sqrt(dist2(paletteLab[m], paletteLab[k]));
+    // Palette-pair distances, looked up instead of recomputed in every sweep. A large imported
+    // palette would make the M×M table too big, so it computes them as needed instead.
+    const tabled = M <= 256;
+    const paletteDist = new Float64Array(tabled ? M * M : 0);
+    if (tabled) {
+        for (let m = 0; m < M; m++) {
+            for (let k = 0; k < M; k++) {
+                paletteDist[m * M + k] = Math.sqrt(dist2(paletteLab[m], paletteLab[k]));
+            }
         }
     }
+    const paletteDistance = (m: number, k: number) =>
+        tabled ? paletteDist[m * M + k] : Math.sqrt(dist2(paletteLab[m], paletteLab[k]));
 
     // Neighbors as flat arrays: for color i, entries nbrStart[i]..nbrStart[i+1].
     const edgeCount = edges.a.length;
@@ -284,6 +290,7 @@ export async function solveKeepDetail(
             c++;
         }
         candidateCount[i] = c;
+        if ((i & 0x3f) === 0x3f) await maybeYield();
     }
     const assignment = new Int32Array(S);
     const slot = new Int32Array(S);
@@ -295,7 +302,7 @@ export async function solveKeepDetail(
         let e = fidelity[i * K + c];
         for (let p = nbrStart[i]; p < nbrStart[i + 1]; p++) {
             const mj = assignment[nbrColor[p]];
-            const loss = nbrContrast[p] - paletteDist[m * M + mj];
+            const loss = nbrContrast[p] - paletteDistance(m, mj);
             if (loss > 0) e += lambda * nbrWeight[p] * loss * loss;
             const dl = nbrDl[p];
             if (Math.abs(dl) > minFlip && dl * (lm - paletteLab[mj][0]) < 0) {
@@ -353,6 +360,7 @@ export async function indexImageColors(
     const keys: number[] = [];
     const countList: number[] = [];
     for (let p = 0, i = 0; p < pixelCount; p++, i += 4) {
+        if ((p & 0xffff) === 0) await maybeYield();
         if (data[i + 3] === 0) continue;
         const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
         let c = indexOf.get(key);
@@ -364,7 +372,6 @@ export async function indexImageColors(
         }
         countList[c]++;
         pixelColor[p] = c;
-        if ((p & 0xffff) === 0) await maybeYield();
     }
     const S = keys.length;
     const node = new Int32Array(S);

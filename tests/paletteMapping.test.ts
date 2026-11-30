@@ -125,7 +125,11 @@ test('Keep detail is deterministic and only uses palette colors', async () => {
     await mapImageToPalette(a, BAMBU, { keepDetail: true });
     await mapImageToPalette(b, BAMBU, { keepDetail: true });
     assert.equal(sha256(a.data), sha256(b.data));
-    assert.notEqual(sha256(a.data), NEAREST_GOLDENS.roccoKmeans64Bambu);
+    // Pinned so a change to the solver shows up; it matches the first implementation.
+    assert.equal(
+        sha256(a.data),
+        '10a10301e43899385ae38f5d023cca9c8dfb99407d9ca59d919018939686cf97'
+    );
     const allowed = new Set(BAMBU.map((c) => c.toLowerCase()));
     for (const c of colorsOf(a.data)) assert.ok(allowed.has(c), `${c} is not in the palette`);
 });
@@ -218,6 +222,31 @@ test('Keep detail ignores duplicate palette entries when choosing candidates', a
     const palette = ['#000000', '#000', '#000000', 'rgb(0, 0, 0)', '#000000', '#404040', '#fff'];
     await mapImageToPalette(stripes, palette, { keepDetail: true });
     assert.deepEqual([...colorsOf(stripes.data)].sort(), ['#000000', '#404040']);
+});
+
+test('Keep detail handles a large imported palette without a palette distance table', async () => {
+    // 300 distinct grays and tints: more than the 256 colors the distance table covers.
+    const palette = Array.from({ length: 300 }, (_, i) => {
+        const v = Math.round((i % 100) * 2.55);
+        const tint = Math.floor(i / 100) * 3;
+        return `rgb(${v}, ${Math.max(0, v - tint)}, ${v})`;
+    });
+    const stripes = imageFrom(40, 20, (x) =>
+        Math.floor(x / 2) % 2 ? [30, 30, 30, 255] : [10, 10, 10, 255]
+    );
+    await mapImageToPalette(stripes, palette, { keepDetail: true });
+    const allowed = new Set(
+        palette.map(
+            (c) =>
+                '#' +
+                parsePaletteColor(c)
+                    .map((v) => v.toString(16).padStart(2, '0'))
+                    .join('')
+        )
+    );
+    const used = colorsOf(stripes.data);
+    assert.equal(used.size, 2);
+    for (const c of used) assert.ok(allowed.has(c), c);
 });
 
 /** The gap mapImageToPalette reports, with Keep detail off or on. */

@@ -1429,8 +1429,9 @@ export async function mapImageToPalette(
         if (!mapped) {
             // If already exactly a palette color just reuse
             if (allowed.has(key)) {
-                mapped = [(key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff];
-                if (gap) mapped.push(-1);
+                mapped = gap
+                    ? [(key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff, -1]
+                    : [(key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff];
             } else {
                 const lab = getLab(key);
                 let best = 0;
@@ -1445,8 +1446,9 @@ export async function mapImageToPalette(
                         best = pi;
                     }
                 }
-                mapped = [palRGB[best][0], palRGB[best][1], palRGB[best][2]];
-                if (gap) mapped.push(gapVerdict(key, bestD));
+                mapped = gap
+                    ? [palRGB[best][0], palRGB[best][1], palRGB[best][2], gapVerdict(key, bestD)]
+                    : [palRGB[best][0], palRGB[best][1], palRGB[best][2]];
             }
             cache.set(key, mapped);
         }
@@ -1497,6 +1499,10 @@ async function mapImageToPaletteKeepingDetail(
     }
     const total = pixelColor.length;
     for (let p = 0, i = 0; p < total; p++, i += 4) {
+        if ((p & 0xffff) === 0) {
+            opts.onProgress?.(0.6 + (p / total) * 0.4);
+            await maybeYield();
+        }
         const c = pixelColor[p];
         if (c < 0) continue; // fully transparent pixels stay as they are
         const mapped = colors[c];
@@ -1504,10 +1510,6 @@ async function mapImageToPaletteKeepingDetail(
         d[i + 1] = mapped[1];
         d[i + 2] = mapped[2];
         if (d[i + 3] < 255) d[i + 3] = 255; // normalize any partial alpha
-        if ((p & 0xffff) === 0) {
-            opts.onProgress?.(0.6 + (p / total) * 0.4);
-            await maybeYield();
-        }
     }
     opts.onProgress?.(1);
     return data;
