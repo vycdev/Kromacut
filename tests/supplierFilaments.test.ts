@@ -125,8 +125,17 @@ test('reference palettes add no optical data and preserve the existing Bambu tem
         'prusament-pla-solid',
         'sunlu-pla-classic',
     ]);
+    assert.deepEqual(
+        Object.fromEntries(referenceSets.map((set) => [set.id, set.filaments.length])),
+        {
+            'polymaker-panchroma-basic': 28,
+            'prusament-pla-solid': 20,
+            'prusament-petg-solid': 13,
+            'sunlu-pla-classic': 15,
+            'elegoo-pla-rfid': 15,
+        }
+    );
     for (const set of referenceSets) {
-        assert.ok(set.filaments.length > 0, set.id);
         assert.ok(
             set.filaments.every((f) => !('td' in f)),
             set.id
@@ -148,4 +157,12 @@ test('reference palettes add no optical data and preserve the existing Bambu tem
         assert.equal(f.brand, bambu.brand);
         assert.ok(Number.isFinite(f.td) && f.td > 0, `${profile.id} / ${f.name}: td=${f.td}`);
     });
+    // Users copy these HDs into saved profiles; they must not drift.
+    assert.deepEqual(
+        profile.filaments.map((f) => f.td),
+        [
+            0.71, 0.63, 0.58, 0.41, 0.36, 0.22, 0.34, 0.33, 0.37, 0.5, 0.54, 0.58, 0.65, 0.57, 0.39,
+            0.34, 0.38, 0.24, 0.25, 0.2, 0.24, 0.44, 0.37, 0.21, 0.29, 0.26, 0.17, 0.28, 0.22, 0.08,
+        ]
+    );
 });

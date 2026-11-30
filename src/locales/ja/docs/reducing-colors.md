@@ -54,11 +54,11 @@ description: 2段階の減色処理、固定パレット、色の置換と透明
 
 固定パレットで適用した後、画像の4分の1以上が有効なすべてのパレット色からΔE 20より離れていると、注記が表示されます。例：「画像の32%には、このパレットに近い色がありません。主に暗い色です。暗い色のフィラメントの追加を検討してください。」パレットにない色調はどの割り当てでも取り戻せませんが、より近い色を追加または有効にすれば改善できます。注記は情報のみで何も変更せず、元に戻す、その他の画像編集、またはパレットの変更の後に消えます。割合は、アルゴリズムの段階を経た後の見えるピクセルだけを数えます。
 
-**メーカーのパレット**は、フィラメント名と公表された16進数色の非公式な参考セットです。現在の製品の入手可能性や印刷色の正確さは保証しません。たとえばBambuの参考色には[Bambu Labのフィラメント16進数色表](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf)を使います。Kromacutはメーカーと提携しておらず、公認でもありません。
+**メーカーのパレット**は、フィラメント名と16進数色の非公式な参考セットです。16進数値はここに記載した出典に基づくもので、メーカーのページの色と異なる場合があります。現在の製品の入手可能性や印刷色の正確さは保証しません。たとえばBambuの参考色には[Bambu Labのフィラメント16進数色表](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf)を使います。Kromacutはメーカーと提携しておらず、公認でもありません。
 
 メーカーの製品ページで色名を確認できます。 [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
 
-Polymaker、Prusament、SUNLU のパレットの色値は [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9) に基づきます。ELEGOO PLA (RFID) の値は [Ganja Panda による ELEGOO RFID カラーコードのコミュニティ転記](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data) です。どちらのソースも MIT ライセンスです。
+Polymaker、Prusament、SUNLU のパレットの色値は [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9) に基づきます。ELEGOO PLA (RFID) の値は [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data) に基づきます。どちらのソースも MIT ライセンスです。
 
 内蔵パレットとメーカーのパレットは読み取り専用です。カスタマイズするには複製します。実物のスプールと層の挙動には、別途[フィラメント校正](calibration-theory)を使ってください。
 
