@@ -48,7 +48,7 @@ Em 2D, **Ctrl+Z** (**Cmd+Z** no macOS) anula e **Ctrl+Shift+Z** (**Cmd+Shift+Z**
 
 ## Aceleração WebAssembly experimental
 
-O interruptor **Aceleração WebAssembly** nas Definições executa **Remover pontilhamento** com uma versão WebAssembly mais rápida da mesma limpeza. Está desligado por predefinição. O resultado é idêntico píxel a píxel, por isso pode ligá-lo ou desligá-lo a qualquer momento. Se a versão WebAssembly não carregar ou não funcionar, Remover pontilhamento usa a versão normal e termina na mesma. As outras ferramentas ainda não são afetadas.
+O interruptor **Aceleração WebAssembly** nas Definições executa **Remover pontilhamento** e a redução de cores de **Aplicar** nas **Definições de quantização** com versões WebAssembly mais rápidas dos mesmos passos. A redução de cores é a que mais ganha em fotografias grandes. Está desligado por predefinição. O resultado é idêntico píxel a píxel, por isso pode ligá-lo ou desligá-lo a qualquer momento. Se a versão WebAssembly não carregar ou não funcionar, a versão normal assume e o passo termina na mesma. As outras ferramentas ainda não são afetadas.
 
 ## Definições de impressão guardadas
 

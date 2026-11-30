@@ -48,7 +48,7 @@ In 2D, **Ctrl+Z** (**Cmd+Z** su macOS) annulla una modifica all’immagine e **C
 
 ## Accelerazione WebAssembly sperimentale
 
-L’interruttore **Accelerazione WebAssembly** nelle Impostazioni esegue la **Rimozione dithering** con una versione WebAssembly più veloce della stessa pulizia. È spento per impostazione predefinita. Il risultato è identico pixel per pixel, quindi puoi attivarlo o disattivarlo in qualsiasi momento. Se la versione WebAssembly non si carica o non funziona, la Rimozione dithering usa la versione standard e termina comunque. Gli altri strumenti non cambiano ancora.
+L’interruttore **Accelerazione WebAssembly** nelle Impostazioni esegue la **Rimozione dithering** e la riduzione dei colori di **Applica** nelle **Impostazioni di quantizzazione** con versioni WebAssembly più veloci degli stessi passaggi. La riduzione dei colori guadagna di più sulle foto grandi. È spento per impostazione predefinita. Il risultato è identico pixel per pixel, quindi puoi attivarlo o disattivarlo in qualsiasi momento. Se la versione WebAssembly non si carica o non funziona, subentra la versione standard e il passaggio termina comunque. Gli altri strumenti non cambiano ancora.
 
 ## Impostazioni di stampa salvate
 

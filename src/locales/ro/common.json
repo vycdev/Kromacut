@@ -53,7 +53,7 @@
     "multiPlateDescription": "Flux de lucru neterminat pentru mai multe plăci. Nu are încă efect; se poate modifica sau poate funcționa incorect.",
     "multiPlateEnable": "Activează modul experimental cu mai multe plăci",
     "wasm": "Accelerare WebAssembly",
-    "wasmDescription": "Rulează eliminarea dithering-ului cu un nucleu WebAssembly mai rapid. Rezultatele sunt identice; dacă nu se poate încărca, rulează versiunea standard.",
+    "wasmDescription": "Rulează eliminarea dithering-ului și reducerea culorilor (Aplică din Setări de cuantizare) cu nuclee WebAssembly mai rapide. Rezultatele sunt identice; dacă nu se pot încărca, rulează versiunea standard.",
     "wasmEnable": "Activează accelerarea experimentală WebAssembly"
   },
   "diagnostics": {

@@ -6,12 +6,12 @@
  */
 
 import { runDeditherJob, type DeditherJobRequest } from '../lib/deditherJob.ts';
-import { loadDeditherWasm } from './deditherWasmLoader.ts';
+import { loadWasmKernels } from '../lib/wasmKernels.ts';
 
 self.onmessage = (event: MessageEvent<DeditherJobRequest>) => {
     void runDeditherJob(
         event.data,
         (response, transfer) => self.postMessage(response, { transfer: transfer ?? [] }),
-        loadDeditherWasm
+        loadWasmKernels
     );
 };

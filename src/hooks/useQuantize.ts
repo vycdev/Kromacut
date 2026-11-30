@@ -7,7 +7,11 @@ import {
     wuImageData,
     enforcePaletteSizeAsync,
     mapImageToPalette,
+    countImageColors,
 } from '../lib/algorithms';
+import { WasmColorPasses } from '../lib/colorPassesWasm';
+import { getWasmEnabled } from '../lib/experimentalFeatures';
+import { loadWasmKernels, retireWasmKernels } from '../lib/wasmKernels';
 import { findBuiltInPalette } from '../data/palettes';
 import { enabledColors } from '../lib/paletteManager';
 import type { CustomPalette } from '../types';
@@ -54,6 +58,35 @@ interface Params {
 }
 
 const QUANTIZE_STEP_COUNT = 5;
+
+let warnedWasmFallback = false;
+function warnWasmFallback(reason: string) {
+    if (warnedWasmFallback) return;
+    warnedWasmFallback = true;
+    console.warn(`Quantize used JavaScript instead of WebAssembly: ${reason}`);
+}
+
+/**
+ * The WebAssembly kernels for this Apply's pixel passes when the experimental switch is on, or
+ * undefined. They give the same pixels as JavaScript; if they cannot load, or one fails, the
+ * passes run in JavaScript, and a kernel that failed is not used again this session.
+ */
+async function quantizeWasmPasses(): Promise<WasmColorPasses | undefined> {
+    if (!getWasmEnabled()) return undefined;
+    try {
+        const kernels = await loadWasmKernels();
+        if (kernels) {
+            return new WasmColorPasses(kernels, (reason) => {
+                retireWasmKernels();
+                warnWasmFallback(reason);
+            });
+        }
+        warnWasmFallback('this build has no WebAssembly kernels');
+    } catch (error) {
+        warnWasmFallback(error instanceof Error ? error.message : String(error));
+    }
+    return undefined;
+}
 
 function quantizeAlgorithmLabel(algorithm: string) {
     if (algorithm === 'median-cut') return 'Running median cut quantizer';
@@ -171,6 +204,8 @@ export function useQuantize({
                 ? { kind: 'fixed-palette' }
                 : { kind: 'auto', finalColors: target.finalColors }
         );
+        const wasm = await quantizeWasmPasses();
+        if (!current()) return;
         // Algorithm progress maps from 0.10 to 0.65.
         // The algorithm functions now accept { onProgress } and yield internally.
         const algorithmLabel = quantizeAlgorithmLabel(algorithm);
@@ -184,13 +219,14 @@ export function useQuantize({
         if (algorithm === 'none') {
             // no algorithm pass, leave data as-is for postprocessing
         } else if (algorithm === 'median-cut')
-            await medianCutImageData(data, weight, { onProgress: algoProgress });
+            await medianCutImageData(data, weight, { onProgress: algoProgress, wasm });
         else if (algorithm === 'kmeans')
-            await kmeansImageData(data, weight, { onProgress: algoProgress });
+            await kmeansImageData(data, weight, { onProgress: algoProgress, wasm });
         else if (algorithm === 'octree')
-            await octreeImageData(data, weight, { onProgress: algoProgress });
-        else if (algorithm === 'wu') await wuImageData(data, weight, { onProgress: algoProgress });
-        else await posterizeImageData(data, weight, { onProgress: algoProgress });
+            await octreeImageData(data, weight, { onProgress: algoProgress, wasm });
+        else if (algorithm === 'wu')
+            await wuImageData(data, weight, { onProgress: algoProgress, wasm });
+        else await posterizeImageData(data, weight, { onProgress: algoProgress, wasm });
         reportStep(2, algorithmLabel, 1);
         bump(algoEnd);
         await yieldFrame();
@@ -212,10 +248,11 @@ export function useQuantize({
         reportStep(3, postLabel, 0);
         const measured: { gap: PaletteGap | null } = { gap: null };
         if (target.kind === 'auto') {
-            await enforcePaletteSizeAsync(data, target.finalColors, postProgress);
+            await enforcePaletteSizeAsync(data, target.finalColors, postProgress, { wasm });
         } else {
             await mapImageToPalette(data, target.colors, {
                 onProgress: postProgress,
+                wasm,
                 keepDetail,
                 onPaletteGap: (gap) => {
                     measured.gap = gap;
@@ -240,46 +277,43 @@ export function useQuantize({
             onStage?.('swatches');
             const swatchLabel = 'Collecting final swatches';
             reportStep(4, swatchLabel, 0);
-            const cmap = new Map<number, number>();
-            let transparentCount = 0;
             const dd = data.data;
             const SWATCH_CAP = 2 ** 14;
             const total = dd.length / 4;
-            for (let i = 0; i < dd.length; i += 4) {
-                if ((i / 4) % 10000 === 0) {
-                    const fraction = i / 4 / total;
+            const colors = await countImageColors(
+                dd,
+                (fraction) => {
                     reportStep(4, swatchLabel, fraction);
-                    bump(quantizeSwatchProgress(i / 4, total));
-                }
-                if (dd[i + 3] === 0) {
-                    transparentCount++;
-                    continue;
-                } // track transparent separately
-                const k = (dd[i] << 16) | (dd[i + 1] << 8) | dd[i + 2];
-                cmap.set(k, (cmap.get(k) || 0) + 1);
-            }
-            const topLocal = Array.from(cmap.entries())
-                .sort((a, b) => b[1] - a[1])
-                .slice(0, Math.min(cmap.size, SWATCH_CAP))
-                .map((entry) => {
-                    const key = entry[0];
+                    bump(quantizeSwatchProgress(fraction * total, total));
+                },
+                { wasm }
+            );
+            if (!current()) return;
+            let transparentCount = total;
+            for (const { count } of colors) transparentCount -= count;
+            // Most used first; the sort is stable, so equal counts keep first-appearance order.
+            const topLocal = [...colors]
+                .sort((a, b) => b.count - a.count)
+                .slice(0, Math.min(colors.length, SWATCH_CAP))
+                .map(({ key, count }) => {
                     const r = (key >> 16) & 0xff;
                     const g = (key >> 8) & 0xff;
                     const b = key & 0xff;
                     const hex =
                         '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
-                    return { hex, hsl: rgbToHsl(r, g, b) };
+                    return { hex, hsl: rgbToHsl(r, g, b), count };
                 });
             topLocal.sort((a, b) => {
                 if (a.hsl.h !== b.hsl.h) return a.hsl.h - b.hsl.h;
                 if (a.hsl.s !== b.hsl.s) return b.hsl.s - a.hsl.s;
                 return b.hsl.l - a.hsl.l;
             });
-            const structured = topLocal.map((t) => {
-                const num = parseInt(t.hex.slice(1), 16);
-                const cnt = cmap.get(num) || 0;
-                return { hex: t.hex, a: 255, count: cnt, isTransparent: false };
-            });
+            const structured = topLocal.map((t) => ({
+                hex: t.hex,
+                a: 255,
+                count: t.count,
+                isTransparent: false,
+            }));
             if (transparentCount > 0) {
                 structured.push({
                     hex: '#000000',
