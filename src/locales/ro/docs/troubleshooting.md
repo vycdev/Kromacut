@@ -57,7 +57,7 @@ Cauze frecvente:
 - Optimizatorul are nevoie de **Potrivire îmbunătățită a culorilor** activată.
 - Subiectul important se află în centru sau la margini, dar **Prioritatea regiunii** este **Uniformă**.
 
-Calibrează filamentele și verifică **Încrederea rezultatului** pentru indicii.
+Calibrează filamentele și deschide **Rezultate** pentru indicii: lista **Culori** arată ce culori nu se potrivesc, iar **Pasul următor** spune ce să imprimi sau să adaugi.
 
 Verifică separat rândul **Model de aspect**. Un scor general ridicat nu garantează precizia fizică. **Doar estimare** sau zero rețete active din matrice înseamnă că rezultatul curent nu are măsurători de matrice aplicabile. Salvarea unui profil calibrat nu face datele sale compatibile cu orice înălțime de strat sau set modificat de filamente. Consultă [Fluxuri de calibrare](calibration-workflows).
 

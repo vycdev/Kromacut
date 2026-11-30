@@ -57,7 +57,7 @@ Cause comuni:
 - Serve **Corrispondenza colori avanzata**.
 - Il soggetto importante è al centro o ai bordi, ma **Priorità regione** è **Uniforme**.
 
-Calibra e controlla **Affidabilità del risultato** per indizi.
+Calibra e apri **Risultati** per trovare indizi: l’elenco **Colori** mostra quali colori non corrispondono e **Passo successivo** indica cosa stampare o aggiungere.
 
 Verifica separatamente **Modello di aspetto**. Un punteggio alto non garantisce accuratezza fisica. **Solo stime** o zero ricette Matrix attive significa assenza di misure applicabili. Salvare un profilo calibrato non rende evidenze valide con qualsiasi altezza o set modificato. Vedi [Flussi di calibrazione](calibration-workflows).
 

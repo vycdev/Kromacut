@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useTranslation } from 'react-i18next';
 import { translateRuntimeMessage } from './lib/runtimeMessages';
-import ThreeDControls from './components/ThreeDControls';
+import ThreeDControls, { type AutoPaintPaneStatus } from './components/ThreeDControls';
+import ModelOutdatedChip from './components/ModelOutdatedChip';
+import PreviewPaneSwitch from './components/PreviewPaneSwitch';
+import { PREVIEW_PANE_IDS, PREVIEW_TAB_IDS, type PreviewPaneView } from './lib/previewPane';
 import {
     AUTO_PAINT_REPEAT_LIMITS,
     AUTO_PAINT_TRANSITION_OPACITIES,
@@ -506,6 +509,16 @@ function App(): React.ReactElement | null {
         if (completedPaletteFileId !== null) finishDesktopFile(completedPaletteFileId);
     }, [completedPaletteFileId, finishDesktopFile]);
     const [isOrtho, setIsOrtho] = useState(loadCameraMode);
+    // Right pane in 3D: the model or the Auto-paint Results report (#122).
+    const [previewView, setPreviewView] = useState<PreviewPaneView>('results');
+    const [autoPaintPaneStatus, setAutoPaintPaneStatus] = useState<AutoPaintPaneStatus>({
+        autoPaintActive: false,
+        available: false,
+        modelOutdated: false,
+        canRebuild: false,
+    });
+    const [resultsHost, setResultsHost] = useState<HTMLDivElement | null>(null);
+    const [rebuildRequest, setRebuildRequest] = useState(0);
     const [previewRenderMode, setPreviewRenderMode] =
         useState<PreviewRenderMode>(loadPreviewRenderMode);
     const [previewColorMode, setPreviewColorMode] =
@@ -538,8 +551,29 @@ function App(): React.ReactElement | null {
         cancelBuild,
         markBuildStarted,
     } = useBuildWarning({ imageSrc, imageCanvas, initialState: autopaintHydrated });
+
+    // Open Results the first time they appear for an image in Auto-paint, and the model after
+    // each build. Recomputing, or a cancelled or failed run, keeps the current view, so
+    // inspecting an outdated model is never interrupted.
+    const resultsKey = autoPaintPaneStatus.autoPaintActive ? (imageSrc ?? '') : null;
+    const [resultsOpenedFor, setResultsOpenedFor] = useState<string | null>(null);
+    if (resultsKey === null) {
+        if (resultsOpenedFor !== null) setResultsOpenedFor(null);
+    } else if (autoPaintPaneStatus.available && resultsOpenedFor !== resultsKey) {
+        setResultsOpenedFor(resultsKey);
+        setPreviewView('results');
+    }
+    const [lastBuildSignal, setLastBuildSignal] = useState(threeDBuildSignal);
+    if (threeDBuildSignal !== lastBuildSignal) {
+        setLastBuildSignal(threeDBuildSignal);
+        setPreviewView('model');
+    }
+    const previewSwitchShown = mode === '3d' && autoPaintPaneStatus.available;
+    const resultsShown = previewSwitchShown && previewView === 'results';
+    const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
-    // The build overlays cover the preview actions, but not from keyboard or screen readers.
+    // While building, the preview actions are inert: the build overlays cover only the preview,
+    // and never block keyboard or screen-reader access on their own.
     const threeDBuildBusy = isBuildStarting || isThreeDBuilding;
     const builtModelState = builtThreeDState ?? threeDState;
     const builtModelAutoPaint = builtModelState.paintMode === 'autopaint';
@@ -772,6 +806,81 @@ function App(): React.ReactElement | null {
     const slicerChoice = useSlicerChoice(onOpenInSlicer);
     useExportFocus(exportingSTL, exportOverlayRef, downloadMenuButtonRef);
 
+    // In 3D with Results, the actions join the view switch in a header row that wraps,
+    // instead of floating over it.
+    const previewActions = (
+        <PreviewActions
+            placement={previewSwitchShown ? 'inline' : 'overlay'}
+            mode={mode}
+            canUndo={canUndo && !processingActive}
+            canRedo={canRedo && !processingActive}
+            isCropMode={isCropMode}
+            imageAvailable={!!imageSrc && !processingActive}
+            hasValidCropSelection={hasValidCropSelection}
+            exportingSTL={exportingSTL}
+            exportProgress={exportProgress}
+            onUndo={() => {
+                if (imageActions.beginEdit()) undo();
+            }}
+            onRedo={() => {
+                if (imageActions.beginEdit()) redo();
+            }}
+            onEnterCrop={() => {
+                if (!imageSrc || !imageActions.beginEdit()) return;
+                setTouchUpTool(null);
+                setIsCropMode(true);
+            }}
+            onSaveCrop={imageActions.saveCrop}
+            onCancelCrop={imageActions.cancelCrop}
+            onToggleCheckerboard={() => setShowCheckerboard((s) => !s)}
+            onPickFile={() => inputRef.current?.click()}
+            pickFileDisabled={processingActive}
+            onClear={imageActions.clearImage}
+            onExportImage={onExportImage}
+            onExportStl={onExportStl}
+            onExport3MF={onExport3MF}
+            onOpenInSlicer={isTauri() ? slicerChoice.onOpenInSlicer : undefined}
+            savedSlicerName={
+                slicerChoice.preference?.kind === 'app'
+                    ? slicerChoice.preference.app.name
+                    : undefined
+            }
+            onChooseSlicer={slicerChoice.preference ? slicerChoice.onChooseSlicer : undefined}
+            downloadMenuButtonRef={downloadMenuButtonRef}
+            stlUnavailable={builtModelStlUnavailable}
+            modelExportDisabled={!builtModelValid || threeDBuildBusy}
+            inert={mode === '3d' && threeDBuildBusy}
+            isOrtho={isOrtho}
+            previewRenderMode={previewRenderMode}
+            onPreviewRenderModeChange={(next) => {
+                setPreviewRenderMode(next);
+                savePreviewRenderMode(next);
+            }}
+            autoPaintEnabled={builtModelAutoPaint}
+            previewColorMode={previewColorMode}
+            onPreviewColorModeChange={(next) => {
+                setPreviewColorMode(next);
+                savePreviewColorMode(next);
+            }}
+            touchUpTool={touchUpTool}
+            onTouchUpToolChange={handleTouchUpToolChange}
+            touchUpColor={touchUpColor}
+            onTouchUpColorChange={setTouchUpColor}
+            touchUpBrushSize={touchUpBrushSize}
+            onTouchUpBrushSizeChange={setTouchUpBrushSize}
+            touchUpTextSize={touchUpTextSize}
+            onTouchUpTextSizeChange={setTouchUpTextSize}
+            paletteColors={touchUpPaletteColors}
+            onToggleCamera={() =>
+                setIsOrtho((v) => {
+                    const next = !v;
+                    saveCameraMode(next);
+                    return next;
+                })
+            }
+        />
+    );
+
     return (
         <>
             <div className="box-border text-inherit font-sans flex flex-col flex-1 min-w-0 max-w-full min-h-0 h-screen w-full">
@@ -962,6 +1071,9 @@ function App(): React.ReactElement | null {
                                             profileRenameOpen={profileRenameOpen}
                                             onProfileRenameOpenChange={setProfileRenameOpen}
                                             onFilamentEditingChange={setFilamentEditing}
+                                            resultsContainer={resultsHost}
+                                            onAutoPaintStatusChange={setAutoPaintPaneStatus}
+                                            rebuildRequest={rebuildRequest}
                                         />
                                     </div>
                                 )}
@@ -1064,77 +1176,142 @@ function App(): React.ReactElement | null {
                                 )}
                                 {hasMountedThreeDControls && (
                                     <div
-                                        className={`absolute inset-0 ${mode === '3d' ? '' : 'hidden'}`}
+                                        className={`absolute inset-0 flex-col ${mode === '3d' ? 'flex' : 'hidden'}`}
                                     >
-                                        <>
-                                            <ThreeDView
-                                                imageSrc={builtModelValid ? imageSrc : null}
-                                                imageCanvas={builtModelValid ? imageCanvas : null}
-                                                baseSliceHeight={0}
-                                                layerHeight={builtModelState.layerHeight}
-                                                slicerFirstLayerHeight={
-                                                    builtModelState.slicerFirstLayerHeight
-                                                }
-                                                colorSliceHeights={
-                                                    builtModelState.patchedSliceData
-                                                        ?.colorSliceHeights ??
-                                                    builtModelState.colorSliceHeights
-                                                }
-                                                colorOrder={
-                                                    builtModelState.patchedSliceData?.colorOrder ??
-                                                    builtModelState.colorOrder
-                                                }
-                                                swatches={
-                                                    builtModelAutoPaint &&
-                                                    builtModelState.patchedSliceData
-                                                        ? builtModelState.patchedSliceData.swatches
-                                                        : builtModelState.filteredSwatches
-                                                }
-                                                filamentSwatches={
-                                                    builtModelAutoPaint &&
-                                                    !builtModelState.patchedSliceData
-                                                        ? builtModelState.autoPaintFilamentSwatches
+                                        {previewSwitchShown && (
+                                            <div
+                                                className="@container flex flex-shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3"
+                                                data-testid="preview-view-switch"
+                                            >
+                                                <PreviewPaneSwitch
+                                                    value={previewView}
+                                                    onChange={setPreviewView}
+                                                    modelOutdated={
+                                                        autoPaintPaneStatus.modelOutdated
+                                                    }
+                                                />
+                                                {previewActions}
+                                            </div>
+                                        )}
+                                        <div className="relative min-h-0 flex-1">
+                                            {/* Behind Results the model stays mounted but out of reach of
+                                                keyboard and screen readers, and stops redrawing. */}
+                                            <div
+                                                className="absolute inset-0"
+                                                id={PREVIEW_PANE_IDS.model}
+                                                role={previewSwitchShown ? 'tabpanel' : undefined}
+                                                aria-labelledby={
+                                                    previewSwitchShown
+                                                        ? PREVIEW_TAB_IDS.model
                                                         : undefined
                                                 }
-                                                pixelSize={builtModelState.pixelSize}
-                                                rebuildSignal={threeDBuildSignal}
-                                                multiHeadPlan={builtMultiHeadPlan}
-                                                autoPaintEnabled={builtModelAutoPaint}
-                                                autoPaintTotalHeight={
-                                                    builtModelState.autoPaintResult?.totalHeight
+                                                inert={resultsShown}
+                                                aria-hidden={resultsShown || undefined}
+                                            >
+                                                <ThreeDView
+                                                    imageSrc={builtModelValid ? imageSrc : null}
+                                                    imageCanvas={
+                                                        builtModelValid ? imageCanvas : null
+                                                    }
+                                                    baseSliceHeight={0}
+                                                    layerHeight={builtModelState.layerHeight}
+                                                    slicerFirstLayerHeight={
+                                                        builtModelState.slicerFirstLayerHeight
+                                                    }
+                                                    colorSliceHeights={
+                                                        builtModelState.patchedSliceData
+                                                            ?.colorSliceHeights ??
+                                                        builtModelState.colorSliceHeights
+                                                    }
+                                                    colorOrder={
+                                                        builtModelState.patchedSliceData
+                                                            ?.colorOrder ??
+                                                        builtModelState.colorOrder
+                                                    }
+                                                    swatches={
+                                                        builtModelAutoPaint &&
+                                                        builtModelState.patchedSliceData
+                                                            ? builtModelState.patchedSliceData
+                                                                  .swatches
+                                                            : builtModelState.filteredSwatches
+                                                    }
+                                                    filamentSwatches={
+                                                        builtModelAutoPaint &&
+                                                        !builtModelState.patchedSliceData
+                                                            ? builtModelState.autoPaintFilamentSwatches
+                                                            : undefined
+                                                    }
+                                                    pixelSize={builtModelState.pixelSize}
+                                                    rebuildSignal={threeDBuildSignal}
+                                                    multiHeadPlan={builtMultiHeadPlan}
+                                                    autoPaintEnabled={builtModelAutoPaint}
+                                                    autoPaintTotalHeight={
+                                                        builtModelState.autoPaintResult?.totalHeight
+                                                    }
+                                                    autoPaintFilamentOrder={
+                                                        builtModelState.autoPaintResult
+                                                            ?.filamentOrder
+                                                    }
+                                                    autoPaintFinalStack={
+                                                        builtModelState.autoPaintResult?.finalStack
+                                                    }
+                                                    enhancedColorMatch={
+                                                        builtModelState.enhancedColorMatch
+                                                    }
+                                                    preserveSeparation={
+                                                        builtModelState.preserveSeparation
+                                                    }
+                                                    separationMaxDeltaE={
+                                                        builtModelState.separationMaxDeltaE
+                                                    }
+                                                    heightDithering={
+                                                        builtModelState.heightDithering
+                                                    }
+                                                    ditherLineWidth={
+                                                        builtModelState.ditherLineWidth
+                                                    }
+                                                    printableFeaturePixels={
+                                                        builtModelState.printableFeaturePixels
+                                                    }
+                                                    smoothMeshingStrength={
+                                                        builtModelState.smoothMeshingStrength
+                                                    }
+                                                    isOrtho={isOrtho}
+                                                    flatPaint={builtFlatPaint}
+                                                    flatPaintFaceUp={
+                                                        !!builtModelState.flatPaintFaceUp
+                                                    }
+                                                    regionStackPlan={builtRegionStackPlan}
+                                                    previewRenderMode={previewRenderMode}
+                                                    previewColorMode={previewColorMode}
+                                                    onBuildStarted={markBuildStarted}
+                                                    onBuildingChange={setIsThreeDBuilding}
+                                                    active={mode === '3d' && !resultsShown}
+                                                    topLeftAccessory={
+                                                        previewSwitchShown &&
+                                                        autoPaintPaneStatus.modelOutdated ? (
+                                                            <ModelOutdatedChip
+                                                                canRebuild={
+                                                                    autoPaintPaneStatus.canRebuild
+                                                                }
+                                                                onRebuild={requestRebuild}
+                                                            />
+                                                        ) : undefined
+                                                    }
+                                                />
+                                            </div>
+                                            {/* Results stay mounted so their scroll position survives switching views. */}
+                                            <div
+                                                ref={setResultsHost}
+                                                id={PREVIEW_PANE_IDS.results}
+                                                role={previewSwitchShown ? 'tabpanel' : undefined}
+                                                aria-labelledby={
+                                                    previewSwitchShown
+                                                        ? PREVIEW_TAB_IDS.results
+                                                        : undefined
                                                 }
-                                                autoPaintFilamentOrder={
-                                                    builtModelState.autoPaintResult?.filamentOrder
-                                                }
-                                                autoPaintFinalStack={
-                                                    builtModelState.autoPaintResult?.finalStack
-                                                }
-                                                enhancedColorMatch={
-                                                    builtModelState.enhancedColorMatch
-                                                }
-                                                preserveSeparation={
-                                                    builtModelState.preserveSeparation
-                                                }
-                                                separationMaxDeltaE={
-                                                    builtModelState.separationMaxDeltaE
-                                                }
-                                                heightDithering={builtModelState.heightDithering}
-                                                ditherLineWidth={builtModelState.ditherLineWidth}
-                                                printableFeaturePixels={
-                                                    builtModelState.printableFeaturePixels
-                                                }
-                                                smoothMeshingStrength={
-                                                    builtModelState.smoothMeshingStrength
-                                                }
-                                                isOrtho={isOrtho}
-                                                flatPaint={builtFlatPaint}
-                                                flatPaintFaceUp={!!builtModelState.flatPaintFaceUp}
-                                                regionStackPlan={builtRegionStackPlan}
-                                                previewRenderMode={previewRenderMode}
-                                                previewColorMode={previewColorMode}
-                                                onBuildStarted={markBuildStarted}
-                                                onBuildingChange={setIsThreeDBuilding}
-                                                active={mode === '3d'}
+                                                data-testid="autopaint-results-pane"
+                                                className={`absolute inset-0 z-30 overflow-y-auto bg-background ${resultsShown ? '' : 'hidden'}`}
                                             />
                                             {isBuildStarting && (
                                                 <ProgressOverlay
@@ -1156,84 +1333,10 @@ function App(): React.ReactElement | null {
                                                     indeterminate={exportProgress <= 0}
                                                 />
                                             )}
-                                        </>
+                                        </div>
                                     </div>
                                 )}
-                                <PreviewActions
-                                    mode={mode}
-                                    canUndo={canUndo && !processingActive}
-                                    canRedo={canRedo && !processingActive}
-                                    isCropMode={isCropMode}
-                                    imageAvailable={!!imageSrc && !processingActive}
-                                    hasValidCropSelection={hasValidCropSelection}
-                                    exportingSTL={exportingSTL}
-                                    exportProgress={exportProgress}
-                                    onUndo={() => {
-                                        if (imageActions.beginEdit()) undo();
-                                    }}
-                                    onRedo={() => {
-                                        if (imageActions.beginEdit()) redo();
-                                    }}
-                                    onEnterCrop={() => {
-                                        if (!imageSrc || !imageActions.beginEdit()) return;
-                                        setTouchUpTool(null);
-                                        setIsCropMode(true);
-                                    }}
-                                    onSaveCrop={imageActions.saveCrop}
-                                    onCancelCrop={imageActions.cancelCrop}
-                                    onToggleCheckerboard={() => setShowCheckerboard((s) => !s)}
-                                    onPickFile={() => inputRef.current?.click()}
-                                    pickFileDisabled={processingActive}
-                                    onClear={imageActions.clearImage}
-                                    onExportImage={onExportImage}
-                                    onExportStl={onExportStl}
-                                    onExport3MF={onExport3MF}
-                                    onOpenInSlicer={
-                                        isTauri() ? slicerChoice.onOpenInSlicer : undefined
-                                    }
-                                    savedSlicerName={
-                                        slicerChoice.preference?.kind === 'app'
-                                            ? slicerChoice.preference.app.name
-                                            : undefined
-                                    }
-                                    onChooseSlicer={
-                                        slicerChoice.preference
-                                            ? slicerChoice.onChooseSlicer
-                                            : undefined
-                                    }
-                                    downloadMenuButtonRef={downloadMenuButtonRef}
-                                    stlUnavailable={builtModelStlUnavailable}
-                                    modelExportDisabled={!builtModelValid || threeDBuildBusy}
-                                    inert={mode === '3d' && threeDBuildBusy}
-                                    isOrtho={isOrtho}
-                                    previewRenderMode={previewRenderMode}
-                                    onPreviewRenderModeChange={(next) => {
-                                        setPreviewRenderMode(next);
-                                        savePreviewRenderMode(next);
-                                    }}
-                                    autoPaintEnabled={builtModelAutoPaint}
-                                    previewColorMode={previewColorMode}
-                                    onPreviewColorModeChange={(next) => {
-                                        setPreviewColorMode(next);
-                                        savePreviewColorMode(next);
-                                    }}
-                                    touchUpTool={touchUpTool}
-                                    onTouchUpToolChange={handleTouchUpToolChange}
-                                    touchUpColor={touchUpColor}
-                                    onTouchUpColorChange={setTouchUpColor}
-                                    touchUpBrushSize={touchUpBrushSize}
-                                    onTouchUpBrushSizeChange={setTouchUpBrushSize}
-                                    touchUpTextSize={touchUpTextSize}
-                                    onTouchUpTextSizeChange={setTouchUpTextSize}
-                                    paletteColors={touchUpPaletteColors}
-                                    onToggleCamera={() =>
-                                        setIsOrtho((v) => {
-                                            const next = !v;
-                                            saveCameraMode(next);
-                                            return next;
-                                        })
-                                    }
-                                />
+                                {!previewSwitchShown && previewActions}
                             </div>
                         </main>
                     </ResizableSplitter>

@@ -131,7 +131,7 @@ Make a multi-material slab instead of stepped relief, either face-down with a cl
 
 ## Transition Zones And Confidence
 
-Zones describe physical runs; confidence describes evidence and modeling limitations, not measured print accuracy. See [Reading the result](auto-paint#transition-zones-and-confidence).
+After Auto-paint computes, switch the right pane between **3D model** and **Results**. A small **Outdated** chip marks a model built before the latest result; it never blocks the model. Zones describe physical runs; confidence describes evidence and modeling limitations, not measured print accuracy. See [Results view](auto-paint#results-view) and [Reading the result](auto-paint#transition-zones-and-confidence).
 
 ## Palette Proof
 

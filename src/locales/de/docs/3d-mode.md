@@ -133,7 +133,7 @@ Erzeuge eine Mehrmaterialplatte statt eines Stufenreliefs, entweder mit Bildseit
 
 ## Übergangszonen und Zuverlässigkeit
 
-Zonen beschreiben physische Abschnitte. Zuverlässigkeit beschreibt Datenlage und Modellgrenzen, nicht gemessene Druckgenauigkeit. Siehe [Das Ergebnis lesen](auto-paint#transition-zones-and-confidence).
+Nach der Auto-paint-Berechnung schaltest du den rechten Bereich zwischen **3D-Modell** und **Ergebnisse** um. Ein kleiner **Veraltet**-Hinweis markiert ein Modell, das vor dem neuesten Ergebnis erstellt wurde; er blockiert das Modell nie. Zonen beschreiben physische Abschnitte. Zuverlässigkeit beschreibt Datenlage und Modellgrenzen, nicht gemessene Druckgenauigkeit. Siehe [Ergebnisansicht](auto-paint#results-view) und [Das Ergebnis lesen](auto-paint#transition-zones-and-confidence).
 
 ## Palette Proof
 

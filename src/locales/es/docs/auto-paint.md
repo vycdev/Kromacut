@@ -164,7 +164,25 @@ El detalle afecta a las transiciones superiores, no a la exigencia de fundación
 
 Con la misma semilla, los niveles heurísticos superiores conservan el mejor resultado del inferior. Sigue siendo optimización de predicciones. El orden base exacto comprueba 109 600 órdenes no vacíos con ocho filamentos y 986 409 con nueve. Las repeticiones usan refinamiento separado, no una demostración exhaustiva de todos los apilamientos repetidos.
 
+## Vista de resultados
+
+Cuando la Pintura automática termina el cálculo, el panel derecho muestra un selector **Modelo 3D** / **Resultados**. **Resultados** se abre la primera vez que aparecen resultados, y cada **Generar modelo 3D** vuelve a **Modelo 3D**. Volver a calcular mantiene la vista que elegiste.
+
+| Sección | Qué muestra |
+| ------- | ----------- |
+| **Resumen** | Una línea sobre la **Confianza del resultado** y la seguridad de Kromacut sobre los colores, además de ΔE medio, certeza y altura del apilamiento. |
+| **Siguiente paso** | Qué hacer a continuación: imprimir una Prueba de paleta para los colores simulados más grandes, completar una prueba de validación o probar otro filamento. **Sugerir el siguiente filamento** también está aquí. |
+| **Colores** | Cada color de la imagen junto a su color de impresión previsto, su ΔE, el origen de la predicción y su proporción de la imagen. El peor color va marcado. |
+| **Típico** / **Percentil 95** / **Peor** | **Típico** es la mediana de ΔE por área de imagen. Como mucho, el 5 % del área de la imagen con predicción está peor que el **Percentil 95**. **Peor** es el peor color individual. |
+| **Zonas de transición** y **Detalles** | Contraídos por defecto. Detalles contiene los factores de la Confianza del resultado, el modelo de apariencia y las estadísticas del optimizador descritas más abajo. |
+
+ΔE compara un color objetivo con la predicción de Kromacut para él. Un ΔE pequeño solo significa que la predicción está cerca; una predicción simulada aún puede diferir de la impresión real. Con **Correspondencia de colores mejorada** desactivada, un modelo estándar fija las alturas según la luminancia y no según estas coincidencias, así que el informe indica que los colores listados son solo las coincidencias imprimibles más cercanas. Con **Modo multicabezal** o **Pilas por región**, la impresión puede usar pilas distintas de la secuencia compartida, así que el informe marca los colores listados y el ΔE como estimaciones.
+
+Cuando el modelo generado es anterior a los resultados actuales, la pestaña **Modelo 3D** muestra un punto y la vista 3D muestra una pequeña etiqueta **Desactualizado**. El modelo anterior sigue visible y aún puedes girarlo, ampliarlo y exportarlo. Pulsa **Regenerar** en la etiqueta, o **Generar modelo 3D**, cuando quieras que el modelo coincida con los resultados.
+
 ## Zonas de transición y confianza
+
+Estos indicadores están en la vista de resultados: las zonas en **Zonas de transición** y el resto en **Detalles**.
 
 | Indicador | Interpretación |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -186,7 +204,7 @@ Tras cambiar proceso o altura de capa, revisa este resumen. Una puntuación gene
 
 ## Sugerir el siguiente filamento
 
-**Sugerir el siguiente filamento** aparece cuando hay un resultado. Busca un color hipotético que mejore la cobertura. No es un anuncio de producto ni una bobina ya cargada.
+**Sugerir el siguiente filamento** está en la sección **Siguiente paso** de la vista de resultados. Busca un color hipotético que mejore la cobertura. No es un anuncio de producto ni una bobina ya cargada.
 
 | Campo o acción | Significado |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |

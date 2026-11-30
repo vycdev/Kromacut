@@ -78,7 +78,7 @@ import {
 type Step = 'select' | 'base' | 'print' | 'measure';
 type PrintFormat = 'stl' | '3mf';
 type CalibrationMode = 'quick' | 'accurate';
-type CalibrationSurface = 'hiding-distance' | 'palette-proof' | 'stack-matrix';
+export type CalibrationSurface = 'hiding-distance' | 'palette-proof' | 'stack-matrix';
 
 export interface CalibrationApplyUpdate {
     id: string;
@@ -113,6 +113,8 @@ interface FilamentCalibrationDialogProps {
     onUpsertStackMatrixCalibration?: (record: StackMatrixCalibrationV1) => void;
     onDeleteStackMatrixCalibration?: (matrixId: string) => void;
     onApply: (updates: CalibrationApplyUpdate[]) => void;
+    /** Tab to show when the dialog opens; Hiding Distance when omitted. */
+    initialSurface?: CalibrationSurface;
 }
 
 interface CalibrationTarget {
@@ -224,6 +226,7 @@ export function FilamentCalibrationDialog({
     onUpsertStackMatrixCalibration,
     onDeleteStackMatrixCalibration,
     onApply,
+    initialSurface,
 }: FilamentCalibrationDialogProps) {
     const { t } = useTranslation('calibration');
     const [calibrationSurface, setCalibrationSurface] =
@@ -474,10 +477,13 @@ export function FilamentCalibrationDialog({
         if (open) {
             // A previous close must not reset a newly reopened calibration session.
             cancelCloseReset();
-            if (!wasOpenRef.current) reset();
+            if (!wasOpenRef.current) {
+                reset();
+                if (initialSurface) setCalibrationSurface(initialSurface);
+            }
         }
         wasOpenRef.current = open;
-    }, [cancelCloseReset, open, reset]);
+    }, [cancelCloseReset, initialSurface, open, reset]);
 
     useEffect(() => cancelCloseReset, [cancelCloseReset]);
 

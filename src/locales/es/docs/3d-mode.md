@@ -133,7 +133,7 @@ Crea una placa multimaterial en lugar de relieve, boca abajo con soporte transpa
 
 ## Zonas de transición y confianza
 
-Las zonas describen secuencias físicas; la confianza describe evidencia y limitaciones del modelo, no exactitud medida. Consulta [Leer el resultado](auto-paint#transition-zones-and-confidence).
+Cuando la Pintura automática termina el cálculo, alterna el panel derecho entre **Modelo 3D** y **Resultados**. Una pequeña etiqueta **Desactualizado** marca un modelo generado antes del último resultado; nunca bloquea el modelo. Las zonas describen secuencias físicas; la confianza describe evidencia y limitaciones del modelo, no exactitud medida. Consulta [Vista de resultados](auto-paint#results-view) y [Leer el resultado](auto-paint#transition-zones-and-confidence).
 
 ## Prueba de paleta
 

@@ -57,7 +57,7 @@ Häufige Ursachen:
 - Die Optimierung benötigt aktivierte **Verbesserte Farbabstimmung**.
 - Das wichtige Motiv liegt in der Mitte oder an den Rändern, aber **Bereichspriorität** steht auf **Gleichmäßig**.
 
-Kalibriere deine Filamente und prüfe **Ergebniszuverlässigkeit** auf Hinweise.
+Kalibriere deine Filamente und öffne **Ergebnisse**, um Hinweise zu finden: Die Liste **Farben** zeigt, welche Farben abweichen, und **Nächster Schritt** sagt, was du drucken oder hinzufügen solltest.
 
 Prüfe die Zeile **Erscheinungsmodell** gesondert. Ein hoher Gesamtwert garantiert keine physische Genauigkeit. **Nur geschätzt** oder null aktive Matrixrezepte bedeutet, dass das aktuelle Ergebnis keine anwendbaren Matrixmessungen nutzt. Das Speichern eines kalibrierten Profils macht dessen Daten nicht mit jeder Schichthöhe oder jedem geänderten Filamentset kompatibel. Siehe [Kalibrierabläufe](calibration-workflows).
 

@@ -164,7 +164,25 @@ Detalierea tranzițiilor afectează tranzițiile materialelor superioare, nu cer
 
 Pentru aceeași sămânță, nivelurile euristice mai înalte păstrează cel mai bun rezultat al nivelului inferior. Rămâne tot o optimizare a predicțiilor. Ordinea de bază exactă verifică 109.600 de ordine nevide cu opt filamente și 986.409 cu nouă. Repetările folosesc o rafinare separată, nu o demonstrație exhaustivă pentru fiecare stivă repetată.
 
+## Vizualizarea rezultatelor
+
+După ce Auto-paint termină calculul, panoul din dreapta afișează un comutator **Model 3D** / **Rezultate**. **Rezultate** se deschide prima dată când apar rezultatele, iar fiecare **Generează modelul 3D** revine la **Model 3D**. Recalcularea păstrează vizualizarea aleasă.
+
+| Secțiune | Ce afișează |
+| -------- | ----------- |
+| **Rezumat** | Un rând despre **Încrederea în rezultat** și cât de sigur este Kromacut pe culori, plus ΔE mediu, certitudinea și înălțimea stivei. |
+| **Pasul următor** | Ce urmează: imprimă un Palette Proof pentru cele mai mari culori simulate, finalizează o probă de validare sau încearcă alt filament. **Sugerează următorul filament** se află tot aici. |
+| **Culori** | Fiecare culoare a imaginii lângă culoarea de imprimare prezisă, ΔE-ul ei, sursa predicției și ponderea ei în imagine. Cea mai slabă culoare este marcată. |
+| **Tipic** / **Percentila 95** / **Cel mai slab** | **Tipic** este mediana ΔE după suprafața imaginii. Cel mult 5% din suprafața imaginii cu predicție iese mai rău decât **Percentila 95**. **Cel mai slab** este cea mai slabă culoare individuală. |
+| **Zone de tranziție** și **Detalii** | Restrânse implicit. Detalii conține factorii Încrederii rezultatului, modelul de aspect și statisticile optimizatorului descrise mai jos. |
+
+ΔE compară o culoare țintă cu predicția Kromacut pentru ea. Un ΔE mic înseamnă doar că predicția este apropiată; o predicție simulată poate totuși să difere de imprimarea reală. Cu **Potrivire îmbunătățită a culorilor** dezactivată, un model standard stabilește înălțimile după luminanță, nu după aceste potriviri, așa că raportul arată că culorile listate sunt doar cele mai apropiate potriviri imprimabile. Cu **Mod cu mai multe capete** sau **Stive pe regiune**, imprimarea poate folosi alte stive decât secvența comună, așa că raportul marchează culorile listate și ΔE ca estimări.
+
+Când modelul generat este mai vechi decât rezultatele curente, fila **Model 3D** afișează un punct, iar vizualizarea 3D afișează o mică etichetă **Învechit**. Modelul vechi rămâne vizibil și îl poți în continuare roti, mări și exporta. Apasă **Regenerează** în etichetă sau **Generează modelul 3D** când vrei ca modelul să corespundă rezultatelor.
+
 ## Zonele de tranziție și încrederea
+
+Acești indicatori se află în vizualizarea rezultatelor: zonele la **Zone de tranziție**, restul la **Detalii**.
 
 | Indicator | Interpretare |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -186,7 +204,7 @@ După schimbarea procesului sau a înălțimii stratului, inspectează acest rez
 
 ## Sugerează următorul filament
 
-**Sugerează următorul filament** apare după ce există un rezultat. Caută o culoare ipotetică ce ar putea îmbunătăți acoperirea acestei imagini. Nu este o listă de produse sau o rolă deja încărcată în imprimantă.
+**Sugerează următorul filament** se află în secțiunea **Pasul următor** din vizualizarea rezultatelor. Caută o culoare ipotetică ce ar putea îmbunătăți acoperirea acestei imagini. Nu este o listă de produse sau o rolă deja încărcată în imprimantă.
 
 | Câmp sau acțiune | Semnificație |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |

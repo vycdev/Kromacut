@@ -1,0 +1,1113 @@
+import React from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import {
+    ChevronRight,
+    CircleHelp,
+    Cpu,
+    FlaskConical,
+    Info,
+    Loader2,
+    MoveHorizontal,
+    Plus,
+    Ruler,
+    Sparkles,
+    TrendingUp,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
+import {
+    summarizeAutoPaintResult,
+    type ResultColorSummary,
+    type ResultNextStep,
+    type ResultPredictionBasis,
+} from '../lib/autoPaintResultSummary';
+import { getConfidenceLabel } from '../lib/calibration';
+import { translateRuntimeMessage } from '../lib/runtimeMessages';
+import { useNextBestColorWorker } from '../hooks/useNextBestColorWorker';
+import type { AppearancePredictionMethod } from '../types/appearance';
+import type { Filament } from '../types';
+
+interface AutoPaintResultsProps {
+    result: AutoPaintResult;
+    /** Physical printer layers in the sliced stack; undefined when the slice grid does not match. */
+    physicalLayerCount?: number;
+    autoPaintMaxHeight?: number;
+    filaments: Filament[];
+    imageSwatches: Array<{ hex: string; count?: number }>;
+    addFilamentWithProps: (props: { color: string; td: number; name: string }) => void;
+    onOpenPaletteProof: () => void;
+    /**
+     * How the build turns these matches into heights. 'brightness' (Enhanced color matching
+     * off) and 'routed' (Multi-head or Per-region stacks) can print other colors than listed.
+     */
+    predictionBasis: ResultPredictionBasis;
+    /** Open state of the collapsible sections, kept by the parent across recomputes. */
+    openSections: ResultOpenSections;
+    onOpenSectionsChange: (sections: ResultOpenSections) => void;
+}
+
+export interface ResultOpenSections {
+    zones: boolean;
+    details: boolean;
+}
+
+/** Next free number for `Kromacut-Suggestion-NN`, so names stay unique across recomputes. */
+function nextSuggestionName(filaments: readonly Filament[]): string {
+    const used = filaments
+        .map((filament) => /^Kromacut-Suggestion-(\d+)$/.exec(filament.name ?? '')?.[1])
+        .filter((match): match is string => match !== undefined)
+        .map(Number);
+    const next = (used.length > 0 ? Math.max(...used) : 0) + 1;
+    return `Kromacut-Suggestion-${String(next).padStart(2, '0')}`;
+}
+
+const METHOD_ICONS: Record<
+    AppearancePredictionMethod,
+    React.ComponentType<{ className?: string }>
+> = {
+    exact: Ruler,
+    interpolated: MoveHorizontal,
+    fitted: TrendingUp,
+    simulated: Cpu,
+};
+
+/** Smallest ΔE that fills a color's error bar; larger errors scale the bars to the worst color. */
+const MIN_FULL_BAR_DELTA_E = 10;
+
+const SECTION_IDS = {
+    summary: 'autopaint-results-summary',
+    nextStep: 'autopaint-results-next-step',
+    colors: 'autopaint-results-colors',
+    zones: 'autopaint-results-transition-zones',
+    details: 'autopaint-results-details',
+} as const;
+
+/** Percentage stat tile with a slim progress bar. */
+function ConfidenceStat({ label, value }: { label: string; value: number }) {
+    const pct = Math.round(value * 100);
+    return (
+        <div className="rounded-md border border-border/60 bg-background p-2 text-center">
+            <div className="mb-1 text-muted-foreground">{label}</div>
+            <div className="font-semibold tabular-nums text-foreground">{pct}%</div>
+            <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
+                <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${Math.max(4, Math.min(100, pct))}%` }}
+                />
+            </div>
+        </div>
+    );
+}
+
+function AppearanceModelStat({ result }: { result: AutoPaintResult }) {
+    const { t } = useTranslation('printing');
+    const model = result.finalStack.appearanceModel;
+    const effectiveOptics = model.effectiveOptics;
+    const physicalFitApplied = effectiveOptics?.applied ?? false;
+    const exactAnchorCount = model.exactAnchors?.length ?? 0;
+    const matrixAnchorCount =
+        model.exactAnchors?.filter((anchor) => anchor.source === 'stack-matrix').length ?? 0;
+    const matrixLutSampleCount =
+        model.empiricalLuts?.reduce((sum, lut) => sum + lut.samples.length, 0) ?? 0;
+    const localEvidenceCount = model.localEvidence?.length ?? 0;
+    const proofAnchorCount = exactAnchorCount - matrixAnchorCount;
+    const comparedStackKeys = new Set(model.comparedStackKeys);
+    const comparedCoverage = result.finalStack.targetMappings
+        .filter((mapping) => comparedStackKeys.has(mapping.canonicalStackKey))
+        .reduce((sum, mapping) => sum + mapping.usageWeight, 0);
+    const localCoverage = result.finalStack.targetMappings
+        .filter(
+            (mapping) =>
+                (result.finalStack.palette[mapping.paletteIndex]?.localEvidenceIds?.length ?? 0) > 0
+        )
+        .reduce((sum, mapping) => sum + mapping.usageWeight, 0);
+    const mappedPredictionConfidence = result.finalStack.targetMappings
+        .map((mapping) => ({
+            confidence: mapping.predictionConfidence,
+            weight: mapping.usageWeight,
+        }))
+        .filter(
+            (
+                entry
+            ): entry is {
+                confidence: NonNullable<typeof entry.confidence>;
+                weight: number;
+            } => Boolean(entry.confidence)
+        );
+    const predictionWeight = mappedPredictionConfidence.reduce(
+        (sum, entry) => sum + entry.weight,
+        0
+    );
+    const averagePredictionConfidence =
+        predictionWeight > 0
+            ? mappedPredictionConfidence.reduce(
+                  (sum, entry) => sum + entry.confidence.confidence * entry.weight,
+                  0
+              ) / predictionWeight
+            : null;
+    const minimumPredictionConfidence =
+        mappedPredictionConfidence.length > 0
+            ? Math.min(...mappedPredictionConfidence.map((entry) => entry.confidence.confidence))
+            : null;
+    const predictionMethods = new Map<string, number>();
+    for (const entry of mappedPredictionConfidence) {
+        const method = entry.confidence.method;
+        predictionMethods.set(method, (predictionMethods.get(method) ?? 0) + 1);
+    }
+    const evidenceNeeds = [
+        model.trainingObservationCount < 8
+            ? t('autoPaintTab.moreTrainingChoices', { count: 8 - model.trainingObservationCount })
+            : null,
+        model.trainingDistinctStackCount < 8
+            ? t('autoPaintTab.moreTrainingStacks', { count: 8 - model.trainingDistinctStackCount })
+            : null,
+    ].filter((need): need is string => need !== null);
+    const gateDetail =
+        model.gateReason === 'insufficient-evidence'
+            ? evidenceNeeds.join(' / ')
+            : model.gateReason === 'insufficient-heldout'
+              ? t('autoPaintTab.completeValidationProof')
+              : model.gateReason === 'no-training-improvement'
+                ? t('autoPaintTab.baseModelRanksChoices')
+                : model.gateReason === 'heldout-below-threshold'
+                  ? t('autoPaintTab.heldOutAgreementLow')
+                  : model.gateReason === 'heldout-no-improvement'
+                    ? t('autoPaintTab.heldOutGainLow')
+                    : null;
+    const evidenceActive =
+        model.applied || physicalFitApplied || exactAnchorCount > 0 || localEvidenceCount > 0;
+
+    return (
+        <div className="space-y-1 text-xs" data-testid="autopaint-results-appearance-model">
+            <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold">{t('autoPaintTab.appearanceModel')}</span>
+                <span
+                    className={
+                        evidenceActive ? 'font-medium text-primary' : 'text-muted-foreground'
+                    }
+                >
+                    {physicalFitApplied
+                        ? t('autoPaintTab.matrixPhysicalFit', {
+                              percentage: ((effectiveOptics?.confidence ?? 0) * 100).toFixed(0),
+                          })
+                        : model.applied
+                          ? localEvidenceCount > 0
+                              ? t('autoPaintTab.globalLocalFit', {
+                                    percentage: (model.confidence * 100).toFixed(0),
+                                })
+                              : t('autoPaintTab.fittedEstimate', {
+                                    percentage: (model.confidence * 100).toFixed(0),
+                                })
+                          : localEvidenceCount > 0
+                            ? exactAnchorCount > 0 || matrixLutSampleCount > 0
+                                ? t('autoPaintTab.measuredLocalEvidenceActive')
+                                : t('autoPaintTab.localPaletteProofEvidenceActive')
+                            : exactAnchorCount > 0 || matrixLutSampleCount > 0
+                              ? matrixAnchorCount > 0 && proofAnchorCount === 0
+                                  ? t('autoPaintTab.stackMatrixLUTActive')
+                                  : t('autoPaintTab.measuredAnchorsActive')
+                              : model.observationCount > 0 || model.noneCount > 0
+                                ? t('autoPaintTab.evidenceGatheredFitGated')
+                                : t('autoPaintTab.estimatedOnly')}
+                </span>
+            </div>
+            <div className="text-muted-foreground">
+                {t('autoPaintTab.evidenceSets', { count: model.sourceProofIds.length })} {' / '}
+                {t('autoPaintTab.comparedStacks', { count: model.distinctStackCount })} {' / '}
+                {t('autoPaintTab.exactAnchors', { count: proofAnchorCount })} {' / '}
+                {t('autoPaintTab.localNeighborhoods', { count: localEvidenceCount })} {' / '}
+                {t('autoPaintTab.matrixRecipes', { count: matrixLutSampleCount })} {' / '}
+                {t('autoPaintTab.noMatches', { count: model.noneCount })}
+            </div>
+            {effectiveOptics && effectiveOptics.sampleCount > 0 && (
+                <div className="text-muted-foreground">
+                    {t('autoPaintTab.physicalFitSamples', { count: effectiveOptics.sampleCount })}{' '}
+                    {' / '}
+                    {t('autoPaintTab.substratePairs', {
+                        count: effectiveOptics.substrateInteractions.length,
+                    })}
+                    {physicalFitApplied && (
+                        <>
+                            {' / '}
+                            {t('autoPaintTab.meanDeltaEChange', {
+                                before: effectiveOptics.baselineMeanDeltaE.toFixed(1),
+                                after: effectiveOptics.fittedMeanDeltaE.toFixed(1),
+                            })}
+                            {effectiveOptics.crossValidationSampleCount > 0 && (
+                                <>
+                                    {' / '}
+                                    {t('autoPaintTab.heldOutDeltaE', {
+                                        value: effectiveOptics.crossValidationMeanDeltaE.toFixed(1),
+                                    })}
+                                </>
+                            )}
+                        </>
+                    )}
+                </div>
+            )}
+            {averagePredictionConfidence !== null && minimumPredictionConfidence !== null && (
+                <div className="text-muted-foreground">
+                    {t('autoPaintTab.predictionConfidence', {
+                        average: (averagePredictionConfidence * 100).toFixed(0),
+                        lowest: (minimumPredictionConfidence * 100).toFixed(0),
+                    })}
+                    {[...predictionMethods.entries()].map(([method, count]) => (
+                        <span key={method}>
+                            {' / '}
+                            {t(`autoPaintTab.predictionMethod.${method}`, { count })}
+                        </span>
+                    ))}
+                </div>
+            )}
+            <div className="text-muted-foreground">
+                {t('autoPaintTab.trainingChoices', { count: model.trainingObservationCount })}{' '}
+                {' / '}
+                {t('autoPaintTab.trainingStacks', { count: model.trainingDistinctStackCount })}{' '}
+                {' / '}
+                {t('autoPaintTab.heldOutChoices', { count: model.heldOutCount })} {' / '}
+                {t('autoPaintTab.heldOutStacks', { count: model.heldOutDistinctStackCount })}
+            </div>
+            {(model.applied || physicalFitApplied || localEvidenceCount > 0) && (
+                <div className="text-muted-foreground">
+                    {t('autoPaintTab.evidenceCoverage', {
+                        compared: (comparedCoverage * 100).toFixed(0),
+                        local: (localCoverage * 100).toFixed(0),
+                    })}
+                </div>
+            )}
+            {gateDetail && (model.observationCount > 0 || model.noneCount > 0) && (
+                <div className="text-muted-foreground">{gateDetail}</div>
+            )}
+        </div>
+    );
+}
+
+function OptimizerStats({ result }: { result: AutoPaintResult }) {
+    const { t, i18n } = useTranslation('printing');
+    const metadata = result.optimizerMetadata;
+    if (!metadata) return null;
+    const partial = result.colorSeparation?.satisfied === false;
+    const tag = 'rounded border border-border/60 bg-background px-1.5 py-0.5';
+
+    return (
+        <div className="space-y-2 text-xs" data-testid="autopaint-results-optimizer">
+            <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-semibold">{t('autoPaintTab.optimizerPerformance')}</span>
+                <span className="ml-auto flex flex-wrap items-center gap-1.5 text-muted-foreground">
+                    {metadata.cacheHit && <span className={tag}>{t('autoPaintTab.cacheHit')}</span>}
+                    <span
+                        className={tag}
+                        title={
+                            metadata.optimality === 'exact'
+                                ? t('autoPaintTab.everyCandidateInTheApplicableExactSearchSpaceWas')
+                                : t(
+                                      'autoPaintTab.heuristicSearchResultABetterCombinedOrderMayStill'
+                                  )
+                        }
+                    >
+                        {metadata.optimality === 'exact'
+                            ? t('autoPaintTab.exactOptimum')
+                            : t('autoPaintTab.bestFound')}
+                    </span>
+                    {metadata.singleRemovalMinimal && (
+                        <span
+                            className={tag}
+                            title={t(
+                                'autoPaintTab.removingAnyOneFilamentOccurrenceWorsensPreservedColorsCoverage'
+                            )}
+                        >
+                            {t('autoPaintTab.noRemovableRun')}
+                        </span>
+                    )}
+                </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+                <div className="rounded-md border border-border/60 bg-background p-2 text-center">
+                    <div className="mb-1 text-muted-foreground">{t('autoPaintTab.algorithm')}</div>
+                    <div className="font-semibold capitalize">
+                        {t(`autoPaintTab.algorithms.${metadata.algorithm}`, {
+                            defaultValue: metadata.algorithm.replace(/-/g, ' '),
+                        })}
+                    </div>
+                </div>
+                <div className="rounded-md border border-border/60 bg-background p-2 text-center">
+                    <div className="mb-1 text-muted-foreground">
+                        {t('autoPaintTab.qualityScore')}
+                    </div>
+                    <div
+                        className="font-semibold tabular-nums"
+                        title={
+                            partial
+                                ? t(
+                                      'autoPaintTab.someSourceColorsHadNoDistinctPrintableMatchInside'
+                                  )
+                                : t('autoPaintTab.lowerIsBetter')
+                        }
+                    >
+                        {partial
+                            ? t('autoPaintTab.partialPalette')
+                            : Number.isFinite(metadata.score)
+                              ? metadata.score.toFixed(2)
+                              : t('autoPaintTab.unavailable')}
+                    </div>
+                </div>
+                <div className="rounded-md border border-border/60 bg-background p-2 text-center">
+                    <div className="mb-1 text-muted-foreground">{t('autoPaintTab.iterations')}</div>
+                    <div className="font-semibold tabular-nums">
+                        {metadata.iterations.toLocaleString(i18n.resolvedLanguage)}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function TransitionZones({
+    result,
+    physicalLayerCount,
+    autoPaintMaxHeight,
+}: {
+    result: AutoPaintResult;
+    physicalLayerCount?: number;
+    autoPaintMaxHeight?: number;
+}) {
+    const { t } = useTranslation('printing');
+    return (
+        <div className="space-y-3 text-xs">
+            <div className="text-muted-foreground">
+                {t('autoPaintTab.totalHeight', { height: result.totalHeight.toFixed(2) })}
+                {physicalLayerCount !== undefined && (
+                    <span className="ml-2">
+                        {t('autoPaintTab.physicalLayers', { count: physicalLayerCount })}
+                    </span>
+                )}
+            </div>
+            {/* Proportional stack bar: left = build plate, right = top */}
+            <div className="space-y-1">
+                <div className="flex h-5 w-full overflow-hidden rounded-md border border-border/60">
+                    {result.transitionZones.map((zone: TransitionZone, idx: number) => (
+                        <div
+                            key={`bar-${idx}`}
+                            className="h-full"
+                            style={{
+                                width: `${(zone.actualThickness / result.totalHeight) * 100}%`,
+                                backgroundColor: zone.filamentColor,
+                            }}
+                            title={`${zone.filamentColor} · ${zone.startHeight.toFixed(2)}–${zone.endHeight.toFixed(2)} mm · Δ${zone.actualThickness.toFixed(2)} mm`}
+                        />
+                    ))}
+                </div>
+                <div className="flex justify-between text-muted-foreground">
+                    <span>{t('autoPaintTab.0MmPlate')}</span>
+                    <span>
+                        {t('autoPaintTab.topHeight', { height: result.totalHeight.toFixed(2) })}
+                    </span>
+                </div>
+            </div>
+            <ul className="grid gap-1 sm:grid-cols-2">
+                {result.transitionZones.map((zone: TransitionZone, idx: number) => {
+                    const isCompressed =
+                        autoPaintMaxHeight !== undefined &&
+                        autoPaintMaxHeight < result.autoHeight &&
+                        zone.actualThickness < zone.idealThickness - 0.01;
+                    return (
+                        <li
+                            key={`zone-${idx}`}
+                            className="flex items-center gap-2 rounded-md border border-border/50 bg-muted/30 px-2 py-1"
+                            title={
+                                isCompressed
+                                    ? t('autoPaintTab.compressedZone', {
+                                          thickness: zone.idealThickness.toFixed(2),
+                                      })
+                                    : undefined
+                            }
+                        >
+                            <span
+                                className="h-3.5 w-3.5 flex-shrink-0 rounded-full border border-border"
+                                style={{ backgroundColor: zone.filamentColor }}
+                            />
+                            <span className="font-mono">{zone.filamentColor}</span>
+                            {isCompressed && (
+                                <span className="rounded bg-accent px-1 py-0.5 font-medium text-accent-foreground">
+                                    {t('autoPaintTab.compressed')}
+                                </span>
+                            )}
+                            <span className="ml-auto tabular-nums text-muted-foreground">
+                                {zone.startHeight.toFixed(2)} → {zone.endHeight.toFixed(2)} mm
+                            </span>
+                            <span className="w-12 text-right font-medium tabular-nums text-primary">
+                                Δ{zone.actualThickness.toFixed(2)}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    );
+}
+
+function NextStepCard({
+    step,
+    coverage,
+    onOpenPaletteProof,
+}: {
+    step: ResultNextStep;
+    coverage: number;
+    onOpenPaletteProof: () => void;
+}) {
+    const { t } = useTranslation('printing');
+    let title: string;
+    let body: React.ReactNode;
+    let action: React.ReactNode = null;
+    switch (step.kind) {
+        case 'measure-colors':
+            title = t('autoPaintResults.nextMeasureTitle');
+            body = (
+                <>
+                    <span className="flex items-center gap-1" aria-hidden>
+                        {step.colors.map((color) => (
+                            <span
+                                key={color.id}
+                                className="h-4 w-4 rounded border border-border"
+                                style={{ backgroundColor: color.targetHex }}
+                            />
+                        ))}
+                    </span>
+                    <span>
+                        {t('autoPaintResults.nextMeasureBody', {
+                            count: step.colors.length,
+                            percentage: Math.round(step.share * 100),
+                        })}
+                    </span>
+                </>
+            );
+            action = (
+                <Button size="sm" onClick={onOpenPaletteProof}>
+                    <FlaskConical className="h-3.5 w-3.5" />
+                    {t('autoPaintResults.openPaletteProof')}
+                </Button>
+            );
+            break;
+        case 'complete-validation':
+            title = t('autoPaintResults.nextValidateTitle');
+            body = t('autoPaintResults.nextValidateBody');
+            action = (
+                <Button size="sm" onClick={onOpenPaletteProof}>
+                    <FlaskConical className="h-3.5 w-3.5" />
+                    {t('autoPaintResults.openPaletteProof')}
+                </Button>
+            );
+            break;
+        case 'add-filament':
+            title = t('autoPaintResults.nextAddFilamentTitle');
+            body = t('autoPaintResults.nextAddFilamentBody', {
+                percentage: Math.round(coverage * 100),
+            });
+            break;
+        default:
+            title = t('autoPaintResults.nextNoneTitle');
+            body = t('autoPaintResults.nextNoneBody');
+    }
+    return (
+        <div
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-3"
+            data-testid="autopaint-results-next-step"
+            data-kind={step.kind}
+        >
+            <Sparkles className="h-4 w-4 flex-shrink-0 text-primary" aria-hidden />
+            <div className="min-w-0 flex-1 space-y-1">
+                <div className="text-sm font-semibold">{title}</div>
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    {body}
+                </div>
+            </div>
+            {action}
+        </div>
+    );
+}
+
+function NextFilamentSuggestion({
+    filaments,
+    imageSwatches,
+    addFilamentWithProps,
+}: Pick<AutoPaintResultsProps, 'filaments' | 'imageSwatches' | 'addFilamentWithProps'>) {
+    const { t } = useTranslation('printing');
+    const {
+        result: nextBestResult,
+        isComputing: isNextBestComputing,
+        error: nextBestError,
+        requestSuggestion: requestNextBestSuggestion,
+        reset: resetNextBestSuggestion,
+    } = useNextBestColorWorker();
+    React.useEffect(() => {
+        resetNextBestSuggestion();
+    }, [filaments, imageSwatches, resetNextBestSuggestion]);
+
+    if (imageSwatches.length === 0) return null;
+    const candidate = nextBestResult?.candidate;
+
+    return (
+        <div className="space-y-2">
+            <Button
+                size="sm"
+                variant="outline"
+                disabled={isNextBestComputing}
+                onClick={() => requestNextBestSuggestion(filaments, imageSwatches)}
+            >
+                {isNextBestComputing ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                )}
+                {isNextBestComputing
+                    ? t('autoPaintTab.findingSuggestion')
+                    : t('autoPaintTab.suggestNextFilament')}
+            </Button>
+            {candidate && nextBestResult && (
+                <div
+                    className="max-w-md space-y-2 rounded-xl border border-border bg-card p-3 text-xs"
+                    data-testid="autopaint-results-suggestion"
+                >
+                    <div className="flex items-center gap-2">
+                        <span
+                            className="h-5 w-5 flex-shrink-0 rounded border border-border"
+                            style={{ backgroundColor: candidate.hex }}
+                        />
+                        <span className="flex-1 font-mono text-sm font-semibold">
+                            {candidate.hex.toUpperCase()}
+                        </span>
+                        <span
+                            className="cursor-default font-semibold"
+                            title={t(
+                                'autoPaintTab.estimatedReductionInBlendAwareAverageColorErrorE'
+                            )}
+                        >
+                            <Trans
+                                ns="printing"
+                                i18nKey="autoPaintTab.estimatedImprovement"
+                                values={{ percentage: candidate.improvementPct.toFixed(1) }}
+                                components={{
+                                    value: <span className="text-sm font-bold text-primary" />,
+                                }}
+                            />
+                        </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5 text-muted-foreground">
+                        <span
+                            title={t(
+                                'autoPaintTab.recommendedStartingHidingDistanceMmBorrowedFromTheNearest'
+                            )}
+                        >
+                            <Trans
+                                ns="printing"
+                                i18nKey="autoPaintTab.suggestedHd"
+                                values={{ value: candidate.td.toFixed(2) }}
+                                components={{
+                                    value: <span className="font-semibold text-foreground" />,
+                                }}
+                            />
+                        </span>
+                        <span
+                            title={t(
+                                'autoPaintTab.percentageOfImagePixelsWhoseBlendAwareColorError'
+                            )}
+                        >
+                            <Trans
+                                ns="printing"
+                                i18nKey="autoPaintTab.capturesPixels"
+                                values={{
+                                    percentage: (
+                                        (candidate.pixelsCaptured / nextBestResult.totalPixels) *
+                                        100
+                                    ).toFixed(1),
+                                }}
+                                components={{
+                                    value: <span className="font-semibold text-foreground" />,
+                                }}
+                            />
+                        </span>
+                        <span title={t('autoPaintTab.howFarThisColorSitsFromExistingFilamentsIn')}>
+                            <Trans
+                                ns="printing"
+                                i18nKey="autoPaintTab.isolationValue"
+                                values={{ value: candidate.isolationScore.toFixed(2) }}
+                                components={{
+                                    value: <span className="font-semibold text-foreground" />,
+                                }}
+                            />
+                        </span>
+                    </div>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => {
+                            addFilamentWithProps({
+                                color: candidate.hex,
+                                td: candidate.td,
+                                name: nextSuggestionName(filaments),
+                            });
+                            resetNextBestSuggestion();
+                        }}
+                    >
+                        <Plus className="h-3.5 w-3.5" />
+                        {t('autoPaintTab.addToFilaments')}
+                    </Button>
+                </div>
+            )}
+            {nextBestResult && !candidate && (
+                <p className="text-xs text-muted-foreground">
+                    {t('autoPaintTab.currentFilamentSetAlreadyCoversAllImageColorsWell')}
+                </p>
+            )}
+            {nextBestError && (
+                <p className="text-xs text-destructive">{translateRuntimeMessage(nextBestError)}</p>
+            )}
+        </div>
+    );
+}
+
+function ColorRow({
+    color,
+    isWorst,
+    fullBarDeltaE,
+}: {
+    color: ResultColorSummary;
+    isWorst: boolean;
+    fullBarDeltaE: number;
+}) {
+    const { t } = useTranslation('printing');
+    const MethodIcon = color.method ? METHOD_ICONS[color.method] : CircleHelp;
+    return (
+        <li
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/60 py-2 last:border-b-0"
+            data-testid="autopaint-results-color"
+        >
+            <span
+                className="flex flex-shrink-0 overflow-hidden rounded-md border border-border"
+                role="img"
+                aria-label={t('autoPaintResults.targetPredicted', {
+                    target: color.targetHex,
+                    predicted: color.predictedHex,
+                })}
+                title={t('autoPaintResults.targetPredicted', {
+                    target: color.targetHex,
+                    predicted: color.predictedHex,
+                })}
+            >
+                <span className="h-5 w-5" style={{ backgroundColor: color.targetHex }} />
+                <span className="h-5 w-5" style={{ backgroundColor: color.predictedHex }} />
+            </span>
+            <span className="w-16 flex-shrink-0 font-mono text-xs text-muted-foreground">
+                {color.targetHex}
+            </span>
+            <span className="hidden h-1.5 max-w-48 min-w-16 flex-1 overflow-hidden rounded-full bg-muted @lg:block">
+                <span
+                    className="block h-full rounded-full bg-primary"
+                    style={{
+                        width: `${Math.max(2, Math.min(100, (color.deltaE / fullBarDeltaE) * 100))}%`,
+                    }}
+                />
+            </span>
+            <span className="w-16 flex-shrink-0 text-sm font-semibold tabular-nums">
+                {t('autoPaintResults.deltaE', { value: color.deltaE.toFixed(1) })}
+            </span>
+            <span className="w-14 flex-shrink-0">
+                {isWorst && (
+                    <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+                        {t('autoPaintResults.worst')}
+                    </span>
+                )}
+            </span>
+            <span className="flex w-28 flex-shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                <MethodIcon className="h-3.5 w-3.5" aria-hidden />
+                {color.method
+                    ? t(`autoPaintResults.method.${color.method}`)
+                    : t('autoPaintResults.method.unknown')}
+            </span>
+            <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+                {t('autoPaintResults.colorShare', {
+                    percentage: (color.share * 100).toFixed(1),
+                })}
+            </span>
+        </li>
+    );
+}
+
+/** An image color the result has no prediction for, e.g. one Region priority gave no weight. */
+function UnmappedColorRow({ hex, share }: { hex: string; share: number }) {
+    const { t } = useTranslation('printing');
+    return (
+        <li
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/60 py-2 text-muted-foreground last:border-b-0"
+            data-testid="autopaint-results-unmapped-color"
+        >
+            <span className="flex flex-shrink-0 overflow-hidden rounded-md border border-border">
+                <span className="h-5 w-5" style={{ backgroundColor: hex }} />
+                <span className="h-5 w-5 bg-muted" />
+            </span>
+            <span className="w-16 flex-shrink-0 font-mono text-xs">{hex}</span>
+            <span className="flex flex-shrink-0 items-center gap-1.5 text-xs">
+                <CircleHelp className="h-3.5 w-3.5" aria-hidden />
+                {t('autoPaintResults.noPrediction')}
+            </span>
+            <span className="ml-auto text-xs tabular-nums">
+                {t('autoPaintResults.colorShare', { percentage: (share * 100).toFixed(1) })}
+            </span>
+        </li>
+    );
+}
+
+function FoldSection({
+    id,
+    title,
+    meta,
+    testId,
+    open,
+    onOpenChange,
+    children,
+}: {
+    id: string;
+    title: string;
+    meta: React.ReactNode;
+    testId: string;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    children: React.ReactNode;
+}) {
+    return (
+        <Collapsible
+            id={id}
+            open={open}
+            onOpenChange={onOpenChange}
+            className="scroll-mt-4 rounded-xl border border-border bg-card"
+            data-testid={testId}
+        >
+            <CollapsibleTrigger className="group flex w-full items-center gap-2 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl">
+                <ChevronRight
+                    className="h-4 w-4 flex-shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90"
+                    aria-hidden
+                />
+                <span className="text-sm font-semibold">{title}</span>
+                <span className="ml-auto truncate text-xs text-muted-foreground">{meta}</span>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="px-4 pb-4">{children}</CollapsibleContent>
+        </Collapsible>
+    );
+}
+
+/** Auto-paint results report shown in the right pane (M2 single-column layout, #122). */
+export default function AutoPaintResults({
+    result,
+    physicalLayerCount,
+    autoPaintMaxHeight,
+    filaments,
+    imageSwatches,
+    addFilamentWithProps,
+    onOpenPaletteProof,
+    predictionBasis,
+    openSections,
+    onOpenSectionsChange,
+}: AutoPaintResultsProps) {
+    const { t } = useTranslation('printing');
+    const summary = React.useMemo(() => {
+        const pixelCounts = new Map<string, number>();
+        for (const swatch of imageSwatches) {
+            const key = swatch.hex.slice(0, 7).toLowerCase();
+            pixelCounts.set(key, (pixelCounts.get(key) ?? 0) + (swatch.count ?? 0));
+        }
+        return summarizeAutoPaintResult(result, { pixelCounts });
+    }, [result, imageSwatches]);
+    const qualityLabel = translateRuntimeMessage(getConfidenceLabel(result.confidence));
+    const qualityPercent = Math.round(result.confidence * 100);
+    const knownMethodCount = Object.values(summary.methodCounts).reduce((a, b) => a + b, 0);
+    const simulatedCount = summary.methodCounts.simulated;
+
+    const headline =
+        summary.certaintyBand === null
+            ? t('autoPaintResults.headlineUnknown', { quality: qualityLabel })
+            : t(`autoPaintResults.headline.${summary.certaintyBand}`, { quality: qualityLabel });
+    const evidenceSentence =
+        knownMethodCount === 0
+            ? null
+            : simulatedCount === knownMethodCount
+              ? t('autoPaintResults.summaryAllSimulated', { count: knownMethodCount })
+              : simulatedCount > 0
+                ? t('autoPaintResults.summarySomeSimulated', {
+                      simulated: simulatedCount,
+                      total: knownMethodCount,
+                  })
+                : t('autoPaintResults.summaryMeasured');
+
+    const scrollTo = (id: string) => {
+        // Folded sections open when their link is used.
+        if (id === SECTION_IDS.zones && !openSections.zones)
+            onOpenSectionsChange({ ...openSections, zones: true });
+        if (id === SECTION_IDS.details && !openSections.details)
+            onOpenSectionsChange({ ...openSections, details: true });
+        document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    };
+    const nav: Array<[string, string]> = [
+        [SECTION_IDS.summary, t('autoPaintResults.sectionSummary')],
+        [SECTION_IDS.nextStep, t('autoPaintResults.sectionNextStep')],
+        [SECTION_IDS.colors, t('autoPaintResults.sectionColors')],
+        [SECTION_IDS.zones, t('autoPaintResults.sectionTransitionZones')],
+        [SECTION_IDS.details, t('autoPaintResults.sectionDetails')],
+    ];
+    const kpis: Array<{ value: React.ReactNode; label: string }> = [
+        {
+            value: `${qualityPercent}%`,
+            label: t('autoPaintResults.kpiConfidence', { label: qualityLabel }),
+        },
+        {
+            value: summary.error.average.toFixed(1),
+            label: t('autoPaintResults.kpiAverageDeltaE'),
+        },
+        {
+            value:
+                summary.certainty === null
+                    ? t('autoPaintResults.unknown')
+                    : `${Math.round(summary.certainty * 100)}%`,
+            label: t('autoPaintResults.kpiCertainty'),
+        },
+        {
+            value: `${result.totalHeight.toFixed(2)} mm`,
+            label:
+                physicalLayerCount !== undefined
+                    ? t('autoPaintResults.kpiLayersZones', {
+                          layers: physicalLayerCount,
+                          zones: result.transitionZones.length,
+                      })
+                    : t('autoPaintResults.kpiZones', { zones: result.transitionZones.length }),
+        },
+    ];
+
+    return (
+        <div className="@container" data-testid="autopaint-results">
+            <div className="mx-auto flex max-w-5xl gap-8 px-4 py-6 @lg:px-6">
+                <nav
+                    className="sticky top-6 hidden w-40 flex-shrink-0 self-start @4xl:block"
+                    aria-label={t('autoPaintResults.onThisPage')}
+                >
+                    <div className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        {t('autoPaintResults.onThisPage')}
+                    </div>
+                    <ul className="space-y-0.5">
+                        {nav.map(([id, label]) => (
+                            <li key={id}>
+                                <button
+                                    type="button"
+                                    onClick={() => scrollTo(id)}
+                                    className="w-full rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                    {label}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+
+                <div className="min-w-0 max-w-3xl flex-1 space-y-6">
+                    <section id={SECTION_IDS.summary} className="scroll-mt-4 space-y-3">
+                        <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                            {t('autoPaintResults.eyebrow')}
+                        </div>
+                        <h2 className="text-2xl font-bold" data-testid="autopaint-results-headline">
+                            {headline}
+                        </h2>
+                        <p className="text-sm text-muted-foreground">
+                            {evidenceSentence}{' '}
+                            {summary.error.worst &&
+                                t('autoPaintResults.summaryWorst', {
+                                    hex: summary.error.worst.targetHex,
+                                    value: summary.error.worst.deltaE.toFixed(1),
+                                })}
+                        </p>
+                        <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card @2xl:grid-cols-4">
+                            {kpis.map((kpi, index) => (
+                                <div
+                                    key={index}
+                                    className="flex flex-col-reverse border-border p-3 [&:not(:first-child)]:border-l @max-2xl:[&:nth-child(3)]:border-l-0 @max-2xl:[&:nth-child(n+3)]:border-t"
+                                >
+                                    <dt className="mt-0.5 text-xs text-muted-foreground">
+                                        {kpi.label}
+                                    </dt>
+                                    <dd className="text-xl font-bold tabular-nums">{kpi.value}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                        {predictionBasis !== 'match' && (
+                            <p
+                                className="flex items-start gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+                                data-testid="autopaint-results-basis-note"
+                                data-basis={predictionBasis}
+                            >
+                                <Info
+                                    className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary"
+                                    aria-hidden
+                                />
+                                {predictionBasis === 'brightness'
+                                    ? t('autoPaintResults.basisBrightness')
+                                    : t('autoPaintResults.basisRouted')}
+                            </p>
+                        )}
+                    </section>
+
+                    <section id={SECTION_IDS.nextStep} className="scroll-mt-4 space-y-2">
+                        <h3 className="text-base font-semibold">
+                            {t('autoPaintResults.sectionNextStep')}
+                        </h3>
+                        <NextStepCard
+                            step={summary.nextStep}
+                            coverage={result.confidenceFactors.filamentCoverage}
+                            onOpenPaletteProof={onOpenPaletteProof}
+                        />
+                        <NextFilamentSuggestion
+                            filaments={filaments}
+                            imageSwatches={imageSwatches}
+                            addFilamentWithProps={addFilamentWithProps}
+                        />
+                    </section>
+
+                    <section id={SECTION_IDS.colors} className="scroll-mt-4 space-y-2">
+                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <h3 className="text-base font-semibold">
+                                {t('autoPaintResults.sectionColors')}
+                            </h3>
+                            <span className="text-xs text-muted-foreground">
+                                {t('autoPaintResults.colorsHint')}
+                            </span>
+                        </div>
+                        <div
+                            className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+                            data-testid="autopaint-results-error-stats"
+                        >
+                            <span>
+                                {t('autoPaintResults.statTypical')}{' '}
+                                <b className="tabular-nums text-foreground">
+                                    {t('autoPaintResults.deltaE', {
+                                        value: summary.error.median.toFixed(1),
+                                    })}
+                                </b>
+                            </span>
+                            <span title={t('autoPaintResults.statP95Hint')}>
+                                {t('autoPaintResults.statP95')}{' '}
+                                <b className="tabular-nums text-foreground">
+                                    {t('autoPaintResults.deltaE', {
+                                        value: summary.error.p95.toFixed(1),
+                                    })}
+                                </b>
+                            </span>
+                            {summary.error.worst && (
+                                <span className="inline-flex items-center gap-1">
+                                    {t('autoPaintResults.statWorst')}
+                                    <span
+                                        className="h-3 w-3 rounded border border-border"
+                                        style={{ backgroundColor: summary.error.worst.targetHex }}
+                                        aria-hidden
+                                    />
+                                    <b className="tabular-nums text-foreground">
+                                        {t('autoPaintResults.deltaE', {
+                                            value: summary.error.worst.deltaE.toFixed(1),
+                                        })}
+                                    </b>
+                                </span>
+                            )}
+                        </div>
+                        <ul>
+                            {summary.colors.map((color) => (
+                                <ColorRow
+                                    key={color.id}
+                                    color={color}
+                                    isWorst={
+                                        summary.colors.length > 1 && color === summary.error.worst
+                                    }
+                                    fullBarDeltaE={Math.max(
+                                        MIN_FULL_BAR_DELTA_E,
+                                        summary.error.worst?.deltaE ?? 0
+                                    )}
+                                />
+                            ))}
+                            {summary.unmappedColors.map((color) => (
+                                <UnmappedColorRow
+                                    key={color.hex}
+                                    hex={color.hex}
+                                    share={color.share}
+                                />
+                            ))}
+                        </ul>
+                    </section>
+
+                    <FoldSection
+                        id={SECTION_IDS.zones}
+                        testId="autopaint-results-transition-zones"
+                        open={openSections.zones}
+                        onOpenChange={(zones) => onOpenSectionsChange({ ...openSections, zones })}
+                        title={t('autoPaintResults.sectionTransitionZones')}
+                        meta={
+                            <>
+                                {t('autoPaintTab.zoneCount', {
+                                    count: result.transitionZones.length,
+                                })}
+                                {' · '}
+                                {t('autoPaintTab.totalHeight', {
+                                    height: result.totalHeight.toFixed(2),
+                                })}
+                            </>
+                        }
+                    >
+                        <TransitionZones
+                            result={result}
+                            physicalLayerCount={physicalLayerCount}
+                            autoPaintMaxHeight={autoPaintMaxHeight}
+                        />
+                    </FoldSection>
+
+                    <FoldSection
+                        id={SECTION_IDS.details}
+                        testId="autopaint-results-details"
+                        open={openSections.details}
+                        onOpenChange={(details) =>
+                            onOpenSectionsChange({ ...openSections, details })
+                        }
+                        title={t('autoPaintResults.sectionDetails')}
+                        meta={t('autoPaintResults.detailsHint')}
+                    >
+                        <div className="space-y-4">
+                            <div className="space-y-2 text-xs">
+                                <div className="flex items-center justify-between">
+                                    <span className="font-semibold">
+                                        {t('autoPaintTab.resultConfidence')}
+                                    </span>
+                                    <span className="font-semibold text-primary">
+                                        {t('autoPaintTab.confidenceValue', {
+                                            confidence: qualityLabel,
+                                            percentage: qualityPercent,
+                                        })}
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-3 gap-2">
+                                    <ConfidenceStat
+                                        label={t('autoPaintTab.calibration')}
+                                        value={result.confidenceFactors.calibrationQuality}
+                                    />
+                                    <ConfidenceStat
+                                        label={t('autoPaintTab.coverage')}
+                                        value={result.confidenceFactors.filamentCoverage}
+                                    />
+                                    <ConfidenceStat
+                                        label={t('autoPaintTab.compression')}
+                                        value={result.confidenceFactors.compressionImpact}
+                                    />
+                                </div>
+                            </div>
+                            <AppearanceModelStat result={result} />
+                            <OptimizerStats result={result} />
+                        </div>
+                    </FoldSection>
+                </div>
+            </div>
+        </div>
+    );
+}

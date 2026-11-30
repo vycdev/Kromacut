@@ -133,7 +133,7 @@ Créez une plaque multimatériau plutôt qu’un relief en paliers, soit face ve
 
 ## Zones de transition et confiance
 
-Les zones décrivent les séquences physiques ; la confiance décrit les observations et les limites de modélisation, pas une exactitude d’impression mesurée. Consultez [Lire le résultat](auto-paint#transition-zones-and-confidence).
+Une fois la peinture automatique calculée, basculez le volet de droite entre **Modèle 3D** et **Résultats**. Une petite pastille **Obsolète** signale un modèle généré avant le dernier résultat ; elle ne bloque jamais le modèle. Les zones décrivent les séquences physiques ; la confiance décrit les observations et les limites de modélisation, pas une exactitude d’impression mesurée. Consultez [Vue des résultats](auto-paint#results-view) et [Lire le résultat](auto-paint#transition-zones-and-confidence).
 
 ## Épreuve de palette
 
