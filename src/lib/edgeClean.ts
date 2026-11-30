@@ -21,8 +21,8 @@
  *    blurred line resolves to one or two tones instead of a ramp.
  *    A line pixel takes the kept color that best explains its most distinct pixel as a dilution
  *    over the flank. If that color is farther than `lineFitMaxDeltaE` from the pixel, it takes
- *    the nearest kept line color on the same side of the flank instead (lighter or darker), or
- *    the nearest kept color when there is none. The prototype had no such check; on the 64-color
+ *    the nearest kept line color on the same side of every flank instead (lighter or darker, by
+ *    L*), or the nearest kept color when there is none. The prototype had no such check; on the 64-color
  *    scene from the Ward-based Auto (#252) it turned faint grey strands into the blue-grey of a
  *    nearby region.
  *
@@ -48,8 +48,10 @@ export interface EdgeCleanOptions {
     /**
      * A line tone takes the kept color that best explains it as a dilution over its flank only
      * when that color is also within this ΔE76 of the line's most distinct pixel. Otherwise it
-     * takes the nearest kept line color (or the nearest kept color when there is none), so a
-     * faint strand does not take an unrelated region color such as a blue-grey hair shadow.
+     * takes the nearest kept line color that is lighter than every flank when the strand is, or
+     * darker when the strand is; with none, the nearest kept color, which may be a region color.
+     * This keeps faint strands from taking an unrelated region color such as a blue-grey hair
+     * shadow in most cases.
      */
     lineFitMaxDeltaE?: number;
 }
@@ -463,18 +465,15 @@ export function analyzeEdges(
                 v = best;
             } else {
                 // The fit is too far from the strand's own tone: take the nearest kept line color
-                // that lies on the same side of a flank as the strand (a light highlight stays
-                // light, a dark strand stays dark).
+                // that is lighter than every flank when the strand is, or darker than every flank
+                // when the strand is (a light highlight stays light, a dark strand stays dark).
                 const sameSide = (b: number) => {
                     for (const f of fa === fb ? [fa] : [fa, fb]) {
-                        let dot = 0;
-                        for (let k = 0; k < 3; k++)
-                            dot +=
-                                (lab[e * 3 + k] - lab[f * 3 + k]) *
-                                (lab[b * 3 + k] - lab[f * 3 + k]);
-                        if (dot > 0) return true;
+                        const strand = lab[e * 3] - lab[f * 3];
+                        const line = lab[b * 3] - lab[f * 3];
+                        if (strand * line <= 0) return false;
                     }
-                    return false;
+                    return true;
                 };
                 let lineNearest = -1;
                 let lineNearestD = Infinity;
