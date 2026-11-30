@@ -56,7 +56,11 @@ description: 了解两阶段减色流程、固定调色板，以及重新着色�
 
 使用固定调色板应用后，如果图像中至少四分之一的部分与每种已启用的调色板颜色相差都超过ΔE 20，就会显示提示，例如：“图像中有 32% 的部分在此调色板中没有相近的颜色，主要是深色调。可考虑添加深色耗材。”任何匹配都无法找回调色板缺少的色调，添加或启用更接近的颜色才可以。该提示仅供参考：它不会改变任何内容，并会在撤销、任何其他图像编辑，或勾选的调色板及其颜色更改后消失。该百分比只计算可见像素，以算法步骤之后的状态为准。
 
-**供应商调色板**是耗材名称及宣传十六进制颜色的非官方参考集合，不保证当前产品供应情况或打印颜色准确度。例如，Bambu参考颜色使用[Bambu Lab耗材十六进制色表](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf)。Kromacut与制造商没有隶属关系，也未获其认可。
+**供应商调色板**是耗材名称及十六进制颜色的非官方参考集合。十六进制值来自此处注明的来源，可能与制造商页面上的颜色不同。这些调色板不保证当前产品供应情况或打印颜色准确度。例如，Bambu参考颜色使用[Bambu Lab耗材十六进制色表](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf)。Kromacut与制造商没有隶属关系，也未获其认可。
+
+可在制造商的产品页面查看颜色名称。 [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
+
+Polymaker、Prusament 和 SUNLU 调色板的颜色值来自 [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9)。ELEGOO PLA (RFID) 的颜色值来自 [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data)。两个来源均采用 MIT 许可证。
 
 内置和供应商调色板只读。克隆后可自定义。实际耗材卷及叠层表现请单独使用[耗材校准](calibration-theory)。
 

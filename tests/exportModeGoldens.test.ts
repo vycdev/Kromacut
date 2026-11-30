@@ -125,7 +125,21 @@ async function standardRoot(strength: SmoothMeshingStrength) {
             ...noYield,
             strength,
         });
-        root.add(meshFrom(mesh.positions, mesh.indices, COLORS[layer]));
+        const part = meshFrom(mesh.positions, mesh.indices, COLORS[layer]);
+        if (strength !== 'none') {
+            // As ThreeDView tags smoothed relief layers, so the STL is one solid (#111).
+            Object.assign(part.geometry.userData.kromacutExportGeometry, {
+                activePixels: active,
+                width: WIDTH,
+                height: HEIGHT,
+                pixelSize: PIXEL,
+                topZ: baseZ + thickness,
+                baseZ,
+                compactHeightfield: false,
+                smoothReliefStrength: strength,
+            });
+        }
+        root.add(part);
         baseZ += thickness;
     }
     return root;
