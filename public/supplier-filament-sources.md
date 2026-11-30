@@ -22,7 +22,7 @@ when correcting names, links, or values.
 | ELEGOO PLA (RFID) | [Official listing](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg) | [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data) | Community transcription, 15 colors |
 
 The SUNLU set takes its values from the PLA Classic product line in the pinned catalog. The
-Prusament sets contain selected solid colors. The ELEGOO set credits Ganja Panda's community transcription of ELEGOO RFID color codes. The library's separate transmission-distance measurements are excluded.
+Prusament sets contain selected colors, all solid except the glitter shade Opal Green. The ELEGOO set credits Ganja Panda's community transcription of ELEGOO RFID color codes. The library's separate transmission-distance measurements are excluded.
 
 The existing Bambu Lab PLA Basic palette transcribes the names and hex values from
 [Bambu Lab's manufacturer chart](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf).
