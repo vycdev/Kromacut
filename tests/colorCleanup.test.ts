@@ -670,3 +670,37 @@ test('a faint stroke of a colored line keeps the line color though it loses chro
     const img = { data, width: size };
     for (let y = 100; y < 140; y++) assert.equal(pixel(img, 100, y), rgb(RED), `y=${y}`);
 });
+
+test('faint strokes on colored backgrounds or in colored ink keep their line color', () => {
+    // A 3 px line in a region-sized share, a second region as a disc and a short faint stroke
+    // mixed from the line and the background. The stroke is far from its line in chroma only
+    // because of the dilution, which must not send it to the other region.
+    const cases: [string, number[], number[], number[], number][] = [
+        ['red ink on white, skin region', [250, 250, 250], [240, 200, 176], [192, 0, 0], 0.5],
+        [
+            'blue ink on white, light blue region',
+            [250, 250, 250],
+            [150, 180, 230],
+            [30, 60, 170],
+            0.6,
+        ],
+        ['ink on sky blue, navy region', [100, 170, 240], [40, 70, 140], [23, 17, 24], 0.6],
+        ['ink on red, darker red region', [210, 45, 72], [150, 30, 50], [23, 17, 24], 0.5],
+    ];
+    const size = 400;
+    for (const [name, BG, REGION, LINE, t] of cases) {
+        const STRAND = LINE.map((v, i) => Math.round(BG[i] + (v - BG[i]) * t));
+        const data = new Uint8ClampedArray(size * size * 4);
+        const put = (x: number, y: number, c: number[]) =>
+            data.set([...c, 255], (y * size + x) * 4);
+        for (let y = 0; y < size; y++)
+            for (let x = 0; x < size; x++)
+                put(x, y, Math.hypot(x - 280, y - 200) < 60 ? REGION : BG);
+        for (let y = 40; y < 360; y++) for (let x = 370; x < 373; x++) put(x, y, LINE);
+        for (let y = 100; y < 140; y++) put(100, y, STRAND);
+        cleanEdges(data, size, size);
+        const img = { data, width: size };
+        for (let y = 100; y < 140; y++)
+            assert.equal(pixel(img, 100, y), rgb(LINE), `${name} y=${y}`);
+    }
+});
