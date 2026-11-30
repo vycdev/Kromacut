@@ -41,3 +41,7 @@ src/wasm/pkg/
 # Agent workspace files
 .agents/
 .profiles/
+
+# Git refs unpacked by the mesh benchmarks; left behind if a run is killed.
+tests/benchmark/.budget-baseline-*
+tests/benchmark/.smooth-baseline-*
