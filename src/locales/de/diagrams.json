@@ -426,7 +426,7 @@
     "mapToRemainingColors": "Verbleibenden Farben zuordnen",
     "noTransparentHoles": "Keine transparenten Löcher",
     "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "Bis 256 Farben verschiebt Löschen nur die Pixel dieser Farbe; darüber läuft zuerst die Quantisierung.",
-    "above256ColorsChooseNoneForDirectRemapping": "Über 256 Farben für direkte Zuordnung Keine wählen; zum Entfernen des Hintergrunds Radierer oder Alpha = 0 verwenden."
+    "above256ColorsChooseNoneForDirectRemapping": "Über 256 Farben für direkte Zuordnung Keiner wählen; zum Entfernen des Hintergrunds Radierer oder Alpha = 0 verwenden."
   },
   "36_dedither_neighbors": {
     "title": "Nachbarunterstützung, kein Weichzeichnungsradius",

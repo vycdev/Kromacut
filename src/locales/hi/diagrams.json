@@ -426,7 +426,7 @@
     "mapToRemainingColors": "बचे रंगों में मैप करें",
     "noTransparentHoles": "पारदर्शी छेद नहीं",
     "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "256 रंगों तक मिटाना केवल उसी रंग के पिक्सेल बदलता है; इससे अधिक पर पहले रंग-कटौती एल्गोरिदम चलता है।",
-    "above256ColorsChooseNoneForDirectRemapping": "256 से अधिक रंगों पर सीधी रीमैपिंग के लिए कोई नहीं चुनें; पृष्ठभूमि हटाने के लिए इरेज़र या अल्फ़ा = 0 इस्तेमाल करें।"
+    "above256ColorsChooseNoneForDirectRemapping": "256 से अधिक रंगों पर सीधी रीमैपिंग के लिए कोई नहीं चुनें; पृष्ठभूमि हटाने के लिए रबर या अल्फ़ा = 0 इस्तेमाल करें।"
   },
   "36_dedither_neighbors": {
     "title": "पड़ोसी समर्थन, धुंधलाने की त्रिज्या नहीं",

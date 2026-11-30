@@ -426,7 +426,7 @@
     "mapToRemainingColors": "বাকি রঙে ম্যাপ করুন",
     "noTransparentHoles": "স্বচ্ছ গর্ত হয় না",
     "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "256টি পর্যন্ত রঙে মুছে ফেলা শুধু সেই রঙের পিক্সেল সরায়; এর বেশি হলে আগে রং-কমানোর পদ্ধতি চলে।",
-    "above256ColorsChooseNoneForDirectRemapping": "256টির বেশি রঙে সরাসরি পুনর্ম্যাপের জন্য কিছুই নয় বাছুন; পটভূমি সরাতে ইরেজার বা আলফা = 0 ব্যবহার করুন।"
+    "above256ColorsChooseNoneForDirectRemapping": "256টির বেশি রঙে সরাসরি পুনর্ম্যাপের জন্য কিছু নয় বাছুন; পটভূমি সরাতে রাবার বা আলফা = 0 ব্যবহার করুন।"
   },
   "36_dedither_neighbors": {
     "title": "প্রতিবেশীর সমর্থন, ঝাপসার ব্যাসার্ধ নয়",
