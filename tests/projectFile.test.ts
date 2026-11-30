@@ -175,6 +175,13 @@ test('the ZIP directory check counts the actual records and refuses ZIP64', asyn
     // An offset of 0xFFFFFFFF makes JSZip read a ZIP64 record this check would not see.
     const zip64 = patchEnd(await zipWith(3), { offset: 0xffffffff });
     assert.throws(() => checkZipDirectory(zip64), { message: 'invalid' });
+    // Bytes between the directory and the end record would shift where JSZip reads.
+    const plain = await zipWith(3);
+    const end = plain.length - 22;
+    const gapped = new Uint8Array(plain.length + 4);
+    gapped.set(plain.subarray(0, end));
+    gapped.set(plain.subarray(end), end + 4);
+    assert.throws(() => checkZipDirectory(gapped), { message: 'invalid' });
 });
 
 test('Keep detail round-trips and is off when a file does not mention it', async () => {

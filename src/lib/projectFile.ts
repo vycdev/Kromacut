@@ -308,7 +308,9 @@ export function checkZipDirectory(bytes: Uint8Array) {
         throw new Error('invalid');
     }
     if (entries > MAX_ENTRIES || size > MAX_ENTRIES * 1024) throw new Error('tooLarge');
-    if (offset + size > end) throw new Error('invalid');
+    // Without ZIP64 or data in front, the end record follows the directory directly. JSZip
+    // would treat a gap as prepended data and read records this walk never counted.
+    if (offset + size !== end) throw new Error('invalid');
     let at = offset;
     let records = 0;
     while (at < offset + size) {
