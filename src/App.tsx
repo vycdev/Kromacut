@@ -22,6 +22,8 @@ import sampleImage from './assets/logo.png';
 import CanvasPreview from './components/CanvasPreview';
 import type { CanvasPreviewHandle } from './components/CanvasPreview';
 import { SwatchesPanel } from './components/SwatchesPanel';
+import { ColorCleanupActions } from './components/ColorCleanupActions';
+import { useColorCleanup } from './hooks/useColorCleanup';
 import AdjustmentsPanel from './components/AdjustmentsPanel';
 import DeditherPanel from './components/DeditherPanel';
 import ImageResizePanel from './components/ImageResizePanel';
@@ -401,6 +403,7 @@ function App(): React.ReactElement | null {
     const {
         isQuantizing,
         isDedithering,
+        isCleaningColors,
         processingLabel,
         processingProgress,
         setProcessingProgress,
@@ -706,7 +709,7 @@ function App(): React.ReactElement | null {
         }
     };
 
-    const processingActive = isQuantizing || isDedithering;
+    const processingActive = isQuantizing || isDedithering || isCleaningColors;
     // A swatch merge or recolor being saved holds the image-edit lock; controls that would start
     // another image edit wait for it, like during processing.
     const [swatchRemapping, setSwatchRemapping] = useState(false);
@@ -731,6 +734,24 @@ function App(): React.ReactElement | null {
         quantize,
     });
     const { handleFiles, applyQuantize } = imageActions;
+    const colorCleanup = useColorCleanup({
+        imageSrc,
+        imageCanvas,
+        swatches,
+        swatchesLoading,
+        blocked: isCropMode || processingActive || imageCanvasLoading,
+        canvasPreviewRef,
+        beginProcessingEdit: imageActions.beginProcessingEdit,
+        onWorkingChange: imageActions.onColorCleanupWorkingChange,
+        onProgress: (value) => {
+            setProcessingProgress(clampProgress(value));
+            setProcessingStep((step) => ({ ...step, stepProgress: clampProgress(value) }));
+        },
+        commitImage: (url) => {
+            invalidate();
+            setImage(url, true);
+        },
+    });
     useImageHistoryShortcuts({
         undo,
         redo,
@@ -1084,7 +1105,9 @@ function App(): React.ReactElement | null {
                                                 inspector={swatchInspector}
                                                 onSwatchMerge={onSwatchMerge}
                                                 onSwatchApply={onSwatchApply}
-                                            />
+                                            >
+                                                <ColorCleanupActions cleanup={colorCleanup} />
+                                            </SwatchesPanel>
                                         </fieldset>
                                     </>
                                 )}

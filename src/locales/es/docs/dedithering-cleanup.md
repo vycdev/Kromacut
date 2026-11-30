@@ -46,6 +46,17 @@ Las flechas de restablecimiento de cada campo recuperan peso 4 o pasadas 1. El r
 
 Pulsar Aplicar repetidamente sigue limpiando la imagen ya limpiada. No son comparaciones independientes con el original.
 
+## Limpiar colores
+
+La tarjeta **Colores de la imagen** tiene una fila **Limpiar colores** debajo de las muestras. Ambas acciones trabajan sobre la imagen reducida actual, así que úsalas después de **Ajustes de cuantización** → **Aplicar**. Necesitan 256 colores o menos, y cada una es un solo paso de **Deshacer**. A diferencia de eliminar el tramado, se ejecutan después de la cuantización.
+
+- **Limpiar bordes** asigna los tonos de desenfoque y suavizado a la zona o línea a la que pertenecen, de modo que un contorno se convierte en un tono continuo en lugar de una rampa de colores intermedios. Solo usa colores que ya están en la imagen, y la misma imagen siempre da el mismo resultado. La nota bajo los botones muestra cuántos colores quedan, divididos en colores de zona y colores de línea.
+- **Fusionar colores pequeños…** abre una ayuda que fusiona cada color que cubre menos de la proporción elegida de la imagen (por defecto **0,5 %**) con el color restante más cercano. Antes de fusionar, muestra cuántos colores están bajo el umbral y cuántos quedarán.
+
+Con **Conservar líneas finas** activado (por defecto), los colores que forman líneas finas se quedan aunque sean pequeños, así que los contornos y los mechones se conservan. También se queda un color pequeño sin nada parecido en la imagen, como un ojo pequeño o un brillo. Desactiva Conservar líneas finas para fusionar también los tonos de línea.
+
+Revisa después los contornos con mucho zoom. Limpiar bordes lleva cada píxel mezclado a un lado de su borde, así que los contornos gruesos pueden quedar algo más marcados y los detalles diminutos entre dos colores pueden cambiar. Usa Deshacer para comparar.
+
 ## Efecto en la impresión
 
 Quitar píxeles aislados de otro color puede eliminar islas diminutas, pero también detalles deseados. El alfa participa en la votación, así que la limpieza puede ampliar o reducir la silueta y abrir o cerrar agujeros.

@@ -307,5 +307,31 @@
         "description": "PNG, JPG, WebP বা আপনার ব্রাউজার খুলতে পারে এমন যেকোনো ছবি। ছবিটি এই ডিভাইসেই থাকে।",
         "chooseImage": "ছবি বেছে নিন",
         "trySample": "নমুনা দিয়ে চেষ্টা করুন"
+    },
+    "colorCleanup": {
+        "title": "রঙ পরিষ্কার করুন",
+        "cleanEdges": "কিনারা পরিষ্কার করুন",
+        "cleanEdgesTitle": "ঝাপসা ও অ্যান্টি-অ্যালিয়াসিংয়ের মাঝের রঙগুলোকে যে অঞ্চল বা রেখার অংশ, তার সঙ্গে মিলিয়ে দিন",
+        "mergeSmallColors": "ছোট রঙ মেলান…",
+        "hint": "দুটিই বর্তমান রঙের ওপর কাজ করে, আর প্রতিটি একবার পূর্বাবস্থায় ফেরান দিয়ে ফেরানো যায়।",
+        "cleanEdgesResult_one": "কিনারা পরিষ্কার করুন: {{before}} → {{count}}টি রঙ (অঞ্চলের রঙ: {{regions}}, রেখার রঙ: {{lines}})।",
+        "cleanEdgesResult_other": "কিনারা পরিষ্কার করুন: {{before}} → {{count}}টি রঙ (অঞ্চলের রঙ: {{regions}}, রেখার রঙ: {{lines}})।",
+        "tooManyColors": "এগুলো সর্বোচ্চ {{max}}টি রঙে কমানো ছবিতে কাজ করে। আগে রঙ কমানোর সেটিংসে রঙ কমান।",
+        "tooFewColors": "অন্তত ২টি রঙ দরকার।",
+        "mergeTitle": "ছোট রঙ মেলান",
+        "mergeUnderCount_one": "সীমার নিচে {{count}}টি রঙ",
+        "mergeUnderCount_other": "সীমার নিচে {{count}}টি রঙ",
+        "mergeCounting": "রঙ গোনা হচ্ছে…",
+        "mergeUnder": "এর কম",
+        "mergeThresholdLabel": "ছবির এই শতাংশের কম জায়গা জুড়ে থাকা রঙগুলো মেলান",
+        "mergeResult_one": "→ {{count}}টি রঙ",
+        "mergeResult_other": "→ {{count}}টি রঙ",
+        "keepThinLines": "সরু রেখা রাখুন",
+        "keepThinLinesHint": "যে রঙগুলো রেখা তৈরি করে, ছোট হলেও সেগুলো থাকে। কাছাকাছি কোনো রঙ নেই এমন ছোট রঙও থাকে।",
+        "mergeKept": "কাছাকাছি কিছু নেই বলে রাখা হয়েছে: {{distinct}}। সরু রেখা হিসেবে রাখা হয়েছে: {{lines}}।",
+        "mergeApply_one": "{{count}}টি রঙ মেলান",
+        "mergeApply_other": "{{count}}টি রঙ মেলান",
+        "mergeNothing": "মেলানোর কিছু নেই",
+        "close": "বন্ধ করুন"
     }
 }
