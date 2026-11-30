@@ -21,9 +21,9 @@
  *    blurred line resolves to one or two tones instead of a ramp.
  *    A line pixel takes the kept color that best explains its most distinct pixel as a dilution
  *    over the flank. A fitted region color must also be close to that pixel in chroma (a*, b*),
- *    allowing for the dilution; otherwise the pixel takes the nearest kept color. The prototype had no such check; on the 64-color scene from the
- *    Ward-based Auto (#252) it turned faint warm-grey strands into the blue-grey of a nearby
- *    region.
+ *    allowing for the dilution; otherwise the pixel takes the nearest kept color. Without this
+ *    check, faint warm-grey strands on a 64-color scene from the Ward-based Auto (#252) took the
+ *    blue-grey of a nearby region.
  *
  * Only fully opaque pixels take part. Transparent and semi-transparent pixels are left as they
  * are and stop the cross-section walk like the image border does.
