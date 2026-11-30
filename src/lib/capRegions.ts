@@ -323,7 +323,9 @@ function validTriangle(polygon: CapPolygon, floatAreaEpsilon: number) {
  * exact reverse except the outline's own edges, each used once in its own
  * direction. Positive triangles whose edges cancel down to the outline cover
  * every point inside it exactly once, so there are no gaps, overlaps,
- * dropped vertices or T-junctions.
+ * dropped vertices or T-junctions. That relies on the loops themselves being
+ * simple and nested as outer outline and holes, as traced pixel outlines are
+ * and as smoothing keeps them (every vertex moves under half a pixel).
  */
 export function tilesCapExactly(
     polygon: CapPolygon,
