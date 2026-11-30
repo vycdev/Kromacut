@@ -62,7 +62,8 @@ test('@smoke Auto-paint help sits behind ⓘ and conflict notes appear only when
     await regionStacks.click();
     await expect(note).toHaveText('Multi-head turned off');
     await regionStacks.click();
-    await expect(note).toHaveCount(0);
+    // Well before the note would expire on its own.
+    await expect(note).toHaveCount(0, { timeout: 1_000 });
 
     // The one-line separation result links to the full breakdown in Results.
     const enhanced = page.getByTestId('autopaint-enhanced-color-match');

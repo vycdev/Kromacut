@@ -178,7 +178,7 @@ Depois de a Pintura automática concluir o cálculo, o painel direito mostra um 
 | **Próximo passo** | O que fazer a seguir: imprimir uma Prova de paleta para as maiores cores simuladas, concluir uma prova de validação ou experimentar outro filamento. **Sugerir o próximo filamento** também está aqui. |
 | **Cores** | Cada cor da imagem ao lado da cor de impressão prevista, o seu ΔE, a origem da previsão e a sua parte da imagem. A pior cor fica assinalada. |
 | **Típico** / **Percentil 95** / **Pior** | **Típico** é a mediana do ΔE por área da imagem. No máximo, 5% da área da imagem com previsão está pior do que o **Percentil 95**. **Pior** é a pior cor individual. |
-| **Zonas de transição** e **Detalhes** | Recolhidos por predefinição. Detalhes contém os fatores da Confiança do resultado, o modelo de aparência e as estatísticas do otimizador descritas abaixo. |
+| **Zonas de transição** e **Detalhes** | Recolhidos por predefinição. Detalhes contém a análise da separação de cores, os fatores da Confiança do resultado, o modelo de aparência e as estatísticas do otimizador descritas abaixo. |
 
 O ΔE compara uma cor-alvo com a previsão do Kromacut para ela. Um ΔE pequeno só significa que a previsão está próxima; uma previsão simulada pode ainda diferir da impressão real. Com **Correspondência de cores melhorada** desativada, um modelo padrão define as alturas pela luminância e não por estas correspondências, por isso o relatório indica que as cores listadas são apenas as correspondências imprimíveis mais próximas. Com **Modo multicabeças** ou **Pilhas por região**, a impressão pode usar pilhas diferentes da sequência partilhada, por isso o relatório assinala as cores listadas e o ΔE como estimativas.
 
