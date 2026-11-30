@@ -133,7 +133,14 @@ export function useSwatchInspector({
         const ctx = imageCanvas?.getContext('2d', { willReadFrequently: true });
         if (!imageCanvas || !ctx || !imageCanvas.width || !imageCanvas.height) return null;
         const { width, height } = imageCanvas;
-        const data = ctx.getImageData(0, 0, width, height).data;
+        let data: Uint8ClampedArray;
+        try {
+            data = ctx.getImageData(0, 0, width, height).data;
+        } catch (err) {
+            // A full-size readback can fail on a very large image; the popover just stays shut.
+            console.warn('swatch scan failed', err);
+            return null;
+        }
         const pixels = findColorPixels(data, selectedColor);
         return {
             count: pixels.length,

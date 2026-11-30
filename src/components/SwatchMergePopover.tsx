@@ -92,7 +92,9 @@ export const SwatchMergePopover: React.FC<Props> = ({
             side="bottom"
             align="start"
             sideOffset={6}
-            className="w-[var(--radix-popover-trigger-width)] min-w-64 max-w-[calc(100vw-2rem)] p-3 space-y-3"
+            collisionPadding={8}
+            // A short window scrolls the popover instead of pushing Merge out of reach.
+            className="w-[var(--radix-popover-trigger-width)] min-w-64 max-w-[calc(100vw-2rem)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-3 space-y-3"
             data-testid="swatch-merge-popover"
             aria-label={t('swatchesPanel.mergeDialogLabel', { color: name(swatch) })}
             onInteractOutside={(e) => {

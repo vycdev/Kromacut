@@ -780,7 +780,8 @@ function App(): React.ReactElement | null {
         imageCanvas,
         pixelCount: imageDimensions ? imageDimensions.width * imageDimensions.height : undefined,
         enabled: mode === '2d' && !docsOpen && !processingActive && !isCropMode && !!imageSrc,
-        busy: swatchRemapping,
+        // Also while the colors are recounted after an edit: the popover can't show until then.
+        busy: swatchRemapping || swatchesLoading,
     });
     const swatchInspectorBusy = swatchInspector.pickActive || !!swatchInspector.selected;
     const resetSwatchInspector = swatchInspector.reset;

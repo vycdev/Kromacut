@@ -153,6 +153,11 @@ export const SwatchesPanel: React.FC<Props> = ({
     }, [swatches]);
     // Merge and Recolor move on from the popover, so its close must not refocus the swatch.
     const skipReturnFocusRef = useRef(false);
+    // A close that skipped its focus return (Merge, Recolor, a click elsewhere) must not leave the
+    // flag set for the next popover.
+    useEffect(() => {
+        if (selectedKey) skipReturnFocusRef.current = false;
+    }, [selectedKey]);
     const dialogRef = useRef<HTMLDivElement | null>(null);
     useEffect(() => {
         if (openSwatch) dialogRef.current?.focus();

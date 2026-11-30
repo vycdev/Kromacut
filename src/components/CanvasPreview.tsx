@@ -682,10 +682,18 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             }
             const sctx = source.getContext('2d');
             if (!sctx) return null;
+            let data: ImageData;
+            try {
+                data = sctx.getImageData(0, 0, source.width, source.height);
+            } catch (err) {
+                // The normal image stays drawn; the highlight and pick just don't apply.
+                console.warn('swatch readback failed', err);
+                return null;
+            }
             const entry: NonNullable<typeof swatchSourceRef.current> = {
                 canvas: source,
                 src: imageSrc,
-                data: sctx.getImageData(0, 0, source.width, source.height),
+                data,
             };
             swatchSourceRef.current = entry;
             return entry;
