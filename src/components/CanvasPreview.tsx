@@ -167,8 +167,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const originalCanvasRef = useRef<HTMLCanvasElement | null>(null);
         // Image colors view (dim or merge preview) at image size; null draws the image itself.
         const swatchCanvasRef = useRef<HTMLCanvasElement | null>(null);
-        const { adjustedPreview, invalidatePreview, editPreview, exportAdjusted, previewFailed } =
-            useImageEditRenderer(imageSrc);
+        const {
+            adjustedPreview,
+            invalidatePreview,
+            refreshPreview,
+            editPreview,
+            exportAdjusted,
+            previewFailed,
+        } = useImageEditRenderer(imageSrc);
         const mountedRef = useRef(true);
         const activeTouchStrokeRef = useRef<ActiveTouchStroke | null>(null);
         // Object URLs of our own pending commits. When one of them arrives back
@@ -970,8 +976,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         releaseTouchUpSnapshot();
                         touchUpSnapshotRef.current = { src: url, canvas: snapshot };
                         // One recompute per commit keeps the adjusted preview exact
-                        // without paying for it on every pointer move.
-                        invalidatePreview();
+                        // without paying for it on every pointer move. The current adjusted
+                        // image, which already shows the strokes, stays up until it lands.
+                        refreshPreview();
                         requestDraw();
                     } else {
                         rollbackUnsavedTouchUps();

@@ -118,3 +118,88 @@ test('@smoke adjustment preview reuses one worker, cancels old requests, and can
     ).toBeDisabled();
     await expect.poll(probe).toMatchObject({ workers: 1, previews: 3, exports: 1 });
 });
+
+type PngHold = { hold: boolean; held: number; release: () => void };
+
+/** Holds the image worker's PNG results until the test releases them. */
+async function holdWorkerPngResults(page: Page) {
+    await page.addInitScript(() => {
+        const queue: Array<() => void> = [];
+        const state: PngHold = {
+            hold: true,
+            held: 0,
+            release: () => {
+                state.hold = false;
+                queue.splice(0).forEach((deliver) => deliver());
+            },
+        };
+        (window as unknown as { pngHold: PngHold }).pngHold = state;
+        const NativeWorker = Worker;
+        window.Worker = class extends NativeWorker {
+            constructor(url: URL | string, options?: WorkerOptions) {
+                super(url, options);
+                if (!String(url).includes('imageEditing.worker')) return;
+                let handler: ((event: MessageEvent) => void) | null = null;
+                this.addEventListener('message', (event: MessageEvent) => {
+                    const deliver = () => handler?.call(this, event);
+                    if (state.hold && event.data?.image instanceof Blob) {
+                        state.held++;
+                        queue.push(deliver);
+                    } else deliver();
+                });
+                Object.defineProperty(this, 'onmessage', {
+                    configurable: true,
+                    get: () => handler,
+                    set: (fn: ((event: MessageEvent) => void) | null) => {
+                        handler = fn;
+                    },
+                });
+            }
+        };
+    });
+    return {
+        held: () => page.evaluate(() => (window as unknown as { pngHold: PngHold }).pngHold.held),
+        release: () =>
+            page.evaluate(() => (window as unknown as { pngHold: PngHold }).pngHold.release()),
+    };
+}
+
+test('@smoke a pending Apply holds the adjustment sliders until its render lands', async ({
+    page,
+}) => {
+    const png = await holdWorkerPngResults(page);
+    await loadImage(page);
+    const slider = page.getByRole('slider').first();
+    await slider.focus();
+    await slider.press('ArrowRight');
+    await slider.press('Tab');
+    await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
+    await expect.poll(png.held).toBe(1);
+    // A slider moved now would be baked over and then reset with the panel.
+    await expect(slider).toHaveAttribute('data-disabled', '');
+    await png.release();
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
+    await expect(
+        page.getByRole('button', { name: 'Reset all adjustments', exact: true })
+    ).toBeDisabled();
+    await expect(slider).not.toHaveAttribute('data-disabled', '');
+});
+
+test('@smoke Dedither still lands when 3D opens while its input is being prepared', async ({
+    page,
+}) => {
+    const png = await holdWorkerPngResults(page);
+    await page.goto('/app');
+    // A dithered photo, so Dedither has pixels to change.
+    await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
+    await expect(page.getByText('Image: 1000×835', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+    await page.getByTestId('dedither-apply').click();
+    // The input export is waiting in the worker; leaving 2D unmounts the preview.
+    await expect.poll(png.held).toBe(1);
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await png.release();
+    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await expect(page.getByTestId('dedither-apply')).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
+});

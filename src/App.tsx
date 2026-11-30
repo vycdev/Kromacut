@@ -714,7 +714,6 @@ function App(): React.ReactElement | null {
     // A swatch merge or recolor being saved holds the image-edit lock; controls that would start
     // another image edit wait for it, like during processing.
     const [swatchRemapping, setSwatchRemapping] = useState(false);
-    const imageEditBusy = processingActive || swatchRemapping;
     const imageActions = useImageEditingActions({
         imageSrc,
         imageCanvasLoading,
@@ -735,6 +734,8 @@ function App(): React.ReactElement | null {
         quantize,
     });
     const { handleFiles, applyQuantize } = imageActions;
+    // Apply renders in the background and holds the same lock until it lands.
+    const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
     const colorCleanup = useColorCleanup({
         imageSrc,
         imageCanvas,

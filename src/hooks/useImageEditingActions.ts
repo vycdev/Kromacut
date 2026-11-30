@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
 import { ADJUSTMENT_DEFAULTS } from '../lib/applyAdjustments';
@@ -156,11 +156,17 @@ export function useImageEditingActions({
             if (sourceUrl) URL.revokeObjectURL(sourceUrl);
         }
     };
+    // Apply renders in the background. It holds the edit lock until it lands, so a slider
+    // change made meanwhile cannot be baked over and then reset with the panel.
+    const [bakingAdjustments, setBakingAdjustments] = useState(false);
     const bakeAdjustments = async (values: Record<string, number>) => {
-        const current = beginEdit();
-        if (!current || !canvasPreviewRef.current) return;
+        const preview = canvasPreviewRef.current;
+        if (!preview) return;
+        const current = beginProcessingEdit();
+        if (!current) return;
+        setBakingAdjustments(true);
         try {
-            const blob = await canvasPreviewRef.current.exportAdjustedImageBlob?.(values);
+            const blob = await preview.exportAdjustedImageBlob?.(values);
             if (!blob || !current()) return;
             commit(blob);
             setAdjustments(ADJUSTMENT_DEFAULTS);
@@ -170,6 +176,9 @@ export function useImageEditingActions({
                 console.warn('Bake adjustments failed', error);
                 alert(t('workspace:adjustmentsPanel.applyRenderFailed'));
             }
+        } finally {
+            endProcessingEdit();
+            setBakingAdjustments(false);
         }
     };
     const saveCrop = async () => {
@@ -256,6 +265,7 @@ export function useImageEditingActions({
         loadBundledImage,
         resizeCurrentImage,
         bakeAdjustments,
+        bakingAdjustments,
         saveCrop,
         cancelCrop,
         commitTouchUp,

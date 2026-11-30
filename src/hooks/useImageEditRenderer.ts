@@ -16,7 +16,12 @@ export function useImageEditRenderer(imageSrc: string | null) {
         image?: Preview;
         request?: AbortController;
     }>({});
-    const exports = useRef(new Set<AbortController>());
+    // Each pending export remembers the image it started from. A new image cancels it, but
+    // unmounting the preview (switching to 3D) lets it finish, so work such as Dedither that
+    // waits on its input still lands.
+    const exports = useRef(
+        new Map<AbortController, { src: string | null; done: Promise<unknown> }>()
+    );
 
     const render = useCallback(
         (
@@ -38,20 +43,38 @@ export function useImageEditRenderer(imageSrc: string | null) {
         setPreviewFailed(false);
     }, []);
 
+    /**
+     * Re-renders from the same source after its pixels changed in place (a committed touch-up),
+     * keeping the current adjusted image on screen until the new render replaces it.
+     */
+    const refreshPreview = useCallback(() => {
+        const { source, image, request } = preview.current;
+        request?.abort();
+        preview.current = { source, image };
+        setPreviewFailed(false);
+    }, []);
+
+    const imageSrcRef = useRef(imageSrc);
     useEffect(() => {
-        const pending = exports.current;
-        return () => {
-            pending.forEach((controller) => controller.abort());
-        };
+        imageSrcRef.current = imageSrc;
+        for (const [controller, { src }] of exports.current) {
+            if (src !== imageSrc) controller.abort();
+        }
     }, [imageSrc]);
 
     useEffect(() => {
+        const pending = exports.current;
         return () => {
             preview.current.request?.abort();
             releasePreview(preview.current.image);
             preview.current = {};
-            client.current?.dispose();
+            const owned = client.current;
             client.current = null;
+            if (!owned) return;
+            // Keep the worker until exports still in flight have settled.
+            const inFlight = [...pending.values()].map(({ done }) => done);
+            if (inFlight.length === 0) owned.dispose();
+            else void Promise.allSettled(inFlight).then(() => owned.dispose());
         };
     }, []);
 
@@ -116,9 +139,10 @@ export function useImageEditRenderer(imageSrc: string | null) {
     const exportAdjusted = useCallback(
         async (source: HTMLCanvasElement, adjustments: Record<string, number>) => {
             const controller = new AbortController();
-            exports.current.add(controller);
+            const done = render(source, adjustments, 'png', controller.signal);
+            exports.current.set(controller, { src: imageSrcRef.current, done });
             try {
-                const result = await render(source, adjustments, 'png', controller.signal);
+                const result = await done;
                 if (!(result instanceof Blob)) {
                     if (result instanceof HTMLCanvasElement) releasePreview(result);
                     else result.close();
@@ -142,5 +166,12 @@ export function useImageEditRenderer(imageSrc: string | null) {
         return preview.current.image;
     };
 
-    return { adjustedPreview, invalidatePreview, editPreview, exportAdjusted, previewFailed };
+    return {
+        adjustedPreview,
+        invalidatePreview,
+        refreshPreview,
+        editPreview,
+        exportAdjusted,
+        previewFailed,
+    };
 }

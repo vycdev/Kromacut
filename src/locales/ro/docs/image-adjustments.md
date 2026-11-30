@@ -49,6 +49,8 @@ Zone luminoase/Umbre acoperă intervale mai largi decât Alburi/Negruri. Interva
 
 **Aplică** integrează aspectul curent în imaginea de bază, resetează glisoarele la zero și creează un pas în istoricul imaginii. Nu reduce culorile, nu generează modelul și nu schimbă setările de imprimare.
 
+Previzualizarea și Aplică rulează în fundal acolo unde este posibil. Cât timp rulează Aplică, controalele de ajustare așteaptă. Dacă o previzualizare eșuează, **Reîncearcă previzualizarea** recalculează setările curente. Dacă Aplică eșuează, imaginea curentă și valorile glisoarelor rămân neschimbate, ca să poți încerca din nou.
+
 Distincția este importantă:
 
 - **Cuantizarea, Redimensionează imaginea, Descarcă imaginea și generarea 3D folosesc imaginea de lucru de bază**, nu ajustările de previzualizare neaplicate.
