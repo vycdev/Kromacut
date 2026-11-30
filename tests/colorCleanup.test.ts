@@ -432,3 +432,30 @@ test('the cleanup progress labels are localized runtime messages', async () => {
         await i18n.changeLanguage('en');
     }
 });
+
+test('a lone pixel no kept color can explain stays, and the stats say nothing changed', () => {
+    const size = 100;
+    const data = new Uint8ClampedArray(size * size * 4).fill(255);
+    data.set([0, 0, 0, 255], (50 * size + 50) * 4);
+    const out = new Uint8ClampedArray(data);
+    const stats = cleanEdges(out, size, size);
+    assert.deepEqual(out, data);
+    assert.equal(stats.changedPixels, 0);
+    assert.equal(stats.colorsAfter, 2);
+});
+
+test('a group the guard stops at its nearest color merges into the nearest color it fits', () => {
+    const grey = (v: number) => [v, v, v];
+    const plan = planMergeSmallColors(
+        stats([
+            [grey(0x44), 1],
+            [grey(0x5c), 2],
+            [grey(0x75), 497],
+            [[0x7e, 0x60, 0x60], 500],
+        ]),
+        { thresholdPercent: 1, keepThinLines: false }
+    );
+    // #444444 joins #5c5c5c; #757575 is nearest to the group but too far from #444444.
+    assert.deepEqual([...plan.target], [3, 3, 2, 3]);
+    assert.equal(plan.keptDistinct, 0);
+});

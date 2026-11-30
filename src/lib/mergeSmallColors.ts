@@ -143,19 +143,20 @@ export function planMergeSmallColors(
             if (small < 0 || mass[c] < mass[small]) small = c;
         }
         if (small < 0 || aliveCount <= 2) break;
+        // The nearest remaining color that every color in the group stays within ΔE 20 of.
+        // Ties resolve by color order.
         let to = -1;
         let best = Infinity;
         for (let c = 0; c < P; c++) {
             if (!alive[c] || c === small) continue;
             const d = dist2(small, c);
-            if (d < best) {
-                best = d;
-                to = c;
-            }
+            if (d >= best || d > maxDist2) continue;
+            if (members[small].some((m) => dist2(m, c) > maxDist2)) continue;
+            best = d;
+            to = c;
         }
-        // A small but distinct color (an eye, a highlight) has nothing close: keep it. A group
-        // also stays when any color it already carries would end up too far away.
-        if (Math.sqrt(best) > maxDeltaE || members[small].some((m) => dist2(m, to) > maxDist2)) {
+        // A small but distinct color (an eye, a highlight) has nothing close: keep it.
+        if (to < 0) {
             skipped[small] = 1;
             keptDistinct++;
             continue;

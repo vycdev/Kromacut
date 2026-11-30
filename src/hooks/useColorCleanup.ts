@@ -144,18 +144,27 @@ export function useColorCleanup({
                 setStatsFailure({ snapshot: id, detectLines });
             }
         };
-        try {
-            runStats({ kind: 'mergeStats', width, height, detectLines }, readPixels(imageCanvas))
-                .then((result) => {
-                    if (!cancelled && result)
-                        setStats({ snapshot: id, detectLines, value: result.stats });
-                })
-                .catch(failed);
-        } catch (err) {
-            failed(err);
-        }
+        // Start on the next task: a new snapshot first renders with the previous image's
+        // swatches, and the swatch reload that follows cancels this before any pixels are read.
+        const timer = setTimeout(() => {
+            if (cancelled) return;
+            try {
+                runStats(
+                    { kind: 'mergeStats', width, height, detectLines },
+                    readPixels(imageCanvas)
+                )
+                    .then((result) => {
+                        if (!cancelled && result)
+                            setStats({ snapshot: id, detectLines, value: result.stats });
+                    })
+                    .catch(failed);
+            } catch (err) {
+                failed(err);
+            }
+        }, 0);
         return () => {
             cancelled = true;
+            clearTimeout(timer);
             cancelStats();
         };
     }, [statsWanted, imageCanvas, keepThinLines, runStats, cancelStats]);

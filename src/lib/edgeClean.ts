@@ -487,6 +487,8 @@ export function analyzeEdges(
                 const eD = extremeDist(x, y, p);
                 if (eD >= o.minLineContrast && f >= 0.5 * eD) {
                     r = lineColor(a, b, extremeColor);
+                    // No region or line color can explain the line: leave the pixel alone.
+                    if (r < 0) r = c;
                     lineN[c]++;
                 } else {
                     r = t < 0.5 ? a : b;
