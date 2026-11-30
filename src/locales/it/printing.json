@@ -277,6 +277,7 @@
     "estimatedModelSizeBeforeBuilding": "Dimensioni stimate del modello prima della creazione",
     "layerHeight": "Altezza dello strato",
     "firstLayerHeight": "Altezza del primo strato",
+    "firstLayerRaised": "Più sottile dell'altezza dello strato, quindi Kromacut crea ed esporta un primo strato di {{height}} mm. Così ogni cambio di colore cade su uno strato dello slicer.",
     "effectiveLineWidth": "Larghezza effettiva della linea",
     "smoothMeshing": "Mesh levigata",
     "smoothingNone": "Nessuna",

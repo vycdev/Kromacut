@@ -255,6 +255,7 @@
         "estimatedModelSizeBeforeBuilding": "তৈরির আগে মডেলের আনুমানিক আকার",
         "layerHeight": "স্তরের উচ্চতা",
         "firstLayerHeight": "প্রথম স্তরের উচ্চতা",
+        "firstLayerRaised": "এটি স্তরের উচ্চতার চেয়ে পাতলা, তাই Kromacut {{height}} mm প্রথম স্তর দিয়ে মডেল তৈরি ও এক্সপোর্ট করে। এতে প্রতিটি রং বদল স্লাইসারের কোনো স্তরে পড়ে।",
         "effectiveLineWidth": "কার্যকর রেখার প্রস্থ",
         "smoothMeshing": "মসৃণ মেশ",
         "smoothingNone": "কোনোটিই নয়",

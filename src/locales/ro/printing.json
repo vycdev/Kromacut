@@ -277,6 +277,7 @@
     "estimatedModelSizeBeforeBuilding": "Dimensiunea estimată a modelului înainte de generare",
     "layerHeight": "Înălțimea stratului",
     "firstLayerHeight": "Înălțimea primului strat",
+    "firstLayerRaised": "Este mai subțire decât înălțimea stratului, așa că Kromacut construiește și exportă un prim strat de {{height}} mm. Astfel, fiecare schimbare de culoare cade pe un strat al slicerului.",
     "effectiveLineWidth": "Lățimea efectivă a liniei",
     "smoothMeshing": "Geometrie netezită",
     "smoothingNone": "Fără",

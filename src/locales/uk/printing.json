@@ -299,6 +299,7 @@
     "estimatedModelSizeBeforeBuilding": "Орієнтовний розмір моделі перед створенням",
     "layerHeight": "Висота шару",
     "firstLayerHeight": "Висота першого шару",
+    "firstLayerRaised": "Тонший за висоту шару, тому Kromacut будує й експортує перший шар {{height}} мм. Так кожна зміна кольору припадає на шар слайсера.",
     "effectiveLineWidth": "Ефективна ширина лінії",
     "smoothMeshing": "Згладжена сітка",
     "smoothingNone": "Без згладжування",
