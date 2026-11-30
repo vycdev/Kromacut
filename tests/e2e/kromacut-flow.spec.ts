@@ -222,7 +222,7 @@ async function runFlow(
         'quantize-defaults',
         async () => {
             await expect(page.locator('#final-colors')).toHaveValue('16');
-            await expect(page.locator('#weight')).toHaveValue('128');
+            await expect(page.locator('#weight')).toHaveCount(0);
             const applyButton = page.getByTestId('quantize-apply');
             await applyButton.click();
             await expect(applyButton)

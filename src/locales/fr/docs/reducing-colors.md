@@ -13,19 +13,18 @@ Recadrez et redimensionnez d’abord. Si vous avez modifié les [réglages d’i
 
 ## Le traitement en deux étapes
 
-![Le poids de l’algorithme limite la palette intermédiaire ; le nombre de couleurs ou une palette fixe sélectionnée contrôle la deuxième étape.](34_quantization_pipeline.svg)
+![La première étape réduit vers une palette intermédiaire dimensionnée pour l’algorithme ; le nombre de couleurs ou une palette fixe sélectionnée contrôle la deuxième étape.](34_quantization_pipeline.svg)
 
-Le **Poids de l’algorithme** et le **Nombre de couleurs** ont des fonctions différentes. K-means avec un poids de 128 regroupe d’abord la source en 128 couleurs au maximum. Auto avec un nombre de couleurs de 16 fusionne ensuite ce résultat en 16 couleurs au maximum. Le poids n’est ni un pourcentage, ni une opacité, ni un nombre de filaments.
+L’**Algorithme** regroupe d’abord la source en une palette intermédiaire dont Kromacut choisit la taille : K-means et Wu réduisent directement au **Nombre de couleurs**, Coupe médiane part de quatre fois plus mais d’au moins 128, Octree de quatre fois plus mais d’au moins 64 (jusqu’à 256 pour les deux), la Postérisation d’au moins 128 et une palette fixe de 64 (128 avec la Postérisation). Auto fusionne ensuite ce résultat en Nombre de couleurs au maximum, ou une palette fixe l’associe à ses couleurs.
 
 | Champ ou action | Signification |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Palette : Auto | Trouve des couleurs adaptées à l’image, puis limite leur nombre. |
 | Palette : intégrée, fournisseur ou personnalisée | Associe l’image intermédiaire aux couleurs activées de la palette choisie. Toutes les couleurs disponibles ne doivent pas nécessairement apparaître. |
 | Nombre de couleurs | Limite finale d’Auto : de 2 à 256, avec 16 par défaut. Désactivé pour une palette fixe. |
-| Poids de l’algorithme | Budget de palette intermédiaire : de 2 à 256, avec 128 par défaut. Une valeur supérieure conserve généralement davantage de détails intermédiaires, sans garantir une meilleure correspondance finale. |
 | Algorithme | Méthode de réduction de première étape. Par défaut : K-means. |
 | Appliquer | Traite l’image sous-jacente et crée une étape d’annulation. Changer un réglage seul ne recolore pas l’image. |
-| Flèche de réinitialisation | Rétablit Auto, 16 couleurs, poids 128 et K-means. Ne restaure pas une image antérieure. |
+| Flèche de réinitialisation | Rétablit Auto, 16 couleurs et K-means. Ne restaure pas une image antérieure. |
 
 Le résultat peut contenir moins de couleurs que demandé. Augmenter la cible après réduction ne récupère pas les couleurs supprimées : **annulez** d’abord pour comparer des alternatives depuis la même source.
 
@@ -37,10 +36,10 @@ Ces méthodes regroupent les couleurs. Aucune n’ajoute de motif de tramage spa
 
 | Algorithme | Ce qui change | Comparaison utile |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Aucun (post-traitement seul) | Saute la quantification de première étape ; le poids est désactivé. La réduction finale du nombre ou l’association à la palette fixe a toujours lieu. | Associer directement une illustration nette à une palette connue. Ce n’est pas une option universelle « laisser l’image inchangée ». |
-| Postérisation | Divise les canaux RVB en paliers discrets, puis applique la limite du poids. | Graphismes volontairement en paliers ; les niveaux disponibles des canaux changent par sauts discrets. |
+| Aucun (post-traitement seul) | Saute la quantification de première étape. La réduction finale du nombre ou l’association à la palette fixe a toujours lieu. | Associer directement une illustration nette à une palette connue. Ce n’est pas une option universelle « laisser l’image inchangée ». |
+| Postérisation | Divise les canaux RVB en paliers discrets, puis réduit le résultat à la cible. | Graphismes volontairement en paliers ; les niveaux disponibles des canaux changent par sauts discrets. |
 | Coupe médiane | Divise la distribution des couleurs en groupes représentés par des couleurs moyennes. | À comparer lorsqu’une autre méthode perd un groupe tonal important. |
-| K-means | Recherche des groupes de couleurs pondérés par le nombre de pixels, avec une initialisation aléatoire. | Point de départ pour les photos et illustrations mixtes. Les essais depuis la même source peuvent varier légèrement. |
+| K-means | Recherche des groupes de couleurs pondérés par le nombre de pixels, à partir d’un point de départ fixe. | Point de départ pour les photos et illustrations mixtes. La même source avec les mêmes réglages donne toujours le même résultat. |
 | Wu | Utilise les statistiques de distribution des couleurs pour choisir des divisions avec moins de variation interne. | À comparer sur les dégradés et les photographies. |
 | Octree | Regroupe les couleurs par subdivisions RVB, puis fusionne les groupes pour respecter le budget. | À comparer sur les illustrations comportant de nombreuses zones distinctes. |
 
@@ -85,10 +84,10 @@ Cliquez sur un échantillon pour **Modifier la couleur**. Utilisez le sélecteur
 | Appliquer une couleur opaque | Remplace chaque correspondance exacte RVB et alpha dans toute l’image, y compris les zones déconnectées. |
 | Appliquer un alpha entièrement transparent | Retire les pixels correspondants de l’image visible et de la silhouette imprimable. Les pixels correspondants du sujet disparaissent aussi. |
 | Appliquer à l’échantillon transparent | Remplace tous les pixels entièrement transparents, avec la possibilité d’ajouter un fond ou de remplir des trous. |
-| Supprimer | Requantifie avec la palette cible restante. Cela **n’efface pas** les pixels. L’algorithme de première étape sélectionné s’exécute toujours ; d’autres couleurs peuvent donc aussi changer. |
+| Supprimer | Requantifie avec la palette cible restante. Cela **n’efface pas** les pixels. Ses pixels passent à la couleur restante la plus proche. Une image de plus de 256 couleurs est d’abord réduite par l’algorithme sélectionné ; d’autres couleurs peuvent donc aussi changer. |
 | Fermer / Échap | Abandonne la modification non validée. |
 
-Choisissez **Aucun (post-traitement seul)** avant Supprimer pour une association directe à la palette restante. Utilisez [Remplissage ou Gomme](loading-images#touch-up-pixels) pour une modification locale. Annulez si une trop grande partie de l’image change.
+Avec 256 couleurs ou moins, Supprimer associe déjà directement à la palette restante ; au-delà, choisissez d’abord **Aucun (post-traitement seul)** pour une association directe. Utilisez [Remplissage ou Gomme](loading-images#touch-up-pixels) pour une modification locale. Annulez si une trop grande partie de l’image change.
 
 Les instructions de changement manuel sont désactivées au-delà de 64 couleurs non transparentes. Une palette plus petite peut simplifier l’empilement même sous cette limite, mais moins de cibles ne signifie pas automatiquement moins de changements de filament en peinture automatique.
 

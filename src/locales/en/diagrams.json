@@ -389,19 +389,19 @@
     "withoutApplyTheseStepsStillUseTheUnderlying": "Without Apply, these steps still use the underlying image, not the live preview."
   },
   "34_quantization_pipeline": {
-    "title": "Two limits, two different jobs",
-    "description": "Algorithm Weight sets an intermediate palette budget. Auto's Number of Colors limits the final result, or a fixed palette provides the permitted final colors. None skips the first stage only.",
-    "twoLimitsTwoDifferentJobs": "Two limits, two different jobs",
-    "exampleWeight128AutoTarget16TheResult": "Example: Weight 128 → Auto target 16. The result may contain fewer colors.",
+    "title": "Two stages, one limit you set",
+    "description": "Stage 1 groups the source into an intermediate palette whose size Kromacut chooses for the algorithm. Auto's Number of Colors limits the final result, or a fixed palette provides the permitted final colors. None skips the first stage only.",
+    "twoStagesOneLimitYouSet": "Two stages, one limit you set",
+    "exampleKMeansAutoTarget16TheResult": "Example: K-means → Auto target 16. The result may contain fewer colors.",
     "sourceImage": "Source image",
     "manyColors": "Many colors",
     "bakedAdjustments": "Baked adjustments",
     "stage1Algorithm": "Stage 1: Algorithm",
-    "weightUpTo128Colors": "Weight: up to 128 colors",
+    "intermediateSizeAutomatic": "Intermediate size: automatic",
     "posterizeMedianCut": "Posterize   ·   Median-cut",
     "kMeansWuOctree": "K-means   ·   Wu   ·   Octree",
     "noneSkipsThisStage": "None skips this stage",
-    "weightIsNotAPercentage": "Weight is not a percentage",
+    "sameSettingsSameResult": "Same settings, same result",
     "stage2Auto": "Stage 2: Auto",
     "numberOfColors16": "Number of Colors: 16",
     "finalResult16Colors": "Final result ≤16 colors",
@@ -425,8 +425,8 @@
     "deleteTheSwatch": "Delete the swatch",
     "mapToRemainingColors": "Map to remaining colors",
     "noTransparentHoles": "No transparent holes",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "Delete reruns the selected quantizer, so other image colors may change as well.",
-    "chooseNoneForDirectRemappingUseEraserOr": "Choose None for direct remapping; use Eraser or alpha = 0 to remove a background."
+    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "Up to 256 colors, Delete moves only that color's pixels; above that, the quantizer runs first.",
+    "above256ColorsChooseNoneForDirectRemapping": "Above 256 colors, choose None for direct remapping; use Eraser or alpha = 0 to remove a background."
   },
   "36_dedither_neighbors": {
     "title": "Neighbor support, not a blur radius",

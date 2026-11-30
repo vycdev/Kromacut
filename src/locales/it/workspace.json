@@ -14,7 +14,6 @@
     "customPalettes": "Tavolozze personalizzate",
     "numberOfColors": "Numero di colori",
     "determinedByTheSelectedPalette": "Determinato dalla tavolozza selezionata",
-    "algorithmWeight": "Intensità dell'algoritmo",
     "algorithm": "Algoritmo",
     "selectAlgorithm": "Seleziona l'algoritmo",
     "nonePostprocessOnly": "Nessuno (solo post-elaborazione)",

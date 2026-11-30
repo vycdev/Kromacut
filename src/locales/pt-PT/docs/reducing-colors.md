@@ -13,19 +13,18 @@ Recorte e redimensione primeiro. Se alterou os [ajustes de imagem](image-adjustm
 
 ## O processo em duas etapas
 
-![O peso do algoritmo limita a paleta intermédia; Número de cores ou uma paleta fixa controla a segunda etapa.](34_quantization_pipeline.svg)
+![A primeira etapa reduz para uma paleta intermédia dimensionada para o algoritmo; Número de cores ou uma paleta fixa controla a segunda etapa.](34_quantization_pipeline.svg)
 
-**Peso do algoritmo** e **Número de cores** fazem coisas diferentes. K-means com peso 128 agrupa primeiro a origem em até 128 cores. Auto com número 16 funde depois esse resultado até um máximo de 16. O peso não é percentagem, opacidade nem número de filamentos.
+O **Algoritmo** agrupa primeiro a origem numa paleta intermédia cujo tamanho o Kromacut escolhe: K-means e Wu reduzem diretamente para **Número de cores**, Corte mediano parte do quádruplo mas de pelo menos 128, Octree do quádruplo mas de pelo menos 64 (ambos até 256), Posterizar de pelo menos 128 e uma paleta fixa de 64 (128 com Posterizar). Depois, Auto funde esse resultado até Número de cores, ou uma paleta fixa mapeia-o para as suas cores.
 
 | Campo ou ação | Significado |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Paleta: Auto | Encontra cores dependentes da imagem e limita o número. |
 | Paleta: integrada, fornecedor ou personalizada | Mapeia a imagem intermédia para cores ativadas da paleta. Nem todas têm de aparecer. |
 | Número de cores | Limite final de Auto: 2–256, predefinição 16. Desativado com paleta fixa. |
-| Peso do algoritmo | Orçamento intermédio: 2–256, predefinição 128. Mais costuma conservar detalhe intermédio, não necessariamente melhorar o resultado final. |
 | Algoritmo | Método da primeira redução. Predefinição: K-means. |
 | Aplicar | Processa a imagem subjacente e cria um passo de Anular. Mudar uma definição só não recolore. |
-| Seta de reposição | Repõe Auto, 16 cores, peso 128 e K-means. Não restaura uma imagem anterior. |
+| Seta de reposição | Repõe Auto, 16 cores e K-means. Não restaura uma imagem anterior. |
 
 O resultado pode ter menos cores do que pedido. Aumentar o alvo após reduzir não recupera cores perdidas: **Anule** primeiro para comparar alternativas na mesma origem.
 
@@ -37,10 +36,10 @@ Estes métodos agrupam cores. Nenhum acrescenta pontilhamento espacial nem garan
 
 | Algoritmo | O que muda | Comparação útil |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Nenhum (apenas pós-processamento) | Omite o quantizador inicial; Peso fica desativado. A redução final ou mapeamento fixo continua. | Mapear diretamente uma imagem limpa para uma paleta conhecida. Não é uma opção universal de imagem inalterada. |
-| Posterizar | Divide canais RGB em passos discretos e aplica o peso. | Gráficos deliberadamente escalonados; os níveis disponíveis mudam por saltos. |
+| Nenhum (apenas pós-processamento) | Omite o quantizador inicial. A redução final ou mapeamento fixo continua. | Mapear diretamente uma imagem limpa para uma paleta conhecida. Não é uma opção universal de imagem inalterada. |
+| Posterizar | Divide canais RGB em passos discretos e depois reduz o resultado ao alvo. | Gráficos deliberadamente escalonados; os níveis disponíveis mudam por saltos. |
 | Corte mediano | Divide a distribuição em grupos representados por cores médias. | Comparar quando outro método perde um grupo tonal importante. |
-| K-means | Encontra grupos ponderados por número de píxeis, com início aleatório. | Ponto de partida para fotografias e imagens mistas. Execuções da mesma origem podem variar ligeiramente. |
+| K-means | Encontra grupos ponderados por número de píxeis, a partir de um início fixo. | Ponto de partida para fotografias e imagens mistas. A mesma origem com as mesmas definições dá sempre o mesmo resultado. |
 | Wu | Usa estatísticas da distribuição para divisões com menor variação interna. | Comparar em gradientes e fotografias. |
 | Octree | Agrupa por subdivisões RGB e combina grupos para cumprir o orçamento. | Comparar em imagens com muitas regiões distintas. |
 
@@ -85,10 +84,10 @@ Clique numa amostra para **Editar cor**. Use RGBA ou hexadecimal e aplique. Seis
 | Aplicar cor opaca | Substitui todas as correspondências exatas RGB/alfa, incluindo regiões desligadas. |
 | Aplicar alfa totalmente transparente | Remove correspondências da imagem visível e silhueta imprimível. Píxeis iguais no motivo também desaparecem. |
 | Aplicar à amostra transparente | Substitui todos os píxeis transparentes, podendo criar fundo ou preencher buracos. |
-| Eliminar | Requantiza com a paleta restante. **Não** apaga píxeis. O algoritmo inicial continua, podendo mudar outras cores. |
+| Eliminar | Requantiza com a paleta restante. **Não** apaga píxeis. Os seus píxeis passam para a cor restante mais próxima. Uma imagem com mais de 256 cores é primeiro reduzida pelo algoritmo escolhido, podendo mudar outras cores. |
 | Fechar / Escape | Descarta a edição não confirmada. |
 
-Escolha **Nenhum (apenas pós-processamento)** antes de Eliminar para mapear diretamente. Use [Preencher ou Borracha](loading-images#touch-up-pixels) para alteração local. Anule se mudar mais do que pretendia.
+Com 256 cores ou menos, Eliminar já mapeia diretamente para a paleta restante; acima disso, escolha antes **Nenhum (apenas pós-processamento)** para mapear diretamente. Use [Preencher ou Borracha](loading-images#touch-up-pixels) para alteração local. Anule se mudar mais do que pretendia.
 
 As instruções manuais ficam desativadas acima de 64 cores não transparentes. Menos cores podem simplificar mesmo abaixo disso, mas menos alvos não significam automaticamente menos trocas na pintura automática.
 

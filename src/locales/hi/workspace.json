@@ -14,7 +14,6 @@
         "customPalettes": "कस्टम पैलेट",
         "numberOfColors": "रंगों की संख्या",
         "determinedByTheSelectedPalette": "चुने गए पैलेट से तय होता है",
-        "algorithmWeight": "एल्गोरिदम का भार",
         "algorithm": "एल्गोरिदम",
         "selectAlgorithm": "एल्गोरिदम चुनें",
         "nonePostprocessOnly": "कोई नहीं (केवल बाद की प्रोसेसिंग)",
