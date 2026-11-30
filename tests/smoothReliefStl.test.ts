@@ -369,3 +369,39 @@ test('relief level counts accept nested masks only, and corner contacts are brid
         assert.ok(Math.abs(report.signedVolume - union) < 1e-9, `${strength}: union`);
     }
 });
+
+test('corner repair leaves no diagonal-only contact, however far a bridge spreads', () => {
+    const contacts = (counts: Uint16Array, width: number, height: number) => {
+        let found = 0;
+        for (let y = 1; y < height; y++) {
+            for (let x = 1; x < width; x++) {
+                const nw = counts[(y - 1) * width + x - 1];
+                const ne = counts[(y - 1) * width + x];
+                const sw = counts[y * width + x - 1];
+                const se = counts[y * width + x];
+                if (Math.min(nw, se) > Math.max(ne, sw)) found++;
+                if (Math.min(ne, sw) > Math.max(nw, se)) found++;
+            }
+        }
+        return found;
+    };
+    let state = 111;
+    const next = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+    const size = 256;
+    const patterns = [
+        // A checkerboard: every corner is a contact, and each bridge makes the next.
+        Uint16Array.from(
+            { length: size * size },
+            (_, i) => 1 + (((i % size) + ((i / size) | 0)) % 2)
+        ),
+        Uint16Array.from({ length: size * size }, () => Math.floor(next() * 5)),
+    ];
+    for (const counts of patterns) {
+        const before = Uint16Array.from(counts);
+        assert.ok(contacts(counts, size, size) > 0);
+        repairReliefCornerContacts(counts, size, size);
+        assert.equal(contacts(counts, size, size), 0);
+        // Only raised, never lowered.
+        assert.ok(counts.every((count, i) => count >= before[i]));
+    }
+});

@@ -1189,8 +1189,9 @@ async function exportTrianglesToStlBlob(
 
 export async function exportObjectToStlBlob(
     root: THREE.Object3D,
-    onProgress?: (p: number) => void
+    reportProgress?: (p: number) => void
 ): Promise<Blob> {
+    let onProgress = reportProgress;
     // 1. Collect all generated meshes. Preview range controls may hide layers in the scene,
     // but exports must still include every generated physical layer.
     const meshes: THREE.Mesh[] = [];
@@ -1212,9 +1213,16 @@ export async function exportObjectToStlBlob(
         return exportCompactTrianglesToStlBlob(compactHeightfield.triangles, onProgress);
     }
 
-    const smoothRelief = await buildSmoothReliefStlSolid(meshes, (fraction) =>
-        onProgress?.(fraction * 0.5)
-    );
+    let solidProgress = 0;
+    const smoothRelief = await buildSmoothReliefStlSolid(meshes, (fraction) => {
+        solidProgress = Math.max(solidProgress, fraction * 0.5);
+        reportProgress?.(solidProgress);
+    });
+    if (!smoothRelief && reportProgress && solidProgress > 0) {
+        // A solid that failed part-way: write the layers from where its progress stopped.
+        const start = solidProgress;
+        onProgress = (fraction) => reportProgress(start + (1 - start) * fraction);
+    }
     if (smoothRelief) {
         const { mesh, matrix } = smoothRelief;
         const { positions, indices } = mesh;

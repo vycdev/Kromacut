@@ -40,27 +40,48 @@ export function reliefLevelCounts(
  */
 export function repairReliefCornerContacts(counts: Uint16Array, width: number, height: number) {
     let repaired = false;
-    let changed = true;
-    // Each raise only lifts a pixel to a count already present, so this ends.
-    while (changed) {
-        changed = false;
-        for (let y = 1; y < height; y++) {
-            for (let x = 1; x < width; x++) {
-                const nw = (y - 1) * width + x - 1;
-                const ne = nw + 1;
-                const sw = nw + width;
-                const se = sw + 1;
-                let diagonal = Math.min(counts[nw], counts[se]);
-                if (diagonal > Math.max(counts[ne], counts[sw])) {
-                    counts[counts[ne] >= counts[sw] ? ne : sw] = diagonal;
-                    changed = repaired = true;
-                }
-                diagonal = Math.min(counts[ne], counts[sw]);
-                if (diagonal > Math.max(counts[nw], counts[se])) {
-                    counts[counts[nw] >= counts[se] ? nw : se] = diagonal;
-                    changed = repaired = true;
-                }
-            }
+    // Corners still to check, by the index of their south-east pixel. Every corner is checked
+    // once, and again only after one of its four pixels is raised, so a bridge that spreads
+    // across the image costs its own length, not a pass over the image per step. Each raise
+    // lifts a pixel to a count already present, so this ends.
+    const queued = new Uint8Array(width * height);
+    const queue: number[] = [];
+    const enqueue = (x: number, y: number) => {
+        if (x < 1 || y < 1 || x >= width || y >= height) return;
+        const corner = y * width + x;
+        if (queued[corner]) return;
+        queued[corner] = 1;
+        queue.push(corner);
+    };
+    for (let y = 1; y < height; y++) for (let x = 1; x < width; x++) enqueue(x, y);
+    const raise = (pixel: number, count: number) => {
+        counts[pixel] = count;
+        repaired = true;
+        const x = pixel % width;
+        const y = (pixel - x) / width;
+        enqueue(x, y);
+        enqueue(x + 1, y);
+        enqueue(x, y + 1);
+        enqueue(x + 1, y + 1);
+    };
+    for (let head = 0; head < queue.length; head++) {
+        const se = queue[head];
+        queued[se] = 0;
+        const sw = se - 1;
+        const nw = sw - width;
+        const ne = nw + 1;
+        let diagonal = Math.min(counts[nw], counts[se]);
+        if (diagonal > Math.max(counts[ne], counts[sw])) {
+            raise(counts[ne] >= counts[sw] ? ne : sw, diagonal);
+        }
+        diagonal = Math.min(counts[ne], counts[sw]);
+        if (diagonal > Math.max(counts[nw], counts[se])) {
+            raise(counts[nw] >= counts[se] ? nw : se, diagonal);
+        }
+        // Drop checked corners now and then, so the queue holds only pending ones.
+        if (head >= 1 << 16 && head * 2 >= queue.length) {
+            queue.splice(0, head + 1);
+            head = -1;
         }
     }
     return repaired;
