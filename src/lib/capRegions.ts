@@ -30,6 +30,22 @@ export interface MaskBoundary {
  * stay unlabeled (-1).
  */
 export function labelRegions(keys: Int32Array, width: number, height: number) {
+    return finish(labelRegionSteps(keys, width, height));
+}
+
+/** Runs a stepped computation without pausing. */
+function finish<T>(steps: Generator<void, T>): T {
+    let step = steps.next();
+    while (!step.done) step = steps.next();
+    return step.value;
+}
+
+/** `labelRegions`, pausing after every row of each full-grid pass. */
+function* labelRegionSteps(
+    keys: Int32Array,
+    width: number,
+    height: number
+): Generator<void, { labels: Int32Array; regionCount: number }> {
     // Union equal-key runs of each row with the touching runs of the row above.
     const runOf = new Int32Array(width * height).fill(-1);
     const parent: number[] = [];
@@ -65,6 +81,7 @@ export function labelRegions(keys: Int32Array, width: number, height: number) {
             }
             x = end;
         }
+        yield;
     }
     // Number regions in order of their first pixel.
     const regionOfRoot = new Int32Array(parent.length).fill(-1);
@@ -76,6 +93,7 @@ export function labelRegions(keys: Int32Array, width: number, height: number) {
         const root = find(run);
         if (regionOfRoot[root] < 0) regionOfRoot[root] = regionCount++;
         labels[index] = regionOfRoot[root];
+        if ((index + 1) % width === 0) yield;
     }
     return { labels, regionCount };
 }
@@ -103,6 +121,17 @@ export function traceLabelBoundaries(
     keepVertex: (x: number, y: number) => boolean,
     rejectPinches = false
 ): BoundaryLoop[] | null {
+    return finish(traceLabelSteps(labels, width, height, keepVertex, rejectPinches));
+}
+
+/** `traceLabelBoundaries`, pausing after every row and every few thousand outline steps. */
+function* traceLabelSteps(
+    labels: Int32Array,
+    width: number,
+    height: number,
+    keepVertex: (x: number, y: number) => boolean,
+    rejectPinches: boolean
+): Generator<void, BoundaryLoop[] | null> {
     const stride = width + 1;
     const labelAt = (x: number, y: number) =>
         x >= 0 && y >= 0 && x < width && y < height ? labels[y * width + x] : -1;
@@ -122,10 +151,12 @@ export function traceLabelBoundaries(
             }
             if (x === 0 || labels[index - 1] !== label) outgoing[vertexRow + stride + x] |= 8;
         }
+        yield;
     }
     if (rejectPinches) {
         for (let key = 0; key < outgoing.length; key++) {
             if (outgoing[key] & (outgoing[key] - 1)) return null;
+            if (key % stride === 0) yield;
         }
     }
 
@@ -133,7 +164,9 @@ export function traceLabelBoundaries(
     const walkX: number[] = [];
     const walkY: number[] = [];
     const walkDirection: number[] = [];
+    let walked = 0;
     for (let start = 0; start < outgoing.length; start++) {
+        if (start % stride === 0) yield;
         while (outgoing[start] !== 0) {
             const startX = start % stride;
             const startY = (start - startX) / stride;
@@ -178,6 +211,7 @@ export function traceLabelBoundaries(
                     direction = right;
                 }
                 if (x === startX && y === startY && direction === firstDirection) break;
+                if (++walked % 4096 === 0) yield;
             }
 
             for (let index = 0; index < walkX.length; index++) {
@@ -204,10 +238,23 @@ export function traceMaskBoundary(
     height: number,
     keepVertex: (x: number, y: number) => boolean
 ): MaskBoundary | null {
+    return finish(traceMaskBoundarySteps(pixels, width, height, keepVertex));
+}
+
+/** `traceMaskBoundary`, pausing after every row, so a caller can yield between steps. */
+export function* traceMaskBoundarySteps(
+    pixels: PixelMask,
+    width: number,
+    height: number,
+    keepVertex: (x: number, y: number) => boolean
+): Generator<void, MaskBoundary | null> {
     const keys = new Int32Array(width * height);
-    for (let index = 0; index < keys.length; index++) keys[index] = pixels[index] ? 0 : -1;
-    const { labels, regionCount } = labelRegions(keys, width, height);
-    const loops = traceLabelBoundaries(labels, width, height, keepVertex, true);
+    for (let index = 0; index < keys.length; index++) {
+        keys[index] = pixels[index] ? 0 : -1;
+        if ((index + 1) % width === 0) yield;
+    }
+    const { labels, regionCount } = yield* labelRegionSteps(keys, width, height);
+    const loops = yield* traceLabelSteps(labels, width, height, keepVertex, true);
     return loops ? { loops, labels, regionCount } : null;
 }
 

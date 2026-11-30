@@ -1,7 +1,7 @@
 import { ShapeUtils, Vector2 } from 'three';
 import type { SmoothMeshingStrength } from '../types/index.ts';
 import {
-    traceMaskBoundary,
+    traceMaskBoundarySteps,
     triangulateCapRegion,
     type BoundaryLoop,
     type CapPolygon,
@@ -959,15 +959,21 @@ async function generateGridMesh(
 
     // Outlines keep every vertex a rectangle cap puts on them; smoothing moved
     // those vertices, so they shape a smooth outline.
-    const boundary =
-        rectangles.length > MAX_TRACED_RECTANGLES
-            ? null
-            : traceMaskBoundary(
-                  meshingPixels,
-                  width,
-                  height,
-                  (x, y) => verticesAtY.get(y)?.has(x) ?? false
-              );
+    let boundary: MaskBoundary | null = null;
+    if (rectangles.length <= MAX_TRACED_RECTANGLES) {
+        const tracing = traceMaskBoundarySteps(
+            meshingPixels,
+            width,
+            height,
+            (x, y) => verticesAtY.get(y)?.has(x) ?? false
+        );
+        let step = tracing.next();
+        while (!step.done) {
+            await maybeYield();
+            step = tracing.next();
+        }
+        boundary = step.value;
+    }
     if (boundary) {
         await emitRegionCapsAndWalls(boundary, options.caps !== 'rectangles');
     } else {
