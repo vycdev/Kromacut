@@ -389,19 +389,19 @@
     "withoutApplyTheseStepsStillUseTheUnderlying": "Fără Aplică, acești pași folosesc în continuare imaginea de bază, nu previzualizarea live."
   },
   "34_quantization_pipeline": {
-    "title": "Două limite, două roluri diferite",
-    "description": "Intensitatea algoritmului stabilește bugetul unei palete intermediare. Numărul de culori din Auto limitează rezultatul final, sau o paletă fixă oferă culorile finale permise. Niciunul omite doar prima etapă.",
-    "twoLimitsTwoDifferentJobs": "Două limite, două roluri diferite",
-    "exampleWeight128AutoTarget16TheResult": "Exemplu: intensitate 128 → țintă Auto 16. Rezultatul poate avea mai puține culori.",
+    "title": "Două etape, o limită pe care o alegi",
+    "description": "Etapa 1 grupează sursa într-o paletă intermediară a cărei mărime o alege Kromacut în funcție de algoritm. Numărul de culori din Auto limitează rezultatul final, sau o paletă fixă oferă culorile finale permise. Niciunul omite doar prima etapă.",
+    "twoStagesOneLimitYouSet": "Două etape, o limită pe care o alegi",
+    "exampleKMeansAutoTarget16TheResult": "Exemplu: K-means → țintă Auto 16. Rezultatul poate avea mai puține culori.",
     "sourceImage": "Imagine sursă",
     "manyColors": "Multe culori",
     "bakedAdjustments": "Ajustări aplicate definitiv",
     "stage1Algorithm": "Etapa 1: Algoritm",
-    "weightUpTo128Colors": "Intensitate: până la 128 de culori",
+    "intermediateSizeAutomatic": "Mărime intermediară: automată",
     "posterizeMedianCut": "Posterizare   ·   Median-cut",
     "kMeansWuOctree": "K-means   ·   Wu   ·   Octree",
     "noneSkipsThisStage": "Niciunul omite această etapă",
-    "weightIsNotAPercentage": "Intensitatea nu este un procent",
+    "sameSettingsSameResult": "Aceleași setări, același rezultat",
     "stage2Auto": "Etapa 2: Auto",
     "numberOfColors16": "Număr de culori: 16",
     "finalResult16Colors": "Rezultat final ≤16 culori",
@@ -425,8 +425,8 @@
     "deleteTheSwatch": "Șterge mostra",
     "mapToRemainingColors": "Remapează la culorile rămase",
     "noTransparentHoles": "Fără goluri transparente",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "Ștergerea rulează din nou cuantizatorul selectat, deci pot să se schimbe și alte culori ale imaginii.",
-    "chooseNoneForDirectRemappingUseEraserOr": "Alege Niciunul pentru remapare directă; folosește Radiera sau alfa = 0 pentru eliminarea fundalului."
+    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "Până la 256 de culori, ștergerea mută doar pixelii acelei culori; peste, cuantizatorul rulează mai întâi.",
+    "above256ColorsChooseNoneForDirectRemapping": "Peste 256 de culori, alege Niciunul pentru remapare directă; folosește Radiera sau alfa = 0 pentru eliminarea fundalului."
   },
   "36_dedither_neighbors": {
     "title": "Susținere din vecinătate, nu rază de estompare",

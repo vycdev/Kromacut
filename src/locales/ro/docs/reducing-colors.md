@@ -13,19 +13,18 @@ Decupează și redimensionează întâi. Dacă ai schimbat [ajustările imaginii
 
 ## Procesul în două etape
 
-![Intensitatea algoritmului limitează paleta intermediară; Numărul de culori sau o paletă fixă selectată controlează a doua etapă.](34_quantization_pipeline.svg)
+![Prima etapă reduce la o paletă intermediară dimensionată pentru algoritm; Numărul de culori sau o paletă fixă selectată controlează a doua etapă.](34_quantization_pipeline.svg)
 
-**Intensitatea algoritmului** și **Numărul de culori** au roluri diferite. K-means cu intensitatea 128 grupează mai întâi sursa în cel mult 128 de culori. Auto cu Număr de culori 16 unește apoi rezultatul în cel mult 16. Intensitatea nu este un procent, o opacitate sau un număr de filamente.
+**Algoritmul** grupează mai întâi sursa într-o paletă intermediară a cărei mărime o alege Kromacut: K-means și Wu reduc direct la **Numărul de culori**, Median-cut pornește de la de patru ori mai multe, dar cel puțin 128, Octree de la de patru ori mai multe, dar cel puțin 64 (ambele până la 256), Posterizarea de la cel puțin 128, iar o paletă fixă de la 64 (128 cu Posterizare). Auto unește apoi rezultatul în cel mult Numărul de culori, sau o paletă fixă îl mapează la culorile ei.
 
 | Câmp sau acțiune | Semnificație |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Paletă: Auto | Găsește culori dependente de imagine, apoi le limitează numărul. |
 | Paletă: încorporată, de furnizor sau personalizată | Mapează imaginea intermediară la culorile activate ale paletei selectate. Nu trebuie să apară fiecare culoare disponibilă. |
 | Număr de culori | Limita finală superioară pentru Auto: 2–256, implicit 16. Dezactivat pentru o paletă fixă. |
-| Intensitatea algoritmului | Bugetul paletei intermediare: 2–256, implicit 128. O valoare mai mare păstrează de obicei mai multe detalii intermediare, nu neapărat o potrivire finală mai bună. |
 | Algoritm | Metoda de reducere din prima etapă. Implicit: K-means. |
 | Aplică | Procesează imaginea de bază și creează un pas de anulare. Simpla schimbare a unei setări nu recolorează imaginea. |
-| Săgeată de resetare | Restabilește Auto, 16 culori, intensitatea 128 și K-means. Nu restaurează o imagine anterioară. |
+| Săgeată de resetare | Restabilește Auto, 16 culori și K-means. Nu restaurează o imagine anterioară. |
 
 Rezultatul poate conține mai puține culori decât s-au cerut. Mărirea țintei după reducere nu poate recupera culorile eliminate: folosește întâi **Anulează** pentru a compara alternative pe aceeași sursă.
 
@@ -37,10 +36,10 @@ Aceste metode grupează culori. Niciuna nu adaugă un model spațial de ditherin
 
 | Algoritm | Ce se schimbă | Comparație utilă |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Niciunul (doar postprocesare) | Omite cuantizatorul primei etape; Intensitatea este dezactivată. Reducerea numărului final sau maparea la paleta fixă se execută în continuare. | Mapează direct o imagine curată la o paletă cunoscută. Nu este un comutator universal „lasă imaginea neschimbată”. |
-| Posterizare | Împarte canalele RGB în trepte discrete, apoi aplică limita de intensitate. | Grafică intenționat în trepte; nivelurile disponibile ale canalelor se schimbă prin salturi discrete. |
+| Niciunul (doar postprocesare) | Omite cuantizatorul primei etape. Reducerea numărului final sau maparea la paleta fixă se execută în continuare. | Mapează direct o imagine curată la o paletă cunoscută. Nu este un comutator universal „lasă imaginea neschimbată”. |
+| Posterizare | Împarte canalele RGB în trepte discrete, apoi reduce rezultatul la țintă. | Grafică intenționat în trepte; nivelurile disponibile ale canalelor se schimbă prin salturi discrete. |
 | Median-cut | Împarte distribuția culorilor în grupuri reprezentate de culori medii. | Compară când altă metodă pierde un grup tonal important. |
-| K-means | Găsește grupuri de culori ponderate cu numărul de pixeli, pornind de la o inițializare aleatorie. | Un punct de pornire pentru fotografii și imagini mixte. Rulările pe aceeași sursă pot diferi ușor. |
+| K-means | Găsește grupuri de culori ponderate cu numărul de pixeli, pornind de la un punct de start fix. | Un punct de pornire pentru fotografii și imagini mixte. Aceeași sursă cu aceleași setări dă mereu același rezultat. |
 | Wu | Folosește statisticile distribuției culorilor pentru a alege divizări cu variație internă mai mică. | Compară pe degradeuri și fotografii. |
 | Octree | Grupează culorile prin subdiviziuni RGB și combină grupurile pentru a se încadra în buget. | Compară pe imagini cu multe regiuni distincte. |
 
@@ -85,10 +84,10 @@ Apasă o mostră pentru **Editează culoarea**. Folosește selectorul RGBA sau c
 | Aplică o culoare opacă | Înlocuiește fiecare potrivire exactă RGB și alfa din întreaga imagine, inclusiv regiunile deconectate. |
 | Aplică alfa complet transparent | Elimină pixelii identici din imaginea vizibilă și silueta imprimabilă. Dispar și pixelii identici ai subiectului. |
 | Aplică mostrei transparente | Înlocuiește toți pixelii complet transparenți, putând adăuga un fundal sau umple găuri. |
-| Șterge | Recuantizează folosind paleta țintă rămasă. **Nu** șterge pixeli. Algoritmul selectat pentru prima etapă rulează în continuare, deci se pot schimba și alte culori. |
+| Șterge | Recuantizează folosind paleta țintă rămasă. **Nu** șterge pixeli. Pixelii ei trec la cea mai apropiată culoare rămasă. O imagine cu peste 256 de culori este redusă mai întâi de algoritmul selectat, deci se pot schimba și alte culori. |
 | Închide / Escape | Abandonează editarea neconfirmată. |
 
-Alege **Niciunul (doar postprocesare)** înainte de Șterge pentru mapare directă la paleta rămasă. Folosește [Umplere sau Radieră](loading-images#touch-up-pixels) pentru o schimbare locală. Anulează dacă se schimbă mai mult din imagine decât intenționai.
+Cu cel mult 256 de culori, Șterge mapează deja direct la paleta rămasă; peste această limită, alege mai întâi **Niciunul (doar postprocesare)** pentru mapare directă. Folosește [Umplere sau Radieră](loading-images#touch-up-pixels) pentru o schimbare locală. Anulează dacă se schimbă mai mult din imagine decât intenționai.
 
 Instrucțiunile de schimbare manuală sunt dezactivate peste 64 de culori netransparente. O paletă mai mică poate simplifica stiva chiar sub această limită, dar mai puține ținte nu înseamnă automat mai puține schimbări de filament în Auto-paint.
 

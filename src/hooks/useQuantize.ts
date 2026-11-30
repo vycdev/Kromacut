@@ -21,10 +21,10 @@ import {
 } from '../lib/progress';
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import { autoAlgorithmWeight, countOpaqueColors } from '../lib/algorithmWeight';
 
 interface Params {
     algorithm: string;
-    weight: number;
     finalColors: number;
     selectedPalette: string;
     customPalettes: CustomPalette[];
@@ -59,28 +59,20 @@ function quantizeAlgorithmLabel(algorithm: string) {
     return 'Posterizing colors';
 }
 
-function quantizePostLabel(
-    selectedPalette: string,
-    finalColors: number,
-    options?: {
-        overridePalette?: string[];
-        overrideFinalColors?: number;
-    }
-) {
-    if (options?.overridePalette && options.overridePalette.length > 0) {
-        return 'Mapping to override palette';
-    }
+/** Where the quantized colors end up: the remaining swatches, a palette, or Auto's count. */
+type QuantizeTarget =
+    | { kind: 'swatch-palette'; colors: string[] }
+    | { kind: 'fixed-palette'; colors: string[] }
+    | { kind: 'auto'; finalColors: number };
 
-    if (selectedPalette && selectedPalette !== 'auto') {
-        return 'Mapping to selected palette';
-    }
-
-    return `Reducing palette to ${options?.overrideFinalColors ?? finalColors} colors`;
+function quantizePostLabel(target: QuantizeTarget) {
+    if (target.kind === 'swatch-palette') return 'Mapping to override palette';
+    if (target.kind === 'fixed-palette') return 'Mapping to selected palette';
+    return `Reducing palette to ${target.finalColors} colors`;
 }
 
 export function useQuantize({
     algorithm,
-    weight,
     finalColors,
     selectedPalette,
     customPalettes,
@@ -161,9 +153,33 @@ export function useQuantize({
                 if (a > 0 && a < 255) dd[i + 3] = 255;
             }
         };
+        // Resolve the target first: it decides the intermediate palette size (Algorithm Weight),
+        // which is chosen automatically rather than set by the user. A selected palette that
+        // can't be found, or has no enabled colors, falls back to Auto's count.
+        const overridePalette = options?.overridePalette;
+        const customPalette = customPalettes.find((p) => p.id === selectedPalette);
+        const namedPaletteColors =
+            selectedPalette !== 'auto'
+                ? (findBuiltInPalette(selectedPalette)?.colors ??
+                  (customPalette ? enabledColors(customPalette) : undefined))
+                : undefined;
+        const target: QuantizeTarget =
+            overridePalette && overridePalette.length > 0
+                ? { kind: 'swatch-palette', colors: overridePalette }
+                : namedPaletteColors && namedPaletteColors.length > 0
+                  ? { kind: 'fixed-palette', colors: namedPaletteColors }
+                  : { kind: 'auto', finalColors: options?.overrideFinalColors ?? finalColors };
+        const weight = autoAlgorithmWeight(
+            algorithm,
+            target.kind === 'swatch-palette'
+                ? { kind: 'swatch-palette', sourceColors: countOpaqueColors(data.data) }
+                : target.kind === 'fixed-palette'
+                  ? { kind: 'fixed-palette' }
+                  : { kind: 'auto', finalColors: target.finalColors }
+        );
         // Algorithm progress maps from 0.10 to 0.65.
         // The algorithm functions now accept { onProgress } and yield internally.
-        const algorithmLabel = quantizeAlgorithmLabel(algorithm);
+        const algorithmLabel = quantizeAlgorithmLabel(weight === null ? 'none' : algorithm);
         const algoEnd = quantizeAlgorithmProgress(1);
         const algoProgress = (f: number) => {
             reportStep(2, algorithmLabel, f);
@@ -171,16 +187,16 @@ export function useQuantize({
         };
         onStage?.('algorithm');
         reportStep(2, algorithmLabel, 0);
-        if (algorithm === 'median-cut')
+        if (weight === null || algorithm === 'none') {
+            // no algorithm pass, leave data as-is for postprocessing
+        } else if (algorithm === 'median-cut')
             await medianCutImageData(data, weight, { onProgress: algoProgress });
         else if (algorithm === 'kmeans')
             await kmeansImageData(data, weight, { onProgress: algoProgress });
         else if (algorithm === 'octree')
             await octreeImageData(data, weight, { onProgress: algoProgress });
         else if (algorithm === 'wu') await wuImageData(data, weight, { onProgress: algoProgress });
-        else if (algorithm === 'none') {
-            // no algorithm pass, leave data as-is for postprocessing
-        } else await posterizeImageData(data, weight, { onProgress: algoProgress });
+        else await posterizeImageData(data, weight, { onProgress: algoProgress });
         reportStep(2, algorithmLabel, 1);
         bump(algoEnd);
         await yieldFrame();
@@ -194,32 +210,19 @@ export function useQuantize({
         if (!current()) return;
         // postprocessing: if an override palette is provided use it; otherwise
         // fall back to selectedPalette (named palettes) or auto (enforce finalColors)
-        const overridePalette = options?.overridePalette;
-        const overrideFinal = options?.overrideFinalColors;
-        const postLabel = quantizePostLabel(selectedPalette, finalColors, options);
+        const postLabel = quantizePostLabel(target);
         const postEnd = quantizePostProgress(1);
         const postProgress = (f: number) => {
             reportStep(3, postLabel, f);
             bump(quantizePostProgress(f));
         };
         reportStep(3, postLabel, 0);
-        if (overridePalette && overridePalette.length > 0) {
-            await mapImageToPalette(data, overridePalette, { onProgress: postProgress });
-            ctx.putImageData(data, 0, 0);
-        } else if (selectedPalette && selectedPalette !== 'auto') {
-            // Search built-in palettes first, then custom palettes (enabled colors only)
-            const builtIn = findBuiltInPalette(selectedPalette);
-            const custom = customPalettes.find((p) => p.id === selectedPalette);
-            const palColors = builtIn?.colors ?? (custom ? enabledColors(custom) : undefined);
-            if (palColors && palColors.length > 0) {
-                await mapImageToPalette(data, palColors, { onProgress: postProgress });
-                ctx.putImageData(data, 0, 0);
-            }
+        if (target.kind === 'auto') {
+            await enforcePaletteSizeAsync(data, target.finalColors, postProgress);
         } else {
-            // auto: reduce to finalColors (or overridden final) via enforcePaletteSize
-            await enforcePaletteSizeAsync(data, overrideFinal ?? finalColors, postProgress);
-            ctx.putImageData(data, 0, 0);
+            await mapImageToPalette(data, target.colors, { onProgress: postProgress });
         }
+        ctx.putImageData(data, 0, 0);
         reportStep(3, postLabel, 1);
         bump(postEnd);
         await yieldFrame();

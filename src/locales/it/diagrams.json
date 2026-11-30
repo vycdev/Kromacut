@@ -389,19 +389,19 @@
     "withoutApplyTheseStepsStillUseTheUnderlying": "Senza Applica, questi passaggi usano ancora l’immagine sottostante, non l’anteprima in tempo reale."
   },
   "34_quantization_pipeline": {
-    "title": "Due limiti, due compiti diversi",
-    "description": "Il peso dell’algoritmo imposta il budget di una tavolozza intermedia. Il numero di colori di Auto limita il risultato finale, oppure una tavolozza fissa fornisce i colori finali consentiti. Nessuno salta solo la prima fase.",
-    "twoLimitsTwoDifferentJobs": "Due limiti, due compiti diversi",
-    "exampleWeight128AutoTarget16TheResult": "Esempio: peso 128 → obiettivo Auto 16. Il risultato può contenere meno colori.",
+    "title": "Due fasi, un limite da scegliere",
+    "description": "La fase 1 raggruppa la sorgente in una tavolozza intermedia di cui Kromacut sceglie la dimensione in base all’algoritmo. Il numero di colori di Auto limita il risultato finale, oppure una tavolozza fissa fornisce i colori finali consentiti. Nessuno salta solo la prima fase.",
+    "twoStagesOneLimitYouSet": "Due fasi, un limite da scegliere",
+    "exampleKMeansAutoTarget16TheResult": "Esempio: K-means → obiettivo Auto 16. Il risultato può contenere meno colori.",
     "sourceImage": "Immagine sorgente",
     "manyColors": "Molti colori",
     "bakedAdjustments": "Regolazioni applicate",
     "stage1Algorithm": "Fase 1: Algoritmo",
-    "weightUpTo128Colors": "Peso: fino a 128 colori",
+    "intermediateSizeAutomatic": "Dimensione intermedia: automatica",
     "posterizeMedianCut": "Posterizzazione   ·   Median-cut",
     "kMeansWuOctree": "K-means   ·   Wu   ·   Octree",
     "noneSkipsThisStage": "Nessuno salta questa fase",
-    "weightIsNotAPercentage": "Il peso non è una percentuale",
+    "sameSettingsSameResult": "Stesse impostazioni, stesso risultato",
     "stage2Auto": "Fase 2: Auto",
     "numberOfColors16": "Numero di colori: 16",
     "finalResult16Colors": "Risultato finale ≤16 colori",
@@ -425,8 +425,8 @@
     "deleteTheSwatch": "Elimina il campione",
     "mapToRemainingColors": "Rimappa ai colori rimasti",
     "noTransparentHoles": "Nessun foro trasparente",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "Eliminare riesegue il quantizzatore selezionato, quindi possono cambiare anche altri colori dell’immagine.",
-    "chooseNoneForDirectRemappingUseEraserOr": "Scegli Nessuno per la rimappatura diretta; usa Gomma o alfa = 0 per rimuovere uno sfondo."
+    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "Fino a 256 colori, Eliminare sposta solo i pixel di quel colore; oltre, il quantizzatore viene eseguito prima.",
+    "above256ColorsChooseNoneForDirectRemapping": "Oltre 256 colori, scegli Nessuno per la rimappatura diretta; usa Gomma o alfa = 0 per rimuovere uno sfondo."
   },
   "36_dedither_neighbors": {
     "title": "Supporto dei vicini, non raggio di sfocatura",

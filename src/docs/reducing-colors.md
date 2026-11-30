@@ -13,19 +13,18 @@ Crop and resize first. If you changed [image adjustments](image-adjustments), cl
 
 ## The Two-Stage Pipeline
 
-![Algorithm Weight limits the intermediate palette; Number of Colors or a selected fixed palette controls the second stage.](34_quantization_pipeline.svg)
+![The first stage reduces to an intermediate palette sized for the algorithm; Number of Colors or a selected fixed palette controls the second stage.](34_quantization_pipeline.svg)
 
-**Algorithm Weight** and **Number of Colors** do different jobs. K-means with Weight 128 first groups the source into up to 128 colors. Auto with Number of Colors 16 then merges that result to at most 16. Weight is not a percentage, opacity, or filament count.
+The **Algorithm** first groups the source into an intermediate palette, and Kromacut chooses its size for you: K-means and Wu reduce straight to **Number of Colors**, Median-cut starts from four times the count but at least 128, Octree from four times the count but at least 64 (both up to 256), Posterize from at least 128, and a fixed palette from 64 (128 with Posterize). Auto then merges that result to at most Number of Colors, or a fixed palette maps it to its colors.
 
-| Field or action                        | Meaning                                                                                                                                            |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Palette: Auto                          | Finds image-dependent colors, then limits their count.                                                                                             |
-| Palette: built-in, supplier, or custom | Maps the intermediate image to the selected palette's enabled colors. Not every available color must appear.                                       |
-| Number of Colors                       | Auto's final upper limit: 2 to 256, default 16. Disabled for a fixed palette.                                                                      |
-| Algorithm Weight                       | Intermediate palette budget: 2 to 256, default 128. A larger value usually retains more intermediate detail, not necessarily a better final match. |
-| Algorithm                              | First-stage reduction method. Default: K-means.                                                                                                    |
-| Apply                                  | Processes the underlying image and creates an Undo step. Changing a setting alone does not recolor it.                                             |
-| Reset arrow                            | Restores Auto, 16 colors, Weight 128, and K-means. It does not restore an earlier image.                                                           |
+| Field or action                        | Meaning                                                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Palette: Auto                          | Finds image-dependent colors, then limits their count.                                                       |
+| Palette: built-in, supplier, or custom | Maps the intermediate image to the selected palette's enabled colors. Not every available color must appear. |
+| Number of Colors                       | Auto's final upper limit: 2 to 256, default 16. Disabled for a fixed palette.                                |
+| Algorithm                              | First-stage reduction method. Default: K-means.                                                              |
+| Apply                                  | Processes the underlying image and creates an Undo step. Changing a setting alone does not recolor it.       |
+| Reset arrow                            | Restores Auto, 16 colors, and K-means. It does not restore an earlier image.                                 |
 
 Output can contain fewer colors than requested. Raising the target after reduction cannot recover discarded colors: **Undo** first to compare alternatives from the same source.
 
@@ -35,14 +34,14 @@ Quantization preserves fully transparent pixels but makes **all partially transp
 
 These methods group colors. None adds a spatial dither pattern or guarantees that a small feature will survive your nozzle's line width.
 
-| Algorithm               | What changes                                                                                                    | Useful comparison                                                                                    |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| None (postprocess only) | Skips the first-stage quantizer; Weight is disabled. Final count reduction or fixed-palette mapping still runs. | Directly map clean artwork to a known palette. It is not a universal “leave image unchanged” switch. |
-| Posterize               | Divides RGB channels into discrete steps, then enforces Weight.                                                 | Deliberately stepped graphics; available channel levels change in discrete jumps.                    |
-| Median-cut              | Splits the color distribution into buckets represented by average colors.                                       | Compare when another method loses an important tonal group.                                          |
-| K-means                 | Finds pixel-count-weighted color clusters using random initialization.                                          | A starting point for photos and mixed artwork. Runs from the same source can differ slightly.        |
-| Wu                      | Uses color-distribution statistics to choose divisions with less within-group variation.                        | Compare on gradients and photographs.                                                                |
-| Octree                  | Groups colors through RGB subdivisions and combines groups to fit the budget.                                   | Compare on artwork with many distinct regions.                                                       |
+| Algorithm               | What changes                                                                                | Useful comparison                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| None (postprocess only) | Skips the first-stage quantizer. Final count reduction or fixed-palette mapping still runs. | Directly map clean artwork to a known palette. It is not a universal “leave image unchanged” switch.     |
+| Posterize               | Divides RGB channels into discrete steps, then reduces the result to the target.            | Deliberately stepped graphics; available channel levels change in discrete jumps.                        |
+| Median-cut              | Splits the color distribution into buckets represented by average colors.                   | Compare when another method loses an important tonal group.                                              |
+| K-means                 | Finds pixel-count-weighted color clusters from a fixed starting point.                      | A starting point for photos and mixed artwork. The same source and settings always give the same result. |
+| Wu                      | Uses color-distribution statistics to choose divisions with less within-group variation.    | Compare on gradients and photographs.                                                                    |
+| Octree                  | Groups colors through RGB subdivisions and combines groups to fit the budget.               | Compare on artwork with many distinct regions.                                                           |
 
 There is no universally best algorithm. Inspect the subject, small lettering, and important accents at the intended physical size.
 
@@ -80,15 +79,15 @@ Click a swatch for **Edit Color**. Use the RGBA picker or hex field, then Apply.
 
 ![Opaque replacement recolors every exact match, alpha zero removes those pixels, and Delete remaps colors rather than cutting holes.](35_swatch_operations.svg)
 
-| Action                          | What changes                                                                                                                                                 |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Apply an opaque color           | Replaces every exact RGB-and-alpha match throughout the image, including disconnected regions.                                                               |
-| Apply fully transparent alpha   | Removes exact matching pixels from the visible image and printable silhouette. Matching subject pixels disappear too.                                        |
-| Apply to the transparent swatch | Replaces all fully transparent pixels, potentially adding a background or filling holes.                                                                     |
-| Delete                          | Requantizes using the remaining target palette. It does **not** erase pixels. The selected first-stage algorithm still runs, so other colors can change too. |
-| Close / Escape                  | Discards the uncommitted edit.                                                                                                                               |
+| Action                          | What changes                                                                                                                                                                                                                                 |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apply an opaque color           | Replaces every exact RGB-and-alpha match throughout the image, including disconnected regions.                                                                                                                                               |
+| Apply fully transparent alpha   | Removes exact matching pixels from the visible image and printable silhouette. Matching subject pixels disappear too.                                                                                                                        |
+| Apply to the transparent swatch | Replaces all fully transparent pixels, potentially adding a background or filling holes.                                                                                                                                                     |
+| Delete                          | Requantizes using the remaining target palette. It does **not** erase pixels. Its pixels move to the closest remaining color. An image with more than 256 colors is first reduced by the selected algorithm, so other colors can change too. |
+| Close / Escape                  | Discards the uncommitted edit.                                                                                                                                                                                                               |
 
-Choose **None (postprocess only)** before Delete for direct mapping to the remaining palette. Use [Fill or Eraser](loading-images#touch-up-pixels) for a local change. Undo if more of the image changes than intended.
+With 256 colors or fewer, Delete already maps directly to the remaining palette; above that, choose **None (postprocess only)** first for direct mapping. Use [Fill or Eraser](loading-images#touch-up-pixels) for a local change. Undo if more of the image changes than intended.
 
 Manual swap instructions are disabled above 64 nontransparent colors. A smaller palette can simplify the stack even below that limit, but fewer targets do not automatically mean fewer Auto-paint filament changes.
 

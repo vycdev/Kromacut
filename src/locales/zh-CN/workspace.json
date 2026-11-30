@@ -14,7 +14,6 @@
         "customPalettes": "自定义调色板",
         "numberOfColors": "颜色数量",
         "determinedByTheSelectedPalette": "由所选调色板决定",
-        "algorithmWeight": "算法权重",
         "algorithm": "算法",
         "selectAlgorithm": "选择算法",
         "nonePostprocessOnly": "无（仅后处理）",

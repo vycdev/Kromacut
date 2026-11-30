@@ -389,19 +389,19 @@
     "withoutApplyTheseStepsStillUseTheUnderlying": "लागू किए बिना ये चरण तुरंत पूर्वावलोकन नहीं, नीचे के चित्र का इस्तेमाल करते हैं।"
   },
   "34_quantization_pipeline": {
-    "title": "दो सीमाएँ, दो अलग काम",
-    "description": "एल्गोरिदम भार मध्यवर्ती पैलेट की सीमा तय करता है। स्वचालित की रंग संख्या अंतिम परिणाम सीमित करती है, या तय पैलेट अनुमत अंतिम रंग देता है। कोई नहीं केवल पहला चरण छोड़ता है।",
-    "twoLimitsTwoDifferentJobs": "दो सीमाएँ, दो अलग काम",
-    "exampleWeight128AutoTarget16TheResult": "उदाहरण: भार 128 → स्वचालित लक्ष्य 16। परिणाम में कम रंग हो सकते हैं।",
+    "title": "दो चरण, एक सीमा जो आप तय करते हैं",
+    "description": "चरण 1 स्रोत को एक मध्यवर्ती पैलेट में समूहित करता है, जिसका आकार Kromacut एल्गोरिदम के अनुसार चुनता है। स्वचालित की रंग संख्या अंतिम परिणाम सीमित करती है, या तय पैलेट अनुमत अंतिम रंग देता है। कोई नहीं केवल पहला चरण छोड़ता है।",
+    "twoStagesOneLimitYouSet": "दो चरण, एक सीमा जो आप तय करते हैं",
+    "exampleKMeansAutoTarget16TheResult": "उदाहरण: K-मीन्स → स्वचालित लक्ष्य 16। परिणाम में कम रंग हो सकते हैं।",
     "sourceImage": "स्रोत चित्र",
     "manyColors": "कई रंग",
     "bakedAdjustments": "लागू समायोजन",
     "stage1Algorithm": "चरण 1: एल्गोरिदम",
-    "weightUpTo128Colors": "भार: अधिकतम 128 रंग",
+    "intermediateSizeAutomatic": "मध्यवर्ती आकार: स्वचालित",
     "posterizeMedianCut": "पोस्टराइज़ · मीडियन-कट",
     "kMeansWuOctree": "K-मीन्स · Wu · ऑक्ट्री",
     "noneSkipsThisStage": "कोई नहीं यह चरण छोड़ता है",
-    "weightIsNotAPercentage": "भार प्रतिशत नहीं है",
+    "sameSettingsSameResult": "वही सेटिंग, वही परिणाम",
     "stage2Auto": "चरण 2: स्वचालित",
     "numberOfColors16": "रंग संख्या: 16",
     "finalResult16Colors": "अंतिम परिणाम ≤16 रंग",
@@ -425,8 +425,8 @@
     "deleteTheSwatch": "रंग नमूना मिटाएँ",
     "mapToRemainingColors": "बचे रंगों में मैप करें",
     "noTransparentHoles": "पारदर्शी छेद नहीं",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "मिटाना चुना रंग-कटौती एल्गोरिदम फिर चलाता है, इसलिए चित्र के दूसरे रंग भी बदल सकते हैं।",
-    "chooseNoneForDirectRemappingUseEraserOr": "सीधी रीमैपिंग के लिए कोई नहीं चुनें; पृष्ठभूमि हटाने के लिए इरेज़र या अल्फ़ा = 0 इस्तेमाल करें।"
+    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "256 रंगों तक मिटाना केवल उसी रंग के पिक्सेल बदलता है; इससे अधिक पर पहले रंग-कटौती एल्गोरिदम चलता है।",
+    "above256ColorsChooseNoneForDirectRemapping": "256 से अधिक रंगों पर सीधी रीमैपिंग के लिए कोई नहीं चुनें; पृष्ठभूमि हटाने के लिए रबर या अल्फ़ा = 0 इस्तेमाल करें।"
   },
   "36_dedither_neighbors": {
     "title": "पड़ोसी समर्थन, धुंधलाने की त्रिज्या नहीं",

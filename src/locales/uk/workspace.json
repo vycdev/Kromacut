@@ -14,7 +14,6 @@
     "customPalettes": "Власні палітри",
     "numberOfColors": "Кількість кольорів",
     "determinedByTheSelectedPalette": "Визначається вибраною палітрою",
-    "algorithmWeight": "Сила алгоритму",
     "algorithm": "Алгоритм",
     "selectAlgorithm": "Виберіть алгоритм",
     "nonePostprocessOnly": "Немає (лише постобробка)",

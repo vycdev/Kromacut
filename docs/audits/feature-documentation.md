@@ -28,7 +28,7 @@ Scope: nontrivial 3D and 2D features on `develop`, with 3D first. The implementa
 
 ## Accuracy corrections identified by the code audit
 
-- Algorithm Weight controls an intermediate quantization palette size, not generic effect strength.
+- The intermediate quantization palette size (formerly Algorithm Weight) is chosen automatically per algorithm; it is not a user setting.
 - Source and adjusted preview are distinct; bake adjustments before workflows that consume the source.
 - Deleting a swatch remaps the palette; erasure/zero alpha removes pixels.
 - Resizing pixels can simplify geometry; changing mm/pixel alone cannot reduce mesh complexity.

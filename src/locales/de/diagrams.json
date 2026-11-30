@@ -389,19 +389,19 @@
     "withoutApplyTheseStepsStillUseTheUnderlying": "Ohne Anwenden verwenden diese Schritte weiter das zugrunde liegende Bild, nicht die Live-Vorschau."
   },
   "34_quantization_pipeline": {
-    "title": "Zwei Grenzen, zwei unterschiedliche Aufgaben",
-    "description": "Die Algorithmusgewichtung legt das Budget einer Zwischenpalette fest. Autos Farbanzahl begrenzt das Endergebnis; alternativ gibt eine feste Palette die erlaubten Endfarben vor. Keine überspringt nur die erste Stufe.",
-    "twoLimitsTwoDifferentJobs": "Zwei Grenzen, zwei unterschiedliche Aufgaben",
-    "exampleWeight128AutoTarget16TheResult": "Beispiel: Gewichtung 128 → Auto-Ziel 16. Das Ergebnis kann weniger Farben enthalten.",
+    "title": "Zwei Stufen, eine Grenze, die du festlegst",
+    "description": "Stufe 1 gruppiert die Quelle in eine Zwischenpalette, deren Größe Kromacut passend zum Algorithmus wählt. Autos Farbanzahl begrenzt das Endergebnis; alternativ gibt eine feste Palette die erlaubten Endfarben vor. Keine überspringt nur die erste Stufe.",
+    "twoStagesOneLimitYouSet": "Zwei Stufen, eine Grenze, die du festlegst",
+    "exampleKMeansAutoTarget16TheResult": "Beispiel: K-means → Auto-Ziel 16. Das Ergebnis kann weniger Farben enthalten.",
     "sourceImage": "Quellbild",
     "manyColors": "Viele Farben",
     "bakedAdjustments": "Anpassungen integriert",
     "stage1Algorithm": "Stufe 1: Algorithmus",
-    "weightUpTo128Colors": "Gewichtung: bis zu 128 Farben",
+    "intermediateSizeAutomatic": "Zwischengröße: automatisch",
     "posterizeMedianCut": "Posterisieren   ·   Median-cut",
     "kMeansWuOctree": "K-means   ·   Wu   ·   Octree",
     "noneSkipsThisStage": "Keine überspringt diese Stufe",
-    "weightIsNotAPercentage": "Gewichtung ist kein Prozentsatz",
+    "sameSettingsSameResult": "Gleiche Einstellungen, gleiches Ergebnis",
     "stage2Auto": "Stufe 2: Auto",
     "numberOfColors16": "Farbanzahl: 16",
     "finalResult16Colors": "Endergebnis ≤16 Farben",
@@ -425,8 +425,8 @@
     "deleteTheSwatch": "Farbfeld löschen",
     "mapToRemainingColors": "Verbleibenden Farben zuordnen",
     "noTransparentHoles": "Keine transparenten Löcher",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "Löschen führt die gewählte Quantisierung erneut aus; dadurch können sich auch andere Bildfarben ändern.",
-    "chooseNoneForDirectRemappingUseEraserOr": "Für direkte Zuordnung Keine wählen; zum Entfernen des Hintergrunds Radierer oder Alpha = 0 verwenden."
+    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "Bis 256 Farben verschiebt Löschen nur die Pixel dieser Farbe; darüber läuft zuerst die Quantisierung.",
+    "above256ColorsChooseNoneForDirectRemapping": "Über 256 Farben für direkte Zuordnung Keiner wählen; zum Entfernen des Hintergrunds Radierer oder Alpha = 0 verwenden."
   },
   "36_dedither_neighbors": {
     "title": "Nachbarunterstützung, kein Weichzeichnungsradius",

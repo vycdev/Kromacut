@@ -14,7 +14,6 @@
     "customPalettes": "Eigene Paletten",
     "numberOfColors": "Anzahl der Farben",
     "determinedByTheSelectedPalette": "Durch die ausgewählte Palette bestimmt",
-    "algorithmWeight": "Algorithmusstärke",
     "algorithm": "Algorithmus",
     "selectAlgorithm": "Algorithmus auswählen",
     "nonePostprocessOnly": "Keiner (nur Nachbearbeitung)",

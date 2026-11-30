@@ -21,13 +21,10 @@ import { PaletteManager } from './PaletteManager';
 interface Props {
     finalColors: number;
     onFinalColorsChange: (n: number) => void;
-    weight: number;
-    onWeightChange: (n: number) => void;
     algorithm: string;
     setAlgorithm: (a: string) => void;
     onApply: () => Promise<void> | void;
     disabled: boolean;
-    weightDisabled?: boolean;
     selectedPalette: string;
     onPaletteSelect: (id: string, size: number) => void;
     applying?: boolean;
@@ -63,13 +60,10 @@ interface Props {
 export const ControlsPanel: React.FC<Props> = ({
     finalColors,
     onFinalColorsChange,
-    weight,
-    onWeightChange,
     algorithm,
     setAlgorithm,
     onApply,
     disabled,
-    weightDisabled = false,
     selectedPalette,
     onPaletteSelect,
     applying = false,
@@ -90,7 +84,6 @@ export const ControlsPanel: React.FC<Props> = ({
     const { t } = useTranslation('workspace');
     // Local state for relaxed typing
     const [localColors, setLocalColors] = useState(finalColors);
-    const [localWeight, setLocalWeight] = useState(weight);
 
     // Custom palettes as merged entries so counts reflect enabled colors only
     const customEntries = allPalettes.filter((p) => p.custom);
@@ -100,15 +93,7 @@ export const ControlsPanel: React.FC<Props> = ({
         setLocalColors(finalColors);
     }, [finalColors]);
 
-    useEffect(() => {
-        setLocalWeight(weight);
-    }, [weight]);
-
-    const allDefault =
-        finalColors === 16 &&
-        weight === 128 &&
-        algorithm === 'kmeans' &&
-        selectedPalette === 'auto';
+    const allDefault = finalColors === 16 && algorithm === 'kmeans' && selectedPalette === 'auto';
 
     return (
         <CollapsibleCard
@@ -342,36 +327,11 @@ export const ControlsPanel: React.FC<Props> = ({
                         />
                     </div>
                     <div className="space-y-2">
-                        <div className="flex justify-between items-center">
-                            <Label htmlFor="weight" className="font-medium">
-                                {t('controlsPanel.algorithmWeight')}
-                            </Label>
-                        </div>
-                        <NumberInput
-                            id="weight"
-                            min={2}
-                            max={256}
-                            value={localWeight}
-                            disabled={weightDisabled}
-                            onChange={(e) => {
-                                const v = Number(e.target.value);
-                                if (!Number.isNaN(v)) {
-                                    setLocalWeight(v);
-                                }
-                            }}
-                            onBlur={() => {
-                                const clamped = Math.max(2, Math.min(256, localWeight));
-                                setLocalWeight(clamped);
-                                onWeightChange(clamped);
-                            }}
-                        />
-                    </div>
-                    <div className="space-y-2">
                         <Label htmlFor="algorithm" className="font-medium">
                             {t('controlsPanel.algorithm')}
                         </Label>
                         <Select value={algorithm} onValueChange={setAlgorithm}>
-                            <SelectTrigger>
+                            <SelectTrigger id="algorithm">
                                 <SelectValue placeholder={t('controlsPanel.selectAlgorithm')} />
                             </SelectTrigger>
                             <SelectContent>
