@@ -2,7 +2,13 @@ import { useTranslation } from 'react-i18next';
 import React, { memo } from 'react';
 import { LayoutGrid, List } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { formatShare, type OrderedSwatch, type SwatchViewPrefs } from '@/lib/swatchView';
+import {
+    formatShare,
+    swatchKey,
+    type OrderedSwatch,
+    type SwatchViewPrefs,
+    type ViewSwatch,
+} from '@/lib/swatchView';
 
 /**
  * Presentational pieces of the Image colors panel. Every swatch, in either layout, calls
@@ -10,18 +16,11 @@ import { formatShare, type OrderedSwatch, type SwatchViewPrefs } from '@/lib/swa
  * reported separately so the readout can follow whichever is active.
  */
 
-export interface PanelSwatch {
-    hex: string;
-    a: number;
-    count: number;
-    isTransparent?: boolean;
-}
-
-export const swatchKey = (s: PanelSwatch) => `${s.hex}-${s.a}`;
+export type PanelSwatch = ViewSwatch;
 
 const CHECKER = `repeating-conic-gradient(rgba(255,255,255,0.1) 0% 25%, rgba(0,0,0,0.1) 0% 50%) 50% / 4px 4px`;
 
-export function swatchBackground(s: PanelSwatch): React.CSSProperties {
+function swatchBackground(s: PanelSwatch): React.CSSProperties {
     if (s.a === 0) return { background: CHECKER };
     if (s.a < 255) {
         const r = parseInt(s.hex.slice(1, 3), 16) || 0;
@@ -53,7 +52,7 @@ interface ViewControlsProps {
 export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange }) => {
     const { t } = useTranslation('workspace');
     return (
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
             <div
                 className="grid grid-cols-2 gap-1 rounded-md bg-muted/40 p-1"
                 role="group"
@@ -131,10 +130,9 @@ export const SwatchGrid = memo(function SwatchGrid({
 }: SwatchesProps) {
     return (
         <div
-            className="grid gap-x-2 gap-y-2.5 p-3 rounded-lg bg-muted/30 max-h-80 overflow-y-auto"
+            className="grid gap-x-2 gap-y-2.5 p-3 rounded-lg bg-muted/30 max-h-72 overflow-y-auto"
             style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(15px, 1fr))' }}
             data-testid="swatch-grid"
-            onMouseLeave={() => onHover(null)}
         >
             {entries.map(({ swatch: s, share, bar }) => {
                 const key = swatchKey(s);
@@ -144,6 +142,7 @@ export const SwatchGrid = memo(function SwatchGrid({
                             type="button"
                             onClick={() => onPick(s)}
                             onMouseEnter={() => onHover(key)}
+                            onMouseLeave={() => onHover(null)}
                             onFocus={() => onFocusSwatch(key)}
                             onBlur={() => onFocusSwatch(null)}
                             title={title(s)}
@@ -178,7 +177,6 @@ export const SwatchList = memo(function SwatchList({
         <div
             className="max-h-72 overflow-y-auto rounded-lg border border-border/50"
             data-testid="swatch-list"
-            onMouseLeave={() => onHover(null)}
         >
             {entries.map(({ swatch: s, share, bar }) => {
                 const key = swatchKey(s);
@@ -188,6 +186,7 @@ export const SwatchList = memo(function SwatchList({
                         type="button"
                         onClick={() => onPick(s)}
                         onMouseEnter={() => onHover(key)}
+                        onMouseLeave={() => onHover(null)}
                         onFocus={() => onFocusSwatch(key)}
                         onBlur={() => onFocusSwatch(null)}
                         title={title(s)}
@@ -241,7 +240,10 @@ export const SwatchReadout: React.FC<ReadoutProps> = ({ shown, locale }) => {
                   });
     }
     return (
-        <p className="min-h-4 truncate text-xs text-muted-foreground" data-testid="swatch-readout">
+        <p
+            className="min-h-4 break-words text-xs text-muted-foreground"
+            data-testid="swatch-readout"
+        >
             {text}
         </p>
     );

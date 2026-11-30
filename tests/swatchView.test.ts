@@ -83,10 +83,16 @@ test('Hue order is the same whatever order the swatches arrive in', () => {
 });
 
 test('ordering never mutates the shared swatches array', () => {
-    const swatches = [sw('#0000ff', 1), sw('#ff0000', 9)];
+    // Frozen: any in-place sort or edit throws instead of passing silently.
+    const swatches = Object.freeze(
+        [sw('#0000ff', 1), sw('#ff0000', 9), sw('#00ff00', 5), sw('#000000', 3, 0)].map((s) =>
+            Object.freeze(s)
+        )
+    );
     const copy = swatches.map((s) => ({ ...s }));
-    orderSwatches(swatches, 'share');
-    orderSwatches(swatches, 'hue');
+    orderSwatches(swatches, 'share', { cap: 2, nontransparentPixels: 100 });
+    assert.deepEqual(swatches, copy);
+    orderSwatches(swatches, 'hue', { cap: 2, nontransparentPixels: 100 });
     assert.deepEqual(swatches, copy);
 });
 

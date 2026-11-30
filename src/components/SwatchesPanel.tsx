@@ -11,6 +11,7 @@ import {
     loadSwatchViewPrefs,
     orderSwatches,
     saveSwatchViewPrefs,
+    swatchKey,
     type SwatchViewPrefs,
 } from '@/lib/swatchView';
 import {
@@ -18,7 +19,6 @@ import {
     SwatchList,
     SwatchReadout,
     SwatchViewControls,
-    swatchKey,
     type PanelSwatch,
 } from '@/components/ImageColorsView';
 
@@ -51,8 +51,19 @@ export const SwatchesPanel: React.FC<Props> = ({
     const [openSwatch, setOpenSwatch] = useState<SwatchEntry | null>(null);
     // Display order and layout only: the shared swatches array and its indices stay untouched.
     const [view, setView] = useState<SwatchViewPrefs>(loadSwatchViewPrefs);
+    // The readout follows whichever of hover and keyboard focus moved last.
     const [hoveredKey, setHoveredKey] = useState<string | null>(null);
     const [focusedKey, setFocusedKey] = useState<string | null>(null);
+    const [lastPointer, setLastPointer] = useState<'hover' | 'focus'>('hover');
+    const onHover = useCallback((key: string | null) => {
+        setHoveredKey(key);
+        if (key) setLastPointer('hover');
+    }, []);
+    const onFocusSwatch = useCallback((key: string | null) => {
+        setFocusedKey(key);
+        if (key) setLastPointer('focus');
+    }, []);
+    const onPick = useCallback((s: PanelSwatch) => setOpenSwatch(s as SwatchEntry), []);
     const updateView = useCallback(
         (patch: Partial<SwatchViewPrefs>) => {
             const next = { ...view, ...patch };
@@ -70,9 +81,10 @@ export const SwatchesPanel: React.FC<Props> = ({
     }, [swatches, view.sort, cap, pixelCount]);
     // Derived, so a color that left with the last edit never shows in the readout.
     const shown = useMemo(() => {
-        const key = hoveredKey ?? focusedKey;
+        const key =
+            lastPointer === 'focus' ? (focusedKey ?? hoveredKey) : (hoveredKey ?? focusedKey);
         return key ? (ordered.find((e) => swatchKey(e.swatch) === key) ?? null) : null;
-    }, [ordered, hoveredKey, focusedKey]);
+    }, [ordered, hoveredKey, focusedKey, lastPointer]);
     const title = useCallback(
         (s: PanelSwatch) =>
             t(
@@ -102,9 +114,9 @@ export const SwatchesPanel: React.FC<Props> = ({
         [t, locale]
     );
     const handlers = {
-        onPick: setOpenSwatch as (s: PanelSwatch) => void,
-        onHover: setHoveredKey,
-        onFocusSwatch: setFocusedKey,
+        onPick,
+        onHover,
+        onFocusSwatch,
         title,
         label,
         locale,

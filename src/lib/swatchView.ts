@@ -44,6 +44,9 @@ export interface OrderOptions {
     cap?: number;
 }
 
+/** Stable identity of a swatch in the panel: hex plus alpha. */
+export const swatchKey = (s: ViewSwatch) => `${s.hex}-${s.a}`;
+
 const isTransparent = (s: ViewSwatch) => s.isTransparent === true || s.a === 0;
 
 const hexKey = (s: ViewSwatch) => `${s.hex.toLowerCase()}:${s.a}`;
