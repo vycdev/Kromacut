@@ -25,6 +25,8 @@
     "encodeImage": "Se codifică imaginea procesată",
     "dedither": "Eliminare dithering",
     "deditherPass": "Trecerea {{pass}} de eliminare dithering",
+    "cleanEdges": "Se curăță marginile",
+    "mergeSmallColors": "Se unesc culorile mici",
     "quantize": "Se cuantizează culorile",
     "processing": "Procesare",
     "processImage": "Se procesează imaginea",

@@ -43,6 +43,8 @@ interface Props {
     onSwatchMerge?: (from: SwatchEntry, to: SwatchEntry) => boolean;
     /** Starts a recolor; false when it can't start yet. */
     onSwatchApply?: (original: SwatchEntry, newHex: string) => boolean;
+    /** Actions row under the swatches (Clean up colors). */
+    children?: React.ReactNode;
 }
 
 /** Ends pick mode and closes the popover when the card collapses or the panel unmounts. */
@@ -59,6 +61,7 @@ export const SwatchesPanel: React.FC<Props> = ({
     inspector,
     onSwatchMerge,
     onSwatchApply,
+    children,
 }) => {
     const { t, i18n } = useTranslation('workspace');
     const locale = i18n.resolvedLanguage;
@@ -341,6 +344,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                             ) : null}
                         </Popover>
                         <SwatchReadout shown={shown} locale={locale} />
+                        {children}
                     </div>
                 )}
             </div>

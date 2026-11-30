@@ -25,6 +25,8 @@
     "encodeImage": "Codificando la imagen procesada",
     "dedither": "Eliminando el tramado",
     "deditherPass": "Pasada {{pass}} de eliminación de tramado",
+    "cleanEdges": "Limpiando bordes",
+    "mergeSmallColors": "Fusionando colores pequeños",
     "quantize": "Cuantizando colores",
     "processing": "Procesando",
     "processImage": "Procesando imagen",

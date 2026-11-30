@@ -25,6 +25,8 @@
     "encodeImage": "A codificar a imagem processada",
     "dedither": "A remover pontilhamento",
     "deditherPass": "Passagem {{pass}} de remoção de pontilhamento",
+    "cleanEdges": "A limpar contornos",
+    "mergeSmallColors": "A juntar cores pequenas",
     "quantize": "A quantizar as cores",
     "processing": "A processar",
     "processImage": "A processar a imagem",
