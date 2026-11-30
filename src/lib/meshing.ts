@@ -80,6 +80,10 @@ const SMOOTH_PRESETS = {
     aggressive: { maxMove: 0.49, iterations: 11, relaxation: 0.75, finalRelaxation: 0.5 },
 } as const;
 const THREE_MF_COORD_SCALE = 100_000;
+// One region's cap is triangulated without yielding. Photo regions stay well
+// below this (about 20 ms for 20,000 vertices); dithered or lattice-like
+// regions above it keep their rectangle caps, which yield as they go.
+const MAX_REGION_CAP_VERTICES = 32_768;
 
 function progressInUnitSpan(index: number, count: number, start: number, span: number) {
     const fraction = (Math.max(0, Math.floor(index)) + 1) / Math.max(1, count);
@@ -1058,7 +1062,10 @@ async function generateGridMesh(
         });
         for (let region = 0; region < regionCount; region++) {
             const regionLoopList = regionLoops[region];
+            let outlineVertices = 0;
+            for (const loop of regionLoopList) outlineVertices += loop.xs.length;
             const outlinesValid =
+                outlineVertices <= 4 * MAX_REGION_CAP_VERTICES &&
                 regionLoopList.length > 0 &&
                 regionLoopList[0].area2 > 0 &&
                 regionLoopList.every((loop, index) => index === 0 || loop.area2 < 0);
@@ -1066,6 +1073,7 @@ async function generateGridMesh(
             for (const straighten of [true, false]) {
                 if (!regionCaps || !outlinesValid) break;
                 const { gridXs, gridYs, polygon } = buildPolygon(regionLoopList, straighten);
+                if (polygon.xs.length > MAX_REGION_CAP_VERTICES) continue;
                 const faces = triangulateCapRegion(polygon, capAreaEpsilon);
                 if (!faces) continue;
                 const topLoop = gridXs.map((vx, index) => getOrAddVertex(vx, gridYs[index], true));
@@ -1084,7 +1092,10 @@ async function generateGridMesh(
                 break;
             }
             if (!emitted) {
-                for (const rect of regionRects[region]) emitRectangleCap(rect);
+                for (const rect of regionRects[region]) {
+                    emitRectangleCap(rect);
+                    await maybeYield();
+                }
                 const { gridXs, gridYs, polygon } = buildPolygon(regionLoopList, false);
                 emitWalls(
                     polygon.loopStarts,

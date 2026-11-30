@@ -628,6 +628,27 @@ test('region caps print the same shape as rectangle caps with fewer triangles', 
     }
 });
 
+test('regions too large to cap at once keep rectangle caps and keep yielding', async () => {
+    // A lattice of single-pixel holes: one region with about 66,000 outline vertices.
+    const size = 256;
+    const mask = new Uint8Array(size * size);
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) if (y % 2 === 0 || x % 2 === 0) mask[y * size + x] = 1;
+    }
+    let yields = 0;
+    const options = { yieldIntervalMs: 0, onYield: async () => void yields++ };
+    const regions = await generateGreedyMesh(mask, size, size, 0.08, 0, 0.4, 1, options);
+    const regionYields = yields;
+    const rectangles = await generateGreedyMesh(mask, size, size, 0.08, 0, 0.4, 1, {
+        ...options,
+        caps: 'rectangles',
+    });
+    assertHealthyMesh('oversized region', regions, { capWinding: true });
+    assert.equal(regions.indices.length, rectangles.indices.length);
+    // The rectangle caps yield one by one, not once for the whole region.
+    assert.ok(regionYields > 10_000, `${regionYields} yields`);
+});
+
 test('region caps cut the logo fixture to the fewest triangles each mesher allows', async () => {
     const mask = maskFromPngAlpha(logoFixturePath, 256);
     const expected: Record<string, number> = {

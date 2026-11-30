@@ -315,29 +315,29 @@ function edgeEnd(triangles: Int32Array, edge: number) {
  */
 function linkTriangles(triangles: Int32Array, count: number): Int32Array | null {
     const edgeCount = triangles.length;
-    // Bucket edges by their start vertex.
-    const bucketStart = new Int32Array(count + 1);
-    for (let edge = 0; edge < edgeCount; edge++) bucketStart[triangles[edge] + 1]++;
-    for (let vertex = 0; vertex < count; vertex++) bucketStart[vertex + 1] += bucketStart[vertex];
-    const fill = bucketStart.slice(0, count);
-    const bucket = new Int32Array(edgeCount);
-    for (let edge = 0; edge < edgeCount; edge++) bucket[fill[triangles[edge]]++] = edge;
-
-    const neighbors = new Int32Array(edgeCount).fill(-1);
-    for (let edge = 0; edge < edgeCount; edge++) {
-        const from = triangles[edge];
-        const to = edgeEnd(triangles, edge);
-        for (let slot = bucketStart[from]; slot < bucketStart[from + 1]; slot++) {
-            const other = bucket[slot];
-            if (other !== edge && edgeEnd(triangles, other) === to) return null;
-        }
-        for (let slot = bucketStart[to]; slot < bucketStart[to + 1]; slot++) {
-            const other = bucket[slot];
-            if (edgeEnd(triangles, other) === from) {
-                neighbors[edge] = other;
-                break;
+    // Open-addressing table of directed edges, keyed by their two vertices.
+    let capacity = 16;
+    while (capacity < edgeCount * 2) capacity *= 2;
+    const mask = capacity - 1;
+    const slots = new Int32Array(capacity).fill(-1);
+    const slotOf = (from: number, to: number) => {
+        let slot = (Math.imul(from, 0x9e3779b1) ^ Math.imul(to + count, 0x85ebca77)) & mask;
+        for (;;) {
+            const edge = slots[slot];
+            if (edge < 0 || (triangles[edge] === from && edgeEnd(triangles, edge) === to)) {
+                return slot;
             }
+            slot = (slot + 1) & mask;
         }
+    };
+    for (let edge = 0; edge < edgeCount; edge++) {
+        const slot = slotOf(triangles[edge], edgeEnd(triangles, edge));
+        if (slots[slot] >= 0) return null;
+        slots[slot] = edge;
+    }
+    const neighbors = new Int32Array(edgeCount);
+    for (let edge = 0; edge < edgeCount; edge++) {
+        neighbors[edge] = slots[slotOf(edgeEnd(triangles, edge), triangles[edge])];
     }
     return neighbors;
 }

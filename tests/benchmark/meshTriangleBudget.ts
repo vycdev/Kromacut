@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { unlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as THREE from 'three';
 import { generateGreedyMesh, generateSmoothMesh, type MeshData } from '../../src/lib/meshing.ts';
@@ -72,22 +72,21 @@ const fixtures: Array<{ name: string; pixelSize: number; masks: () => RasterMask
 ];
 
 async function loadBaseline(ref: string): Promise<{ impl: Implementation; cleanup: () => void }> {
-    const dir = fileURLToPath(new URL('.', import.meta.url));
-    const files = {
-        meshing: `${dir}.budget-baseline-meshing.ts`,
-        stl: `${dir}.budget-baseline-exportStl.ts`,
-    };
-    const source = (path: string) =>
-        execFileSync('git', ['show', `${ref}:${path}`], { encoding: 'utf8' }).replace(
-            "'../types/index.ts'",
-            "'../../src/types/index.ts'"
-        );
-    writeFileSync(files.meshing, source('src/lib/meshing.ts'), { flag: 'wx' });
-    writeFileSync(files.stl, source('src/lib/exportStl.ts'), { flag: 'wx' });
-    const cleanup = () => Object.values(files).forEach((file) => unlinkSync(file));
+    // The ref's whole src/lib and src/types, so its meshers find their own
+    // dependencies; kept inside the repository so `three` still resolves.
+    const root = mkdtempSync(fileURLToPath(new URL('.budget-baseline-', import.meta.url)));
+    const cleanup = () => rmSync(root, { recursive: true, force: true });
     try {
-        const meshing = await import(pathToFileURL(files.meshing).href);
-        const stl = await import(pathToFileURL(files.stl).href);
+        const archive = execFileSync(
+            'git',
+            ['archive', '--format=tar', ref, 'src/lib', 'src/types'],
+            {
+                maxBuffer: 1 << 28,
+            }
+        );
+        execFileSync('tar', ['-x', '-C', root], { input: archive });
+        const meshing = await import(pathToFileURL(`${root}/src/lib/meshing.ts`).href);
+        const stl = await import(pathToFileURL(`${root}/src/lib/exportStl.ts`).href);
         return {
             impl: {
                 greedy: meshing.generateGreedyMesh,

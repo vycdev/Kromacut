@@ -207,10 +207,16 @@ function tracePieces(
 
     const boundaryUsed = new Uint8Array(count);
     const diagonalUsed = new Set<number>();
+    // Where each neighbor sits in its vertex's fan, for fans too long to search.
+    const fanSlots = new Map<number, Map<number, number>>();
+    for (const [vertex, fan] of fans) {
+        if (fan.length > 8) fanSlots.set(vertex, new Map(fan.map((other, slot) => [other, slot])));
+    }
     const turn = (from: number, at: number) => {
         const fan = fans.get(at);
         if (!fan) return next[at];
-        return fan[(fan.indexOf(from) - 1 + fan.length) % fan.length];
+        const slot = fanSlots.get(at)?.get(from) ?? fan.indexOf(from);
+        return fan[(slot - 1 + fan.length) % fan.length];
     };
     // Walks only diagonals, and boundary edges in their own direction.
     const take = (from: number, to: number) => {
