@@ -115,7 +115,7 @@ function randomImage(seed: number, size: number, paletteSize: number): ImageData
     return { data, width: size, height: size } as ImageData;
 }
 
-test('Ward merge matches the every-pair reference, ties included', async () => {
+test('Ward merge matches the every-pair reference on random images', async () => {
     for (let seed = 1; seed <= 12; seed++) {
         const image = randomImage(seed, 24, 40);
         for (const target of [2, 5, 12]) {
@@ -126,6 +126,73 @@ test('Ward merge matches the every-pair reference, ties included', async () => {
             assert.deepEqual(async.data, expected.data, `async, seed ${seed}, target ${target}`);
         }
     }
+});
+
+/** One opaque pixel per entry, each `[blue, pixels]`; near black, Lab is linear in blue. */
+function bluePixels(colors: [number, number][]): ImageData {
+    const blues = colors.flatMap(([blue, pixels]) => Array<number>(pixels).fill(blue));
+    const data = new Uint8ClampedArray(blues.flatMap((blue) => [0, 0, blue, 255]));
+    return { data, width: blues.length, height: 1 } as ImageData;
+}
+const blueChannel = (image: ImageData) => [...image.data].filter((_, i) => i % 4 === 2);
+
+test('Ward merge breaks exact ties by color order', () => {
+    // Blue 1 is exactly as far from blue 0 as from blue 2, so both pairs cost the same. The pair
+    // with the lower indices merges, and with equal weight the lower index keeps its color.
+    assert.deepEqual(
+        blueChannel(
+            enforcePaletteSize(
+                bluePixels([
+                    [1, 1],
+                    [0, 1],
+                    [2, 1],
+                ]),
+                2
+            )
+        ),
+        [1, 1, 2]
+    );
+    assert.deepEqual(
+        blueChannel(
+            enforcePaletteSize(
+                bluePixels([
+                    [1, 1],
+                    [2, 1],
+                    [0, 1],
+                ]),
+                2
+            )
+        ),
+        [1, 1, 0]
+    );
+    // A light blue 1 merges into the heavier of two equally far, equally heavy neighbors; it is
+    // then equally near both survivors and takes the first one.
+    assert.deepEqual(
+        blueChannel(
+            enforcePaletteSize(
+                bluePixels([
+                    [0, 2],
+                    [2, 2],
+                    [1, 1],
+                ]),
+                2
+            )
+        ),
+        [0, 0, 2, 2, 0]
+    );
+    assert.deepEqual(
+        blueChannel(
+            enforcePaletteSize(
+                bluePixels([
+                    [2, 2],
+                    [0, 2],
+                    [1, 1],
+                ]),
+                2
+            )
+        ),
+        [2, 2, 0, 0, 2]
+    );
 });
 
 test('Ward merge keeps source colors, hits the target and leaves small palettes alone', async () => {
@@ -148,7 +215,8 @@ test('Ward merge keeps source colors, hits the target and leaves small palettes 
 test('Ward merge keeps outlines and the jacket folds on the line-art scene', async () => {
     // The scene has large flat regions plus many rare anti-aliasing and blur tones. The old Auto
     // step (closest RGB pair, averaged) scored 90.2% correct pixels and kept 20.5% of line pixels
-    // here; it spent its budget on blend tones.
+    // here; it spent its budget on blend tones. The thresholds sit close to Ward's result on the
+    // seeded K-means intermediate (97.0% and 59.7%), so a K-means change can move them too.
     const { image, labels } = renderLineArtScene(160);
     const intermediate = copy(image);
     await kmeansImageData(intermediate, 64);

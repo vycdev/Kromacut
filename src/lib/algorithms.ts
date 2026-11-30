@@ -1186,8 +1186,9 @@ type HistogramEntry = ReturnType<typeof histogramToEntries>[number];
  * that involve the kept cluster, so only clusters whose partner was one of the two merged ones
  * need a rescan. The result is the same as checking every pair on every merge.
  *
- * Generator: yields the number of merges done after each merge, so the async caller can report
- * progress and give the browser a frame. Returns source color key → output RGB.
+ * Generator: yields the number of merges done after each merge (and 0 during the first scan), so
+ * the async caller can report progress and give the browser a frame. Returns source color key →
+ * output RGB.
  */
 function* wardMergeSteps(
     entries: HistogramEntry[],
@@ -1232,7 +1233,12 @@ function* wardMergeSteps(
         partner[i] = best;
         partnerCost[i] = bestCost;
     };
-    for (let i = 0; i < n; i++) rescan(i);
+    for (let i = 0; i < n; i++) {
+        rescan(i);
+        // The first scan is O(n²); on a large palette (algorithm None on a photo) let the async
+        // caller yield a frame now and then.
+        if ((i & 255) === 255) yield 0;
+    }
 
     let clusters = n;
     let merges = 0;
