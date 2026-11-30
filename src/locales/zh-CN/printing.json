@@ -255,6 +255,7 @@
         "estimatedModelSizeBeforeBuilding": "构建前预估模型尺寸",
         "layerHeight": "层高",
         "firstLayerHeight": "首层高度",
+        "firstLayerRaised": "比层高更薄，因此 Kromacut 会以 {{height}} mm 的首层构建和导出模型，使每次换色都落在切片软件的某一层上。",
         "effectiveLineWidth": "有效线宽",
         "smoothMeshing": "平滑网格",
         "smoothingNone": "无",

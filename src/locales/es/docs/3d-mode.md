@@ -44,6 +44,8 @@ La pintura automática lo usa para avisos de anchura, limpieza opcional de motas
 
 Con **primera capa de 0,20 mm** y **capas normales de 0,08 mm**, los topes de capa están a 0,20, 0,28, 0,36 y 0,44 mm, no a 0,08, 0,16, 0,24 y 0,32 mm. Kromacut ajusta los grosores de color a esta cuadrícula.
 
+Si la **Altura de primera capa** es más fina que la **Altura de capa**, Kromacut usa en su lugar una capa normal como primera capa, y una nota bajo el campo lo indica. Con una primera capa de 0,10 mm y capas normales de 0,30 mm, las caras superiores de las capas quedan en 0,30, 0,60 y 0,90 mm. El modelo, las instrucciones de impresión y los ajustes del laminador en el 3MF usan esta primera capa, así que cada cambio de color empieza en una capa del laminador. Con un STL, pon la primera capa del laminador en el mismo valor.
+
 Cambiar **Altura de capa** restablece los grosores manuales al nuevo paso y aplica el mínimo del primer color. Cambiar **Altura de primera capa** devuelve el primer color a su nuevo mínimo. Defínelas antes de afinar deslizadores y revisa el plan si cambian.
 
 Los campos aceptan intervalos amplios: 0,01–10 mm/píxel para Tamaño de píxel, 0,01–10 mm para Altura de capa y 0–10 mm para Primera capa. Son límites de entrada, no recomendaciones; el primer color sigue ajustándose a su mínimo físico. Usa valores compatibles con boquilla, material y laminador. Una altura menor cambia las recetas disponibles; no hace compatible automáticamente una calibración existente.

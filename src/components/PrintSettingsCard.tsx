@@ -276,10 +276,21 @@ export default function PrintSettingsCard({
                             onFocus={firstLayerHeightInput.onFocus}
                             onBlur={firstLayerHeightInput.onBlur}
                         />
-                        {firstLayerHeightInput.error && (
+                        {firstLayerHeightInput.error ? (
                             <span className="text-xs text-red-500">
                                 {translateRuntimeMessage(firstLayerHeightInput.error)}
                             </span>
+                        ) : (
+                            slicerFirstLayerHeight < layerHeight && (
+                                <span
+                                    className="block text-xs text-muted-foreground"
+                                    data-testid="print-first-layer-raised"
+                                >
+                                    {t('printSettingsCard.firstLayerRaised', {
+                                        height: formatDraftNumber(layerHeight),
+                                    })}
+                                </span>
+                            )
                         )}
                     </label>
                 </div>

@@ -255,6 +255,7 @@
     "estimatedModelSizeBeforeBuilding": "Geschätzte Modellgröße vor dem Erstellen",
     "layerHeight": "Schichthöhe",
     "firstLayerHeight": "Höhe der ersten Schicht",
+    "firstLayerRaised": "Dünner als die Schichthöhe, daher erstellt und exportiert Kromacut eine erste Schicht von {{height}} mm. So liegt jeder Farbwechsel auf einer Schicht des Slicers.",
     "effectiveLineWidth": "Effektive Linienbreite",
     "smoothMeshing": "Geglättetes Netz",
     "smoothingNone": "Keine",

@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import JSZip from 'jszip';
 import { expect, test, type Page } from '@playwright/test';
 import { waitForClicksAfterDrag } from './helpers/dragEnd';
 
@@ -157,3 +159,45 @@ for (const firstLayer of ['0.28', '0.25']) {
         await expect(firstHeight).toHaveAttribute('aria-valuenow', firstLayer);
     });
 }
+
+test('@smoke a first layer thinner than the layer height builds, plans and exports on one grid (#195)', async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
+    });
+    const { firstHeight } = await openTwoColorImage(page, 8);
+    const firstLayer = page.getByTestId('print-first-layer-height');
+    await page.getByTestId('print-layer-height').fill('0.3');
+    await page.getByTestId('print-layer-height').press('Tab');
+    await firstLayer.fill('0.1');
+    await firstLayer.press('Tab');
+    await expect(page.getByTestId('print-first-layer-raised')).toContainText('0.3 mm first layer');
+    // The first color ends on the printable first layer, not between slicer layers.
+    await expect(firstHeight).toHaveAttribute('aria-valuenow', '0.3');
+
+    await page.getByTestId('build-3d-model').click();
+    await page.waitForFunction(
+        () =>
+            (window as unknown as { __KROMACUT_E2E: { buildHistory: unknown[] } }).__KROMACUT_E2E
+                .buildHistory.length > 0
+    );
+    // The second color starts at slicer layer 2, which begins at 0.3 mm.
+    await expect(page.getByText(/at layer 2 \(~/)).toBeVisible();
+
+    const item = page.getByTestId('download-3mf');
+    if (!(await item.isVisible())) await page.getByTestId('download-3d-model').click();
+    const [download] = await Promise.all([page.waitForEvent('download'), item.click()]);
+    const zip = await JSZip.loadAsync(await readFile((await download.path())!));
+    const project = JSON.parse(await zip.file('Metadata/project_settings.config')!.async('string'));
+    expect(project.initial_layer_print_height).toBe('0.3');
+    expect(project.layer_height).toBe('0.3');
+    const model = await zip.file('3D/3dmodel.model')!.async('string');
+    const zs = new Set([...model.matchAll(/<vertex [^>]*z="([^"]+)"/g)].map((m) => Number(m[1])));
+    // Every material boundary is a slicer layer boundary: 0, 0.3, 0.6 mm.
+    expect([...zs].sort((a, b) => a - b)).toEqual([0, 0.3, 0.6]);
+    // Back at or above the layer height, the note goes away.
+    await firstLayer.fill('0.3');
+    await firstLayer.press('Tab');
+    await expect(page.getByTestId('print-first-layer-raised')).toHaveCount(0);
+});

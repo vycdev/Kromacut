@@ -255,6 +255,7 @@
         "estimatedModelSizeBeforeBuilding": "Estimated model size before building",
         "layerHeight": "Layer Height",
         "firstLayerHeight": "First Layer Height",
+        "firstLayerRaised": "Thinner than Layer Height, so Kromacut builds and exports a {{height}} mm first layer. This keeps every color change on one of the slicer's layers.",
         "effectiveLineWidth": "Effective line width",
         "smoothMeshing": "Smooth Meshing",
         "smoothingNone": "None",

@@ -277,6 +277,7 @@
     "estimatedModelSizeBeforeBuilding": "Tamanho estimado do modelo antes da geração",
     "layerHeight": "Altura de camada",
     "firstLayerHeight": "Altura da primeira camada",
+    "firstLayerRaised": "É mais fina do que a altura de camada, por isso o Kromacut cria e exporta uma primeira camada de {{height}} mm. Assim, cada mudança de cor fica numa camada do laminador.",
     "effectiveLineWidth": "Largura de linha efetiva",
     "smoothMeshing": "Malha suavizada",
     "smoothingNone": "Nenhuma",

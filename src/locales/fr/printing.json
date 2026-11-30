@@ -277,6 +277,7 @@
     "estimatedModelSizeBeforeBuilding": "Dimensions estimées du modèle avant génération",
     "layerHeight": "Hauteur de couche",
     "firstLayerHeight": "Hauteur de première couche",
+    "firstLayerRaised": "Plus fine que la hauteur de couche : Kromacut construit et exporte donc une première couche de {{height}} mm. Chaque changement de couleur tombe ainsi sur une couche du slicer.",
     "effectiveLineWidth": "Largeur de ligne effective",
     "smoothMeshing": "Maillage lissé",
     "smoothingNone": "Aucun",

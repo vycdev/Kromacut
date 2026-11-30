@@ -255,6 +255,7 @@
         "estimatedModelSizeBeforeBuilding": "निर्माण से पहले मॉडल का अनुमानित आकार",
         "layerHeight": "परत की ऊँचाई",
         "firstLayerHeight": "पहली परत की ऊँचाई",
+        "firstLayerRaised": "यह परत की ऊँचाई से पतली है, इसलिए Kromacut {{height}} mm की पहली परत के साथ मॉडल बनाता और निर्यात करता है। इससे हर रंग बदलाव स्लाइसर की किसी परत पर पड़ता है।",
         "effectiveLineWidth": "प्रभावी लाइन चौड़ाई",
         "smoothMeshing": "चिकनी मेशिंग",
         "smoothingNone": "कोई नहीं",

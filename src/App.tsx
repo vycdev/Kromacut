@@ -88,6 +88,7 @@ import {
 } from './lib/profileManager';
 import PrintUnlockEffect from './components/PrintUnlockEffect';
 import { getMultiPlateEnabled, subscribeToMultiPlateEnabled } from './lib/experimentalFeatures';
+import { printableFirstLayerHeight } from './lib/colorSliceHeight';
 import {
     AlertDialog,
     AlertDialogContent,
@@ -804,7 +805,11 @@ function App(): React.ReactElement | null {
             exportObjectTo3MFBlob(obj, {
                 ...multiHeadExportOptions(builtMultiHeadPlan),
                 layerHeight: builtModelState.layerHeight,
-                firstLayerHeight: builtModelState.slicerFirstLayerHeight,
+                // The slicer gets the first layer the model was built on (#195).
+                firstLayerHeight: printableFirstLayerHeight(
+                    builtModelState.layerHeight,
+                    builtModelState.slicerFirstLayerHeight
+                ),
                 smoothMeshingStrength: builtModelState.smoothMeshingStrength,
                 layerFilamentColors: builtModelAutoPaint
                     ? builtModelState.autoPaintFilamentSwatches?.map((s) => s.hex)
