@@ -2,7 +2,14 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import test from 'node:test';
-import { KMEANS_SEED, createSeededRandom, kmeansImageData } from '../src/lib/algorithms.ts';
+import {
+    KMEANS_SEED,
+    createSeededRandom,
+    enforcePaletteSizeAsync,
+    kmeansImageData,
+} from '../src/lib/algorithms.ts';
+import { autoAlgorithmWeight } from '../src/lib/algorithmWeight.ts';
+import { ROCCO_INPUT, ROCCO_KMEANS_16 } from './e2e/helpers/quantizeGoldens.ts';
 import { readPngFixture, testAssetsRoot } from './imageFixtures.ts';
 
 function createGradientImageData(width = 128, height = 128): ImageData {
@@ -102,4 +109,16 @@ test('a different seed can change k-means output', async () => {
     await kmeansImageData(a, 16);
     await kmeansImageData(b, 16, { seed: KMEANS_SEED ^ 0x9e3779b9 });
     assert.notDeepEqual(a.data, b.data);
+});
+
+test('the Apply pipeline golden used by the browser smoke test', async () => {
+    // Same steps as useQuantize for K-means, Auto, 16 colors: automatic Weight, then Auto.
+    // tests/e2e/quantize-determinism.spec.ts checks the browser produces these pixels.
+    const rocco = roccoImageData();
+    assert.equal(sha256(rocco.data), ROCCO_INPUT);
+    const weight = autoAlgorithmWeight('kmeans', { kind: 'auto', finalColors: 16 });
+    assert.equal(weight, 16);
+    await kmeansImageData(rocco, weight!);
+    await enforcePaletteSizeAsync(rocco, 16);
+    assert.equal(sha256(rocco.data), ROCCO_KMEANS_16);
 });

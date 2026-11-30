@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { ROCCO_INPUT, ROCCO_KMEANS_16 } from './helpers/quantizeGoldens';
 
 const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
 
@@ -9,12 +10,6 @@ interface EncodedDigests {
 /** SHA-256 of the RGBA pixels of every 1000x835 canvas encoded so far, oldest first. */
 const encodedDigests = (page: Page) =>
     page.evaluate(() => Promise.all((window as unknown as EncodedDigests).encodedDigests));
-
-// Rocco's RGBA pixels as decoded in Node and in the browser (see dedither.spec.ts).
-const ROCCO_INPUT = 'ed195776ae54e7a2e50876471e1c69dd0cc77072ddcec3021b45e03307cb002f';
-// K-means to 16 colors with the fixed seed and automatic Weight 16, computed in Node with
-// kmeansImageData + enforcePaletteSizeAsync. The browser must produce the same pixels.
-const ROCCO_KMEANS_16 = 'b3397b8b545315f018ef7fac6d27f608883be861722b96827634d590744a8e1e';
 
 test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -69,15 +64,56 @@ test('@smoke K-means quantization repeats exactly and Algorithm Weight is automa
 test('@smoke the quantization reset arrow restores Auto, 16 colors and K-means', async ({
     page,
 }) => {
+    const palette = page.locator('#palette-select');
     const colors = page.locator('#final-colors');
     const algorithm = page.getByRole('combobox', { name: 'Algorithm', exact: true });
-    await colors.fill('8');
-    await colors.blur();
-    await expect(colors).toHaveValue('8');
+    await palette.click();
+    await page.getByRole('option', { name: /Bambu Lab PLA Basic \(30\)/ }).click();
+    await expect(palette).toContainText('Bambu Lab PLA Basic');
+    await expect(colors).toBeDisabled();
     await algorithm.click();
     await page.getByRole('option', { name: 'Octree', exact: true }).click();
     await expect(algorithm).toContainText('Octree');
     await page.getByRole('button', { name: 'Reset quantization settings' }).click();
+    await expect(palette).toContainText('Auto');
+    await expect(colors).toBeEnabled();
     await expect(colors).toHaveValue('16');
     await expect(algorithm).toContainText('K-means');
+});
+
+test('@smoke deleting a swatch moves only its pixels, even with Posterize', async ({ page }) => {
+    // Two close reds and a blue. Posterize used to snap both reds onto one grid level during
+    // Delete, merging a swatch nobody deleted.
+    const png = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 30;
+        canvas.height = 10;
+        const ctx = canvas.getContext('2d')!;
+        for (const [x, color] of [
+            [0, '#f50000'],
+            [10, '#ff0000'],
+            [20, '#0000ff'],
+        ] as const) {
+            ctx.fillStyle = color;
+            ctx.fillRect(x, 0, 10, 10);
+        }
+        return canvas.toDataURL().split(',')[1];
+    });
+    await page.getByTestId('image-file-input').setInputFiles({
+        name: 'three.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(png, 'base64'),
+    });
+    await expect(currentSize(page)).toContainText('30x10');
+    const algorithm = page.getByRole('combobox', { name: 'Algorithm', exact: true });
+    await algorithm.click();
+    await page.getByRole('option', { name: 'Posterize', exact: true }).click();
+
+    const swatch = (hex: string) => page.locator(`button[title^="${hex} "]`);
+    await expect(swatch('#0000ff')).toHaveCount(1);
+    await swatch('#0000ff').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(swatch('#0000ff')).toHaveCount(0);
+    await expect(swatch('#f50000')).toHaveCount(1);
+    await expect(swatch('#ff0000')).toHaveCount(1);
 });

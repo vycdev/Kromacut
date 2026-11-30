@@ -15,7 +15,7 @@ Ritaglia e ridimensiona prima. Se hai cambiato le [regolazioni dell’immagine](
 
 ![La prima fase riduce a una tavolozza intermedia dimensionata per l’algoritmo; Numero di colori o una tavolozza fissa controlla la seconda fase.](34_quantization_pipeline.svg)
 
-L’**Algoritmo** raggruppa prima in una tavolozza intermedia di cui Kromacut sceglie la dimensione: K-means e Wu riducono direttamente a **Numero di colori**, Median-cut e Octree partono da una tavolozza più grande (da 64 a 256), Posterizza da almeno 128 e una tavolozza fissa da 64. Automatico fonde poi fino a Numero di colori, oppure una tavolozza fissa mappa sui suoi colori.
+L’**Algoritmo** raggruppa prima in una tavolozza intermedia di cui Kromacut sceglie la dimensione: K-means e Wu riducono direttamente a **Numero di colori**, Median-cut parte dal quadruplo ma almeno da 128, Octree dal quadruplo ma almeno da 64 (entrambi fino a 256), Posterizza da almeno 128 e una tavolozza fissa da 64 (128 con Posterizza). Automatico fonde poi fino a Numero di colori, oppure una tavolozza fissa mappa sui suoi colori.
 
 | Campo o azione | Significato |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

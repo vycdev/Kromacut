@@ -383,19 +383,22 @@ export async function kmeansImageData(
     if (centroids.length === 0)
         centroids.push({ r: entries[0].r, g: entries[0].g, b: entries[0].b });
 
+    // Squared distance from each entry to its nearest centroid so far. Updating it with only the
+    // newest centroid gives the same values as rescanning every centroid, in O(k·n) instead of
+    // O(k²·n), so a 256-color run on a photo no longer blocks for seconds.
+    const nearest = new Float64Array(entries.length).fill(Infinity);
+    const dists: number[] = new Array(entries.length);
+    const maybeYield = createYielder();
     while (centroids.length < weight) {
-        // compute D^2 to nearest centroid for each entry
+        const newest = centroids[centroids.length - 1];
         let sum = 0;
-        const dists: number[] = new Array(entries.length);
         for (let i = 0; i < entries.length; i++) {
-            let best = Infinity;
-            for (const c of centroids) {
-                const v = dist2(entries[i], c);
-                if (v < best) best = v;
-            }
-            dists[i] = best * entries[i].count;
+            const v = dist2(entries[i], newest);
+            if (v < nearest[i]) nearest[i] = v;
+            dists[i] = nearest[i] * entries[i].count;
             sum += dists[i];
         }
+        await maybeYield();
         if (sum === 0) break;
         // pick new centroid weighted by dists
         let pick = random() * sum;
@@ -419,6 +422,7 @@ export async function kmeansImageData(
         let changed = false;
         // assign
         for (let i = 0; i < entries.length; i++) {
+            if ((i & 4095) === 0) await maybeYield();
             let best = -1;
             let bestDist = Infinity;
             for (let c = 0; c < centroids.length; c++) {
@@ -467,6 +471,7 @@ export async function kmeansImageData(
     // build lookup: map original color to nearest centroid
     const lookup = new Map<number, [number, number, number]>();
     for (let i = 0; i < entries.length; i++) {
+        if ((i & 4095) === 0) await maybeYield();
         let best = -1;
         let bestDist = Infinity;
         for (let c = 0; c < centroids.length; c++) {

@@ -15,7 +15,7 @@ Schneide das Bild zuerst zu und skaliere es. Hast du [Bildanpassungen](image-adj
 
 ![Die erste Stufe reduziert auf eine für den Algorithmus bemessene Zwischenpalette; Anzahl der Farben oder eine gewählte feste Palette steuert die zweite Stufe.](34_quantization_pipeline.svg)
 
-Der **Algorithmus** gruppiert die Quelle zunächst in eine Zwischenpalette, deren Größe Kromacut für dich wählt: K-Means und Wu reduzieren direkt auf **Anzahl der Farben**, Median-Cut und Octree beginnen mit einer größeren Palette (64 bis 256), Tontrennung mit mindestens 128 und eine feste Palette mit 64. Automatisch führt dieses Ergebnis anschließend auf höchstens Anzahl der Farben zusammen, oder eine feste Palette ordnet es ihren Farben zu.
+Der **Algorithmus** gruppiert die Quelle zunächst in eine Zwischenpalette, deren Größe Kromacut für dich wählt: K-Means und Wu reduzieren direkt auf **Anzahl der Farben**, Median-Cut beginnt mit dem Vierfachen, mindestens aber 128, Octree mit dem Vierfachen, mindestens aber 64 (beide höchstens 256), Tontrennung mit mindestens 128 und eine feste Palette mit 64 (mit Tontrennung 128). Automatisch führt dieses Ergebnis anschließend auf höchstens Anzahl der Farben zusammen, oder eine feste Palette ordnet es ihren Farben zu.
 
 | Feld oder Aktion | Bedeutung |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

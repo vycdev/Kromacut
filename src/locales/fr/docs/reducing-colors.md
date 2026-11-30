@@ -15,7 +15,7 @@ Recadrez et redimensionnez d’abord. Si vous avez modifié les [réglages d’i
 
 ![La première étape réduit vers une palette intermédiaire dimensionnée pour l’algorithme ; le nombre de couleurs ou une palette fixe sélectionnée contrôle la deuxième étape.](34_quantization_pipeline.svg)
 
-L’**Algorithme** regroupe d’abord la source en une palette intermédiaire dont Kromacut choisit la taille : K-means et Wu réduisent directement au **Nombre de couleurs**, Coupe médiane et Octree partent d’une palette plus grande (de 64 à 256), la Postérisation d’au moins 128 et une palette fixe de 64. Auto fusionne ensuite ce résultat en Nombre de couleurs au maximum, ou une palette fixe l’associe à ses couleurs.
+L’**Algorithme** regroupe d’abord la source en une palette intermédiaire dont Kromacut choisit la taille : K-means et Wu réduisent directement au **Nombre de couleurs**, Coupe médiane part de quatre fois plus mais d’au moins 128, Octree de quatre fois plus mais d’au moins 64 (jusqu’à 256 pour les deux), la Postérisation d’au moins 128 et une palette fixe de 64 (128 avec la Postérisation). Auto fusionne ensuite ce résultat en Nombre de couleurs au maximum, ou une palette fixe l’associe à ses couleurs.
 
 | Champ ou action | Signification |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -7,7 +7,8 @@
  * reduce straight to Number of Colors; anything larger only adds a lossy merge step and, for
  * K-means, time. Median-cut and Octree are weak at small counts and do better with about 4×
  * the target (Median-cut never below 128). Posterize needs a fine channel grid. Fixed palettes
- * gain nothing above 64 intermediate colors while K-means keeps getting slower.
+ * gain nothing above 64 intermediate colors while K-means keeps getting slower. Swatch Delete
+ * remaps directly when it can (see below).
  */
 
 export const WEIGHT_MIN = 2;
@@ -17,6 +18,11 @@ export const WEIGHT_MAX = 256;
 export const FIXED_PALETTE_WEIGHT = 64;
 /** Posterize's channel grid needs many levels to keep tones; 128 was the old default. */
 export const POSTERIZE_WEIGHT = 128;
+/**
+ * Swatch Delete on an image with more than WEIGHT_MAX colors (an unquantized photo) keeps the old
+ * default, so its first stage costs no more than before.
+ */
+export const SWATCH_DELETE_LARGE_WEIGHT = 128;
 
 export type WeightContext =
     /** Auto palette: the final step reduces to `finalColors`. */
@@ -24,16 +30,24 @@ export type WeightContext =
     /** A built-in, supplier or custom palette is mapped afterwards. */
     | { kind: 'fixed-palette' }
     /**
-     * The current swatches minus a deleted one are mapped afterwards. Keep every existing color
-     * through the first stage, so only the deleted color's pixels move.
+     * The current swatches minus a deleted one are mapped afterwards. `sourceColors` is the number
+     * of opaque colors in the image, counted up to WEIGHT_MAX + 1.
      */
-    | { kind: 'swatch-palette' };
+    | { kind: 'swatch-palette'; sourceColors: number };
 
 const clamp = (value: number, min: number, max: number) =>
     Math.max(min, Math.min(max, Math.floor(value)));
 
-export function autoAlgorithmWeight(algorithm: string, context: WeightContext): number {
-    if (context.kind === 'swatch-palette') return WEIGHT_MAX;
+/**
+ * The intermediate palette size for `algorithm`, or `null` to skip the first stage. Swatch Delete
+ * skips it when the image has at most WEIGHT_MAX colors: every color then maps straight to the
+ * remaining swatches, so only the deleted color's pixels move, for every algorithm (Posterize
+ * would otherwise snap all pixels to its channel grid).
+ */
+export function autoAlgorithmWeight(algorithm: string, context: WeightContext): number | null {
+    if (context.kind === 'swatch-palette') {
+        return context.sourceColors <= WEIGHT_MAX ? null : SWATCH_DELETE_LARGE_WEIGHT;
+    }
     if (context.kind === 'fixed-palette') {
         return algorithm === 'posterize' ? POSTERIZE_WEIGHT : FIXED_PALETTE_WEIGHT;
     }
@@ -54,4 +68,15 @@ export function autoAlgorithmWeight(algorithm: string, context: WeightContext): 
             // K-means, Wu, and anything new: reduce straight to the target.
             return finalColors;
     }
+}
+
+/** Distinct opaque RGB colors in RGBA `data`, counting no further than `limit`. */
+export function countOpaqueColors(data: Uint8ClampedArray, limit = WEIGHT_MAX + 1): number {
+    const seen = new Set<number>();
+    for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] === 0) continue;
+        seen.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
+        if (seen.size >= limit) break;
+    }
+    return seen.size;
 }

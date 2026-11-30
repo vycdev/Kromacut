@@ -3,8 +3,10 @@ import test from 'node:test';
 import {
     FIXED_PALETTE_WEIGHT,
     POSTERIZE_WEIGHT,
+    SWATCH_DELETE_LARGE_WEIGHT,
     WEIGHT_MAX,
     autoAlgorithmWeight,
+    countOpaqueColors,
 } from '../src/lib/algorithmWeight.ts';
 
 const auto = (finalColors: number) => ({ kind: 'auto', finalColors }) as const;
@@ -52,10 +54,36 @@ test('fixed palettes use a 64-color intermediate palette (Posterize 128)', () =>
     assert.equal(autoAlgorithmWeight('posterize', { kind: 'fixed-palette' }), POSTERIZE_WEIGHT);
 });
 
-test('deleting a swatch keeps every existing color through the first stage', () => {
+test('deleting a swatch skips the first stage when the image has 256 colors or fewer', () => {
     for (const algorithm of ['kmeans', 'wu', 'median-cut', 'octree', 'posterize']) {
-        assert.equal(autoAlgorithmWeight(algorithm, { kind: 'swatch-palette' }), WEIGHT_MAX);
+        for (const sourceColors of [1, 64, 256]) {
+            assert.equal(
+                autoAlgorithmWeight(algorithm, { kind: 'swatch-palette', sourceColors }),
+                null
+            );
+        }
+        // An unquantized photo keeps the old default, so Delete costs no more than before.
+        assert.equal(
+            autoAlgorithmWeight(algorithm, { kind: 'swatch-palette', sourceColors: 257 }),
+            SWATCH_DELETE_LARGE_WEIGHT
+        );
     }
+});
+
+test('countOpaqueColors ignores transparent pixels and stops at the limit', () => {
+    const rgba = (colors: number[][]) => new Uint8ClampedArray(colors.flat());
+    const data = rgba([
+        [255, 0, 0, 255],
+        [255, 0, 0, 255],
+        [0, 0, 255, 128],
+        [0, 255, 0, 0],
+        [1, 2, 3, 255],
+    ]);
+    assert.equal(countOpaqueColors(data), 3);
+    assert.equal(countOpaqueColors(data, 2), 2);
+    const many = new Uint8ClampedArray(1000 * 4);
+    for (let i = 0; i < 1000; i++) many.set([i & 255, i >> 8, 0, 255], i * 4);
+    assert.equal(countOpaqueColors(many), WEIGHT_MAX + 1);
 });
 
 test('out-of-range or missing targets are clamped', () => {

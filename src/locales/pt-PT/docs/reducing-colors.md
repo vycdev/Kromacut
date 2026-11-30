@@ -15,7 +15,7 @@ Recorte e redimensione primeiro. Se alterou os [ajustes de imagem](image-adjustm
 
 ![A primeira etapa reduz para uma paleta intermédia dimensionada para o algoritmo; Número de cores ou uma paleta fixa controla a segunda etapa.](34_quantization_pipeline.svg)
 
-O **Algoritmo** agrupa primeiro a origem numa paleta intermédia cujo tamanho o Kromacut escolhe: K-means e Wu reduzem diretamente para **Número de cores**, Corte mediano e Octree partem de uma paleta maior (de 64 a 256), Posterizar de pelo menos 128 e uma paleta fixa de 64. Depois, Auto funde esse resultado até Número de cores, ou uma paleta fixa mapeia-o para as suas cores.
+O **Algoritmo** agrupa primeiro a origem numa paleta intermédia cujo tamanho o Kromacut escolhe: K-means e Wu reduzem diretamente para **Número de cores**, Corte mediano parte do quádruplo mas de pelo menos 128, Octree do quádruplo mas de pelo menos 64 (ambos até 256), Posterizar de pelo menos 128 e uma paleta fixa de 64 (128 com Posterizar). Depois, Auto funde esse resultado até Número de cores, ou uma paleta fixa mapeia-o para as suas cores.
 
 | Campo ou ação | Significado |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

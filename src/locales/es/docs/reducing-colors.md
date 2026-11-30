@@ -15,7 +15,7 @@ Recorta y redimensiona primero. Si has cambiado los [ajustes de imagen](image-ad
 
 ![La primera etapa reduce a una paleta intermedia dimensionada para el algoritmo; Número de colores o una paleta fija controla la segunda etapa.](34_quantization_pipeline.svg)
 
-El **Algoritmo** agrupa primero el original en una paleta intermedia cuyo tamaño elige Kromacut: K-means y Wu reducen directamente a **Número de colores**, Corte mediano y Octree parten de una paleta mayor (de 64 a 256), Posterizar de al menos 128 y una paleta fija de 64. Después, Auto fusiona ese resultado hasta un máximo de Número de colores, o una paleta fija lo asigna a sus colores.
+El **Algoritmo** agrupa primero el original en una paleta intermedia cuyo tamaño elige Kromacut: K-means y Wu reducen directamente a **Número de colores**, Corte mediano parte del cuádruple pero al menos de 128, Octree del cuádruple pero al menos de 64 (ambos hasta 256), Posterizar de al menos 128 y una paleta fija de 64 (128 con Posterizar). Después, Auto fusiona ese resultado hasta un máximo de Número de colores, o una paleta fija lo asigna a sus colores.
 
 | Campo o acción | Significado |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

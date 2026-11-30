@@ -15,7 +15,7 @@ Crop and resize first. If you changed [image adjustments](image-adjustments), cl
 
 ![The first stage reduces to an intermediate palette sized for the algorithm; Number of Colors or a selected fixed palette controls the second stage.](34_quantization_pipeline.svg)
 
-The **Algorithm** first groups the source into an intermediate palette, and Kromacut chooses its size for you: K-means and Wu reduce straight to **Number of Colors**, Median-cut and Octree start from a larger palette (64 to 256), Posterize from at least 128, and a fixed palette from 64. Auto then merges that result to at most Number of Colors, or a fixed palette maps it to its colors.
+The **Algorithm** first groups the source into an intermediate palette, and Kromacut chooses its size for you: K-means and Wu reduce straight to **Number of Colors**, Median-cut starts from four times the count but at least 128, Octree from four times the count but at least 64 (both up to 256), Posterize from at least 128, and a fixed palette from 64 (128 with Posterize). Auto then merges that result to at most Number of Colors, or a fixed palette maps it to its colors.
 
 | Field or action                        | Meaning                                                                                                      |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------ |

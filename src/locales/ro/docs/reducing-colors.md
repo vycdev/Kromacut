@@ -15,7 +15,7 @@ Decupează și redimensionează întâi. Dacă ai schimbat [ajustările imaginii
 
 ![Prima etapă reduce la o paletă intermediară dimensionată pentru algoritm; Numărul de culori sau o paletă fixă selectată controlează a doua etapă.](34_quantization_pipeline.svg)
 
-**Algoritmul** grupează mai întâi sursa într-o paletă intermediară a cărei mărime o alege Kromacut: K-means și Wu reduc direct la **Numărul de culori**, Median-cut și Octree pornesc de la o paletă mai mare (de la 64 la 256), Posterizarea de la cel puțin 128, iar o paletă fixă de la 64. Auto unește apoi rezultatul în cel mult Numărul de culori, sau o paletă fixă îl mapează la culorile ei.
+**Algoritmul** grupează mai întâi sursa într-o paletă intermediară a cărei mărime o alege Kromacut: K-means și Wu reduc direct la **Numărul de culori**, Median-cut pornește de la de patru ori mai multe, dar cel puțin 128, Octree de la de patru ori mai multe, dar cel puțin 64 (ambele până la 256), Posterizarea de la cel puțin 128, iar o paletă fixă de la 64 (128 cu Posterizare). Auto unește apoi rezultatul în cel mult Numărul de culori, sau o paletă fixă îl mapează la culorile ei.
 
 | Câmp sau acțiune | Semnificație |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
