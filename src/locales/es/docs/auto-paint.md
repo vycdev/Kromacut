@@ -27,7 +27,7 @@ Durante la búsqueda de filamentos, **Cancelar Auto-paint** detiene el proceso e
 | **Muestra / Hex** | Elige el color opaco o escribe hexadecimal. | Cambia mezclas y color exportado. Introduce el color real de la bobina, no el resultado deseado. |
 | **Nombre** | Da una etiqueta útil a la bobina. | La identifica. Vacío recupera una etiqueta automática basada en el color. |
 | **HD** | Distancia de ocultación frontal, de 0,01 a 2 mm. | Una HD menor oculta antes los colores inferiores. Una mayor requiere grosor y transmite más a igual espesor. |
-| **Chip de estado** | Revisa **Estimar** o la confianza calibrada; pasa el puntero para ver canales RGB. Haz clic para abrir el menú de HD de la fila. | Describe evidencia HD de esa fila, no precisión de toda la imagen. |
+| **Chip de estado** | Revisa **Estimación** o la confianza calibrada; pasa el puntero para ver canales RGB. Haz clic para abrir el menú de HD de la fila. | Describe evidencia HD de esa fila, no precisión de toda la imagen. |
 | **Calibrar este filamento…** | En el menú del chip de estado, abre **Calibrar** con este filamento ya seleccionado. | Registra evidencia física solo para esta bobina. |
 | **Estimar HD a partir del color** | En el menú del chip de estado, estima la HD a partir del color de la muestra. | Suposición inicial, no medición. |
 | **Convertir desde TD…** | En el menú del chip de estado, introduce una distancia convencional de litofanía/retroiluminación y pulsa **Convertir**. | Convierte aproximadamente TD × 0,1, redondeada a 0,01 mm y limitada al intervalo HD. No conviertas otra vez una HD. |

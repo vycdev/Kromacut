@@ -93,7 +93,9 @@ function SettingField({
                 </span>
             </div>
             {error && (
-                <span className="block text-xs text-red-500">{translateRuntimeMessage(error)}</span>
+                <span id={`${id}-error`} className="block text-xs text-red-500">
+                    {translateRuntimeMessage(error)}
+                </span>
             )}
         </div>
     );
@@ -188,6 +190,9 @@ export default function PrintSettingsCard({
         }
     );
 
+    // Actionable: the build uses a thicker first layer than entered.
+    const firstLayerRaised = !firstLayerHeightInput.error && slicerFirstLayerHeight < layerHeight;
+
     return (
         <CollapsibleCard
             id="print-settings"
@@ -231,6 +236,9 @@ export default function PrintSettingsCard({
                             inputMode="decimal"
                             value={pixelSizeInput.value}
                             aria-invalid={pixelSizeInput.error ? true : undefined}
+                            aria-describedby={
+                                pixelSizeInput.error ? `${idPrefix}-pixel-size-error` : undefined
+                            }
                             className={fieldInputClass(pixelSizeInput.error, 'pr-14')}
                             onChange={(e) => pixelSizeInput.onChange(e.target.value)}
                             onFocus={pixelSizeInput.onFocus}
@@ -281,6 +289,11 @@ export default function PrintSettingsCard({
                             inputMode="decimal"
                             value={layerHeightInput.value}
                             aria-invalid={layerHeightInput.error ? true : undefined}
+                            aria-describedby={
+                                layerHeightInput.error
+                                    ? `${idPrefix}-layer-height-error`
+                                    : undefined
+                            }
                             className={fieldInputClass(layerHeightInput.error, 'pr-10')}
                             onChange={(e) => layerHeightInput.onChange(e.target.value)}
                             onFocus={layerHeightInput.onFocus}
@@ -301,6 +314,13 @@ export default function PrintSettingsCard({
                             inputMode="decimal"
                             value={firstLayerHeightInput.value}
                             aria-invalid={firstLayerHeightInput.error ? true : undefined}
+                            aria-describedby={
+                                firstLayerHeightInput.error
+                                    ? `${idPrefix}-first-layer-error`
+                                    : firstLayerRaised
+                                      ? `${idPrefix}-first-layer-raised`
+                                      : undefined
+                            }
                             className={fieldInputClass(firstLayerHeightInput.error, 'pr-10')}
                             onChange={(e) => firstLayerHeightInput.onChange(e.target.value)}
                             onFocus={firstLayerHeightInput.onFocus}
@@ -309,9 +329,9 @@ export default function PrintSettingsCard({
                     </SettingField>
                 </div>
 
-                {/* Actionable: the build uses a thicker first layer than entered. */}
-                {!firstLayerHeightInput.error && slicerFirstLayerHeight < layerHeight && (
+                {firstLayerRaised && (
                     <p
+                        id={`${idPrefix}-first-layer-raised`}
                         className="text-xs text-muted-foreground"
                         data-testid="print-first-layer-raised"
                     >

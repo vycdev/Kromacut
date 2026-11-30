@@ -82,9 +82,13 @@ test('@smoke the filament status chip replaces the wand and TD buttons with a ke
     await expect(menu).toHaveCount(0);
     await expect(chip(page)).toBeFocused();
 
-    // Arrow keys open it from the chip as well.
+    // Arrow keys open it from the chip as well: down on the first item, up on the last.
     await page.keyboard.press('ArrowDown');
     await expect(menu.getByRole('menuitem').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(chip(page)).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(menu.getByRole('menuitem').nth(2)).toBeFocused();
     await page.keyboard.press('Escape');
 });
 
@@ -116,6 +120,17 @@ test('@smoke Convert from TD opens the conversion input from the chip', async ({
     await expect.poll(() => savedTd(page, 'white')).toBe(0.4);
     await expect(chip(page, 1)).toBeFocused();
     expect(await savedTd(page, 'red')).toBe(1.5);
+
+    // Clicking another field closes the draft and leaves focus where the user clicked.
+    await chip(page, 1).click();
+    await page.getByRole('menuitem', { name: 'Convert from TD…', exact: true }).click();
+    await expect(draft).toBeFocused();
+    await hdInput(page, 0).click();
+    await expect(draft).toHaveCount(0);
+    await page.waitForTimeout(400);
+    await expect(hdInput(page, 0)).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByRole('menu')).toHaveCount(0);
 });
 
 test('@smoke Calibrate this filament opens calibration with only that filament selected', async ({

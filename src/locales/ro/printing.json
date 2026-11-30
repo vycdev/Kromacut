@@ -366,7 +366,7 @@
     "enterAConventionalTransmissionDistanceSpoolSheetOrLithophane": "Introdu o distanță de transmisie convențională (fișa bobinei sau un test TD pentru litofanie). Se convertește într-o distanță de acoperire la iluminare frontală (≈ TD × 0.1).",
     "eG40": "de ex. 4.0",
     "convert": "Convertește",
-    "estimate": "Estimează",
+    "estimate": "Estimare",
     "hdStatusMenu": "Stare HD: {{status}}",
     "hdActions": "Acțiuni pentru distanța de acoperire",
     "calibrateThisFilament": "Calibrează acest filament…",

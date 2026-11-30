@@ -13,7 +13,7 @@ Usa **Auto-paint** per prevedere le miscele dei tuoi filamenti reali e trovare u
 
 ## Impostazioni di stampa 3D
 
-La scheda mostra **Dimensione pixel** e **Larghezza linea**, poi **Altezza dello strato** e **Primo strato**, in una griglia due per due con l’unità di misura dentro ciascun campo. In una barra laterale stretta i campi si dispongono in un’unica colonna. Passa il puntatore o tocca la ⓘ accanto a **Mesh levigata** per una breve spiegazione dei suoi livelli.
+La scheda mostra **Dimensione pixel** e **Larghezza linea**, poi **Altezza dello strato** e **Primo strato**, in una griglia due per due con l’unità di misura dentro ciascun campo. In una barra laterale stretta i campi si dispongono in un’unica colonna. Passa il puntatore o tocca la ⓘ accanto a **Mesh levigata** per una breve spiegazione del suo effetto.
 
 | Controllo | Effetto sul modello | Cosa controllare |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |

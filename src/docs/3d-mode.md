@@ -13,15 +13,15 @@ Use **Auto-paint** to predict blends from your real filaments and find a stack f
 
 ## 3D Print Settings
 
-The card shows **Pixel size** and **Line width**, then **Layer height** and **First layer**, in a two-by-two grid with each unit inside its field. In a narrow sidebar the fields stack in one column. Hover or tap the ⓘ next to **Smooth Meshing** for a short explanation of its strengths.
+The card shows **Pixel size** and **Line width**, then **Layer height** and **First layer**, in a two-by-two grid with each unit inside its field. In a narrow sidebar the fields stack in one column. Hover or tap the ⓘ next to **Smooth Meshing** for a short explanation of what it does.
 
-| Control            | Effect on the model                                                                                       | What to check                                                                                                       |
-| ------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Control                  | Effect on the model                                                                                                 | What to check                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | **Pixel size**     | Millimetres per image pixel in both horizontal directions.                                                | The **Model** line below the fields estimates physical width, height, and depth before building.                    |
 | **Layer height**   | The regular vertical step used for heights and swaps.                                                     | Match the slicer. Smaller layers give finer height choices, not narrower extrusion lines.                           |
 | **First layer**    | The first step above the plate.                                                                           | Match this separately. The first color must be at least the greater of regular and first-layer heights.             |
 | **Line width**     | The extrusion width used for Auto-paint's printable-detail checks and height dithering.                   | Match your slicer's intended line width, not nozzle diameter or Pixel size. It does not change the printer profile. |
-| **Smooth Meshing** | Changes pixel-stepped boundaries to smoothed connected contours.                                          | Changes exported geometry, not just lighting. It does not add image detail or iron the surface.                     |
+| **Smooth Meshing**       | Changes pixel-stepped boundaries to smoothed connected contours.                                                    | Changes exported geometry, not just lighting. It does not add image detail or iron the surface.                     |
 | **Reset**          | Restores 0.1 mm/pixel, 0.12 mm regular layers, 0.2 mm first layer, 0.42 mm line width, and smoothing off. | Also resets manual thicknesses to minimums, preserving current color order.                                         |
 
 ### Pixel size is not nozzle size
@@ -80,11 +80,11 @@ Manual controls and swap instructions support **64 colors**. Reduce larger palet
 
 Choose a smoothing strength for the physical model. The selected strength applies to the 3D preview, STL, and 3MF when you click **Build 3D Model**.
 
-| Strength       | Use it for                                                                                                                        |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **None**       | Pixel art, exact square-grid edges, or the fastest generation. Matches the previous disabled setting.                             |
-| **Minimal**    | A light cleanup of jagged corners while retaining more pixel detail.                                                              |
-| **Medium**     | The familiar result from the previous enabled setting.                                                                            |
+| Strength | Use it for |
+| --- | --- |
+| **None** | Pixel art, exact square-grid edges, or the fastest generation. Matches the previous disabled setting. |
+| **Minimal** | A light cleanup of jagged corners while retaining more pixel detail. |
+| **Medium** | The familiar result from the previous enabled setting. |
 | **Aggressive** | Stronger smoothing along curved or diagonal outlines, including remaining stair steps. Keeps the same bounded movement as Medium. |
 
 All smoothing presets keep boundary movement below half a source pixel and preserve welded caps and walls. Smoothing changes exported geometry; it does not add image detail or repair unprintably small features. Rebuild and inspect the slicer preview after changing the strength. Existing saved on/off settings load as Medium/None.

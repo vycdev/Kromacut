@@ -238,7 +238,7 @@ Otra primera capa no desactiva automáticamente todas las matrices. Conservan su
 
 ## Leer confianza sin exagerar exactitud
 
-La insignia de filamento, **Confianza del resultado** y **Modelo de apariencia / Confianza de predicción** describen cosas distintas:
+El chip de estado del filamento, **Confianza del resultado** y **Modelo de apariencia / Confianza de predicción** describen cosas distintas:
 
 - **Confianza del filamento** indica lo restringida que quedó la medida de cuña. Extremos, desacuerdo o envejecimiento la reducen. Estimación significa que no hay cuña activa.
 - **Confianza del resultado** combina Calibración, Cobertura y Compresión. Un total alto puede coexistir con recetas totalmente simuladas.

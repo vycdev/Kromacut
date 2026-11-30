@@ -13,7 +13,7 @@ Folosește **Auto-paint** pentru a prezice amestecurile filamentelor reale și a
 
 ## Setări de imprimare 3D
 
-Cardul afișează **Dimensiunea pixelului** și **Lățimea liniei**, apoi **Înălțimea stratului** și **Primul strat**, într-o grilă de două pe două, cu unitatea fiecărui câmp afișată în interiorul lui. Într-o bară laterală îngustă, câmpurile se așază pe o singură coloană. Treci cursorul peste sau atinge ⓘ de lângă **Geometrie netezită** pentru o scurtă explicație a intensităților.
+Cardul afișează **Dimensiunea pixelului** și **Lățimea liniei**, apoi **Înălțimea stratului** și **Primul strat**, într-o grilă de două pe două, cu unitatea fiecărui câmp afișată în interiorul lui. Într-o bară laterală îngustă, câmpurile se așază pe o singură coloană. Treci cursorul peste sau atinge ⓘ de lângă **Geometrie netezită** pentru o scurtă explicație a efectului său.
 
 | Comandă | Efect asupra modelului | Ce verifici |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |

@@ -238,7 +238,7 @@ Eine andere erste Schichthöhe deaktiviert nicht automatisch jede Matrix. Matriz
 
 ## Zuverlässigkeit lesen, ohne Genauigkeit zu übertreiben
 
-Filamentanzeige, **Ergebniszuverlässigkeit** und **Erscheinungsmodell / Vorhersagezuverlässigkeit** beschreiben unterschiedliche Dinge:
+Der Status-Chip des Filaments, **Ergebniszuverlässigkeit** und **Erscheinungsmodell / Vorhersagezuverlässigkeit** beschreiben unterschiedliche Dinge:
 
 - **Filamentzuverlässigkeit** betrifft die Eingrenzung einer Keilmessung. Randablesungen, Widersprüche oder Alterung verringern sie. Schätzung bedeutet, dass keine aktive Keilmessung vorliegt.
 - **Ergebniszuverlässigkeit** kombiniert Kalibrierung, Abdeckung und Stauchung. Ein hoher Gesamtwert kann zugleich mit vollständig simulierten Rezeptfarben auftreten.

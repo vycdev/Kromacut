@@ -238,7 +238,7 @@ Outra primeira camada não desativa automaticamente todas as matrizes. Preservam
 
 ## Ler confiança sem exagerar exatidão
 
-O indicador de filamento, **Confiança do resultado** e **Modelo de aparência / Confiança de previsão** descrevem coisas diferentes:
+O chip de estado do filamento, **Confiança do resultado** e **Modelo de aparência / Confiança de previsão** descrevem coisas diferentes:
 
 - **Confiança do filamento** indica quão restrita ficou a medição de cunha. Extremos, desacordo ou idade reduzem-na. Estimativa significa ausência de cunha ativa.
 - **Confiança do resultado** combina Calibração, Cobertura e Compressão. Um total alto pode coexistir com receitas inteiramente simuladas.

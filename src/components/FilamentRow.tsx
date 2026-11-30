@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import React, { useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Trash2, Wand2, BadgeCheck, ArrowRightLeft, ChevronDown, FlaskConical } from 'lucide-react';
+import { Trash2, Wand2, ArrowRightLeft, ChevronDown, FlaskConical } from 'lucide-react';
 import { HexColorPicker } from '@/components/ui/localized-color-picker';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -100,6 +100,10 @@ const FilamentRow = React.memo(function FilamentRow({
     const chipRef = useRef<HTMLButtonElement>(null);
     const menuListRef = useRef<HTMLDivElement>(null);
     const pendingMenuActionRef = useRef<(() => void) | null>(null);
+    // Which item gets focus when the menu opens: ArrowUp on the chip starts at the last.
+    const focusLastOnOpenRef = useRef(false);
+    // A click elsewhere closes the TD popover without pulling focus back to the chip.
+    const convertInteractedOutsideRef = useRef(false);
     const [inputFocused, setInputFocused] = useState(false);
     const editing = inputFocused || colorOpen || convertOpen || localColor !== filament.color;
 
@@ -109,6 +113,13 @@ const FilamentRow = React.memo(function FilamentRow({
         onEditingChange(filament.id, editing);
     }, [filament.id, editing, onEditingChange]);
     useEffect(() => () => onEditingChange(filament.id, false), [filament.id, onEditingChange]);
+    // A menu action still waiting for the close animation must not outlive the row.
+    useEffect(
+        () => () => {
+            pendingMenuActionRef.current = null;
+        },
+        []
+    );
 
     // Sync local TD state if prop changes externally
     useEffect(() => {
@@ -244,6 +255,7 @@ const FilamentRow = React.memo(function FilamentRow({
 
     return (
         <div
+            data-testid="filament-row"
             className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-md border border-border/40 bg-card hover:border-border/80 transition-colors"
             onFocusCapture={(event) => {
                 // Portal inputs are protected by their popover's open state;
@@ -381,6 +393,8 @@ const FilamentRow = React.memo(function FilamentRow({
                                                 event.key === 'ArrowUp'
                                             ) {
                                                 event.preventDefault();
+                                                focusLastOnOpenRef.current =
+                                                    event.key === 'ArrowUp';
                                                 setMenuOpen(true);
                                             }
                                         }}
@@ -391,9 +405,6 @@ const FilamentRow = React.memo(function FilamentRow({
                                                 : 'border border-dashed border-border/60 text-muted-foreground/70 hover:border-border hover:text-muted-foreground'
                                         )}
                                     >
-                                        {isCalibrated && (
-                                            <BadgeCheck className="w-3 h-3 flex-shrink-0" />
-                                        )}
                                         <span className="min-w-0 truncate text-[10px] font-medium">
                                             {statusLabel}
                                         </span>
@@ -410,7 +421,8 @@ const FilamentRow = React.memo(function FilamentRow({
                                     className="w-56 p-1"
                                     onOpenAutoFocus={(event) => {
                                         event.preventDefault();
-                                        focusMenuItem(0);
+                                        focusMenuItem(focusLastOnOpenRef.current ? -1 : 0);
+                                        focusLastOnOpenRef.current = false;
                                     }}
                                     onCloseAutoFocus={(event) => {
                                         // Focus returns to the chip first; a follow-up
@@ -418,7 +430,8 @@ const FilamentRow = React.memo(function FilamentRow({
                                         // takes it from there.
                                         const action = pendingMenuActionRef.current;
                                         pendingMenuActionRef.current = null;
-                                        if (!action) return;
+                                        // The row may have unmounted during the close animation.
+                                        if (!action || !chipRef.current) return;
                                         event.preventDefault();
                                         chipRef.current?.focus();
                                         action();
@@ -468,10 +481,17 @@ const FilamentRow = React.memo(function FilamentRow({
                     <PopoverContent
                         className="w-64 p-3"
                         align="end"
+                        onOpenAutoFocus={() => {
+                            convertInteractedOutsideRef.current = false;
+                        }}
+                        onInteractOutside={() => {
+                            convertInteractedOutsideRef.current = true;
+                        }}
                         onCloseAutoFocus={(event) => {
-                            // This popover has no trigger of its own; return to the chip.
+                            // This popover has no trigger of its own. Escape or Convert
+                            // returns to the chip; a click elsewhere keeps its new focus.
                             event.preventDefault();
-                            chipRef.current?.focus();
+                            if (!convertInteractedOutsideRef.current) chipRef.current?.focus();
                         }}
                     >
                         <div className="space-y-2">

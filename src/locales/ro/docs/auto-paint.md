@@ -27,7 +27,7 @@ Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de d
 | **Mostră de culoare / Hex** | Alege culoarea opacă a filamentului sau introdu codul hexazecimal. | Schimbă amestecurile și culoarea materialului exportat. Introdu culoarea rolei reale, nu culoarea rezultatului dorit. |
 | **Nume** | Dă rolei o etichetă utilă. | O identifică. Un nume gol revine la o etichetă automată bazată pe culoare. |
 | **HD** | Distanță de acoperire la iluminare frontală, 0,01–2 mm. | HD mai mic acoperă mai repede culorile inferioare. HD mai mare necesită mai multă grosime și transmite mai mult la aceeași grosime. |
-| **Cip de stare** | Inspectează **Estimează** sau eticheta de încredere calibrată; treci cursorul pentru valorile canalelor RGB. Dă clic pe el pentru a deschide meniul HD al rândului. | Descrie datele HD ale rândului, nu precizia întregii imagini. |
+| **Cip de stare** | Inspectează **Estimare** sau eticheta de încredere calibrată; treci cursorul pentru valorile canalelor RGB. Dă clic pe el pentru a deschide meniul HD al rândului. | Descrie datele HD ale rândului, nu precizia întregii imagini. |
 | **Calibrează acest filament…** | În meniul cipului de stare, deschide **Calibrează** cu acest filament deja selectat. | Înregistrează date fizice doar pentru această rolă. |
 | **Estimează HD din culoare** | În meniul cipului de stare, estimează HD din culoarea mostrei. | O presupunere inițială, nu o măsurătoare. |
 | **Convertește din TD…** | În meniul cipului de stare, introdu Distanța de transmisie convențională pentru litofanie/retroiluminare și apasă **Convertește**. | Convertește aproximativ TD × 0,1, rotunjit la 0,01 mm și limitat la intervalul HD. Nu converti din nou o valoare HD. |

@@ -366,7 +366,7 @@
     "enterAConventionalTransmissionDistanceSpoolSheetOrLithophane": "Saisissez une distance de transmission conventionnelle (fiche de bobine ou test TD de lithophanie). Elle est convertie en distance de masquage en éclairage frontal (≈ TD × 0,1).",
     "eG40": "par ex. 4,0",
     "convert": "Convertir",
-    "estimate": "Estimer",
+    "estimate": "Estimation",
     "hdStatusMenu": "État HD : {{status}}",
     "hdActions": "Actions sur la distance de masquage",
     "calibrateThisFilament": "Étalonner ce filament…",

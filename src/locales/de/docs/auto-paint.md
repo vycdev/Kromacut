@@ -27,7 +27,7 @@ Während der Filamentsuche beendet **Auto-paint abbrechen** den Hintergrundproze
 | **Farbfeld / Hex** | Die deckende Filamentfarbe auswählen oder einen Hex-Wert eingeben. | Ändert Mischfarben und exportierte Materialfarbe. Gib die tatsächliche Spulenfarbe an, keine gewünschte Ausgabefarbe. |
 | **Name** | Die Spule sinnvoll benennen. | Identifiziert sie. Ein leerer Name wird durch eine automatische farbbasierte Bezeichnung ersetzt. |
 | **HD** | Deckdistanz unter Auflicht, 0,01 bis 2 mm. | Kürzere HD verdeckt untere Farben schneller. Längere HD benötigt mehr Dicke und lässt bei gleicher Dicke mehr durch. |
-| **Status-Chip** | **Schätzen** oder eine kalibrierte Zuverlässigkeitsangabe prüfen; per Mauszeiger RGB-Kanalwerte anzeigen. Ein Klick öffnet das HD-Menü der Zeile. | Beschreibt die HD-Datenlage dieser Zeile, nicht die Genauigkeit des gesamten Bildes. |
+| **Status-Chip** | **Schätzung** oder eine kalibrierte Zuverlässigkeitsangabe prüfen; per Mauszeiger RGB-Kanalwerte anzeigen. Ein Klick öffnet das HD-Menü der Zeile. | Beschreibt die HD-Datenlage dieser Zeile, nicht die Genauigkeit des gesamten Bildes. |
 | **Dieses Filament kalibrieren…** | Im Menü des Status-Chips **Kalibrieren** mit diesem Filament bereits ausgewählt öffnen. | Physische Daten nur für diese Spule erfassen. |
 | **HD aus Farbe schätzen** | Im Menü des Status-Chips die HD aus der Farbfeldfarbe schätzen. | Ein Ausgangswert, keine Messung. |
 | **Aus TD umrechnen…** | Im Menü des Status-Chips herkömmliche Transmission Distance für Lithophanien/Hinterleuchtung eingeben und **Umrechnen** drücken. | Rechnet ungefähr TD × 0,1 um, rundet auf 0,01 mm und begrenzt auf den HD-Bereich. Einen HD-Wert nicht erneut umrechnen. |

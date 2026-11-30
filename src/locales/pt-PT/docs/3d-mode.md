@@ -13,7 +13,7 @@ Use **Pintura automática** para prever misturas dos filamentos reais e encontra
 
 ## Definições de impressão 3D
 
-O cartão mostra **Tamanho do píxel** e **Largura de linha** e, a seguir, **Altura de camada** e **Primeira camada**, numa grelha de dois por dois com cada unidade dentro do respetivo campo. Numa barra lateral estreita, os campos ficam numa única coluna. Passe o rato ou toque no ⓘ junto de **Malha suavizada** para uma breve explicação das intensidades.
+O cartão mostra **Tamanho do píxel** e **Largura de linha** e, a seguir, **Altura de camada** e **Primeira camada**, numa grelha de dois por dois com cada unidade dentro do respetivo campo. Numa barra lateral estreita, os campos ficam numa única coluna. Passe o rato ou toque no ⓘ junto de **Malha suavizada** para uma breve explicação do que faz.
 
 | Controlo | Efeito no modelo | O que verificar |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |

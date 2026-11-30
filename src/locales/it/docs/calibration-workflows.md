@@ -238,7 +238,7 @@ Un’altezza diversa del primo strato non disattiva automaticamente ogni matrice
 
 ## Interpreta l’affidabilità senza sopravvalutare l’accuratezza
 
-L’indicatore del filamento, l’**Affidabilità del risultato** e **Modello di aspetto / Affidabilità della previsione** descrivono aspetti diversi:
+Il chip di stato del filamento, l’**Affidabilità del risultato** e **Modello di aspetto / Affidabilità della previsione** descrivono aspetti diversi:
 
 - L’**affidabilità del filamento** riguarda quanto bene una misura a cuneo è vincolata. Letture agli estremi dell’intervallo, discordanza o invecchiamento la riducono. Stima significa che non esiste una misura a cuneo attiva.
 - L’**Affidabilità del risultato** combina Calibrazione, Copertura e Compressione. Un valore complessivo elevato può coesistere con colori delle ricette interamente simulati.

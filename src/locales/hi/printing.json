@@ -336,7 +336,7 @@
         "enterAConventionalTransmissionDistanceSpoolSheetOrLithophane": "पारंपरिक ट्रांसमिशन दूरी दर्ज करें (स्पूल शीट या लिथोफ़ेन TD परीक्षण)। यह सामने की रोशनी की अपारदर्शिता दूरी में बदलती है (≈ TD × 0.1)।",
         "eG40": "जैसे 4.0",
         "convert": "बदलें",
-        "estimate": "अनुमान लगाएँ",
+        "estimate": "अनुमान",
         "hdStatusMenu": "HD स्थिति: {{status}}",
         "hdActions": "अपारदर्शिता दूरी की क्रियाएँ",
         "calibrateThisFilament": "इस फ़िलामेंट का अंशांकन करें…",

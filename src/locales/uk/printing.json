@@ -396,7 +396,7 @@
     "enterAConventionalTransmissionDistanceSpoolSheetOrLithophane": "Введіть звичайну відстань пропускання (із паспорта котушки або тесту TD для літофанії). Її буде перетворено на товщину перекриття за фронтального освітлення (≈ TD × 0.1).",
     "eG40": "напр. 4.0",
     "convert": "Перетворити",
-    "estimate": "Оцінити",
+    "estimate": "Оцінка",
     "hdStatusMenu": "Стан HD: {{status}}",
     "hdActions": "Дії з товщиною перекриття",
     "calibrateThisFilament": "Калібрувати цей філамент…",

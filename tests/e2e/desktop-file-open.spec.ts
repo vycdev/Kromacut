@@ -378,7 +378,7 @@ for (const field of ['name', 'hiding distance'] as const) {
                 filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
             }),
         };
-        const row = page.getByPlaceholder('Name', { exact: true }).first().locator('..');
+        const row = page.getByTestId('filament-row').first();
         const draft =
             field === 'name'
                 ? row.getByPlaceholder('Name', { exact: true })
@@ -452,7 +452,7 @@ for (const outcome of ['unchanged focus', 'row removal'] as const) {
             }),
         };
         const name = page.getByPlaceholder('Name', { exact: true }).first();
-        const row = name.locator('..');
+        const row = page.getByTestId('filament-row').first();
         if (outcome === 'row removal') await name.fill('Draft spool');
         else await name.click();
         await openFiles(page, [replacement]);

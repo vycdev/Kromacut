@@ -68,7 +68,10 @@ test('@smoke print settings sit in a 2×2 grid with units inside the fields', as
 });
 
 test('@smoke print settings fall back to one column in a narrow sidebar', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    // The sidebar takes 30% of the window: about 345px here, just under the breakpoint.
+    await page.setViewportSize({ width: 1150, height: 900 });
     await openPrintSettings(page);
     expect(await columnCount(page)).toBe(1);
+    await page.setViewportSize({ width: 1240, height: 900 });
+    await expect.poll(() => columnCount(page)).toBe(2);
 });

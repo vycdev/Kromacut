@@ -238,7 +238,7 @@ Une autre hauteur de première couche ne désactive pas automatiquement toutes l
 
 ## Lire la confiance sans surestimer l’exactitude
 
-Le badge du filament, la **Confiance du résultat** et le **Modèle d’apparence / Confiance de prédiction** décrivent des choses différentes :
+La pastille d’état du filament, la **Confiance du résultat** et le **Modèle d’apparence / Confiance de prédiction** décrivent des choses différentes :
 
 - La **Confiance du filament** indique à quel point une mesure d’éprouvette est contrainte. Lectures aux limites, désaccord ou vieillissement la réduisent. Estimation signifie qu’aucune mesure d’éprouvette n’est active.
 - La **Confiance du résultat** combine Étalonnage, Couverture et Compression. Un total élevé peut coexister avec des couleurs de recette entièrement simulées.

@@ -13,7 +13,7 @@ Usa **Pintura automática** para predecir mezclas de filamentos reales y encontr
 
 ## Ajustes de impresión 3D
 
-La tarjeta muestra **Tamaño de píxel** y **Ancho de línea**, y debajo **Altura de capa** y **Primera capa**, en una cuadrícula de dos por dos con cada unidad dentro de su campo. En una barra lateral estrecha, los campos se apilan en una sola columna. Pasa el puntero o toca la ⓘ junto a **Malla suavizada** para ver una breve explicación de sus niveles.
+La tarjeta muestra **Tamaño de píxel** y **Ancho de línea**, y debajo **Altura de capa** y **Primera capa**, en una cuadrícula de dos por dos con cada unidad dentro de su campo. En una barra lateral estrecha, los campos se apilan en una sola columna. Pasa el puntero o toca la ⓘ junto a **Malla suavizada** para ver una breve explicación de lo que hace.
 
 | Control | Efecto en el modelo | Qué comprobar |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |

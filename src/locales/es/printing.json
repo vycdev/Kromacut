@@ -366,7 +366,7 @@
     "enterAConventionalTransmissionDistanceSpoolSheetOrLithophane": "Introduce una distancia de transmisión convencional (ficha de la bobina o prueba TD de litofanía). Se convierte en una distancia de ocultación con luz frontal (≈ TD × 0,1).",
     "eG40": "p. ej., 4,0",
     "convert": "Convertir",
-    "estimate": "Estimar",
+    "estimate": "Estimación",
     "hdStatusMenu": "Estado de HD: {{status}}",
     "hdActions": "Acciones de distancia de ocultación",
     "calibrateThisFilament": "Calibrar este filamento…",

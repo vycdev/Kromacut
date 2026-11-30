@@ -238,7 +238,7 @@ A different first-layer height does not automatically disable every matrix. Matr
 
 ## Read Confidence Without Overclaiming Accuracy
 
-The filament badge, **Result Confidence**, and **Appearance model / Prediction confidence** describe different things:
+The filament status chip, **Result Confidence**, and **Appearance model / Prediction confidence** describe different things:
 
 - **Filament confidence** concerns how well a wedge measurement was constrained. Edge-of-range reads, disagreement, or aging reduce it. Estimate means no active wedge measurement.
 - **Result Confidence** combines Calibration, Coverage, and Compression. A high aggregate can coexist with entirely simulated recipe colors.

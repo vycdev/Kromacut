@@ -11,9 +11,9 @@ This page collects controls that affect the whole app or are easy to miss.
 
 ## Header Controls
 
-| Control       | What it does                                                                         |
-| ------------- | ------------------------------------------------------------------------------------ |
-| Kromacut logo | Returns to the app while documentation is open; otherwise opens the home page.       |
+| Control       | What it does                                                                   |
+| ------------- | ------------------------------------------------------------------------------ |
+| Kromacut logo | Returns to the app while documentation is open; otherwise opens the home page. |
 | Settings      | Opens the settings dialog, including language, theme, resource, and update controls. |
 
 The theme selector offers **System**, **Dark**, and **Light**. **System** follows the operating system or browser color-scheme preference and updates when that preference changes. The theme choice is saved for later sessions.

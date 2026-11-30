@@ -13,7 +13,7 @@ Utilisez **Peinture automatique** pour prédire les mélanges de vos filaments r
 
 ## Paramètres d’impression 3D
 
-La carte affiche **Taille des pixels** et **Largeur de ligne**, puis **Hauteur de couche** et **Première couche**, dans une grille de deux sur deux, avec l’unité à l’intérieur de chaque champ. Dans une barre latérale étroite, les champs s’empilent sur une seule colonne. Survolez ou touchez le ⓘ à côté de **Maillage lissé** pour une courte explication de ses niveaux.
+La carte affiche **Taille des pixels** et **Largeur de ligne**, puis **Hauteur de couche** et **Première couche**, dans une grille de deux sur deux, avec l’unité à l’intérieur de chaque champ. Dans une barre latérale étroite, les champs s’empilent sur une seule colonne. Survolez ou touchez le ⓘ à côté de **Maillage lissé** pour une courte explication de son effet.
 
 | Commande | Effet sur le modèle | Points à vérifier |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |

@@ -30,7 +30,7 @@ Un rând de filament descrie o rolă reală, nu o culoare dorită a imaginii.
 | Mostră de culoare / Hex | Stabilește culoarea opacă nominală a filamentului | Schimbarea ei dezactivează calibrarea cu pană măsurată pentru vechea culoare. Schimbă și compatibilitatea cu datele de aspect salvate. |
 | Nume | Dă rolei o etichetă lizibilă | Schimbarea etichetei nu îi schimbă optica. Salvează editarea înainte de a urmări probe sau matrice. |
 | Câmp HD | Introduce distanța de acoperire frontală în mm, de la 0,01 la 2 | HD mai mare cere în general mai multă grosime pentru acoperirea substratului. Confirmarea unei valori manuale șterge calibrarea cu pană. |
-| Cip de stare | Afișează „Estimează” sau eticheta de calitate a unei calibrări măsurate. Dă clic pe el pentru meniul HD al rândului | Treci cursorul pentru a inspecta HD pe canale. Eticheta nu garantează că lucrarea finală va corespunde sursei. |
+| Cip de stare | Afișează „Estimare” sau eticheta de calitate a unei calibrări măsurate. Dă clic pe el pentru meniul HD al rândului | Treci cursorul pentru a inspecta HD pe canale. Eticheta nu garantează că lucrarea finală va corespunde sursei. |
 | Calibrează acest filament… | În meniul cipului de stare, deschide calibrarea cu acest filament deja selectat | Același flux ca **Calibrează**, pornind de la această rolă. |
 | Estimează HD din culoare | În meniul cipului de stare, estimează HD din culoarea mostrei | Utilă ca punct de pornire, nu ca măsurătoare. Înlocuiește orice calibrare cu pană existentă. |
 | Convertește din TD… | În meniul cipului de stare, convertește TD convențional pentru retroiluminare/litofanie în HD folosind aproximativ TD × 0,1 | Introdu TD convențional aici, nu în câmpul HD. Valoarea convertită este o estimare și înlocuiește calibrarea cu pană. |
@@ -238,7 +238,7 @@ O altă înălțime a primului strat nu dezactivează automat fiecare matrice. M
 
 ## Interpretează încrederea fără a exagera precizia
 
-Indicatorul filamentului, **Încrederea rezultatului** și **Modelul de aspect / Încrederea predicției** descriu lucruri diferite:
+Cipul de stare al filamentului, **Încrederea rezultatului** și **Modelul de aspect / Încrederea predicției** descriu lucruri diferite:
 
 - **Încrederea filamentului** privește cât de bine a fost constrânsă măsurătoarea cu pană. Citirile de la marginea intervalului, dezacordul sau vechimea o reduc. Estimare înseamnă că nu există o măsurătoare activă cu pană.
 - **Încrederea rezultatului** combină Calibrare, Acoperire și Comprimare. Un scor general mare poate coexista cu rețete ale căror culori sunt simulate integral.

@@ -13,7 +13,7 @@ Der 3D-Modus macht Bildfarben zu physischen Schichten. Bereite das Bild in 2D vo
 
 ## 3D-Druckeinstellungen
 
-Die Karte zeigt **Pixelgröße** und **Linienbreite**, darunter **Schichthöhe** und **Erste Schicht**, in einem Raster aus zwei mal zwei Feldern; die Einheit steht jeweils im Feld. In einer schmalen Seitenleiste stehen die Felder in einer Spalte untereinander. Fahre mit dem Mauszeiger über das ⓘ neben **Glatte Vernetzung** oder tippe darauf, um eine kurze Erklärung der Glättungsstufen zu sehen.
+Die Karte zeigt **Pixelgröße** und **Linienbreite**, darunter **Schichthöhe** und **Erste Schicht**, in einem Raster aus zwei mal zwei Feldern; die Einheit steht jeweils im Feld. In einer schmalen Seitenleiste stehen die Felder in einer Spalte untereinander. Fahre mit dem Mauszeiger über das ⓘ neben **Glatte Vernetzung** oder tippe darauf, um eine kurze Erklärung der Glättung zu sehen.
 
 | Steuerelement | Auswirkung auf das Modell | Was zu prüfen ist |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
