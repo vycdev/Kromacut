@@ -11,6 +11,7 @@ import {
     indexImageColors,
     isNotablePaletteGap,
     keepDetailColors,
+    mostFrequent,
     nearestPaletteIndex,
     parsePaletteColor,
     solveKeepDetail,
@@ -319,6 +320,26 @@ test('the palette gap names a tone only when most far pixels share it', async ()
 
     const mostlyBlue = imageFrom(30, 4, (x) => (x < 10 ? [220, 30, 30, 255] : [30, 60, 220, 255]));
     assert.equal((await gapOf(mostlyBlue, ['#ffffff'])).tone, 'blue');
+
+    // An even split between two tones names neither.
+    const split = imageFrom(20, 4, (x) => (x < 10 ? [0, 0, 0, 255] : [220, 30, 30, 255]));
+    for (const keepDetail of [false, true]) {
+        assert.deepEqual(await gapOf(split, ['#ffffff'], keepDetail), { share: 1, tone: null });
+    }
+});
+
+test('the most frequent colors are chosen like a full sort, ties to the lower index', async () => {
+    const counts = [5, 9, 5, 1, 9, 7, 5, 0, 9, 2];
+    const bySort = (k: number) =>
+        counts
+            .map((_, i) => i)
+            .sort((x, y) => counts[y] - counts[x] || x - y)
+            .slice(0, k)
+            .sort((x, y) => x - y);
+    for (let k = 0; k <= counts.length; k++) {
+        const kept = (await mostFrequent(counts, k)).sort((x, y) => x - y);
+        assert.deepEqual(kept, bySort(k), `k = ${k}`);
+    }
 });
 
 test('the gap note describes only the image and palette colors it was measured for', () => {

@@ -378,12 +378,9 @@ export async function indexImageColors(
     let nodeCount = S;
     if (S > maxColors) {
         node.fill(-1);
-        const byCount = Array.from({ length: S }, (_, i) => i).sort(
-            (x, y) => countList[y] - countList[x] || x - y
-        );
-        byCount.length = maxColors;
-        byCount.sort((x, y) => x - y);
-        byCount.forEach((c, k) => (node[c] = k));
+        const kept = await mostFrequent(countList, maxColors, maybeYield);
+        kept.sort((x, y) => x - y);
+        kept.forEach((c, k) => (node[c] = k));
         nodeCount = maxColors;
     } else {
         for (let c = 0; c < S; c++) node[c] = c;
@@ -430,6 +427,49 @@ export async function indexImageColors(
         }
     }
     return { keys, counts: Float64Array.from(countList), pixelColor, node, nodeCount, edges };
+}
+
+/**
+ * Indices of the `k` largest counts (ties go to the lower index), in no particular order. A
+ * bounded min-heap instead of a full sort, since Algorithm None can leave millions of colors.
+ */
+export async function mostFrequent(
+    counts: ArrayLike<number>,
+    k: number,
+    maybeYield: () => Promise<void> = noYield
+): Promise<number[]> {
+    // `worse(a, b)`: a ranks below b (fewer pixels, or as many and a later index).
+    const worse = (a: number, b: number) =>
+        counts[a] < counts[b] || (counts[a] === counts[b] && a > b);
+    const heap: number[] = [];
+    const siftDown = (i: number) => {
+        for (;;) {
+            const l = 2 * i + 1;
+            const r = l + 1;
+            let m = i;
+            if (l < heap.length && worse(heap[l], heap[m])) m = l;
+            if (r < heap.length && worse(heap[r], heap[m])) m = r;
+            if (m === i) return;
+            [heap[i], heap[m]] = [heap[m], heap[i]];
+            i = m;
+        }
+    };
+    for (let c = 0; c < counts.length; c++) {
+        if ((c & 0xffff) === 0) await maybeYield();
+        if (heap.length < k) {
+            heap.push(c);
+            for (let i = heap.length - 1; i > 0; ) {
+                const parent = (i - 1) >> 1;
+                if (!worse(heap[i], heap[parent])) break;
+                [heap[i], heap[parent]] = [heap[parent], heap[i]];
+                i = parent;
+            }
+        } else if (k > 0 && worse(heap[0], c)) {
+            heap[0] = c;
+            siftDown(0);
+        }
+    }
+    return heap;
 }
 
 /** Unique palette colors by RGB, in first-appearance order. */
@@ -581,13 +621,20 @@ export class PaletteGapCounter {
     result(): PaletteGap {
         if (this.pixels === 0 || this.far === 0) return { share: 0, tone: null };
         let top = 0;
+        let tied = false;
         for (let t = 1; t < this.toneCounts.length; t++) {
-            if (this.toneCounts[t] > this.toneCounts[top]) top = t;
+            if (this.toneCounts[t] > this.toneCounts[top]) {
+                top = t;
+                tied = false;
+            } else if (this.toneCounts[t] === this.toneCounts[top]) {
+                tied = true;
+            }
         }
+        // A tone is named only when it alone leads: an even split names none.
         return {
             share: this.far / this.pixels,
             tone:
-                this.toneCounts[top] / this.far >= PALETTE_GAP_TONE_SHARE
+                !tied && this.toneCounts[top] / this.far >= PALETTE_GAP_TONE_SHARE
                     ? PALETTE_GAP_TONES[top]
                     : null,
         };
