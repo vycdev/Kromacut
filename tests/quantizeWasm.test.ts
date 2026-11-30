@@ -282,9 +282,21 @@ test(
         assert.deepEqual(wasmImage.data, jsImage.data);
         assert.deepEqual(wasmGap, jsGap);
         assert.ok(monotonic(mapProgress), 'mapping progress never goes back');
+
+        // The single JavaScript mapping pass writes pixels from the start, rather than counting
+        // and mapping every color first (the WebAssembly order, which writes from 60% on).
+        const white = { data: new Uint8ClampedArray(rgba), width, height } as ImageData;
+        let writingBy = 1;
+        await mapImageToPalette(white, ['#ffffff'], {
+            wasm: passes,
+            onProgress: (f) => {
+                if (white.data[0] === 255) writingBy = Math.min(writingBy, f);
+            },
+        });
+        assert.ok(writingBy < 0.6, `first pixel written at ${writingBy}`);
         // The histograms overflowed and nothing was recolored in WebAssembly. That is not a
         // failure: the kernels stay in use, and their memory stays bounded.
-        assert.deepEqual(used, { histograms: 2, lookups: 0 });
+        assert.deepEqual(used, { histograms: 3, lookups: 0 });
         assert.deepEqual(fallbacks, []);
         assert.equal(passes.kernels, kernels);
         assert.ok(

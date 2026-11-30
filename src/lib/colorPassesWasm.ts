@@ -189,6 +189,16 @@ export async function wasmApplyLookup(
     }
 }
 
+const channel = new Uint8ClampedArray(3);
+
+/** Packs RGB as a `Uint8ClampedArray` store would convert each channel. */
+export function packRgb(r: number, g: number, b: number): number {
+    channel[0] = r;
+    channel[1] = g;
+    channel[2] = b;
+    return (channel[0] << 16) | (channel[1] << 8) | channel[2];
+}
+
 /**
  * Packs a `Map` lookup (color key → RGB) into the arrays `wasmApplyLookup` takes. Channels are
  * converted as a `Uint8ClampedArray` store would convert them, so the kernel writes the same bytes.
@@ -197,15 +207,11 @@ export async function wasmApplyLookup(
 export function packLookup(lookup: Map<number, readonly [number, number, number]>) {
     let keys = new Uint32Array(lookup.size);
     let values = new Uint32Array(lookup.size);
-    const rgb = new Uint8ClampedArray(3);
     let i = 0;
     for (const [key, value] of lookup) {
         if (!Number.isInteger(key) || key < 0 || key > 0xffffff) continue;
-        rgb[0] = value[0];
-        rgb[1] = value[1];
-        rgb[2] = value[2];
         keys[i] = key;
-        values[i] = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+        values[i] = packRgb(value[0], value[1], value[2]);
         i++;
     }
     if (i < keys.length) {
