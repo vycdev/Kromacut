@@ -4,13 +4,14 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { countImageColors, mapImageToPalette } from '../src/lib/algorithms.ts';
+import { countImageColors, kmeansImageData, mapImageToPalette } from '../src/lib/algorithms.ts';
 import {
     COLOR_PASS_CHUNK_PIXELS,
     COLOR_PASS_MAX_COLORS,
     WasmColorPasses,
     colorPassesForApply,
     packLookup,
+    wasmColorHistogram,
     type ColorPassWasm,
 } from '../src/lib/colorPassesWasm.ts';
 import {
@@ -188,40 +189,107 @@ test(
     }
 );
 
+/** A 1024-wide image with `colors` distinct opaque colors, then a row of transparent pixels. */
+function distinctColors(colors: number) {
+    const width = 1024;
+    const height = Math.ceil(colors / width) + 1;
+    const rgba = new Uint8ClampedArray(width * height * 4);
+    for (let p = 0; p < width * height; p++) {
+        const k = Math.min(p, colors - 1) * 31;
+        const transparent = p >= width * (height - 1);
+        rgba.set([(k >> 16) & 255, (k >> 8) & 255, k & 255, transparent ? 0 : 255], p * 4);
+    }
+    return { width, height, rgba };
+}
+
+/** Kernels that count how often each class is used. */
+function counting(real: ColorPassWasm) {
+    const used = { histograms: 0, lookups: 0 };
+    class Histogram extends real.ColorHistogram {
+        constructor(maxPixels: number) {
+            super(maxPixels);
+            used.histograms++;
+        }
+    }
+    class Lookup extends real.ColorLookup {
+        constructor(keys: Uint32Array, values: Uint32Array, maxPixels: number) {
+            super(keys, values, maxPixels);
+            used.lookups++;
+        }
+    }
+    return {
+        used,
+        kernels: { memory: real.memory, ColorHistogram: Histogram, ColorLookup: Lookup },
+    };
+}
+
+test('the kernels take exactly COLOR_PASS_MAX_COLORS colors', { skip }, async () => {
+    const real = await instantiate('limit');
+    const atLimit = distinctColors(COLOR_PASS_MAX_COLORS);
+    const counted = await wasmColorHistogram(real, atLimit.rgba);
+    assert.equal(counted?.keys.length, COLOR_PASS_MAX_COLORS);
+    assert.equal(
+        await wasmColorHistogram(real, distinctColors(COLOR_PASS_MAX_COLORS + 1).rgba),
+        null
+    );
+
+    // A lookup of exactly the limit runs in WebAssembly, as K-means' lookup on such an image
+    // would, and matches JavaScript. (Weight 2: its Ward step then has nothing to merge.)
+    const { used, kernels } = counting(real);
+    const fallbacks: string[] = [];
+    const passes = new WasmColorPasses(kernels, (reason) => fallbacks.push(reason));
+    const { width, height, rgba } = atLimit;
+    const js = { data: new Uint8ClampedArray(rgba), width, height } as ImageData;
+    await kmeansImageData(js, 2);
+    const fromWasm = { data: new Uint8ClampedArray(rgba), width, height } as ImageData;
+    await kmeansImageData(fromWasm, 2, { wasm: passes });
+    assert.deepEqual(fromWasm.data, js.data);
+    // K-means counts, recolors, and counts again in its Ward step.
+    assert.deepEqual(used, { histograms: 2, lookups: 1 });
+    assert.deepEqual(fallbacks, []);
+});
+
 test(
     'an image with more colors than the kernels hold is counted and mapped in JavaScript',
     { skip },
     async () => {
-        // Every pixel a different color, one past the limit, plus the same row again.
-        const colors = COLOR_PASS_MAX_COLORS + 1;
-        const width = 1024;
-        const height = Math.ceil(colors / width) + 1;
-        const rgba = new Uint8ClampedArray(width * height * 4);
-        for (let p = 0; p < width * height; p++) {
-            const k = (p % colors) * 31;
-            rgba.set([(k >> 16) & 255, (k >> 8) & 255, k & 255, p % 97 === 0 ? 0 : 255], p * 4);
-        }
-        const wasm = await instantiate('many-colors');
+        const { width, height, rgba } = distinctColors(COLOR_PASS_MAX_COLORS + 1);
+        const real = await instantiate('many-colors');
+        const { used, kernels } = counting(real);
         const fallbacks: string[] = [];
-        const passes = new WasmColorPasses(wasm, (reason) => fallbacks.push(reason));
+        const passes = new WasmColorPasses(kernels, (reason) => fallbacks.push(reason));
         const progress: number[] = [];
         const fromWasm = await countImageColors(rgba, (f) => progress.push(f), { wasm: passes });
-        assert.deepEqual(fromWasm, await countImageColors(rgba));
-        for (let i = 1; i < progress.length; i++) {
-            assert.ok(progress[i] >= progress[i - 1], 'progress never goes back');
-        }
+        const js = await countImageColors(rgba);
+        assert.equal(js.length, COLOR_PASS_MAX_COLORS + 1);
+        assert.deepEqual(fromWasm, js);
+        const monotonic = (values: number[]) =>
+            values.every((value, i) => i === 0 || value >= values[i - 1]);
+        assert.ok(monotonic(progress), 'counting progress never goes back');
+
         const palette = ['#000000', '#ffffff', '#ff0000', '#00ff00', '#0000ff'];
-        const js = { data: new Uint8ClampedArray(rgba), width, height } as ImageData;
-        await mapImageToPalette(js, palette);
-        const mapped = { data: new Uint8ClampedArray(rgba), width, height } as ImageData;
-        await mapImageToPalette(mapped, palette, { wasm: passes });
-        assert.deepEqual(mapped.data, js.data);
-        // Not a failure: the kernels stay in use, and their memory stays bounded.
+        const jsImage = { data: new Uint8ClampedArray(rgba), width, height } as ImageData;
+        let jsGap: unknown;
+        await mapImageToPalette(jsImage, palette, { onPaletteGap: (gap) => (jsGap = gap) });
+        const wasmImage = { data: new Uint8ClampedArray(rgba), width, height } as ImageData;
+        let wasmGap: unknown;
+        const mapProgress: number[] = [];
+        await mapImageToPalette(wasmImage, palette, {
+            wasm: passes,
+            onProgress: (f) => mapProgress.push(f),
+            onPaletteGap: (gap) => (wasmGap = gap),
+        });
+        assert.deepEqual(wasmImage.data, jsImage.data);
+        assert.deepEqual(wasmGap, jsGap);
+        assert.ok(monotonic(mapProgress), 'mapping progress never goes back');
+        // The histograms overflowed and nothing was recolored in WebAssembly. That is not a
+        // failure: the kernels stay in use, and their memory stays bounded.
+        assert.deepEqual(used, { histograms: 2, lookups: 0 });
         assert.deepEqual(fallbacks, []);
-        assert.equal(passes.kernels, wasm);
+        assert.equal(passes.kernels, kernels);
         assert.ok(
-            wasm.memory.buffer.byteLength <= 40 * 2 ** 20,
-            `${wasm.memory.buffer.byteLength} bytes of WebAssembly memory`
+            real.memory.buffer.byteLength <= 40 * 2 ** 20,
+            `${real.memory.buffer.byteLength} bytes of WebAssembly memory`
         );
     }
 );

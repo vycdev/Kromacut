@@ -86,56 +86,61 @@ function passTick(onProgress?: (frac: number) => void) {
     };
 }
 
+/**
+ * Histogram entries of the opaque colors, in order of first appearance, counted in WebAssembly. Null
+ * when JavaScript has to count instead: no kernels, too many colors for them, or a kernel failed
+ * (which drops the kernels).
+ */
+async function wasmEntriesAsync(
+    d: Uint8ClampedArray,
+    onProgress: ((frac: number) => void) | undefined,
+    wasm: WasmColorPasses | undefined
+): Promise<HistogramEntry[] | null> {
+    const kernels = wasm?.kernels;
+    if (!kernels || d.length % 4 !== 0) return null;
+    let histogram: Awaited<ReturnType<typeof wasmColorHistogram>>;
+    try {
+        histogram = await wasmColorHistogram(kernels, d, passTick(onProgress));
+    } catch (error) {
+        if (!(error instanceof WasmPassError)) throw error;
+        wasm.fail(error.cause);
+        return null;
+    }
+    if (!histogram) return null;
+    const { keys, counts } = histogram;
+    const entries: HistogramEntry[] = new Array(keys.length);
+    for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
+        entries[i] = {
+            key,
+            r: (key >> 16) & 0xff,
+            g: (key >> 8) & 0xff,
+            b: key & 0xff,
+            count: counts[i],
+        };
+    }
+    onProgress?.(1);
+    return entries;
+}
+
+/** Progress that never goes below what it already showed, for a JavaScript redo of a pass. */
+function monotonic(onProgress?: (frac: number) => void) {
+    let shown = 0;
+    return (fraction: number) => {
+        shown = Math.max(shown, fraction);
+        onProgress?.(shown);
+    };
+}
+
 /** Histogram entries of the opaque colors, in order of first appearance. */
 async function buildEntriesAsync(
     d: Uint8ClampedArray,
     onProgress?: (frac: number) => void,
     wasm?: WasmColorPasses
 ): Promise<HistogramEntry[]> {
-    const kernels = wasm?.kernels;
-    // A JavaScript recount after a failure goes on from the progress already shown.
-    let shown = 0;
-    if (kernels && d.length % 4 === 0) {
-        try {
-            const histogram = await wasmColorHistogram(
-                kernels,
-                d,
-                passTick((fraction) => {
-                    shown = fraction;
-                    onProgress?.(fraction);
-                })
-            );
-            // Too many colors for WebAssembly: count in JavaScript instead.
-            if (!histogram) return entriesInJs(d, onProgress, shown);
-            const { keys, counts } = histogram;
-            const entries: HistogramEntry[] = new Array(keys.length);
-            for (let i = 0; i < keys.length; i++) {
-                const key = keys[i];
-                entries[i] = {
-                    key,
-                    r: (key >> 16) & 0xff,
-                    g: (key >> 8) & 0xff,
-                    b: key & 0xff,
-                    count: counts[i],
-                };
-            }
-            onProgress?.(1);
-            return entries;
-        } catch (error) {
-            if (!(error instanceof WasmPassError)) throw error;
-            wasm.fail(error.cause);
-        }
-    }
-    return entriesInJs(d, onProgress, shown);
-}
-
-async function entriesInJs(
-    d: Uint8ClampedArray,
-    onProgress: ((frac: number) => void) | undefined,
-    shown: number
-) {
-    const map = await buildHistogramAsync(d, (f) => onProgress?.(Math.max(shown, f)));
-    return histogramToEntries(map);
+    const progress = monotonic(onProgress);
+    const entries = await wasmEntriesAsync(d, progress, wasm);
+    return entries ?? histogramToEntries(await buildHistogramAsync(d, progress));
 }
 
 /**
@@ -1572,9 +1577,11 @@ export async function mapImageToPalette(
             : [palRGB[best][0], palRGB[best][1], palRGB[best][2]];
     };
 
-    if (opts?.wasm?.kernels) {
-        // With WebAssembly: count the colors, map each once, then replace them in one pass.
-        const entries = await buildEntriesAsync(d, (f) => opts.onProgress?.(f * 0.4), opts.wasm);
+    const progress = monotonic(opts?.onProgress);
+    // With WebAssembly: count the colors, map each once, then replace them in one pass. When the
+    // kernels cannot count this image, the single JavaScript pass below is cheaper than a recount.
+    const entries = await wasmEntriesAsync(d, (f) => progress(f * 0.4), opts?.wasm);
+    if (entries && opts) {
         const lookup = new Map<number, [number, number, number]>();
         for (let e = 0; e < entries.length; e++) {
             const { key, count } = entries[e];
@@ -1582,14 +1589,14 @@ export async function mapImageToPalette(
             lookup.set(key, [mapped[0], mapped[1], mapped[2]]);
             gap?.add(mapped[3], count);
             if ((e & 0x3ff) === 0) {
-                opts.onProgress?.(0.4 + (0.2 * e) / entries.length);
+                progress(0.4 + (0.2 * e) / entries.length);
                 await maybeYield();
             }
         }
         await applyLookupAsync(
             d,
             lookup,
-            (f) => opts.onProgress?.(0.6 + f * 0.4),
+            (f) => progress(0.6 + f * 0.4),
             opts.wasm,
             PALETTE_LOOKUP
         );
@@ -1613,7 +1620,7 @@ export async function mapImageToPalette(
         d[i + 2] = mapped[2];
         if (a < 255) d[i + 3] = 255; // normalize any partial alpha
         if ((i & 0x3fffc) === 0) {
-            opts?.onProgress?.(i / 4 / total);
+            progress(i / 4 / total);
             await maybeYield();
         }
     }
