@@ -114,11 +114,20 @@ test('@smoke several palettes can be checked at once and the saved single choice
     await page.keyboard.press('Escape');
     await expect(trigger).toContainText('Bambu Lab PLA Basic (30)');
     await expect(clone).toBeEnabled();
-    // Tab closes the list and returns to Palette.
-    await trigger.press('ArrowDown');
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('listbox', { name: 'Palette' })).toHaveCount(0);
-    await expect(trigger).toBeFocused();
+    // Tab closes the list and moves on from Palette, like from a closed field.
+    const nextFromTrigger = async (key: string) => {
+        await trigger.focus();
+        await page.keyboard.press(key);
+        return page.evaluate(() => document.activeElement?.outerHTML);
+    };
+    for (const key of ['Tab', 'Shift+Tab']) {
+        const expected = await nextFromTrigger(key);
+        await trigger.press('ArrowDown');
+        await expect(page.getByRole('listbox', { name: 'Palette' })).toBeVisible();
+        await page.keyboard.press(key);
+        await expect(page.getByRole('listbox', { name: 'Palette' })).toHaveCount(0);
+        expect(await page.evaluate(() => document.activeElement?.outerHTML)).toBe(expected);
+    }
     // Checking Auto unchecks everything.
     await trigger.click();
     await page.getByRole('option', { name: 'Auto', exact: true }).click();

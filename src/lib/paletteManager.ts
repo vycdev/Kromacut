@@ -204,19 +204,26 @@ export function loadSelectedPaletteIds(): string[] {
 }
 
 /**
- * Save both keys. A list that cannot be written keeps the last saved one: it is read only while
- * the single choice still names its first palette, so the result is either that last saved list
- * or the new first palette alone. A single choice that cannot be written after the list was
- * saved is removed, so a stale one never outvotes that list. When neither can be written,
- * storage keeps the last saved state.
+ * Save both keys. A reload never shows palettes that were not checked together: when the list
+ * cannot be written, the last saved list is removed (and the write tried once more in the space
+ * it held), so the single choice, the first checked palette, is read instead. A single choice
+ * that cannot be written after the list was saved is removed, so a stale one never outvotes
+ * that list. When neither can be written, storage keeps the last saved state.
  */
 export function saveSelectedPaletteIds(ids: readonly string[]) {
+    const list = JSON.stringify(ids);
     let listSaved = false;
     try {
-        localStorage.setItem(SELECTED_PALETTE_IDS_KEY, JSON.stringify(ids));
+        localStorage.setItem(SELECTED_PALETTE_IDS_KEY, list);
         listSaved = true;
     } catch {
-        // ignore
+        try {
+            localStorage.removeItem(SELECTED_PALETTE_IDS_KEY);
+            localStorage.setItem(SELECTED_PALETTE_IDS_KEY, list);
+            listSaved = true;
+        } catch {
+            // The list is gone or was never there: the single choice below is what loads.
+        }
     }
     try {
         localStorage.setItem(SELECTED_PALETTE_KEY, singlePaletteChoice(ids));

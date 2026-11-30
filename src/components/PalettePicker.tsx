@@ -75,6 +75,9 @@ export const PalettePicker: React.FC<Props> = ({
     const listboxId = useId();
     const disclaimerId = useId();
     const listRef = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    // Set while Tab leaves the list, so closing it does not pull focus back to the trigger.
+    const tabbingOut = useRef(false);
     const checked = new Set(selectedPaletteIds);
     const isAuto = checkedPaletteColors.length === 0;
 
@@ -101,8 +104,10 @@ export const PalettePicker: React.FC<Props> = ({
         const index = options.indexOf(document.activeElement as HTMLElement);
         let next: number | null = null;
         if (e.key === 'Tab') {
-            // The list renders at the end of the page; close it so Tab continues from Palette.
-            e.preventDefault();
+            // The list renders at the end of the page. Focus the trigger and let Tab (or
+            // Shift+Tab) move on from there, so it reaches the controls around Palette.
+            tabbingOut.current = true;
+            triggerRef.current?.focus();
             setOpen(false);
             return;
         }
@@ -170,6 +175,7 @@ export const PalettePicker: React.FC<Props> = ({
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <button
+                    ref={triggerRef}
                     id={id}
                     type="button"
                     role="combobox"
@@ -193,6 +199,10 @@ export const PalettePicker: React.FC<Props> = ({
             <PopoverContent
                 align="start"
                 className="max-h-[min(16rem,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[8rem] overflow-y-auto p-1"
+                onCloseAutoFocus={(e) => {
+                    if (tabbingOut.current) e.preventDefault();
+                    tabbingOut.current = false;
+                }}
                 onOpenAutoFocus={(e) => {
                     // Start on the first checked row, like a select opens on its value.
                     e.preventDefault();

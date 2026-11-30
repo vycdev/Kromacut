@@ -189,16 +189,37 @@ test('a key that cannot be written does not outvote the saved selection', () => 
         assert.equal(storage.getItem('kromacut.palettes.selected'), null);
         assert.deepEqual(loadSelectedPaletteIds(), ['g8', 'custom-1']);
 
-        // The list fails while adding a palette: the last saved list is kept.
+        // The list fails while adding a palette: the old list is removed, never read again,
+        // and the first checked palette loads.
         saveSelectedPaletteIds(['p4', 'g4']);
         saveFailing('kromacut.palettes.selectedIds', ['p4', 'g4', 'sup_bambu-pla-basic']);
-        assert.deepEqual(loadSelectedPaletteIds(), ['p4', 'g4']);
+        assert.equal(storage.getItem('kromacut.palettes.selectedIds'), null);
+        assert.deepEqual(loadSelectedPaletteIds(), ['p4']);
 
-        // The list fails with a new first palette: that palette is read alone.
-        saveFailing('kromacut.palettes.selectedIds', ['g8', 'p4']);
-        assert.deepEqual(loadSelectedPaletteIds(), ['g8']);
+        // An older version chose a custom palette over a saved p4 + g4; the list then fails
+        // while p4 + Bambu are checked. g4 does not come back.
+        saveSelectedPaletteIds(['p4', 'g4']);
+        storage.setItem('kromacut.palettes.selected', 'custom-1');
+        assert.deepEqual(loadSelectedPaletteIds(), ['custom-1']);
+        saveFailing('kromacut.palettes.selectedIds', ['p4', 'sup_bambu-pla-basic']);
+        assert.deepEqual(loadSelectedPaletteIds(), ['p4']);
 
-        // Neither can be written: the last saved state stays, here an older version's choice.
+        // The list fits once the old one is removed: it is saved.
+        saveSelectedPaletteIds(['p4', 'g4']);
+        storage.setItem = (key: string, value: string) => {
+            if (key === 'kromacut.palettes.selectedIds' && storage.getItem(key) !== null) {
+                throw new Error('quota exceeded');
+            }
+            originalSetItem.call(storage, key, value);
+        };
+        try {
+            saveSelectedPaletteIds(['p4', 'g4', 'sup_bambu-pla-basic']);
+        } finally {
+            storage.setItem = originalSetItem;
+        }
+        assert.deepEqual(loadSelectedPaletteIds(), ['p4', 'g4', 'sup_bambu-pla-basic']);
+
+        // Neither can be written: the single choice stays, here an older version's.
         saveSelectedPaletteIds(['p4', 'g4']);
         storage.setItem('kromacut.palettes.selected', 'g8');
         saveFailing(['kromacut.palettes.selectedIds', 'kromacut.palettes.selected'], ['custom-1']);
