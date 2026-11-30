@@ -322,9 +322,10 @@ export async function createFlatPaintMesher(
                 }
             }
         };
-        // The cap pass for one unvisited set cell: a special cell's own polygon,
-        // or the largest rectangle that starts there.
-        const visitCell = async (x: number, y: number, index: number) => {
+        // The cap pass for one unvisited set cell: a special cell's own polygon
+        // (returns true), or else the largest rectangle that starts there, which
+        // the caller emits.
+        const visitSpecialCell = (x: number, y: number, index: number) => {
             if (specialCells[index]) {
                 visited[index] = 1;
                 touched?.push(x, y, 1, 1);
@@ -354,8 +355,11 @@ export async function createFlatPaintMesher(
                     }
                 }
                 completedCapCells++;
-                return;
+                return true;
             }
+            return false;
+        };
+        const growRectangle = (x: number, y: number, index: number): Rect => {
             let w = 1;
             while (
                 x + w < width &&
@@ -376,64 +380,75 @@ export async function createFlatPaintMesher(
                 }
                 if (!extend) break;
                 h++;
-                await yieldMesh();
             }
             for (let dy = 0; dy < h; dy++)
                 visited.fill(1, (y + dy) * width + x, (y + dy) * width + x + w);
             touched?.push(x, y, w, h);
-            await emitRectangle({ x, y, w, h });
+            return { x, y, w, h };
         };
         reportCapsProgress(0);
-        if (cells) {
-            // Only the listed cells, in the same row-major order as the
-            // whole-image scan below: unset cells add nothing to the mesh.
-            let row = -1;
-            for (let k = 0; k < cells.length; k++) {
-                const index = cells[k];
-                if (k > 0 && index <= cells[k - 1]) {
-                    throw new Error('Flat Paint mask cells must be in ascending order');
-                }
-                const y = Math.floor(index / width);
-                const x = index - y * width;
-                if (y !== row) {
-                    if (row >= 0) {
-                        reportCapsProgress(((row + 1) / height) * 0.9);
-                        await yieldMesh();
+        try {
+            if (cells) {
+                // Only the listed cells, in the same row-major order as the
+                // whole-image scan below: unset cells add nothing to the mesh.
+                let row = -1;
+                for (let k = 0; k < cells.length; k++) {
+                    const index = cells[k];
+                    if (k > 0 && index <= cells[k - 1]) {
+                        throw new Error('Flat Paint mask cells must be in ascending order');
                     }
-                    row = y;
+                    const y = Math.floor(index / width);
+                    const x = index - y * width;
+                    if (y !== row) {
+                        if (row >= 0) {
+                            reportCapsProgress(((row + 1) / height) * 0.9);
+                            await yieldMesh();
+                        }
+                        row = y;
+                    }
+                    if (k % 128 === 0) await yieldMesh();
+                    if (!mask[index]) continue;
+                    activePixelCount++;
+                    if (visited[index]) continue;
+                    if (!visitSpecialCell(x, y, index))
+                        await emitRectangle(growRectangle(x, y, index));
                 }
-                if (k % 128 === 0) await yieldMesh();
-                if (!mask[index]) continue;
-                activePixelCount++;
-                if (visited[index]) continue;
-                await visitCell(x, y, index);
-            }
-            if (row >= 0) {
-                reportCapsProgress(((row + 1) / height) * 0.9);
-                await yieldMesh();
-            }
-        } else {
-            for (let y = 0; y < height; y++) {
-                for (let x = 0; x < width; x++) {
-                    // Dense rows may contain many small special-cell caps.
-                    if (x % 128 === 0) await yieldMesh();
-                    const index = y * width + x;
-                    if (mask[index]) activePixelCount++;
-                    if (!mask[index] || visited[index]) continue;
-                    await visitCell(x, y, index);
+                if (row >= 0) {
+                    reportCapsProgress(((row + 1) / height) * 0.9);
+                    await yieldMesh();
                 }
-                reportCapsProgress(((y + 1) / height) * 0.9);
-                await yieldMesh();
+            } else {
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        // Dense rows may contain many small special-cell caps.
+                        if (x % 128 === 0) await yieldMesh();
+                        const index = y * width + x;
+                        if (mask[index]) activePixelCount++;
+                        if (!mask[index] || visited[index]) continue;
+                        if (!visitSpecialCell(x, y, index)) {
+                            await emitRectangle(growRectangle(x, y, index));
+                        }
+                    }
+                    reportCapsProgress(((y + 1) / height) * 0.9);
+                    await yieldMesh();
+                }
             }
-        }
-        if (touched) {
-            // Leave the shared buffer clear for the next listed mask.
-            for (let i = 0; i < touched.length; i += 4) {
-                const [x, y, w, h] = [touched[i], touched[i + 1], touched[i + 2], touched[i + 3]];
-                for (let dy = 0; dy < h; dy++)
-                    visited.fill(0, (y + dy) * width + x, (y + dy) * width + x + w);
+        } finally {
+            if (touched) {
+                // Leave the shared buffer clear for the next listed mask, even
+                // after a failed cap: every mark is recorded as it is made.
+                for (let i = 0; i < touched.length; i += 4) {
+                    const [x, y, w, h] = [
+                        touched[i],
+                        touched[i + 1],
+                        touched[i + 2],
+                        touched[i + 3],
+                    ];
+                    for (let dy = 0; dy < h; dy++)
+                        visited.fill(0, (y + dy) * width + x, (y + dy) * width + x + w);
+                }
+                sharedVisitedBusy = false;
             }
-            sharedVisitedBusy = false;
         }
         for (const [a, b] of walls.values()) {
             const ab = getVertex(a, false);
