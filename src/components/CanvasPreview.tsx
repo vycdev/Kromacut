@@ -43,6 +43,8 @@ export interface CanvasPreviewHandle {
     readImageData: () => ImageData | null;
     /** True while a touch-up edit is still being saved to history. */
     hasPendingTouchUps?: () => boolean;
+    /** Resolves once the touch-up saves queued so far have landed or been dropped. */
+    settleTouchUps?: () => Promise<void>;
     hasValidCropSelection: () => boolean;
     onCropSelectionChange?: (hasValid: boolean) => void;
     exportAdjustedImageBlob?: (
@@ -61,6 +63,8 @@ interface Props {
     touchUpTool?: TouchUpTool | null;
     /** Temporarily pause tool input without leaving the tool or baking a text draft. */
     touchUpDisabled?: boolean;
+    /** Ignores new touch-up input without rolling back saves already queued. */
+    touchUpPaused?: boolean;
     touchUpColor?: string;
     touchUpBrushSize?: number;
     touchUpTextSize?: number;
@@ -118,6 +122,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             onCropSelectionChange,
             touchUpTool,
             touchUpDisabled = false,
+            touchUpPaused = false,
             touchUpColor,
             touchUpBrushSize,
             touchUpTextSize,
@@ -526,6 +531,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const touchUpActive =
             !!touchUpTool &&
             !touchUpDisabled &&
+            !touchUpPaused &&
             !isCropMode &&
             imageLoaded &&
             hasCurrentImagePixels();
@@ -1546,6 +1552,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             // A stroke still being drawn has already changed the live pixels.
             hasPendingTouchUps: () =>
                 pendingTouchUpCommitsRef.current > 0 || !!activeTouchStrokeRef.current,
+            settleTouchUps: () => touchUpCommitChainRef.current,
             readImageData: (): ImageData | null => {
                 if (!hasCurrentImagePixels()) return null;
                 const source = originalCanvasRef.current ?? committedCanvasRef.current;

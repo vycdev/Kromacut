@@ -734,7 +734,7 @@ function App(): React.ReactElement | null {
         quantize,
     });
     const { handleFiles, applyQuantize } = imageActions;
-    // Apply renders in the background and holds the same lock until it lands.
+    // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
     const colorCleanup = useColorCleanup({
         imageSrc,
@@ -802,7 +802,13 @@ function App(): React.ReactElement | null {
         swatches,
         imageCanvas,
         pixelCount: imageDimensions ? imageDimensions.width * imageDimensions.height : undefined,
-        enabled: mode === '2d' && !docsOpen && !processingActive && !isCropMode && !!imageSrc,
+        enabled:
+            mode === '2d' &&
+            !docsOpen &&
+            !processingActive &&
+            !imageActions.bakingAdjustments &&
+            !isCropMode &&
+            !!imageSrc,
         // Also while the colors are recounted after an edit: the popover can't show until then.
         busy: swatchRemapping || swatchesLoading,
     });
@@ -1195,7 +1201,8 @@ function App(): React.ReactElement | null {
                                             adjustments={adjustments}
                                             onCropSelectionChange={setHasValidCropSelection}
                                             touchUpTool={touchUpTool}
-                                            touchUpDisabled={imageEditBusy}
+                                            touchUpDisabled={processingActive || swatchRemapping}
+                                            touchUpPaused={imageActions.bakingAdjustments}
                                             touchUpColor={touchUpColor}
                                             touchUpBrushSize={touchUpBrushSize}
                                             touchUpTextSize={touchUpTextSize}

@@ -232,3 +232,62 @@ test('@smoke touch-ups wait while Apply renders, and the panel keeps its values 
     ).toBeDisabled();
     await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+test('@smoke a touch-up still saving when Apply is clicked lands first as its own step', async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        const held: Array<() => void> = [];
+        const state = { hold: false, held: 0, release: () => held.splice(0).forEach((f) => f()) };
+        (window as unknown as { toBlobHold: typeof state }).toBlobHold = state;
+        const toBlob = HTMLCanvasElement.prototype.toBlob;
+        HTMLCanvasElement.prototype.toBlob = function (...args: Parameters<typeof toBlob>) {
+            if (!state.hold) return toBlob.apply(this, args);
+            state.held++;
+            held.push(() => toBlob.apply(this, args));
+        };
+    });
+    await loadImage(page);
+    const hold = (on: boolean) =>
+        page.evaluate((on) => {
+            const state = (window as unknown as { toBlobHold: { hold: boolean } }).toBlobHold;
+            state.hold = on;
+        }, on);
+    const held = () =>
+        page.evaluate(
+            () => (window as unknown as { toBlobHold: { held: number } }).toBlobHold.held
+        );
+    const slider = page.getByRole('slider').first();
+    await slider.focus();
+    await slider.press('ArrowRight');
+    await slider.press('Tab');
+
+    const canvas = page.getByTestId('image-dropzone').locator('canvas').first();
+    const centre = () =>
+        canvas.evaluate((element: HTMLCanvasElement) =>
+            Array.from(
+                element
+                    .getContext('2d')!
+                    .getImageData(element.width >> 1, element.height >> 1, 1, 1).data
+            )
+        );
+    await page.getByTestId('touchup-tool-fill').click();
+    await hold(true);
+    await canvas.click();
+    await expect.poll(held).toBe(1);
+    await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
+    await hold(false);
+    await page.evaluate(() =>
+        (window as unknown as { toBlobHold: { release: () => void } }).toBlobHold.release()
+    );
+    await expect(
+        page.getByRole('button', { name: 'Reset all adjustments', exact: true })
+    ).toBeDisabled();
+    await expect.poll(centre).toEqual([0, 0, 0, 255]);
+    // Undo removes Apply only; the fill is its own step underneath.
+    const undo = page.getByRole('button', { name: 'Undo', exact: true });
+    await undo.click();
+    await expect.poll(centre).toEqual([0, 0, 0, 255]);
+    await undo.click();
+    await expect.poll(centre).not.toEqual([0, 0, 0, 255]);
+});

@@ -156,24 +156,35 @@ export function useImageEditingActions({
             if (sourceUrl) URL.revokeObjectURL(sourceUrl);
         }
     };
-    // Apply renders in the background. Until it lands, the adjustment controls are disabled
-    // and slider commits are ignored, so a change made meanwhile is not baked over and then
-    // reset with the panel. Touch-up saves already in flight still land, as before.
+    // Apply renders in the background. Until it lands, the adjustment controls and touch-up
+    // input are paused and slider commits are ignored, so a change made meanwhile is not baked
+    // over and then reset with the panel. Touch-up saves already queued land first, as their
+    // own Undo steps, and Apply starts from the image they leave.
     const [bakingAdjustments, setBakingAdjustments] = useState(false);
     const baking = useRef(0);
     const bakeAdjustments = async (values: Record<string, number>) => {
-        const current = beginEdit();
-        if (!current || !canvasPreviewRef.current) return;
+        const preview = canvasPreviewRef.current;
+        if (!preview || operation.current.busy) return;
         baking.current++;
         setBakingAdjustments(true);
+        let current: (() => boolean) | null = null;
         try {
+            if (preview.hasPendingTouchUps?.()) {
+                await preview.settleTouchUps?.();
+                // Let React render the image those saves committed before taking the guard.
+                await new Promise<void>((resolve) =>
+                    requestAnimationFrame(() => setTimeout(resolve, 0))
+                );
+            }
+            current = beginEdit();
+            if (!current || !canvasPreviewRef.current) return;
             const blob = await canvasPreviewRef.current.exportAdjustedImageBlob?.(values);
             if (!blob || !current()) return;
             commit(blob);
             setAdjustments(ADJUSTMENT_DEFAULTS);
             resetAdjustmentsPanel();
         } catch (error) {
-            if (current()) {
+            if (current?.()) {
                 console.warn('Bake adjustments failed', error);
                 alert(t('workspace:adjustmentsPanel.applyRenderFailed'));
             }
