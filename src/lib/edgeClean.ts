@@ -20,11 +20,10 @@
  * 3. Colors that are often the most distinct pixel of a cross-section become line colors, so a
  *    blurred line resolves to one or two tones instead of a ramp.
  *    A line pixel takes the kept color that best explains its most distinct pixel as a dilution
- *    over the flank. If that color is farther than `lineFitMaxDeltaE` from the pixel, it takes
- *    the nearest kept line color that is lighter (or darker) than the nearer flank, as the
- *    strand is, or the nearest kept color when there is none. The prototype had no such check;
- *    on the 64-color scene from the Ward-based Auto (#252) it turned faint grey strands into the
- *    blue-grey of a nearby region.
+ *    over the flank, if its chroma is within `lineFitMaxChroma` of that pixel; otherwise the
+ *    nearest kept color. The prototype had no such check; on the 64-color scene from the
+ *    Ward-based Auto (#252) it turned faint warm-grey strands into the blue-grey of a nearby
+ *    region.
  *
  * Only fully opaque pixels take part. Transparent and semi-transparent pixels are left as they
  * are and stop the cross-section walk like the image border does.
@@ -47,12 +46,12 @@ export interface EdgeCleanOptions {
     lineMergeDeltaE?: number;
     /**
      * A line tone takes the kept color that best explains it as a dilution over its flank only
-     * when that color is also within this ΔE76 of the line's most distinct pixel. Otherwise it
-     * takes the nearest kept line color that is lighter (or darker) than the flank the strand
-     * sits on, as the strand is. Only when no kept line color is on that side does it take the
-     * nearest kept color, which may be a region color such as a blue-grey hair shadow.
+     * when that color's chroma (ΔE over a* and b*, ignoring lightness) is within this distance
+     * of the line's most distinct pixel; otherwise the nearest kept color. A faint stroke of a
+     * line differs from it mostly in lightness, while an unrelated region color that happens to
+     * fit (a blue-grey hair shadow for a warm grey strand) differs in hue.
      */
-    lineFitMaxDeltaE?: number;
+    lineFitMaxChroma?: number;
 }
 
 export const EDGE_CLEAN_DEFAULTS: Required<EdgeCleanOptions> = {
@@ -63,7 +62,7 @@ export const EDGE_CLEAN_DEFAULTS: Required<EdgeCleanOptions> = {
     minLineContrast: 8,
     duplicateDeltaE: 5,
     lineMergeDeltaE: 12,
-    lineFitMaxDeltaE: 16,
+    lineFitMaxChroma: 12,
 };
 
 /**
@@ -458,30 +457,12 @@ export function analyzeEdges(
                     nearest = b;
                 }
             }
-            if (best < 0 || bestR >= 14) {
-                v = nearest;
-            } else if (dE(e, best) <= o.lineFitMaxDeltaE) {
-                v = best;
-            } else {
-                // The fit is too far from the strand's own tone: take the nearest kept line color
-                // that is lighter (or darker) than the flank the strand sits on, as the strand is.
-                // That flank is the one nearest the strand in ΔE, so a light highlight stays light
-                // and a dark strand stays dark, also between two different regions.
-                const f = fa === fb || dE(e, fa) <= dE(e, fb) ? fa : fb;
-                const strandSide = lab[e * 3] - lab[f * 3];
-                const sameSide = (b: number) => strandSide * (lab[b * 3] - lab[f * 3]) > 0;
-                let lineNearest = -1;
-                let lineNearestD = Infinity;
-                for (const b of candList) {
-                    if (core[b] || b === fa || b === fb || !sameSide(b)) continue;
-                    const d = dE(e, b);
-                    if (d < lineNearestD) {
-                        lineNearestD = d;
-                        lineNearest = b;
-                    }
-                }
-                v = lineNearest >= 0 ? lineNearest : nearest;
-            }
+            // A faint line is a dilution, so it differs from its line color mostly in lightness.
+            // A fitted color whose chroma (a*, b*) is far from the strand's is an unrelated region
+            // color that only happens to line up, so take the nearest kept color instead.
+            const chroma =
+                best < 0 ? Infinity : Math.hypot(e1 - lab[best * 3 + 1], e2 - lab[best * 3 + 2]);
+            v = best >= 0 && bestR < 14 && chroma <= o.lineFitMaxChroma ? best : nearest;
         }
         lineMemo.set(key, v);
         return v;

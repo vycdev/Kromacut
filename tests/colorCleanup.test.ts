@@ -545,39 +545,83 @@ test('a share just under a typed threshold counts as under it', () => {
     assert.equal(plan.under, 1);
 });
 
-test('a faint strand keeps a line tone instead of taking a region color such as #8796ab', () => {
-    // Light hair with a blue-grey shadow region, one dark ink line (the only line color) and a
-    // short faint strand whose tone also fits "shadow diluted over hair" (ΔE 17 from the shadow).
-    const HAIR = [237, 217, 207];
+test('a faint warm-grey strand does not take a blue-grey region color such as #8796ab', () => {
+    // The colors from the research scene: light hair, the blue-grey hair shadow, the outline ink
+    // and a kept strand-tone line color, plus a short faint strand in #a79893. "Shadow diluted
+    // over hair" fits that strand (residual < 14) though its hue is different.
+    const HAIR = [0xed, 0xd9, 0xcf];
     const SHADOW = [0x87, 0x96, 0xab];
-    const INK = [23, 17, 24];
-    const STRAND = HAIR.map((v, i) => Math.round(v + (SHADOW[i] - v) * 0.5));
+    const INK = [0x17, 0x11, 0x18];
+    const STRAND_LINE = [0xc7, 0xb0, 0xa8];
+    const STRAND = [0xa7, 0x98, 0x93];
     const size = 400;
-    const data = new Uint8ClampedArray(size * size * 4);
-    const put = (x: number, y: number, c: number[]) => data.set([...c, 255], (y * size + x) * 4);
-    for (let y = 0; y < size; y++)
-        for (let x = 0; x < size; x++) put(x, y, Math.hypot(x - 280, y - 200) < 60 ? SHADOW : HAIR);
-    for (let y = 40; y < 360; y++) put(380, y, INK);
-    for (let y = 100; y < 140; y++) put(100, y, STRAND);
+    const scene = (darkRegion: boolean) => {
+        const data = new Uint8ClampedArray(size * size * 4);
+        const put = (x: number, y: number, c: number[]) =>
+            data.set([...c, 255], (y * size + x) * 4);
+        for (let y = 0; y < size; y++)
+            for (let x = 0; x < size; x++)
+                put(x, y, Math.hypot(x - 280, y - 200) < 60 ? SHADOW : HAIR);
+        for (let y = 40; y < 360; y++) {
+            for (let x = 370; x < 376; x++) put(x, y, INK);
+            put(20, y, STRAND_LINE);
+        }
+        if (darkRegion)
+            for (let y = 60; y < 180; y++) for (let x = 103; x < 160; x++) put(x, y, [60, 40, 30]);
+        for (let y = 100; y < 140; y++) put(100, y, STRAND);
+        return data;
+    };
     const strandColors = (out: Uint8ClampedArray) => {
         const img = { data: out, width: size };
-        return new Set(Array.from({ length: 40 }, (_, k) => pixel(img, 100, 100 + k)));
+        return [...new Set(Array.from({ length: 40 }, (_, k) => pixel(img, 100, 100 + k)))];
     };
-    // Without the ΔE check (the prototype), the strand turns blue-grey.
-    const unchecked = new Uint8ClampedArray(data);
-    cleanEdges(unchecked, size, size, { lineFitMaxDeltaE: Infinity });
-    assert.deepEqual([...strandColors(unchecked)], [rgb(SHADOW)]);
-    // With it, the strand takes the line color.
-    const out = new Uint8ClampedArray(data);
-    const stats = cleanEdges(out, size, size);
-    assert.equal(stats.lineColors, 1);
-    assert.deepEqual([...strandColors(out)], [rgb(INK)]);
+    for (const darkRegion of [false, true]) {
+        // Without the chroma check (the prototype), the strand turns blue-grey.
+        const unchecked = scene(darkRegion);
+        cleanEdges(unchecked, size, size, { lineFitMaxChroma: Infinity });
+        assert.ok(strandColors(unchecked).includes(rgb(SHADOW)), `darkRegion=${darkRegion}`);
+        // With it, the strand takes the nearest kept color, the strand-tone line (next to the
+        // dark region a few pixels snap to the hair as an edge band instead).
+        const out = scene(darkRegion);
+        cleanEdges(out, size, size);
+        const colors = strandColors(out);
+        assert.ok(!colors.includes(rgb(SHADOW)), `darkRegion=${darkRegion}`);
+        assert.ok(colors.includes(rgb(STRAND_LINE)), `darkRegion=${darkRegion}`);
+        if (!darkRegion) assert.deepEqual(colors, [rgb(STRAND_LINE)]);
+    }
+});
 
-    // Also when the strand sits between the light hair and a dark region.
-    for (let y = 60; y < 180; y++) for (let x = 103; x < 160; x++) put(x, y, [60, 40, 30]);
-    const between = new Uint8ClampedArray(data);
-    cleanEdges(between, size, size);
-    assert.deepEqual([...strandColors(between)], [rgb(INK)]);
+test('a grey strand next to a dark region keeps the ink, not a light highlight line color', () => {
+    // Light hair, a dark region right next to the strand, the dark ink line and a second, light
+    // yellow highlight line. The strand must not take the yellow line color.
+    const HAIR = [237, 217, 207];
+    const INK = [23, 17, 24];
+    const YELLOW = [245, 245, 120];
+    const DARK = [60, 40, 30];
+    const size = 400;
+    for (const STRAND of [
+        [95, 95, 95],
+        [85, 80, 80],
+        [110, 100, 100],
+        [75, 70, 72],
+    ]) {
+        for (const x0 of [101, 103]) {
+            const data = new Uint8ClampedArray(size * size * 4);
+            const put = (x: number, y: number, c: number[]) =>
+                data.set([...c, 255], (y * size + x) * 4);
+            for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) put(x, y, HAIR);
+            for (let y = 40; y < 360; y++) {
+                put(380, y, INK);
+                put(20, y, YELLOW);
+            }
+            for (let y = 60; y < 180; y++) for (let x = x0; x < 160; x++) put(x, y, DARK);
+            for (let y = 100; y < 140; y++) put(100, y, STRAND);
+            cleanEdges(data, size, size);
+            const img = { data, width: size };
+            for (let y = 100; y < 140; y++)
+                assert.equal(pixel(img, 100, y), rgb(INK), `${STRAND} x0=${x0} y=${y}`);
+        }
+    }
 });
 
 test('a light highlight strand stays light when the fitted color is rejected', () => {
