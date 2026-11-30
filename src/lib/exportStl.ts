@@ -2,6 +2,8 @@
 // Exports the object's geometry (respecting world transforms) into a binary STL Blob.
 // Merges all Mesh descendants into a single STL file.
 import * as THREE from 'three';
+import type { SmoothMeshingStrength } from '../types/index.ts';
+import { buildSmoothReliefSolid, reliefLevelCounts } from './smoothRelief.ts';
 
 type ExportGeometrySource = {
     positions: ArrayLike<number>;
@@ -12,7 +14,11 @@ type ExportGeometrySource = {
     height?: number;
     pixelSize?: number;
     topZ?: number;
+    /** Bottom of the layer in output units; smoothed relief layers carry it. */
+    baseZ?: number;
     compactHeightfield?: boolean;
+    /** Set on smoothed relief layers, which export as one solid (#111). */
+    smoothReliefStrength?: SmoothMeshingStrength;
 };
 
 type CompactStlStats = {
@@ -162,6 +168,84 @@ function matrixIsIdentity(matrix: THREE.Matrix4) {
         e[14] === 0 &&
         e[15] === 1
     );
+}
+
+/**
+ * Smoothed relief layers are closed slabs stacked on each other. Written one after another they
+ * would leave a pair of opposite caps on every interface, so the STL is one stepped solid over
+ * the layers' shared tessellation instead (#111). Returns null unless every mesh is a smoothed
+ * relief layer of one stack.
+ */
+async function buildSmoothReliefStlSolid(
+    meshes: THREE.Mesh[],
+    onProgress?: (fraction: number) => void
+): Promise<{
+    mesh: { positions: ArrayLike<number>; indices: ArrayLike<number> };
+    matrix: THREE.Matrix4;
+} | null> {
+    const layers: Array<{
+        mask: ArrayLike<number | boolean>;
+        baseZ: number;
+        topZ: number;
+    }> = [];
+    let shape: { width: number; height: number; pixelSize: number } | undefined;
+    let strength: SmoothMeshingStrength | undefined;
+    const matrix = meshes[0]?.matrixWorld;
+    for (const mesh of meshes) {
+        const source = getKromacutExportGeometry(mesh.geometry);
+        if (
+            !source?.smoothReliefStrength ||
+            source.smoothReliefStrength === 'none' ||
+            !source.activePixels ||
+            source.width === undefined ||
+            source.height === undefined ||
+            source.pixelSize === undefined ||
+            source.topZ === undefined ||
+            source.baseZ === undefined ||
+            !mesh.matrixWorld.equals(matrix)
+        ) {
+            return null;
+        }
+        if (!shape) {
+            shape = { width: source.width, height: source.height, pixelSize: source.pixelSize };
+            strength = source.smoothReliefStrength;
+        } else if (
+            shape.width !== source.width ||
+            shape.height !== source.height ||
+            shape.pixelSize !== source.pixelSize ||
+            strength !== source.smoothReliefStrength
+        ) {
+            return null;
+        }
+        layers.push({ mask: source.activePixels, baseZ: source.baseZ, topZ: source.topZ });
+    }
+    if (!shape || !strength || layers.length === 0) return null;
+    layers.sort((a, b) => a.topZ - b.topZ);
+    // One stack: each layer starts where the one below it ends.
+    const levels = [layers[0].baseZ];
+    for (const layer of layers) {
+        if (Math.abs(layer.baseZ - levels[levels.length - 1]) > 1e-6 || layer.topZ <= layer.baseZ) {
+            return null;
+        }
+        levels.push(layer.topZ);
+    }
+    const masks = layers.map((layer) => Uint8Array.from(layer.mask, (value) => (value ? 1 : 0)));
+    const counts = reliefLevelCounts(masks, shape.width * shape.height);
+    if (!counts) return null;
+    const mesh = await buildSmoothReliefSolid(
+        counts,
+        levels,
+        shape.width,
+        shape.height,
+        shape.pixelSize,
+        strength,
+        {
+            yieldIntervalMs: 100,
+            onYield: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+            onProgress: (progress) => onProgress?.(progress.progress),
+        }
+    );
+    return { mesh, matrix: matrix.clone() };
 }
 
 function buildKromacutHeightfieldQuads(meshes: THREE.Mesh[]): CompactHeightfieldResult | null {
@@ -353,7 +437,11 @@ function buildKromacutHeightfieldQuads(meshes: THREE.Mesh[]): CompactHeightfield
     const splitKey = (a: number, b: number) => `${a}:${b}`;
     const pointKey = (x: number, y: number) => `${x}:${y}`;
 
-    const addSplit = (map: Map<string | number, Set<number>>, key: string | number, value: number) => {
+    const addSplit = (
+        map: Map<string | number, Set<number>>,
+        key: string | number,
+        value: number
+    ) => {
         let splits = map.get(key);
         if (!splits) {
             splits = new Set();
@@ -445,11 +533,7 @@ function buildKromacutHeightfieldQuads(meshes: THREE.Mesh[]): CompactHeightfield
         stats.verticalWallQuads++;
     };
 
-    const sortedSplitsInRange = (
-        splits: Set<number> | undefined,
-        start: number,
-        end: number
-    ) => {
+    const sortedSplitsInRange = (splits: Set<number> | undefined, start: number, end: number) => {
         const values = [start, end];
         if (splits) {
             for (const value of splits) {
@@ -1116,6 +1200,45 @@ export async function exportObjectToStlBlob(
     if (compactHeightfield) {
         publishStlStats(compactHeightfield.stats);
         return exportCompactTrianglesToStlBlob(compactHeightfield.triangles, onProgress);
+    }
+
+    const smoothRelief = await buildSmoothReliefStlSolid(meshes, (fraction) =>
+        onProgress?.(fraction * 0.5)
+    );
+    if (smoothRelief) {
+        const { mesh, matrix } = smoothRelief;
+        const { positions, indices } = mesh;
+        const point = new THREE.Vector3();
+        const transformed = new Float64Array(positions.length);
+        for (let i = 0; i < positions.length; i += 3) {
+            point.set(positions[i], positions[i + 1], positions[i + 2]).applyMatrix4(matrix);
+            transformed[i] = point.x;
+            transformed[i + 1] = point.y;
+            transformed[i + 2] = point.z;
+        }
+        return exportTrianglesToStlBlob(
+            indices.length / 3,
+            onProgress && ((fraction) => onProgress(0.5 + fraction * 0.5)),
+            async (writeTriangle) => {
+                for (let i = 0; i < indices.length; i += 3) {
+                    const a = indices[i] * 3;
+                    const b = indices[i + 1] * 3;
+                    const c = indices[i + 2] * 3;
+                    const shouldYield = writeTriangle(
+                        transformed[a],
+                        transformed[a + 1],
+                        transformed[a + 2],
+                        transformed[b],
+                        transformed[b + 1],
+                        transformed[b + 2],
+                        transformed[c],
+                        transformed[c + 1],
+                        transformed[c + 2]
+                    );
+                    if (shouldYield) await new Promise((resolve) => setTimeout(resolve, 0));
+                }
+            }
+        );
     }
 
     // 2. Count triangles for the STL header.

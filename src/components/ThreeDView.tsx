@@ -154,7 +154,11 @@ interface KromacutExportLayerData {
     height: number;
     pixelSize: number;
     topZ: number;
+    /** Layer bottom in output units, for the smoothed relief STL solid. */
+    baseZ?: number;
     compactHeightfield?: boolean;
+    /** Smoothed relief layers export to STL as one solid (#111). */
+    smoothReliefStrength?: SmoothMeshingStrength;
 }
 
 interface LayerPreviewSegment {
@@ -1817,7 +1821,11 @@ export default function ThreeDView({
                                     height: boxH,
                                     pixelSize,
                                     topZ: (baseZ + thickness) * heightScale,
+                                    baseZ: baseZ * heightScale,
                                     compactHeightfield: !buildSmoothMeshing,
+                                    smoothReliefStrength: buildSmoothMeshing
+                                        ? buildSmoothMeshingStrength
+                                        : undefined,
                                 }
                             );
                             pushLayerDetail(buildLayerIndex, 'Preparing preview geometry', 0.96);
@@ -1994,7 +2002,11 @@ export default function ThreeDView({
                                 height: boxH,
                                 pixelSize,
                                 topZ: (baseZ + thickness) * heightScale,
+                                baseZ: baseZ * heightScale,
                                 compactHeightfield: !buildSmoothMeshing,
+                                smoothReliefStrength: buildSmoothMeshing
+                                    ? buildSmoothMeshingStrength
+                                    : undefined,
                             }
                         );
                         pushLayerDetail(buildLayerIndex, 'Preparing preview geometry', 0.96);
