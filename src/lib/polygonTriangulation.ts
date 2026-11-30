@@ -1,7 +1,8 @@
 /**
- * Triangulates a polygon with holes using only its own vertices: a sweep line splits it into y-monotone pieces with diagonals
- * (de Berg et al., Computational Geometry, ch. 3), and each piece is then
- * triangulated in linear time. Sorting dominates on outlines; the sweep
+ * Triangulates a polygon with holes using only its own vertices: a sweep
+ * line splits it into y-monotone pieces with diagonals (de Berg et al.,
+ * Computational Geometry, ch. 3), and each piece is then triangulated in
+ * linear time. Sorting dominates on outlines; the sweep
  * status is a plain array, so each event also moves up to the number of
  * edges crossing the sweep line.
  *

@@ -33,6 +33,10 @@ export function labelRegions(keys: Int32Array, width: number, height: number) {
     return finish(labelRegionSteps(keys, width, height));
 }
 
+// Stepped passes pause after about this many pixels or outline steps. The
+// loops themselves live in plain functions, which run faster than generators.
+const PAUSE_WORK = 1 << 18;
+
 /** Runs a stepped computation without pausing. */
 function finish<T>(steps: Generator<void, T>): T {
     let step = steps.next();
@@ -40,23 +44,28 @@ function finish<T>(steps: Generator<void, T>): T {
     return step.value;
 }
 
-/** `labelRegions`, pausing after every row of each full-grid pass. */
-function* labelRegionSteps(
-    keys: Int32Array,
-    width: number,
-    height: number
-): Generator<void, { labels: Int32Array; regionCount: number }> {
-    // Union equal-key runs of each row with the touching runs of the row above.
-    const runOf = new Int32Array(width * height).fill(-1);
-    const parent: number[] = [];
-    const find = (run: number) => {
-        while (parent[run] !== run) {
-            parent[run] = parent[parent[run]];
-            run = parent[run];
-        }
-        return run;
-    };
-    for (let y = 0; y < height; y++) {
+function rowsPerStep(width: number) {
+    return Math.max(1, Math.floor(PAUSE_WORK / Math.max(1, width)));
+}
+
+interface RunUnion {
+    /** Run of every pixel, -1 for negative keys; becomes the region labels. */
+    runOf: Int32Array;
+    parent: number[];
+}
+
+function findRun(parent: number[], run: number) {
+    while (parent[run] !== run) {
+        parent[run] = parent[parent[run]];
+        run = parent[run];
+    }
+    return run;
+}
+
+/** Unions equal-key runs of rows [fromY, toY) with the touching runs of the row above. */
+function unionRows(keys: Int32Array, width: number, union: RunUnion, fromY: number, toY: number) {
+    const { runOf, parent } = union;
+    for (let y = fromY; y < toY; y++) {
         const row = y * width;
         for (let x = 0; x < width; ) {
             const key = keys[row + x];
@@ -69,8 +78,8 @@ function* labelRegionSteps(
                 if (y > 0) {
                     for (let above = row - width + x; above < row - width + end; above++) {
                         if (keys[above] !== key) continue;
-                        const a = find(runOf[above]);
-                        const b = find(run);
+                        const a = findRun(parent, runOf[above]);
+                        const b = findRun(parent, run);
                         if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
                         // Skip the rest of that run above.
                         while (above + 1 < row - width + end && runOf[above + 1] === runOf[above]) {
@@ -81,21 +90,48 @@ function* labelRegionSteps(
             }
             x = end;
         }
+    }
+}
+
+/** Replaces runs in [from, to) with region numbers, in order of first pixel. */
+function numberRegions(
+    union: RunUnion,
+    regionOfRoot: Int32Array,
+    regionCount: number,
+    from: number,
+    to: number
+) {
+    const { runOf, parent } = union;
+    for (let index = from; index < to; index++) {
+        const run = runOf[index];
+        if (run < 0) continue;
+        const root = findRun(parent, run);
+        if (regionOfRoot[root] < 0) regionOfRoot[root] = regionCount++;
+        runOf[index] = regionOfRoot[root];
+    }
+    return regionCount;
+}
+
+/** `labelRegions` in steps of about `PAUSE_WORK` pixels. */
+function* labelRegionSteps(
+    keys: Int32Array,
+    width: number,
+    height: number
+): Generator<void, { labels: Int32Array; regionCount: number }> {
+    const union: RunUnion = { runOf: new Int32Array(width * height).fill(-1), parent: [] };
+    const rows = rowsPerStep(width);
+    for (let y = 0; y < height; y += rows) {
+        unionRows(keys, width, union, y, Math.min(height, y + rows));
         yield;
     }
-    // Number regions in order of their first pixel.
-    const regionOfRoot = new Int32Array(parent.length).fill(-1);
-    const labels = runOf;
+    const regionOfRoot = new Int32Array(union.parent.length).fill(-1);
     let regionCount = 0;
-    for (let index = 0; index < labels.length; index++) {
-        const run = labels[index];
-        if (run < 0) continue;
-        const root = find(run);
-        if (regionOfRoot[root] < 0) regionOfRoot[root] = regionCount++;
-        labels[index] = regionOfRoot[root];
-        if ((index + 1) % width === 0) yield;
+    for (let from = 0; from < union.runOf.length; from += PAUSE_WORK) {
+        const to = Math.min(union.runOf.length, from + PAUSE_WORK);
+        regionCount = numberRegions(union, regionOfRoot, regionCount, from, to);
+        yield;
     }
-    return { labels, regionCount };
+    return { labels: union.runOf, regionCount };
 }
 
 // Outline directions 1..4: +x, +y, -x, -y. Direction d leaves a vertex with
@@ -124,20 +160,17 @@ export function traceLabelBoundaries(
     return finish(traceLabelSteps(labels, width, height, keepVertex, rejectPinches));
 }
 
-/** `traceLabelBoundaries`, pausing after every row and every few thousand outline steps. */
-function* traceLabelSteps(
+/** Sets bit d - 1 of a vertex for each outline edge leaving it in direction d, for rows [fromY, toY). */
+function markOutgoing(
     labels: Int32Array,
     width: number,
     height: number,
-    keepVertex: (x: number, y: number) => boolean,
-    rejectPinches: boolean
-): Generator<void, BoundaryLoop[] | null> {
+    outgoing: Uint8Array,
+    fromY: number,
+    toY: number
+) {
     const stride = width + 1;
-    const labelAt = (x: number, y: number) =>
-        x >= 0 && y >= 0 && x < width && y < height ? labels[y * width + x] : -1;
-    // Bit d - 1 set: an outline edge leaves this vertex in direction d.
-    const outgoing = new Uint8Array(stride * (height + 1));
-    for (let y = 0; y < height; y++) {
+    for (let y = fromY; y < toY; y++) {
         const row = y * width;
         const vertexRow = y * stride;
         for (let x = 0; x < width; x++) {
@@ -151,78 +184,134 @@ function* traceLabelSteps(
             }
             if (x === 0 || labels[index - 1] !== label) outgoing[vertexRow + stride + x] |= 8;
         }
+    }
+}
+
+/** Whether a vertex in [from, to) has two outgoing edges. */
+function hasPinch(outgoing: Uint8Array, from: number, to: number) {
+    for (let key = from; key < to; key++) {
+        if (outgoing[key] & (outgoing[key] - 1)) return true;
+    }
+    return false;
+}
+
+/** The first vertex in [from, to) with an outgoing edge left, or `to`. */
+function nextStart(outgoing: Uint8Array, from: number, to: number) {
+    while (from < to && outgoing[from] === 0) from++;
+    return from;
+}
+
+/**
+ * Walks one outline from vertex `start`, clearing its edges. Returns the
+ * loop and the number of unit steps walked, or null if the grid is
+ * inconsistent.
+ */
+function walkLoop(
+    labels: Int32Array,
+    width: number,
+    height: number,
+    outgoing: Uint8Array,
+    start: number,
+    keepVertex: (x: number, y: number) => boolean
+): { loop: BoundaryLoop; steps: number } | null {
+    const stride = width + 1;
+    const labelAt = (x: number, y: number) =>
+        x >= 0 && y >= 0 && x < width && y < height ? labels[y * width + x] : -1;
+    const startX = start % stride;
+    const startY = (start - startX) / stride;
+    const firstDirection = 31 - Math.clz32(outgoing[start] & -outgoing[start]) + 1;
+    const region = labelAt(startX + LEFT_DX[firstDirection], startY + LEFT_DY[firstDirection]);
+    const loop: BoundaryLoop = { xs: [], ys: [], area2: 0, region };
+    const walkX: number[] = [];
+    const walkY: number[] = [];
+    const walkDirection: number[] = [];
+
+    let x = startX;
+    let y = startY;
+    let direction = firstDirection;
+    for (;;) {
+        outgoing[y * stride + x] &= ~(1 << (direction - 1));
+        const nextX = x + DIRECTION_DX[direction];
+        const nextY = y + DIRECTION_DY[direction];
+        loop.area2 += x * nextY - nextX * y;
+        walkX.push(x);
+        walkY.push(y);
+        walkDirection.push(direction);
+        x = nextX;
+        y = nextY;
+
+        // Turn left onto the same pixel first, so diagonal neighbors stay
+        // apart; else go straight or turn right along the same region.
+        const bits =
+            y * stride + x === start
+                ? outgoing[start] | (1 << (firstDirection - 1))
+                : outgoing[y * stride + x];
+        const left = (direction % 4) + 1;
+        const right = ((direction + 2) % 4) + 1;
+        const follows = (candidate: number) =>
+            (bits & (1 << (candidate - 1))) !== 0 &&
+            labelAt(x + LEFT_DX[candidate], y + LEFT_DY[candidate]) === region;
+        if (follows(left)) direction = left;
+        else if (!follows(direction)) {
+            if (!follows(right)) return null;
+            direction = right;
+        }
+        if (x === startX && y === startY && direction === firstDirection) break;
+    }
+
+    for (let index = 0; index < walkX.length; index++) {
+        const entering = walkDirection[index === 0 ? walkX.length - 1 : index - 1];
+        const isCorner = entering !== walkDirection[index];
+        if (!isCorner && !keepVertex(walkX[index], walkY[index])) continue;
+        loop.xs.push(walkX[index]);
+        loop.ys.push(walkY[index]);
+    }
+    return { loop, steps: walkX.length };
+}
+
+/** `traceLabelBoundaries` in steps of about `PAUSE_WORK` pixels or outline steps. */
+function* traceLabelSteps(
+    labels: Int32Array,
+    width: number,
+    height: number,
+    keepVertex: (x: number, y: number) => boolean,
+    rejectPinches: boolean
+): Generator<void, BoundaryLoop[] | null> {
+    const outgoing = new Uint8Array((width + 1) * (height + 1));
+    const rows = rowsPerStep(width);
+    for (let y = 0; y < height; y += rows) {
+        markOutgoing(labels, width, height, outgoing, y, Math.min(height, y + rows));
         yield;
     }
     if (rejectPinches) {
-        for (let key = 0; key < outgoing.length; key++) {
-            if (outgoing[key] & (outgoing[key] - 1)) return null;
-            if (key % stride === 0) yield;
+        for (let from = 0; from < outgoing.length; from += PAUSE_WORK) {
+            if (hasPinch(outgoing, from, Math.min(outgoing.length, from + PAUSE_WORK))) {
+                return null;
+            }
+            yield;
         }
     }
 
     const loops: BoundaryLoop[] = [];
-    const walkX: number[] = [];
-    const walkY: number[] = [];
-    const walkDirection: number[] = [];
-    let walked = 0;
-    for (let start = 0; start < outgoing.length; start++) {
-        if (start % stride === 0) yield;
-        while (outgoing[start] !== 0) {
-            const startX = start % stride;
-            const startY = (start - startX) / stride;
-            const firstDirection = 31 - Math.clz32(outgoing[start] & -outgoing[start]) + 1;
-            const region = labelAt(
-                startX + LEFT_DX[firstDirection],
-                startY + LEFT_DY[firstDirection]
-            );
-            const loop: BoundaryLoop = { xs: [], ys: [], area2: 0, region };
-            walkX.length = 0;
-            walkY.length = 0;
-            walkDirection.length = 0;
-
-            let x = startX;
-            let y = startY;
-            let direction = firstDirection;
-            for (;;) {
-                outgoing[y * stride + x] &= ~(1 << (direction - 1));
-                const nextX = x + DIRECTION_DX[direction];
-                const nextY = y + DIRECTION_DY[direction];
-                loop.area2 += x * nextY - nextX * y;
-                walkX.push(x);
-                walkY.push(y);
-                walkDirection.push(direction);
-                x = nextX;
-                y = nextY;
-
-                // Turn left onto the same pixel first, so diagonal neighbors stay
-                // apart; else go straight or turn right along the same region.
-                const bits =
-                    y * stride + x === start
-                        ? outgoing[start] | (1 << (firstDirection - 1))
-                        : outgoing[y * stride + x];
-                const left = (direction % 4) + 1;
-                const right = ((direction + 2) % 4) + 1;
-                const follows = (candidate: number) =>
-                    (bits & (1 << (candidate - 1))) !== 0 &&
-                    labelAt(x + LEFT_DX[candidate], y + LEFT_DY[candidate]) === region;
-                if (follows(left)) direction = left;
-                else if (!follows(direction)) {
-                    if (!follows(right)) return null;
-                    direction = right;
-                }
-                if (x === startX && y === startY && direction === firstDirection) break;
-                if (++walked % 4096 === 0) yield;
-            }
-
-            for (let index = 0; index < walkX.length; index++) {
-                const entering = walkDirection[index === 0 ? walkX.length - 1 : index - 1];
-                const isCorner = entering !== walkDirection[index];
-                if (!isCorner && !keepVertex(walkX[index], walkY[index])) continue;
-                loop.xs.push(walkX[index]);
-                loop.ys.push(walkY[index]);
-            }
-            loops.push(loop);
+    let work = 0;
+    for (let start = 0; start < outgoing.length; ) {
+        const limit = Math.min(outgoing.length, start + PAUSE_WORK);
+        start = nextStart(outgoing, start, limit);
+        if (start === limit) {
+            yield;
+            continue;
         }
+        while (outgoing[start] !== 0) {
+            const walked = walkLoop(labels, width, height, outgoing, start, keepVertex);
+            if (!walked) return null;
+            loops.push(walked.loop);
+            work += walked.steps;
+            if (work >= PAUSE_WORK) {
+                work = 0;
+                yield;
+            }
+        }
+        start++;
     }
     return loops;
 }
@@ -241,7 +330,11 @@ export function traceMaskBoundary(
     return finish(traceMaskBoundarySteps(pixels, width, height, keepVertex));
 }
 
-/** `traceMaskBoundary`, pausing after every row, so a caller can yield between steps. */
+function fillMaskKeys(pixels: PixelMask, keys: Int32Array, from: number, to: number) {
+    for (let index = from; index < to; index++) keys[index] = pixels[index] ? 0 : -1;
+}
+
+/** `traceMaskBoundary` in steps of about `PAUSE_WORK` pixels, so a caller can yield between them. */
 export function* traceMaskBoundarySteps(
     pixels: PixelMask,
     width: number,
@@ -249,9 +342,9 @@ export function* traceMaskBoundarySteps(
     keepVertex: (x: number, y: number) => boolean
 ): Generator<void, MaskBoundary | null> {
     const keys = new Int32Array(width * height);
-    for (let index = 0; index < keys.length; index++) {
-        keys[index] = pixels[index] ? 0 : -1;
-        if ((index + 1) % width === 0) yield;
+    for (let from = 0; from < keys.length; from += PAUSE_WORK) {
+        fillMaskKeys(pixels, keys, from, Math.min(keys.length, from + PAUSE_WORK));
+        yield;
     }
     const { labels, regionCount } = yield* labelRegionSteps(keys, width, height);
     const loops = yield* traceLabelSteps(labels, width, height, keepVertex, true);

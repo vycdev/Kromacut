@@ -650,20 +650,36 @@ test('regions too large to cap at once keep rectangle caps and keep yielding', a
 });
 
 test('masks with more rectangles than the tracing limit mesh as before', async () => {
-    // 67,860 greedy rectangles: past the tracing limit, so no outline pass runs.
-    const size = 520;
-    const mask = new Uint8Array(size * size);
-    for (let y = 0; y < size; y++) {
-        for (let x = 0; x < size; x++) if (y % 2 === 0 || x % 2 === 0) mask[y * size + x] = 1;
-    }
-    const mesh = await generateGreedyMesh(mask, size, size, 0.08, 0, 0.4, 1, noYieldOptions);
-    const before = await generateGreedyMesh(mask, size, size, 0.08, 0, 0.4, 1, {
-        ...noYieldOptions,
-        caps: 'rectangles',
-    });
-    assertHealthyMesh('rectangle-heavy mask', mesh, { capWinding: true });
-    assert.equal(mesh.indices.length, before.indices.length);
-    assert.deepEqual(printedShape(mesh).bounds, printedShape(before).bounds);
+    // Separate L shapes, each two greedy rectangles, one per 3 x 3 tile.
+    const lShapes = (tiles: number) => {
+        const size = tiles * 3;
+        const mask = new Uint8Array(size * size);
+        for (let ty = 0; ty < tiles; ty++) {
+            for (let tx = 0; tx < tiles; tx++) {
+                for (const [x, y] of [
+                    [0, 0],
+                    [0, 1],
+                    [1, 1],
+                ]) {
+                    mask[(ty * 3 + y) * size + tx * 3 + x] = 1;
+                }
+            }
+        }
+        return { mask, size };
+    };
+    const build = async (tiles: number, caps: 'regions' | 'rectangles') => {
+        const { mask, size } = lShapes(tiles);
+        return generateGreedyMesh(mask, size, size, 0.08, 0, 0.4, 1, { ...noYieldOptions, caps });
+    };
+
+    // Below the limit, region caps save four triangles on every L.
+    const few = await build(10, 'regions');
+    assert.equal((await build(10, 'rectangles')).indices.length / 3 - few.indices.length / 3, 400);
+
+    // 182 x 182 Ls make 66,248 rectangles: past the limit, nothing is traced.
+    const many = await build(182, 'regions');
+    assertHealthyMesh('rectangle-heavy mask', many, { capWinding: true });
+    assert.equal(many.indices.length, (await build(182, 'rectangles')).indices.length);
 });
 
 test('region caps cut the logo fixture to the fewest triangles each mesher allows', async () => {

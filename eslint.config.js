@@ -13,6 +13,8 @@ export default tseslint.config([
     'test-results',
     'src-tauri/target',
     'src-tauri/gen',
+    'tests/benchmark/.budget-baseline-*',
+    'tests/benchmark/.smooth-baseline-*',
   ]),
   {
     files: ['**/*.{ts,tsx}'],
