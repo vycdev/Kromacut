@@ -137,7 +137,17 @@
     "delete": "Eliminar",
     "apply": "Aplicar",
     "swatchDetails": "{{color}}  alfa:{{alpha}}  quantidade:{{count}}",
-    "transparentSwatchDetails": "{{color}} (transparente)  alfa:{{alpha}}  quantidade:{{count}}"
+    "transparentSwatchDetails": "{{color}} (transparente)  alfa:{{alpha}}  quantidade:{{count}}",
+    "sortColors": "Ordenar cores",
+    "sortMostUsed": "Mais usadas",
+    "sortHue": "Matiz",
+    "colorLayout": "Disposição das cores",
+    "gridView": "Vista em grelha",
+    "listView": "Vista em lista",
+    "transparent": "Transparente",
+    "hoverForShare": "Passe o cursor sobre uma cor para ver a sua parte na imagem.",
+    "colorReadout": "{{color}} · {{share}} dos píxeis opacos · {{count}} px",
+    "transparentReadout": "Transparente · {{count}} px"
   },
   "canvasPreview": {
     "dragToMoveTheText": "Arraste para mover o texto",

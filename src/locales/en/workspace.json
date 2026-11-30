@@ -134,7 +134,17 @@
         "delete": "Delete",
         "apply": "Apply",
         "swatchDetails": "{{color}}  alpha:{{alpha}}  count:{{count}}",
-        "transparentSwatchDetails": "{{color}} (transparent)  alpha:{{alpha}}  count:{{count}}"
+        "transparentSwatchDetails": "{{color}} (transparent)  alpha:{{alpha}}  count:{{count}}",
+        "sortColors": "Sort colors",
+        "sortMostUsed": "Most used",
+        "sortHue": "Hue",
+        "colorLayout": "Color layout",
+        "gridView": "Grid view",
+        "listView": "List view",
+        "transparent": "Transparent",
+        "hoverForShare": "Hover a color to see its share of the image.",
+        "colorReadout": "{{color}} · {{share}} of opaque pixels · {{count}} px",
+        "transparentReadout": "Transparent · {{count}} px"
     },
     "canvasPreview": {
         "dragToMoveTheText": "Drag to move the text",

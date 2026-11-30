@@ -137,7 +137,17 @@
     "delete": "Șterge",
     "apply": "Aplică",
     "swatchDetails": "{{color}}  alfa:{{alpha}}  număr:{{count}}",
-    "transparentSwatchDetails": "{{color}} (transparent)  alfa:{{alpha}}  număr:{{count}}"
+    "transparentSwatchDetails": "{{color}} (transparent)  alfa:{{alpha}}  număr:{{count}}",
+    "sortColors": "Sortează culorile",
+    "sortMostUsed": "Cele mai folosite",
+    "sortHue": "Nuanță",
+    "colorLayout": "Aranjarea culorilor",
+    "gridView": "Vizualizare grilă",
+    "listView": "Vizualizare listă",
+    "transparent": "Transparent",
+    "hoverForShare": "Treci cu mouse-ul peste o culoare pentru a vedea ponderea ei în imagine.",
+    "colorReadout": "{{color}} · {{share}} din pixelii opaci · {{count}} px",
+    "transparentReadout": "Transparent · {{count}} px"
   },
   "canvasPreview": {
     "dragToMoveTheText": "Trage pentru a muta textul",

@@ -80,6 +80,8 @@ A selector label such as **My Spools (5/8)** means five enabled colors out of ei
 
 Image colors describes the underlying image, not live unbaked adjustments. Its badge excludes fully transparent pixels. Tooltips show hex, alpha, and pixel count. Different alpha values can create separate entries with the same RGB. Very colorful images have a bounded displayed list rather than every photographic color.
 
+Colors are listed **Most used** first. A bar under each swatch shows its share of the opaque pixels on a square-root scale, so small colors stay visible, and hovering or focusing a swatch shows its hex, percentage, and pixel count below the colors. **Hue** groups colors by hue instead. The list button shows a compact list with each color's hex, bar, and percentage. Both choices are remembered.
+
 Click a swatch for **Edit Color**. Use the RGBA picker or hex field, then Apply. Six-digit hex changes RGB while retaining the picker's current alpha; eight-digit hex explicitly includes alpha. Use the transparency control or an explicit alpha suffix when opacity matters.
 
 ![Opaque replacement recolors every exact match, alpha zero removes those pixels, and Delete remaps colors rather than cutting holes.](35_swatch_operations.svg)

@@ -80,6 +80,8 @@ Una etiqueta como **Mis bobinas (5/8)** significa cinco colores activados de och
 
 Colores de la imagen describe la imagen subyacente, no ajustes en directo sin aplicar. Su insignia excluye píxeles totalmente transparentes. Las ayudas muestran hexadecimal, alfa y número de píxeles. Distintos valores alfa pueden crear entradas separadas con el mismo RGB. Las imágenes muy coloridas muestran una lista limitada, no todos sus colores fotográficos.
 
+Los colores se muestran con los **Más usados** primero. Una barra bajo cada muestra indica su proporción de los píxeles opacos en escala de raíz cuadrada, para que los colores pequeños sigan viéndose; al pasar el cursor o enfocar una muestra aparecen su hexadecimal, porcentaje y número de píxeles bajo los colores. **Tono** agrupa los colores por tono. El botón de lista muestra una lista compacta con el hexadecimal, la barra y el porcentaje de cada color. Ambas opciones se recuerdan.
+
 Pulsa una muestra para **Editar color**. Usa el selector RGBA o el campo hexadecimal y aplica. Seis dígitos cambian RGB conservando el alfa actual del selector; ocho incluyen el alfa explícitamente. Usa el control de transparencia o un sufijo alfa explícito cuando importe la opacidad.
 
 ![El reemplazo opaco recolorea cada coincidencia exacta, alfa cero quita esos píxeles y Eliminar reasigna colores en vez de recortar agujeros.](35_swatch_operations.svg)

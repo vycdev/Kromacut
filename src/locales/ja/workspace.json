@@ -134,7 +134,17 @@
         "delete": "削除",
         "apply": "適用",
         "swatchDetails": "{{color}}  アルファ値：{{alpha}}  画素数：{{count}}",
-        "transparentSwatchDetails": "{{color}}（透明）  アルファ値：{{alpha}}  画素数：{{count}}"
+        "transparentSwatchDetails": "{{color}}（透明）  アルファ値：{{alpha}}  画素数：{{count}}",
+        "sortColors": "色の並べ替え",
+        "sortMostUsed": "使用量順",
+        "sortHue": "色相",
+        "colorLayout": "色の表示形式",
+        "gridView": "グリッド表示",
+        "listView": "リスト表示",
+        "transparent": "透明",
+        "hoverForShare": "色にカーソルを合わせると、画像に占める割合が表示されます。",
+        "colorReadout": "{{color}} · 不透明ピクセルの{{share}} · {{count}} px",
+        "transparentReadout": "透明 · {{count}} px"
     },
     "canvasPreview": {
         "dragToMoveTheText": "ドラッグして文字を移動",
