@@ -26,6 +26,8 @@
         "apply": "適用",
         "colorCount_one": "{{count}} 色",
         "colorCount_other": "{{count}} 色",
+        "paletteCount_one": "{{count}} 個のパレット",
+        "paletteCount_other": "{{count}} 個のパレット",
         "keepDetail": "ディテールを保持",
         "keepDetailDescription": "パレットに余裕があれば、隣り合う色を区別したまま保ちます。色の正確さはわずかに下がります。",
         "paletteGap": {
