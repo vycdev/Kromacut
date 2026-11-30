@@ -9,7 +9,7 @@ import {
     mapImageToPalette,
     countImageColors,
 } from '../lib/algorithms';
-import { WasmColorPasses } from '../lib/colorPassesWasm';
+import { colorPassesForApply, type WasmColorPasses } from '../lib/colorPassesWasm';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
 import { loadWasmKernels, retireWasmKernels } from '../lib/wasmKernels';
 import { findBuiltInPalette } from '../data/palettes';
@@ -71,21 +71,9 @@ function warnWasmFallback(reason: string) {
  * undefined. They give the same pixels as JavaScript; if they cannot load, or one fails, the
  * passes run in JavaScript, and a kernel that failed is not used again this session.
  */
-async function quantizeWasmPasses(): Promise<WasmColorPasses | undefined> {
-    if (!getWasmEnabled()) return undefined;
-    try {
-        const kernels = await loadWasmKernels();
-        if (kernels) {
-            return new WasmColorPasses(kernels, (reason) => {
-                retireWasmKernels();
-                warnWasmFallback(reason);
-            });
-        }
-        warnWasmFallback('this build has no WebAssembly kernels');
-    } catch (error) {
-        warnWasmFallback(error instanceof Error ? error.message : String(error));
-    }
-    return undefined;
+function quantizeWasmPasses(): Promise<WasmColorPasses | undefined> {
+    if (!getWasmEnabled()) return Promise.resolve(undefined);
+    return colorPassesForApply(loadWasmKernels, retireWasmKernels, warnWasmFallback);
 }
 
 function quantizeAlgorithmLabel(algorithm: string) {

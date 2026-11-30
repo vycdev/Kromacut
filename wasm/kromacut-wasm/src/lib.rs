@@ -73,8 +73,9 @@ impl Chunk {
 }
 
 /// Counts the distinct colors of an image: JavaScript writes up to `maxPixels` RGBA pixels at
-/// `chunkPtr()`, calls `add(pixels)`, repeats for the rest of the image, then reads `keys()` and
-/// `counts()` (first appearance order) and calls `free()`.
+/// `chunkPtr()`, calls `add(pixels)`, repeats for the rest of the image, then takes `keys()` and
+/// `counts()` (first appearance order) once each and calls `free()`. `add` returns false once the
+/// image has more than `MAX_COLORS` colors; the caller then counts in JavaScript.
 #[wasm_bindgen]
 pub struct ColorHistogram {
     histogram: color_passes::Histogram,
@@ -97,20 +98,20 @@ impl ColorHistogram {
         self.chunk.0.as_mut_ptr()
     }
 
-    /// Counts the first `pixels` pixels of the chunk.
-    pub fn add(&mut self, pixels: u32) {
+    /// Counts the first `pixels` pixels of the chunk; false once there are too many colors.
+    pub fn add(&mut self, pixels: u32) -> bool {
         let rgba = self.chunk.pixels(pixels);
-        self.histogram.add(rgba);
+        self.histogram.add(rgba)
     }
 
-    /// The distinct colors, packed RGB, in order of first appearance.
-    pub fn keys(&self) -> Vec<u32> {
-        self.histogram.keys.clone()
+    /// Takes the distinct colors, packed RGB, in order of first appearance.
+    pub fn keys(&mut self) -> Vec<u32> {
+        std::mem::take(&mut self.histogram.keys)
     }
 
-    /// The pixel count of each color in `keys()`.
-    pub fn counts(&self) -> Vec<u32> {
-        self.histogram.counts.clone()
+    /// Takes the pixel count of each color in `keys()`.
+    pub fn counts(&mut self) -> Vec<u32> {
+        std::mem::take(&mut self.histogram.counts)
     }
 }
 
@@ -124,7 +125,7 @@ pub struct ColorLookup {
 
 #[wasm_bindgen]
 impl ColorLookup {
-    /// `values[i]` (packed RGB) replaces the color `keys[i]`.
+    /// `values[i]` (packed RGB) replaces the color `keys[i]`; at most `MAX_COLORS` keys.
     #[wasm_bindgen(constructor)]
     pub fn new(keys: &[u32], values: &[u32], max_pixels: u32) -> ColorLookup {
         ColorLookup {

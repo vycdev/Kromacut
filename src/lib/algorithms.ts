@@ -14,6 +14,7 @@ import {
     type PaletteGap,
 } from './paletteMapping.ts';
 import {
+    COLOR_PASS_MAX_COLORS,
     WasmPassError,
     packLookup,
     wasmApplyLookup,
@@ -92,9 +93,21 @@ async function buildEntriesAsync(
     wasm?: WasmColorPasses
 ): Promise<HistogramEntry[]> {
     const kernels = wasm?.kernels;
-    if (kernels) {
+    // A JavaScript recount after a failure goes on from the progress already shown.
+    let shown = 0;
+    if (kernels && d.length % 4 === 0) {
         try {
-            const { keys, counts } = await wasmColorHistogram(kernels, d, passTick(onProgress));
+            const histogram = await wasmColorHistogram(
+                kernels,
+                d,
+                passTick((fraction) => {
+                    shown = fraction;
+                    onProgress?.(fraction);
+                })
+            );
+            // Too many colors for WebAssembly: count in JavaScript instead.
+            if (!histogram) return entriesInJs(d, onProgress, shown);
+            const { keys, counts } = histogram;
             const entries: HistogramEntry[] = new Array(keys.length);
             for (let i = 0; i < keys.length; i++) {
                 const key = keys[i];
@@ -113,7 +126,16 @@ async function buildEntriesAsync(
             wasm.fail(error.cause);
         }
     }
-    return histogramToEntries(await buildHistogramAsync(d, onProgress));
+    return entriesInJs(d, onProgress, shown);
+}
+
+async function entriesInJs(
+    d: Uint8ClampedArray,
+    onProgress: ((frac: number) => void) | undefined,
+    shown: number
+) {
+    const map = await buildHistogramAsync(d, (f) => onProgress?.(Math.max(shown, f)));
+    return histogramToEntries(map);
 }
 
 /**
@@ -177,7 +199,7 @@ async function applyLookupAsync(
 ) {
     let start = 0;
     const kernels = wasm?.kernels;
-    if (kernels) {
+    if (kernels && d.length % 4 === 0 && lookup.size <= COLOR_PASS_MAX_COLORS) {
         const { keys, values } = packLookup(lookup);
         try {
             await wasmApplyLookup(kernels, d, keys, values, mode, passTick(onProgress));
@@ -1559,12 +1581,15 @@ export async function mapImageToPalette(
             const mapped = resolve(key);
             lookup.set(key, [mapped[0], mapped[1], mapped[2]]);
             gap?.add(mapped[3], count);
-            if ((e & 0x3ff) === 0) await maybeYield();
+            if ((e & 0x3ff) === 0) {
+                opts.onProgress?.(0.4 + (0.2 * e) / entries.length);
+                await maybeYield();
+            }
         }
         await applyLookupAsync(
             d,
             lookup,
-            (f) => opts.onProgress?.(0.4 + f * 0.6),
+            (f) => opts.onProgress?.(0.6 + f * 0.4),
             opts.wasm,
             PALETTE_LOOKUP
         );

@@ -4,9 +4,13 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { countImageColors, mapImageToPalette } from '../src/lib/algorithms.ts';
 import {
     COLOR_PASS_CHUNK_PIXELS,
+    COLOR_PASS_MAX_COLORS,
     WasmColorPasses,
+    colorPassesForApply,
+    packLookup,
     type ColorPassWasm,
 } from '../src/lib/colorPassesWasm.ts';
 import {
@@ -27,15 +31,16 @@ if (!built && process.env.CI) {
 }
 const skip = built ? false : 'src/wasm/pkg is not built; run npm run build:wasm';
 
-let kernels: ColorPassWasm | undefined;
-async function loadKernels(): Promise<ColorPassWasm> {
-    if (!kernels) {
-        const glue = await import(pathToFileURL(gluePath).href);
-        const { memory } = glue.initSync({ module: readFileSync(binaryPath) });
-        kernels = { memory, ColorHistogram: glue.ColorHistogram, ColorLookup: glue.ColorLookup };
-    }
-    return kernels;
+/** A new instance of the kernels; `tag` gives it its own copy of the glue module. */
+async function instantiate(tag: string): Promise<ColorPassWasm> {
+    const glue = await import(`${pathToFileURL(gluePath).href}?${tag}`);
+    const { memory } = glue.initSync({ module: readFileSync(binaryPath) });
+    return { memory, ColorHistogram: glue.ColorHistogram, ColorLookup: glue.ColorLookup };
 }
+
+let kernels: Promise<ColorPassWasm> | undefined;
+// Tests that trap or measure memory use their own instance.
+const loadKernels = () => (kernels ??= instantiate('shared'));
 
 const { goldens, gaps } = JSON.parse(readFileSync(quantizeGoldensPath, 'utf8')) as {
     goldens: Record<string, string>;
@@ -94,7 +99,7 @@ function trapping(real: ColorPassWasm, method: 'add' | 'apply' | 'lookup', nth: 
     class Histogram extends real.ColorHistogram {
         add(pixels: number) {
             if (method === 'add') trap();
-            super.add(pixels);
+            return super.add(pixels);
         }
     }
     class Lookup extends real.ColorLookup {
@@ -146,3 +151,130 @@ test(
         }
     }
 );
+
+test(
+    'a real trap inside the kernel is finished in JavaScript with the pinned result',
+    { skip },
+    async () => {
+        for (const [method, key] of [
+            ['add', 'rocco kmeans auto 8'],
+            ['apply', 'rocco wu w64'],
+            ['apply', 'rocco map p30'],
+        ] as const) {
+            // Asking the kernel for more pixels than its chunk holds panics inside Rust.
+            const real = await instantiate(`trap-${method}-${key}`);
+            let calls = 0;
+            class Histogram extends real.ColorHistogram {
+                add(pixels: number) {
+                    return super.add(method === 'add' && ++calls === 2 ? pixels + 1 : pixels);
+                }
+            }
+            class Lookup extends real.ColorLookup {
+                apply(pixels: number, includeTransparent: boolean, opaquePartial: boolean) {
+                    const n = method === 'apply' && ++calls === 2 ? pixels + 1 : pixels;
+                    super.apply(n, includeTransparent, opaquePartial);
+                }
+            }
+            const fallbacks: string[] = [];
+            const passes = new WasmColorPasses(
+                { memory: real.memory, ColorHistogram: Histogram, ColorLookup: Lookup },
+                (reason) => fallbacks.push(reason)
+            );
+            const c = cases.find((candidate) => candidate.key === key)!;
+            const { digest } = await runQuantizeCase(c, { wasm: passes });
+            assert.equal(digest, goldens[key], `${key} ${method}`);
+            assert.deepEqual(fallbacks, ['unreachable'], `${key} ${method}`);
+        }
+    }
+);
+
+test(
+    'an image with more colors than the kernels hold is counted and mapped in JavaScript',
+    { skip },
+    async () => {
+        // Every pixel a different color, one past the limit, plus the same row again.
+        const colors = COLOR_PASS_MAX_COLORS + 1;
+        const width = 1024;
+        const height = Math.ceil(colors / width) + 1;
+        const rgba = new Uint8ClampedArray(width * height * 4);
+        for (let p = 0; p < width * height; p++) {
+            const k = (p % colors) * 31;
+            rgba.set([(k >> 16) & 255, (k >> 8) & 255, k & 255, p % 97 === 0 ? 0 : 255], p * 4);
+        }
+        const wasm = await instantiate('many-colors');
+        const fallbacks: string[] = [];
+        const passes = new WasmColorPasses(wasm, (reason) => fallbacks.push(reason));
+        const progress: number[] = [];
+        const fromWasm = await countImageColors(rgba, (f) => progress.push(f), { wasm: passes });
+        assert.deepEqual(fromWasm, await countImageColors(rgba));
+        for (let i = 1; i < progress.length; i++) {
+            assert.ok(progress[i] >= progress[i - 1], 'progress never goes back');
+        }
+        const palette = ['#000000', '#ffffff', '#ff0000', '#00ff00', '#0000ff'];
+        const js = { data: new Uint8ClampedArray(rgba), width, height } as ImageData;
+        await mapImageToPalette(js, palette);
+        const mapped = { data: new Uint8ClampedArray(rgba), width, height } as ImageData;
+        await mapImageToPalette(mapped, palette, { wasm: passes });
+        assert.deepEqual(mapped.data, js.data);
+        // Not a failure: the kernels stay in use, and their memory stays bounded.
+        assert.deepEqual(fallbacks, []);
+        assert.equal(passes.kernels, wasm);
+        assert.ok(
+            wasm.memory.buffer.byteLength <= 40 * 2 ** 20,
+            `${wasm.memory.buffer.byteLength} bytes of WebAssembly memory`
+        );
+    }
+);
+
+test('JavaScript and WebAssembly count a trailing partial pixel alike', { skip }, async () => {
+    const wasm = await loadKernels();
+    const rgba = new Uint8ClampedArray([1, 2, 3, 255, 4, 5]);
+    const passes = new WasmColorPasses(wasm);
+    assert.deepEqual(
+        await countImageColors(rgba, undefined, { wasm: passes }),
+        await countImageColors(rgba)
+    );
+    assert.equal(passes.kernels, wasm);
+});
+
+test('packLookup stores channels as a Uint8ClampedArray would and drops impossible keys', () => {
+    const { keys, values } = packLookup(
+        new Map<number, [number, number, number]>([
+            [0x010203, [-5, 300, 1.5]],
+            [0x040506, [2.5, Number.NaN, Infinity]],
+            [0x1000000, [1, 1, 1]],
+            [-1, [1, 1, 1]],
+            [7.5, [1, 1, 1]],
+            [0xffffff, [254.5, 0.5, 255.4]],
+        ])
+    );
+    assert.deepEqual([...keys], [0x010203, 0x040506, 0xffffff]);
+    assert.deepEqual([...values], [0x00ff02, 0x0200ff, 0xfe00ff]);
+});
+
+test('a failed kernel retires WebAssembly for later Applies, with the reason', async () => {
+    let retiredReason: string | null = null;
+    const fake = { memory: new WebAssembly.Memory({ initial: 1 }) } as ColorPassWasm;
+    const load = async () => {
+        if (retiredReason)
+            throw new Error(`turned off after an earlier failure (${retiredReason})`);
+        return fake;
+    };
+    const warnings: string[] = [];
+    const retire = (reason: string) => (retiredReason = reason);
+    const warn = (reason: string) => warnings.push(reason);
+
+    const first = await colorPassesForApply(load, retire, warn);
+    assert.equal(first?.kernels, fake);
+    first!.fail(new WebAssembly.RuntimeError('unreachable'));
+    assert.equal(first!.kernels, null);
+    assert.equal(retiredReason, 'unreachable');
+
+    assert.equal(await colorPassesForApply(load, retire, warn), undefined);
+    assert.equal(await colorPassesForApply(async () => null, retire, warn), undefined);
+    assert.deepEqual(warnings, [
+        'unreachable',
+        'turned off after an earlier failure (unreachable)',
+        'this build has no WebAssembly kernels',
+    ]);
+});

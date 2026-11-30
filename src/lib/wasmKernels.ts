@@ -54,9 +54,15 @@ export function loadWasmKernels(): Promise<WasmKernels | null> {
 }
 
 /**
- * Stops handing out the kernels in this context. After a kernel traps, its instance may be left
- * half-updated, so everything from then on runs in JavaScript.
+ * Stops handing out the kernels in this context: later loads reject with `reason`. After a kernel
+ * traps, its instance may be left half-updated, so everything from then on runs in JavaScript. The
+ * main thread uses this; a dedither worker is discarded after each job instead.
  */
-export function retireWasmKernels() {
-    loaded = Promise.resolve(null);
+export function retireWasmKernels(reason: string) {
+    const retired = Promise.reject<WasmKernels | null>(
+        new Error(`WebAssembly was turned off after an earlier failure (${reason})`)
+    );
+    // Only callers of loadWasmKernels observe the rejection.
+    retired.catch(() => {});
+    loaded = retired;
 }

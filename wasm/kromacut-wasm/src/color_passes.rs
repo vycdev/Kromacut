@@ -4,6 +4,13 @@
 //!
 //! Colors are packed as `r << 16 | g << 8 | b`. Both passes take RGBA bytes a chunk at a time, so
 //! the caller can copy pixels in, yield to the browser, and copy results out between chunks.
+//!
+//! WebAssembly memory never shrinks, so the tables are bounded: a histogram stops once it has seen
+//! `MAX_COLORS` colors, and the caller uses JavaScript for such images and for larger lookups.
+
+/// The most colors a histogram or lookup holds; must equal `COLOR_PASS_MAX_COLORS` in TypeScript.
+/// At most half full, its table then takes 8 MiB.
+pub const MAX_COLORS: usize = 1 << 19;
 
 /// Marks an unused slot or a run with no color yet; no packed color has its top byte set.
 const EMPTY: u32 = u32::MAX;
@@ -25,6 +32,15 @@ struct ColorMap {
 impl ColorMap {
     fn new() -> Self {
         Self::with_bits(10)
+    }
+
+    /// A map that holds `len` keys without growing.
+    fn for_len(len: usize) -> Self {
+        let mut bits = 10;
+        while (len * 2) > (1 << bits) {
+            bits += 1;
+        }
+        Self::with_bits(bits)
     }
 
     fn with_bits(bits: u32) -> Self {
@@ -58,8 +74,8 @@ impl ColorMap {
 
     /// Sets `key` to `value`, replacing any earlier value.
     fn set(&mut self, key: u32, value: u32) {
-        // At most a quarter full, so probes stay short.
-        if (self.len + 1) * 4 > self.slots.len() {
+        // At most half full, so probes stay short.
+        if (self.len + 1) * 2 > self.slots.len() {
             self.grow();
         }
         let mask = self.slots.len() - 1;
@@ -99,6 +115,7 @@ pub struct Histogram {
     pub counts: Vec<u32>,
     last_key: u32,
     last_index: usize,
+    overflowed: bool,
 }
 
 impl Default for Histogram {
@@ -115,11 +132,16 @@ impl Histogram {
             counts: Vec::new(),
             last_key: EMPTY,
             last_index: 0,
+            overflowed: false,
         }
     }
 
-    /// Counts the pixels of `rgba`, which continues the pixels added so far.
-    pub fn add(&mut self, rgba: &[u8]) {
+    /// Counts the pixels of `rgba`, which continues the pixels added so far. Returns false, and
+    /// counts nothing more, once the image has more than `MAX_COLORS` colors.
+    pub fn add(&mut self, rgba: &[u8]) -> bool {
+        if self.overflowed {
+            return false;
+        }
         for px in rgba.as_chunks::<4>().0 {
             if px[3] == 0 {
                 continue;
@@ -131,6 +153,13 @@ impl Histogram {
                     Some(i) => i as usize,
                     None => {
                         let i = self.keys.len();
+                        if i == MAX_COLORS {
+                            self.overflowed = true;
+                            self.keys = Vec::new();
+                            self.counts = Vec::new();
+                            self.index = ColorMap::new();
+                            return false;
+                        }
                         self.keys.push(key);
                         self.counts.push(0);
                         self.index.set(key, i as u32);
@@ -141,6 +170,7 @@ impl Histogram {
             }
             self.counts[self.last_index] += 1;
         }
+        true
     }
 }
 
@@ -162,7 +192,8 @@ pub struct Lookup {
 impl Lookup {
     pub fn new(keys: &[u32], values: &[u32]) -> Self {
         assert_eq!(keys.len(), values.len(), "a value for every key");
-        let mut map = ColorMap::new();
+        assert!(keys.len() <= MAX_COLORS, "at most MAX_COLORS keys");
+        let mut map = ColorMap::for_len(keys.len());
         for (&k, &v) in keys.iter().zip(values) {
             assert!(k <= 0xff_ffff, "packed RGB key");
             map.set(k, v & 0xff_ffff);
@@ -229,6 +260,22 @@ mod tests {
             assert!(h.counts.iter().all(|&c| c == round + 1));
         }
         assert_eq!(h.keys[..3], [0, 3301, 6602]);
+    }
+
+    #[test]
+    fn histogram_stops_past_max_colors() {
+        let mut h = Histogram::new();
+        let mut rgba = Vec::with_capacity(MAX_COLORS * 4);
+        for k in 0..MAX_COLORS as u32 {
+            rgba.extend_from_slice(&[(k >> 16) as u8, (k >> 8) as u8, k as u8, 255]);
+        }
+        assert!(h.add(&rgba));
+        assert_eq!(h.keys.len(), MAX_COLORS);
+        // Seen colors still count; one more color overflows.
+        assert!(h.add(&[0, 0, 0, 255]));
+        assert!(!h.add(&[0xff, 0xff, 0xff, 255]));
+        assert!(h.keys.is_empty());
+        assert!(!h.add(&[0, 0, 0, 255]));
     }
 
     #[test]
