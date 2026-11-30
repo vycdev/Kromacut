@@ -344,17 +344,24 @@ test('the most frequent colors are chosen like a full sort, ties to the lower in
 
 test('the gap note describes only the image and palette colors it was measured for', () => {
     const applied: AppliedPaletteGap = {
-        paletteId: 'custom-1',
+        paletteIds: ['custom-1'],
         colors: ['#ffffff'],
         imageSrc: 'blob:result',
         gap: { share: 0.4, tone: 'dark' },
     };
-    const current = { imageSrc: 'blob:result', paletteId: 'custom-1', colors: ['#ffffff'] };
+    const current = { imageSrc: 'blob:result', paletteIds: ['custom-1'], colors: ['#ffffff'] };
     assert.deepEqual(visiblePaletteGap(applied, current), applied.gap);
     // Undo or another edit.
     assert.equal(visiblePaletteGap(applied, { ...current, imageSrc: 'blob:before' }), null);
-    // Another palette.
-    assert.equal(visiblePaletteGap(applied, { ...current, paletteId: 'p4' }), null);
+    // Another palette, or another palette checked as well.
+    assert.equal(visiblePaletteGap(applied, { ...current, paletteIds: ['p4'] }), null);
+    assert.equal(visiblePaletteGap(applied, { ...current, paletteIds: ['custom-1', 'p4'] }), null);
+    // The same palettes checked in another order.
+    const both = { ...applied, paletteIds: ['custom-1', 'p4'] };
+    assert.deepEqual(
+        visiblePaletteGap(both, { ...current, paletteIds: ['p4', 'custom-1'] }),
+        applied.gap
+    );
     // The same palette, edited to enable black.
     assert.equal(visiblePaletteGap(applied, { ...current, colors: ['#ffffff', '#000000'] }), null);
     assert.equal(visiblePaletteGap(null, current), null);

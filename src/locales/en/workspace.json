@@ -26,6 +26,8 @@
         "apply": "Apply",
         "colorCount_one": "{{count}} color",
         "colorCount_other": "{{count}} colors",
+        "paletteCount_one": "{{count}} palette",
+        "paletteCount_other": "{{count}} palettes",
         "keepDetail": "Keep detail",
         "keepDetailDescription": "Keeps neighboring colors apart when the palette allows it, at a small cost in color accuracy.",
         "paletteGap": {

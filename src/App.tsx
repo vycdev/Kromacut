@@ -40,6 +40,7 @@ import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
 import { useImageImport, type ImageImportError } from './hooks/useImageImport';
 import { useQuantize } from './hooks/useQuantize';
 import { visiblePaletteGap, type AppliedPaletteGap } from './lib/paletteMapping';
+import { selectedPaletteColors } from './lib/paletteSelection';
 import Header from './components/Header';
 import ModeTabs from './components/ModeTabs';
 import PreviewActions from './components/PreviewActions';
@@ -299,6 +300,8 @@ function App(): React.ReactElement | null {
         allPalettes,
         selectedPalette,
         setSelectedPalette,
+        selectedPaletteIds,
+        setSelectedPaletteIds,
         importFeedback: paletteImportFeedback,
         importInputRef: paletteImportInputRef,
         handleCreatePalette,
@@ -329,15 +332,18 @@ function App(): React.ReactElement | null {
     const [failedPaletteFileId, setFailedPaletteFileId] = useState<number | null>(null);
     const [completedPaletteFileId, setCompletedPaletteFileId] = useState<number | null>(null);
 
-    // Keep the postprocess color count in sync with the selected palette's
-    // enabled size. Edits, per-color toggles, clones, and imports all change
-    // the size without a re-selection, so the dropdown callback alone is not
-    // enough. Manual overrides persist until the palette or selection changes.
+    // The enabled colors of the checked palettes, combined: what an Apply maps to.
+    const checkedPaletteColors = useMemo(
+        () => selectedPaletteColors(selectedPaletteIds, allPalettes),
+        [allPalettes, selectedPaletteIds]
+    );
+    // Keep the postprocess color count in sync with the checked palettes'
+    // enabled colors. Edits, per-color toggles, clones, and imports all change
+    // the count without a re-selection, so the picker callback alone is not
+    // enough.
     useEffect(() => {
-        if (selectedPalette === 'auto') return;
-        const pal = allPalettes.find((p) => p.id === selectedPalette);
-        if (pal && pal.size > 0) setFinalColors(pal.size);
-    }, [allPalettes, selectedPalette]);
+        if (checkedPaletteColors.length > 0) setFinalColors(checkedPaletteColors.length);
+    }, [checkedPaletteColors]);
     const {
         importFile,
         isImporting,
@@ -417,7 +423,7 @@ function App(): React.ReactElement | null {
     const { applyQuantize: quantize } = useQuantize({
         algorithm,
         finalColors,
-        selectedPalette,
+        selectedPaletteIds,
         customPalettes,
         keepDetail,
         onPaletteGap: setPaletteGap,
@@ -1054,11 +1060,9 @@ function App(): React.ReactElement | null {
                                                 }
                                                 applying={isQuantizing}
                                                 selectedPalette={selectedPalette}
-                                                onPaletteSelect={(id, size) => {
-                                                    setSelectedPalette(id);
-                                                    // set the postprocess target to the palette size, but do not lock it
-                                                    if (id !== 'auto') setFinalColors(size);
-                                                }}
+                                                selectedPaletteIds={selectedPaletteIds}
+                                                checkedPaletteColors={checkedPaletteColors}
+                                                onPaletteSelectionChange={setSelectedPaletteIds}
                                                 keepDetail={keepDetail}
                                                 onKeepDetailChange={setKeepDetail}
                                                 paletteGap={
@@ -1067,10 +1071,8 @@ function App(): React.ReactElement | null {
                                                     // palette change or palette edit hides it.
                                                     visiblePaletteGap(paletteGap, {
                                                         imageSrc,
-                                                        paletteId: selectedPalette,
-                                                        colors: allPalettes.find(
-                                                            (p) => p.id === selectedPalette
-                                                        )?.colors,
+                                                        paletteIds: selectedPaletteIds,
+                                                        colors: checkedPaletteColors,
                                                     })
                                                 }
                                                 onReset={() => {

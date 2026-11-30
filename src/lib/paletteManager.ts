@@ -2,12 +2,14 @@ import type { CustomPalette } from '../types';
 import { deduplicateName } from './nameUtils.ts';
 import { toHex6 } from './colorUtils.ts';
 import { isSupplierPaletteId } from './reservedIds.ts';
+import { normalizePaletteSelection } from './paletteSelection.ts';
 
 export const CURRENT_PALETTE_VERSION = 2;
 
 const PALETTES_STORAGE_KEY = 'kromacut.palettes';
 const LAST_PALETTE_KEY = 'kromacut.palettes.lastId';
 const SELECTED_PALETTE_KEY = 'kromacut.palettes.selected';
+const SELECTED_PALETTE_IDS_KEY = 'kromacut.palettes.selectedIds';
 
 /* ---------------------------------------------------------------------------
  * localStorage helpers
@@ -106,11 +108,13 @@ export function loadCustomPalettes(reservedIds?: Set<string>): CustomPalette[] {
         // stored references to the same custom palette. Never update a
         // reference when the primary migration was rejected by storage.
         if (migrated && saveCustomPalettes(palettes)) {
-            const selectedPaletteId = loadSelectedPalette();
-            const reassignedSelectedPaletteId = selectedPaletteId
-                ? reassignedPaletteIds.get(selectedPaletteId)
-                : undefined;
-            if (reassignedSelectedPaletteId) saveSelectedPalette(reassignedSelectedPaletteId);
+            const selectedIds = loadSelectedPaletteIds();
+            const reassignedSelectedIds = selectedIds.map(
+                (id) => reassignedPaletteIds.get(id) ?? id
+            );
+            if (reassignedSelectedIds.some((id, i) => id !== selectedIds[i])) {
+                saveSelectedPaletteIds(reassignedSelectedIds);
+            }
 
             // This legacy pointer is not used by the current hook, but remains
             // a public compatibility key and must not be left dangling.
@@ -170,6 +174,42 @@ export function saveSelectedPalette(id: string) {
     } catch {
         // ignore
     }
+}
+
+/** The single choice an older Kromacut reads for a selection: the first checked palette, or Auto. */
+function singlePaletteChoice(ids: readonly string[]): string {
+    return ids[0] ?? 'auto';
+}
+
+/**
+ * The checked palettes; [] is Auto. Kromacut used to save one palette under
+ * `kromacut.palettes.selected`; that value is read as a one-palette list until a list is saved.
+ * Saving a list also keeps the single key, so an older Kromacut opens with the first checked
+ * palette. If the single key no longer matches the list, an older Kromacut changed it since,
+ * and that newer choice wins.
+ */
+export function loadSelectedPaletteIds(): string[] {
+    const single = loadSelectedPalette();
+    const fromSingle = single && single !== 'auto' ? [single] : [];
+    let list: string[] | null = null;
+    try {
+        const raw = localStorage.getItem(SELECTED_PALETTE_IDS_KEY);
+        if (raw !== null) list = normalizePaletteSelection(JSON.parse(raw));
+    } catch {
+        list = null;
+    }
+    if (!list) return fromSingle;
+    if (single !== null && single !== singlePaletteChoice(list)) return fromSingle;
+    return list;
+}
+
+export function saveSelectedPaletteIds(ids: readonly string[]) {
+    try {
+        localStorage.setItem(SELECTED_PALETTE_IDS_KEY, JSON.stringify(ids));
+    } catch {
+        // ignore
+    }
+    saveSelectedPalette(singlePaletteChoice(ids));
 }
 
 /* ---------------------------------------------------------------------------
