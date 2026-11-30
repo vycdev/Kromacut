@@ -101,6 +101,8 @@ Geometria netezită funcționează și cu [Flat Paint](flat-paint). Ambele orien
 
 Auto-paint primește culori reale de filament și **Distanța de acoperire (HD)**, prezice amestecuri și mapează culorile imaginii la înălțimi imprimabile. Citește [Comenzi Auto-paint](auto-paint) pentru toate comenzile de filament, potrivire, detaliu și încredere.
 
+Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea culorilor**, **Metodă de imprimare** și **Optimizare**. Treci cu mouse-ul peste ⓘ de lângă o setare sau atinge-l pentru o scurtă explicație.
+
 ## Calibrarea distanței de acoperire a filamentului
 
 **Calibrează**, sub lista de filamente, deschide **Distanță de acoperire**, **Palette Proof** și **Stack Matrix**. Urmează [Fluxuri de calibrare](calibration-workflows) pentru imprimarea și înregistrarea rezultatelor sau [Teoria calibrării](calibration-theory) pentru modelul optic.
@@ -119,7 +121,7 @@ Limita scurtează tranzițiile Auto-paint pe limite valide de strat, dar nu poat
 
 ## Detalii imprimabile
 
-Setează **Lățimea efectivă a liniei** în **Setări de imprimare 3D**, apoi folosește **Deschide previzualizarea** în Auto-paint pentru a inspecta regiunile înguste de culoare sursă. **Omite punctele de culoare izolate** înlocuiește opțional culorile folosite doar în puncte minuscule închise, păstrând liniile subțiri și detaliile conectate. Avertismentele și numărul efectiv de pixeli omiși sunt afișate separat. Consultă [Detalii imprimabile](auto-paint#printable-detail).
+Setează **Lățimea efectivă a liniei** în **Setări de imprimare 3D**, apoi folosește **Previzualizare** în Auto-paint pentru a inspecta regiunile înguste de culoare sursă. **Omite punctele de culoare izolate** înlocuiește opțional culorile folosite doar în puncte minuscule închise, păstrând liniile subțiri și detaliile conectate. Avertismentele și numărul efectiv de pixeli omiși sunt afișate separat. Consultă [Detalii imprimabile](auto-paint#printable-detail).
 
 ## Potrivire îmbunătățită a culorilor
 

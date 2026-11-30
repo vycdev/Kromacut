@@ -41,6 +41,7 @@ import PrintSettingsCard from './PrintSettingsCard';
 import PrintInstructions from './PrintInstructions';
 import AutoPaintTab from './AutoPaintTab';
 import AutoPaintResults, { type ResultOpenSections } from './AutoPaintResults';
+import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
 import { resultPredictionBasis } from '../lib/autoPaintResultSummary';
 import type { CalibrationSurface } from './FilamentCalibrationDialog';
 import type { ImageDimensions } from '../hooks/useSwatches';
@@ -95,6 +96,8 @@ interface ThreeDControlsProps {
     onAutoPaintStatusChange?: (status: AutoPaintPaneStatus) => void;
     /** Incremented by the right pane's Rebuild action. */
     rebuildRequest?: number;
+    /** Switches the right pane to the Auto-paint Results report. */
+    onShowResults?: () => void;
 }
 
 /** Auto-paint state the right pane needs for its 3D model / Results switch. */
@@ -133,6 +136,7 @@ export default function ThreeDControls({
     resultsContainer = null,
     onAutoPaintStatusChange,
     rebuildRequest = 0,
+    onShowResults,
 }: ThreeDControlsProps) {
     const { t } = useTranslation('printing');
     // --- Filaments ---
@@ -934,6 +938,22 @@ export default function ThreeDControls({
             !(regionStacksNotice && regionStacksFallbackFor === currentResultFingerprint),
     });
 
+    // Auto-paint's separation summary links to the full breakdown under Results > Details.
+    const [separationDetailsRequest, setSeparationDetailsRequest] = useState(0);
+    const showSeparationDetails = useCallback(() => {
+        setResultsOpenSections((sections) =>
+            sections.details ? sections : { ...sections, details: true }
+        );
+        setSeparationDetailsRequest((n) => n + 1);
+        onShowResults?.();
+    }, [onShowResults]);
+    useEffect(() => {
+        if (separationDetailsRequest === 0) return;
+        const target = document.getElementById(RESULTS_SEPARATION_ID);
+        target?.scrollIntoView({ block: 'start' });
+        target?.focus({ preventScroll: true });
+    }, [separationDetailsRequest]);
+
     const resultsPortal =
         resultsContainer && paneStatus.available
             ? createPortal(
@@ -1200,6 +1220,7 @@ export default function ThreeDControls({
                     setMultiHeadSearchDepth={setMultiHeadSearchDepth}
                     multiHeadColorMode={multiHeadColorMode}
                     setMultiHeadColorMode={setMultiHeadColorMode}
+                    onShowSeparationDetails={onShowResults ? showSeparationDetails : undefined}
                     multiHeadNotice={
                         multiHeadNotice
                             ? t(multiHeadNotice.key, { heads: multiHeadNotice.heads })

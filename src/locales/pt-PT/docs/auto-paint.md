@@ -93,7 +93,7 @@ _Estimativa de largura, não trajetória exata. As barras comparam larguras; os 
 
 Linhas finas, ligações diagonais, ramos presos a zonas largas, detalhes da margem e pontos junto a transparência ou várias cores mantêm-se. Nunca se cria um buraco nem se edita a imagem 2D original. A limpeza é cautelosa e pode deixar pontos indesejados; use [limpeza 2D](dedithering-cleanup) para alterações amplas.
 
-Use **Abrir pré-visualização** para examinar:
+Use **Pré-visualizar** para examinar:
 
 - **Em risco:** âmbar marca regiões finas junto a cores largas; rosa marca finas sem vizinho largo. Outros píxeis escurecem. São avisos, não previsão de impossibilidade.
 - **Resultado:** píxeis recebidos após limpeza opcional. Não é vista do laminador nem garantia.
@@ -128,6 +128,8 @@ A correspondência normal pode mapear cores diferentes para o mesmo resultado. A
 **Limite de correspondência única (ΔE)** é a diferença máxima estrita para uma cor ter um resultado distinto. Intervalo 1–100; predefinição 6. Menor exige proximidade mais difícil. Maior permite erro, não filamentos fisicamente melhores.
 
 **Exigir correspondência única para todas as cores** está ativo por predefinição. Atribuições incompletas falham. Desligue para **paleta parcial**: cores sem correspondência perdem resultados distintos e fundem-se nos restantes. A imagem fica preenchida mas perde distinções. Se nenhuma cor for elegível, mesmo o modo parcial falha porque nada resta para fundir.
+
+Após um cálculo, uma linha sob estas definições mostra quantas cores foram mantidas e o pior ΔE preservado. **Detalhes** abre a análise completa na vista **Resultados**.
 
 O otimizador maximiza primeiro cores preservadas e cobertura. Depois prefere menos aparições repetidas, sequências e camadas físicas, antes de menor erro dentro do limite. Explora repetições progressivamente e pode parar quando preserva todas. Uma verificação final remove sequências individuais que não melhoram prioridades.
 
@@ -231,6 +233,8 @@ Ative **Pilhas por região** para dar a cada cor da imagem a sua própria pilha 
 ## Impressão multicabeças
 
 Ativa o modo multicabeças no Auto-paint e escolhe 2–8 cabeças e uma profundidade de pesquisa. Ao criar o modelo, a ordem dos filamentos é analisada em segundo plano e cada região da imagem recebe o seu próprio filamento em cada camada. A pré-visualização mostra a mistura simulada; as cores físicas mostram o filamento real. O modo multicabeças e o Flat Paint excluem-se mutuamente.
+
+Ativar **Modo multicabeças** desativa **Pintura plana** e **Pilhas por região**, e ativar qualquer uma destas opções desativa **Modo multicabeças**. Uma nota breve junto ao interruptor indica que modo foi desativado.
 
 Após criar o modelo com sucesso, segue o plano das cabeças nas instruções de impressão: carrega os filamentos indicados antes de imprimir, deixa sem uso as cabeças marcadas como VAZIA e recarrega apenas as assinaladas em cada ponto de controlo. Exporta como 3MF para preservar as atribuições físicas das cabeças, as cores dos filamentos e os marcadores de pausa M600 nas mesmas camadas de mudança. Usa uma impressora multicabeças compatível e verifica o mapeamento das cabeças, as alturas das camadas e as pausas no programa de corte.
 

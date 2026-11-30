@@ -93,7 +93,7 @@ _Dies ist eine Breitenschätzung, keine exakte Slicer-Bahn. Die Farbbalken vergl
 
 Dünne Linien, diagonale Verbindungen, an größere Bereiche angeschlossene Verzweigungen, Details am Bildrand sowie Punkte neben Transparenz oder mehreren Farben bleiben erhalten. Die Bereinigung macht niemals einen Pixel zum Loch und bearbeitet dein ursprüngliches 2D-Bild nicht. Sie ist bewusst vorsichtig und kann unerwünschte Punkte übriglassen; für umfassendere Bildbearbeitung nutze die [2D-Bereinigung](dedithering-cleanup).
 
-Mit **Vorschau öffnen** kannst du Folgendes prüfen:
+Mit **Vorschau** kannst du Folgendes prüfen:
 
 - **Gefährdet:** Gelborange markiert schmale Quellfarbbereiche neben breiteren Farben; Rosa markiert schmale Bereiche ohne breiteren Nachbarn. Andere Pixel werden abgedunkelt. Dies sind Warnungen, keine Vorhersage, dass ein Detail nicht gedruckt werden kann.
 - **Ergebnis:** Die Pixel, die Auto-paint nach der optionalen Bereinigung erhält. Keine Slicer-Vorschau und keine Druckbarkeitsgarantie.
@@ -128,6 +128,8 @@ Normale Abstimmung kann unterschiedliche Bildfarben derselben Ausgabe zuordnen. 
 **Grenze für eindeutige Zuordnung (ΔE)** ist der feste maximale Farbunterschied, innerhalb dessen eine Bildfarbe eine eigene druckbare Ausgabe erhalten darf. Bereich: 1 bis 100; Standard: 6. Kleinere Werte verlangen genauere Entsprechungen und sind schwerer einzuhalten. Höhere Werte erlauben mehr Fehler, erzeugen aber keine besseren physischen Filamente.
 
 **Eindeutige Zuordnung für jede Farbe verlangen** ist standardmäßig aktiviert. Unvollständige Zuordnungen schlagen fehl. Deaktiviere die Option für eine **Teilpalette**: Nicht zugeordnete Farben verlieren ihre eigene Ausgabe und werden mit erhaltenen Zuordnungen zusammengeführt. Das Bild bleibt gefüllt, verliert aber Unterschiede. Ist keine Farbe geeignet, schlägt auch der Teilmodus fehl, weil kein Ziel zum Zusammenführen übrigbleibt.
+
+Nach einer Berechnung zeigt eine einzeilige Zusammenfassung unter diesen Einstellungen, wie viele Farben erhalten blieben und das schlechteste erhaltene ΔE. **Details** öffnet die vollständige Aufschlüsselung in der Ansicht **Ergebnisse**.
 
 Die Optimierung maximiert zuerst erhaltene Farben und die Abdeckung des Quellbilds. Danach bevorzugt sie weniger zusätzliche Vorkommen, weniger Materialabschnitte und weniger physische Schichten, erst anschließend geringere Fehler innerhalb der Grenze. Wiederholungsbudgets werden schrittweise untersucht; die Suche kann enden, sobald alle Farben erhalten sind. Eine abschließende Löschprüfung entfernt einzelne Abschnitte, die diese Prioritäten nicht verbessern.
 
@@ -231,6 +233,8 @@ Aktiviere **Stapel pro Region**, damit jede Bildfarbe ihren eigenen Filamentstap
 ## Mehrkopfdruck
 
 Aktiviere den Mehrkopfmodus in Auto-paint und wähle 2–8 Druckköpfe sowie eine Suchtiefe. Beim Erstellen werden die Filamentreihenfolgen im Hintergrund analysiert und jedem Bildbereich wird auf jeder Schicht sein eigenes Filament zugewiesen. Die Vorschau zeigt die simulierte Mischung; die physischen Farben zeigen das tatsächliche Filament. Mehrkopfmodus und Flat Paint schließen sich gegenseitig aus.
+
+Das Einschalten von **Mehrkopfmodus** schaltet **Flat Paint** und **Stapel pro Region** aus; das Einschalten einer dieser Optionen schaltet **Mehrkopfmodus** aus. Ein kurzer Hinweis neben dem Schalter nennt den ausgeschalteten Modus.
 
 Befolge nach erfolgreicher Erstellung den Druckkopfplan in den Druckanweisungen: Lade vor dem Druck die aufgeführten Filamente, lasse mit LEER markierte Druckköpfe unbenutzt und wechsle an jedem Kontrollpunkt nur die markierten Druckköpfe. Exportiere als 3MF, um die physischen Druckkopfzuweisungen, Filamentfarben und M600-Pausenmarkierungen auf denselben Wechselschichten zu erhalten. Verwende einen kompatiblen Mehrkopfdrucker und prüfe Druckkopfzuordnung, Schichthöhen und Pausen im Slicer.
 

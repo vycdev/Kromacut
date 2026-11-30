@@ -36,7 +36,7 @@ test('@smoke Printable detail paints the At-risk canvas on first open and reopen
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
     await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
     await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible({ timeout: 30_000 });
-    const openPreview = page.getByRole('button', { name: 'Open preview' });
+    const openPreview = page.getByRole('button', { name: 'Preview', exact: true });
     await expect(openPreview).toBeVisible({ timeout: 60_000 });
 
     for (let attempt = 0; attempt < 2; attempt++) {

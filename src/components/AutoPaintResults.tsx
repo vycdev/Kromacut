@@ -24,6 +24,8 @@ import {
 } from '../lib/autoPaintResultSummary';
 import { getConfidenceLabel } from '../lib/calibration';
 import { translateRuntimeMessage } from '../lib/runtimeMessages';
+import { formatColorSeparationStatus } from '../lib/colorSeparationStatus';
+import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
 import { useNextBestColorWorker } from '../hooks/useNextBestColorWorker';
 import type { AppearancePredictionMethod } from '../types/appearance';
 import type { Filament } from '../types';
@@ -279,6 +281,33 @@ function AppearanceModelStat({ result }: { result: AutoPaintResult }) {
             {gateDetail && (model.observationCount > 0 || model.noneCount > 0) && (
                 <div className="text-muted-foreground">{gateDetail}</div>
             )}
+        </div>
+    );
+}
+
+/** Full color separation breakdown; Auto-paint's one-line summary links here. */
+function ColorSeparationStat({ result }: { result: AutoPaintResult }) {
+    const { t } = useTranslation('printing');
+    const report = result.colorSeparation;
+    if (!report) return null;
+    const extraRepeatCount = result.optimizerMetadata?.extraRepeatCount ?? 0;
+    return (
+        <div
+            id={RESULTS_SEPARATION_ID}
+            tabIndex={-1}
+            className="scroll-mt-4 space-y-1 text-xs focus:outline-none"
+            data-testid="autopaint-results-color-separation"
+        >
+            <div className="font-semibold">{t('autoPaintResults.colorSeparation')}</div>
+            <p
+                className={
+                    report.satisfied
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-amber-600 dark:text-amber-400'
+                }
+            >
+                {translateRuntimeMessage(formatColorSeparationStatus(report, extraRepeatCount))}
+            </p>
         </div>
     );
 }
@@ -1075,6 +1104,7 @@ export default function AutoPaintResults({
                         meta={t('autoPaintResults.detailsHint')}
                     >
                         <div className="space-y-4">
+                            <ColorSeparationStat result={result} />
                             <div className="space-y-2 text-xs">
                                 <div className="flex items-center justify-between">
                                     <span className="font-semibold">

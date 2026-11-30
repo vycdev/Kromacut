@@ -93,7 +93,7 @@ _Es una estimación de anchura, no una trayectoria exacta. Las barras comparan a
 
 Se conservan líneas finas, conexiones diagonales, ramas unidas a regiones mayores, detalles del borde y motas junto a transparencia o varios colores. La limpieza nunca convierte un píxel en agujero ni edita la imagen 2D. Es deliberadamente prudente y puede dejar motas indeseadas; usa la [limpieza 2D](dedithering-cleanup) para ediciones más amplias.
 
-Usa **Abrir vista previa** para revisar:
+Usa **Vista previa** para revisar:
 
 - **En riesgo:** ámbar señala regiones finas junto a colores más amplios; rosa, regiones finas sin vecino mayor. Los demás píxeles se atenúan. Son avisos, no predicciones de imposibilidad de impresión.
 - **Resultado:** los píxeles que recibe pintura automática tras la limpieza opcional. No es vista del laminador ni garantía de imprimibilidad.
@@ -128,6 +128,8 @@ La correspondencia normal puede asignar colores distintos al mismo resultado. Ac
 El **Límite de correspondencia única (ΔE)** es la diferencia máxima estricta para que un color posea un resultado imprimible distinto. Intervalo: 1 a 100; defecto: 6. Valores menores exigen coincidencias más cercanas y difíciles. Valores mayores permiten más error, no mejores filamentos físicos.
 
 **Exigir una correspondencia única para cada color** está activado por defecto. Las asignaciones incompletas fallan. Desactívalo para una **paleta parcial**: los colores sin coincidencia pierden su salida propia y se fusionan con las asignaciones supervivientes. La imagen sigue llena, pero pierde diferencias. Si ningún color es apto, incluso el modo parcial falla porque no queda nada con lo que fusionar.
+
+Tras un cálculo, una línea bajo estos ajustes muestra cuántos colores se conservaron y el peor ΔE conservado. **Detalles** abre el desglose completo en la vista **Resultados**.
 
 El optimizador maximiza primero colores conservados y cobertura de la imagen. Después prefiere menos repeticiones, menos secuencias y menos capas físicas, antes que menor error dentro del límite. Las repeticiones se exploran progresivamente y la búsqueda puede detenerse cuando todos los colores se conservan. Una comprobación final elimina secuencias individuales que no mejoran esas prioridades.
 
@@ -231,6 +233,8 @@ Activa **Pilas por región** para que cada color de la imagen tenga su propia pi
 ## Impresión multicabezal
 
 Activa el modo multicabezal en Auto-paint y elige 2–8 cabezales y una profundidad de búsqueda. Al crear el modelo se analiza el orden de los filamentos en segundo plano y se asigna a cada región de la imagen su propio filamento en cada capa. La vista previa muestra la mezcla simulada; los colores físicos muestran el filamento real. El modo multicabezal y Flat Paint se excluyen mutuamente.
+
+Activar **Modo multicabezal** desactiva **Pintura plana** y **Pilas por región**, y activar cualquiera de estas dos opciones desactiva **Modo multicabezal**. Una nota breve junto al interruptor indica qué modo se desactivó.
 
 Tras crear el modelo correctamente, sigue el programa de cabezales en las instrucciones de impresión: carga los filamentos indicados antes de imprimir, deja sin usar los cabezales marcados como VACÍO y recarga solo los señalados en cada punto de control. Exporta como 3MF para conservar las asignaciones físicas de cabezales, los colores de los filamentos y los marcadores de pausa M600 en las mismas capas de cambio. Usa una impresora multicabezal compatible y comprueba las asignaciones, las alturas de capa y las pausas en tu laminador.
 

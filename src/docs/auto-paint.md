@@ -93,7 +93,7 @@ _This is a width estimate, not an exact slicer toolpath. The colored bars compar
 
 Thin lines, diagonal connections, branches attached to wider regions, image-edge detail, and specks beside transparency or multiple colors are kept. Cleanup never turns a pixel into a hole or edits your original 2D image. It is deliberately cautious and may leave unwanted speckles; use [2D cleanup](dedithering-cleanup) for broader image editing.
 
-Use **Open preview** to inspect:
+Use **Preview** to inspect:
 
 - **At risk:** amber marks thin source-color regions near wider colors; pink marks thin regions without a wider neighbor. Other pixels are dimmed. These are warnings, not a prediction that the detail cannot print.
 - **Result:** the pixels Auto-paint receives after the optional cleanup. This is not a slicer preview or a printability guarantee.
@@ -128,6 +128,8 @@ Ordinary matching may map different image colors to the same output. Enable **Pr
 **Unique-match limit (ΔE)** is a hard maximum color difference for an image color to own a distinct printable output. Range: 1 to 100; default: 6. Lower values demand closer matches and are harder to satisfy. Higher values allow more error, not better physical filaments.
 
 **Require a unique match for every color** is enabled by default. Incomplete assignments fail. Turn it off for a **partial palette**: unmatched colors lose their distinct outputs and merge into surviving mappings. The image stays filled but loses distinctions. If no color is eligible, even partial mode fails because nothing survives to merge into.
+
+After a calculation, a one-line result under these settings shows how many colors were kept and the worst preserved ΔE. **Details** opens the full breakdown in the **Results** view.
 
 The optimizer first maximizes preserved colors and source-image coverage. Then it prefers fewer repeated appearances, fewer material runs, and fewer physical layers, before lower in-limit error. Repeat allowances are explored progressively and search can stop once every color is preserved. A final deletion check removes individual runs that do not improve those priorities.
 
@@ -231,6 +233,8 @@ Turn on **Per-region stacks** to give each image color its own filament stack. N
 ## Multi-head printing
 
 Enable Multi-head mode in Auto-paint and choose 2–8 heads and a search depth. Building analyzes filament orders in the background and assigns each image region its own filament on each layer. The preview shows the simulated blend; Physical colors shows the actual filament. Multi-head and Flat Paint are mutually exclusive.
+
+Turning on **Multi-head mode** turns **Flat Paint** and **Per-region stacks** off, and turning either of those on turns **Multi-head mode** off. A short note next to the switch says which mode was turned off.
 
 After a successful build, follow the Head Schedule in Print Instructions: load the listed filaments before printing, leave EMPTY heads unused, and replace only the flagged heads at each checkpoint. Export as 3MF to preserve physical head assignments, filament colors, and M600 pause markers at those same swap layers. Use a compatible multi-head printer and verify head mapping, layer heights, and pauses in your slicer.
 
