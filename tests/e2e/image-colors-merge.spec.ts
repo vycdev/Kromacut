@@ -244,6 +244,28 @@ test('@smoke The merge popover works in the list view and keeps Recolor', async 
     await expect(picker).toHaveCount(0);
     await expect(row).toBeFocused();
     await expect(popover).toHaveCount(0);
+
+    // Recolor → Apply with alpha 0 cuts white out: one fewer opaque color, 20 transparent
+    // pixels, and one Undo step back.
+    const titles2 = await swatchTitles(page, 'swatch-list');
+    await row.click();
+    await popover.getByRole('button', { name: 'Recolor…', exact: true }).click();
+    await picker.getByPlaceholder('#RRGGBBAA').fill('#00000000');
+    await picker.getByRole('button', { name: 'Apply', exact: true }).click();
+    await expect(colorCount(page)).toHaveText('5');
+    await expect
+        .poll(() => swatchTitles(page, 'swatch-list'))
+        .toEqual([
+            '#ff0000  alpha:255  count:200',
+            '#0000ff  alpha:255  count:120',
+            '#00ff00  alpha:255  count:20',
+            '#800000  alpha:255  count:20',
+            '#ffff00  alpha:128  count:20',
+            '#000000 (transparent)  alpha:0  count:20',
+        ]);
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(colorCount(page)).toHaveText('6');
+    await expect.poll(() => swatchTitles(page, 'swatch-list')).toEqual(titles2);
 });
 
 /**

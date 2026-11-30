@@ -1171,7 +1171,10 @@ function App(): React.ReactElement | null {
                                                 setTouchUpTool('brush');
                                             }}
                                             onTouchUpExit={() => setTouchUpTool(null)}
-                                            swatchView={swatchInspector.canvasView}
+                                            // Touch-up strokes draw on the live image, not a highlight.
+                                            swatchView={
+                                                touchUpTool ? null : swatchInspector.canvasView
+                                            }
                                             swatchPick={swatchInspector.canvasPick}
                                         />
                                         {/* Hidden while a stored session is restored, so it never flashes. */}

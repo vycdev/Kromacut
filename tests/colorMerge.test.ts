@@ -122,6 +122,24 @@ test('touching colors are counted per shared pixel edge, most first', () => {
     );
 });
 
+test('a touching limit keeps the same leaders as the full ranking', () => {
+    // 64×64 noise of many colors around a single source pixel row.
+    const width = 64;
+    const height = 64;
+    const data = new Uint8ClampedArray(width * height * 4);
+    let seed = 7;
+    for (let i = 0; i < data.length; i += 4) {
+        seed = (seed * 1103515245 + 12345) >>> 0;
+        data.set([seed & 7, (seed >> 3) & 7, (seed >> 6) & 7, 255], i);
+    }
+    for (let x = 0; x < width; x++) data.set(BLUR, (32 * width + x) * 4);
+    const pixels = findColorPixels(data, BLUR);
+    const all = touchingColors(data, width, height, pixels, BLUR);
+    assert.ok(all.length > 4);
+    assert.deepEqual(touchingColors(data, width, height, pixels, BLUR, 4), all.slice(0, 4));
+    assert.deepEqual(touchingColors(data, width, height, pixels, BLUR, 0), []);
+});
+
 test('transparent neighbours count as one touching swatch', () => {
     const { data, width, height } = image(ROWS, PALETTE);
     const pixels = findColorPixels(data, SKIN);

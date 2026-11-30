@@ -111,7 +111,8 @@ export function touchingColors(
     width: number,
     height: number,
     pixels: Uint32Array,
-    from: Rgba
+    from: Rgba,
+    limit = Infinity
 ): TouchingColor[] {
     const counts = new Map<number, number>();
     const visit = (q: number) => {
@@ -132,15 +133,36 @@ export function touchingColors(
         if (y > 0) visit(p - width);
         if (y < height - 1) visit(p + width);
     }
-    return Array.from(counts.entries())
-        .map(([key, contacts]) => ({
-            color: [(key >>> 24) & 255, (key >>> 16) & 255, (key >>> 8) & 255, key & 255] as Rgba,
-            contacts,
-        }))
-        .sort(
-            (x, y) => y.contacts - x.contacts || compareHex(rgbaToHex(x.color), rgbaToHex(y.color))
-        );
+    // Keep only the best `limit` while scanning: a noisy image can touch millions of colors.
+    const keyHex = (key: number) => rgbaToHex(keyColor(key));
+    const better = (x: [number, number], y: [number, number]) =>
+        x[1] !== y[1] ? x[1] > y[1] : compareHex(keyHex(x[0]), keyHex(y[0])) < 0;
+    const keep = Math.max(0, Math.min(limit, counts.size));
+    if (keep === counts.size) {
+        return Array.from(counts)
+            .sort((x, y) => (better(x, y) ? -1 : better(y, x) ? 1 : 0))
+            .map(([key, contacts]) => ({ color: keyColor(key), contacts }));
+    }
+    const top: [number, number][] = [];
+    for (const entry of counts) {
+        if (top.length === keep && (keep === 0 || !better(entry, top[keep - 1]))) continue;
+        let i = top.length === keep ? keep - 1 : top.length;
+        if (top.length < keep) top.push(entry);
+        while (i > 0 && better(entry, top[i - 1])) {
+            top[i] = top[i - 1];
+            i--;
+        }
+        top[i] = entry;
+    }
+    return top.map(([key, contacts]) => ({ color: keyColor(key), contacts }));
 }
+
+const keyColor = (key: number): Rgba => [
+    (key >>> 24) & 255,
+    (key >>> 16) & 255,
+    (key >>> 8) & 255,
+    key & 255,
+];
 
 const compareHex = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
 

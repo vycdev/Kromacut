@@ -133,7 +133,7 @@ export function useSwatchInspector({
         const pixels = findColorPixels(data, selectedColor);
         return {
             count: pixels.length,
-            touching: touchingColors(data, width, height, pixels, selectedColor),
+            touching: touchingColors(data, width, height, pixels, selectedColor, SUGGESTIONS),
         };
     }, [selectedColor, imageCanvas]);
     const selected =

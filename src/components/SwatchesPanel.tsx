@@ -131,11 +131,16 @@ export const SwatchesPanel: React.FC<Props> = ({
         setFocusedKey((key) => (key && !listed.has(key) ? null : key));
     }, [ordered]);
     const focusSwatch = (key: string | null) => {
-        if (!key) return;
-        Array.from(anchorRef.current?.querySelectorAll<HTMLElement>('[data-swatch-key]') ?? [])
-            .find((el) => el.dataset.swatchKey === key)
-            ?.focus();
+        const button = key
+            ? Array.from(
+                  anchorRef.current?.querySelectorAll<HTMLElement>('[data-swatch-key]') ?? []
+              ).find((el) => el.dataset.swatchKey === key)
+            : null;
+        // A color picked on the image may be beyond the listed swatches: keep focus in the colors.
+        (button ?? anchorRef.current)?.focus();
     };
+    // Recolor applies to the image it was opened on; a new image or edit closes it.
+    useEffect(() => setOpenSwatch(null), [swatches]);
     // Merge and Recolor move on from the popover, so its close must not refocus the swatch.
     const skipReturnFocusRef = useRef(false);
     const dialogRef = useRef<HTMLDivElement | null>(null);

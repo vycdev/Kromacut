@@ -40,6 +40,10 @@ export interface CanvasPreviewHandle {
     exportImageBlob: () => Promise<Blob | null>;
     /** The current full-size pixels (touch-ups included), or null while no image is shown. */
     readImageData: () => ImageData | null;
+    /** True while a touch-up edit is still being saved to history. */
+    hasPendingTouchUps?: () => boolean;
+    /** Resolves once every queued touch-up edit has been saved or rolled back. */
+    settleTouchUps?: () => Promise<void>;
     hasValidCropSelection: () => boolean;
     onCropSelectionChange?: (hasValid: boolean) => void;
     exportAdjustedImageBlob?: (
@@ -699,8 +703,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         useEffect(() => {
             const view = swatchViewRef.current;
             if (!view || !loadedCanvas) {
-                // Pick mode still samples the cached readback; it is freed when pick ends.
-                if (!swatchPickActive || !loadedCanvas) swatchSourceRef.current = null;
+                if (!loadedCanvas) swatchSourceRef.current = null;
                 swatchOutRef.current = null;
                 if (swatchCanvasRef.current) {
                     swatchCanvasRef.current = null;
@@ -802,7 +805,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const frame = requestAnimationFrame(run);
             return () => cancelAnimationFrame(frame);
             // The key captures the view; the image identity and adjustments trigger a rebuild.
-        }, [swatchViewKey, loadedCanvas, imageSrc, adjustmentsSig, requestDraw, swatchPickActive]);
+        }, [swatchViewKey, loadedCanvas, imageSrc, adjustmentsSig, requestDraw]);
+        // Pick mode samples the cached readback too; free it once neither needs it.
+        useEffect(() => {
+            if (!swatchPickActive && !swatchViewKey) swatchSourceRef.current = null;
+        }, [swatchPickActive, swatchViewKey]);
 
         const swatchPickRef = useRef(swatchPick);
         swatchPickRef.current = swatchPick;
@@ -1551,6 +1558,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 return await new Promise<Blob | null>((resolve) =>
                     outCanvas.toBlob((b) => resolve(b), 'image/png')
                 );
+            },
+            hasPendingTouchUps: () =>
+                pendingTouchUpCommitsRef.current > 0 || !!activeTouchStrokeRef.current,
+            settleTouchUps: async () => {
+                // New edits can queue while earlier ones save; wait until the queue is empty.
+                while (pendingTouchUpCommitsRef.current > 0) await touchUpCommitChainRef.current;
             },
             readImageData: (): ImageData | null => {
                 if (!hasCurrentImagePixels()) return null;

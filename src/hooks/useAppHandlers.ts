@@ -135,6 +135,9 @@ export function useAppHandlers(params: UseAppHandlersParams) {
 
     const exportResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const remapBusyRef = useRef(false);
+    // The edit lock is taken after any wait, so it must come from the latest render.
+    const latestRef = useRef({ beginExclusiveEdit, endExclusiveEdit });
+    latestRef.current = { beginExclusiveEdit, endExclusiveEdit };
 
     const cancelExportReset = useCallback(() => {
         if (exportResetTimerRef.current === null) return;
@@ -419,12 +422,19 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             // One remap at a time: a second one started from the same pixels would be dropped
             // when the first lands, after its popover had already closed.
             if (remapBusyRef.current || !canvasPreviewRef.current || !imageSrc) return;
-            const current = beginExclusiveEdit();
-            if (!current) return;
             remapBusyRef.current = true;
             onSwatchRemapBusyChange?.(true);
+            let current: (() => boolean) | null = null;
             try {
-                const data = canvasPreviewRef.current.readImageData();
+                // A touch-up still being saved lands as its own Undo step first; then the
+                // render that adopts it, so the lock below is taken on the latest image.
+                if (canvasPreviewRef.current.hasPendingTouchUps?.()) {
+                    await canvasPreviewRef.current.settleTouchUps?.();
+                    await waitForOverlayPaint();
+                }
+                current = latestRef.current.beginExclusiveEdit();
+                if (!current) return;
+                const data = canvasPreviewRef.current?.readImageData();
                 if (!data || !current()) return;
                 if (mergeColor(data.data, from, to).length === 0) return;
                 const c = document.createElement('canvas');
@@ -441,22 +451,14 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 invalidate();
                 setImage(url, true);
             } catch (err) {
-                if (current()) console.warn('swatch remap failed', err);
+                if (current?.()) console.warn('swatch remap failed', err);
             } finally {
-                endExclusiveEdit();
+                if (current) latestRef.current.endExclusiveEdit();
                 remapBusyRef.current = false;
                 onSwatchRemapBusyChange?.(false);
             }
         },
-        [
-            beginExclusiveEdit,
-            endExclusiveEdit,
-            canvasPreviewRef,
-            imageSrc,
-            invalidate,
-            setImage,
-            onSwatchRemapBusyChange,
-        ]
+        [canvasPreviewRef, imageSrc, invalidate, setImage, onSwatchRemapBusyChange]
     );
 
     /** Merge one image color into another color already in the image. */
