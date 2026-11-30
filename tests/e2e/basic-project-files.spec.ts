@@ -171,3 +171,156 @@ test('@smoke project palette snapshots preserve existing palettes and keep suppl
     await expect(page.locator('#palette-select')).toContainText('Bambu Lab PLA Basic');
     expect(await storedPalettes()).toHaveLength(2);
 });
+
+test('@smoke an opened project keeps its adjustments and 3D options, and defaults save again after leaving it', async ({
+    page,
+}) => {
+    const key = 'kromacut:3d-print-settings';
+    const defaults = JSON.stringify({
+        layerHeight: 0.2,
+        slicerFirstLayerHeight: 0.2,
+        pixelSize: 0.1,
+        smoothMeshingStrength: 'none',
+    });
+    await page.addInitScript(({ key, defaults }) => localStorage.setItem(key, defaults), {
+        key,
+        defaults,
+    });
+    await page.goto('/app');
+    await page.getByTestId('image-file-input').setInputFiles(await image(page, 15, 11));
+    await expect(page.getByText('Image: 15×11', { exact: true })).toBeVisible();
+    // A reset leaves the outgoing panel with a commit that must not land after the open.
+    const exposure = page.getByRole('slider').first();
+    await exposure.focus();
+    await exposure.press('ArrowRight');
+    await exposure.press('Tab');
+    await page.getByRole('button', { name: 'Reset all adjustments', exact: true }).click();
+
+    const archive = new JSZip();
+    archive.file(
+        'project.json',
+        JSON.stringify({
+            format: 'kromacut-project',
+            version: 1,
+            state: {
+                name: 'Options',
+                adjustments: { exposure: 2 },
+                print: { layerHeight: 0.16, slicerFirstLayerHeight: 0.16, pixelSize: 0.3 },
+                working3D: {
+                    paintMode: 'autopaint',
+                    regionStacks: true,
+                    regionStacksMaxFilaments: 3,
+                    filaments: [
+                        { id: 'white', color: '#FFFFFF', td: 0.5 },
+                        { id: 'black', color: '#000000', td: 0.1 },
+                    ],
+                },
+            },
+        })
+    );
+    archive.file('image.png', (await image(page, 23, 17)).buffer);
+    await page.getByTestId('project-file-input').setInputFiles({
+        name: 'options.kproj',
+        mimeType: 'application/zip',
+        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
+    });
+    await page
+        .getByRole('dialog', { name: 'Open project' })
+        .getByRole('button', { name: 'Open project', exact: true })
+        .click();
+    await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
+    await expect(page.getByText('Image: 23×17', { exact: true })).toBeVisible();
+    await expect(exposure).toHaveAttribute('aria-valuenow', '2');
+
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await expect(page.getByTestId('autopaint-region-stacks')).toHaveAttribute(
+        'aria-checked',
+        'true'
+    );
+    await expect(page.getByTestId('autopaint-region-stacks-max-filaments')).toHaveValue('3');
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    const saved = await decodeProject(
+        new Blob([new Uint8Array(await readFile((await (await downloadPromise).path())!))])
+    );
+    expect(saved.state.adjustments.exposure).toBe(2);
+    expect(saved.state.working3D).toMatchObject({
+        regionStacks: true,
+        regionStacksMaxFilaments: 3,
+    });
+    expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(defaults);
+
+    // Loading another image leaves the project; the settings in use save as defaults again.
+    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await page.getByTestId('image-file-input').setInputFiles(await image(page, 9, 7));
+    await expect(page.getByText('Image: 9×7', { exact: true })).toBeVisible();
+    await expect
+        .poll(async () =>
+            JSON.parse((await page.evaluate((key) => localStorage.getItem(key), key)) ?? '{}')
+        )
+        .toMatchObject({ layerHeight: 0.16, pixelSize: 0.3 });
+});
+
+test('@smoke a palette file still being read when a project opens does not replace its palette', async ({
+    page,
+}) => {
+    await page.goto('/app');
+    await page.getByTestId('image-file-input').setInputFiles(await image(page, 15, 11));
+    await expect(page.getByText('Image: 15×11', { exact: true })).toBeVisible();
+    await page.evaluate(() => {
+        const readAsText = FileReader.prototype.readAsText;
+        FileReader.prototype.readAsText = function (file, encoding) {
+            FileReader.prototype.readAsText = readAsText;
+            (window as unknown as { releaseRead: () => void }).releaseRead = () =>
+                readAsText.call(this, file, encoding);
+        };
+    });
+    await page.getByTestId('palette-import-input').setInputFiles({
+        name: 'Late.kpal',
+        mimeType: 'application/json',
+        buffer: Buffer.from(
+            JSON.stringify({
+                id: 'late',
+                name: 'Late palette',
+                version: 2,
+                createdAt: 1,
+                updatedAt: 1,
+                colors: ['#ffffff', '#000000'],
+            })
+        ),
+    });
+    await expect.poll(() => page.evaluate(() => 'releaseRead' in window)).toBe(true);
+
+    const archive = new JSZip();
+    archive.file(
+        'project.json',
+        JSON.stringify({
+            format: 'kromacut-project',
+            version: 1,
+            state: { name: 'Auto project', quantize: { paletteId: 'auto', finalColors: 9 } },
+        })
+    );
+    archive.file('image.png', (await image(page, 23, 17)).buffer);
+    await page.getByTestId('project-file-input').setInputFiles({
+        name: 'auto.kproj',
+        mimeType: 'application/zip',
+        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
+    });
+    await page
+        .getByRole('dialog', { name: 'Open project' })
+        .getByRole('button', { name: 'Open project', exact: true })
+        .click();
+    await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
+
+    await page.evaluate(() => (window as unknown as { releaseRead: () => void }).releaseRead());
+    // The palette is still imported into the library, but the project's selection stays.
+    await expect
+        .poll(() =>
+            page.evaluate(() => JSON.parse(localStorage.getItem('kromacut.palettes') ?? '[]'))
+        )
+        .toMatchObject([{ name: 'Late palette' }]);
+    await expect(page.locator('#palette-select')).not.toContainText('Late palette');
+    await expect(page.locator('#final-colors')).toHaveValue('9');
+});

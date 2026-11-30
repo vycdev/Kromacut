@@ -23,6 +23,8 @@ const NUMERIC_3D_SETTINGS = {
     ditherLineWidth: [0.001, 10],
     optimizerSeed: [0, 0xffffffff],
     multiHeadCount: [2, 8],
+    // MIN/MAX_MAX_FILAMENTS_PER_LAYER in regionStacks.ts; a unit test keeps them in step.
+    regionStacksMaxFilaments: [2, 16],
 } as const;
 const TOGGLE_3D_SETTINGS = [
     'enhancedColorMatch',
@@ -33,6 +35,7 @@ const TOGGLE_3D_SETTINGS = [
     'flatPaint',
     'flatPaintFaceUp',
     'multiHeadMode',
+    'regionStacks',
 ] as const;
 const CHOICE_3D_SETTINGS = {
     paintMode: ['manual', 'autopaint'],
@@ -129,7 +132,9 @@ export function readProjectState(value: unknown): ProjectState {
         if (Number.isFinite(number)) {
             Object.assign(working3D, {
                 [key]:
-                    key === 'optimizerSeed' || key === 'multiHeadCount'
+                    key === 'optimizerSeed' ||
+                    key === 'multiHeadCount' ||
+                    key === 'regionStacksMaxFilaments'
                         ? Math.round(number)
                         : number,
             });
@@ -157,7 +162,13 @@ export function readProjectState(value: unknown): ProjectState {
     const algorithm = text(preferences.algorithm, 'kmeans');
     // Earlier local builds stored full palette snapshots in the selected-palette array.
     const legacyPalette = Array.isArray(preferences.palettes) ? preferences.palettes[0] : undefined;
-    const palette = paletteFrom(preferences.palette ?? legacyPalette);
+    // An unusable palette snapshot is ignored, so the palette ID and other fields still load.
+    let palette: CustomPalette | undefined;
+    try {
+        palette = paletteFrom(preferences.palette ?? legacyPalette);
+    } catch {
+        palette = undefined;
+    }
     return {
         name: text(state.name, 'Kromacut'),
         appVersion: text(state.appVersion, ''),
@@ -168,7 +179,7 @@ export function readProjectState(value: unknown): ProjectState {
             )
                 ? algorithm
                 : 'kmeans',
-            finalColors: Math.round(bounded(preferences.finalColors, 1, 256, 16)),
+            finalColors: Math.round(bounded(preferences.finalColors, 2, 256, 16)),
             paletteId: text(preferences.paletteId, palette?.id || 'auto'),
             ...(palette ? { palette } : {}),
         },
@@ -230,11 +241,14 @@ export async function inspectProjectImage(image: Blob) {
         throw new Error('invalid');
     }
     const view = new DataView(header.buffer);
-    const width = view.getUint32(16);
-    const height = view.getUint32(20);
-    if (!width || !height || width > 32768 || height > 32768 || width * height > 16_777_216) {
-        throw new Error('tooLarge');
-    }
+    if (!fitsProjectImage(view.getUint32(16), view.getUint32(20))) throw new Error('tooLarge');
+}
+
+/** Projects hold images up to 16.7 megapixels and 32768 pixels on a side. */
+export function fitsProjectImage(width: number, height: number) {
+    return (
+        width > 0 && height > 0 && width <= 32768 && height <= 32768 && width * height <= 16_777_216
+    );
 }
 
 export async function encodeProject({ state, image }: ProjectFile): Promise<Blob> {
@@ -258,10 +272,33 @@ export async function encodeProject({ state, image }: ProjectFile): Promise<Blob
     return file;
 }
 
+const MAX_ENTRIES = 204;
+
+/**
+ * Reads the ZIP's end-of-central-directory record and rejects archives with too many entries
+ * or an oversized directory before JSZip parses them. Kromacut never writes ZIP64 archives.
+ */
+function checkZipDirectory(bytes: Uint8Array) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const earliest = Math.max(0, bytes.length - 22 - 0xffff);
+    for (let at = bytes.length - 22; at >= earliest; at--) {
+        if (view.getUint32(at, true) !== 0x06054b50) continue;
+        const entries = view.getUint16(at + 10, true);
+        const directorySize = view.getUint32(at + 12, true);
+        if (entries > MAX_ENTRIES || directorySize > MAX_ENTRIES * 1024) {
+            throw new Error('tooLarge');
+        }
+        return;
+    }
+    throw new Error('invalid');
+}
+
 export async function decodeProject(file: Blob): Promise<ProjectFile> {
     if (file.size > PROJECT_MAX_BYTES) throw new Error('tooLarge');
-    const archive = await JSZip.loadAsync(await file.arrayBuffer());
-    if (Object.keys(archive.files).length > 204) throw new Error('tooLarge');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    checkZipDirectory(bytes);
+    const archive = await JSZip.loadAsync(bytes);
+    if (Object.keys(archive.files).length > MAX_ENTRIES) throw new Error('tooLarge');
     const raw = await readBoundedEntry(archive.file('project.json'), MANIFEST_MAX_BYTES);
     const manifest = asRecord(JSON.parse(await raw.text()));
     if (

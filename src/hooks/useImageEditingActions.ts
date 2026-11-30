@@ -35,6 +35,8 @@ interface Params {
         stepProgress?: number;
     }) => void;
     quantize: ReturnType<typeof useQuantize>['applyQuantize'];
+    /** A new image, the sample, or Remove image replaces the workspace. */
+    onWorkspaceReplaced?: () => void;
 }
 
 /** Own the edit lifecycle without changing image history or the shared canvas cache. */
@@ -57,6 +59,7 @@ export function useImageEditingActions({
     processing,
     setProcessingStep,
     quantize,
+    onWorkspaceReplaced,
 }: Params) {
     const { t } = useTranslation('common');
     const processingActive =
@@ -109,6 +112,7 @@ export function useImageEditingActions({
             invalidate();
             prepareImageCanvas(url, canvas, sourceFile);
             setImage(url, true);
+            onWorkspaceReplaced?.();
         });
     };
     /** Loads a bundled image, such as the start screen's sample, as a committed image change. */
@@ -117,11 +121,13 @@ export function useImageEditingActions({
         resetTouchUp();
         invalidate();
         setImage(src, true);
+        onWorkspaceReplaced?.();
     };
     const clearImage = () => {
         if (!beginEdit()) return;
         resetTouchUp();
         clearCurrent();
+        onWorkspaceReplaced?.();
         if (inputRef.current) inputRef.current.value = '';
     };
     const resizeCurrentImage = async (percent: number) => {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import JSZip from 'jszip';
 import { decodeProject, encodeProject, readProjectState } from '../src/lib/projectFile.ts';
+import { loadViteModule } from './helpers/viteModule.ts';
 
 const image = new Blob(
     [
@@ -83,4 +84,58 @@ test('opens projects saved with the removed Algorithm Weight and drops it', () =
     assert.equal(state.quantize.algorithm, 'wu');
     assert.equal(state.quantize.finalColors, 9);
     assert.equal('weight' in state.quantize, false);
+});
+
+test('Per-region stacks and its filament limit round-trip within their bounds', async () => {
+    const state = readProjectState({
+        working3D: { regionStacks: true, regionStacksMaxFilaments: 3, multiHeadMode: false },
+    });
+    const reopened = await decodeProject(await encodeProject({ state, image }));
+    assert.equal(reopened.state.working3D.regionStacks, true);
+    assert.equal(reopened.state.working3D.regionStacksMaxFilaments, 3);
+    const clamped = readProjectState({ working3D: { regionStacksMaxFilaments: 99 } });
+    assert.equal(clamped.working3D.regionStacksMaxFilaments, undefined);
+    const { MIN_MAX_FILAMENTS_PER_LAYER, MAX_MAX_FILAMENTS_PER_LAYER } = await loadViteModule<
+        typeof import('../src/lib/regionStacks.ts')
+    >('/src/lib/regionStacks.ts');
+    for (const [limit, kept] of [
+        [MIN_MAX_FILAMENTS_PER_LAYER, true],
+        [MAX_MAX_FILAMENTS_PER_LAYER, true],
+        [MIN_MAX_FILAMENTS_PER_LAYER - 1, false],
+        [MAX_MAX_FILAMENTS_PER_LAYER + 1, false],
+    ] as const) {
+        const read = readProjectState({ working3D: { regionStacksMaxFilaments: limit } });
+        assert.equal(read.working3D.regionStacksMaxFilaments, kept ? limit : undefined);
+    }
+});
+
+test('an unusable palette snapshot is ignored and the rest of the project still loads', () => {
+    const state = readProjectState({
+        quantize: {
+            paletteId: 'p8',
+            palette: { id: 'broken', name: 'No colors' },
+            finalColors: 12,
+        },
+        print: { layerHeight: 0.16 },
+    });
+    assert.equal(state.quantize.paletteId, 'p8');
+    assert.equal(state.quantize.palette, undefined);
+    assert.equal(state.quantize.finalColors, 12);
+    assert.equal(state.print.layerHeight, 0.16);
+    assert.equal(readProjectState({ quantize: { finalColors: 1 } }).quantize.finalColors, 16);
+});
+
+test('archives with too many entries are refused before they are parsed', async () => {
+    const archive = new JSZip();
+    archive.file(
+        'project.json',
+        JSON.stringify({ format: 'kromacut-project', version: 1, state: {} })
+    );
+    archive.file('image.png', await image.arrayBuffer());
+    for (let i = 0; i < 300; i++) archive.file(`extra/${i}.txt`, '');
+    const crowded = await archive.generateAsync({ type: 'blob' });
+    await assert.rejects(decodeProject(crowded), { message: 'tooLarge' });
+    await assert.rejects(decodeProject(new Blob(['not a zip file at all'])), {
+        message: 'invalid',
+    });
 });

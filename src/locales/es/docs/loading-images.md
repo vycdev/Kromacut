@@ -88,10 +88,10 @@ No hay selección automática de sujeto ni eliminación de fondo por IA. Para un
 
 **Quitar imagen** vacía el espacio de trabajo, no los ajustes, y vuelve a mostrar la zona para soltar. No cuentes con que sea reversible: no añade la imagen borrada como nuevo paso de Deshacer. Descarga una copia antes si necesitas conservarla. Quitar la imagen también borra la copia de recuperación, así que no vuelve a aparecer al abrir Kromacut de nuevo.
 
-Siguiente: [Ajustes de imagen](image-adjustments).
-
 ## Guardar y abrir proyectos
 
 **Guardar proyecto** reúne la imagen, los ajustes, la cuantización, la paleta seleccionada, los parámetros de impresión y los filamentos de trabajo en un archivo `.kproj`. Confirma **Abrir proyecto** para sustituir la sesión. Si falta una paleta personalizada, se crea una copia. Se conservan los ajustes de impresión guardados.
 
-Al abrir se inicia un historial nuevo. Vuelve a generar el modelo 3D cuando sea necesario. Límite de 16 megapíxeles y 128 MiB.
+Al abrir se inicia un historial nuevo. Vuelve a generar el modelo 3D cuando sea necesario. Límite de 16 megapíxeles y 128 MiB. Los ajustes de impresión y los filamentos de trabajo que cambies con el proyecto abierto no se guardan como valores predeterminados hasta que cargues otra imagen o quites la imagen.
+
+Siguiente: [Ajustes de imagen](image-adjustments).

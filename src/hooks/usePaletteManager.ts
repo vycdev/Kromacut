@@ -198,8 +198,12 @@ export function usePaletteManager() {
         [customPalettes]
     );
 
+    // Opening a project bumps this, so a palette file read that started earlier
+    // imports without replacing the project's palette selection.
+    const selectionGeneration = useRef(0);
+
     const importText = useCallback(
-        (content: string, selectExisting = false): boolean => {
+        (content: string, selectExisting = false, startedAt?: number): boolean => {
             const incoming = parseCustomPaletteFile(content.replace(/^\uFEFF/, ''));
             if (!incoming) {
                 setImportFeedback('Invalid palette file');
@@ -229,7 +233,7 @@ export function usePaletteManager() {
 
             // Auto-select the first imported palette
             const first = (selectExisting ? result.resolved : result.imported)[0];
-            if (first) {
+            if (first && (startedAt === undefined || startedAt === selectionGeneration.current)) {
                 setSelectedPalette(first.id);
             }
             return result.resolved.length > 0;
@@ -242,7 +246,8 @@ export function usePaletteManager() {
             const file = e.target.files?.[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = () => importText(reader.result as string);
+            const startedAt = selectionGeneration.current;
+            reader.onload = () => importText(reader.result as string, false, startedAt);
             reader.onerror = () => setImportFeedback('Invalid palette file');
             reader.readAsText(file);
             e.target.value = '';
@@ -252,6 +257,7 @@ export function usePaletteManager() {
 
     const restoreProjectPalette = useCallback(
         (id: string, palette?: CustomPalette) => {
+            selectionGeneration.current++;
             if (RESERVED_PALETTE_IDS.has(id)) {
                 setSelectedPaletteState(id);
                 return;

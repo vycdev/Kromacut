@@ -88,10 +88,10 @@ Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Klicke be
 
 **Bild entfernen** leert den Arbeitsbereich, nicht die Einstellungen, und zeigt wieder den Ablagebereich. Verlasse dich nicht darauf, diese Aktion rückgängig machen zu können: Das entfernte Bild wird nicht als neuer Rückgängig-Schritt hinzugefügt. Lade vorher eine Kopie herunter, wenn du es erhalten möchtest. Das Entfernen des Bilds löscht auch die Wiederherstellungskopie, sodass es beim nächsten Öffnen von Kromacut nicht zurückkommt.
 
-Weiter: [Bildanpassungen](image-adjustments).
-
 ## Projekte speichern und öffnen
 
 **Projekt speichern** bündelt Bild, Anpassungen, Quantisierung, ausgewählte Palette, Druckeinstellungen und Arbeitsfilamente in einer `.kproj`-Datei. Bestätige **Projekt öffnen**, um die Sitzung zu ersetzen. Eine fehlende eigene Palette wird als Kopie hinzugefügt. Gespeicherte Druckvorgaben bleiben erhalten.
 
-Nach dem Öffnen beginnt ein neuer Bearbeitungsverlauf. Erstelle das 3D-Modell bei Bedarf erneut. Projektbilder sind auf 16 Megapixel und die Datei auf 128 MiB begrenzt.
+Nach dem Öffnen beginnt ein neuer Bearbeitungsverlauf. Erstelle das 3D-Modell bei Bedarf erneut. Projektbilder sind auf 16 Megapixel und die Datei auf 128 MiB begrenzt. Druckeinstellungen und Arbeitsfilamente, die du bei geöffnetem Projekt änderst, werden erst als Standard gespeichert, wenn du ein anderes Bild lädst oder das Bild entfernst.
+
+Weiter: [Bildanpassungen](image-adjustments).

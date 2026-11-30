@@ -1,6 +1,11 @@
 import { useRef, useState } from 'react';
 import { createImageCanvas, validateCanvasImageFile } from '../lib/imageCanvas';
-import { inspectProjectImage, type ProjectFile, type ProjectState } from '../lib/projectFile';
+import {
+    fitsProjectImage,
+    inspectProjectImage,
+    type ProjectFile,
+    type ProjectState,
+} from '../lib/projectFile';
 
 interface Options {
     blocked: boolean;
@@ -24,6 +29,8 @@ export function useProjectWorkspace({
 
     const capture = async (): Promise<ProjectFile> => {
         if (blocked || inFlight.current || !imageCanvas) throw new Error('image');
+        // Reject an oversized image before encoding all of it.
+        if (!fitsProjectImage(imageCanvas.width, imageCanvas.height)) throw new Error('tooLarge');
         const state = { ...captureSettings(), name };
         const image = await new Promise<Blob | null>((resolve) =>
             imageCanvas.toBlob(resolve, 'image/png')

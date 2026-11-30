@@ -455,6 +455,8 @@ function App(): React.ReactElement | null {
     const [adjustments, setAdjustments] = useState<Record<string, number>>(ADJUSTMENT_DEFAULTS);
     // epoch counter to force remount of AdjustmentsPanel when we bake & reset
     const [adjustmentsEpoch, setAdjustmentsEpoch] = useState(0);
+    const adjustmentsEpochRef = useRef(adjustmentsEpoch);
+    adjustmentsEpochRef.current = adjustmentsEpoch;
     // UI mode toggles (2D / 3D) - UI only for now
     const [mode, setMode] = useState<'2d' | '3d'>('2d');
     const [hasMountedThreeDControls, setHasMountedThreeDControls] = useState(false);
@@ -813,6 +815,8 @@ function App(): React.ReactElement | null {
         processing,
         setProcessingStep,
         quantize,
+        // Leaving an opened project lets settings save as defaults again.
+        onWorkspaceReplaced: () => setProjectPrintSettings(undefined),
     });
     const { handleFiles, applyQuantize } = imageActions;
     const colorCleanup = useColorCleanup({
@@ -1089,6 +1093,13 @@ function App(): React.ReactElement | null {
                                                 defs={SLIDER_DEFS}
                                                 initial={adjustments}
                                                 onCommit={(vals) => {
+                                                    // A panel replaced by Apply or Open project
+                                                    // may commit on unmount; its values are stale.
+                                                    if (
+                                                        adjustmentsEpoch !==
+                                                        adjustmentsEpochRef.current
+                                                    )
+                                                        return;
                                                     if (!imageActions.beginEdit()) return;
                                                     setTouchUpTool(null);
                                                     setAdjustments(vals);
@@ -1347,7 +1358,7 @@ function App(): React.ReactElement | null {
                                                 </Button>
                                             </div>
                                         )}
-                                        {(isQuantizing || isDedithering) && (
+                                        {(isQuantizing || isDedithering || isCleaningColors) && (
                                             <ProgressOverlay
                                                 title={progressOperationTitle()}
                                                 stepLabel={
