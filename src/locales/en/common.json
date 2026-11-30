@@ -53,7 +53,7 @@
         "multiPlateDescription": "Unfinished multi-plate workflow. No effect yet; may change or break.",
         "multiPlateEnable": "Enable experimental multi-plate mode",
         "wasm": "WebAssembly acceleration",
-        "wasmDescription": "Runs Dedither with a faster WebAssembly kernel. Results are identical; if it cannot load, the standard version runs.",
+        "wasmDescription": "Runs Dedither and color reduction (Apply in Quantization Settings) with faster WebAssembly kernels. Results are identical; if they cannot load, the standard version runs.",
         "wasmEnable": "Enable experimental WebAssembly acceleration"
     },
     "diagnostics": {

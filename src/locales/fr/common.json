@@ -53,7 +53,7 @@
     "multiPlateDescription": "Fonctionnement multi-plateaux inachevé. Sans effet pour le moment ; peut changer ou ne plus fonctionner.",
     "multiPlateEnable": "Activer le mode multi-plateaux expérimental",
     "wasm": "Accélération WebAssembly",
-    "wasmDescription": "Exécute le détramage avec un noyau WebAssembly plus rapide. Les résultats sont identiques ; s’il ne peut pas être chargé, la version standard s’exécute.",
+    "wasmDescription": "Exécute le détramage et la réduction des couleurs (Appliquer dans les paramètres de quantification) avec des noyaux WebAssembly plus rapides. Les résultats sont identiques ; s’ils ne peuvent pas être chargés, la version standard s’exécute.",
     "wasmEnable": "Activer l’accélération WebAssembly expérimentale"
   },
   "diagnostics": {

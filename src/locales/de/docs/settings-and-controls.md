@@ -48,7 +48,7 @@ Der Schalter **Mehrplattenmodus** in den Einstellungen gehört zu einem unfertig
 
 ## Experimentelle WebAssembly-Beschleunigung
 
-Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster glätten** mit einer schnelleren WebAssembly-Version derselben Bereinigung aus. Er ist standardmäßig aus. Das Ergebnis ist Pixel für Pixel identisch, du kannst ihn also jederzeit ein- oder ausschalten. Lässt sich die WebAssembly-Version nicht laden oder ausführen, nutzt Raster glätten die Standardversion und wird trotzdem fertig. Andere Werkzeuge sind noch nicht betroffen.
+Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster glätten** und die Farbreduktion hinter **Anwenden** in der **Farbquantisierung** mit schnelleren WebAssembly-Versionen derselben Schritte aus. Die Farbreduktion gewinnt bei großen Fotos am meisten. Der Schalter ist standardmäßig aus. Das Ergebnis ist Pixel für Pixel identisch, du kannst ihn also jederzeit ein- oder ausschalten. Lässt sich die WebAssembly-Version nicht laden oder ausführen, übernimmt die Standardversion und der Schritt wird trotzdem fertig. Andere Werkzeuge sind noch nicht betroffen.
 
 ## Gespeicherte Druckeinstellungen
 
