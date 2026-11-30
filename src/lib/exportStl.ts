@@ -2,6 +2,7 @@
 // Exports the object's geometry (respecting world transforms) into a binary STL Blob.
 // Merges all Mesh descendants into a single STL file.
 import * as THREE from 'three';
+import { buildHeightfieldTriangles, repairHeightfieldCornerContacts } from './heightfieldMesh.ts';
 
 type ExportGeometrySource = {
     positions: ArrayLike<number>;
@@ -15,6 +16,7 @@ type ExportGeometrySource = {
     compactHeightfield?: boolean;
 };
 
+/** Flat surfaces of the compact STL: polygon faces, or rectangles in the fallback mesher. */
 type CompactStlStats = {
     mode: 'heightfield';
     topQuads: number;
@@ -77,69 +79,6 @@ function toHeightUnits(value: number) {
 
 function fromHeightUnits(value: number) {
     return value / HEIGHT_UNIT_SCALE;
-}
-
-function repairHeightfieldCornerContacts(heightUnits: Int32Array, width: number, height: number) {
-    // Diagonal-only column contact creates four wall faces on one vertical edge.
-    // Bridge the nearest lower corner up to the shared diagonal height so the STL remains manifold.
-    const raiseBridgeCell = (firstIndex: number, secondIndex: number, targetHeight: number) => {
-        const firstHeight = heightUnits[firstIndex];
-        const secondHeight = heightUnits[secondIndex];
-        const bridgeIndex = firstHeight >= secondHeight ? firstIndex : secondIndex;
-
-        if (heightUnits[bridgeIndex] < targetHeight) {
-            heightUnits[bridgeIndex] = targetHeight;
-            return true;
-        }
-
-        return false;
-    };
-
-    let changed = true;
-    let pass = 0;
-    const maxPasses = 8;
-
-    while (changed && pass < maxPasses) {
-        changed = false;
-        pass++;
-
-        for (let y = 0; y < height - 1; y++) {
-            const row = y * width;
-            const nextRow = row + width;
-
-            for (let x = 0; x < width - 1; x++) {
-                const topLeftIndex = row + x;
-                const topRightIndex = topLeftIndex + 1;
-                const bottomLeftIndex = nextRow + x;
-                const bottomRightIndex = bottomLeftIndex + 1;
-                const topLeft = heightUnits[topLeftIndex];
-                const topRight = heightUnits[topRightIndex];
-                const bottomLeft = heightUnits[bottomLeftIndex];
-                const bottomRight = heightUnits[bottomRightIndex];
-                const downDiagonalHeight = Math.min(topLeft, bottomRight);
-                const downBridgeHeight = Math.max(topRight, bottomLeft);
-
-                if (
-                    downDiagonalHeight > 0 &&
-                    downDiagonalHeight > downBridgeHeight &&
-                    raiseBridgeCell(topRightIndex, bottomLeftIndex, downDiagonalHeight)
-                ) {
-                    changed = true;
-                }
-
-                const upDiagonalHeight = Math.min(topRight, bottomLeft);
-                const upBridgeHeight = Math.max(topLeft, bottomRight);
-
-                if (
-                    upDiagonalHeight > 0 &&
-                    upDiagonalHeight > upBridgeHeight &&
-                    raiseBridgeCell(topLeftIndex, bottomRightIndex, upDiagonalHeight)
-                ) {
-                    changed = true;
-                }
-            }
-        }
-    }
 }
 
 function matrixIsIdentity(matrix: THREE.Matrix4) {
@@ -236,6 +175,24 @@ function buildKromacutHeightfieldQuads(meshes: THREE.Mesh[]): CompactHeightfield
 
     if (uniqueHeights.size === 0) {
         return null;
+    }
+
+    // One polygon per flat face; the rectangle mesher below is the fallback.
+    const faceMesh = buildHeightfieldTriangles(heightUnits, width, height, pixelSize);
+    if (faceMesh) {
+        const { topFaces, bottomFaces, horizontalWallFaces, verticalWallFaces } = faceMesh.stats;
+        return {
+            triangles: faceMesh.triangles,
+            stats: {
+                mode: 'heightfield',
+                topQuads: topFaces,
+                bottomQuads: bottomFaces,
+                horizontalWallQuads: horizontalWallFaces,
+                verticalWallQuads: verticalWallFaces,
+                totalQuads: topFaces + bottomFaces + horizontalWallFaces + verticalWallFaces,
+                triangleCount: faceMesh.triangles.length / 9,
+            },
+        };
     }
 
     const triangles: number[] = [];
@@ -353,7 +310,11 @@ function buildKromacutHeightfieldQuads(meshes: THREE.Mesh[]): CompactHeightfield
     const splitKey = (a: number, b: number) => `${a}:${b}`;
     const pointKey = (x: number, y: number) => `${x}:${y}`;
 
-    const addSplit = (map: Map<string | number, Set<number>>, key: string | number, value: number) => {
+    const addSplit = (
+        map: Map<string | number, Set<number>>,
+        key: string | number,
+        value: number
+    ) => {
         let splits = map.get(key);
         if (!splits) {
             splits = new Set();
@@ -445,11 +406,7 @@ function buildKromacutHeightfieldQuads(meshes: THREE.Mesh[]): CompactHeightfield
         stats.verticalWallQuads++;
     };
 
-    const sortedSplitsInRange = (
-        splits: Set<number> | undefined,
-        start: number,
-        end: number
-    ) => {
+    const sortedSplitsInRange = (splits: Set<number> | undefined, start: number, end: number) => {
         const values = [start, end];
         if (splits) {
             for (const value of splits) {

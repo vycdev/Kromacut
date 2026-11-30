@@ -1,5 +1,12 @@
 import { ShapeUtils, Vector2 } from 'three';
 import type { SmoothMeshingStrength } from '../types/index.ts';
+import {
+    traceMaskBoundary,
+    triangulateCapRegion,
+    type BoundaryLoop,
+    type CapPolygon,
+    type MaskBoundary,
+} from './capRegions.ts';
 
 export interface MeshData {
     positions: Float32Array;
@@ -34,13 +41,23 @@ export interface MeshYieldOptions {
     onProgress?: (progress: MeshProgress) => void;
 }
 
-interface GridMeshOptions extends MeshYieldOptions {
+export interface MeshCapOptions extends MeshYieldOptions {
+    /**
+     * `regions` (default) caps each solid region with one polygon; `rectangles`
+     * caps every greedy rectangle separately, as meshes did before and as a
+     * region falls back to when its polygon cannot be proven exact. Both print
+     * the same shape; `rectangles` exists to test that fallback against.
+     */
+    caps?: 'regions' | 'rectangles';
+}
+
+interface GridMeshOptions extends MeshCapOptions {
     mesher: 'greedy' | 'smooth';
     smoothBoundary: boolean;
     strength?: SmoothMeshingStrength;
 }
 
-interface SmoothMeshOptions extends MeshYieldOptions {
+interface SmoothMeshOptions extends MeshCapOptions {
     strength?: SmoothMeshingStrength;
 }
 
@@ -611,6 +628,53 @@ export async function createBoundaryVertexMapperAsync(
     return step.value;
 }
 
+/**
+ * Marks which outline vertices to keep: a vertex that sits exactly on the
+ * axis-aligned segment between its kept neighbors adds nothing to the shape.
+ * Greedy outlines keep only their turns; smooth outlines also keep every
+ * vertex smoothing moved off its straight run.
+ */
+function straightenLoop(loop: BoundaryLoop, getGridVertexXY: GridVertexMapper) {
+    const count = loop.xs.length;
+    const mappedXs = new Float64Array(count);
+    const mappedYs = new Float64Array(count);
+    for (let index = 0; index < count; index++) {
+        [mappedXs[index], mappedYs[index]] = getGridVertexXY(loop.xs[index], loop.ys[index]);
+    }
+    const between = (a: number, b: number, c: number) =>
+        (mappedYs[a] === mappedYs[b] &&
+            mappedYs[b] === mappedYs[c] &&
+            (mappedXs[b] - mappedXs[a]) * (mappedXs[c] - mappedXs[b]) > 0) ||
+        (mappedXs[a] === mappedXs[b] &&
+            mappedXs[b] === mappedXs[c] &&
+            (mappedYs[b] - mappedYs[a]) * (mappedYs[c] - mappedYs[b]) > 0);
+
+    // Walk the loop with a stack, popping straight-through vertices, then
+    // settle the seam where the walk wraps around.
+    const kept: number[] = [];
+    for (let index = 0; index < count; index++) {
+        while (kept.length >= 2 && between(kept[kept.length - 2], kept[kept.length - 1], index)) {
+            kept.pop();
+        }
+        kept.push(index);
+    }
+    let first = 0;
+    let changed = true;
+    while (changed && kept.length - first > 3) {
+        changed = false;
+        if (between(kept[kept.length - 2], kept[kept.length - 1], kept[first])) {
+            kept.pop();
+            changed = true;
+        } else if (between(kept[kept.length - 1], kept[first], kept[first + 1])) {
+            first++;
+            changed = true;
+        }
+    }
+    const keep = new Uint8Array(count);
+    for (let index = first; index < kept.length; index++) keep[kept[index]] = 1;
+    return keep;
+}
+
 async function generateGridMesh(
     activePixels: PixelMask,
     width: number,
@@ -807,7 +871,7 @@ async function generateGridMesh(
         return lo;
     };
 
-    for (const rect of rectangles) {
+    const emitRectangleCap = (rect: Rect) => {
         const { x, y, w, h } = rect;
 
         const topLine = sortedVerticesAtY.get(y)!;
@@ -839,7 +903,7 @@ async function generateGridMesh(
             boundary.push([x, leftLine[i]]);
         }
 
-        if (boundary.length < 3) continue;
+        if (boundary.length < 3) return;
 
         const topLoop: number[] = new Array(boundary.length);
         const bottomLoop: number[] = new Array(boundary.length);
@@ -884,162 +948,20 @@ async function generateGridMesh(
             indices.push(topLoop[a], topLoop[b], topLoop[c]);
             indices.push(bottomLoop[a], bottomLoop[c], bottomLoop[b]);
         }
-
-        await maybeYield();
-    }
-
-    reportProgress({
-        phase: 'walls',
-        label: meshLabel(options.mesher, 'Collecting mesh walls'),
-        progress: 0.62,
-    });
-
-    const northWalls = new Map<number, number[]>();
-    const southWalls = new Map<number, number[]>();
-    const westWalls = new Map<number, number[]>();
-    const eastWalls = new Map<number, number[]>();
-
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            if (!meshingPixels[y * width + x]) continue;
-
-            if (y === 0 || !meshingPixels[(y - 1) * width + x]) {
-                if (!northWalls.has(y)) northWalls.set(y, []);
-                northWalls.get(y)!.push(x);
-            }
-
-            if (y === height - 1 || !meshingPixels[(y + 1) * width + x]) {
-                const wallY = y + 1;
-                if (!southWalls.has(wallY)) southWalls.set(wallY, []);
-                southWalls.get(wallY)!.push(x);
-            }
-
-            if (x === 0 || !meshingPixels[y * width + (x - 1)]) {
-                if (!westWalls.has(x)) westWalls.set(x, []);
-                westWalls.get(x)!.push(y);
-            }
-
-            if (x === width - 1 || !meshingPixels[y * width + (x + 1)]) {
-                const wallX = x + 1;
-                if (!eastWalls.has(wallX)) eastWalls.set(wallX, []);
-                eastWalls.get(wallX)!.push(y);
-            }
-        }
-
-        await maybeYield();
-    }
-
-    reportProgress({
-        phase: 'walls',
-        label: meshLabel(options.mesher, 'Building mesh walls'),
-        progress: 0.8,
-    });
-
-    const mergeAndEmitHorizontalWalls = (
-        wallMap: Map<number, number[]>,
-        yCoord: number,
-        isSouth: boolean
-    ) => {
-        const xCoords = wallMap.get(yCoord);
-        if (!xCoords || xCoords.length === 0) return;
-
-        xCoords.sort((a, b) => a - b);
-
-        const requiredVertices = verticesAtY.get(yCoord) || new Set<number>();
-
-        let runStart = xCoords[0];
-        let runEnd = runStart + 1;
-
-        for (let i = 1; i <= xCoords.length; i++) {
-            const nextX = i < xCoords.length ? xCoords[i] : -1;
-            const isContiguous = nextX === runEnd;
-            const mustSplit = requiredVertices.has(runEnd) && isContiguous;
-
-            if (!isContiguous || mustSplit || i === xCoords.length) {
-                const wTL = getOrAddVertex(runStart, yCoord, true);
-                const wTR = getOrAddVertex(runEnd, yCoord, true);
-                const wBR = getOrAddVertex(runEnd, yCoord, false);
-                const wBL = getOrAddVertex(runStart, yCoord, false);
-
-                if (isSouth) {
-                    addQuadCCW(wBL, wTL, wTR, wBR);
-                } else {
-                    addQuadCCW(wBR, wTR, wTL, wBL);
-                }
-
-                if (mustSplit && isContiguous) {
-                    runStart = runEnd;
-                    runEnd = runStart + 1;
-                } else if (i < xCoords.length) {
-                    runStart = nextX;
-                    runEnd = runStart + 1;
-                }
-            } else {
-                runEnd = nextX + 1;
-            }
-        }
     };
 
-    const mergeAndEmitVerticalWalls = (
-        wallMap: Map<number, number[]>,
-        xCoord: number,
-        isEast: boolean
-    ) => {
-        const yCoords = wallMap.get(xCoord);
-        if (!yCoords || yCoords.length === 0) return;
-
-        yCoords.sort((a, b) => a - b);
-
-        const requiredVertices = verticesAtX.get(xCoord) || new Set<number>();
-
-        let runStart = yCoords[0];
-        let runEnd = runStart + 1;
-
-        for (let i = 1; i <= yCoords.length; i++) {
-            const nextY = i < yCoords.length ? yCoords[i] : -1;
-            const isContiguous = nextY === runEnd;
-            const mustSplit = requiredVertices.has(runEnd) && isContiguous;
-
-            if (!isContiguous || mustSplit || i === yCoords.length) {
-                const wTL = getOrAddVertex(xCoord, runStart, true);
-                const wTR = getOrAddVertex(xCoord, runEnd, true);
-                const wBR = getOrAddVertex(xCoord, runEnd, false);
-                const wBL = getOrAddVertex(xCoord, runStart, false);
-
-                if (isEast) {
-                    addQuadCCW(wBR, wTR, wTL, wBL);
-                } else {
-                    addQuadCCW(wBL, wTL, wTR, wBR);
-                }
-
-                if (mustSplit && isContiguous) {
-                    runStart = runEnd;
-                    runEnd = runStart + 1;
-                } else if (i < yCoords.length) {
-                    runStart = nextY;
-                    runEnd = runStart + 1;
-                }
-            } else {
-                runEnd = nextY + 1;
-            }
-        }
-    };
-
-    for (const [y] of northWalls) {
-        mergeAndEmitHorizontalWalls(northWalls, y, false);
-        await maybeYield();
-    }
-    for (const [y] of southWalls) {
-        mergeAndEmitHorizontalWalls(southWalls, y, true);
-        await maybeYield();
-    }
-    for (const [x] of westWalls) {
-        mergeAndEmitVerticalWalls(westWalls, x, false);
-        await maybeYield();
-    }
-    for (const [x] of eastWalls) {
-        mergeAndEmitVerticalWalls(eastWalls, x, true);
-        await maybeYield();
+    // Outlines keep every vertex a rectangle cap puts on them; smoothing moved
+    // those vertices, so they shape a smooth outline.
+    const boundary = traceMaskBoundary(
+        meshingPixels,
+        width,
+        height,
+        (x, y) => verticesAtY.get(y)?.has(x) ?? false
+    );
+    if (boundary) {
+        await emitRegionCapsAndWalls(boundary, options.caps !== 'rectangles');
+    } else {
+        await emitRectangleCapsAndWalls();
     }
 
     reportProgress({
@@ -1064,6 +986,282 @@ async function generateGridMesh(
             triangleCount: indices.length / 3,
         },
     };
+
+    /**
+     * One wall quad per outline edge and, with `regionCaps`, one cap per solid
+     * region, triangulated across the whole region from its outline vertices
+     * alone. Outline vertices that sit exactly on a straight run are dropped
+     * first: all of them on greedy outlines, and on smooth outlines the ones
+     * smoothing left in line. A region whose cap cannot be proven exact, or
+     * every region without `regionCaps`, keeps its rectangle caps and the
+     * outline vertices those caps need.
+     */
+    async function emitRegionCapsAndWalls(
+        { loops, labels, regionCount }: MaskBoundary,
+        regionCaps: boolean
+    ) {
+        const regionLoops: BoundaryLoop[][] = Array.from({ length: regionCount }, () => []);
+        for (const loop of loops) {
+            const list = regionLoops[loop.region];
+            if (loop.area2 > 0) list.unshift(loop);
+            else list.push(loop);
+        }
+        const regionRects: Rect[][] = Array.from({ length: regionCount }, () => []);
+        for (const rect of rectangles) regionRects[labels[rect.y * width + rect.x]].push(rect);
+
+        const capAreaEpsilon = Math.max(Number.EPSILON, 1e-8 * pixelSize * pixelSize);
+        const buildPolygon = (regionLoopList: BoundaryLoop[], straighten: boolean) => {
+            const gridXs: number[] = [];
+            const gridYs: number[] = [];
+            const polygon: CapPolygon = {
+                xs: [] as number[],
+                ys: [] as number[],
+                floatXs: [] as number[],
+                floatYs: [] as number[],
+                loopStarts: [],
+            };
+            for (const loop of regionLoopList) {
+                polygon.loopStarts.push(gridXs.length);
+                const keep = straighten ? straightenLoop(loop, getGridVertexXY) : null;
+                for (let index = 0; index < loop.xs.length; index++) {
+                    if (keep && !keep[index]) continue;
+                    const [mappedX, mappedY] = getGridVertexXY(loop.xs[index], loop.ys[index]);
+                    const floatX = Math.fround(mappedX * pixelSize);
+                    const floatY = Math.fround(mappedY * pixelSize);
+                    gridXs.push(loop.xs[index]);
+                    gridYs.push(loop.ys[index]);
+                    (polygon.floatXs as number[]).push(floatX);
+                    (polygon.floatYs as number[]).push(floatY);
+                    (polygon.xs as number[]).push(Math.round(floatX * THREE_MF_COORD_SCALE));
+                    (polygon.ys as number[]).push(Math.round(floatY * THREE_MF_COORD_SCALE));
+                }
+            }
+            return { gridXs, gridYs, polygon };
+        };
+        const emitWalls = (loopStarts: number[], topLoop: number[], bottomLoop: number[]) => {
+            for (let loop = 0; loop < loopStarts.length; loop++) {
+                const start = loopStarts[loop];
+                const end = loop + 1 < loopStarts.length ? loopStarts[loop + 1] : topLoop.length;
+                for (let index = start; index < end; index++) {
+                    const next = index + 1 < end ? index + 1 : start;
+                    // Solid lies left of index -> next, so this quad faces outward.
+                    indices.push(bottomLoop[index], bottomLoop[next], topLoop[next]);
+                    indices.push(bottomLoop[index], topLoop[next], topLoop[index]);
+                }
+            }
+        };
+
+        reportProgress({
+            phase: 'caps',
+            label: meshLabel(options.mesher, 'Building mesh caps'),
+            progress: 0.5,
+        });
+        for (let region = 0; region < regionCount; region++) {
+            const regionLoopList = regionLoops[region];
+            const outlinesValid =
+                regionLoopList.length > 0 &&
+                regionLoopList[0].area2 > 0 &&
+                regionLoopList.every((loop, index) => index === 0 || loop.area2 < 0);
+            let emitted = false;
+            for (const straighten of [true, false]) {
+                if (!regionCaps || !outlinesValid) break;
+                const { gridXs, gridYs, polygon } = buildPolygon(regionLoopList, straighten);
+                const faces = triangulateCapRegion(polygon, capAreaEpsilon);
+                if (!faces) continue;
+                const topLoop = gridXs.map((vx, index) => getOrAddVertex(vx, gridYs[index], true));
+                const bottomLoop = gridXs.map((vx, index) =>
+                    getOrAddVertex(vx, gridYs[index], false)
+                );
+                for (let offset = 0; offset < faces.length; offset += 3) {
+                    const a = faces[offset];
+                    const b = faces[offset + 1];
+                    const c = faces[offset + 2];
+                    indices.push(topLoop[a], topLoop[b], topLoop[c]);
+                    indices.push(bottomLoop[a], bottomLoop[c], bottomLoop[b]);
+                }
+                emitWalls(polygon.loopStarts, topLoop, bottomLoop);
+                emitted = true;
+                break;
+            }
+            if (!emitted) {
+                for (const rect of regionRects[region]) emitRectangleCap(rect);
+                const { gridXs, gridYs, polygon } = buildPolygon(regionLoopList, false);
+                emitWalls(
+                    polygon.loopStarts,
+                    gridXs.map((vx, index) => getOrAddVertex(vx, gridYs[index], true)),
+                    gridXs.map((vx, index) => getOrAddVertex(vx, gridYs[index], false))
+                );
+            }
+            reportProgress({
+                phase: 'caps',
+                label: meshLabel(options.mesher, 'Building mesh caps'),
+                progress: progressInUnitSpan(region, regionCount, 0.5, 0.5),
+            });
+            await maybeYield();
+        }
+    }
+
+    /** Per-rectangle caps and per-line walls, for masks whose outline still pinches. */
+    async function emitRectangleCapsAndWalls() {
+        for (const rect of rectangles) {
+            emitRectangleCap(rect);
+            await maybeYield();
+        }
+
+        reportProgress({
+            phase: 'walls',
+            label: meshLabel(options.mesher, 'Collecting mesh walls'),
+            progress: 0.62,
+        });
+
+        const northWalls = new Map<number, number[]>();
+        const southWalls = new Map<number, number[]>();
+        const westWalls = new Map<number, number[]>();
+        const eastWalls = new Map<number, number[]>();
+
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                if (!meshingPixels[y * width + x]) continue;
+
+                if (y === 0 || !meshingPixels[(y - 1) * width + x]) {
+                    if (!northWalls.has(y)) northWalls.set(y, []);
+                    northWalls.get(y)!.push(x);
+                }
+
+                if (y === height - 1 || !meshingPixels[(y + 1) * width + x]) {
+                    const wallY = y + 1;
+                    if (!southWalls.has(wallY)) southWalls.set(wallY, []);
+                    southWalls.get(wallY)!.push(x);
+                }
+
+                if (x === 0 || !meshingPixels[y * width + (x - 1)]) {
+                    if (!westWalls.has(x)) westWalls.set(x, []);
+                    westWalls.get(x)!.push(y);
+                }
+
+                if (x === width - 1 || !meshingPixels[y * width + (x + 1)]) {
+                    const wallX = x + 1;
+                    if (!eastWalls.has(wallX)) eastWalls.set(wallX, []);
+                    eastWalls.get(wallX)!.push(y);
+                }
+            }
+
+            await maybeYield();
+        }
+
+        reportProgress({
+            phase: 'walls',
+            label: meshLabel(options.mesher, 'Building mesh walls'),
+            progress: 0.8,
+        });
+
+        const mergeAndEmitHorizontalWalls = (
+            wallMap: Map<number, number[]>,
+            yCoord: number,
+            isSouth: boolean
+        ) => {
+            const xCoords = wallMap.get(yCoord);
+            if (!xCoords || xCoords.length === 0) return;
+
+            xCoords.sort((a, b) => a - b);
+
+            const requiredVertices = verticesAtY.get(yCoord) || new Set<number>();
+
+            let runStart = xCoords[0];
+            let runEnd = runStart + 1;
+
+            for (let i = 1; i <= xCoords.length; i++) {
+                const nextX = i < xCoords.length ? xCoords[i] : -1;
+                const isContiguous = nextX === runEnd;
+                const mustSplit = requiredVertices.has(runEnd) && isContiguous;
+
+                if (!isContiguous || mustSplit || i === xCoords.length) {
+                    const wTL = getOrAddVertex(runStart, yCoord, true);
+                    const wTR = getOrAddVertex(runEnd, yCoord, true);
+                    const wBR = getOrAddVertex(runEnd, yCoord, false);
+                    const wBL = getOrAddVertex(runStart, yCoord, false);
+
+                    if (isSouth) {
+                        addQuadCCW(wBL, wTL, wTR, wBR);
+                    } else {
+                        addQuadCCW(wBR, wTR, wTL, wBL);
+                    }
+
+                    if (mustSplit && isContiguous) {
+                        runStart = runEnd;
+                        runEnd = runStart + 1;
+                    } else if (i < xCoords.length) {
+                        runStart = nextX;
+                        runEnd = runStart + 1;
+                    }
+                } else {
+                    runEnd = nextX + 1;
+                }
+            }
+        };
+
+        const mergeAndEmitVerticalWalls = (
+            wallMap: Map<number, number[]>,
+            xCoord: number,
+            isEast: boolean
+        ) => {
+            const yCoords = wallMap.get(xCoord);
+            if (!yCoords || yCoords.length === 0) return;
+
+            yCoords.sort((a, b) => a - b);
+
+            const requiredVertices = verticesAtX.get(xCoord) || new Set<number>();
+
+            let runStart = yCoords[0];
+            let runEnd = runStart + 1;
+
+            for (let i = 1; i <= yCoords.length; i++) {
+                const nextY = i < yCoords.length ? yCoords[i] : -1;
+                const isContiguous = nextY === runEnd;
+                const mustSplit = requiredVertices.has(runEnd) && isContiguous;
+
+                if (!isContiguous || mustSplit || i === yCoords.length) {
+                    const wTL = getOrAddVertex(xCoord, runStart, true);
+                    const wTR = getOrAddVertex(xCoord, runEnd, true);
+                    const wBR = getOrAddVertex(xCoord, runEnd, false);
+                    const wBL = getOrAddVertex(xCoord, runStart, false);
+
+                    if (isEast) {
+                        addQuadCCW(wBR, wTR, wTL, wBL);
+                    } else {
+                        addQuadCCW(wBL, wTL, wTR, wBR);
+                    }
+
+                    if (mustSplit && isContiguous) {
+                        runStart = runEnd;
+                        runEnd = runStart + 1;
+                    } else if (i < yCoords.length) {
+                        runStart = nextY;
+                        runEnd = runStart + 1;
+                    }
+                } else {
+                    runEnd = nextY + 1;
+                }
+            }
+        };
+
+        for (const [y] of northWalls) {
+            mergeAndEmitHorizontalWalls(northWalls, y, false);
+            await maybeYield();
+        }
+        for (const [y] of southWalls) {
+            mergeAndEmitHorizontalWalls(southWalls, y, true);
+            await maybeYield();
+        }
+        for (const [x] of westWalls) {
+            mergeAndEmitVerticalWalls(westWalls, x, false);
+            await maybeYield();
+        }
+        for (const [x] of eastWalls) {
+            mergeAndEmitVerticalWalls(eastWalls, x, true);
+            await maybeYield();
+        }
+    }
 }
 
 /**
@@ -1134,7 +1332,7 @@ export async function generateGreedyMesh(
     zOffset: number,
     pixelSize: number,
     heightScale: number,
-    options?: MeshYieldOptions
+    options?: MeshCapOptions
 ): Promise<MeshData> {
     return generateGridMesh(
         activePixels,

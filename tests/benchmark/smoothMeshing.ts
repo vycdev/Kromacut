@@ -9,6 +9,7 @@ import {
     maskFromPngAlpha,
     maskFromJpegLuminance,
 } from '../imageFixtures.ts';
+import { printedShape } from '../helpers/printedShape.ts';
 
 // Optional positional Git ref compares the presets with the pre-change mesher in
 // the same process. Alternate order to reduce warmup/GC bias; timings are medians.
@@ -54,17 +55,16 @@ try {
             );
         };
         if (baseline) {
-            const old = await run('baseline');
-            const medium = await run('medium');
-            assert.deepEqual(
-                medium.positions,
-                old.positions,
-                `${name}: Medium changed legacy vertices`
+            const old = printedShape(await run('baseline'));
+            const medium = printedShape(await run('medium'));
+            assert.equal(medium.outline, old.outline, `${name}: Medium changed the outline`);
+            assert.deepEqual(medium.bounds, old.bounds, `${name}: Medium changed the bounds`);
+            assert.ok(
+                Math.abs(medium.volume - old.volume) <= 1e-12 * old.volume,
+                `${name}: Medium changed the volume`
             );
-            assert.deepEqual(medium.indices, old.indices, `${name}: Medium changed legacy faces`);
         }
         const names = baseline ? ['baseline' as const, ...variants] : [...variants];
-        const reference = await run('medium');
         const samples = new Map(names.map((variant) => [variant, [] as number[]]));
         const sizes = new Map<string, { vertices: number; triangles: number }>();
         for (let round = 0; round < 11; round++) {
@@ -72,16 +72,6 @@ try {
                 const start = performance.now();
                 const mesh = await run(variant);
                 const elapsed = performance.now() - start;
-                assert.equal(
-                    mesh.positions.length,
-                    reference.positions.length,
-                    `${name}: ${variant} increased vertices`
-                );
-                assert.equal(
-                    mesh.indices.length,
-                    reference.indices.length,
-                    `${name}: ${variant} changed triangle count`
-                );
                 if (round >= 2) samples.get(variant)!.push(elapsed);
                 sizes.set(variant, {
                     vertices: mesh.positions.length / 3,

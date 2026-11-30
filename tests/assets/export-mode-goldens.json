@@ -5,8 +5,8 @@
         ],
         "files": {
             "model.stl": {
-                "bytes": 26484,
-                "sha256": "d7af4bc57af84fbdcebed06c5c3a640b9cd888e6115070e2f945cfb23f359424"
+                "bytes": 24884,
+                "sha256": "3e953c6f5d8f681778dcabb78112463d5a474a2f0fefdbcd011bf1cf371236a8"
             }
         }
     },
@@ -39,9 +39,9 @@
                 "dir": true
             },
             "3D/3dmodel.model": {
-                "bytes": 33413,
-                "sha256": "e471ed5ce852447b16e4a0405692e08c38d94ad15c073a51636e637325a6b0f6",
-                "counts": "objects 6, vertices 274, triangles 528"
+                "bytes": 26062,
+                "sha256": "e6c7be1fa6fe753b047a94de3cbe94da5519fc76a2320e9cd584b8abafcec8d2",
+                "counts": "objects 6, vertices 212, triangles 404"
             },
             "Metadata/": {
                 "dir": true
@@ -93,9 +93,9 @@
                 "dir": true
             },
             "3D/3dmodel.model": {
-                "bytes": 35655,
-                "sha256": "0f25b90f6cd41b6ddde65c316be45f226aca3d9ed4cfcf27e55eb0fda9e89b8a",
-                "counts": "objects 6, vertices 274, triangles 528"
+                "bytes": 33755,
+                "sha256": "30c869d2a497d4d358a7174dd3dd99da2baf3545ffc97f7791cf72e2e99cc49a",
+                "counts": "objects 6, vertices 258, triangles 496"
             },
             "Metadata/": {
                 "dir": true
