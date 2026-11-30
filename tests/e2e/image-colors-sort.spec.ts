@@ -38,7 +38,7 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
         .getByTitle(/^#0000ff /)
         .hover();
     await expect(page.getByTestId('swatch-readout')).toHaveText(
-        '#0000ff · 30% of opaque pixels · 120 px'
+        '#0000ff · 30% of nontransparent pixels · 120 px'
     );
 
     await hue.click();
@@ -95,6 +95,10 @@ test('@smoke sorting the panel leaves 3D color order and heights alone', async (
         buffer: Buffer.from(await fourColors(page), 'base64'),
     });
     await expect(currentSize(page)).toContainText('40x10');
+    // Switch the panel before 3D mounts for the first time.
+    await page.getByRole('button', { name: 'Hue', exact: true }).click();
+    await page.getByRole('button', { name: 'List view', exact: true }).click();
+
     const mode3d = page.getByRole('button', { name: '3D', exact: true });
     const mode2d = page.getByRole('button', { name: '2D', exact: true });
     const rows = () =>
@@ -104,13 +108,31 @@ test('@smoke sorting the panel leaves 3D color order and heights alone', async (
                 return `${swatch.getAttribute('aria-label')} @ ${slider?.getAttribute('aria-valuenow')}`;
             })
         );
+    const colors = async () => (await rows()).map((row) => row.split(' @ ')[0]);
     await mode3d.click();
-    await expect.poll(async () => (await rows()).length).toBe(4);
+    // New colors enter 3D dark to light, independent of the panel's order.
+    await expect
+        .poll(colors)
+        .toEqual([
+            'Color swatch: #0000ff',
+            'Color swatch: #ff0000',
+            'Color swatch: #00ff00',
+            'Color swatch: #ffffff',
+        ]);
+    // Give green its own height so a mix-up between colors and heights would show.
+    const green = page
+        .getByLabel('Color swatch: #00ff00', { exact: true })
+        .locator('..')
+        .getByRole('slider');
+    const greenBefore = await green.getAttribute('aria-valuenow');
+    await green.focus();
+    for (let i = 0; i < 5; i++) await green.press('ArrowRight');
+    await expect(green).not.toHaveAttribute('aria-valuenow', greenBefore ?? '');
     const before = await rows();
 
     await mode2d.click();
-    await page.getByRole('button', { name: 'Hue', exact: true }).click();
-    await page.getByRole('button', { name: 'List view', exact: true }).click();
+    await page.getByRole('button', { name: 'Most used', exact: true }).click();
+    await page.getByRole('button', { name: 'Grid view', exact: true }).click();
     await mode3d.click();
     await expect.poll(rows).toEqual(before);
 });

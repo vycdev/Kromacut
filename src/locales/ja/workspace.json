@@ -142,9 +142,11 @@
         "gridView": "グリッド表示",
         "listView": "リスト表示",
         "transparent": "透明",
-        "hoverForShare": "色にカーソルを合わせると、画像に占める割合が表示されます。",
-        "colorReadout": "{{color}} · 不透明ピクセルの{{share}} · {{count}} px",
-        "transparentReadout": "透明 · {{count}} px"
+        "hoverForShare": "色にカーソルを合わせるかフォーカスすると、画像に占める割合が表示されます。",
+        "colorReadout": "{{color}} · 透明でないピクセルの{{share}} · {{count}} px",
+        "transparentReadout": "透明 · {{count}} px",
+        "swatchAccessibleName": "{{color}}、アルファ {{alpha}}、透明でないピクセルの{{share}}、{{count}} ピクセル",
+        "transparentAccessibleName": "透明、{{count}} ピクセル"
     },
     "canvasPreview": {
         "dragToMoveTheText": "ドラッグして文字を移動",

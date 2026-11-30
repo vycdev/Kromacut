@@ -142,9 +142,11 @@
         "gridView": "ग्रिड दृश्य",
         "listView": "सूची दृश्य",
         "transparent": "पारदर्शी",
-        "hoverForShare": "चित्र में किसी रंग का हिस्सा देखने के लिए उस पर कर्सर ले जाएँ।",
-        "colorReadout": "{{color}} · अपारदर्शी पिक्सेल का {{share}} · {{count}} px",
-        "transparentReadout": "पारदर्शी · {{count}} px"
+        "hoverForShare": "चित्र में किसी रंग का हिस्सा देखने के लिए उस पर कर्सर ले जाएँ या उसे फ़ोकस करें।",
+        "colorReadout": "{{color}} · गैर-पारदर्शी पिक्सेल का {{share}} · {{count}} px",
+        "transparentReadout": "पारदर्शी · {{count}} px",
+        "swatchAccessibleName": "{{color}}, अल्फ़ा {{alpha}}, गैर-पारदर्शी पिक्सेल का {{share}}, {{count}} पिक्सेल",
+        "transparentAccessibleName": "पारदर्शी, {{count}} पिक्सेल"
     },
     "canvasPreview": {
         "dragToMoveTheText": "टेक्स्ट खिसकाने के लिए खींचें",

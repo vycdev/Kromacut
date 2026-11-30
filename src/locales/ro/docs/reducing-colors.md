@@ -80,7 +80,7 @@ O etichetă precum **Rolele mele (5/8)** în selector înseamnă cinci culori ac
 
 Culorile imaginii descrie imaginea de bază, nu ajustările live neaplicate. Indicatorul său exclude pixelii complet transparenți. Indiciile afișează codul hexazecimal, alfa și numărul de pixeli. Valori alfa diferite pot crea intrări separate cu același RGB. Imaginile foarte colorate au o listă afișată limitată, nu fiecare culoare fotografică.
 
-Culorile sunt afișate începând cu **Cele mai folosite**. O bară sub fiecare mostră arată ponderea ei din pixelii opaci, pe o scară cu rădăcină pătrată, ca să rămână vizibile și culorile mici; trecerea cu mouse-ul sau focalizarea unei mostre afișează sub culori codul hex, procentul și numărul de pixeli. **Nuanță** grupează în schimb culorile după nuanță. Butonul de listă afișează o listă compactă cu codul hex, bara și procentul fiecărei culori. Ambele alegeri sunt memorate.
+Culorile sunt afișate începând cu **Cele mai folosite**. Bara de sub fiecare mostră compară numărul ei de pixeli cu cel al celei mai folosite culori, pe o scară cu rădăcină pătrată, ca să rămână vizibile și culorile cu pondere mică. Trecerea cu mouse-ul peste o mostră sau focalizarea ei afișează sub culori codul hex, procentul din pixelii netransparenți și numărul de pixeli. **Nuanță** grupează în schimb culorile după nuanță. Butonul de listă afișează o listă compactă cu codul hex, bara și procentul fiecărei culori. Ambele alegeri sunt memorate.
 
 Apasă o mostră pentru **Editează culoarea**. Folosește selectorul RGBA sau câmpul hexazecimal, apoi Aplică. Codul cu șase cifre schimbă RGB păstrând alfa curent al selectorului; cel cu opt cifre include explicit alfa. Folosește comanda de transparență sau un sufix alfa explicit când contează opacitatea.
 

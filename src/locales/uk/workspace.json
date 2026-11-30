@@ -148,9 +148,11 @@
     "gridView": "Сітка",
     "listView": "Список",
     "transparent": "Прозорий",
-    "hoverForShare": "Наведіть на колір, щоб побачити його частку в зображенні.",
-    "colorReadout": "{{color}} · {{share}} непрозорих пікселів · {{count}} пкс",
-    "transparentReadout": "Прозорий · {{count}} пкс"
+    "hoverForShare": "Наведіть на колір або сфокусуйте його, щоб побачити його частку в зображенні.",
+    "colorReadout": "{{color}} · {{share}} не повністю прозорих пікселів · {{count}} пкс",
+    "transparentReadout": "Прозорий · {{count}} пкс",
+    "swatchAccessibleName": "{{color}}, альфа {{alpha}}, {{share}} не повністю прозорих пікселів, {{count}} пікселів",
+    "transparentAccessibleName": "Прозорий, {{count}} пікселів"
   },
   "canvasPreview": {
     "dragToMoveTheText": "Перетягніть, щоб перемістити текст",

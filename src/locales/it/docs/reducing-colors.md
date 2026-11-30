@@ -80,7 +80,7 @@ Le tavolozze integrate e dei fornitori sono di sola lettura. Clonale per persona
 
 Descrive la sorgente, non regolazioni live non incorporate. Il contatore esclude trasparenza completa. Le descrizioni mostrano esadecimale, alfa e pixel. Alfa diversi possono creare voci separate con stesso RGB. Immagini molto colorate hanno una lista limitata, non ogni colore fotografico.
 
-I colori sono elencati dai **Più usati**. Una barra sotto ogni campione mostra la sua quota dei pixel opachi su scala a radice quadrata, così i colori piccoli restano visibili; passando sopra o mettendo a fuoco un campione compaiono esadecimale, percentuale e numero di pixel sotto i colori. **Tonalità** raggruppa invece i colori per tonalità. Il pulsante elenco mostra un elenco compatto con esadecimale, barra e percentuale di ogni colore. Entrambe le scelte vengono ricordate.
+I colori sono elencati dai **Più usati**. La barra sotto ogni campione confronta il suo numero di pixel con il colore più usato su scala a radice quadrata, così i colori poco usati restano visibili. Passando sopra o mettendo a fuoco un campione compaiono sotto i colori il suo esadecimale, la sua percentuale dei pixel non trasparenti e il suo numero di pixel. **Tonalità** raggruppa invece i colori per tonalità. Il pulsante elenco mostra un elenco compatto con esadecimale, barra e percentuale di ogni colore. Entrambe le scelte vengono ricordate.
 
 Fai clic su un campione per **Modifica colore**. Usa RGBA o esadecimale, poi Applica. Sei cifre cambiano RGB mantenendo l’alfa corrente; otto includono alfa esplicito. Usa il controllo trasparenza o un suffisso alfa quando l’opacità conta.
 

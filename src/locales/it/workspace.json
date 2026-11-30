@@ -145,9 +145,11 @@
     "gridView": "Vista a griglia",
     "listView": "Vista a elenco",
     "transparent": "Trasparente",
-    "hoverForShare": "Passa sopra un colore per vederne la quota nell’immagine.",
-    "colorReadout": "{{color}} · {{share}} dei pixel opachi · {{count}} px",
-    "transparentReadout": "Trasparente · {{count}} px"
+    "hoverForShare": "Passa sopra un colore o mettilo a fuoco per vederne la quota nell’immagine.",
+    "colorReadout": "{{color}} · {{share}} dei pixel non trasparenti · {{count}} px",
+    "transparentReadout": "Trasparente · {{count}} px",
+    "swatchAccessibleName": "{{color}}, alfa {{alpha}}, {{share}} dei pixel non trasparenti, {{count}} pixel",
+    "transparentAccessibleName": "Trasparente, {{count}} pixel"
   },
   "canvasPreview": {
     "dragToMoveTheText": "Trascina per spostare il testo",

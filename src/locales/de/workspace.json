@@ -142,9 +142,11 @@
     "gridView": "Rasteransicht",
     "listView": "Listenansicht",
     "transparent": "Transparent",
-    "hoverForShare": "Fahre über eine Farbe, um ihren Anteil am Bild zu sehen.",
-    "colorReadout": "{{color}} · {{share}} der deckenden Pixel · {{count}} px",
-    "transparentReadout": "Transparent · {{count}} px"
+    "hoverForShare": "Fahre über eine Farbe oder fokussiere sie, um ihren Anteil am Bild zu sehen.",
+    "colorReadout": "{{color}} · {{share}} der nicht transparenten Pixel · {{count}} px",
+    "transparentReadout": "Transparent · {{count}} px",
+    "swatchAccessibleName": "{{color}}, Alpha {{alpha}}, {{share}} der nicht transparenten Pixel, {{count}} Pixel",
+    "transparentAccessibleName": "Transparent, {{count}} Pixel"
   },
   "canvasPreview": {
     "dragToMoveTheText": "Ziehen, um den Text zu verschieben",

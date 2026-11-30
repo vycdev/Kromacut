@@ -1053,6 +1053,12 @@ function App(): React.ReactElement | null {
                                                 swatches={swatches}
                                                 loading={swatchesLoading}
                                                 cap={SWATCH_CAP}
+                                                pixelCount={
+                                                    imageDimensions
+                                                        ? imageDimensions.width *
+                                                          imageDimensions.height
+                                                        : undefined
+                                                }
                                                 onSwatchDelete={onSwatchDelete}
                                                 onSwatchApply={onSwatchApply}
                                             />

@@ -145,9 +145,11 @@
     "gridView": "Vizualizare grilă",
     "listView": "Vizualizare listă",
     "transparent": "Transparent",
-    "hoverForShare": "Treci cu mouse-ul peste o culoare pentru a vedea ponderea ei în imagine.",
-    "colorReadout": "{{color}} · {{share}} din pixelii opaci · {{count}} px",
-    "transparentReadout": "Transparent · {{count}} px"
+    "hoverForShare": "Treci cu mouse-ul peste o culoare sau focalizeaz-o ca să vezi ponderea ei în imagine.",
+    "colorReadout": "{{color}} · {{share}} din pixelii netransparenți · {{count}} px",
+    "transparentReadout": "Transparent · {{count}} px",
+    "swatchAccessibleName": "{{color}}, alfa {{alpha}}, {{share}} din pixelii netransparenți, {{count}} pixeli",
+    "transparentAccessibleName": "Transparent, {{count}} pixeli"
   },
   "canvasPreview": {
     "dragToMoveTheText": "Trage pentru a muta textul",

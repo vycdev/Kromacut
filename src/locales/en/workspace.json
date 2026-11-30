@@ -142,9 +142,11 @@
         "gridView": "Grid view",
         "listView": "List view",
         "transparent": "Transparent",
-        "hoverForShare": "Hover a color to see its share of the image.",
-        "colorReadout": "{{color}} · {{share}} of opaque pixels · {{count}} px",
-        "transparentReadout": "Transparent · {{count}} px"
+        "hoverForShare": "Hover over or focus a color to see its share of the image.",
+        "colorReadout": "{{color}} · {{share}} of nontransparent pixels · {{count}} px",
+        "transparentReadout": "Transparent · {{count}} px",
+        "swatchAccessibleName": "{{color}}, alpha {{alpha}}, {{share}} of nontransparent pixels, {{count}} pixels",
+        "transparentAccessibleName": "Transparent, {{count}} pixels"
     },
     "canvasPreview": {
         "dragToMoveTheText": "Drag to move the text",

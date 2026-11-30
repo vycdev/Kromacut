@@ -145,9 +145,11 @@
     "gridView": "Vue en grille",
     "listView": "Vue en liste",
     "transparent": "Transparent",
-    "hoverForShare": "Survolez une couleur pour voir sa part de l’image.",
-    "colorReadout": "{{color}} · {{share}} des pixels opaques · {{count}} px",
-    "transparentReadout": "Transparent · {{count}} px"
+    "hoverForShare": "Survolez ou ciblez une couleur pour voir sa part de l’image.",
+    "colorReadout": "{{color}} · {{share}} des pixels non transparents · {{count}} px",
+    "transparentReadout": "Transparent · {{count}} px",
+    "swatchAccessibleName": "{{color}}, alpha {{alpha}}, {{share}} des pixels non transparents, {{count}} pixels",
+    "transparentAccessibleName": "Transparent, {{count}} pixels"
   },
   "canvasPreview": {
     "dragToMoveTheText": "Faites glisser pour déplacer le texte",

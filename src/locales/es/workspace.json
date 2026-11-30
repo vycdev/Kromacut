@@ -145,9 +145,11 @@
     "gridView": "Vista de cuadrícula",
     "listView": "Vista de lista",
     "transparent": "Transparente",
-    "hoverForShare": "Pasa el cursor sobre un color para ver su proporción en la imagen.",
-    "colorReadout": "{{color}} · {{share}} de los píxeles opacos · {{count}} px",
-    "transparentReadout": "Transparente · {{count}} px"
+    "hoverForShare": "Pasa el cursor sobre un color o enfócalo para ver su proporción en la imagen.",
+    "colorReadout": "{{color}} · {{share}} de los píxeles no transparentes · {{count}} px",
+    "transparentReadout": "Transparente · {{count}} px",
+    "swatchAccessibleName": "{{color}}, alfa {{alpha}}, {{share}} de los píxeles no transparentes, {{count}} píxeles",
+    "transparentAccessibleName": "Transparente, {{count}} píxeles"
   },
   "canvasPreview": {
     "dragToMoveTheText": "Arrastra para mover el texto",

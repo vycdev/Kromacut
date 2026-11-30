@@ -28,15 +28,32 @@ export interface ViewSwatch {
 
 export interface OrderedSwatch<T extends ViewSwatch> {
     swatch: T;
-    /** Share of all opaque pixels (0–1); 0 for the transparent bucket. */
+    /** Share of all nontransparent pixels (0–1); 0 for the transparent bucket. */
     share: number;
     /** Bar length 0–1 relative to the most used color, on a square-root scale. */
     bar: number;
 }
 
+export interface OrderOptions {
+    /**
+     * Nontransparent pixels in the whole image. Swatch lists are capped, so summing the listed
+     * counts would overstate every share on photos with many colors.
+     */
+    nontransparentPixels?: number;
+    /** Keep at most this many opaque colors: the most used ones, whatever the sort. */
+    cap?: number;
+}
+
 const isTransparent = (s: ViewSwatch) => s.isTransparent === true || s.a === 0;
 
 const hexKey = (s: ViewSwatch) => `${s.hex.toLowerCase()}:${s.a}`;
+
+const byShare = (x: ViewSwatch, y: ViewSwatch) => {
+    if (x.count !== y.count) return y.count - x.count;
+    const a = hexKey(x);
+    const b = hexKey(y);
+    return a < b ? -1 : a > b ? 1 : 0;
+};
 
 function hueSorted<T extends ViewSwatch>(list: T[]): T[] {
     const hsl = new Map<T, { h: number; s: number; l: number }>();
@@ -57,29 +74,22 @@ function hueSorted<T extends ViewSwatch>(list: T[]): T[] {
 
 /**
  * Swatches in display order. "share" puts the most used color first (ties by hex, then alpha);
- * "hue" groups by hue. The transparent bucket is always last.
+ * "hue" groups by hue. With a cap, the most used colors are kept in either order. The transparent
+ * bucket is always last. The input array is never reordered.
  */
 export function orderSwatches<T extends ViewSwatch>(
     swatches: readonly T[],
-    sort: SwatchSort
+    sort: SwatchSort,
+    options: OrderOptions = {}
 ): OrderedSwatch<T>[] {
-    const opaque = swatches.filter((s) => !isTransparent(s));
+    let opaque = swatches.filter((s) => !isTransparent(s)).sort(byShare);
     const transparent = swatches.filter(isTransparent);
-    let total = 0;
-    let max = 0;
-    for (const s of opaque) {
-        total += s.count;
-        if (s.count > max) max = s.count;
-    }
-    const ordered =
-        sort === 'share'
-            ? opaque.slice().sort((x, y) => {
-                  if (x.count !== y.count) return y.count - x.count;
-                  const a = hexKey(x);
-                  const b = hexKey(y);
-                  return a < b ? -1 : a > b ? 1 : 0;
-              })
-            : hueSorted(opaque);
+    let listed = 0;
+    for (const s of opaque) listed += s.count;
+    const total = Math.max(listed, options.nontransparentPixels ?? 0);
+    const max = opaque.length > 0 ? opaque[0].count : 0;
+    if (options.cap !== undefined) opaque = opaque.slice(0, Math.max(0, options.cap));
+    const ordered = sort === 'share' ? opaque : hueSorted(opaque);
     return [
         ...ordered.map((swatch) => ({
             swatch,
@@ -90,22 +100,33 @@ export function orderSwatches<T extends ViewSwatch>(
     ];
 }
 
-/**
- * A share as a short localized percentage: whole numbers from 10%, one decimal from 1%, two from
- * 0.1%, and "<0.1%" below that (never "0%" for a color that is present).
- */
-export function formatShare(share: number, locale?: string): string {
-    const format = (value: number, digits: number) =>
-        new Intl.NumberFormat(locale, {
+const formatters = new Map<string, Intl.NumberFormat>();
+function percent(value: number, digits: number, locale?: string) {
+    const key = `${locale ?? ''}|${digits}`;
+    let format = formatters.get(key);
+    if (!format) {
+        format = new Intl.NumberFormat(locale, {
             style: 'percent',
             minimumFractionDigits: digits,
             maximumFractionDigits: digits,
-        }).format(value);
-    if (!(share > 0)) return format(0, 0);
-    if (share >= 0.1) return format(share, 0);
-    if (share >= 0.01) return format(share, 1);
-    if (share >= 0.001) return format(share, 2);
-    return `<${format(0.001, 1)}`;
+        });
+        formatters.set(key, format);
+    }
+    return format.format(value);
+}
+
+/**
+ * A share as a short localized percentage: whole numbers from 10%, one decimal from 1%, two from
+ * 0.1%, and "<0.1%" below that (never "0%" for a color that is present). The precision is chosen
+ * after rounding, so 9.99% reads "10%", not "10.0%".
+ */
+export function formatShare(share: number, locale?: string): string {
+    if (!(share > 0)) return percent(0, 0, locale);
+    const p = share * 100;
+    if (Math.round(p) >= 10) return percent(share, 0, locale);
+    if (Math.round(p * 10) / 10 >= 1) return percent(share, 1, locale);
+    if (Math.round(p * 100) / 100 >= 0.1) return percent(share, 2, locale);
+    return `<${percent(0.001, 1, locale)}`;
 }
 
 export function loadSwatchViewPrefs(): SwatchViewPrefs {

@@ -142,9 +142,11 @@
         "gridView": "গ্রিড দৃশ্য",
         "listView": "তালিকা দৃশ্য",
         "transparent": "স্বচ্ছ",
-        "hoverForShare": "ছবিতে কোনো রঙের অংশ দেখতে তার ওপর কার্সর রাখুন।",
-        "colorReadout": "{{color}} · অস্বচ্ছ পিক্সেলের {{share}} · {{count}} px",
-        "transparentReadout": "স্বচ্ছ · {{count}} px"
+        "hoverForShare": "ছবিতে কোনো রঙের অংশ দেখতে তার ওপর কার্সর রাখুন বা সেটি ফোকাস করুন।",
+        "colorReadout": "{{color}} · অস্বচ্ছ নয় এমন পিক্সেলের {{share}} · {{count}} px",
+        "transparentReadout": "স্বচ্ছ · {{count}} px",
+        "swatchAccessibleName": "{{color}}, আলফা {{alpha}}, অস্বচ্ছ নয় এমন পিক্সেলের {{share}}, {{count}}টি পিক্সেল",
+        "transparentAccessibleName": "স্বচ্ছ, {{count}}টি পিক্সেল"
     },
     "canvasPreview": {
         "dragToMoveTheText": "লেখা সরাতে টানুন",
