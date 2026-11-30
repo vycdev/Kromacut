@@ -20,9 +20,9 @@ Der **Algorithmus** gruppiert die Quelle zunächst in eine Zwischenpalette, dere
 | Feld oder Aktion | Bedeutung |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Palette: Automatisch | Findet bildabhängige Farben und begrenzt anschließend ihre Anzahl. |
-| Palette: integriert, Hersteller oder eigene | Ordnet das Zwischenbild den aktivierten Farben der gewählten Palette zu. Nicht jede verfügbare Farbe muss vorkommen. |
+| Palette: integriert, Hersteller oder eigene | Ordnet das Zwischenbild den aktivierten Farben aller angehakten Paletten zu. Nicht jede verfügbare Farbe muss vorkommen. |
 | Details erhalten | Nur für feste Paletten; standardmäßig aus. Hält benachbarte Farben getrennt, wenn die Palette es zulässt, bei etwas geringerer Farbtreue. |
-| Anzahl der Farben | Endgültige Obergrenze für Automatisch: 2 bis 256, Standard 16. Bei fester Palette deaktiviert. |
+| Anzahl der Farben | Endgültige Obergrenze für Automatisch: 2 bis 256, Standard 16. Bei festen Paletten deaktiviert; zeigt dann, wie viele aktivierte Farben sie bieten. |
 | Algorithmus | Reduktionsmethode der ersten Stufe. Standard: K-Means. |
 | Anwenden | Verarbeitet das zugrunde liegende Bild und erzeugt einen Rückgängig-Schritt. Das Ändern einer Einstellung allein färbt es nicht um. |
 | Rücksetz-Pfeil | Stellt Automatisch, 16 Farben und K-Means wieder her und schaltet Details erhalten aus. Ein früheres Bild wird damit nicht wiederhergestellt. |
@@ -50,9 +50,11 @@ Es gibt keinen allgemein besten Algorithmus. Prüfe Motiv, kleine Schrift und wi
 
 Eine feste Palette bietet nur ihre ausgewählten Farben. Nach einer eventuellen ersten Reduktionsstufe wird jeder nichttransparente Pixel der nächstgelegenen verfügbaren Farbe im Lab-Farbraum zugeordnet. Dies ist eine Bildfarbabstimmung, keine optische Filamentsimulation.
 
+Du kannst in der Liste **Palette** mehrere Paletten anhaken, zum Beispiel die Herstellerpaletten deiner vorhandenen Spulen plus eine eigene Palette mit zusätzlichen Farben. Anwenden ordnet dann den aktivierten Farben aller angehakten Paletten gemeinsam zu; eine Farbe, die in mehreren davon vorkommt, zählt nur einmal. Das Feld zeigt, wie viele Paletten angehakt sind und wie viele Farben sie umfassen. Wenn du **Automatisch** anhakst, werden die übrigen Häkchen entfernt, und wenn du das Häkchen der letzten Palette entfernst, kehrt die Auswahl zu Automatisch zurück. Details erhalten und der unten beschriebene Hinweis auf fehlende Farben berücksichtigen alle angehakten Paletten.
+
 Mit **Details erhalten** wählt Kromacut die Palettenfarben für alle Quellfarben gemeinsam statt einzeln. Es wägt ab, wie nah jede Farbe bleibt, gegenüber den Kanten zwischen Farben, die sich berühren: Würden zwei benachbarte Farben zu einer Palettenfarbe verschmelzen, kann es eine davon auf eine andere nahe Palettenfarbe legen, damit die Kante sichtbar bleibt, und es bestraft das Vertauschen der helleren Seite. Falten und Konturen, die die Zuordnung zur nächsten Farbe einebnet, können so erhalten bleiben, bei etwas größerer mittlerer Farbabweichung. Bei unruhigen Fotos können Sprenkel einer nahen Palettenfarbe entstehen, und neben einem Ton, der der Palette fehlt, kann eine Kante umgekehrt schattiert werden; vergleiche das Ergebnis daher mit Rückgängig. Dasselbe Bild mit denselben Einstellungen ergibt immer dasselbe Ergebnis. Der Schalter gilt für die Sitzung und wird mit dem Rücksetz-Pfeil ausgeschaltet. Mit dem Algorithmus Keiner (nur Nachbearbeitung) werden bei einem Foto nur die 1.024 häufigsten Farben so gewählt; die übrigen erhalten ihre nächste Palettenfarbe.
 
-Nach Anwenden mit einer festen Palette erscheint ein Hinweis, wenn mindestens ein Viertel des Bildes mehr als ΔE 20 von jeder aktivierten Palettenfarbe entfernt ist, zum Beispiel: „32 % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem dunkle Töne. Erwäge, ein dunkles Filament hinzuzufügen.“ Keine Zuordnung kann Töne zurückholen, die der Palette fehlen; eine nähere Farbe hinzuzufügen oder zu aktivieren schon. Der Hinweis informiert nur: Er ändert nichts und verschwindet nach Rückgängig, jeder anderen Bildbearbeitung oder einer Änderung der Palette. Der Prozentwert zählt nur sichtbare Pixel, so wie sie nach dem Algorithmus-Schritt sind.
+Nach Anwenden mit einer festen Palette erscheint ein Hinweis, wenn mindestens ein Viertel des Bildes mehr als ΔE 20 von jeder aktivierten Palettenfarbe entfernt ist, zum Beispiel: „32 % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem dunkle Töne. Erwäge, ein dunkles Filament hinzuzufügen.“ Keine Zuordnung kann Töne zurückholen, die der Palette fehlen; eine nähere Farbe hinzuzufügen oder zu aktivieren schon. Der Hinweis informiert nur: Er ändert nichts und verschwindet nach Rückgängig, jeder anderen Bildbearbeitung oder einer Änderung an den angehakten Paletten oder ihren Farben. Der Prozentwert zählt nur sichtbare Pixel, so wie sie nach dem Algorithmus-Schritt sind.
 
 **Herstellerpaletten** sind inoffizielle Referenzsets aus Filamentnamen und beworbenen Hex-Farben. Sie garantieren weder aktuelle Produktverfügbarkeit noch Genauigkeit der Druckfarben. Die Bambu-Referenzfarben verwenden beispielsweise [Bambu Labs Filament-Hex-Tabelle](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut ist weder mit Herstellern verbunden noch wird es von ihnen unterstützt oder empfohlen.
 
@@ -62,19 +64,19 @@ Integrierte Paletten und Herstellerpaletten sind schreibgeschützt. Klone eine P
 
 | Steuerelement | Vorgehen |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Neue Palette erstellen | Benenne sie und füge mindestens eine aktivierte gültige Farbe hinzu. Die Palette wird ausgewählt. |
+| Neue Palette erstellen | Benenne sie und füge mindestens eine aktivierte gültige Farbe hinzu. Sie wird zur einzigen angehakten Palette. |
 | Ausgewählte Palette bearbeiten | Ändert eine eigene Palette, nicht die aktuellen Bildpixel. Wende danach die Quantisierung an. |
 | Farbe hinzufügen | Fügt Farbwähler, Hex-Feld und optionalen Namen hinzu. Gültig sind `#RGB` oder `#RRGGBB`; ungültige Zeilen werden beim Speichern ausgelassen. |
 | Optionaler Farbname | Beschriftet eine Farbe, etwa mit einem Spulennamen. Beeinflusst die Zuordnung nicht. |
 | Augenschalter | Deaktiviert eine gespeicherte Farbe, ohne sie zu löschen. Mindestens eine gültige Farbe muss aktiviert bleiben. |
 | Zeile entfernen | Löscht die Zeile; die letzte Zeile lässt sich nicht entfernen. |
 | Klonen | Kopiert eine andere Palette als Automatisch in eine bearbeitbare eigene Palette und erhält Namen sowie Deaktivierungskennzeichen. |
-| Importieren | Liest eine `.kpal`-Datei und meldet importierte, überschriebene, doppelte oder umbenannte Einträge. Wählt gegebenenfalls die erste importierte Palette. |
+| Importieren | Liest eine `.kpal`-Datei und meldet importierte, überschriebene, doppelte oder umbenannte Einträge. Hakt gegebenenfalls nur die erste importierte Palette an. |
 | Exportieren | Speichert die ausgewählte eigene Palette als `.kpal`, einschließlich Namen und deaktivierter Farben. Klone integrierte Paletten zuerst, um eine bearbeitbare Kopie zu exportieren. |
-| Ausgewählte Palette löschen | Entfernt die gespeicherte Palette und setzt die Auswahl auf Automatisch zurück. Löscht keine Bildpixel. |
+| Ausgewählte Palette löschen | Entfernt die gespeicherte Palette und ihr Häkchen; ist sonst nichts angehakt, kehrt Palette zu Automatisch zurück. Löscht keine Bildpixel. |
 | Speichern / Abbrechen | Übernimmt oder verwirft den Bearbeitungsentwurf. |
 
-Eine Auswahlbeschriftung wie **Meine Spulen (5/8)** bedeutet fünf aktivierte Farben aus acht gespeicherten Einträgen. Nur aktivierte Farben nehmen teil. Paletten und Auswahl werden lokal gespeichert; exportiere Sicherungen, bevor du App- oder Browserspeicher löschst. Sie sind von [Filamentprofilen](settings-and-controls#filament-profile-files) getrennt.
+Bearbeiten, Klonen, Exportieren und Löschen wirken auf eine einzelne Palette und stehen daher nur zur Verfügung, solange genau eine Palette angehakt ist. Eine Auswahlbeschriftung wie **Meine Spulen (5/8)** bedeutet fünf aktivierte Farben aus acht gespeicherten Einträgen. Nur aktivierte Farben nehmen teil. Paletten und welche davon angehakt sind, werden lokal gespeichert; exportiere Sicherungen, bevor du App- oder Browserspeicher löschst. Sie sind von [Filamentprofilen](settings-and-controls#filament-profile-files) getrennt.
 
 ## Bildfarben
 

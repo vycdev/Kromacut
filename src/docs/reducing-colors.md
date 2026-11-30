@@ -20,9 +20,9 @@ The **Algorithm** first groups the source into an intermediate palette, and Krom
 | Field or action                        | Meaning                                                                                                                            |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Palette: Auto                          | Finds image-dependent colors, then limits their count.                                                                             |
-| Palette: built-in, supplier, or custom | Maps the intermediate image to the selected palette's enabled colors. Not every available color must appear.                       |
+| Palette: built-in, supplier, or custom | Maps the intermediate image to the enabled colors of every checked palette. Not every available color must appear.                 |
 | Keep detail                            | Fixed palettes only; off by default. Keeps neighboring colors apart when the palette allows it, at a small cost in color accuracy. |
-| Number of Colors                       | Auto's final upper limit: 2 to 256, default 16. Disabled for a fixed palette.                                                      |
+| Number of Colors                       | Auto's final upper limit: 2 to 256, default 16. With fixed palettes it is disabled and shows how many enabled colors they offer.   |
 | Algorithm                              | First-stage reduction method. Default: K-means.                                                                                    |
 | Apply                                  | Processes the underlying image and creates an Undo step. Changing a setting alone does not recolor it.                             |
 | Reset arrow                            | Restores Auto, 16 colors, K-means, and Keep detail off. It does not restore an earlier image.                                      |
@@ -50,9 +50,11 @@ There is no universally best algorithm. Inspect the subject, small lettering, an
 
 A fixed palette offers only its chosen colors. After any first-stage reduction, each nontransparent pixel maps to the nearest available color in Lab color space. This is image-color matching, not filament optical simulation.
 
+You can check several palettes in the **Palette** list, for example the supplier palettes of the spools you own plus a custom palette of extras. Apply then maps to the enabled colors of all checked palettes together; a color in more than one of them counts once. The field shows how many palettes and colors are checked. Checking **Auto** unchecks the rest, and unchecking the last palette returns to Auto. Keep detail and the palette gap note below cover all checked palettes.
+
 With **Keep detail** on, Kromacut picks the palette colors for all source colors together instead of one at a time. It weighs how close each color stays against the edges between colors that touch: when two neighboring colors would merge into one palette color, it can move one of them to another nearby palette color so the edge stays visible, and it penalizes swapping which side is lighter. Folds and outlines that nearest matching flattens can survive, for a slightly larger average color difference. On busy photos it can add specks of a nearby palette color, and next to a tone the palette lacks it can shade an edge the other way round, so compare the result with Undo. The same image and settings always give the same result. The switch lasts for the session and turns off with the Reset arrow. With Algorithm None (postprocess only) on a photo, only the 1,024 most common colors are chosen this way; the rest take their nearest palette color.
 
-After Apply with a fixed palette, a note appears when at least a quarter of the image is more than ΔE 20 from every enabled palette color, for example: “32% of the image has no close color in this palette, mostly dark tones. Consider adding a dark filament.” No mapping can recover tones the palette lacks; adding or enabling a closer color can. The note only informs: it changes nothing, and it disappears after Undo, any other image edit, or a change to the palette. The percentage counts only visible pixels, as they are after the Algorithm step.
+After Apply with a fixed palette, a note appears when at least a quarter of the image is more than ΔE 20 from every enabled palette color, for example: “32% of the image has no close color in this palette, mostly dark tones. Consider adding a dark filament.” No mapping can recover tones the palette lacks; adding or enabling a closer color can. The note only informs: it changes nothing, and it disappears after Undo, any other image edit, or a change to the checked palettes or their colors. The percentage counts only visible pixels, as they are after the Algorithm step.
 
 **Supplier Palettes** are unofficial reference sets of filament names and advertised hex colors. They do not guarantee current product availability or printed-color accuracy. For example, Bambu reference colors use [Bambu Lab's filament hex chart](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut is not affiliated with or endorsed by manufacturers.
 
@@ -60,21 +62,21 @@ Built-in and supplier palettes are read-only. Clone one to customize it. Use [fi
 
 ## Custom Palettes
 
-| Control                 | What to do                                                                                                                                 |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Create new palette      | Name it and add at least one enabled valid color. It becomes selected.                                                                     |
-| Edit selected palette   | Changes a custom palette, not current image pixels. Apply quantization afterward.                                                          |
-| Add color               | Adds a picker, hex field, and optional name. Valid entries use `#RGB` or `#RRGGBB`; invalid rows are omitted on Save.                      |
-| Optional color name     | Labels a color, for example a spool name. It does not change matching.                                                                     |
-| Eye toggle              | Disables a saved color without deleting it. At least one valid color must remain enabled.                                                  |
-| Remove row              | Deletes the row; you cannot remove the last row.                                                                                           |
-| Clone                   | Copies a non-Auto palette to an editable custom palette, preserving names and disabled flags.                                              |
-| Import                  | Reads a `.kpal` file and reports imported, overwritten, duplicate, or renamed entries. Selects the first imported palette when applicable. |
-| Export                  | Saves the selected custom palette as `.kpal`, including names and disabled colors. Clone built-ins first to export an editable copy.       |
-| Delete selected palette | Removes the saved palette and returns its selection to Auto. Does not erase image pixels.                                                  |
-| Save / Cancel           | Commits or discards the editor draft.                                                                                                      |
+| Control                 | What to do                                                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create new palette      | Name it and add at least one enabled valid color. It becomes the only checked palette.                                                         |
+| Edit selected palette   | Changes a custom palette, not current image pixels. Apply quantization afterward.                                                              |
+| Add color               | Adds a picker, hex field, and optional name. Valid entries use `#RGB` or `#RRGGBB`; invalid rows are omitted on Save.                          |
+| Optional color name     | Labels a color, for example a spool name. It does not change matching.                                                                         |
+| Eye toggle              | Disables a saved color without deleting it. At least one valid color must remain enabled.                                                      |
+| Remove row              | Deletes the row; you cannot remove the last row.                                                                                               |
+| Clone                   | Copies a non-Auto palette to an editable custom palette, preserving names and disabled flags.                                                  |
+| Import                  | Reads a `.kpal` file and reports imported, overwritten, duplicate, or renamed entries. Checks only the first imported palette when applicable. |
+| Export                  | Saves the selected custom palette as `.kpal`, including names and disabled colors. Clone built-ins first to export an editable copy.           |
+| Delete selected palette | Removes the saved palette and unchecks it; with nothing else checked, Palette returns to Auto. Does not erase image pixels.                    |
+| Save / Cancel           | Commits or discards the editor draft.                                                                                                          |
 
-A selector label such as **My Spools (5/8)** means five enabled colors out of eight saved entries. Only enabled colors participate. Palettes and the selection are saved locally; export backups before clearing app/browser storage. They are separate from [filament profiles](settings-and-controls#filament-profile-files).
+Edit, Clone, Export and Delete act on one palette, so they are available while exactly one palette is checked. A selector label such as **My Spools (5/8)** means five enabled colors out of eight saved entries. Only enabled colors participate. Palettes and which of them are checked are saved locally; export backups before clearing app/browser storage. They are separate from [filament profiles](settings-and-controls#filament-profile-files).
 
 ## Image Colors
 
