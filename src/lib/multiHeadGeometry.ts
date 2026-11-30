@@ -29,6 +29,11 @@ interface ColorRegion {
     hex: string;
     topLayer: number;
     pixels: number[];
+    /** Smallest rectangle (in flipped mask rows) holding every pixel. */
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
     geometry?: MeshData;
 }
 
@@ -109,11 +114,25 @@ export async function* generateMultiHeadMeshes(
             if (regionIndex === undefined) {
                 regionIndex = regions.length;
                 regionByKey.set(key, regionIndex);
-                regions.push({ hex, topLayer, pixels: [] });
+                regions.push({
+                    hex,
+                    topLayer,
+                    pixels: [],
+                    left: x,
+                    top: height - 1 - y,
+                    right: x,
+                    bottom: height - 1 - y,
+                });
             }
-            const pixel = (height - 1 - y) * width + x;
+            const row = height - 1 - y;
+            const pixel = row * width + x;
             labels[pixel] = regionIndex + 1;
-            regions[regionIndex].pixels.push(pixel);
+            const region = regions[regionIndex];
+            region.pixels.push(pixel);
+            if (x < region.left) region.left = x;
+            if (x > region.right) region.right = x;
+            if (row < region.top) region.top = row;
+            if (row > region.bottom) region.bottom = row;
             if (x % 1024 === 0) await maybeYield();
         }
         await maybeYield();
@@ -124,6 +143,10 @@ export async function* generateMultiHeadMeshes(
         onYield,
     });
     if (!isCurrent()) return;
+    // One mask, set and cleared per region, and each region meshes only its
+    // bounding box: a photo with thousands of small color regions no longer
+    // allocates and scans the whole image once per region (#191).
+    const mask = new Uint8Array(labels.length);
     for (let layerIndex = 0; layerIndex < heights.length; layerIndex++) {
         const baseZ = layerIndex === 0 ? 0 : heights[layerIndex - 1];
         const topZ = heights[layerIndex];
@@ -141,13 +164,18 @@ export async function* generateMultiHeadMeshes(
                     : resolveNozzleIndex(plan, filamentIndex, layerIndex);
             if (!filament || !previewHex || nozzleIndex === undefined) throw invalidPlan();
             if (!region.geometry) {
-                const mask = new Uint8Array(labels.length);
                 for (let i = 0; i < region.pixels.length; i++) {
                     mask[region.pixels[i]] = 1;
                     if (i % 4096 === 0) await maybeYield();
                 }
                 if (!isCurrent()) return;
                 region.geometry = await meshMask(mask, {
+                    bounds: {
+                        x: region.left,
+                        y: region.top,
+                        w: region.right - region.left + 1,
+                        h: region.bottom - region.top + 1,
+                    },
                     yieldIntervalMs: options.yieldIntervalMs,
                     onYield,
                     onProgress: (progress) =>
@@ -157,6 +185,7 @@ export async function* generateMultiHeadMeshes(
                                 (regionIndex + progress.progress * 0.9) / activeRegions.length,
                         }),
                 });
+                for (let i = 0; i < region.pixels.length; i++) mask[region.pixels[i]] = 0;
             }
             if (!isCurrent()) return;
             const { positions: unitPositions, indices, metrics } = region.geometry;

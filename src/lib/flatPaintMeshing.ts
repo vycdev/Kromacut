@@ -11,6 +11,16 @@ import {
 type Point = { key: string; id: number; x: number; y: number };
 type Rect = { x: number; y: number; w: number; h: number };
 
+/** Options for one mask of {@link createFlatPaintMesher}. */
+export interface FlatPaintMaskOptions extends MeshYieldOptions {
+    /**
+     * A rectangle that holds every set cell of the mask. Only it is scanned, so a
+     * small region of a large image costs its own area, not the whole image's.
+     * The mesh is the same as a whole-image scan, in the same order.
+     */
+    bounds?: Rect;
+}
+
 // Keep each synchronous triangulation bounded, including successful caps.
 const MAX_CAP_BOUNDARY_VERTICES = 1024;
 
@@ -184,7 +194,7 @@ export async function createFlatPaintMesher(
     pixelSize: number,
     strength: SmoothMeshingStrength,
     options: MeshYieldOptions = {}
-): Promise<(mask: Uint8Array, options?: MeshYieldOptions) => Promise<MeshData>> {
+): Promise<(mask: Uint8Array, options?: FlatPaintMaskOptions) => Promise<MeshData>> {
     const { stride, vertex, diamondPoint, directions, cellPolygon, diamondOwners, specialCells } =
         await createTessellation(layerCounts, width, height, strength, options);
 
@@ -195,7 +205,24 @@ export async function createFlatPaintMesher(
         const indices: number[] = [];
         const vertices = new Map<string, number>();
         const walls = new Map<string, [Point, Point]>();
-        const visited = new Uint8Array(width * height);
+        // Scan only the cells that can be set, in the same row-major order as
+        // a whole-image scan, so the mesh does not depend on the bounds.
+        const scan = meshOptions.bounds ?? { x: 0, y: 0, w: width, h: height };
+        const scanRight = scan.x + scan.w;
+        const scanBottom = scan.y + scan.h;
+        if (
+            scan.x < 0 ||
+            scan.y < 0 ||
+            scan.w < 0 ||
+            scan.h < 0 ||
+            scanRight > width ||
+            scanBottom > height
+        ) {
+            throw new Error('Flat Paint mask bounds fall outside the image');
+        }
+        const scanCells = Math.max(1, scan.w * scan.h);
+        const visited = new Uint8Array(scan.w * scan.h);
+        const visitedIndex = (x: number, y: number) => (y - scan.y) * scan.w + x - scan.x;
         let activePixelCount = 0;
         let completedCapCells = 0;
         let lastCapProgress = 0;
@@ -277,7 +304,7 @@ export async function createFlatPaintMesher(
                     if (emitPolygon(polygon)) {
                         completedCapCells += w * h;
                         if (reportChunks) {
-                            reportCapsProgress((completedCapCells / (width * height)) * 0.9);
+                            reportCapsProgress((completedCapCells / scanCells) * 0.9);
                         }
                         await yieldMesh();
                         continue;
@@ -300,15 +327,16 @@ export async function createFlatPaintMesher(
             }
         };
         reportCapsProgress(0);
-        for (let y = 0; y < height; y++) {
-            for (let x = 0; x < width; x++) {
+        for (let y = scan.y; y < scanBottom; y++) {
+            for (let x = scan.x; x < scanRight; x++) {
                 // Dense rows may contain many small special-cell caps.
                 if (x % 128 === 0) await yieldMesh();
                 const index = y * width + x;
+                const seen = visitedIndex(x, y);
                 if (mask[index]) activePixelCount++;
-                if (!mask[index] || visited[index]) continue;
+                if (!mask[index] || visited[seen]) continue;
                 if (specialCells[index]) {
-                    visited[index] = 1;
+                    visited[seen] = 1;
                     if (!emitPolygon(cellPolygon(x, y, true, cornerVertex))) {
                         // A concave corner repair can defeat ear clipping when
                         // almost-collinear edges round differently in Float32
@@ -341,18 +369,18 @@ export async function createFlatPaintMesher(
                 }
                 let w = 1;
                 while (
-                    x + w < width &&
+                    x + w < scanRight &&
                     mask[index + w] &&
-                    !visited[index + w] &&
+                    !visited[seen + w] &&
                     !specialCells[index + w]
                 )
                     w++;
                 let h = 1;
-                while (y + h < height) {
+                while (y + h < scanBottom) {
                     let extend = true;
                     for (let dx = 0; dx < w; dx++) {
                         const next = (y + h) * width + x + dx;
-                        if (!mask[next] || visited[next] || specialCells[next]) {
+                        if (!mask[next] || visited[seen + h * scan.w + dx] || specialCells[next]) {
                             extend = false;
                             break;
                         }
@@ -362,10 +390,10 @@ export async function createFlatPaintMesher(
                     await yieldMesh();
                 }
                 for (let dy = 0; dy < h; dy++)
-                    visited.fill(1, (y + dy) * width + x, (y + dy) * width + x + w);
+                    visited.fill(1, seen + dy * scan.w, seen + dy * scan.w + w);
                 await emitRectangle({ x, y, w, h });
             }
-            reportCapsProgress(((y + 1) / height) * 0.9);
+            reportCapsProgress(((y + 1 - scan.y) / Math.max(1, scan.h)) * 0.9);
             await yieldMesh();
         }
         for (const [a, b] of walls.values()) {

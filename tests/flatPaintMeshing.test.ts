@@ -368,3 +368,60 @@ test('image-derived silhouettes tile smoothly across multiple Flat Paint classes
     for (const strength of strengths)
         await checkTiling(counts, raster.width, raster.height, strength);
 });
+
+test('a bounded Flat Paint mask scan builds the same mesh as a whole-image scan (#191)', async () => {
+    let seed = 1910;
+    const next = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) >>> 16;
+    const cases = [
+        ...fixtures.map((rows) => ({
+            width: rows[0].length,
+            height: rows.length,
+            counts: Uint16Array.from(rows.join(''), Number),
+        })),
+        ...Array.from({ length: 6 }, () => ({
+            width: 13,
+            height: 9,
+            counts: Uint16Array.from({ length: 13 * 9 }, () => next() % 6),
+        })),
+    ];
+    for (const { width, height, counts } of cases) {
+        for (const strength of ['none', ...strengths] as const) {
+            const meshMask = await createFlatPaintMesher(
+                counts,
+                width,
+                height,
+                0.1,
+                strength,
+                noYield
+            );
+            for (const mask of masksFor(counts)) {
+                let left = width,
+                    top = height,
+                    right = -1,
+                    bottom = -1;
+                mask.forEach((set, index) => {
+                    if (!set) return;
+                    const x = index % width;
+                    const y = Math.floor(index / width);
+                    left = Math.min(left, x);
+                    right = Math.max(right, x);
+                    top = Math.min(top, y);
+                    bottom = Math.max(bottom, y);
+                });
+                const whole = await meshMask(mask, noYield);
+                const bounded = await meshMask(mask, {
+                    ...noYield,
+                    bounds: { x: left, y: top, w: right - left + 1, h: bottom - top + 1 },
+                });
+                assert.deepEqual(bounded.positions, whole.positions, strength);
+                assert.deepEqual(bounded.indices, whole.indices, strength);
+                assert.equal(bounded.metrics?.activePixelCount, whole.metrics?.activePixelCount);
+            }
+        }
+    }
+    const meshMask = await createFlatPaintMesher(new Uint8Array(4).fill(1), 2, 2, 0.1, 'none');
+    await assert.rejects(
+        meshMask(new Uint8Array(4).fill(1), { ...noYield, bounds: { x: 1, y: 0, w: 2, h: 2 } }),
+        /outside the image/
+    );
+});
