@@ -770,12 +770,15 @@ function App(): React.ReactElement | null {
         [swatches]
     );
 
+    // A swatch merge or recolor being saved; the Image colors tools wait for it.
+    const [swatchRemapping, setSwatchRemapping] = useState(false);
     // Image colors highlight, merge preview, and pick-from-image, shared by the panel and canvas.
     const swatchInspector = useSwatchInspector({
         swatches,
         imageCanvas,
         pixelCount: imageDimensions ? imageDimensions.width * imageDimensions.height : undefined,
         enabled: mode === '2d' && !docsOpen && !processingActive && !isCropMode && !!imageSrc,
+        busy: swatchRemapping,
     });
     const swatchInspectorBusy = swatchInspector.pickActive || !!swatchInspector.selected;
     const resetSwatchInspector = swatchInspector.reset;
@@ -829,6 +832,7 @@ function App(): React.ReactElement | null {
                 onZipProgress,
             }),
         onModelExported: handleModelExported,
+        onSwatchRemapBusyChange: setSwatchRemapping,
     });
     const slicerChoice = useSlicerChoice(onOpenInSlicer);
     useExportFocus(exportingSTL, exportOverlayRef, downloadMenuButtonRef);

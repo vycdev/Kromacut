@@ -35,6 +35,8 @@ export interface UseAppHandlersParams {
     ) => Promise<Blob>;
     /** Called after a model export reaches its destination (not when a save is cancelled). */
     onModelExported?: () => void;
+    /** A swatch merge or recolor is being encoded; another must wait until it lands. */
+    onSwatchRemapBusyChange?: (busy: boolean) => void;
 }
 
 export interface ExportProgressStep {
@@ -122,9 +124,11 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         exportObjectToStlBlob,
         exportObjectTo3MFBlob,
         onModelExported,
+        onSwatchRemapBusyChange,
     } = params;
 
     const exportResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const remapBusyRef = useRef(false);
 
     const cancelExportReset = useCallback(() => {
         if (exportResetTimerRef.current === null) return;
@@ -406,8 +410,13 @@ export function useAppHandlers(params: UseAppHandlersParams) {
      */
     const remapSwatchColor = useCallback(
         async (from: Rgba, to: Rgba) => {
+            // One remap at a time: a second one started from the same pixels would be dropped
+            // when the first lands, after its popover had already closed.
+            if (remapBusyRef.current) return;
             const current = beginEdit();
             if (!current || !canvasPreviewRef.current || !imageSrc) return;
+            remapBusyRef.current = true;
+            onSwatchRemapBusyChange?.(true);
             try {
                 const data = canvasPreviewRef.current.readImageData();
                 if (!data || !current()) return;
@@ -427,9 +436,12 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 setImage(url, true);
             } catch (err) {
                 if (current()) console.warn('swatch remap failed', err);
+            } finally {
+                remapBusyRef.current = false;
+                onSwatchRemapBusyChange?.(false);
             }
         },
-        [beginEdit, canvasPreviewRef, imageSrc, invalidate, setImage]
+        [beginEdit, canvasPreviewRef, imageSrc, invalidate, setImage, onSwatchRemapBusyChange]
     );
 
     /** Merge one image color into another color already in the image. */

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
     closestColors,
@@ -23,11 +23,15 @@ export interface MergeSuggestion {
 }
 
 export interface SwatchInspector {
+    /** Whether the Image colors tools can be used right now. */
+    enabled: boolean;
     /** "Pick from image": a canvas click selects that pixel's swatch. */
     pickActive: boolean;
     setPickActive: (on: boolean) => void;
     /** The swatch whose "Merge into…" popover is open. */
     selected: SwatchEntry | null;
+    /** The selected color's share of the nontransparent pixels (0–1). */
+    selectedShare: number;
     select: (swatch: SwatchEntry | null) => void;
     /** Hovered or focused swatch in the panel, dimming the rest of the canvas. */
     setHighlightKey: (key: string | null) => void;
@@ -52,57 +56,99 @@ export function useSwatchInspector({
     swatches,
     imageCanvas,
     pixelCount,
-    enabled,
+    enabled: available,
+    busy = false,
 }: {
     swatches: SwatchEntry[];
     /** The committed image the swatches were counted from. */
     imageCanvas: HTMLCanvasElement | null;
     pixelCount?: number;
-    /** False while the 2D Image colors tools can't be used (processing, another mode). */
+    /** False while the 2D Image colors tools can't be used (processing, crop, another mode). */
     enabled: boolean;
+    /** A merge is being saved: pause the tools, but keep pick mode for afterwards. */
+    busy?: boolean;
 }): SwatchInspector {
+    const enabled = available && !busy;
     const { t, i18n } = useTranslation('workspace');
     const locale = i18n.resolvedLanguage;
     const [pickActive, setPickActiveState] = useState(false);
-    const [selectedKey, setSelectedKey] = useState<string | null>(null);
-    const [targetKey, setTargetKey] = useState<string | null>(null);
+    // Colors, not swatch entries: a color picked on the image counts even when it is beyond the
+    // swatch list's cap.
+    const [selectedColor, setSelectedColor] = useState<Rgba | null>(null);
+    const [targetColor, setTargetColor] = useState<Rgba | null>(null);
     const [highlightKey, setHighlightKey] = useState<string | null>(null);
+    const enabledRef = useRef(enabled);
+    enabledRef.current = enabled;
 
     const byKey = useMemo(() => {
         const map = new Map<string, SwatchEntry>();
         for (const s of swatches) map.set(swatchKey(s), s);
         return map;
     }, [swatches]);
-    // Keys resolve against the current swatches, so a color an edit removed simply disappears.
-    const selected = (selectedKey && byKey.get(selectedKey)) || null;
-    const target = (selected && targetKey && byKey.get(targetKey)) || null;
-    const highlighted = (highlightKey && byKey.get(highlightKey)) || null;
+    /** The listed swatch for a color, or a stand-in with `count` for one beyond the list. */
+    const entryFor = useCallback(
+        (color: Rgba, count = 0): SwatchEntry =>
+            byKey.get(keyOfRgba(color)) ?? {
+                hex: rgbaToHex([color[0], color[1], color[2], 255]),
+                a: color[3],
+                count,
+                isTransparent: color[3] === 0,
+            },
+        [byKey]
+    );
 
     const reset = useCallback(() => {
         setPickActiveState(false);
-        setSelectedKey(null);
-        setTargetKey(null);
+        setSelectedColor(null);
+        setTargetColor(null);
         setHighlightKey(null);
     }, []);
     useEffect(() => {
-        if (!enabled) reset();
-    }, [enabled, reset]);
-    // A new image or an applied edit can remove the selected color; close its popover then.
+        if (!available) reset();
+    }, [available, reset]);
+
+    // One scan of the committed image per selection: its pixel count and the colors touching it.
+    const scan = useMemo(() => {
+        if (!selectedColor) return null;
+        const ctx = imageCanvas?.getContext('2d', { willReadFrequently: true });
+        if (!imageCanvas || !ctx || !imageCanvas.width || !imageCanvas.height) return null;
+        const { width, height } = imageCanvas;
+        const data = ctx.getImageData(0, 0, width, height).data;
+        const pixels = findColorPixels(data, selectedColor);
+        return {
+            count: pixels.length,
+            touching: touchingColors(data, width, height, pixels, selectedColor),
+        };
+    }, [selectedColor, imageCanvas]);
+    // An edit, Undo, or a new image can remove the selected color; close its popover then.
+    const selectedGone = !!selectedColor && !!scan && scan.count === 0;
     useEffect(() => {
-        if (selectedKey && !byKey.has(selectedKey)) {
-            setSelectedKey(null);
-            setTargetKey(null);
+        if (selectedGone) {
+            setSelectedColor(null);
+            setTargetColor(null);
         }
-    }, [byKey, selectedKey]);
+    }, [selectedGone]);
+
+    const selected =
+        enabled && selectedColor && scan && scan.count > 0
+            ? entryFor(selectedColor, scan.count)
+            : null;
+    const target = selected && targetColor ? entryFor(targetColor) : null;
+    const highlighted = (enabled && highlightKey && byKey.get(highlightKey)) || null;
 
     const select = useCallback((swatch: SwatchEntry | null) => {
-        setSelectedKey(swatch ? swatchKey(swatch) : null);
-        setTargetKey(null);
+        if (swatch && !enabledRef.current) return;
+        setSelectedColor(swatch ? swatchRgba(swatch.hex, swatch.a) : null);
+        setTargetColor(null);
     }, []);
     const setTarget = useCallback(
-        (swatch: SwatchEntry | null) => setTargetKey(swatch ? swatchKey(swatch) : null),
+        (swatch: SwatchEntry | null) =>
+            setTargetColor(swatch ? swatchRgba(swatch.hex, swatch.a) : null),
         []
     );
+    const setPickActive = useCallback((on: boolean) => {
+        setPickActiveState(on && enabledRef.current);
+    }, []);
 
     const nontransparent = useMemo(() => {
         const transparent = swatches.find((s) => s.isTransparent || s.a === 0)?.count ?? 0;
@@ -110,31 +156,21 @@ export function useSwatchInspector({
         for (const s of swatches) if (!(s.isTransparent || s.a === 0)) listed += s.count;
         return Math.max(listed, pixelCount ? pixelCount - transparent : 0);
     }, [swatches, pixelCount]);
+    const selectedShare =
+        selected && selected.a !== 0 && nontransparent > 0 ? selected.count / nontransparent : 0;
 
     const { touching, closest } = useMemo(() => {
-        if (!selected) return { touching: [], closest: [] };
-        const from = swatchRgba(selected.hex, selected.a);
+        if (!selectedColor || !scan) return { touching: [], closest: [] };
         const closestList: MergeSuggestion[] = closestColors(
-            from,
+            selectedColor,
             swatches.map((s) => swatchRgba(s.hex, s.a)),
             SUGGESTIONS
-        )
-            .map(({ color, deltaE }) => ({ swatch: byKey.get(keyOfRgba(color))!, deltaE }))
-            .filter((s) => !!s.swatch);
-        const ctx = imageCanvas?.getContext('2d', { willReadFrequently: true });
-        if (!imageCanvas || !ctx || !imageCanvas.width || !imageCanvas.height) {
-            return { touching: [], closest: closestList };
-        }
-        const { width, height } = imageCanvas;
-        const data = ctx.getImageData(0, 0, width, height).data;
-        const pixels = findColorPixels(data, from);
-        const touchingList = touchingColors(data, width, height, pixels, from)
-            .map(({ color }) => byKey.get(keyOfRgba(color)))
-            .filter((s): s is SwatchEntry => !!s)
+        ).map(({ color, deltaE }) => ({ swatch: entryFor(color), deltaE }));
+        const touchingList = scan.touching
             .slice(0, SUGGESTIONS)
-            .map((swatch) => ({ swatch }));
+            .map(({ color }) => ({ swatch: entryFor(color) }));
         return { touching: touchingList, closest: closestList };
-    }, [selected, swatches, byKey, imageCanvas]);
+    }, [selectedColor, scan, swatches, entryFor]);
 
     const label = useCallback(
         (s: SwatchEntry) =>
@@ -166,38 +202,39 @@ export function useSwatchInspector({
                 ? t('swatchesPanel.pickTargetHint')
                 : t('swatchesPanel.pickFromImageHint'),
             onPick: (color) => {
-                const swatch = byKey.get(keyOfRgba(color));
-                if (!swatch) return;
                 if (selected) {
-                    // With a popover open, the image picks the merge target.
+                    // With a popover open, the image picks the merge target: any color in it.
                     if (!sameSwatchColor(color, swatchRgba(selected.hex, selected.a))) {
-                        setTargetKey(swatchKey(swatch));
+                        setTargetColor(color);
                     }
                     return;
                 }
-                setSelectedKey(swatchKey(swatch));
-                setTargetKey(null);
+                setSelectedColor(color);
+                setTargetColor(null);
             },
             describe: (color) => {
+                if (color[3] === 0) return t('swatchesPanel.transparent');
                 const swatch = byKey.get(keyOfRgba(color));
-                if (!swatch) return null;
-                if (swatch.a === 0) return t('swatchesPanel.transparent');
-                const share = nontransparent > 0 ? swatch.count / nontransparent : 0;
-                return `${label(swatch)} · ${formatShare(share, locale)}`;
+                const hex = rgbaToHex(color);
+                // Beyond the swatch list's cap the share is not counted; show the hex alone.
+                if (!swatch || nontransparent <= 0) return hex;
+                return `${hex} · ${formatShare(swatch.count / nontransparent, locale)}`;
             },
             onExit: () => {
                 if (selected) {
-                    setSelectedKey(null);
-                    setTargetKey(null);
+                    setSelectedColor(null);
+                    setTargetColor(null);
                 } else setPickActiveState(false);
             },
         };
-    }, [enabled, pickActive, selected, byKey, nontransparent, label, locale, t]);
+    }, [enabled, pickActive, selected, byKey, nontransparent, locale, t]);
 
     return {
-        pickActive,
-        setPickActive: setPickActiveState,
+        enabled,
+        pickActive: enabled && pickActive,
+        setPickActive,
         selected,
+        selectedShare,
         select,
         setHighlightKey,
         target,

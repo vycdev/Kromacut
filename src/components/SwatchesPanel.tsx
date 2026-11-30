@@ -124,10 +124,24 @@ export const SwatchesPanel: React.FC<Props> = ({
             ?.querySelector('[data-selected="true"]')
             ?.scrollIntoView({ block: 'nearest' });
     }, [selectedKey, view.layout]);
-    const selectedShare = useMemo(
-        () => ordered.find((e) => swatchKey(e.swatch) === selectedKey)?.share ?? 0,
-        [ordered, selectedKey]
-    );
+    // A hovered or focused color that an edit removed must not come back highlighted after Undo.
+    useEffect(() => {
+        const listed = new Set(ordered.map((e) => swatchKey(e.swatch)));
+        setHoveredKey((key) => (key && !listed.has(key) ? null : key));
+        setFocusedKey((key) => (key && !listed.has(key) ? null : key));
+    }, [ordered]);
+    const focusSwatch = (key: string | null) => {
+        if (!key) return;
+        Array.from(anchorRef.current?.querySelectorAll<HTMLElement>('[data-swatch-key]') ?? [])
+            .find((el) => el.dataset.swatchKey === key)
+            ?.focus();
+    };
+    // Merge and Recolor move on from the popover, so its close must not refocus the swatch.
+    const skipReturnFocusRef = useRef(false);
+    const dialogRef = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+        if (openSwatch) dialogRef.current?.focus();
+    }, [openSwatch]);
     const title = useCallback(
         (s: PanelSwatch) =>
             t(
@@ -192,7 +206,11 @@ export const SwatchesPanel: React.FC<Props> = ({
         }
     }, [openSwatch]);
 
-    const closeModal = () => setOpenSwatch(null);
+    const closeModal = () => {
+        // Back to the swatch the color picker was opened for.
+        if (openSwatch) focusSwatch(swatchKey(openSwatch));
+        setOpenSwatch(null);
+    };
 
     return (
         <CollapsibleCard
@@ -233,6 +251,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                             size="sm"
                             variant={inspector.pickActive ? 'default' : 'outline'}
                             className="h-7 text-xs"
+                            disabled={!inspector.enabled}
                             aria-pressed={inspector.pickActive}
                             data-testid="swatch-pick-from-image"
                             onClick={() => inspector.setPickActive(!inspector.pickActive)}
@@ -260,12 +279,13 @@ export const SwatchesPanel: React.FC<Props> = ({
                         {inspector.selected ? (
                             <SwatchMergePopover
                                 swatch={inspector.selected}
-                                share={selectedShare}
+                                share={inspector.selectedShare}
                                 touching={inspector.touching}
                                 closest={inspector.closest}
                                 target={inspector.target}
                                 onTarget={inspector.setTarget}
                                 onRecolor={() => {
+                                    skipReturnFocusRef.current = true;
                                     setOpenSwatch(inspector.selected);
                                     select(null);
                                 }}
@@ -273,6 +293,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                                     const from = inspector.selected;
                                     const to = inspector.target;
                                     if (!from || !to) return;
+                                    skipReturnFocusRef.current = true;
                                     select(null);
                                     try {
                                         await onSwatchMerge?.(from, to);
@@ -283,15 +304,11 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 onClose={() => select(null)}
                                 onReturnFocus={() => {
                                     // Back to the swatch it opened from, if that color still exists.
-                                    const key = lastSelectedKeyRef.current;
-                                    const button = key
-                                        ? Array.from(
-                                              anchorRef.current?.querySelectorAll<HTMLElement>(
-                                                  '[data-swatch-key]'
-                                              ) ?? []
-                                          ).find((el) => el.dataset.swatchKey === key)
-                                        : null;
-                                    button?.focus();
+                                    if (skipReturnFocusRef.current) {
+                                        skipReturnFocusRef.current = false;
+                                        return;
+                                    }
+                                    focusSwatch(lastSelectedKeyRef.current);
                                 }}
                                 locale={locale}
                             />
@@ -307,10 +324,12 @@ export const SwatchesPanel: React.FC<Props> = ({
                     role="dialog"
                     aria-modal="true"
                     aria-label={t('swatchesPanel.editSwatchColor')}
+                    ref={dialogRef}
+                    tabIndex={-1}
                     onKeyDown={(e) => {
                         if (e.key === 'Escape') closeModal();
                     }}
-                    className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+                    className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm outline-none"
                 >
                     <Card className="w-full max-w-sm border border-border/50 shadow-xl">
                         {/* Header */}

@@ -39,6 +39,18 @@ export const SwatchChip: React.FC<{ swatch: PanelSwatch; className: string }> = 
     className,
 }) => <span className={className} style={swatchBackground(swatch)} aria-hidden />;
 
+/**
+ * Focus from the keyboard, not a click: only that highlights a color, so a clicked or
+ * programmatically refocused swatch doesn't keep the canvas dimmed.
+ */
+function keyboardFocus(e: React.FocusEvent<HTMLElement>) {
+    try {
+        return e.currentTarget.matches(':focus-visible');
+    } catch {
+        return true;
+    }
+}
+
 export interface SwatchHandlers {
     onPick: (s: PanelSwatch) => void;
     onHover: (key: string | null) => void;
@@ -155,7 +167,7 @@ export const SwatchGrid = memo(function SwatchGrid({
                             onClick={() => onPick(s)}
                             onMouseEnter={() => onHover(key)}
                             onMouseLeave={() => onHover(null)}
-                            onFocus={() => onFocusSwatch(key)}
+                            onFocus={(e) => onFocusSwatch(keyboardFocus(e) ? key : null)}
                             onBlur={() => onFocusSwatch(null)}
                             title={title(s)}
                             aria-label={label(s, share)}
@@ -204,7 +216,7 @@ export const SwatchList = memo(function SwatchList({
                         onClick={() => onPick(s)}
                         onMouseEnter={() => onHover(key)}
                         onMouseLeave={() => onHover(null)}
-                        onFocus={() => onFocusSwatch(key)}
+                        onFocus={(e) => onFocusSwatch(keyboardFocus(e) ? key : null)}
                         onBlur={() => onFocusSwatch(null)}
                         title={title(s)}
                         aria-label={label(s, share)}

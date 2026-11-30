@@ -44,6 +44,33 @@ async function shownPixel(page: Page, x: number, y: number) {
     );
 }
 
+/** Every pixel of the 40×10 image as shown on the 2D canvas, row by row. */
+async function shownImage(page: Page) {
+    const box = (await page.getByTestId('canvas-preview').boundingBox())!;
+    const scale = Math.min(box.width / 40, box.height / 10);
+    const left = (box.width - 40 * scale) / 2;
+    const top = (box.height - 10 * scale) / 2;
+    return page.getByTestId('canvas-preview').evaluate(
+        (el, { left, top, scale }) => {
+            const canvas = el.querySelector('canvas')!;
+            const dpr = canvas.width / canvas.getBoundingClientRect().width;
+            const ctx = canvas.getContext('2d')!;
+            const rows: string[] = [];
+            for (let y = 0; y < 10; y++) {
+                const row: string[] = [];
+                for (let x = 0; x < 40; x++) {
+                    const px = Math.floor((left + (x + 0.5) * scale) * dpr);
+                    const py = Math.floor((top + (y + 0.5) * scale) * dpr);
+                    row.push([...ctx.getImageData(px, py, 1, 1).data].join(','));
+                }
+                rows.push(row.join(' '));
+            }
+            return rows;
+        },
+        { left, top, scale }
+    );
+}
+
 /** The red region at (5, 5) is shown darkened to about a third of its brightness. */
 async function isDimRed(page: Page) {
     const [r, g, b, a] = await shownPixel(page, 5, 5);
@@ -62,6 +89,7 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
     await expect(currentSize(page)).toContainText('40x10');
     await expect(colorCount(page)).toHaveText('5');
     const before = await swatchTitles(page);
+    const pixelsBefore = await shownImage(page);
     expect(before).toEqual([
         '#ff0000  alpha:255  count:200',
         '#0000ff  alpha:255  count:120',
@@ -79,11 +107,16 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
     await page.mouse.move(0, 0);
     await expect.poll(() => shownPixel(page, 5, 5)).toEqual([255, 0, 0, 255]);
 
-    // Pick from image selects the clicked pixel's swatch and opens its popover.
-    await page.getByTestId('swatch-pick-from-image').click();
+    // Pick from image selects the clicked pixel's swatch and opens its popover; Escape leaves it.
+    const pick = page.getByTestId('swatch-pick-from-image');
+    await pick.click();
     await expect(page.getByTestId('swatch-canvas-caption')).toHaveText(
         'Click the image to select its color · Esc to exit'
     );
+    await page.keyboard.press('Escape');
+    await expect(pick).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('swatch-canvas-caption')).toHaveCount(0);
+    await pick.click();
     const blur = await imagePoint(page, 20, 5);
     await page.mouse.click(blur.x, blur.y);
     await expect(grid.getByTitle(/^#800000 /)).toHaveAttribute('aria-expanded', 'true');
@@ -125,11 +158,23 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
             '#ffffff  alpha:255  count:20',
         ]);
 
-    // One Undo step restores the image exactly; Redo merges again.
+    // Exactly the blur column turned blue; every other pixel is where and what it was.
+    const blue = '0,0,255,255';
+    const expected = pixelsBefore.map((row) =>
+        row
+            .split(' ')
+            .map((px, x) => (x === 20 || x === 21 ? blue : px))
+            .join(' ')
+    );
+    await page.mouse.move(0, 0);
+    await expect.poll(() => shownImage(page)).toEqual(expected);
+
+    // One Undo step restores the image exactly, pixel for pixel; Redo merges again.
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(colorCount(page)).toHaveText('5');
     await expect.poll(() => swatchTitles(page)).toEqual(before);
+    await expect.poll(() => shownImage(page)).toEqual(pixelsBefore);
     await page.getByRole('button', { name: 'Redo', exact: true }).click();
     await expect(colorCount(page)).toHaveText('4');
 });
@@ -164,7 +209,13 @@ test('@smoke The merge popover works in the list view and keeps Recolor', async 
 
     // Recolor… opens today's color picker.
     await popover.getByRole('button', { name: 'Recolor…', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Edit swatch color' })).toBeVisible();
+    const picker = page.getByRole('dialog', { name: 'Edit swatch color' });
+    await expect(picker).toBeVisible();
+    // Focus moves into the picker, so Escape closes it, and comes back to the swatch.
+    await expect(picker).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(picker).toHaveCount(0);
+    await expect(row).toBeFocused();
     await expect(popover).toHaveCount(0);
 });
 

@@ -55,14 +55,20 @@ export function pixelIsColor(data: ArrayLike<number>, i: number, color: Rgba): b
 
 /** Indices (pixel, not byte) of every pixel of `color`, in scan order. */
 export function findColorPixels(data: ArrayLike<number>, color: Rgba): Uint32Array {
+    // One pass into a growing buffer: a second counting pass costs as much as the search.
     const total = data.length >> 2;
-    let count = 0;
-    for (let p = 0; p < total; p++) if (pixelIsColor(data, p << 2, color)) count++;
-    const out = new Uint32Array(count);
+    let out = new Uint32Array(Math.min(total, 4096));
     let k = 0;
-    for (let p = 0; p < total && k < count; p++)
-        if (pixelIsColor(data, p << 2, color)) out[k++] = p;
-    return out;
+    for (let p = 0; p < total; p++) {
+        if (!pixelIsColor(data, p << 2, color)) continue;
+        if (k === out.length) {
+            const grown = new Uint32Array(Math.min(total, out.length * 2));
+            grown.set(out);
+            out = grown;
+        }
+        out[k++] = p;
+    }
+    return out.slice(0, k);
 }
 
 /** Write `to` (as exact RGBA) into the listed pixels. */
@@ -74,21 +80,6 @@ export function writePixels(data: Uint8ClampedArray, pixels: Uint32Array, to: Rg
         data[i + 1] = g;
         data[i + 2] = b;
         data[i + 3] = a;
-    }
-}
-
-/** Copy the listed pixels back from `source`, the same-sized buffer they were changed from. */
-export function restorePixels(
-    data: Uint8ClampedArray,
-    pixels: Uint32Array,
-    source: ArrayLike<number>
-): void {
-    for (let k = 0; k < pixels.length; k++) {
-        const i = pixels[k] << 2;
-        data[i] = source[i];
-        data[i + 1] = source[i + 1];
-        data[i + 2] = source[i + 2];
-        data[i + 3] = source[i + 3];
     }
 }
 
@@ -233,27 +224,24 @@ export function densestWindow(
 }
 
 /**
- * The highlight view: pixels of `color` keep their exact RGBA, every other pixel is darkened
- * toward black by `strength` (0–1). Writes into `out`, which may be `data` itself.
+ * The highlight view: pixels of `color` in `data` keep their shown value, every other pixel is
+ * darkened toward black by `strength` (0–1). `shown` is what is displayed for each pixel (the
+ * image with live adjustments, or `data` itself); matching always uses the raw `data`. Writes
+ * into `out`, which may be `shown`.
  */
 export function dimOtherColors(
     data: ArrayLike<number>,
     color: Rgba,
     strength: number,
-    out: Uint8ClampedArray
+    out: Uint8ClampedArray,
+    shown: ArrayLike<number> = data
 ): void {
     const keep = 1 - Math.max(0, Math.min(1, strength));
     for (let i = 0; i < data.length; i += 4) {
-        if (pixelIsColor(data, i, color)) {
-            out[i] = data[i];
-            out[i + 1] = data[i + 1];
-            out[i + 2] = data[i + 2];
-            out[i + 3] = data[i + 3];
-        } else {
-            out[i] = data[i] * keep;
-            out[i + 1] = data[i + 1] * keep;
-            out[i + 2] = data[i + 2] * keep;
-            out[i + 3] = data[i + 3];
-        }
+        const k = pixelIsColor(data, i, color) ? 1 : keep;
+        out[i] = shown[i] * k;
+        out[i + 1] = shown[i + 1] * k;
+        out[i + 2] = shown[i + 2] * k;
+        out[i + 3] = shown[i + 3];
     }
 }

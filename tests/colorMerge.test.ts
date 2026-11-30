@@ -7,7 +7,6 @@ import {
     findColorPixels,
     mergeColor,
     parseRgbaHex,
-    restorePixels,
     rgbaToHex,
     swatchDistance,
     swatchRgba,
@@ -92,16 +91,21 @@ test('the transparent swatch matches every alpha-0 pixel and merges to canonical
     for (const p of skin) assert.deepEqual([...data.slice(p * 4, p * 4 + 4)], [0, 0, 0, 0]);
 });
 
-test('a merge is exactly undone by restoring its pixels', () => {
+test('a merge changes exactly the pixels it reports, so the previous image undoes it', () => {
+    // Undo restores the previous history image; this checks that nothing outside the reported
+    // pixels moved, so that image is the exact inverse.
     const { data } = image(ROWS, PALETTE);
     const before = data.slice();
     const changed = mergeColor(data, BLUR, RED);
     assert.notDeepEqual(data, before);
-    restorePixels(data, changed, before);
-    assert.deepEqual(data, before);
+    const undone = data.slice();
+    for (const p of changed) undone.set(before.subarray(p * 4, p * 4 + 4), p * 4);
+    assert.deepEqual(undone, before);
+    assert.deepEqual(changed, findColorPixels(before, BLUR));
     // Merging a color into itself changes nothing.
-    assert.equal(mergeColor(data, BLUR, BLUR).length, 0);
-    assert.deepEqual(data, before);
+    const merged = data.slice();
+    assert.equal(mergeColor(data, RED, RED).length, 0);
+    assert.deepEqual(data, merged);
 });
 
 test('touching colors are counted per shared pixel edge, most first', () => {
@@ -161,6 +165,25 @@ test('the inset window centers on the densest cluster and stays inside the image
     assert.equal(densestWindow(new Uint32Array(0), width, height, 20), null);
     const clamped = densestWindow(Uint32Array.from([0]), 8, 6, 20);
     assert.deepEqual(clamped, { x: 0, y: 0, width: 6, height: 6 });
+});
+
+test('dimming matches raw pixels but draws the shown (adjusted) values', () => {
+    const { data } = image(ROWS, PALETTE);
+    const shown = data.map((v, i) => (i % 4 === 3 ? v : 255 - v));
+    const out = new Uint8ClampedArray(data.length);
+    dimOtherColors(data, BLUR, 0.5, out, shown);
+    for (const p of findColorPixels(data, BLUR)) {
+        assert.deepEqual([...out.slice(p * 4, p * 4 + 4)], [...shown.slice(p * 4, p * 4 + 4)]);
+    }
+    assert.equal(out[0], Math.round(shown[0] * 0.5));
+});
+
+test('pixel search handles more matches than its first buffer', () => {
+    const data = new Uint8ClampedArray(10000 * 4);
+    for (let i = 0; i < data.length; i += 4) data.set(i % 8 === 0 ? RED : DARK, i);
+    const pixels = findColorPixels(data, RED);
+    assert.equal(pixels.length, 5000);
+    assert.equal(pixels[4999], 9998);
 });
 
 test('dimming keeps the chosen color exact and darkens the rest without touching alpha', () => {
