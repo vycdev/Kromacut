@@ -82,19 +82,23 @@ Couleurs de l’image décrit l’image sous-jacente, pas les réglages en direc
 
 Les couleurs sont listées des **Plus utilisées** aux moins utilisées. La barre sous chaque échantillon compare son nombre de pixels à celui de la couleur la plus utilisée sur une échelle en racine carrée, pour que les couleurs peu utilisées restent visibles. Survoler ou cibler un échantillon affiche sous les couleurs son hex, son pourcentage des pixels non transparents et son nombre de pixels. **Teinte** regroupe plutôt les couleurs par teinte. Le bouton liste affiche une liste compacte avec l’hex, la barre et le pourcentage de chaque couleur. Les deux choix sont mémorisés.
 
-Cliquez sur un échantillon pour **Modifier la couleur**. Utilisez le sélecteur RVBA ou le champ hexadécimal, puis appliquez. Six chiffres modifient le RVB en conservant l’alpha actuel du sélecteur ; huit chiffres incluent explicitement l’alpha. Utilisez la commande de transparence ou un suffixe alpha explicite lorsque l’opacité importe.
+Survoler, cibler ou ouvrir un échantillon assombrit toutes les autres couleurs de l’image, pour voir où cette couleur est utilisée. **Choisir dans l’image** transforme le pointeur en pipette : cliquez sur un pixel pour ouvrir sa couleur. Appuyez sur Échap pour arrêter la sélection.
 
-![Un remplacement opaque recolore chaque correspondance exacte, un alpha nul retire ces pixels et Supprimer réassocie les couleurs au lieu de découper des trous.](35_swatch_operations.svg)
+Cliquez sur un échantillon pour ouvrir **Fusionner avec…** pour cette couleur, avec sa part et son nombre de pixels. Il suggère où les pixels pourraient aller : **Voisines dans l’image** liste les couleurs qui partagent un bord avec elle (pour une teinte de flou, les régions entre lesquelles elle se trouve), et **Couleurs les plus proches** liste les couleurs les plus proches selon le ΔE (CIEDE2000, plus toute différence d’alpha). Vous pouvez aussi cliquer sur l’image pour choisir n’importe quelle couleur comme cible. Tant qu’une cible est choisie, l’image prévisualise la fusion, avec un petit gros plan avant/après ; rien ne change avant que vous cliquiez sur **Fusionner avec #…**, ce qui constitue une seule étape d’annulation. Échap ou le bouton de fermeture l’abandonne.
+
+**Recolorer…** ouvre **Modifier la couleur** pour choisir n’importe quelle nouvelle couleur. Utilisez le sélecteur RVBA ou le champ hexadécimal, puis appliquez. Six chiffres modifient le RVB en conservant l’alpha actuel du sélecteur ; huit chiffres incluent explicitement l’alpha. Utilisez la commande de transparence ou un suffixe alpha explicite lorsque l’opacité importe.
+
+![Un remplacement opaque recolore chaque correspondance exacte, un alpha nul retire ces pixels et une fusion déplace les pixels d’une couleur vers une autre sans découper de trous.](35_swatch_operations.svg)
 
 | Action | Ce qui change |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Appliquer une couleur opaque | Remplace chaque correspondance exacte RVB et alpha dans toute l’image, y compris les zones déconnectées. |
 | Appliquer un alpha entièrement transparent | Retire les pixels correspondants de l’image visible et de la silhouette imprimable. Les pixels correspondants du sujet disparaissent aussi. |
 | Appliquer à l’échantillon transparent | Remplace tous les pixels entièrement transparents, avec la possibilité d’ajouter un fond ou de remplir des trous. |
-| Supprimer | Requantifie avec la palette cible restante. Cela **n’efface pas** les pixels. Ses pixels passent à la couleur restante la plus proche. Une image de plus de 256 couleurs est d’abord réduite par l’algorithme sélectionné ; d’autres couleurs peuvent donc aussi changer. |
+| Fusionner avec une autre couleur | Déplace uniquement les pixels de cette couleur vers la couleur et l’alpha exacts de la cible. Rien n’est requantifié, quel que soit le nombre de couleurs : les autres couleurs, y compris partiellement transparentes, restent exactement telles quelles. Fusionner avec l’échantillon transparent retire les pixels. |
 | Fermer / Échap | Abandonne la modification non validée. |
 
-Avec 256 couleurs ou moins, Supprimer associe déjà directement à la palette restante ; au-delà, choisissez d’abord **Aucun (post-traitement seul)** pour une association directe. Utilisez [Remplissage ou Gomme](loading-images#touch-up-pixels) pour une modification locale. Annulez si une trop grande partie de l’image change.
+Recolorer et fusionner modifient toutes les correspondances exactes dans l’ensemble de l’image. Utilisez [Remplissage ou Gomme](loading-images#touch-up-pixels) pour une modification locale.
 
 Les instructions de changement manuel sont désactivées au-delà de 64 couleurs non transparentes. Une palette plus petite peut simplifier l’empilement même sous cette limite, mais moins de cibles ne signifie pas automatiquement moins de changements de filament en peinture automatique.
 

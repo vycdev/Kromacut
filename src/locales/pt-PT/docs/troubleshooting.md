@@ -73,9 +73,9 @@ O **Limite de correspondência única** é um limite estrito de erro previsto. C
 
 Clique em **Aplicar** nos Ajustes para incorporar o aspeto na origem antes de quantizar, gerar ou transferir. A pré-visualização e a origem são distintas. Consulte [Ajustes de imagem](image-adjustments).
 
-## Eliminar uma amostra não removeu os píxeis
+## Fundir uma cor não removeu os píxeis
 
-**Eliminar** retira uma opção de paleta e remapeia para as restantes. Não é uma borracha. Use Borracha ou alfa zero para um recorte. Quantizar pode tornar opacos píxeis parcialmente transparentes; examine novamente a silhueta.
+**Fundir em…** move os píxeis de uma cor para outra cor. Não é uma borracha, a menos que o destino seja a amostra transparente. Para um recorte, funda na amostra transparente, defina o alfa da cor como zero com **Recolorir…** ou use Borracha. Quantizar pode tornar opacos píxeis parcialmente transparentes; examine novamente a silhueta.
 
 ## Recolher um registo de diagnóstico de pintura automática
 

@@ -412,9 +412,9 @@
     "transparentPixelsStayTransparentPartiallyTransparentPixelsBecome": "স্বচ্ছ পিক্সেল স্বচ্ছ থাকে; আংশিক স্বচ্ছ পিক্সেল অস্বচ্ছ হয়।"
   },
   "35_swatch_operations": {
-    "title": "রং বদল, সরানো নাকি পুনর্ম্যাপ?",
-    "description": "তিনটি সাংকেতিক ছবি নতুন রং প্রয়োগ, শূন্য আলফা প্রয়োগ এবং রঙের নমুনা মুছে ফেলার তুলনা করে। মুছে ফেলা স্বচ্ছ গর্ত বানায় না, বাকি প্যালেটে ম্যাপ করে।",
-    "recolorRemoveOrRemap": "রং বদল, সরানো নাকি পুনর্ম্যাপ?",
+    "title": "রঙ বদলাবেন, সরাবেন, না মেশাবেন?",
+    "description": "তিনটি নকশাচিত্র নতুন রঙ প্রয়োগ, শূন্য আলফা প্রয়োগ এবং একটি রঙের নমুনাকে অন্য রঙে মেশানোর তুলনা করে। মেশানো শুধু সেই রঙের পিক্সেল সরায় এবং কোনো স্বচ্ছ ফাঁক রাখে না।",
+    "recolorRemoveOrMerge": "রঙ বদলাবেন, সরাবেন, না মেশাবেন?",
     "startingImageAmberBackgroundAndTwoDisconnectedPink": "শুরুর ছবি: অ্যাম্বার পটভূমি ও দুটি বিচ্ছিন্ন গোলাপি অঞ্চল।",
     "applyANewColor": "নতুন রং প্রয়োগ",
     "allExactMatchesRecolored": "সব হুবহু মেলা পিক্সেলের রং বদল",
@@ -422,11 +422,11 @@
     "applyAlpha0": "আলফা = 0 প্রয়োগ",
     "matchingPixelsDisappear": "মেলা পিক্সেল অদৃশ্য হয়",
     "checkerboardNoMaterial": "চেকারবোর্ড = উপকরণ নেই",
-    "deleteTheSwatch": "রঙের নমুনা মুছুন",
-    "mapToRemainingColors": "বাকি রঙে ম্যাপ করুন",
+    "mergeIntoAnotherColor": "অন্য রঙে মেশান",
+    "pixelsTakeTheTargetColor": "পিক্সেল লক্ষ্য রঙ নেয়",
     "noTransparentHoles": "স্বচ্ছ গর্ত হয় না",
-    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "256টি পর্যন্ত রঙে মুছে ফেলা শুধু সেই রঙের পিক্সেল সরায়; এর বেশি হলে আগে রং-কমানোর পদ্ধতি চলে।",
-    "above256ColorsChooseNoneForDirectRemapping": "256টির বেশি রঙে সরাসরি পুনর্ম্যাপের জন্য কিছু নয় বাছুন; পটভূমি সরাতে রাবার বা আলফা = 0 ব্যবহার করুন।"
+    "mergeMovesOnlyThatColorsPixels": "রঙের সংখ্যা যা-ই হোক, মেশানো শুধু সেই রঙের পিক্সেল সরায়; একবার পূর্বাবস্থায় ফেরান চাপলেই ফিরে আসে।",
+    "toRemoveABackgroundUseEraserOrAlpha0": "পটভূমি সরাতে রাবার, আলফা = 0 বা স্বচ্ছ রঙের নমুনায় মেশানো ব্যবহার করুন।"
   },
   "36_dedither_neighbors": {
     "title": "প্রতিবেশীর সমর্থন, ঝাপসার ব্যাসার্ধ নয়",

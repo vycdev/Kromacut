@@ -34,7 +34,7 @@ Dans **Paramètres de quantification** :
 3. Laissez **Algorithme** sur l’option par défaut **K-means**. C’est le point de départ recommandé pour la plupart des images.
 4. Cliquez sur **Appliquer**.
 
-Examinez le résultat dans le panneau **Couleurs de l’image**. Cliquez sur un échantillon pour le modifier ou le supprimer de la palette. La suppression réassocie les pixels aux couleurs restantes ; utilisez la gomme ou un alpha nul (entièrement transparent) pour retirer des pixels de la silhouette.
+Examinez le résultat dans le panneau **Couleurs de l’image**. Survolez un échantillon pour voir où sa couleur est utilisée, ou cliquez dessus pour le fusionner avec une couleur voisine ou similaire, par exemple une teinte de flou isolée avec le contour. **Recolorer…** le change en n’importe quelle couleur ; utilisez la gomme ou un alpha nul (entièrement transparent) pour retirer des pixels de la silhouette.
 
 ## Détramer ou nettoyer
 

@@ -82,19 +82,23 @@ Bildfarben beschreibt das zugrunde liegende Bild, nicht laufende, noch nicht üb
 
 Farben werden nach **Häufigste** sortiert angezeigt. Der Balken unter jedem Farbfeld vergleicht seine Pixelanzahl mit der häufigsten Farbe auf einer Wurzelskala, damit selten genutzte Farben sichtbar bleiben. Beim Überfahren oder Fokussieren eines Farbfelds erscheinen unter den Farben sein Hex-Wert, sein Prozentsatz der nicht transparenten Pixel und seine Pixelanzahl. **Farbton** gruppiert die Farben stattdessen nach Farbton. Die Listen-Schaltfläche zeigt eine kompakte Liste mit Hex-Wert, Balken und Prozentsatz jeder Farbe. Beide Einstellungen werden gespeichert.
 
-Klicke auf ein Farbfeld, um **Farbe bearbeiten** zu öffnen. Nutze den RGBA-Farbwähler oder das Hex-Feld und anschließend Anwenden. Sechsstellige Hex-Werte ändern RGB und erhalten den aktuellen Alphawert des Farbwählers; achtstellige Hex-Werte enthalten Alpha ausdrücklich. Verwende die Transparenzsteuerung oder ein explizites Alpha-Suffix, wenn die Deckkraft wichtig ist.
+Beim Überfahren, Fokussieren oder Öffnen eines Farbfelds werden alle anderen Farben im Bild abgedunkelt, sodass du siehst, wo diese Farbe verwendet wird. **Aus Bild wählen** macht den Zeiger zur Pipette: Klicke auf ein Pixel, um seine Farbe zu öffnen. Drücke Escape, um das Auswählen zu beenden.
 
-![Ein undurchsichtiger Ersatz färbt jede exakte Übereinstimmung um, Alpha null entfernt diese Pixel, und Löschen ordnet Farben neu zu, statt Löcher auszuschneiden.](35_swatch_operations.svg)
+Klicke auf ein Farbfeld, um **Zusammenführen mit…** für diese Farbe zu öffnen, mit ihrem Anteil und ihrer Pixelanzahl. Es schlägt vor, wohin die Pixel gehen könnten: **Grenzt im Bild daran** listet die Farben, die eine Kante mit ihr teilen (bei einem Unschärfeton die Bereiche, zwischen denen er liegt), und **Ähnlichste Farben** listet die nächstgelegenen Farben nach ΔE (CIEDE2000, zuzüglich eines etwaigen Alpha-Unterschieds). Du kannst auch auf das Bild klicken, um eine beliebige Farbe als Ziel zu wählen. Solange ein Ziel gewählt ist, zeigt das Bild eine Vorschau der Zusammenführung mit einer kleinen Vorher-nachher-Nahansicht; nichts ändert sich, bis du auf **Mit #… zusammenführen** klickst, was ein einziger Rückgängig-Schritt ist. Escape oder die Schließen-Schaltfläche verwirft sie.
+
+**Umfärben…** öffnet **Farbe bearbeiten** für eine beliebige neue Farbe. Nutze den RGBA-Farbwähler oder das Hex-Feld und anschließend Anwenden. Sechsstellige Hex-Werte ändern RGB und erhalten den aktuellen Alphawert des Farbwählers; achtstellige Hex-Werte enthalten Alpha ausdrücklich. Verwende die Transparenzsteuerung oder ein explizites Alpha-Suffix, wenn die Deckkraft wichtig ist.
+
+![Ein undurchsichtiger Ersatz färbt jede exakte Übereinstimmung um, Alpha null entfernt diese Pixel, und eine Zusammenführung verschiebt die Pixel einer Farbe in eine andere, ohne Löcher auszuschneiden.](35_swatch_operations.svg)
 
 | Aktion | Was sich ändert |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Undurchsichtige Farbe anwenden | Ersetzt jede exakte RGB-und-Alpha-Übereinstimmung im gesamten Bild, einschließlich unverbundener Bereiche. |
 | Vollständig transparentes Alpha anwenden | Entfernt exakt passende Pixel aus dem sichtbaren Bild und der druckbaren Silhouette. Passende Motivpixel verschwinden ebenfalls. |
 | Auf das transparente Farbfeld anwenden | Ersetzt alle vollständig transparenten Pixel und kann damit einen Hintergrund hinzufügen oder Löcher füllen. |
-| Löschen | Quantisiert mit der verbleibenden Zielpalette erneut. Es löscht **keine** Pixel. Seine Pixel wechseln zur nächstgelegenen verbleibenden Farbe. Ein Bild mit mehr als 256 Farben wird zuerst vom ausgewählten Algorithmus reduziert; dabei können sich auch andere Farben ändern. |
+| Mit einer anderen Farbe zusammenführen | Verschiebt nur die Pixel dieser Farbe auf die exakte Farbe und das Alpha des Ziels. Bei keiner Farbanzahl wird neu quantisiert: Andere Farben, auch teiltransparente, bleiben genau so, wie sie waren. Zusammenführen mit dem transparenten Farbfeld entfernt die Pixel. |
 | Schließen / Escape | Verwirft die noch nicht übernommene Bearbeitung. |
 
-Bei höchstens 256 Farben ordnet Löschen bereits direkt der verbleibenden Palette zu; bei mehr Farben wähle vorher **Keiner (nur Nachbearbeitung)** für eine direkte Zuordnung. Verwende [Füllen oder Radierer](loading-images#touch-up-pixels) für lokale Änderungen. Mache die Aktion rückgängig, wenn mehr vom Bild verändert wird als gewünscht.
+Umfärben und Zusammenführen ändern jede exakte Übereinstimmung im gesamten Bild. Verwende [Füllen oder Radierer](loading-images#touch-up-pixels) für lokale Änderungen.
 
 Manuelle Wechselanweisungen sind oberhalb von 64 nichttransparenten Farben deaktiviert. Auch unterhalb dieser Grenze kann eine kleinere Palette den Stapel vereinfachen. Weniger Zielfarben bedeuten aber nicht automatisch weniger Filamentwechsel in Auto-paint.
 

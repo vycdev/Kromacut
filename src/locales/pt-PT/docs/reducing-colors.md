@@ -82,19 +82,23 @@ Este painel descreve a imagem subjacente, não ajustes por incorporar. O indicad
 
 As cores aparecem pelas **Mais usadas** primeiro. A barra sob cada amostra compara o seu número de píxeis com a cor mais usada numa escala de raiz quadrada, para que as cores pouco usadas continuem visíveis. Ao passar o cursor ou focar uma amostra surgem por baixo das cores o hexadecimal, a percentagem dos píxeis não transparentes e o número de píxeis. **Matiz** agrupa antes as cores por matiz. O botão de lista mostra uma lista compacta com o hexadecimal, a barra e a percentagem de cada cor. Ambas as escolhas ficam memorizadas.
 
-Clique numa amostra para **Editar cor**. Use RGBA ou hexadecimal e aplique. Seis dígitos alteram RGB mantendo o alfa do seletor; oito incluem alfa explícito. Use transparência ou sufixo alfa explícito quando a opacidade importar.
+Passar o ponteiro sobre uma amostra, focá-la ou abri-la escurece todas as outras cores na imagem, para ver onde essa cor é usada. **Escolher na imagem** transforma o ponteiro num conta-gotas: clique num píxel para abrir a sua cor. Prima Escape para deixar de escolher.
 
-![Substituição opaca recolore cada correspondência exata, alfa zero remove píxeis e Eliminar remapeia em vez de abrir buracos.](35_swatch_operations.svg)
+Clique numa amostra para abrir **Fundir em…** para essa cor, com a sua percentagem e número de píxeis. Sugere para onde os píxeis podem ir: **Vizinhas na imagem** lista as cores que partilham uma aresta com ela (num tom de desfocagem, as regiões entre as quais se encontra) e **Cores mais próximas** lista as cores mais próximas por ΔE (CIEDE2000, mais qualquer diferença de alfa). Também pode clicar na imagem para escolher qualquer cor como destino. Enquanto houver um destino escolhido, a imagem pré-visualiza a fusão, com um pequeno grande plano antes/depois; nada muda até clicar em **Fundir em #…**, que é um único passo de Anular. Escape ou o botão de fechar descarta-a.
+
+**Recolorir…** abre **Editar cor** para qualquer cor nova. Use RGBA ou hexadecimal e aplique. Seis dígitos alteram RGB mantendo o alfa do seletor; oito incluem alfa explícito. Use transparência ou sufixo alfa explícito quando a opacidade importar.
+
+![Substituição opaca recolore cada correspondência exata, alfa zero remove píxeis e uma fusão move os píxeis de uma cor para outra sem abrir buracos.](35_swatch_operations.svg)
 
 | Ação | O que muda |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Aplicar cor opaca | Substitui todas as correspondências exatas RGB/alfa, incluindo regiões desligadas. |
 | Aplicar alfa totalmente transparente | Remove correspondências da imagem visível e silhueta imprimível. Píxeis iguais no motivo também desaparecem. |
 | Aplicar à amostra transparente | Substitui todos os píxeis transparentes, podendo criar fundo ou preencher buracos. |
-| Eliminar | Requantiza com a paleta restante. **Não** apaga píxeis. Os seus píxeis passam para a cor restante mais próxima. Uma imagem com mais de 256 cores é primeiro reduzida pelo algoritmo escolhido, podendo mudar outras cores. |
+| Fundir noutra cor | Move apenas os píxeis dessa cor para a cor e o alfa exatos do destino. Nada é requantizado, com qualquer número de cores: as outras cores, incluindo as parcialmente transparentes, ficam exatamente como estavam. Fundir na amostra transparente remove os píxeis. |
 | Fechar / Escape | Descarta a edição não confirmada. |
 
-Com 256 cores ou menos, Eliminar já mapeia diretamente para a paleta restante; acima disso, escolha antes **Nenhum (apenas pós-processamento)** para mapear diretamente. Use [Preencher ou Borracha](loading-images#touch-up-pixels) para alteração local. Anule se mudar mais do que pretendia.
+Recolorir e fundir alteram todas as correspondências exatas em toda a imagem. Use [Preencher ou Borracha](loading-images#touch-up-pixels) para alteração local.
 
 As instruções manuais ficam desativadas acima de 64 cores não transparentes. Menos cores podem simplificar mesmo abaixo disso, mas menos alvos não significam automaticamente menos trocas na pintura automática.
 

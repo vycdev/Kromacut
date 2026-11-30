@@ -73,9 +73,9 @@ La **Limite de correspondance unique** est une limite stricte d’erreur de coul
 
 Cliquez sur **Appliquer** dans Réglages pour incorporer l’apparence en direct à l’image source avant de quantifier, générer ou télécharger. L’aperçu des réglages et la source sont distincts. Consultez [Réglages d’image](image-adjustments).
 
-## Supprimer un échantillon n’a pas effacé ses pixels
+## Fusionner une couleur n’a pas effacé ses pixels
 
-**Supprimer** retire une option de palette et réassocie l’image aux couleurs restantes. Ce n’est pas une gomme. Utilisez la gomme ou réglez l’alpha de cet échantillon à zéro pour créer une découpe. La quantification peut rendre opaques les pixels partiellement transparents : examinez à nouveau la silhouette après.
+**Fusionner avec…** déplace les pixels d’une couleur vers une autre couleur. Ce n’est pas une gomme, sauf si la cible est l’échantillon transparent. Pour créer une découpe, fusionnez avec l’échantillon transparent, réglez l’alpha de la couleur à zéro avec **Recolorer…** ou utilisez la gomme. La quantification peut rendre opaques les pixels partiellement transparents : examinez à nouveau la silhouette après.
 
 ## Recueillir une trace de diagnostic de peinture automatique
 

@@ -34,7 +34,7 @@ In **Quantization Settings**:
 3. Leave **Algorithm** on the default **K-means** option. It is the recommended starting algorithm for most images.
 4. Click **Apply**.
 
-Use the **Image colors** panel to inspect the result. Click a swatch to edit it or delete it from the palette. Deleting remaps pixels to the remaining colors; use the Eraser or set alpha to zero (fully transparent) to remove pixels from the silhouette.
+Use the **Image colors** panel to inspect the result. Hover over a swatch to see where its color is used, or click one to merge it into a neighboring or similar color, such as a stray blur tone into the outline. **Recolor…** changes it to any color; use the Eraser or set alpha to zero (fully transparent) to remove pixels from the silhouette.
 
 ## Dedither Or Clean Up
 

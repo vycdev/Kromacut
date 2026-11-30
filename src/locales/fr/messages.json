@@ -18,7 +18,6 @@
     "wu": "Exécution de la quantification Wu",
     "sourceColors": "Préparation des couleurs sources",
     "posterize": "Postérisation des couleurs",
-    "overridePalette": "Association à la palette de remplacement",
     "selectedPalette": "Association à la palette sélectionnée",
     "reducePalette": "Réduction de la palette à {{count}} couleurs",
     "loadImage": "Chargement des données de l’image",

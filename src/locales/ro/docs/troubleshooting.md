@@ -73,9 +73,9 @@ Verifică separat rândul **Model de aspect**. Un scor general ridicat nu garant
 
 Apasă **Aplică** în Ajustări pentru a integra aspectul live în imaginea sursă înainte de cuantizare, generare sau descărcare. Previzualizarea ajustărilor și sursa sunt separate. Consultă [Ajustările imaginii](image-adjustments).
 
-## Ștergerea unei mostre nu i-a eliminat pixelii
+## Îmbinarea unei culori nu i-a eliminat pixelii
 
-**Șterge** elimină o opțiune din paletă și remapează imaginea la culorile rămase. Nu este o radieră. Folosește instrumentul Radieră sau setează transparența acelei mostre la zero pentru un decupaj. Cuantizarea poate face opaci pixelii parțial transparenți, așa că inspectează din nou silueta după aceea.
+**Îmbină cu…** mută pixelii unei culori la altă culoare. Nu este o radieră decât dacă ținta este mostra transparentă. Pentru un decupaj, îmbină cu mostra transparentă, setează transparența culorii la zero cu **Recolorează…** sau folosește instrumentul Radieră. Cuantizarea poate face opaci pixelii parțial transparenți, așa că inspectează din nou silueta după aceea.
 
 ## Colectează o înregistrare de diagnostic Auto-paint
 

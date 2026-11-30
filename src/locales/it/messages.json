@@ -18,7 +18,6 @@
     "wu": "Quantizzazione Wu in corso",
     "sourceColors": "Preparazione dei colori sorgente",
     "posterize": "Posterizzazione dei colori",
-    "overridePalette": "Mappatura sulla tavolozza sostitutiva",
     "selectedPalette": "Mappatura sulla tavolozza selezionata",
     "reducePalette": "Riduzione della tavolozza a {{count}} colori",
     "loadImage": "Caricamento dei dati immagine",

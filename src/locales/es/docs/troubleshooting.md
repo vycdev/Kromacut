@@ -73,9 +73,9 @@ El **Límite de correspondencia única** es un máximo estricto de error de colo
 
 Pulsa **Aplicar** en Ajustes para incorporar el aspecto en directo a la imagen original antes de cuantizar, generar o descargar. La vista ajustada y el original son distintos. Consulta [Ajustes de imagen](image-adjustments).
 
-## Eliminar una muestra no ha quitado sus píxeles
+## Fusionar un color no ha quitado sus píxeles
 
-**Eliminar** retira una opción de paleta y reasigna la imagen a los colores restantes. No es una goma. Usa Goma o pon el alfa de la muestra a cero para un recorte. Cuantizar puede volver opacos los píxeles parcialmente transparentes, así que revisa la silueta después.
+**Fusionar con…** mueve los píxeles de un color a otro color. No es una goma, salvo que el destino sea la muestra transparente. Para un recorte, fusiona con la muestra transparente, pon el alfa del color a cero con **Recolorear…** o usa Goma. Cuantizar puede volver opacos los píxeles parcialmente transparentes, así que revisa la silueta después.
 
 ## Recopilar una traza de diagnóstico de pintura automática
 

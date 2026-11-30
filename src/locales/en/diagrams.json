@@ -412,9 +412,9 @@
     "transparentPixelsStayTransparentPartiallyTransparentPixelsBecome": "Transparent pixels stay transparent; partially transparent pixels become opaque."
   },
   "35_swatch_operations": {
-    "title": "Recolor, remove, or remap?",
-    "description": "Three schematic images compare applying a new color, applying zero alpha, and deleting a swatch. Delete maps to the remaining palette rather than making transparent holes.",
-    "recolorRemoveOrRemap": "Recolor, remove, or remap?",
+    "title": "Recolor, remove, or merge?",
+    "description": "Three schematic images compare applying a new color, applying zero alpha, and merging a swatch into another color. A merge moves only that color's pixels and leaves no transparent holes.",
+    "recolorRemoveOrMerge": "Recolor, remove, or merge?",
     "startingImageAmberBackgroundAndTwoDisconnectedPink": "Starting image: amber background and two disconnected pink regions.",
     "applyANewColor": "Apply a new color",
     "allExactMatchesRecolored": "All exact matches recolored",
@@ -422,11 +422,11 @@
     "applyAlpha0": "Apply alpha = 0",
     "matchingPixelsDisappear": "Matching pixels disappear",
     "checkerboardNoMaterial": "Checkerboard = no material",
-    "deleteTheSwatch": "Delete the swatch",
-    "mapToRemainingColors": "Map to remaining colors",
+    "mergeIntoAnotherColor": "Merge into another color",
+    "pixelsTakeTheTargetColor": "Pixels take the target color",
     "noTransparentHoles": "No transparent holes",
-    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "Up to 256 colors, Delete moves only that color's pixels; above that, the quantizer runs first.",
-    "above256ColorsChooseNoneForDirectRemapping": "Above 256 colors, choose None for direct remapping; use Eraser or alpha = 0 to remove a background."
+    "mergeMovesOnlyThatColorsPixels": "A merge moves only that color's pixels, at any color count; one Undo reverts it.",
+    "toRemoveABackgroundUseEraserOrAlpha0": "To remove a background, use Eraser, alpha = 0, or merge into the transparent swatch."
   },
   "36_dedither_neighbors": {
     "title": "Neighbor support, not a blur radius",

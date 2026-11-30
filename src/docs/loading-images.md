@@ -76,9 +76,9 @@ Each changed stroke, fill, or text placement is one image-history step. A 1-pixe
 
 ## Remove A Background
 
-There is no automatic subject-selection or AI background-removal control. For a flat background, open its swatch in Image colors, make it fully transparent, and Apply. This removes every exact match, including matching subject pixels. Use Eraser for local removal and checkerboard to inspect the outline.
+There is no automatic subject-selection or AI background-removal control. For a flat background, click its swatch in Image colors, choose **Recolor…**, make it fully transparent, and Apply. This removes every exact match, including matching subject pixels. Use Eraser for local removal and checkerboard to inspect the outline.
 
-Do not use swatch **Delete** for this: it remaps colors instead of making pixels transparent. See [Image colors](reducing-colors#image-colors).
+**Merge into…** moves the pixels to another color instead of making them transparent, unless you merge into transparent pixels already in the image. See [Image colors](reducing-colors#image-colors).
 
 ## Undo, Download, And Clear
 

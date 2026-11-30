@@ -412,9 +412,9 @@
     "transparentPixelsStayTransparentPartiallyTransparentPixelsBecome": "पारदर्शी पिक्सेल पारदर्शी रहते हैं; आंशिक पारदर्शी पिक्सेल अपारदर्शी होते हैं।"
   },
   "35_swatch_operations": {
-    "title": "रंग बदलें, हटाएँ या फिर मैप करें?",
-    "description": "तीन सांकेतिक चित्र नया रंग लागू करने, शून्य अल्फ़ा लागू करने और रंग नमूना मिटाने की तुलना करते हैं। मिटाना पारदर्शी छेद बनाने के बजाय बचे पैलेट में मैप करता है।",
-    "recolorRemoveOrRemap": "रंग बदलें, हटाएँ या फिर मैप करें?",
+    "title": "रंग बदलें, हटाएँ या मिलाएँ?",
+    "description": "तीन योजनाबद्ध चित्र नया रंग लागू करने, शून्य अल्फ़ा लागू करने और किसी रंग नमूने को दूसरे रंग में मिलाने की तुलना करते हैं। मिलाना केवल उस रंग के पिक्सेल बदलता है और पारदर्शी छेद नहीं छोड़ता।",
+    "recolorRemoveOrMerge": "रंग बदलें, हटाएँ या मिलाएँ?",
     "startingImageAmberBackgroundAndTwoDisconnectedPink": "शुरुआती चित्र: अंबर पृष्ठभूमि और दो अलग गुलाबी क्षेत्र।",
     "applyANewColor": "नया रंग लागू करें",
     "allExactMatchesRecolored": "सभी सटीक मिलानों का रंग बदलता है",
@@ -422,11 +422,11 @@
     "applyAlpha0": "अल्फ़ा = 0 लागू करें",
     "matchingPixelsDisappear": "मेल खाते पिक्सेल गायब",
     "checkerboardNoMaterial": "चौखाना = सामग्री नहीं",
-    "deleteTheSwatch": "रंग नमूना मिटाएँ",
-    "mapToRemainingColors": "बचे रंगों में मैप करें",
+    "mergeIntoAnotherColor": "दूसरे रंग में मिलाएँ",
+    "pixelsTakeTheTargetColor": "पिक्सेल लक्ष्य रंग ले लेते हैं",
     "noTransparentHoles": "पारदर्शी छेद नहीं",
-    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "256 रंगों तक मिटाना केवल उसी रंग के पिक्सेल बदलता है; इससे अधिक पर पहले रंग-कटौती एल्गोरिदम चलता है।",
-    "above256ColorsChooseNoneForDirectRemapping": "256 से अधिक रंगों पर सीधी रीमैपिंग के लिए कोई नहीं चुनें; पृष्ठभूमि हटाने के लिए रबर या अल्फ़ा = 0 इस्तेमाल करें।"
+    "mergeMovesOnlyThatColorsPixels": "रंगों की संख्या कुछ भी हो, मिलाना केवल उसी रंग के पिक्सेल बदलता है; एक बार पूर्ववत करें से यह वापस होता है।",
+    "toRemoveABackgroundUseEraserOrAlpha0": "पृष्ठभूमि हटाने के लिए रबर, अल्फ़ा = 0 या पारदर्शी रंग नमूने में मिलाना इस्तेमाल करें।"
   },
   "36_dedither_neighbors": {
     "title": "पड़ोसी समर्थन, धुंधलाने की त्रिज्या नहीं",

@@ -412,9 +412,9 @@
     "transparentPixelsStayTransparentPartiallyTransparentPixelsBecome": "Transparente Pixel bleiben transparent; teiltransparente Pixel werden deckend."
   },
   "35_swatch_operations": {
-    "title": "Umfärben, entfernen oder neu zuordnen?",
-    "description": "Drei schematische Bilder vergleichen eine neue Farbe, Alpha null und das Löschen eines Farbfelds. Löschen ordnet der verbleibenden Palette zu, statt transparente Löcher zu erzeugen.",
-    "recolorRemoveOrRemap": "Umfärben, entfernen oder neu zuordnen?",
+    "title": "Umfärben, entfernen oder zusammenführen?",
+    "description": "Drei schematische Bilder vergleichen eine neue Farbe, Alpha null und das Zusammenführen eines Farbfelds mit einer anderen Farbe. Zusammenführen verschiebt nur die Pixel dieser Farbe und erzeugt keine transparenten Löcher.",
+    "recolorRemoveOrMerge": "Umfärben, entfernen oder zusammenführen?",
     "startingImageAmberBackgroundAndTwoDisconnectedPink": "Ausgangsbild: bernsteinfarbener Hintergrund und zwei getrennte rosa Bereiche.",
     "applyANewColor": "Neue Farbe anwenden",
     "allExactMatchesRecolored": "Alle exakten Treffer umgefärbt",
@@ -422,11 +422,11 @@
     "applyAlpha0": "Alpha = 0 anwenden",
     "matchingPixelsDisappear": "Passende Pixel verschwinden",
     "checkerboardNoMaterial": "Schachbrett = kein Material",
-    "deleteTheSwatch": "Farbfeld löschen",
-    "mapToRemainingColors": "Verbleibenden Farben zuordnen",
+    "mergeIntoAnotherColor": "Mit anderer Farbe zusammenführen",
+    "pixelsTakeTheTargetColor": "Pixel nehmen die Zielfarbe an",
     "noTransparentHoles": "Keine transparenten Löcher",
-    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "Bis 256 Farben verschiebt Löschen nur die Pixel dieser Farbe; darüber läuft zuerst die Quantisierung.",
-    "above256ColorsChooseNoneForDirectRemapping": "Über 256 Farben für direkte Zuordnung Keiner wählen; zum Entfernen des Hintergrunds Radierer oder Alpha = 0 verwenden."
+    "mergeMovesOnlyThatColorsPixels": "Zusammenführen verschiebt nur die Pixel dieser Farbe, bei jeder Farbanzahl; ein Klick auf Rückgängig macht es ungeschehen.",
+    "toRemoveABackgroundUseEraserOrAlpha0": "Zum Entfernen des Hintergrunds Radierer, Alpha = 0 oder Zusammenführen mit dem transparenten Farbfeld verwenden."
   },
   "36_dedither_neighbors": {
     "title": "Nachbarunterstützung, kein Weichzeichnungsradius",

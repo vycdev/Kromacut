@@ -76,9 +76,9 @@ Chaque trait modifié, remplissage ou placement de texte constitue une étape de
 
 ## Retirer un arrière-plan
 
-Il n’existe pas de sélection automatique du sujet ni de suppression d’arrière-plan par IA. Pour un fond uni, ouvrez son échantillon dans Couleurs de l’image, rendez-le entièrement transparent et appliquez. Cela supprime toutes les correspondances exactes, y compris dans le sujet. Utilisez la gomme pour une suppression locale et le damier pour examiner le contour.
+Il n’existe pas de sélection automatique du sujet ni de suppression d’arrière-plan par IA. Pour un fond uni, cliquez sur son échantillon dans Couleurs de l’image, choisissez **Recolorer…**, rendez-le entièrement transparent et appliquez. Cela supprime toutes les correspondances exactes, y compris dans le sujet. Utilisez la gomme pour une suppression locale et le damier pour examiner le contour.
 
-N’utilisez pas **Supprimer** sur un échantillon dans ce but : cela réassocie les couleurs au lieu de rendre les pixels transparents. Consultez [Couleurs de l’image](reducing-colors#image-colors).
+**Fusionner avec…** déplace les pixels vers une autre couleur au lieu de les rendre transparents, sauf si vous fusionnez avec des pixels transparents déjà présents dans l’image. Consultez [Couleurs de l’image](reducing-colors#image-colors).
 
 ## Annuler, télécharger et vider
 

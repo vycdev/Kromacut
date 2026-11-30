@@ -34,7 +34,7 @@ In **Impostazioni di quantizzazione**:
 3. Lascia **Algoritmo** sul predefinito **K-means**, consigliato come punto di partenza per molte immagini.
 4. Fai clic su **Applica**.
 
-Esamina **Colori dell’immagine**. Fai clic su un campione per modificarlo o eliminarlo. Eliminare riassegna i pixel ai colori rimasti; usa Gomma o alfa zero, completamente trasparente, per rimuovere pixel dalla sagoma.
+Esamina **Colori dell’immagine**. Passa sopra un campione per vedere dove è usato il suo colore, oppure fai clic per unirlo a un colore vicino o simile, come un tono di sfocatura isolato al contorno. **Ricolora…** lo cambia in qualsiasi colore; usa Gomma o alfa zero, completamente trasparente, per rimuovere pixel dalla sagoma.
 
 ## Rimuovere dithering o pulire
 
