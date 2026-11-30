@@ -11,7 +11,7 @@ Esta guía recorre un proyecto habitual desde la carga de la imagen hasta su exp
 
 ## Cargar o importar una imagen
 
-Usa el botón de carga de la barra de herramientas de la vista previa o arrastra una imagen a la vista 2D.
+Sin ninguna imagen cargada, la vista 2D muestra una zona para soltar. Arrastra una imagen sobre ella o haz clic en **Elegir imagen**. Para explorar primero, haz clic en **Probar un ejemplo** y se cargará el logotipo de Kromacut. Más adelante, el botón **Elegir archivo** de la barra de herramientas de la vista previa sustituye la imagen actual.
 
 Después de cargarla, usa la rueda del ratón para ampliar y arrastra la vista para desplazarla. Si la imagen tiene transparencia, el botón del cuadriculado ayuda a distinguir las zonas transparentes.
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openWithSample, SAMPLE_IMAGE_PATH } from './helpers/sampleImage';
 
 interface HeldEncoding {
     holdNextEncoding: boolean;
@@ -48,6 +49,8 @@ async function reloadAs(page: Page, platform: string) {
         platform
     );
     await page.reload();
+    // Whatever the reload restored, continue on the 1024×1024 sample.
+    await page.getByTestId('image-file-input').setInputFiles(SAMPLE_IMAGE_PATH);
     await expect(currentSize(page)).toContainText('1024x1024');
     await expect(resizeApply(page)).toBeEnabled();
 }
@@ -66,7 +69,7 @@ test.beforeEach(async ({ page }) => {
             };
         };
     });
-    await page.goto('/app');
+    await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 64));
     await expect(currentSize(page)).toContainText('64x64');

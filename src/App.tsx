@@ -16,7 +16,9 @@ import {
     type TouchUpTool,
 } from './types';
 import ThreeDView from './components/ThreeDView';
-import logo from './assets/logo.png';
+import ImageStartScreen from './components/ImageStartScreen';
+// The Kromacut logo doubles as the start screen's sample image; it is never stored in a session.
+import sampleImage from './assets/logo.png';
 import CanvasPreview from './components/CanvasPreview';
 import type { CanvasPreviewHandle } from './components/CanvasPreview';
 import { SwatchesPanel } from './components/SwatchesPanel';
@@ -32,7 +34,6 @@ import { useImageEditingActions } from './hooks/useImageEditingActions';
 import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
 import { useImageCanvas } from './hooks/useImageCanvas';
 import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
-import { hasPrefetchedImageSession } from './lib/imageSession';
 import { useImageImport, type ImageImportError } from './hooks/useImageImport';
 import { useQuantize } from './hooks/useQuantize';
 import Header from './components/Header';
@@ -340,8 +341,6 @@ function App(): React.ReactElement | null {
         importPending,
         importCommitted,
     } = useImageImport();
-    // Start empty rather than flash the starter image when a session will be recovered.
-    const [initialImage] = useState(() => (hasPrefetchedImageSession() ? null : logo));
     const {
         imageSrc,
         setImage,
@@ -353,7 +352,7 @@ function App(): React.ReactElement | null {
         canRedo,
         past,
         future,
-    } = useImageHistory(initialImage, cancelPendingImport);
+    } = useImageHistory(null, cancelPendingImport);
     const {
         imageCanvas,
         imageCanvasLoading,
@@ -365,8 +364,8 @@ function App(): React.ReactElement | null {
         imageSrc,
         past,
         future,
-        starterSrc: logo,
-        initialSrc: initialImage,
+        starterSrc: sampleImage,
+        initialSrc: null,
         restore: restoreImageHistory,
         prepareImageCanvas,
         adoptImportedFile,
@@ -816,6 +815,7 @@ function App(): React.ReactElement | null {
             canRedo={canRedo && !processingActive}
             isCropMode={isCropMode}
             imageAvailable={!!imageSrc && !processingActive}
+            hasImage={!!imageSrc || recoveringImage}
             hasValidCropSelection={hasValidCropSelection}
             exportingSTL={exportingSTL}
             exportProgress={exportProgress}
@@ -1118,6 +1118,17 @@ function App(): React.ReactElement | null {
                                             }}
                                             onTouchUpExit={() => setTouchUpTool(null)}
                                         />
+                                        {/* Hidden while a stored session is restored, so it never flashes. */}
+                                        {!imageSrc && !recoveringImage && (
+                                            <ImageStartScreen
+                                                dragOver={dropzone.dragOver}
+                                                disabled={processingActive || isImporting}
+                                                onChooseImage={() => inputRef.current?.click()}
+                                                onTrySample={() =>
+                                                    imageActions.loadBundledImage(sampleImage)
+                                                }
+                                            />
+                                        )}
                                         {(isImporting || recoveringImage) && (
                                             <div
                                                 role="status"

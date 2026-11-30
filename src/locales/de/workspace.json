@@ -257,5 +257,11 @@
     "instructionsVertical": "Drücke die Leertaste oder Eingabetaste, um ein sortierbares Element aufzunehmen. Verschiebe es beim Ziehen mit den Pfeiltasten nach oben und unten. Drücke erneut die Leertaste oder Eingabetaste, um es an der neuen Position abzulegen, oder Esc, um abzubrechen.",
     "instructionsHorizontal": "Drücke die Leertaste oder Eingabetaste, um ein sortierbares Element aufzunehmen. Verschiebe es beim Ziehen mit den Pfeiltasten nach links und rechts. Drücke erneut die Leertaste oder Eingabetaste, um es an der neuen Position abzulegen, oder Esc, um abzubrechen.",
     "instructionsGrid": "Drücke die Leertaste oder Eingabetaste, um ein sortierbares Element aufzunehmen. Verschiebe es beim Ziehen mit den Pfeiltasten. Drücke erneut die Leertaste oder Eingabetaste, um es an der neuen Position abzulegen, oder Esc, um abzubrechen."
+  },
+  "startScreen": {
+    "title": "Bild hier ablegen, um zu beginnen",
+    "description": "PNG, JPG, WebP oder jedes Bild, das dein Browser öffnen kann. Es bleibt auf diesem Gerät.",
+    "chooseImage": "Bild auswählen",
+    "trySample": "Beispiel ausprobieren"
   }
 }

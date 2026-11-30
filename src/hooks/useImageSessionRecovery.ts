@@ -38,9 +38,9 @@ interface Params {
     imageSrc: string | null;
     past: readonly string[];
     future: readonly string[];
-    /** The bundled starter image, which is never stored. */
+    /** The bundled sample image, which is never stored. */
     starterSrc: string;
-    /** The image history started with: the starter, or nothing while a session is pending. */
+    /** The image history started with. */
     initialSrc: string | null;
     restore: ReturnType<typeof useImageHistory>['restore'];
     prepareImageCanvas: ReturnType<typeof useImageCanvas>['prepareImageCanvas'];
@@ -355,7 +355,7 @@ export function useImageSessionRecovery({
                 revokeAll(created);
                 await discardRecoveredImageSession(session).catch(() => {});
                 if (cancelled) return;
-                if (!userActed()) restore({ imageSrc: starterSrc, past: [], future: [] });
+                // History is still empty, so the start screen shows.
                 finish();
                 return;
             }

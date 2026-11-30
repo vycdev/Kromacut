@@ -257,5 +257,11 @@
         "instructionsVertical": "To pick up a sortable item, press space or enter. While dragging, use the up and down keys to move the item. Press space or enter again to drop the item in its new position, or press escape to cancel.",
         "instructionsHorizontal": "To pick up a sortable item, press space or enter. While dragging, use the left and right keys to move the item. Press space or enter again to drop the item in its new position, or press escape to cancel.",
         "instructionsGrid": "To pick up a sortable item, press space or enter. While dragging, use the arrow keys to move the item. Press space or enter again to drop the item in its new position, or press escape to cancel."
+    },
+    "startScreen": {
+        "title": "Drop an image to start",
+        "description": "PNG, JPG, WebP or any image your browser opens. It stays on this device.",
+        "chooseImage": "Choose image",
+        "trySample": "Try a sample"
     }
 }

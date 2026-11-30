@@ -105,6 +105,13 @@ export function useImageEditingActions({
             setImage(url, true);
         });
     };
+    /** Loads a bundled image, such as the start screen's sample, as an undoable change. */
+    const loadBundledImage = (src: string) => {
+        if (!beginEdit()) return;
+        resetTouchUp();
+        invalidate();
+        setImage(src, true);
+    };
     const clearImage = () => {
         if (!beginEdit()) return;
         resetTouchUp();
@@ -229,6 +236,7 @@ export function useImageEditingActions({
         beginProcessingEdit,
         handleFiles,
         clearImage,
+        loadBundledImage,
         resizeCurrentImage,
         bakeAdjustments,
         saveCrop,

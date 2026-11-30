@@ -260,5 +260,11 @@
     "instructionsVertical": "Para seleccionar un elemento ordenable, pulsa Espacio o Intro. Mientras lo arrastras, usa las flechas arriba y abajo para moverlo. Pulsa de nuevo Espacio o Intro para soltarlo en su nueva posición, o Escape para cancelar.",
     "instructionsHorizontal": "Para seleccionar un elemento ordenable, pulsa Espacio o Intro. Mientras lo arrastras, usa las flechas izquierda y derecha para moverlo. Pulsa de nuevo Espacio o Intro para soltarlo en su nueva posición, o Escape para cancelar.",
     "instructionsGrid": "Para seleccionar un elemento ordenable, pulsa Espacio o Intro. Mientras lo arrastras, usa las teclas de flecha para moverlo. Pulsa de nuevo Espacio o Intro para soltarlo en su nueva posición, o Escape para cancelar."
+  },
+  "startScreen": {
+    "title": "Suelta una imagen para empezar",
+    "description": "PNG, JPG, WebP o cualquier imagen que abra tu navegador. Se queda en este dispositivo.",
+    "chooseImage": "Elegir imagen",
+    "trySample": "Probar un ejemplo"
   }
 }

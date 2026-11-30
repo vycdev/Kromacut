@@ -260,5 +260,11 @@
     "instructionsVertical": "Pentru a prelua un element reordonabil, apasă Spațiu sau Enter. În timpul tragerii, folosește săgețile Sus și Jos pentru a-l muta. Apasă din nou Spațiu sau Enter pentru a-l plasa în noua poziție, ori Escape pentru a anula.",
     "instructionsHorizontal": "Pentru a prelua un element reordonabil, apasă Spațiu sau Enter. În timpul tragerii, folosește săgețile Stânga și Dreapta pentru a-l muta. Apasă din nou Spațiu sau Enter pentru a-l plasa în noua poziție, ori Escape pentru a anula.",
     "instructionsGrid": "Pentru a prelua un element reordonabil, apasă Spațiu sau Enter. În timpul tragerii, folosește săgețile pentru a-l muta. Apasă din nou Spațiu sau Enter pentru a-l plasa în noua poziție, ori Escape pentru a anula."
+  },
+  "startScreen": {
+    "title": "Plasează o imagine pentru a începe",
+    "description": "PNG, JPG, WebP sau orice imagine pe care o deschide browserul. Rămâne pe acest dispozitiv.",
+    "chooseImage": "Alege imaginea",
+    "trySample": "Încearcă un exemplu"
   }
 }

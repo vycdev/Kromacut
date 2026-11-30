@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openWithSample } from './helpers/sampleImage';
 
 interface ObjectUrls {
     imports: string[];
@@ -71,7 +72,7 @@ test.beforeEach(async ({ page }) => {
             revoke(url);
         };
     });
-    await page.goto('/app');
+    await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');
 });
 
