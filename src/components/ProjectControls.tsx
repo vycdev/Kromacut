@@ -47,9 +47,9 @@ export default function ProjectControls({
                         .join('')
                         .replace(/[<>:"/\\|?*]/g, '_')
                         .trim() || 'Kromacut'
-                }.kromacut`,
-                extension: 'kromacut',
-                filterName: 'Kromacut',
+                }.kproj`,
+                extension: 'kproj',
+                filterName: 'Kromacut project',
             });
             if (saved) setStatus('saved');
         } catch (e) {
@@ -121,7 +121,7 @@ export default function ProjectControls({
                 <input
                     ref={input}
                     type="file"
-                    accept=".kromacut"
+                    accept=".kproj"
                     data-testid="project-file-input"
                     className="hidden"
                     disabled={busy || disabled}

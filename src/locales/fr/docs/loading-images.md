@@ -92,6 +92,6 @@ Suite : [Réglages d’image](image-adjustments).
 
 ## Enregistrer et ouvrir des projets
 
-**Enregistrer le projet** regroupe l’image, les réglages, la quantification, la palette choisie, les paramètres d’impression et les filaments de travail dans un fichier `.kromacut`. Confirmez **Ouvrir le projet** pour remplacer la session. Une palette personnalisée manquante est copiée dans la bibliothèque. Les paramètres d’impression par défaut sont conservés.
+**Enregistrer le projet** regroupe l’image, les réglages, la quantification, la palette choisie, les paramètres d’impression et les filaments de travail dans un fichier `.kproj`. Confirmez **Ouvrir le projet** pour remplacer la session. Une palette personnalisée manquante est copiée dans la bibliothèque. Les paramètres d’impression par défaut sont conservés.
 
 L’historique repart de zéro à l’ouverture. Reconstruisez le modèle 3D si nécessaire. L’image est limitée à 16 mégapixels et le fichier à 128 Mio.

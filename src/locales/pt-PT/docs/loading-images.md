@@ -92,6 +92,6 @@ Seguinte: [Ajustes de imagem](image-adjustments).
 
 ## Guardar e abrir projetos
 
-**Guardar projeto** inclui a imagem, os ajustes, a quantização, a paleta selecionada, as definições de impressão e os filamentos de trabalho num ficheiro `.kromacut`. Confirme **Abrir projeto** para substituir a sessão. Uma paleta personalizada em falta é copiada. As predefinições de impressão são preservadas.
+**Guardar projeto** inclui a imagem, os ajustes, a quantização, a paleta selecionada, as definições de impressão e os filamentos de trabalho num ficheiro `.kproj`. Confirme **Abrir projeto** para substituir a sessão. Uma paleta personalizada em falta é copiada. As predefinições de impressão são preservadas.
 
 Ao abrir começa um novo histórico. Reconstrua o modelo 3D quando necessário. Limite de 16 megapíxeis e 128 MiB.

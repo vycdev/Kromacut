@@ -92,6 +92,6 @@ Weiter: [Bildanpassungen](image-adjustments).
 
 ## Projekte speichern und öffnen
 
-**Projekt speichern** bündelt Bild, Anpassungen, Quantisierung, ausgewählte Palette, Druckeinstellungen und Arbeitsfilamente in einer `.kromacut`-Datei. Bestätige **Projekt öffnen**, um die Sitzung zu ersetzen. Eine fehlende eigene Palette wird als Kopie hinzugefügt. Gespeicherte Druckvorgaben bleiben erhalten.
+**Projekt speichern** bündelt Bild, Anpassungen, Quantisierung, ausgewählte Palette, Druckeinstellungen und Arbeitsfilamente in einer `.kproj`-Datei. Bestätige **Projekt öffnen**, um die Sitzung zu ersetzen. Eine fehlende eigene Palette wird als Kopie hinzugefügt. Gespeicherte Druckvorgaben bleiben erhalten.
 
 Nach dem Öffnen beginnt ein neuer Bearbeitungsverlauf. Erstelle das 3D-Modell bei Bedarf erneut. Projektbilder sind auf 16 Megapixel und die Datei auf 128 MiB begrenzt.

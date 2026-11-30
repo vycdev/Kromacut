@@ -46,7 +46,7 @@ test('@smoke projects save the working image and settings and restore without ch
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Save project', exact: true }).click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe('Round trip.kromacut');
+    expect(download.suggestedFilename()).toBe('Round trip.kproj');
     const bytes = await readFile((await download.path())!);
     const stored = await decodeProject(new Blob([new Uint8Array(bytes)]));
     expect(stored.state.quantize.finalColors).toBe(9);
@@ -98,7 +98,7 @@ test('@smoke a corrupt project image leaves the current workspace and history in
     );
     archive.file('image.png', source.buffer.subarray(0, 24));
     await page.getByTestId('project-file-input').setInputFiles({
-        name: 'corrupt.kromacut',
+        name: 'corrupt.kproj',
         mimeType: 'application/zip',
         buffer: await archive.generateAsync({ type: 'nodebuffer' }),
     });
@@ -143,7 +143,7 @@ test('@smoke project palette snapshots preserve existing palettes and keep suppl
         );
         archive.file('image.png', source.buffer);
         await page.getByTestId('project-file-input').setInputFiles({
-            name: 'palette.kromacut',
+            name: 'palette.kproj',
             mimeType: 'application/zip',
             buffer: await archive.generateAsync({ type: 'nodebuffer' }),
         });
