@@ -87,7 +87,7 @@ Cliquez sur un échantillon pour **Modifier la couleur**. Utilisez le sélecteur
 | Supprimer | Requantifie avec la palette cible restante. Cela **n’efface pas** les pixels. Ses pixels passent à la couleur restante la plus proche. Une image de plus de 256 couleurs est d’abord réduite par l’algorithme sélectionné ; d’autres couleurs peuvent donc aussi changer. |
 | Fermer / Échap | Abandonne la modification non validée. |
 
-Choisissez **Aucun (post-traitement seul)** avant Supprimer pour une association directe à la palette restante. Utilisez [Remplissage ou Gomme](loading-images#touch-up-pixels) pour une modification locale. Annulez si une trop grande partie de l’image change.
+Avec 256 couleurs ou moins, Supprimer associe déjà directement à la palette restante ; au-delà, choisissez d’abord **Aucun (post-traitement seul)** pour une association directe. Utilisez [Remplissage ou Gomme](loading-images#touch-up-pixels) pour une modification locale. Annulez si une trop grande partie de l’image change.
 
 Les instructions de changement manuel sont désactivées au-delà de 64 couleurs non transparentes. Une palette plus petite peut simplifier l’empilement même sous cette limite, mais moins de cibles ne signifie pas automatiquement moins de changements de filament en peinture automatique.
 

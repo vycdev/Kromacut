@@ -87,7 +87,7 @@ Pulsa una muestra para **Editar color**. Usa el selector RGBA o el campo hexadec
 | Eliminar | Recuantiza con la paleta objetivo restante. **No** borra píxeles. Sus píxeles pasan al color restante más cercano. Una imagen con más de 256 colores se reduce primero con el algoritmo elegido, así que otros colores también pueden cambiar. |
 | Cerrar / Escape | Descarta la edición no confirmada. |
 
-Elige **Ninguno (solo posprocesado)** antes de Eliminar para asignar directamente a la paleta restante. Usa [Relleno o Goma](loading-images#touch-up-pixels) para cambios locales. Deshaz si cambia más imagen de la prevista.
+Con 256 colores o menos, Eliminar ya asigna directamente a la paleta restante; con más, elige antes **Ninguno (solo posprocesado)** para asignar directamente. Usa [Relleno o Goma](loading-images#touch-up-pixels) para cambios locales. Deshaz si cambia más imagen de la prevista.
 
 Las instrucciones manuales de cambios se desactivan por encima de 64 colores no transparentes. Una paleta menor puede simplificar el apilamiento incluso por debajo del límite, pero menos objetivos no implica automáticamente menos cambios en pintura automática.
 

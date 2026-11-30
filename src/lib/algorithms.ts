@@ -393,11 +393,14 @@ export async function kmeansImageData(
         const newest = centroids[centroids.length - 1];
         let sum = 0;
         for (let i = 0; i < entries.length; i++) {
+            if ((i & 16383) === 16383) await maybeYield();
             const v = dist2(entries[i], newest);
             if (v < nearest[i]) nearest[i] = v;
             dists[i] = nearest[i] * entries[i].count;
             sum += dists[i];
         }
+        // Progress 0.2–0.35 while seeding, 0.35–0.45 while refining, 0.45–0.5 for the lookup.
+        opts?.onProgress?.(0.2 + (0.15 * centroids.length) / weight);
         await maybeYield();
         if (sum === 0) break;
         // pick new centroid weighted by dists
@@ -465,13 +468,17 @@ export async function kmeansImageData(
                 };
             }
         }
+        opts?.onProgress?.(0.35 + (0.1 * (iter + 1)) / maxIter);
         if (!changed) break;
     }
 
     // build lookup: map original color to nearest centroid
     const lookup = new Map<number, [number, number, number]>();
     for (let i = 0; i < entries.length; i++) {
-        if ((i & 4095) === 0) await maybeYield();
+        if ((i & 4095) === 0) {
+            opts?.onProgress?.(0.45 + (0.05 * i) / entries.length);
+            await maybeYield();
+        }
         let best = -1;
         let bestDist = Infinity;
         for (let c = 0; c < centroids.length; c++) {

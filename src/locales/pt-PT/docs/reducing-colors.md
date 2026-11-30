@@ -87,7 +87,7 @@ Clique numa amostra para **Editar cor**. Use RGBA ou hexadecimal e aplique. Seis
 | Eliminar | Requantiza com a paleta restante. **Não** apaga píxeis. Os seus píxeis passam para a cor restante mais próxima. Uma imagem com mais de 256 cores é primeiro reduzida pelo algoritmo escolhido, podendo mudar outras cores. |
 | Fechar / Escape | Descarta a edição não confirmada. |
 
-Escolha **Nenhum (apenas pós-processamento)** antes de Eliminar para mapear diretamente. Use [Preencher ou Borracha](loading-images#touch-up-pixels) para alteração local. Anule se mudar mais do que pretendia.
+Com 256 cores ou menos, Eliminar já mapeia diretamente para a paleta restante; acima disso, escolha antes **Nenhum (apenas pós-processamento)** para mapear diretamente. Use [Preencher ou Borracha](loading-images#touch-up-pixels) para alteração local. Anule se mudar mais do que pretendia.
 
 As instruções manuais ficam desativadas acima de 64 cores não transparentes. Menos cores podem simplificar mesmo abaixo disso, mas menos alvos não significam automaticamente menos trocas na pintura automática.
 

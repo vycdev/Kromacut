@@ -87,7 +87,7 @@ Click a swatch for **Edit Color**. Use the RGBA picker or hex field, then Apply.
 | Delete                          | Requantizes using the remaining target palette. It does **not** erase pixels. Its pixels move to the closest remaining color. An image with more than 256 colors is first reduced by the selected algorithm, so other colors can change too. |
 | Close / Escape                  | Discards the uncommitted edit.                                                                                                                                                                                                               |
 
-Choose **None (postprocess only)** before Delete for direct mapping to the remaining palette. Use [Fill or Eraser](loading-images#touch-up-pixels) for a local change. Undo if more of the image changes than intended.
+With 256 colors or fewer, Delete already maps directly to the remaining palette; above that, choose **None (postprocess only)** first for direct mapping. Use [Fill or Eraser](loading-images#touch-up-pixels) for a local change. Undo if more of the image changes than intended.
 
 Manual swap instructions are disabled above 64 nontransparent colors. A smaller palette can simplify the stack even below that limit, but fewer targets do not automatically mean fewer Auto-paint filament changes.
 

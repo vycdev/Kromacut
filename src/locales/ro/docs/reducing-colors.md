@@ -87,7 +87,7 @@ Apasă o mostră pentru **Editează culoarea**. Folosește selectorul RGBA sau c
 | Șterge | Recuantizează folosind paleta țintă rămasă. **Nu** șterge pixeli. Pixelii ei trec la cea mai apropiată culoare rămasă. O imagine cu peste 256 de culori este redusă mai întâi de algoritmul selectat, deci se pot schimba și alte culori. |
 | Închide / Escape | Abandonează editarea neconfirmată. |
 
-Alege **Niciunul (doar postprocesare)** înainte de Șterge pentru mapare directă la paleta rămasă. Folosește [Umplere sau Radieră](loading-images#touch-up-pixels) pentru o schimbare locală. Anulează dacă se schimbă mai mult din imagine decât intenționai.
+Cu cel mult 256 de culori, Șterge mapează deja direct la paleta rămasă; peste această limită, alege mai întâi **Niciunul (doar postprocesare)** pentru mapare directă. Folosește [Umplere sau Radieră](loading-images#touch-up-pixels) pentru o schimbare locală. Anulează dacă se schimbă mai mult din imagine decât intenționai.
 
 Instrucțiunile de schimbare manuală sunt dezactivate peste 64 de culori netransparente. O paletă mai mică poate simplifica stiva chiar sub această limită, dar mai puține ținte nu înseamnă automat mai puține schimbări de filament în Auto-paint.
 

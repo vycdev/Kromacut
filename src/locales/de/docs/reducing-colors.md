@@ -87,7 +87,7 @@ Klicke auf ein Farbfeld, um **Farbe bearbeiten** zu öffnen. Nutze den RGBA-Farb
 | Löschen | Quantisiert mit der verbleibenden Zielpalette erneut. Es löscht **keine** Pixel. Seine Pixel wechseln zur nächstgelegenen verbleibenden Farbe. Ein Bild mit mehr als 256 Farben wird zuerst vom ausgewählten Algorithmus reduziert; dabei können sich auch andere Farben ändern. |
 | Schließen / Escape | Verwirft die noch nicht übernommene Bearbeitung. |
 
-Wähle vor Löschen **Keiner (nur Nachbearbeitung)** für eine direkte Zuordnung zur verbleibenden Palette. Verwende [Füllen oder Radierer](loading-images#touch-up-pixels) für lokale Änderungen. Mache die Aktion rückgängig, wenn mehr vom Bild verändert wird als gewünscht.
+Bei höchstens 256 Farben ordnet Löschen bereits direkt der verbleibenden Palette zu; bei mehr Farben wähle vorher **Keiner (nur Nachbearbeitung)** für eine direkte Zuordnung. Verwende [Füllen oder Radierer](loading-images#touch-up-pixels) für lokale Änderungen. Mache die Aktion rückgängig, wenn mehr vom Bild verändert wird als gewünscht.
 
 Manuelle Wechselanweisungen sind oberhalb von 64 nichttransparenten Farben deaktiviert. Auch unterhalb dieser Grenze kann eine kleinere Palette den Stapel vereinfachen. Weniger Zielfarben bedeuten aber nicht automatisch weniger Filamentwechsel in Auto-paint.
 

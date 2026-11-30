@@ -109,11 +109,38 @@ test('@smoke deleting a swatch moves only its pixels, even with Posterize', asyn
     await algorithm.click();
     await page.getByRole('option', { name: 'Posterize', exact: true }).click();
 
+    // Record the stripe colors of every 30x10 image the app encodes from here on.
+    await page.evaluate(() => {
+        const state = window as unknown as { stripes: string[][] };
+        state.stripes = [];
+        const toBlob = HTMLCanvasElement.prototype.toBlob;
+        HTMLCanvasElement.prototype.toBlob = function (...args: Parameters<typeof toBlob>) {
+            if (this.width === 30 && this.height === 10) {
+                const { data } = this.getContext('2d')!.getImageData(0, 0, 30, 10);
+                state.stripes.push(
+                    [5, 15, 25].map(
+                        (x) =>
+                            '#' +
+                            [0, 1, 2]
+                                .map((c) =>
+                                    data[(5 * 30 + x) * 4 + c].toString(16).padStart(2, '0')
+                                )
+                                .join('')
+                    )
+                );
+            }
+            return toBlob.apply(this, args);
+        };
+    });
     const swatch = (hex: string) => page.locator(`button[title^="${hex} "]`);
     await expect(swatch('#0000ff')).toHaveCount(1);
     await swatch('#0000ff').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(swatch('#0000ff')).toHaveCount(0);
-    await expect(swatch('#f50000')).toHaveCount(1);
-    await expect(swatch('#ff0000')).toHaveCount(1);
+    const stripes = await page.evaluate(
+        () => (window as unknown as { stripes: string[][] }).stripes.at(-1)!
+    );
+    // Both reds keep their exact colors; only the blue stripe moves to a remaining swatch.
+    expect(stripes.slice(0, 2)).toEqual(['#f50000', '#ff0000']);
+    expect(['#f50000', '#ff0000']).toContain(stripes[2]);
 });

@@ -87,7 +87,7 @@ Fai clic su un campione per **Modifica colore**. Usa RGBA o esadecimale, poi App
 | Elimina | Riquantizza con tavolozza restante. **Non** cancella pixel. I suoi pixel passano al colore restante più vicino. Un’immagine con più di 256 colori viene prima ridotta dall’algoritmo scelto, quindi altri colori possono cambiare. |
 | Chiudi / Esc | Scarta la modifica non confermata. |
 
-Scegli **Nessuno (solo post-elaborazione)** prima di Elimina per mappatura diretta. Usa [Riempimento o Gomma](loading-images#touch-up-pixels) per modifiche locali. Annulla se cambia più del previsto.
+Con 256 colori o meno, Elimina mappa già direttamente sulla tavolozza restante; oltre, scegli prima **Nessuno (solo post-elaborazione)** per la mappatura diretta. Usa [Riempimento o Gomma](loading-images#touch-up-pixels) per modifiche locali. Annulla se cambia più del previsto.
 
 Le istruzioni manuali sono disattivate oltre 64 colori non trasparenti. Una tavolozza minore semplifica anche sotto tale limite, ma meno obiettivi non significa automaticamente meno cambi Auto-paint.
 
