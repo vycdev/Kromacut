@@ -58,6 +58,8 @@ description: দুই ধাপের রং কমানো, নির্দ�
 
 প্রস্তুতকারকদের পণ্য তালিকা দেখুন. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
 
+Polymaker, Prusament ও SUNLU প্যালেটের রঙের মান [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9) থেকে নেওয়া. ELEGOO PLA (RFID)-এর মান হলো [Ganja Panda-র করা ELEGOO RFID রঙ কোডের কমিউনিটি প্রতিলিপি](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). দুটি উৎসই MIT লাইসেন্সপ্রাপ্ত.
+
 অন্তর্ভুক্ত ও সরবরাহকারীর প্যালেট শুধু পড়া যায়। বদলাতে কপি তৈরি করুন। প্রকৃত স্পুল ও স্তরের আচরণের জন্য আলাদাভাবে [ফিলামেন্ট ক্যালিব্রেশন](calibration-theory) ব্যবহার করুন।
 
 ## নিজের প্যালেট

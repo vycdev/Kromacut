@@ -58,6 +58,8 @@ After Apply with a fixed palette, a note appears when at least a quarter of the 
 
 See the manufacturer listings for [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla), [Prusament PLA](https://prusament.com/materials/pla/), [Prusament PETG](https://prusament.com/materials/prusament-petg/), [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament), and [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg).
 
+Color values for the Polymaker, Prusament, and SUNLU palettes come from the [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). The ELEGOO PLA (RFID) values are [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Both sources are MIT-licensed.
+
 Built-in and supplier palettes are read-only. Clone one to customize it. Use [filament calibration](calibration-theory) separately for actual spool and layer behavior.
 
 ## Custom Palettes

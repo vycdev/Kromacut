@@ -58,6 +58,8 @@ description: Дізнайтеся про двоетапне скорочення
 
 Перегляньте сторінки матеріалів на сайтах виробників. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
 
+Значення кольорів для палітр Polymaker, Prusament і SUNLU взято з [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). Значення ELEGOO PLA (RFID) — це [спільнотна транскрипція кольорових кодів ELEGOO RFID від Ganja Panda](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Обидва джерела мають ліцензію MIT.
+
 Вбудовані палітри й палітри постачальників доступні лише для читання. Клонуйте палітру для налаштування. Окремо використовуйте [калібрування філаментів](calibration-theory) для фактичної поведінки котушок і шарів.
 
 ## Власні палітри

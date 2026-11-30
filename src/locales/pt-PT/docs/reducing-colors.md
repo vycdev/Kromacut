@@ -58,6 +58,8 @@ As **Paletas de fornecedores** são referências não oficiais de nomes e cores 
 
 Consulte as páginas de produto dos fabricantes. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
 
+Os valores de cor das paletas Polymaker, Prusament e SUNLU vêm da [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). Os valores de ELEGOO PLA (RFID) são a [transcrição comunitária de Ganja Panda dos códigos de cor RFID da ELEGOO](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Ambas as fontes têm licença MIT.
+
 Paletas integradas e de fornecedores são só de leitura. Clone para personalizar. Use separadamente a [calibração de filamentos](calibration-theory) para o comportamento real de bobinas e camadas.
 
 ## Paletas personalizadas

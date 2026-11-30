@@ -58,6 +58,8 @@ Le **Tavolozze dei fornitori** sono riferimenti non ufficiali di nomi e colori e
 
 Consulta le schede prodotto dei produttori. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
 
+I valori di colore delle palette Polymaker, Prusament e SUNLU provengono dall'[Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). I valori di ELEGOO PLA (RFID) sono la [trascrizione comunitaria di Ganja Panda dei codici colore RFID di ELEGOO](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Entrambe le fonti sono sotto licenza MIT.
+
 Le tavolozze integrate e dei fornitori sono di sola lettura. Clonale per personalizzare. Usa separatamente la [calibrazione dei filamenti](calibration-theory) per il comportamento reale di bobine e strati.
 
 ## Tavolozze personalizzate

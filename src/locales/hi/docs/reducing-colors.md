@@ -58,6 +58,8 @@ description: दो-चरण रंग कटौती, तय पैलेट 
 
 निर्माताओं की उत्पाद सूचियाँ देखें. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
 
+Polymaker, Prusament और SUNLU पैलेट के रंग मान [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9) से लिए गए हैं. ELEGOO PLA (RFID) के मान [Ganja Panda द्वारा ELEGOO RFID रंग कोड का सामुदायिक लिप्यंतरण](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data) हैं. दोनों स्रोत MIT लाइसेंस के तहत हैं.
+
 अंतर्निहित और आपूर्तिकर्ता पैलेट केवल पढ़ने योग्य हैं। अनुकूलित करने के लिए क्लोन करें। असली स्पूल और परत व्यवहार के लिए अलग से [फ़िलामेंट अंशांकन](calibration-theory) इस्तेमाल करें।
 
 ## कस्टम पैलेट

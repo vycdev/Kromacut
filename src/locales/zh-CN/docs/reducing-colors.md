@@ -58,6 +58,8 @@ description: 了解两阶段减色流程、固定调色板，以及重新着色�
 
 可在制造商的产品页面查看颜色名称。 [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
 
+Polymaker、Prusament 和 SUNLU 调色板的颜色值来自 [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9)。ELEGOO PLA (RFID) 的颜色值来自 [Ganja Panda 对 ELEGOO RFID 颜色代码的社区转录](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data)。两个来源均采用 MIT 许可证。
+
 内置和供应商调色板只读。克隆后可自定义。实际耗材卷及叠层表现请单独使用[耗材校准](calibration-theory)。
 
 ## 自定义调色板
