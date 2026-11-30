@@ -13,19 +13,18 @@ Schneide das Bild zuerst zu und skaliere es. Hast du [Bildanpassungen](image-adj
 
 ## Die zweistufige Verarbeitung
 
-![Algorithmusstärke begrenzt die Zwischenpalette; Anzahl der Farben oder eine gewählte feste Palette steuert die zweite Stufe.](34_quantization_pipeline.svg)
+![Die erste Stufe reduziert auf eine für den Algorithmus bemessene Zwischenpalette; Anzahl der Farben oder eine gewählte feste Palette steuert die zweite Stufe.](34_quantization_pipeline.svg)
 
-**Algorithmusstärke** und **Anzahl der Farben** haben unterschiedliche Aufgaben. K-Means mit Stärke 128 gruppiert die Quelle zunächst in bis zu 128 Farben. Automatisch mit Anzahl der Farben 16 führt dieses Ergebnis anschließend auf höchstens 16 zusammen. Stärke ist weder ein Prozentsatz noch Deckkraft oder Filamentanzahl.
+Der **Algorithmus** gruppiert die Quelle zunächst in eine Zwischenpalette, deren Größe Kromacut für dich wählt: K-Means und Wu reduzieren direkt auf **Anzahl der Farben**, Median-Cut und Octree beginnen mit einer größeren Palette (64 bis 256), Tontrennung mit mindestens 128 und eine feste Palette mit 64. Automatisch führt dieses Ergebnis anschließend auf höchstens Anzahl der Farben zusammen, oder eine feste Palette ordnet es ihren Farben zu.
 
 | Feld oder Aktion | Bedeutung |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Palette: Automatisch | Findet bildabhängige Farben und begrenzt anschließend ihre Anzahl. |
 | Palette: integriert, Hersteller oder eigene | Ordnet das Zwischenbild den aktivierten Farben der gewählten Palette zu. Nicht jede verfügbare Farbe muss vorkommen. |
 | Anzahl der Farben | Endgültige Obergrenze für Automatisch: 2 bis 256, Standard 16. Bei fester Palette deaktiviert. |
-| Algorithmusstärke | Budget der Zwischenpalette: 2 bis 256, Standard 128. Ein höherer Wert erhält meist mehr Zwischendetails, liefert aber nicht unbedingt eine bessere endgültige Zuordnung. |
 | Algorithmus | Reduktionsmethode der ersten Stufe. Standard: K-Means. |
 | Anwenden | Verarbeitet das zugrunde liegende Bild und erzeugt einen Rückgängig-Schritt. Das Ändern einer Einstellung allein färbt es nicht um. |
-| Rücksetz-Pfeil | Stellt Automatisch, 16 Farben, Stärke 128 und K-Means wieder her. Ein früheres Bild wird damit nicht wiederhergestellt. |
+| Rücksetz-Pfeil | Stellt Automatisch, 16 Farben und K-Means wieder her. Ein früheres Bild wird damit nicht wiederhergestellt. |
 
 Das Ergebnis kann weniger Farben enthalten als angefordert. Eine höhere Zielanzahl nach der Reduktion bringt entfernte Farben nicht zurück: Nutze zuerst **Rückgängig**, um Alternativen aus derselben Quelle zu vergleichen.
 
@@ -37,10 +36,10 @@ Diese Methoden gruppieren Farben. Keine fügt ein räumliches Dither-Muster hinz
 
 | Algorithmus | Was sich ändert | Sinnvoller Vergleich |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Keiner (nur Nachbearbeitung) | Überspringt die erste Quantisierungsstufe; Stärke ist deaktiviert. Die abschließende Anzahlreduktion oder Zuordnung zur festen Palette läuft weiterhin. | Saubere Grafiken direkt einer bekannten Palette zuordnen. Kein allgemeiner Schalter für „Bild unverändert lassen“. |
-| Tontrennung | Teilt RGB-Kanäle in diskrete Stufen und setzt danach das Stärkebudget durch. | Bewusst abgestufte Grafiken; verfügbare Kanalstufen ändern sich sprunghaft. |
+| Keiner (nur Nachbearbeitung) | Überspringt die erste Quantisierungsstufe. Die abschließende Anzahlreduktion oder Zuordnung zur festen Palette läuft weiterhin. | Saubere Grafiken direkt einer bekannten Palette zuordnen. Kein allgemeiner Schalter für „Bild unverändert lassen“. |
+| Tontrennung | Teilt RGB-Kanäle in diskrete Stufen und reduziert das Ergebnis danach auf das Ziel. | Bewusst abgestufte Grafiken; verfügbare Kanalstufen ändern sich sprunghaft. |
 | Median-Cut | Teilt die Farbverteilung in Gruppen, die durch Durchschnittsfarben repräsentiert werden. | Vergleichen, wenn eine andere Methode eine wichtige Tonwertgruppe verliert. |
-| K-Means | Findet nach Pixelanzahl gewichtete Farbcluster mit zufälliger Initialisierung. | Ein Ausgangspunkt für Fotos und gemischte Motive. Durchläufe derselben Quelle können sich leicht unterscheiden. |
+| K-Means | Findet nach Pixelanzahl gewichtete Farbcluster von einem festen Startpunkt aus. | Ein Ausgangspunkt für Fotos und gemischte Motive. Dieselbe Quelle mit denselben Einstellungen ergibt immer dasselbe Ergebnis. |
 | Wu | Nutzt Statistiken der Farbverteilung für Aufteilungen mit geringerer Variation innerhalb der Gruppen. | Bei Verläufen und Fotografien vergleichen. |
 | Octree | Gruppiert Farben durch RGB-Unterteilungen und führt Gruppen passend zum Budget zusammen. | Bei Motiven mit vielen eigenständigen Bereichen vergleichen. |
 
@@ -85,7 +84,7 @@ Klicke auf ein Farbfeld, um **Farbe bearbeiten** zu öffnen. Nutze den RGBA-Farb
 | Undurchsichtige Farbe anwenden | Ersetzt jede exakte RGB-und-Alpha-Übereinstimmung im gesamten Bild, einschließlich unverbundener Bereiche. |
 | Vollständig transparentes Alpha anwenden | Entfernt exakt passende Pixel aus dem sichtbaren Bild und der druckbaren Silhouette. Passende Motivpixel verschwinden ebenfalls. |
 | Auf das transparente Farbfeld anwenden | Ersetzt alle vollständig transparenten Pixel und kann damit einen Hintergrund hinzufügen oder Löcher füllen. |
-| Löschen | Quantisiert mit der verbleibenden Zielpalette erneut. Es löscht **keine** Pixel. Der ausgewählte Algorithmus der ersten Stufe läuft weiter; auch andere Farben können sich ändern. |
+| Löschen | Quantisiert mit der verbleibenden Zielpalette erneut. Es löscht **keine** Pixel. Seine Pixel wechseln zur nächstgelegenen verbleibenden Farbe. Ein Bild mit mehr als 256 Farben wird zuerst vom ausgewählten Algorithmus reduziert; dabei können sich auch andere Farben ändern. |
 | Schließen / Escape | Verwirft die noch nicht übernommene Bearbeitung. |
 
 Wähle vor Löschen **Keiner (nur Nachbearbeitung)** für eine direkte Zuordnung zur verbleibenden Palette. Verwende [Füllen oder Radierer](loading-images#touch-up-pixels) für lokale Änderungen. Mache die Aktion rückgängig, wenn mehr vom Bild verändert wird als gewünscht.

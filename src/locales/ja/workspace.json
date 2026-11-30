@@ -14,7 +14,6 @@
         "customPalettes": "カスタムパレット",
         "numberOfColors": "色数",
         "determinedByTheSelectedPalette": "選択したパレットにより決まります",
-        "algorithmWeight": "アルゴリズムの重み",
         "algorithm": "アルゴリズム",
         "selectAlgorithm": "アルゴリズムを選択",
         "nonePostprocessOnly": "なし（後処理のみ）",

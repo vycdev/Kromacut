@@ -13,19 +13,18 @@ Ritaglia e ridimensiona prima. Se hai cambiato le [regolazioni dell’immagine](
 
 ## Il processo in due fasi
 
-![Peso algoritmo limita la tavolozza intermedia; Numero di colori o una tavolozza fissa controlla la seconda fase.](34_quantization_pipeline.svg)
+![La prima fase riduce a una tavolozza intermedia dimensionata per l’algoritmo; Numero di colori o una tavolozza fissa controlla la seconda fase.](34_quantization_pipeline.svg)
 
-**Peso algoritmo** e **Numero di colori** hanno ruoli diversi. K-means con peso 128 raggruppa prima in un massimo di 128 colori. Automatico con numero 16 fonde poi fino a 16. Peso non è percentuale, opacità né numero di filamenti.
+L’**Algoritmo** raggruppa prima in una tavolozza intermedia di cui Kromacut sceglie la dimensione: K-means e Wu riducono direttamente a **Numero di colori**, Median-cut e Octree partono da una tavolozza più grande (da 64 a 256), Posterizza da almeno 128 e una tavolozza fissa da 64. Automatico fonde poi fino a Numero di colori, oppure una tavolozza fissa mappa sui suoi colori.
 
 | Campo o azione | Significato |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tavolozza: Automatico | Trova colori dipendenti dall’immagine, poi ne limita il numero. |
 | Tavolozza: integrata, fornitore o personalizzata | Mappa l’intermedio sui colori abilitati. Non tutti quelli disponibili devono apparire. |
 | Numero di colori | Limite finale Automatico: 2–256, predefinito 16. Disattivato per tavolozza fissa. |
-| Peso algoritmo | Budget intermedio: 2–256, predefinito 128. Più alto conserva in genere più dettaglio intermedio, non necessariamente migliore corrispondenza finale. |
 | Algoritmo | Metodo della prima fase. Predefinito: K-means. |
 | Applica | Elabora l’immagine sottostante e crea un passo Annulla. Cambiare un’impostazione da solo non ricolora. |
-| Freccia di ripristino | Ripristina Automatico, 16 colori, peso 128 e K-means. Non recupera un’immagine precedente. |
+| Freccia di ripristino | Ripristina Automatico, 16 colori e K-means. Non recupera un’immagine precedente. |
 
 Il risultato può avere meno colori del richiesto. Aumentare il numero dopo la riduzione non recupera quelli scartati: **Annulla** prima di confrontare alternative dalla stessa sorgente.
 
@@ -37,10 +36,10 @@ Questi metodi raggruppano colori. Nessuno aggiunge dithering spaziale né garant
 
 | Algoritmo | Cosa cambia | Confronto utile |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Nessuno (solo post-elaborazione) | Salta il quantizzatore iniziale; Peso disattivato. Riduzione finale o mappatura fissa avvengono comunque. | Mappare direttamente grafica pulita su tavolozza nota. Non è un’opzione universale per lasciare tutto invariato. |
-| Posterizza | Divide i canali RGB in livelli discreti, poi applica Peso. | Grafica volutamente a gradini; i livelli disponibili cambiano per salti. |
+| Nessuno (solo post-elaborazione) | Salta il quantizzatore iniziale. Riduzione finale o mappatura fissa avvengono comunque. | Mappare direttamente grafica pulita su tavolozza nota. Non è un’opzione universale per lasciare tutto invariato. |
+| Posterizza | Divide i canali RGB in livelli discreti, poi riduce il risultato all’obiettivo. | Grafica volutamente a gradini; i livelli disponibili cambiano per salti. |
 | Median-cut | Divide la distribuzione in gruppi rappresentati da medie. | Confrontare quando un altro metodo perde un gruppo tonale importante. |
-| K-means | Trova gruppi pesati per numero di pixel con inizializzazione casuale. | Partenza per foto e grafica mista. Esecuzioni uguali possono differire leggermente. |
+| K-means | Trova gruppi pesati per numero di pixel da un punto di partenza fisso. | Partenza per foto e grafica mista. Stessa sorgente e stesse impostazioni danno sempre lo stesso risultato. |
 | Wu | Usa statistiche cromatiche per divisioni con minore variazione interna. | Confrontare su gradienti e fotografie. |
 | Octree | Raggruppa tramite suddivisioni RGB e unisce per rispettare il budget. | Confrontare su grafica con molte regioni distinte. |
 
@@ -85,7 +84,7 @@ Fai clic su un campione per **Modifica colore**. Usa RGBA o esadecimale, poi App
 | Applica colore opaco | Sostituisce tutte le corrispondenze RGB/alfa esatte, incluse regioni scollegate. |
 | Applica alfa trasparente | Rimuove corrispondenze dall’immagine e sagoma. Scompaiono anche pixel uguali nel soggetto. |
 | Applica al campione trasparente | Sostituisce tutti i pixel trasparenti, potendo creare sfondo o riempire fori. |
-| Elimina | Riquantizza con tavolozza restante. **Non** cancella pixel. L’algoritmo iniziale continua, quindi altri colori possono cambiare. |
+| Elimina | Riquantizza con tavolozza restante. **Non** cancella pixel. I suoi pixel passano al colore restante più vicino. Un’immagine con più di 256 colori viene prima ridotta dall’algoritmo scelto, quindi altri colori possono cambiare. |
 | Chiudi / Esc | Scarta la modifica non confermata. |
 
 Scegli **Nessuno (solo post-elaborazione)** prima di Elimina per mappatura diretta. Usa [Riempimento o Gomma](loading-images#touch-up-pixels) per modifiche locali. Annulla se cambia più del previsto.

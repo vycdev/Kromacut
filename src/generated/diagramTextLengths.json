@@ -69,7 +69,7 @@
     },
     "34_quantization_pipeline": {
       "manyColors": 166,
-      "weightIsNotAPercentage": 280,
+      "intermediateSizeAutomatic": 280,
       "finalResult16Colors": 210,
       "onlyEnabledColors": 210,
       "notEveryColorIsUsed": 210
@@ -184,6 +184,7 @@
     "34_quantization_pipeline": {
       "bakedAdjustments": 166,
       "noneSkipsThisStage": 280,
+      "sameSettingsSameResult": 280,
       "notEveryColorIsUsed": 210
     },
     "35_swatch_operations": {
@@ -297,6 +298,8 @@
     "34_quantization_pipeline": {
       "sourceImage": 166,
       "bakedAdjustments": 166,
+      "intermediateSizeAutomatic": 280,
+      "sameSettingsSameResult": 280,
       "finalResult16Colors": 210,
       "oRFixedPalette": 210,
       "notEveryColorIsUsed": 210
@@ -510,6 +513,7 @@
       "slidersResetToZero": 218
     },
     "34_quantization_pipeline": {
+      "sameSettingsSameResult": 280,
       "finalResult16Colors": 210,
       "notEveryColorIsUsed": 210
     },
@@ -730,6 +734,8 @@
     "34_quantization_pipeline": {
       "sourceImage": 166,
       "bakedAdjustments": 166,
+      "intermediateSizeAutomatic": 280,
+      "sameSettingsSameResult": 280,
       "finalResult16Colors": 210,
       "notEveryColorIsUsed": 210
     },
@@ -852,6 +858,8 @@
     "34_quantization_pipeline": {
       "sourceImage": 166,
       "bakedAdjustments": 166,
+      "intermediateSizeAutomatic": 280,
+      "sameSettingsSameResult": 280,
       "finalResult16Colors": 210,
       "oRFixedPalette": 210,
       "onlyEnabledColors": 210,

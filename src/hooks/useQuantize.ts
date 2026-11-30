@@ -21,10 +21,10 @@ import {
 } from '../lib/progress';
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import { autoAlgorithmWeight, type WeightContext } from '../lib/algorithmWeight';
 
 interface Params {
     algorithm: string;
-    weight: number;
     finalColors: number;
     selectedPalette: string;
     customPalettes: CustomPalette[];
@@ -80,7 +80,6 @@ function quantizePostLabel(
 
 export function useQuantize({
     algorithm,
-    weight,
     finalColors,
     selectedPalette,
     customPalettes,
@@ -161,6 +160,24 @@ export function useQuantize({
                 if (a > 0 && a < 255) dd[i + 3] = 255;
             }
         };
+        // Resolve the postprocess target first: it decides the intermediate palette size
+        // (Algorithm Weight), which is chosen automatically rather than set by the user.
+        const overridePalette = options?.overridePalette;
+        const overrideFinal = options?.overrideFinalColors;
+        let namedPaletteColors: string[] | undefined;
+        if (!(overridePalette && overridePalette.length > 0) && selectedPalette !== 'auto') {
+            // Search built-in palettes first, then custom palettes (enabled colors only)
+            const builtIn = findBuiltInPalette(selectedPalette);
+            const custom = customPalettes.find((p) => p.id === selectedPalette);
+            namedPaletteColors = builtIn?.colors ?? (custom ? enabledColors(custom) : undefined);
+        }
+        const weightContext: WeightContext =
+            overridePalette && overridePalette.length > 0
+                ? { kind: 'swatch-palette' }
+                : namedPaletteColors && namedPaletteColors.length > 0
+                  ? { kind: 'fixed-palette' }
+                  : { kind: 'auto', finalColors: overrideFinal ?? finalColors };
+        const weight = autoAlgorithmWeight(algorithm, weightContext);
         // Algorithm progress maps from 0.10 to 0.65.
         // The algorithm functions now accept { onProgress } and yield internally.
         const algorithmLabel = quantizeAlgorithmLabel(algorithm);
@@ -194,8 +211,6 @@ export function useQuantize({
         if (!current()) return;
         // postprocessing: if an override palette is provided use it; otherwise
         // fall back to selectedPalette (named palettes) or auto (enforce finalColors)
-        const overridePalette = options?.overridePalette;
-        const overrideFinal = options?.overrideFinalColors;
         const postLabel = quantizePostLabel(selectedPalette, finalColors, options);
         const postEnd = quantizePostProgress(1);
         const postProgress = (f: number) => {
@@ -207,12 +222,8 @@ export function useQuantize({
             await mapImageToPalette(data, overridePalette, { onProgress: postProgress });
             ctx.putImageData(data, 0, 0);
         } else if (selectedPalette && selectedPalette !== 'auto') {
-            // Search built-in palettes first, then custom palettes (enabled colors only)
-            const builtIn = findBuiltInPalette(selectedPalette);
-            const custom = customPalettes.find((p) => p.id === selectedPalette);
-            const palColors = builtIn?.colors ?? (custom ? enabledColors(custom) : undefined);
-            if (palColors && palColors.length > 0) {
-                await mapImageToPalette(data, palColors, { onProgress: postProgress });
+            if (namedPaletteColors && namedPaletteColors.length > 0) {
+                await mapImageToPalette(data, namedPaletteColors, { onProgress: postProgress });
                 ctx.putImageData(data, 0, 0);
             }
         } else {

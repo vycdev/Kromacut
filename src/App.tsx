@@ -282,8 +282,6 @@ function App(): React.ReactElement | null {
     const handleEffectDone = useCallback(() => setPrinting(false), []);
 
     // dropzone state managed by hook below
-    // `weight` is the algorithm parameter; `finalColors` is the postprocess target
-    const [weight, setWeight] = useState<number>(128);
     const [finalColors, setFinalColors] = useState<number>(16);
     const [algorithm, setAlgorithm] = useState<string>('kmeans');
     const SWATCH_CAP = 2 ** 10;
@@ -376,7 +374,6 @@ function App(): React.ReactElement | null {
     const { swatches, swatchesLoading, imageDimensions, invalidate, immediateOverride } =
         useSwatches(imageCanvas, imageCanvasLoading);
     // adjustments managed locally inside AdjustmentsPanel now
-    // initial selectedPalette derived from initial weight above
     const inputRef = useRef<HTMLInputElement | null>(null);
     const canvasPreviewRef = useRef<CanvasPreviewHandle | null>(null);
     const downloadMenuButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -410,7 +407,6 @@ function App(): React.ReactElement | null {
     });
     const { applyQuantize: quantize } = useQuantize({
         algorithm,
-        weight,
         finalColors,
         selectedPalette,
         customPalettes,
@@ -659,7 +655,6 @@ function App(): React.ReactElement | null {
         prevModeRef.current = mode;
     }, [mode]);
 
-    // removed duplicate syncing: manual changes to the numeric input should set Auto via onWeightChange
     // redraw when image changes
     useEffect(() => {
         canvasPreviewRef.current?.redraw();
@@ -998,11 +993,6 @@ function App(): React.ReactElement | null {
                                                     // changing the final colors should switch to auto palette
                                                     setSelectedPalette('auto');
                                                 }}
-                                                // weight remains the algorithm parameter
-                                                weight={weight}
-                                                onWeightChange={(n) => {
-                                                    setWeight(n);
-                                                }}
                                                 algorithm={algorithm}
                                                 setAlgorithm={setAlgorithm}
                                                 onApply={() => applyQuantize(canvasPreviewRef)}
@@ -1013,7 +1003,6 @@ function App(): React.ReactElement | null {
                                                     imageCanvasLoading
                                                 }
                                                 applying={isQuantizing}
-                                                weightDisabled={algorithm === 'none'}
                                                 selectedPalette={selectedPalette}
                                                 onPaletteSelect={(id, size) => {
                                                     setSelectedPalette(id);
@@ -1022,7 +1011,6 @@ function App(): React.ReactElement | null {
                                                 }}
                                                 onReset={() => {
                                                     setFinalColors(16);
-                                                    setWeight(128);
                                                     setAlgorithm('kmeans');
                                                     setSelectedPalette('auto');
                                                 }}

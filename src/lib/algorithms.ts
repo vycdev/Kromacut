@@ -5,6 +5,22 @@
 export interface AlgoOptions {
     /** Called with a 0..1 value representing sub-step progress within the algorithm. */
     onProgress?: (value: number) => void;
+    /** Seed for algorithms that sample (K-means). Defaults to a fixed seed. */
+    seed?: number;
+}
+
+/** Fixed K-means seed, so the same image and settings always give the same colors. */
+export const KMEANS_SEED = 0x4b4d4541;
+
+/** mulberry32: a small, fast, seeded PRNG returning floats in [0, 1). */
+export function createSeededRandom(seed: number): () => number {
+    let state = seed >>> 0;
+    return () => {
+        state = (state + 0x6d2b79f5) | 0;
+        let t = Math.imul(state ^ (state >>> 15), 1 | state);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
 }
 
 /**
@@ -350,12 +366,13 @@ export async function kmeansImageData(
         return dr * dr + dg * dg + db * db;
     };
 
-    // k-means++ init
+    // k-means++ init, seeded so repeated runs on the same image agree
+    const random = createSeededRandom(opts?.seed ?? KMEANS_SEED);
     const centroids: { r: number; g: number; b: number }[] = [];
     // pick first randomly weighted
     let totalCount = 0;
     for (const e of entries) totalCount += e.count;
-    let r = Math.random() * totalCount;
+    let r = random() * totalCount;
     for (const e of entries) {
         r -= e.count;
         if (r <= 0) {
@@ -381,7 +398,7 @@ export async function kmeansImageData(
         }
         if (sum === 0) break;
         // pick new centroid weighted by dists
-        let pick = Math.random() * sum;
+        let pick = random() * sum;
         let idx = 0;
         for (; idx < entries.length; idx++) {
             pick -= dists[idx];
@@ -434,7 +451,7 @@ export async function kmeansImageData(
         for (let c = 0; c < centroids.length; c++) {
             if (sums[c].w === 0) {
                 // re-seed empty centroid with a random entry
-                const pick = entries[Math.floor(Math.random() * entries.length)];
+                const pick = entries[Math.floor(random() * entries.length)];
                 centroids[c] = { r: pick.r, g: pick.g, b: pick.b };
             } else {
                 centroids[c] = {

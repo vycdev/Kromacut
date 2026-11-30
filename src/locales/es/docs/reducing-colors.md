@@ -13,19 +13,18 @@ Recorta y redimensiona primero. Si has cambiado los [ajustes de imagen](image-ad
 
 ## El proceso de dos etapas
 
-![El peso del algoritmo limita la paleta intermedia; Número de colores o una paleta fija controla la segunda etapa.](34_quantization_pipeline.svg)
+![La primera etapa reduce a una paleta intermedia dimensionada para el algoritmo; Número de colores o una paleta fija controla la segunda etapa.](34_quantization_pipeline.svg)
 
-**Peso del algoritmo** y **Número de colores** tienen funciones diferentes. K-means con peso 128 primero agrupa el original en hasta 128 colores. Auto con número 16 fusiona después ese resultado hasta un máximo de 16. El peso no es porcentaje, opacidad ni número de filamentos.
+El **Algoritmo** agrupa primero el original en una paleta intermedia cuyo tamaño elige Kromacut: K-means y Wu reducen directamente a **Número de colores**, Corte mediano y Octree parten de una paleta mayor (de 64 a 256), Posterizar de al menos 128 y una paleta fija de 64. Después, Auto fusiona ese resultado hasta un máximo de Número de colores, o una paleta fija lo asigna a sus colores.
 
 | Campo o acción | Significado |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Paleta: Auto | Encuentra colores según la imagen y limita su número. |
 | Paleta: integrada, proveedor o personalizada | Asigna la imagen intermedia a los colores activados de la paleta. No tienen que aparecer todos los disponibles. |
 | Número de colores | Límite final superior de Auto: 2 a 256, predeterminado 16. Desactivado para paletas fijas. |
-| Peso del algoritmo | Presupuesto de paleta intermedia: 2 a 256, predeterminado 128. Un valor mayor suele conservar más detalle intermedio, no necesariamente una mejor coincidencia final. |
 | Algoritmo | Método de reducción inicial. Predeterminado: K-means. |
 | Aplicar | Procesa la imagen subyacente y crea un paso de Deshacer. Cambiar un ajuste no la recolorea por sí solo. |
-| Flecha de restablecimiento | Recupera Auto, 16 colores, peso 128 y K-means. No restaura una imagen anterior. |
+| Flecha de restablecimiento | Recupera Auto, 16 colores y K-means. No restaura una imagen anterior. |
 
 El resultado puede tener menos colores que los solicitados. Subir el objetivo tras reducir no recupera colores descartados: **Deshaz** primero para comparar alternativas desde el mismo original.
 
@@ -37,10 +36,10 @@ Estos métodos agrupan colores. Ninguno añade tramado espacial ni garantiza que
 
 | Algoritmo | Qué cambia | Comparación útil |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Ninguno (solo posprocesado) | Omite el cuantizador inicial; Peso se desactiva. La reducción final o asignación a paleta fija sigue funcionando. | Asignar directamente una ilustración limpia a una paleta conocida. No es un interruptor universal para dejar todo intacto. |
-| Posterizar | Divide los canales RGB en pasos discretos y después aplica el peso. | Gráficos deliberadamente escalonados; los niveles disponibles cambian por saltos. |
+| Ninguno (solo posprocesado) | Omite el cuantizador inicial. La reducción final o asignación a paleta fija sigue funcionando. | Asignar directamente una ilustración limpia a una paleta conocida. No es un interruptor universal para dejar todo intacto. |
+| Posterizar | Divide los canales RGB en pasos discretos y después reduce el resultado al objetivo. | Gráficos deliberadamente escalonados; los niveles disponibles cambian por saltos. |
 | Corte mediano | Divide la distribución de colores en grupos representados por promedios. | Comparar cuando otro método pierde un grupo tonal importante. |
-| K-means | Encuentra grupos ponderados por número de píxeles con inicialización aleatoria. | Punto de partida para fotos e ilustraciones mixtas. Las ejecuciones desde el mismo original pueden variar ligeramente. |
+| K-means | Encuentra grupos ponderados por número de píxeles desde un punto de partida fijo. | Punto de partida para fotos e ilustraciones mixtas. El mismo original con los mismos ajustes siempre da el mismo resultado. |
 | Wu | Usa estadísticas de distribución para elegir divisiones con menor variación interna. | Comparar con degradados y fotografías. |
 | Octree | Agrupa mediante subdivisiones RGB y combina grupos para ajustarse al presupuesto. | Comparar con ilustraciones de muchas regiones distintas. |
 
@@ -85,7 +84,7 @@ Pulsa una muestra para **Editar color**. Usa el selector RGBA o el campo hexadec
 | Aplicar un color opaco | Sustituye cada coincidencia exacta de RGB y alfa en toda la imagen, incluidas regiones desconectadas. |
 | Aplicar alfa totalmente transparente | Quita píxeles coincidentes de la imagen visible y la silueta imprimible. También desaparecen coincidencias del sujeto. |
 | Aplicar a la muestra transparente | Sustituye todos los píxeles completamente transparentes, pudiendo añadir fondo o rellenar agujeros. |
-| Eliminar | Recuantiza con la paleta objetivo restante. **No** borra píxeles. El algoritmo inicial elegido sigue ejecutándose, así que otros colores pueden cambiar. |
+| Eliminar | Recuantiza con la paleta objetivo restante. **No** borra píxeles. Sus píxeles pasan al color restante más cercano. Una imagen con más de 256 colores se reduce primero con el algoritmo elegido, así que otros colores también pueden cambiar. |
 | Cerrar / Escape | Descarta la edición no confirmada. |
 
 Elige **Ninguno (solo posprocesado)** antes de Eliminar para asignar directamente a la paleta restante. Usa [Relleno o Goma](loading-images#touch-up-pixels) para cambios locales. Deshaz si cambia más imagen de la prevista.

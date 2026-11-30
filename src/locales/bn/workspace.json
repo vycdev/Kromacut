@@ -14,7 +14,6 @@
         "customPalettes": "নিজস্ব প্যালেট",
         "numberOfColors": "রঙের সংখ্যা",
         "determinedByTheSelectedPalette": "বেছে নেওয়া প্যালেট অনুযায়ী নির্ধারিত",
-        "algorithmWeight": "অ্যালগরিদমের ওজন",
         "algorithm": "অ্যালগরিদম",
         "selectAlgorithm": "অ্যালগরিদম বেছে নিন",
         "nonePostprocessOnly": "কিছু নয় (শুধু পরবর্তী প্রক্রিয়াকরণ)",
