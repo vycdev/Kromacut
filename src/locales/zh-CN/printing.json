@@ -463,6 +463,6 @@
             "simulated": "模拟",
             "unknown": "未知"
         },
-        "detailsHint": "外观模型、置信度因素、优化器"
+        "detailsHint": "颜色区分、外观模型、置信度因素、优化器"
     }
 }

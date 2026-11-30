@@ -295,7 +295,7 @@ function ColorSeparationStat({ result }: { result: AutoPaintResult }) {
         <div
             id={RESULTS_SEPARATION_ID}
             tabIndex={-1}
-            className="scroll-mt-4 space-y-1 text-xs focus:outline-none"
+            className="scroll-mt-4 space-y-1 text-xs rounded-sm focus:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             data-testid="autopaint-results-color-separation"
         >
             <div className="font-semibold">{t('autoPaintResults.colorSeparation')}</div>

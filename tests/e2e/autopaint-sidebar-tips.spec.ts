@@ -28,6 +28,13 @@ test('@smoke Auto-paint help sits behind ⓘ and conflict notes appear only when
     await page.keyboard.press('Escape');
     await expect(page.getByText(multiHeadHelp)).toHaveCount(0);
 
+    // So does the keyboard, from a closed tip.
+    await multiHeadTip.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog').getByText(multiHeadHelp, { exact: false })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText(multiHeadHelp)).toHaveCount(0);
+
     // Hovering opens it too.
     await page
         .getByRole('button', { name: 'About Omit isolated color specks', exact: true })
@@ -51,6 +58,12 @@ test('@smoke Auto-paint help sits behind ⓘ and conflict notes appear only when
     await expect(note).toHaveText('Per-region stacks turned off');
     await expect(note).toBeHidden({ timeout: 10_000 });
 
+    // Turning the switch back off withdraws its note at once.
+    await regionStacks.click();
+    await expect(note).toHaveText('Multi-head turned off');
+    await regionStacks.click();
+    await expect(note).toHaveCount(0);
+
     // The one-line separation result links to the full breakdown in Results.
     const enhanced = page.getByTestId('autopaint-enhanced-color-match');
     if (!(await enhanced.isChecked())) await enhanced.click();
@@ -69,6 +82,7 @@ test('@smoke Auto-paint help sits behind ⓘ and conflict notes appear only when
     await page.getByTestId('autopaint-color-separation-details').click();
     await expect(page.getByTestId('preview-view-results')).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('autopaint-results-color-separation')).toBeVisible();
+    await expect(page.getByTestId('autopaint-results-color-separation')).toBeFocused();
     await expect(page.getByTestId('autopaint-results-color-separation')).toContainText(
         /colors preserved within ΔE/
     );

@@ -429,15 +429,26 @@ export default function AutoPaintTab({
         },
         []
     );
+    // Turning a switch back off withdraws the note it caused.
+    const clearConflictNote = (anchor: ConflictAnchor) => {
+        if (conflictNote?.anchor !== anchor) return;
+        if (conflictTimerRef.current !== null) window.clearTimeout(conflictTimerRef.current);
+        conflictTimerRef.current = null;
+        setConflictNote(null);
+    };
     const handleFlatPaintToggle = (enabled: boolean) => {
         if (enabled && multiHeadMode) {
             showConflictNote('flatPaint', t('autoPaintTab.multiHeadTurnedOff'));
+        } else if (!enabled) {
+            clearConflictNote('flatPaint');
         }
         setFlatPaint(enabled);
     };
     const handleRegionStacksToggle = (enabled: boolean) => {
         if (enabled && multiHeadMode) {
             showConflictNote('regionStacks', t('autoPaintTab.multiHeadTurnedOff'));
+        } else if (!enabled) {
+            clearConflictNote('regionStacks');
         }
         setRegionStacks(enabled);
     };
@@ -451,6 +462,8 @@ export default function AutoPaintTab({
                       ? t('autoPaintTab.flatPaintTurnedOff')
                       : t('autoPaintTab.regionStacksTurnedOff')
             );
+        } else if (!enabled) {
+            clearConflictNote('multiHead');
         }
         setMultiHeadMode(enabled);
     };
@@ -1295,7 +1308,7 @@ export default function AutoPaintTab({
                                     <div className={ROW}>
                                         <Label
                                             htmlFor="region-stacks-max-filaments"
-                                            className={`${LABEL} whitespace-nowrap`}
+                                            className={LABEL}
                                         >
                                             {t('autoPaintTab.regionStacksMaxFilaments')}
                                         </Label>
@@ -1363,10 +1376,7 @@ export default function AutoPaintTab({
                             {multiHeadMode && (
                                 <div className={SUBLIST}>
                                     <div className={ROW}>
-                                        <Label
-                                            htmlFor="multi-head-count"
-                                            className={`${LABEL} whitespace-nowrap`}
-                                        >
+                                        <Label htmlFor="multi-head-count" className={LABEL}>
                                             {t('multiHead.headCount')}
                                         </Label>
                                         <NumberInput
@@ -1390,7 +1400,7 @@ export default function AutoPaintTab({
                                         <span className={LABEL_GROUP}>
                                             <Label
                                                 htmlFor="multi-head-search-depth"
-                                                className={`${LABEL} whitespace-nowrap`}
+                                                className={LABEL}
                                             >
                                                 {t('multiHead.searchDepth')}
                                             </Label>
@@ -1429,7 +1439,7 @@ export default function AutoPaintTab({
                                         <span className={LABEL_GROUP}>
                                             <Label
                                                 htmlFor="multi-head-color-mode"
-                                                className={`${LABEL} whitespace-nowrap`}
+                                                className={LABEL}
                                             >
                                                 {t('multiHead.colorGrouping')}
                                             </Label>

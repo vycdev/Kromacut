@@ -497,6 +497,6 @@
       "simulated": "Simulado",
       "unknown": "Desconocido"
     },
-    "detailsHint": "Modelo de apariencia, factores de confianza, optimizador"
+    "detailsHint": "Separación de colores, modelo de apariencia, factores de confianza, optimizador"
   }
 }
