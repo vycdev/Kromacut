@@ -12,6 +12,8 @@ interface ImageStartScreenProps {
     onTrySample: () => void;
     /** Moves focus to Choose image on mount, e.g. after Remove image took focus away. */
     focusOnMount?: boolean;
+    /** Called once focus has moved, so the request is not repeated on a later mount. */
+    onFocused?: () => void;
 }
 
 /** Empty 2D preview: a drop zone with Choose image and Try a sample. */
@@ -21,11 +23,14 @@ export default function ImageStartScreen({
     onChooseImage,
     onTrySample,
     focusOnMount = false,
+    onFocused,
 }: ImageStartScreenProps) {
     const { t } = useTranslation('workspace');
     const chooseRef = useRef<HTMLButtonElement>(null);
     useEffect(() => {
-        if (focusOnMount) chooseRef.current?.focus();
+        if (!focusOnMount) return;
+        chooseRef.current?.focus();
+        onFocused?.();
         // Only on mount: later prop changes must not move focus again.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);

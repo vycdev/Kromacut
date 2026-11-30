@@ -262,3 +262,45 @@ test('@smoke Try a sample works right after Remove image cancels a slow import',
     await page.waitForTimeout(300);
     await expect(imageSize(page)).toHaveText('Image: 1024×1024');
 });
+
+test('@smoke Remove image during startup recovery still focuses Choose image', async ({ page }) => {
+    const png = await smallPng(page);
+    await openFresh(page);
+    await page.getByTestId('image-file-input').setInputFiles({
+        name: 'stored.png',
+        mimeType: 'image/png',
+        buffer: png,
+    });
+    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect.poll(async () => Boolean((await storedImageSession(page))?.record)).toBe(true);
+
+    // Hold the restored image's decode, so recovery is still running when the user acts.
+    await page.addInitScript(() => {
+        const decode = window.createImageBitmap.bind(window);
+        const state = { started: false, release: () => {} };
+        Object.assign(window, { __recoveryHold: state });
+        window.createImageBitmap = (async (...args: Parameters<typeof createImageBitmap>) => {
+            if (!state.started) {
+                state.started = true;
+                await new Promise<void>((resolve) => (state.release = resolve));
+            }
+            return decode(...args);
+        }) as typeof createImageBitmap;
+    });
+    await page.reload();
+    await expect(page.getByTestId('image-import-busy')).toContainText('Restoring');
+
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Choose file', exact: true }).click();
+    await (await chooser).setFiles({ name: 'replacement.png', mimeType: 'image/png', buffer: png });
+    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await page.getByRole('button', { name: 'Remove image', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    // The start screen waits for recovery, then takes the focus Remove image gave up.
+    await expect(startScreen(page)).toHaveCount(0);
+    await page.evaluate(() =>
+        (window as unknown as { __recoveryHold: { release: () => void } }).__recoveryHold.release()
+    );
+    await expect(startScreen(page)).toBeVisible();
+    await expect(page.getByTestId('start-choose-image')).toBeFocused();
+});

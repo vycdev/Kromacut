@@ -572,11 +572,6 @@ function App(): React.ReactElement | null {
         setLastBuildSignal(threeDBuildSignal);
         setPreviewView('model');
     }
-    // The start screen focused itself in the same commit (child effects run first), so the
-    // request is spent; switching modes and back must not move focus again.
-    useEffect(() => {
-        if (focusStartScreen) setFocusStartScreen(false);
-    }, [focusStartScreen]);
     useEffect(() => {
         if (!imageSrc) return;
         if (focusToolsAfterLoadRef.current) {
@@ -1152,6 +1147,7 @@ function App(): React.ReactElement | null {
                                                     imageActions.loadBundledImage(sampleImage);
                                                 }}
                                                 focusOnMount={focusStartScreen}
+                                                onFocused={() => setFocusStartScreen(false)}
                                             />
                                         )}
                                         {(isImporting || recoveringImage) && (
