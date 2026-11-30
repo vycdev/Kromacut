@@ -191,24 +191,28 @@ export const SwatchList = memo(function SwatchList({
                         onBlur={() => onFocusSwatch(null)}
                         title={title(s)}
                         aria-label={label(s, share)}
-                        className="grid w-full grid-cols-[16px_4.5rem_1fr_3.5rem] items-center gap-2 px-2 py-1 text-left text-xs border-b border-border/40 last:border-b-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer select-none"
+                        className="grid w-full grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 py-1 text-left text-xs border-b border-border/40 last:border-b-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer select-none"
                     >
                         <span
-                            className="h-4 w-4 rounded border border-border/70"
+                            className="row-span-2 h-4 w-4 rounded border border-border/70"
                             style={swatchBackground(s)}
                             aria-hidden
                         />
                         <span className="min-w-0 truncate font-mono">
                             {s.a === 0 ? t('swatchesPanel.transparent') : s.hex}
                         </span>
-                        <span className="h-1.5 rounded-full bg-muted overflow-hidden" aria-hidden>
+                        <span className="font-mono text-right text-muted-foreground">
+                            {s.a === 0 ? '' : formatShare(share, locale)}
+                        </span>
+                        {/* The bar sits on its own line so the row fits a narrow sidebar. */}
+                        <span
+                            className="col-span-2 h-1 rounded-full bg-muted overflow-hidden"
+                            aria-hidden
+                        >
                             <span
                                 className="block h-full rounded-full bg-primary"
                                 style={{ width: `${Math.max(bar > 0 ? 3 : 0, bar * 100)}%` }}
                             />
-                        </span>
-                        <span className="font-mono text-right text-muted-foreground">
-                            {s.a === 0 ? '' : formatShare(share, locale)}
                         </span>
                     </button>
                 );

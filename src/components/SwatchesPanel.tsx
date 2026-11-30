@@ -63,12 +63,17 @@ export const SwatchesPanel: React.FC<Props> = ({
         setFocusedKey(key);
         if (key) setLastPointer('focus');
     }, []);
-    const onPick = useCallback((s: PanelSwatch) => setOpenSwatch(s as SwatchEntry), []);
+    const onPick = useCallback((s: PanelSwatch) => setOpenSwatch(s), []);
     const updateView = useCallback(
         (patch: Partial<SwatchViewPrefs>) => {
             const next = { ...view, ...patch };
             saveSwatchViewPrefs(next);
             setView(next);
+            if (next.layout !== view.layout) {
+                // The other layout's swatches unmount without mouse or blur events.
+                setHoveredKey(null);
+                setFocusedKey(null);
+            }
         },
         [view]
     );
@@ -81,9 +86,12 @@ export const SwatchesPanel: React.FC<Props> = ({
     }, [swatches, view.sort, cap, pixelCount]);
     // Derived, so a color that left with the last edit never shows in the readout.
     const shown = useMemo(() => {
-        const key =
-            lastPointer === 'focus' ? (focusedKey ?? hoveredKey) : (hoveredKey ?? focusedKey);
-        return key ? (ordered.find((e) => swatchKey(e.swatch) === key) ?? null) : null;
+        // Resolve each key on its own: a color removed by an edit falls back to the other.
+        const find = (key: string | null) =>
+            key ? (ordered.find((e) => swatchKey(e.swatch) === key) ?? null) : null;
+        const hovered = find(hoveredKey);
+        const focused = find(focusedKey);
+        return lastPointer === 'focus' ? (focused ?? hovered) : (hovered ?? focused);
     }, [ordered, hoveredKey, focusedKey, lastPointer]);
     const title = useCallback(
         (s: PanelSwatch) =>
