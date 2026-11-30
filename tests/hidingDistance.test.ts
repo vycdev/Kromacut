@@ -204,3 +204,39 @@ test('migrateLegacyFilamentTd scales uncalibrated tds and re-syncs calibrated on
     };
     assert.equal(migrateLegacyFilamentTd(calibrated).td, 0.51);
 });
+
+test('uncalibrated filaments use the typed HD below the calibration fit bound', async () => {
+    const { channelHds, quickFrontlitChannelHds, channelHdsForSubstrate, MIN_HIDING_DISTANCE } =
+        await loadCalibration();
+    // The input minimum reaches the simulation unchanged; it is not raised to 0.05.
+    const black: Filament = { id: 'black', color: '#000000', td: MIN_HIDING_DISTANCE };
+    assert.deepEqual(channelHds(black), [0.01, 0.01, 0.01]);
+    assert.deepEqual(quickFrontlitChannelHds(black), [0.01, 0.01, 0.01]);
+    assert.deepEqual(channelHdsForSubstrate(black, '#ffffff'), [0.01, 0.01, 0.01]);
+
+    // Absorptive channels of a saturated filament can shrink below 0.05 too.
+    const red: Filament = { id: 'red', color: '#ff0000', td: 0.2215 };
+    const [r, g, b] = channelHds(red);
+    assert.ok(Math.abs(r - 0.2215) < 1e-9);
+    assert.ok(Math.abs(g - 0.2215 / 6.8) < 1e-9, `green ${g} should follow the typed HD`);
+    assert.ok(Math.abs(b - 0.2215 / 6.8) < 1e-9, `blue ${b} should follow the typed HD`);
+
+    // Nothing goes below the input minimum.
+    const tooSmall: Filament = { id: 'tiny', color: '#ff0000', td: 0.01 };
+    assert.ok(channelHds(tooSmall).every((hd) => hd >= MIN_HIDING_DISTANCE));
+});
+
+test('one layer of a minimum-HD black hides a white base', async () => {
+    const { channelHds } = await loadCalibration();
+    const { blendColors } = await loadViteModule<typeof import('../src/lib/autoPaint.ts')>(
+        '/src/lib/autoPaint.ts'
+    );
+    const black: Filament = { id: 'black', color: '#000000', td: 0.01 };
+    const over = blendColors(
+        { r: 255, g: 255, b: 255 },
+        { r: 0, g: 0, b: 0 },
+        channelHds(black),
+        0.08
+    );
+    assert.ok(over.r < 1 && over.g < 1 && over.b < 1, `expected black, got ${JSON.stringify(over)}`);
+});

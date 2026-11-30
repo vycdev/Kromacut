@@ -16,9 +16,10 @@ import {
     getConfidenceLabel,
     getConfidenceColor,
     FRONTLIT_TD_SCALE,
+    MIN_HIDING_DISTANCE,
 } from '../lib/calibration';
 
-const HD_MIN = 0.01;
+const HD_MIN = MIN_HIDING_DISTANCE;
 const HD_MAX = 2;
 
 interface FilamentRowProps {
