@@ -2,10 +2,16 @@
 // Each function operates on an ImageData instance and returns the modified ImageData.
 
 import {
+    PaletteGapCounter,
+    createYielder,
+    gapVerdict,
     indexImageColors,
     keepDetailColors,
+    nearestPaletteIndex,
     parsePaletteColor,
     srgbToLab,
+    uniquePaletteColors,
+    type PaletteGap,
 } from './paletteMapping.ts';
 
 /** sRGB (0–255 per channel) to CIE Lab, D65 white; shared with fixed-palette mapping. */
@@ -30,22 +36,6 @@ export function createSeededRandom(seed: number): () => number {
         let t = Math.imul(state ^ (state >>> 15), 1 | state);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
-/**
- * Timer-based yield helper.  Checks if enough wall-clock time has elapsed
- * since the last yield; if so, yields to the event loop via setTimeout(0)
- * so the browser can paint frames and the progress bar can update.
- */
-function createYielder(intervalMs = 30) {
-    let last = performance.now();
-    return async () => {
-        const now = performance.now();
-        if (now - last >= intervalMs) {
-            await new Promise<void>((r) => setTimeout(r, 0));
-            last = performance.now();
-        }
     };
 }
 
@@ -1383,6 +1373,11 @@ export interface MapToPaletteOptions extends AlgoOptions {
      * keeps the per-color nearest mapping exactly.
      */
     keepDetail?: boolean;
+    /**
+     * Receives the palette gap (see PaletteGap), counted during the mapping from each color's
+     * nearest palette color. Asking for it does not change the mapped pixels.
+     */
+    onPaletteGap?: (gap: PaletteGap) => void;
 }
 
 /**
@@ -1406,8 +1401,9 @@ export async function mapImageToPalette(
     const palLab = palRGB.map(([r, g, b]) => srgbToLab(r, g, b));
     const allowed = new Set<number>(palRGB.map(([r, g, b]) => (r << 16) | (g << 8) | b));
 
-    // Cache original color -> nearest palette color to avoid repeated Lab distance work
-    const cache = new Map<number, [number, number, number]>();
+    // Cache original color -> nearest palette color to avoid repeated Lab distance work. With
+    // onPaletteGap, a fourth entry holds the color's gapVerdict.
+    const cache = new Map<number, number[]>();
     const labCache = new Map<number, [number, number, number]>();
     const getLab = (key: number) => {
         let v = labCache.get(key);
@@ -1422,6 +1418,8 @@ export async function mapImageToPalette(
 
     const maybeYield = createYielder();
     const total = d.length / 4;
+    // Palette gap, only when asked for: each color's gapVerdict, counted per pixel.
+    const gap = opts?.onPaletteGap ? new PaletteGapCounter() : null;
 
     for (let i = 0; i < d.length; i += 4) {
         const a = d[i + 3];
@@ -1432,6 +1430,7 @@ export async function mapImageToPalette(
             // If already exactly a palette color just reuse
             if (allowed.has(key)) {
                 mapped = [(key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff];
+                if (gap) mapped.push(-1);
             } else {
                 const lab = getLab(key);
                 let best = 0;
@@ -1447,9 +1446,11 @@ export async function mapImageToPalette(
                     }
                 }
                 mapped = [palRGB[best][0], palRGB[best][1], palRGB[best][2]];
+                if (gap) mapped.push(gapVerdict(key, bestD));
             }
             cache.set(key, mapped);
         }
+        if (gap) gap.add(mapped[3]);
         d[i] = mapped[0];
         d[i + 1] = mapped[1];
         d[i + 2] = mapped[2];
@@ -1460,6 +1461,7 @@ export async function mapImageToPalette(
         }
     }
 
+    if (gap) opts?.onPaletteGap?.(gap.result());
     opts?.onProgress?.(1);
     return data;
 }
@@ -1473,22 +1475,26 @@ async function mapImageToPaletteKeepingDetail(
     const d = data.data;
     const maybeYield = createYielder();
     opts.onProgress?.(0);
-    const { keys, counts, pixelColor, inSolve, edges } = indexImageColors(
-        d,
-        data.width,
-        data.height
-    );
+    const index = await indexImageColors(d, data.width, data.height, undefined, maybeYield);
     opts.onProgress?.(0.4);
-    await maybeYield();
-    const { colors } = keepDetailColors(
-        keys,
-        counts,
-        inSolve,
-        edges,
-        palette.map(parsePaletteColor)
-    );
+    const paletteRgb = palette.map(parsePaletteColor);
+    const { colors } = await keepDetailColors(index, paletteRgb, maybeYield);
     opts.onProgress?.(0.6);
-    await maybeYield();
+    const { keys, counts, pixelColor } = index;
+    if (opts.onPaletteGap) {
+        // Same verdicts as the nearest mapping: distance to each color's nearest palette color.
+        const paletteLab = uniquePaletteColors(paletteRgb).map(([r, g, b]) => srgbToLab(r, g, b));
+        const gap = new PaletteGapCounter();
+        for (let c = 0; c < keys.length; c++) {
+            const key = keys[c];
+            const lab = srgbToLab((key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff);
+            const m = paletteLab[nearestPaletteIndex(lab, paletteLab)];
+            const d2 = (lab[0] - m[0]) ** 2 + (lab[1] - m[1]) ** 2 + (lab[2] - m[2]) ** 2;
+            gap.add(gapVerdict(key, d2), counts[c]);
+            if ((c & 0xfff) === 0) await maybeYield();
+        }
+        opts.onPaletteGap(gap.result());
+    }
     const total = pixelColor.length;
     for (let p = 0, i = 0; p < total; p++, i += 4) {
         const c = pixelColor[p];

@@ -244,6 +244,20 @@ test('@smoke a fixed palette without dark tones shows a gap note, and Keep detai
     // Keep detail: the lighter stripe moves to the next gray, so the stripes survive.
     expect(await lastStripes()).toEqual(['#333333', '#333333', '#666666']);
 
+    // Another palette hides the note; coming back to the same palette shows it again.
+    await palette.click();
+    await page
+        .getByRole('option', { name: /^4 colors/ })
+        .first()
+        .click();
+    await expect(note).toHaveCount(0);
+    await palette.click();
+    await page
+        .getByRole('option', { name: /^4 colors/ })
+        .nth(2)
+        .click();
+    await expect(note).toBeVisible();
+
     // Reset turns Keep detail off with the other quantization settings.
     await page.getByRole('button', { name: 'Reset quantization settings' }).click();
     await palette.click();

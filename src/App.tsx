@@ -35,7 +35,8 @@ import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
 import { useImageCanvas } from './hooks/useImageCanvas';
 import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
 import { useImageImport, type ImageImportError } from './hooks/useImageImport';
-import { useQuantize, type AppliedPaletteGap } from './hooks/useQuantize';
+import { useQuantize } from './hooks/useQuantize';
+import { visiblePaletteGap, type AppliedPaletteGap } from './lib/paletteMapping';
 import Header from './components/Header';
 import ModeTabs from './components/ModeTabs';
 import PreviewActions from './components/PreviewActions';
@@ -1019,13 +1020,15 @@ function App(): React.ReactElement | null {
                                                 onKeepDetailChange={setKeepDetail}
                                                 paletteGap={
                                                     // The note describes the image the last Apply
-                                                    // made with this palette; any later edit, Undo
-                                                    // or palette change hides it.
-                                                    paletteGap &&
-                                                    paletteGap.imageSrc === imageSrc &&
-                                                    paletteGap.paletteId === selectedPalette
-                                                        ? paletteGap.gap
-                                                        : null
+                                                    // made with this palette; any later edit, Undo,
+                                                    // palette change or palette edit hides it.
+                                                    visiblePaletteGap(paletteGap, {
+                                                        imageSrc,
+                                                        paletteId: selectedPalette,
+                                                        colors: allPalettes.find(
+                                                            (p) => p.id === selectedPalette
+                                                        )?.colors,
+                                                    })
                                                 }
                                                 onReset={() => {
                                                     setFinalColors(16);

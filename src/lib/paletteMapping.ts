@@ -92,8 +92,6 @@ export function srgbToLab(r: number, g: number, b: number): Lab {
 
 const keyLab = (key: number) => srgbToLab((key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff);
 
-const dist = (a: Lab, b: Lab) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-
 /** Index of the palette color nearest to `lab` (squared ΔE76; ties go to the lower index). */
 export function nearestPaletteIndex(lab: Lab, paletteLab: Lab[]): number {
     let best = 0;
@@ -112,12 +110,35 @@ export function nearestPaletteIndex(lab: Lab, paletteLab: Lab[]): number {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Yielding
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Timer-based yield helper. Checks if enough wall-clock time has elapsed since the last yield; if
+ * so, yields to the event loop via setTimeout(0) so the browser can paint frames and the progress
+ * bar can update.
+ */
+export function createYielder(intervalMs = 30) {
+    let last = performance.now();
+    return async () => {
+        const now = performance.now();
+        if (now - last >= intervalMs) {
+            await new Promise<void>((r) => setTimeout(r, 0));
+            last = performance.now();
+        }
+    };
+}
+
+const noYield = async () => {};
+
+// ---------------------------------------------------------------------------------------------
 // Keep detail
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Tuning for "Keep detail", from the color-cleanup research (prototype B3). On a jacket photo with
- * Bambu Lab PLA Basic it kept 92% of visible edges instead of 81% for about 0.15 more mean ΔE.
+ * Tuning for "Keep detail", from the color-cleanup research (prototype B3, λ 12). On the full
+ * jacket photo with Bambu Lab PLA Basic the prototype kept 92% of visible edges instead of 81% for
+ * about 0.15 more mean ΔE; this code gives 90% instead of 81% on a 400×400 crop of it.
  */
 export const KEEP_DETAIL = {
     /** Weight of lost edge contrast (per shared boundary pixel) against Σ n·ΔE². */
@@ -137,18 +158,18 @@ export const KEEP_DETAIL = {
     /** Upper bound on ICM sweeps; the energy never rises, so it normally stops after 3 to 5. */
     maxSweeps: 20,
     /**
-     * At most this many source colors (the most frequent) take part. Fixed palettes normally see
-     * 64 or 128 colors after the first stage; only Algorithm None on a photo has more. The rest
-     * take their nearest palette color.
+     * At most this many source colors (the most frequent) take part. Fixed palettes see 64 colors
+     * after the first stage (128 with Posterize); only Algorithm None on a photo has more. The rest
+     * take their nearest palette color. It also bounds the boundary table at maxColors² cells.
      */
-    maxColors: 4096,
+    maxColors: 1024,
 } as const;
 
-/** A boundary between two source colors: `weight` 4-neighbor pixel pairs share it. */
-export interface ColorEdge {
-    a: number;
-    b: number;
-    weight: number;
+/** Boundaries between source colors: `weight[k]` 4-neighbor pixel pairs join `a[k]` and `b[k]`. */
+export interface ColorEdges {
+    a: ArrayLike<number>;
+    b: ArrayLike<number>;
+    weight: ArrayLike<number>;
 }
 
 export interface KeepDetailInput {
@@ -157,7 +178,8 @@ export interface KeepDetailInput {
     /** Pixel count of each source color. */
     counts: ArrayLike<number>;
     /** Boundaries between distinct source colors. */
-    edges: ColorEdge[];
+    edges: ColorEdges;
+    /** Palette colors in Lab; duplicates are fine but waste candidate slots, so pass them unique. */
     paletteLab: Lab[];
 }
 
@@ -166,6 +188,13 @@ export interface KeepDetailResult {
     assignment: Int32Array;
     sweeps: number;
 }
+
+const dist2 = (a: Lab, b: Lab) => {
+    const dl = a[0] - b[0];
+    const da = a[1] - b[1];
+    const db = a[2] - b[2];
+    return dl * dl + da * da + db * db;
+};
 
 /**
  * Choose a palette color for every source color at once. Energy:
@@ -178,24 +207,35 @@ export interface KeepDetailResult {
  * count (then index) and keeping the current color unless another is strictly better, so the
  * result is deterministic. Each move lowers the energy, so the sweeps terminate.
  */
-export function solveKeepDetail(input: KeepDetailInput): KeepDetailResult {
+export async function solveKeepDetail(
+    input: KeepDetailInput,
+    maybeYield: () => Promise<void> = noYield
+): Promise<KeepDetailResult> {
     const { sourceLab, counts, edges, paletteLab } = input;
     const S = sourceLab.length;
+    const M = paletteLab.length;
     const { lambda, mu, budget, maxCandidates, contrastCap, minEdge, minFlip, maxSweeps } =
         KEEP_DETAIL;
 
+    // Palette-pair distances, looked up instead of recomputed in every sweep.
+    const paletteDist = new Float64Array(M * M);
+    for (let m = 0; m < M; m++) {
+        for (let k = 0; k < M; k++) {
+            paletteDist[m * M + k] = Math.sqrt(dist2(paletteLab[m], paletteLab[k]));
+        }
+    }
+
     // Neighbors as flat arrays: for color i, entries nbrStart[i]..nbrStart[i+1].
-    const degree = new Int32Array(S + 1);
-    const kept: ColorEdge[] = [];
-    const contrast: number[] = [];
-    for (const e of edges) {
-        if (e.a === e.b) continue;
-        const sc = dist(sourceLab[e.a], sourceLab[e.b]);
-        if (sc < minEdge) continue;
-        kept.push(e);
-        contrast.push(Math.min(sc, contrastCap));
-        degree[e.a]++;
-        degree[e.b]++;
+    const edgeCount = edges.a.length;
+    const keptEdge = new Uint8Array(edgeCount);
+    const degree = new Int32Array(S);
+    for (let k = 0; k < edgeCount; k++) {
+        const a = edges.a[k];
+        const b = edges.b[k];
+        if (a === b || Math.sqrt(dist2(sourceLab[a], sourceLab[b])) < minEdge) continue;
+        keptEdge[k] = 1;
+        degree[a]++;
+        degree[b]++;
     }
     const nbrStart = new Int32Array(S + 1);
     for (let i = 0; i < S; i++) nbrStart[i + 1] = nbrStart[i] + degree[i];
@@ -205,47 +245,60 @@ export function solveKeepDetail(input: KeepDetailInput): KeepDetailResult {
     const nbrWeight = new Float64Array(total);
     const nbrContrast = new Float64Array(total);
     const nbrDl = new Float64Array(total);
-    for (let k = 0; k < kept.length; k++) {
-        const { a, b, weight } = kept[k];
+    for (let k = 0; k < edgeCount; k++) {
+        if (!keptEdge[k]) continue;
+        const a = edges.a[k];
+        const b = edges.b[k];
+        const weight = edges.weight[k];
+        const contrast = Math.min(Math.sqrt(dist2(sourceLab[a], sourceLab[b])), contrastCap);
         const dl = sourceLab[a][0] - sourceLab[b][0];
         let p = fill[a]++;
         nbrColor[p] = b;
         nbrWeight[p] = weight;
-        nbrContrast[p] = contrast[k];
+        nbrContrast[p] = contrast;
         nbrDl[p] = dl;
         p = fill[b]++;
         nbrColor[p] = a;
         nbrWeight[p] = weight;
-        nbrContrast[p] = contrast[k];
+        nbrContrast[p] = contrast;
         nbrDl[p] = -dl;
     }
 
-    // Candidates: nearest first, then by distance, ties by palette index.
-    const candidates: number[][] = sourceLab.map((lab) => {
-        const ranked = paletteLab
-            .map((p, i) => [dist(lab, p), i] as const)
-            .sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-        const limit = ranked[0][0] + budget;
-        const out: number[] = [];
-        for (const [d, i] of ranked) {
-            if (d > limit || out.length >= maxCandidates) break;
-            out.push(i);
+    // Candidates by squared distance, ties by palette index, so the first one is exactly
+    // nearestPaletteIndex's choice. Each candidate's fidelity term is computed once.
+    const K = maxCandidates;
+    const candidate = new Int32Array(S * K);
+    const candidateCount = new Int32Array(S);
+    const fidelity = new Float64Array(S * K);
+    const ranked = Array.from({ length: M }, (_, i) => i);
+    const d2s = new Float64Array(M);
+    for (let i = 0; i < S; i++) {
+        for (let m = 0; m < M; m++) d2s[m] = dist2(sourceLab[i], paletteLab[m]);
+        ranked.sort((x, y) => d2s[x] - d2s[y] || x - y);
+        const limit = Math.sqrt(d2s[ranked[0]]) + budget;
+        let c = 0;
+        for (const m of ranked) {
+            if (c >= K || Math.sqrt(d2s[m]) > limit) break;
+            candidate[i * K + c] = m;
+            fidelity[i * K + c] = counts[i] * d2s[m];
+            c++;
         }
-        return out;
-    });
+        candidateCount[i] = c;
+    }
     const assignment = new Int32Array(S);
-    for (let i = 0; i < S; i++) assignment[i] = nearestPaletteIndex(sourceLab[i], paletteLab);
+    const slot = new Int32Array(S);
+    for (let i = 0; i < S; i++) assignment[i] = candidate[i * K];
 
-    const localEnergy = (i: number, m: number) => {
-        const pm = paletteLab[m];
-        const fid = dist(sourceLab[i], pm);
-        let e = counts[i] * fid * fid;
+    const localEnergy = (i: number, c: number) => {
+        const m = candidate[i * K + c];
+        const lm = paletteLab[m][0];
+        let e = fidelity[i * K + c];
         for (let p = nbrStart[i]; p < nbrStart[i + 1]; p++) {
-            const pj = paletteLab[assignment[nbrColor[p]]];
-            const loss = nbrContrast[p] - dist(pm, pj);
+            const mj = assignment[nbrColor[p]];
+            const loss = nbrContrast[p] - paletteDist[m * M + mj];
             if (loss > 0) e += lambda * nbrWeight[p] * loss * loss;
             const dl = nbrDl[p];
-            if (Math.abs(dl) > minFlip && dl * (pm[0] - pj[0]) < 0) {
+            if (Math.abs(dl) > minFlip && dl * (lm - paletteLab[mj][0]) < 0) {
                 e += mu * nbrWeight[p] * dl * dl;
             }
         }
@@ -261,35 +314,38 @@ export function solveKeepDetail(input: KeepDetailInput): KeepDetailResult {
         changed = false;
         sweeps++;
         for (const i of order) {
-            let best = assignment[i];
+            let best = slot[i];
             let bestE = localEnergy(i, best);
-            for (const m of candidates[i]) {
-                if (m === best) continue;
-                const e = localEnergy(i, m);
+            for (let c = 0; c < candidateCount[i]; c++) {
+                if (c === slot[i]) continue;
+                const e = localEnergy(i, c);
                 if (e < bestE - 1e-9) {
                     bestE = e;
-                    best = m;
+                    best = c;
                 }
             }
-            if (best !== assignment[i]) {
-                assignment[i] = best;
+            if (best !== slot[i]) {
+                slot[i] = best;
+                assignment[i] = candidate[i * K + best];
                 changed = true;
             }
+            await maybeYield();
         }
     }
     return { assignment, sweeps };
 }
 
 /**
- * Index every opaque pixel's color (first appearance order) and count the 4-neighbor boundaries
- * between distinct colors. Colors past `maxColors` (by pixel count) are left out of `edges` and
- * flagged in `inSolve`.
+ * Index every non-transparent pixel's color (first appearance order) and count the 4-neighbor
+ * boundaries between distinct colors. Only the `maxColors` most frequent colors (ties by index)
+ * become solve nodes; `node[c]` is a color's node index, or -1 when it is left out.
  */
-export function indexImageColors(
+export async function indexImageColors(
     data: Uint8ClampedArray,
     width: number,
     height: number,
-    maxColors: number = KEEP_DETAIL.maxColors
+    maxColors: number = KEEP_DETAIL.maxColors,
+    maybeYield: () => Promise<void> = noYield
 ) {
     const pixelCount = width * height;
     const pixelColor = new Int32Array(pixelCount).fill(-1);
@@ -308,70 +364,112 @@ export function indexImageColors(
         }
         countList[c]++;
         pixelColor[p] = c;
+        if ((p & 0xffff) === 0) await maybeYield();
     }
     const S = keys.length;
-    const inSolve = new Uint8Array(S).fill(1);
+    const node = new Int32Array(S);
+    let nodeCount = S;
     if (S > maxColors) {
-        inSolve.fill(0);
+        node.fill(-1);
         const byCount = Array.from({ length: S }, (_, i) => i).sort(
             (x, y) => countList[y] - countList[x] || x - y
         );
-        for (let k = 0; k < maxColors; k++) inSolve[byCount[k]] = 1;
+        byCount.length = maxColors;
+        byCount.sort((x, y) => x - y);
+        byCount.forEach((c, k) => (node[c] = k));
+        nodeCount = maxColors;
+    } else {
+        for (let c = 0; c < S; c++) node[c] = c;
     }
-    const pairs = new Map<number, number>();
-    const addPair = (a: number, b: number) => {
-        if (a === b || a < 0 || b < 0 || !inSolve[a] || !inSolve[b]) return;
-        const k = a < b ? a * S + b : b * S + a;
-        pairs.set(k, (pairs.get(k) ?? 0) + 1);
-    };
+    // Boundary lengths in a dense upper-triangular table: at most maxColors² cells.
+    const N = nodeCount;
+    const table = new Uint32Array(N * N);
     for (let y = 0; y < height; y++) {
         const row = y * width;
         for (let x = 0; x < width; x++) {
             const p = row + x;
             const c = pixelColor[p];
             if (c < 0) continue;
-            if (x + 1 < width) addPair(c, pixelColor[p + 1]);
-            if (y + 1 < height) addPair(c, pixelColor[p + width]);
+            const a = node[c];
+            if (a < 0) continue;
+            if (x + 1 < width) {
+                const o = pixelColor[p + 1];
+                const b = o < 0 ? -1 : node[o];
+                if (b >= 0 && b !== a) table[a < b ? a * N + b : b * N + a]++;
+            }
+            if (y + 1 < height) {
+                const o = pixelColor[p + width];
+                const b = o < 0 ? -1 : node[o];
+                if (b >= 0 && b !== a) table[a < b ? a * N + b : b * N + a]++;
+            }
+        }
+        if ((y & 0x3f) === 0) await maybeYield();
+    }
+    let edgeCount = 0;
+    for (let k = 0; k < table.length; k++) if (table[k] > 0) edgeCount++;
+    const edges = {
+        a: new Int32Array(edgeCount),
+        b: new Int32Array(edgeCount),
+        weight: new Float64Array(edgeCount),
+    };
+    for (let a = 0, e = 0; a < N; a++) {
+        for (let b = a + 1; b < N; b++) {
+            const w = table[a * N + b];
+            if (w === 0) continue;
+            edges.a[e] = a;
+            edges.b[e] = b;
+            edges.weight[e] = w;
+            e++;
         }
     }
-    const edges: ColorEdge[] = [];
-    for (const [k, weight] of pairs) edges.push({ a: Math.floor(k / S), b: k % S, weight });
-    return { keys, counts: Float64Array.from(countList), pixelColor, inSolve, edges };
+    return { keys, counts: Float64Array.from(countList), pixelColor, node, nodeCount, edges };
+}
+
+/** Unique palette colors by RGB, in first-appearance order. */
+export function uniquePaletteColors(paletteRgb: Rgb[]): Rgb[] {
+    const seen = new Set<number>();
+    const out: Rgb[] = [];
+    for (const rgb of paletteRgb) {
+        const key = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(rgb);
+    }
+    return out;
 }
 
 /**
- * The palette color (as RGB) for every source color under "Keep detail". Colors outside the solve
- * (see KEEP_DETAIL.maxColors) take their nearest palette color.
+ * The palette color (as RGB) for every source color under "Keep detail". Colors that are not solve
+ * nodes (see KEEP_DETAIL.maxColors) take their nearest palette color.
  */
-export function keepDetailColors(
-    keys: number[],
-    counts: Float64Array,
-    inSolve: Uint8Array,
-    edges: ColorEdge[],
-    paletteRgb: Rgb[]
-): { colors: Rgb[]; sweeps: number } {
-    const paletteLab = paletteRgb.map(([r, g, b]) => srgbToLab(r, g, b));
-    const solveIds: number[] = [];
-    const local = new Int32Array(keys.length).fill(-1);
-    for (let i = 0; i < keys.length; i++) {
-        if (inSolve[i]) {
-            local[i] = solveIds.length;
-            solveIds.push(i);
-        }
-    }
-    const result = solveKeepDetail({
-        sourceLab: solveIds.map((i) => keyLab(keys[i])),
-        counts: solveIds.map((i) => counts[i]),
-        edges: edges.map((e) => ({ a: local[e.a], b: local[e.b], weight: e.weight })),
-        paletteLab,
-    });
-    const colors = keys.map((key, i) => {
+export async function keepDetailColors(
+    index: Awaited<ReturnType<typeof indexImageColors>>,
+    paletteRgb: Rgb[],
+    maybeYield: () => Promise<void> = noYield
+): Promise<{ colors: Rgb[]; sweeps: number }> {
+    const { keys, counts, node, nodeCount, edges } = index;
+    const palette = uniquePaletteColors(paletteRgb);
+    const paletteLab = palette.map(([r, g, b]) => srgbToLab(r, g, b));
+    const nodeColor = new Int32Array(nodeCount);
+    for (let c = 0; c < keys.length; c++) if (node[c] >= 0) nodeColor[node[c]] = c;
+    const result = await solveKeepDetail(
+        {
+            sourceLab: Array.from(nodeColor, (c) => keyLab(keys[c])),
+            counts: Array.from(nodeColor, (c) => counts[c]),
+            edges,
+            paletteLab,
+        },
+        maybeYield
+    );
+    const colors: Rgb[] = new Array(keys.length);
+    for (let c = 0; c < keys.length; c++) {
         const m =
-            local[i] >= 0
-                ? result.assignment[local[i]]
-                : nearestPaletteIndex(keyLab(key), paletteLab);
-        return paletteRgb[m];
-    });
+            node[c] >= 0
+                ? result.assignment[node[c]]
+                : nearestPaletteIndex(keyLab(keys[c]), paletteLab);
+        colors[c] = palette[m];
+        if ((c & 0xfff) === 0) await maybeYield();
+    }
     return { colors, sweeps: result.sweeps };
 }
 
@@ -447,51 +545,78 @@ export function toneOf(r: number, g: number, b: number): PaletteGapTone {
     return 'purple';
 }
 
-/** How much of the image has no close color in `palette`, and which tone it mostly is. */
-export function measurePaletteGap(data: Uint8ClampedArray, palette: string[]): PaletteGap {
-    if (palette.length === 0) return { share: 0, tone: null };
-    const paletteLab = palette.map((c) => {
-        const [r, g, b] = parsePaletteColor(c);
-        return srgbToLab(r, g, b);
-    });
-    const limit2 = PALETTE_GAP_DELTA_E * PALETTE_GAP_DELTA_E;
-    // Per distinct color: -1 when close, otherwise its tone's index.
-    const verdict = new Map<number, number>();
-    const toneCounts = new Array<number>(PALETTE_GAP_TONES.length).fill(0);
-    let opaque = 0;
-    let far = 0;
-    for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 3] === 0) continue;
-        opaque++;
-        const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
-        let v = verdict.get(key);
-        if (v === undefined) {
-            const lab = keyLab(key);
-            const m = paletteLab[nearestPaletteIndex(lab, paletteLab)];
-            const d2 = (lab[0] - m[0]) ** 2 + (lab[1] - m[1]) ** 2 + (lab[2] - m[2]) ** 2;
-            v =
-                d2 > limit2
-                    ? PALETTE_GAP_TONES.indexOf(
-                          toneOf((key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff)
-                      )
-                    : -1;
-            verdict.set(key, v);
-        }
-        if (v >= 0) {
-            far++;
-            toneCounts[v]++;
-        }
+/**
+ * Tone index (into PALETTE_GAP_TONES) of a color whose nearest palette color is `nearestDist2`
+ * (squared ΔE76) away, or -1 when that is within PALETTE_GAP_DELTA_E.
+ */
+export function gapVerdict(key: number, nearestDist2: number): number {
+    if (nearestDist2 <= PALETTE_GAP_DELTA_E * PALETTE_GAP_DELTA_E) return -1;
+    return PALETTE_GAP_TONES.indexOf(toneOf((key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff));
+}
+
+/**
+ * Counts the gap while the mapping visits the image. Every pixel that is not fully transparent
+ * counts, since quantization makes partial alpha opaque.
+ */
+export class PaletteGapCounter {
+    private pixels = 0;
+    private far = 0;
+    private readonly toneCounts = new Array<number>(PALETTE_GAP_TONES.length).fill(0);
+
+    /** Add `count` pixels of a color with the given `gapVerdict`. */
+    add(verdict: number, count = 1) {
+        this.pixels += count;
+        if (verdict < 0) return;
+        this.far += count;
+        this.toneCounts[verdict] += count;
     }
-    if (opaque === 0 || far === 0) return { share: 0, tone: null };
-    let top = 0;
-    for (let t = 1; t < toneCounts.length; t++) if (toneCounts[t] > toneCounts[top]) top = t;
-    return {
-        share: far / opaque,
-        tone: toneCounts[top] / far >= PALETTE_GAP_TONE_SHARE ? PALETTE_GAP_TONES[top] : null,
-    };
+
+    result(): PaletteGap {
+        if (this.pixels === 0 || this.far === 0) return { share: 0, tone: null };
+        let top = 0;
+        for (let t = 1; t < this.toneCounts.length; t++) {
+            if (this.toneCounts[t] > this.toneCounts[top]) top = t;
+        }
+        return {
+            share: this.far / this.pixels,
+            tone:
+                this.toneCounts[top] / this.far >= PALETTE_GAP_TONE_SHARE
+                    ? PALETTE_GAP_TONES[top]
+                    : null,
+        };
+    }
 }
 
 /** Whether the gap is large enough to mention. */
 export function isNotablePaletteGap(gap: PaletteGap | null | undefined): gap is PaletteGap {
     return !!gap && gap.share >= PALETTE_GAP_MIN_SHARE;
+}
+
+/** The gap an Apply measured, with what it describes. */
+export interface AppliedPaletteGap {
+    paletteId: string;
+    /** The enabled palette colors the Apply mapped to. */
+    colors: string[];
+    /** The image the Apply produced. */
+    imageSrc: string;
+    gap: PaletteGap;
+}
+
+/**
+ * The gap note to show, if any: only while the image the Apply produced is current and the same
+ * palette, with the same enabled colors, is selected, and only when the gap is notable.
+ */
+export function visiblePaletteGap(
+    applied: AppliedPaletteGap | null,
+    current: { imageSrc: string | null; paletteId: string; colors: string[] | undefined }
+): PaletteGap | null {
+    if (!applied || !isNotablePaletteGap(applied.gap)) return null;
+    if (applied.imageSrc !== current.imageSrc || applied.paletteId !== current.paletteId) {
+        return null;
+    }
+    const colors = current.colors ?? [];
+    if (colors.length !== applied.colors.length || colors.some((c, i) => c !== applied.colors[i])) {
+        return null;
+    }
+    return applied.gap;
 }

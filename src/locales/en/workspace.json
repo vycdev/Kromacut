@@ -35,7 +35,7 @@
             "gray": "{{percent}}% of the image has no close color in this palette, mostly gray tones. Consider adding a gray filament.",
             "brown": "{{percent}}% of the image has no close color in this palette, mostly brown tones. Consider adding a brown filament.",
             "red": "{{percent}}% of the image has no close color in this palette, mostly red tones. Consider adding a red filament.",
-            "orange": "{{percent}}% of the image has no close color in this palette, mostly orange tones. Consider adding a orange filament.",
+            "orange": "{{percent}}% of the image has no close color in this palette, mostly orange tones. Consider adding an orange filament.",
             "yellow": "{{percent}}% of the image has no close color in this palette, mostly yellow tones. Consider adding a yellow filament.",
             "green": "{{percent}}% of the image has no close color in this palette, mostly green tones. Consider adding a green filament.",
             "blue": "{{percent}}% of the image has no close color in this palette, mostly blue tones. Consider adding a blue filament.",

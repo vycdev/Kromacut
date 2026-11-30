@@ -22,14 +22,7 @@ import {
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { autoAlgorithmWeight, countOpaqueColors } from '../lib/algorithmWeight';
-import { measurePaletteGap, type PaletteGap } from '../lib/paletteMapping';
-
-/** The palette gap measured by the last Apply with a fixed palette, and the image it made. */
-export interface AppliedPaletteGap {
-    paletteId: string;
-    imageSrc: string;
-    gap: PaletteGap;
-}
+import type { AppliedPaletteGap, PaletteGap } from '../lib/paletteMapping';
 
 interface Params {
     algorithm: string;
@@ -231,14 +224,16 @@ export function useQuantize({
             bump(quantizePostProgress(f));
         };
         reportStep(3, postLabel, 0);
-        let paletteGap: PaletteGap | null = null;
+        const measured: { gap: PaletteGap | null } = { gap: null };
         if (target.kind === 'auto') {
             await enforcePaletteSizeAsync(data, target.finalColors, postProgress);
         } else if (target.kind === 'fixed-palette') {
-            paletteGap = measurePaletteGap(data.data, target.colors);
             await mapImageToPalette(data, target.colors, {
                 onProgress: postProgress,
                 keepDetail,
+                onPaletteGap: (gap) => {
+                    measured.gap = gap;
+                },
             });
         } else {
             await mapImageToPalette(data, target.colors, { onProgress: postProgress });
@@ -327,7 +322,14 @@ export function useQuantize({
         const url = createHistoryImageUrl(outBlob);
         setImage(url, true);
         onPaletteGap?.(
-            paletteGap ? { paletteId: selectedPalette, imageSrc: url, gap: paletteGap } : null
+            target.kind === 'fixed-palette' && measured.gap
+                ? {
+                      paletteId: selectedPalette,
+                      colors: target.colors,
+                      imageSrc: url,
+                      gap: measured.gap,
+                  }
+                : null
         );
     };
 

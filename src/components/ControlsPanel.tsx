@@ -103,8 +103,8 @@ export const ControlsPanel: React.FC<Props> = ({
         setLocalColors(finalColors);
     }, [finalColors]);
 
-    const allDefault =
-        finalColors === 16 && algorithm === 'kmeans' && selectedPalette === 'auto' && !keepDetail;
+    // Keep detail only shows (and only applies) with a fixed palette.
+    const allDefault = finalColors === 16 && algorithm === 'kmeans' && selectedPalette === 'auto';
     const gapPercent = paletteGap ? Math.round(paletteGap.share * 100) : 0;
     const gapMessages = {
         dark: t('controlsPanel.paletteGap.dark', { percent: gapPercent }),

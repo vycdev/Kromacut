@@ -10,12 +10,15 @@ import {
     PALETTE_GAP_MIN_SHARE,
     indexImageColors,
     isNotablePaletteGap,
-    measurePaletteGap,
+    keepDetailColors,
     nearestPaletteIndex,
     parsePaletteColor,
     solveKeepDetail,
     srgbToLab,
     toneOf,
+    visiblePaletteGap,
+    type AppliedPaletteGap,
+    type PaletteGap,
 } from '../src/lib/paletteMapping.ts';
 import { readPngFixture, testAssetsRoot } from './imageFixtures.ts';
 
@@ -158,7 +161,7 @@ test('Keep detail keeps touching source colors apart when the palette has room',
     assert.equal(kept.data[2 * 4], 0x40);
 });
 
-test('Keep detail leaves colors at their nearest palette color when no edge needs help', () => {
+test('Keep detail leaves colors at their nearest palette color when no edge needs help', async () => {
     const palette = ['#000000', '#808080', '#ffffff', '#ff0000'].map((c) => {
         const [r, g, b] = parsePaletteColor(c);
         return srgbToLab(r, g, b);
@@ -169,10 +172,10 @@ test('Keep detail leaves colors at their nearest palette color when no edge need
         [250, 240, 240],
         [200, 30, 30],
     ].map(([r, g, b]) => srgbToLab(r, g, b));
-    const { assignment, sweeps } = solveKeepDetail({
+    const { assignment, sweeps } = await solveKeepDetail({
         sourceLab,
         counts: [100, 100, 100, 100],
-        edges: [],
+        edges: { a: [], b: [], weight: [] },
         paletteLab: palette,
     });
     assert.deepEqual(
@@ -184,65 +187,134 @@ test('Keep detail leaves colors at their nearest palette color when no edge need
 
 test('Keep detail settles on a photo within the sweep limit', async () => {
     const source = await kmeansImageData(roccoImage(), 64);
-    const { keys, counts, edges } = indexImageColors(source.data, source.width, source.height);
-    const result = solveKeepDetail({
-        sourceLab: keys.map((k) => srgbToLab((k >> 16) & 255, (k >> 8) & 255, k & 255)),
-        counts,
-        edges,
-        paletteLab: BAMBU.map((c) => {
-            const [r, g, b] = parsePaletteColor(c);
-            return srgbToLab(r, g, b);
-        }),
-    });
-    assert.ok(result.sweeps < KEEP_DETAIL.maxSweeps, `stopped after ${result.sweeps} sweeps`);
+    const index = await indexImageColors(source.data, source.width, source.height);
+    const { sweeps } = await keepDetailColors(index, BAMBU.map(parsePaletteColor));
+    assert.ok(sweeps < KEEP_DETAIL.maxSweeps, `stopped after ${sweeps} sweeps`);
 });
 
-test('the palette gap counts opaque pixels farther than ΔE 20 from every palette color', () => {
+test('Keep detail solves only the most frequent colors and maps the rest to nearest', async () => {
+    // Three columns: 6 px of A, 4 px of B, 2 px of C. With room for two colors, C is left out.
+    const image = imageFrom(12, 1, (x) =>
+        x < 6 ? [10, 10, 10, 255] : x < 10 ? [30, 30, 30, 255] : [200, 200, 200, 255]
+    );
+    const index = await indexImageColors(image.data, 12, 1, 2);
+    assert.deepEqual([...index.node], [0, 1, -1]);
+    assert.equal(index.nodeCount, 2);
+    // Only the A|B boundary is an edge; B|C involves a color outside the solve.
+    assert.deepEqual(
+        { a: [...index.edges.a], b: [...index.edges.b], weight: [...index.edges.weight] },
+        { a: [0], b: [1], weight: [1] }
+    );
+    const palette = ['#000000', '#404040', '#ffffff'].map(parsePaletteColor);
+    const { colors } = await keepDetailColors(index, palette);
+    assert.deepEqual(colors[2], [255, 255, 255]);
+});
+
+test('Keep detail ignores duplicate palette entries when choosing candidates', async () => {
+    // Without deduplication, five copies of black fill every candidate slot and the stripes merge.
+    const stripes = imageFrom(40, 20, (x) =>
+        Math.floor(x / 2) % 2 ? [30, 30, 30, 255] : [10, 10, 10, 255]
+    );
+    const palette = ['#000000', '#000', '#000000', 'rgb(0, 0, 0)', '#000000', '#404040', '#fff'];
+    await mapImageToPalette(stripes, palette, { keepDetail: true });
+    assert.deepEqual([...colorsOf(stripes.data)].sort(), ['#000000', '#404040']);
+});
+
+/** The gap mapImageToPalette reports, with Keep detail off or on. */
+async function gapOf(image: ImageData, palette: string[], keepDetail = false) {
+    let gap: PaletteGap | null = null;
+    await mapImageToPalette(copy(image), palette, {
+        keepDetail,
+        onPaletteGap: (g) => {
+            gap = g;
+        },
+    });
+    assert.ok(gap, 'the mapping reports a gap');
+    return gap as PaletteGap;
+}
+
+test('asking for the gap does not change the mapping', async () => {
+    const image = patternImage();
+    await mapImageToPalette(image, BAMBU, { onPaletteGap: () => {} });
+    assert.equal(sha256(image.data), NEAREST_GOLDENS.patternBambu);
+});
+
+test('the palette gap counts pixels farther than ΔE 20 from every palette color', async () => {
     // Left half black, right half white, bottom row transparent.
     const image = imageFrom(10, 5, (x, y) =>
         y === 4 ? [0, 0, 0, 0] : x < 5 ? [0, 0, 0, 255] : [255, 255, 255, 255]
     );
-    assert.deepEqual(measurePaletteGap(image.data, ['#ffffff']), { share: 0.5, tone: 'dark' });
-    assert.deepEqual(measurePaletteGap(image.data, ['#ffffff', '#000000']), {
-        share: 0,
-        tone: null,
-    });
-    assert.deepEqual(measurePaletteGap(image.data, []), { share: 0, tone: null });
+    for (const keepDetail of [false, true]) {
+        assert.deepEqual(await gapOf(image, ['#ffffff'], keepDetail), {
+            share: 0.5,
+            tone: 'dark',
+        });
+        assert.deepEqual(await gapOf(image, ['#ffffff', '#000000'], keepDetail), {
+            share: 0,
+            tone: null,
+        });
+    }
+    // Partial alpha counts: quantization makes those pixels opaque.
+    const half = imageFrom(2, 1, (x) => (x === 0 ? [0, 0, 0, 128] : [255, 255, 255, 255]));
+    assert.equal((await gapOf(half, ['#ffffff'])).share, 0.5);
 });
 
-test('the palette gap agrees with a brute-force ΔE count', () => {
+test('the palette gap agrees with a brute-force ΔE count in both modes', async () => {
     const image = patternImage();
     const palette = ['#000000', '#ffffff', '#ff0000', '#00ff00'];
     const paletteLab = palette.map((c) => {
         const [r, g, b] = parsePaletteColor(c);
         return srgbToLab(r, g, b);
     });
-    let opaque = 0;
+    let counted = 0;
     let far = 0;
     const d = image.data;
     for (let i = 0; i < d.length; i += 4) {
         if (d[i + 3] === 0) continue;
-        opaque++;
+        counted++;
         const lab = srgbToLab(d[i], d[i + 1], d[i + 2]);
         const min = Math.min(
             ...paletteLab.map((p) => Math.hypot(lab[0] - p[0], lab[1] - p[1], lab[2] - p[2]))
         );
         if (min > PALETTE_GAP_DELTA_E) far++;
     }
-    assert.ok(far > 0 && far < opaque);
-    assert.equal(measurePaletteGap(d, palette).share, far / opaque);
+    assert.ok(far > 0 && far < counted);
+    assert.equal((await gapOf(image, palette)).share, far / counted);
+    assert.equal((await gapOf(image, palette, true)).share, far / counted);
 });
 
-test('the palette gap names a tone only when most far pixels share it', () => {
+test('the palette gap names a tone only when most far pixels share it', async () => {
     const thirds = imageFrom(30, 4, (x) =>
         x < 10 ? [220, 30, 30, 255] : x < 20 ? [30, 180, 60, 255] : [30, 60, 220, 255]
     );
-    const mixed = measurePaletteGap(thirds.data, ['#ffffff']);
+    const mixed = await gapOf(thirds, ['#ffffff']);
     assert.equal(mixed.share, 1);
     assert.equal(mixed.tone, null);
 
     const mostlyBlue = imageFrom(30, 4, (x) => (x < 10 ? [220, 30, 30, 255] : [30, 60, 220, 255]));
-    assert.equal(measurePaletteGap(mostlyBlue.data, ['#ffffff']).tone, 'blue');
+    assert.equal((await gapOf(mostlyBlue, ['#ffffff'])).tone, 'blue');
+});
+
+test('the gap note describes only the image and palette colors it was measured for', () => {
+    const applied: AppliedPaletteGap = {
+        paletteId: 'custom-1',
+        colors: ['#ffffff'],
+        imageSrc: 'blob:result',
+        gap: { share: 0.4, tone: 'dark' },
+    };
+    const current = { imageSrc: 'blob:result', paletteId: 'custom-1', colors: ['#ffffff'] };
+    assert.deepEqual(visiblePaletteGap(applied, current), applied.gap);
+    // Undo or another edit.
+    assert.equal(visiblePaletteGap(applied, { ...current, imageSrc: 'blob:before' }), null);
+    // Another palette.
+    assert.equal(visiblePaletteGap(applied, { ...current, paletteId: 'p4' }), null);
+    // The same palette, edited to enable black.
+    assert.equal(visiblePaletteGap(applied, { ...current, colors: ['#ffffff', '#000000'] }), null);
+    assert.equal(visiblePaletteGap(null, current), null);
+    assert.equal(
+        visiblePaletteGap({ ...applied, gap: { share: 0.2, tone: 'dark' } }, current),
+        null
+    );
 });
 
 test('the gap note shows from a quarter of the image', () => {
