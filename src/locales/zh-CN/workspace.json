@@ -260,7 +260,7 @@
     },
     "startScreen": {
         "title": "拖放图像即可开始",
-        "description": "支持PNG、JPG、WebP及浏览器能打开的任何图像。图像始终保留在此设备上。",
+        "description": "支持 PNG、JPG、WebP 及浏览器能打开的任何图像。图像始终保留在此设备上。",
         "chooseImage": "选择图像",
         "trySample": "试用示例"
     }

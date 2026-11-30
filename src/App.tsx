@@ -17,7 +17,7 @@ import {
 } from './types';
 import ThreeDView from './components/ThreeDView';
 import ImageStartScreen from './components/ImageStartScreen';
-// The Kromacut logo doubles as the start screen's sample image; it is never stored in a session.
+// The Kromacut logo doubles as the start screen's sample image; sessions refer to it but never store its bytes.
 import sampleImage from './assets/logo.png';
 import CanvasPreview from './components/CanvasPreview';
 import type { CanvasPreviewHandle } from './components/CanvasPreview';
@@ -380,6 +380,11 @@ function App(): React.ReactElement | null {
     const inputRef = useRef<HTMLInputElement | null>(null);
     const canvasPreviewRef = useRef<CanvasPreviewHandle | null>(null);
     const downloadMenuButtonRef = useRef<HTMLButtonElement | null>(null);
+    // Buttons that load or remove the image disappear with the start screen or the image
+    // tools, so focus moves on: to Choose image after Remove, to Choose file after a sample.
+    const pickFileButtonRef = useRef<HTMLButtonElement | null>(null);
+    const focusToolsAfterLoadRef = useRef(false);
+    const [focusStartScreen, setFocusStartScreen] = useState(false);
     const exportOverlayRef = useRef<HTMLDivElement | null>(null);
     const [showCheckerboard, setShowCheckerboard] = useState<boolean>(false);
     const [isCropMode, setIsCropMode] = useState(false);
@@ -567,6 +572,14 @@ function App(): React.ReactElement | null {
         setLastBuildSignal(threeDBuildSignal);
         setPreviewView('model');
     }
+    useEffect(() => {
+        if (!imageSrc) return;
+        setFocusStartScreen(false);
+        if (focusToolsAfterLoadRef.current) {
+            focusToolsAfterLoadRef.current = false;
+            pickFileButtonRef.current?.focus();
+        }
+    }, [imageSrc]);
     const previewSwitchShown = mode === '3d' && autoPaintPaneStatus.available;
     const resultsShown = previewSwitchShown && previewView === 'results';
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
@@ -835,7 +848,10 @@ function App(): React.ReactElement | null {
             onToggleCheckerboard={() => setShowCheckerboard((s) => !s)}
             onPickFile={() => inputRef.current?.click()}
             pickFileDisabled={processingActive}
-            onClear={imageActions.clearImage}
+            onClear={() => {
+                setFocusStartScreen(true);
+                imageActions.clearImage();
+            }}
             onExportImage={onExportImage}
             onExportStl={onExportStl}
             onExport3MF={onExport3MF}
@@ -847,6 +863,7 @@ function App(): React.ReactElement | null {
             }
             onChooseSlicer={slicerChoice.preference ? slicerChoice.onChooseSlicer : undefined}
             downloadMenuButtonRef={downloadMenuButtonRef}
+            pickFileButtonRef={pickFileButtonRef}
             stlUnavailable={builtModelStlUnavailable}
             modelExportDisabled={!builtModelValid || threeDBuildBusy}
             inert={mode === '3d' && threeDBuildBusy}
@@ -1124,9 +1141,13 @@ function App(): React.ReactElement | null {
                                                 dragOver={dropzone.dragOver}
                                                 disabled={processingActive || isImporting}
                                                 onChooseImage={() => inputRef.current?.click()}
-                                                onTrySample={() =>
-                                                    imageActions.loadBundledImage(sampleImage)
-                                                }
+                                                onTrySample={() => {
+                                                    // A file still being checked wins over the sample.
+                                                    if (importPending()) return;
+                                                    focusToolsAfterLoadRef.current = true;
+                                                    imageActions.loadBundledImage(sampleImage);
+                                                }}
+                                                focusOnMount={focusStartScreen}
                                             />
                                         )}
                                         {(isImporting || recoveringImage) && (

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { ImagePlus, Sparkles, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -9,6 +10,8 @@ interface ImageStartScreenProps {
     disabled: boolean;
     onChooseImage: () => void;
     onTrySample: () => void;
+    /** Moves focus to Choose image on mount, e.g. after Remove image took focus away. */
+    focusOnMount?: boolean;
 }
 
 /** Empty 2D preview: a drop zone with Choose image and Try a sample. */
@@ -17,16 +20,24 @@ export default function ImageStartScreen({
     disabled,
     onChooseImage,
     onTrySample,
+    focusOnMount = false,
 }: ImageStartScreenProps) {
     const { t } = useTranslation('workspace');
+    const chooseRef = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        if (focusOnMount) chooseRef.current?.focus();
+        // Only on mount: later prop changes must not move focus again.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     return (
         <div
-            className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-background p-4 sm:p-8"
+            className="absolute inset-0 z-20 flex overflow-y-auto bg-background p-3 sm:p-8"
             data-testid="image-start-screen"
         >
             <section
                 aria-labelledby="image-start-title"
-                className={`flex w-full max-w-xl flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors sm:py-14 ${
+                // m-auto centers it, yet keeps the top reachable by scrolling in short panes.
+                className={`m-auto flex w-full max-w-xl flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-colors sm:px-6 sm:py-14 ${
                     dragOver ? 'border-primary bg-primary/10' : 'border-primary/40 bg-primary/5'
                 }`}
             >
@@ -39,9 +50,11 @@ export default function ImageStartScreen({
                 <p className="max-w-md text-sm text-muted-foreground">
                     {t('startScreen.description')}
                 </p>
-                <div className="mt-3 flex flex-wrap justify-center gap-3">
+                <div className="mt-3 flex max-w-full flex-wrap justify-center gap-3">
                     <Button
+                        ref={chooseRef}
                         size="lg"
+                        className="h-auto min-h-10 max-w-full whitespace-normal py-2"
                         onClick={onChooseImage}
                         disabled={disabled}
                         data-testid="start-choose-image"
@@ -52,6 +65,7 @@ export default function ImageStartScreen({
                     <Button
                         size="lg"
                         variant="outline"
+                        className="h-auto min-h-10 max-w-full whitespace-normal py-2"
                         onClick={onTrySample}
                         disabled={disabled}
                         data-testid="start-try-sample"

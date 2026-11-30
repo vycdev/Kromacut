@@ -67,6 +67,8 @@ export interface PreviewActionsProps {
     onChooseSlicer?: () => void;
     /** Receives the download menu button, so the slicer chooser can return focus to it. */
     downloadMenuButtonRef?: React.Ref<HTMLButtonElement>;
+    /** The 2D Choose file button, which takes focus after Try a sample. */
+    pickFileButtonRef?: React.Ref<HTMLButtonElement>;
     /** The built model is a Flat Paint slab or a multi-head build, so STL can't represent it. */
     stlUnavailable?: boolean;
     /** No valid model exists for the selected 3D mode/settings, or a build is running. */
@@ -122,6 +124,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     savedSlicerName,
     onChooseSlicer,
     downloadMenuButtonRef,
+    pickFileButtonRef,
     stlUnavailable = false,
     modelExportDisabled = false,
     inert = false,
@@ -548,6 +551,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         <Grid3x3 className="w-4 h-4" />
                     </Button>
                     <Button
+                        ref={pickFileButtonRef}
                         size="icon"
                         title={t('previewActions.chooseFile')}
                         aria-label={t('previewActions.chooseFile')}

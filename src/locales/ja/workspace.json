@@ -260,7 +260,7 @@
     },
     "startScreen": {
         "title": "画像をドロップして開始",
-        "description": "PNG、JPG、WebPなど、ブラウザーで開ける画像に対応しています。画像はこのデバイスから外に出ません。",
+        "description": "PNG、JPG、WebP など、ブラウザーで開ける画像に対応しています。画像はこのデバイスから外に出ません。",
         "chooseImage": "画像を選択",
         "trySample": "サンプルを試す"
     }

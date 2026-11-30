@@ -110,7 +110,7 @@ test('@smoke a dedither started in 2D still commits after switching to 3D', asyn
 
 /** Turns on experimental WebAssembly in Settings and loads Rocco. */
 async function roccoWithWasm(page: Page) {
-    await page.goto('/app');
+    await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');
     await page.getByRole('button', { name: 'Open settings' }).click();
     const wasmSwitch = page.getByTestId('settings-wasm-switch');

@@ -118,3 +118,98 @@ test('@smoke a stored session reopens its image without flashing the drop zone',
         )
     ).toBe(false);
 });
+
+test('@smoke a stored session read slower than startup still never shows the drop zone', async ({
+    page,
+}) => {
+    await openFresh(page);
+    await page.getByTestId('image-file-input').setInputFiles({
+        name: 'slow.png',
+        mimeType: 'image/png',
+        buffer: await smallPng(page),
+    });
+    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect.poll(async () => (await storedImageSession(page))?.record ?? null).not.toBeNull();
+
+    await page.addInitScript(() => {
+        const seen = { startScreen: false };
+        Object.assign(window, { __startScreenSeen: seen });
+        new MutationObserver(() => {
+            if (document.querySelector('[data-testid="image-start-screen"]')) {
+                seen.startScreen = true;
+            }
+        }).observe(document, { childList: true, subtree: true });
+        // Hold the stored session's read past startup's 4 s wait: its transaction completes,
+        // but the app hears about it only later.
+        const transaction = IDBDatabase.prototype.transaction;
+        let delayed = false;
+        IDBDatabase.prototype.transaction = function (
+            this: IDBDatabase,
+            ...args: Parameters<typeof transaction>
+        ) {
+            const tx = transaction.apply(this, args);
+            const stores = typeof args[0] === 'string' ? [args[0]] : [...args[0]];
+            if (delayed || args[1] === 'readwrite' || !stores.includes('imageSession')) return tx;
+            delayed = true;
+            let handler: ((event: Event) => void) | null = null;
+            tx.addEventListener('complete', (event) => {
+                window.setTimeout(() => handler?.call(tx, event), 5500);
+            });
+            Object.defineProperty(tx, 'oncomplete', {
+                configurable: true,
+                get: () => handler,
+                set: (value) => (handler = value),
+            });
+            return tx;
+        } as typeof transaction;
+    });
+    await page.reload();
+    await expect(imageSize(page)).toHaveText('Image: 12×6', { timeout: 20_000 });
+    expect(
+        await page.evaluate(
+            () =>
+                (window as unknown as { __startScreenSeen: { startScreen: boolean } })
+                    .__startScreenSeen.startScreen
+        )
+    ).toBe(false);
+});
+
+test('@smoke focus moves on when Remove image or Try a sample disappears', async ({ page }) => {
+    await openFresh(page);
+    await page.getByTestId('start-try-sample').focus();
+    await page.keyboard.press('Enter');
+    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
+    await expect(page.getByRole('button', { name: 'Choose file', exact: true })).toBeFocused();
+
+    await page.getByRole('button', { name: 'Remove image', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('start-choose-image')).toBeFocused();
+});
+
+test('@smoke only file drags light up the drop zone, and a drop on the card loads', async ({
+    page,
+}) => {
+    await openFresh(page);
+    const card = page.getByTestId('image-start-screen').locator('section');
+    const text = await page.evaluateHandle(() => {
+        const data = new DataTransfer();
+        data.setData('text/plain', 'not a file');
+        return data;
+    });
+    await card.dispatchEvent('dragover', { dataTransfer: text });
+    await expect(card).not.toHaveClass(/bg-primary\/10/);
+
+    const png = await smallPng(page);
+    const files = await page.evaluateHandle(
+        ({ bytes }) => {
+            const data = new DataTransfer();
+            data.items.add(new File([new Uint8Array(bytes)], 'card.png', { type: 'image/png' }));
+            return data;
+        },
+        { bytes: [...png] }
+    );
+    await card.dispatchEvent('dragover', { dataTransfer: files });
+    await expect(card).toHaveClass(/bg-primary\/10/);
+    await card.dispatchEvent('drop', { dataTransfer: files });
+    await expect(imageSize(page)).toHaveText('Image: 12×6');
+});

@@ -105,7 +105,7 @@ export function useImageEditingActions({
             setImage(url, true);
         });
     };
-    /** Loads a bundled image, such as the start screen's sample, as an undoable change. */
+    /** Loads a bundled image, such as the start screen's sample, as a committed image change. */
     const loadBundledImage = (src: string) => {
         if (!beginEdit()) return;
         resetTouchUp();

@@ -42,7 +42,7 @@ async function releaseEncoding(page: Page) {
 async function blur(page: Page) {
     await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
 }
-// Reloads the default 1024x1024 image with `navigator.platform` reporting `platform`.
+// Reloads and loads the 1024x1024 sample with `navigator.platform` reporting `platform`.
 async function reloadAs(page: Page, platform: string) {
     await page.addInitScript(
         (value) => Object.defineProperty(Navigator.prototype, 'platform', { get: () => value }),
