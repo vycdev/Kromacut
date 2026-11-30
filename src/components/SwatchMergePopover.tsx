@@ -52,6 +52,7 @@ export const SwatchMergePopover: React.FC<Props> = ({
 }) => {
     const { t } = useTranslation('workspace');
     const dismissedOutside = useRef(false);
+    const closeRef = useRef<HTMLButtonElement | null>(null);
     const name = (s: PanelSwatch) =>
         s.a === 0 ? t('swatchesPanel.transparent') : rgbaToHex(swatchRgba(s.hex, s.a));
     const targetKey = target ? swatchKey(target) : null;
@@ -66,7 +67,11 @@ export const SwatchMergePopover: React.FC<Props> = ({
                 aria-pressed={chosen}
                 data-testid={testId}
                 data-color={name(s)}
-                onClick={() => onTarget(chosen ? null : s)}
+                onClick={() => {
+                    onTarget(chosen ? null : s);
+                    // Clearing a picked target removes its chip; keep focus in the popover.
+                    if (chosen && !suggested.has(key)) closeRef.current?.focus();
+                }}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-1.5 py-1 font-mono text-xs cursor-pointer transition-colors ${
                     chosen
                         ? 'border-primary bg-primary/10 text-foreground'
@@ -127,6 +132,7 @@ export const SwatchMergePopover: React.FC<Props> = ({
                 </div>
                 <button
                     type="button"
+                    ref={closeRef}
                     aria-label={t('swatchesPanel.close')}
                     onClick={onClose}
                     className="h-6 w-6 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted/50 cursor-pointer"

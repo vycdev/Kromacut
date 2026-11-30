@@ -665,11 +665,18 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 before: HTMLCanvasElement | null;
             };
         } | null>(null);
+        const swatchReadFailedRef = useRef<{
+            canvas: HTMLCanvasElement;
+            src: string | null;
+        } | null>(null);
         const readSwatchSource = () => {
             // While a new image or edit loads, the canvases still hold the previous pixels.
             if (!hasCurrentImagePixels()) return null;
             const source = originalCanvasRef.current ?? committedCanvasRef.current;
             if (!source || !source.width || !source.height) return null;
+            // A readback that failed on this image is not retried on every pointer move.
+            const failed = swatchReadFailedRef.current;
+            if (failed && failed.canvas === source && failed.src === imageSrc) return null;
             const cached = swatchSourceRef.current;
             if (
                 cached &&
@@ -686,8 +693,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             try {
                 data = sctx.getImageData(0, 0, source.width, source.height);
             } catch (err) {
-                // The normal image stays drawn; the highlight and pick just don't apply.
+                // The normal image stays drawn; the highlight doesn't apply, and picking reads
+                // single pixels instead.
                 console.warn('swatch readback failed', err);
+                swatchReadFailedRef.current = { canvas: source, src: imageSrc };
                 return null;
             }
             const entry: NonNullable<typeof swatchSourceRef.current> = {
@@ -837,9 +846,23 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             if (!pt || !isInsideImage(pt.x, pt.y)) return null;
             // Sampled from the cached readback: no canvas read on every pointer move.
             const raw = readSwatchSource()?.data;
-            if (!raw || pt.x >= raw.width || pt.y >= raw.height) return null;
-            const i = (pt.y * raw.width + pt.x) * 4;
-            const px = raw.data;
+            let px: ArrayLike<number>;
+            let i = 0;
+            if (raw && pt.x < raw.width && pt.y < raw.height) {
+                i = (pt.y * raw.width + pt.x) * 4;
+                px = raw.data;
+            } else {
+                // No full readback (it failed on a very large image): read just this pixel.
+                const source = originalCanvasRef.current;
+                if (!hasCurrentImagePixels() || !source) return null;
+                try {
+                    const one = source.getContext('2d')?.getImageData(pt.x, pt.y, 1, 1).data;
+                    if (!one) return null;
+                    px = one;
+                } catch {
+                    return null;
+                }
+            }
             const color: [number, number, number, number] =
                 px[i + 3] === 0 ? [0, 0, 0, 0] : [px[i], px[i + 1], px[i + 2], px[i + 3]];
             return color;
