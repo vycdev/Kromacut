@@ -653,3 +653,20 @@ test('a light highlight strand stays light when the fitted color is rejected', (
         }
     }
 });
+
+test('a faint stroke of a colored line keeps the line color though it loses chroma', () => {
+    // A thin red stroke on cream, a separate muted fill and a stroke segment at 60% coverage.
+    const CREAM = [0xff, 0xf5, 0xe7];
+    const RED = [0xaa, 0x18, 0x1e];
+    const FILL = [0xc6, 0x8d, 0x80];
+    const FAINT = [0xcc, 0x70, 0x6e];
+    const size = 400;
+    const data = new Uint8ClampedArray(size * size * 4);
+    const put = (x: number, y: number, c: number[]) => data.set([...c, 255], (y * size + x) * 4);
+    for (let y = 0; y < size; y++)
+        for (let x = 0; x < size; x++) put(x, y, Math.hypot(x - 280, y - 200) < 60 ? FILL : CREAM);
+    for (let y = 40; y < 360; y++) put(100, y, y >= 100 && y < 140 ? FAINT : RED);
+    cleanEdges(data, size, size);
+    const img = { data, width: size };
+    for (let y = 100; y < 140; y++) assert.equal(pixel(img, 100, y), rgb(RED), `y=${y}`);
+});

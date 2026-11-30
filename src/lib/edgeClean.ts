@@ -20,8 +20,8 @@
  * 3. Colors that are often the most distinct pixel of a cross-section become line colors, so a
  *    blurred line resolves to one or two tones instead of a ramp.
  *    A line pixel takes the kept color that best explains its most distinct pixel as a dilution
- *    over the flank, if its chroma is within `lineFitMaxChroma` of that pixel; otherwise the
- *    nearest kept color. The prototype had no such check; on the 64-color scene from the
+ *    over the flank. A fitted region color must also be within `lineFitMaxChroma` of that pixel
+ *    in chroma; otherwise the pixel takes the nearest kept color. The prototype had no such check; on the 64-color scene from the
  *    Ward-based Auto (#252) it turned faint warm-grey strands into the blue-grey of a nearby
  *    region.
  *
@@ -45,11 +45,12 @@ export interface EdgeCleanOptions {
     /** A line color within this ΔE76 of an already kept line color is dropped. */
     lineMergeDeltaE?: number;
     /**
-     * A line tone takes the kept color that best explains it as a dilution over its flank only
-     * when that color's chroma (ΔE over a* and b*, ignoring lightness) is within this distance
-     * of the line's most distinct pixel; otherwise the nearest kept color. A faint stroke of a
-     * line differs from it mostly in lightness, while an unrelated region color that happens to
-     * fit (a blue-grey hair shadow for a warm grey strand) differs in hue.
+     * A line tone takes the kept region color that best explains it as a dilution over its flank
+     * only when that color's chroma (ΔE over a* and b*, ignoring lightness) is within this
+     * distance of the line's most distinct pixel; otherwise the nearest kept color. A faint
+     * stroke of a region-colored outline differs from it mostly in lightness, while an unrelated
+     * region color that happens to fit (a blue-grey hair shadow for a warm-grey strand) differs
+     * in hue. Fitted line colors are not checked.
      */
     lineFitMaxChroma?: number;
 }
@@ -457,11 +458,15 @@ export function analyzeEdges(
                     nearest = b;
                 }
             }
-            // A faint line is a dilution, so it differs from its line color mostly in lightness.
-            // A fitted color whose chroma (a*, b*) is far from the strand's is an unrelated region
-            // color that only happens to line up, so take the nearest kept color instead.
+            // A fitted line color is a line tone by construction; its faint strokes lose chroma
+            // as they dilute, which is expected. A fitted region color is checked: a faint stroke
+            // of a region-colored outline differs from it mostly in lightness, while an unrelated
+            // region that only happens to line up (a blue-grey shadow for a warm-grey strand)
+            // differs in chroma (a*, b*). Then take the nearest kept color instead.
             const chroma =
-                best < 0 ? Infinity : Math.hypot(e1 - lab[best * 3 + 1], e2 - lab[best * 3 + 2]);
+                best < 0 || !core[best]
+                    ? 0
+                    : Math.hypot(e1 - lab[best * 3 + 1], e2 - lab[best * 3 + 2]);
             v = best >= 0 && bestR < 14 && chroma <= o.lineFitMaxChroma ? best : nearest;
         }
         lineMemo.set(key, v);
