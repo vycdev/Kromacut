@@ -33,6 +33,8 @@ interface Params {
     swatchesLoading: boolean;
     /** 3D mode, crop mode, a load, or another edit in progress. */
     blocked: boolean;
+    /** A touch-up stroke is still being saved; its Undo step must land first. */
+    hasPendingTouchUps: () => boolean;
     beginProcessingEdit: () => (() => boolean) | null;
     onWorkingChange: (working: boolean, label: string) => void;
     onProgress: (fraction: number) => void;
@@ -81,6 +83,7 @@ export function useColorCleanup({
     swatches,
     swatchesLoading,
     blocked,
+    hasPendingTouchUps,
     beginProcessingEdit,
     onWorkingChange,
     onProgress,
@@ -190,7 +193,7 @@ export function useColorCleanup({
                 height: number
             ) => Promise<{ pixels: ArrayBuffer | null; value: T } | null>
         ): Promise<{ url: string | null; value: T } | null> => {
-            if (disabled || !imageCanvas || !imageSrc) return null;
+            if (disabled || !imageCanvas || !imageSrc || hasPendingTouchUps()) return null;
             const isCurrent = beginProcessingEdit();
             if (!isCurrent) return null;
             const source = imageCanvas;
@@ -227,6 +230,7 @@ export function useColorCleanup({
             disabled,
             imageCanvas,
             imageSrc,
+            hasPendingTouchUps,
             beginProcessingEdit,
             onWorkingChange,
             onProgress,
