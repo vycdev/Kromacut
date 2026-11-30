@@ -76,9 +76,9 @@ Ogni tratto modificato, riempimento o testo è un passo nello storico. Un tratto
 
 ## Rimuovere uno sfondo
 
-Non c’è selezione automatica del soggetto o rimozione AI. Per sfondo uniforme, apri il campione nei Colori dell’immagine, rendilo trasparente e Applica. Rimuove tutte le corrispondenze esatte, anche nel soggetto. Usa Gomma localmente e scacchiera per verificare il contorno.
+Non c’è selezione automatica del soggetto o rimozione AI. Per sfondo uniforme, fai clic sul campione nei Colori dell’immagine, scegli **Ricolora…**, rendilo trasparente e Applica. Rimuove tutte le corrispondenze esatte, anche nel soggetto. Usa Gomma localmente e scacchiera per verificare il contorno.
 
-Non usare **Elimina** sul campione: rimappa anziché rendere trasparente. Vedi [Colori dell’immagine](reducing-colors#image-colors).
+**Unisci a…** sposta i pixel in un altro colore anziché renderli trasparenti, a meno che tu non li unisca a pixel trasparenti già presenti nell’immagine. Vedi [Colori dell’immagine](reducing-colors#image-colors).
 
 ## Annullare, scaricare e svuotare
 

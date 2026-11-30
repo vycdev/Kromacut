@@ -82,19 +82,23 @@ Descrive la sorgente, non regolazioni live non incorporate. Il contatore esclude
 
 I colori sono elencati dai **Più usati**. La barra sotto ogni campione confronta il suo numero di pixel con il colore più usato su scala a radice quadrata, così i colori poco usati restano visibili. Passando sopra o mettendo a fuoco un campione compaiono sotto i colori il suo esadecimale, la sua percentuale dei pixel non trasparenti e il suo numero di pixel. **Tonalità** raggruppa invece i colori per tonalità. Il pulsante elenco mostra un elenco compatto con esadecimale, barra e percentuale di ogni colore. Entrambe le scelte vengono ricordate.
 
-Fai clic su un campione per **Modifica colore**. Usa RGBA o esadecimale, poi Applica. Sei cifre cambiano RGB mantenendo l’alfa corrente; otto includono alfa esplicito. Usa il controllo trasparenza o un suffisso alfa quando l’opacità conta.
+Passare sopra, mettere a fuoco o aprire un campione attenua tutti gli altri colori nell’immagine, così vedi dove è usato quel colore. **Scegli dall'immagine** trasforma il puntatore in un contagocce: fai clic su un pixel per aprirne il colore. Premi Esc per smettere di scegliere.
 
-![Sostituzione opaca ricolora ogni corrispondenza esatta, alfa zero rimuove pixel ed Elimina rimappa anziché tagliare fori.](35_swatch_operations.svg)
+Fai clic su un campione per aprire **Unisci a…** per quel colore, con quota e numero di pixel. Suggerisce dove potrebbero andare i pixel: **Confinanti nell'immagine** elenca i colori che condividono un bordo con esso (per un tono di sfocatura, le regioni tra cui si trova) e **Colori più vicini** elenca i colori più vicini per ΔE (CIEDE2000, più l’eventuale differenza di alfa). Puoi anche fare clic sull’immagine per scegliere qualsiasi colore come destinazione. Mentre è scelta una destinazione, l’immagine mostra l’anteprima dell’unione, con un piccolo ingrandimento prima/dopo; nulla cambia finché non fai clic su **Unisci a #…**, che è un solo passo Annulla. Esc o il pulsante di chiusura la scartano.
+
+**Ricolora…** apre **Modifica colore** per qualsiasi nuovo colore. Usa RGBA o esadecimale, poi Applica. Sei cifre cambiano RGB mantenendo l’alfa corrente; otto includono alfa esplicito. Usa il controllo trasparenza o un suffisso alfa quando l’opacità conta.
+
+![Sostituzione opaca ricolora ogni corrispondenza esatta, alfa zero rimuove pixel e un’unione sposta i pixel di un colore in un altro senza tagliare fori.](35_swatch_operations.svg)
 
 | Azione | Cosa cambia |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Applica colore opaco | Sostituisce tutte le corrispondenze RGB/alfa esatte, incluse regioni scollegate. |
 | Applica alfa trasparente | Rimuove corrispondenze dall’immagine e sagoma. Scompaiono anche pixel uguali nel soggetto. |
 | Applica al campione trasparente | Sostituisce tutti i pixel trasparenti, potendo creare sfondo o riempire fori. |
-| Elimina | Riquantizza con tavolozza restante. **Non** cancella pixel. I suoi pixel passano al colore restante più vicino. Un’immagine con più di 256 colori viene prima ridotta dall’algoritmo scelto, quindi altri colori possono cambiare. |
+| Unisci a un altro colore | Sposta solo i pixel di quel colore al colore e all’alfa esatti della destinazione. Nulla viene riquantizzato, con qualsiasi numero di colori: gli altri colori, anche semitrasparenti, restano esattamente com’erano. Unire al campione trasparente rimuove i pixel. |
 | Chiudi / Esc | Scarta la modifica non confermata. |
 
-Con 256 colori o meno, Elimina mappa già direttamente sulla tavolozza restante; oltre, scegli prima **Nessuno (solo post-elaborazione)** per la mappatura diretta. Usa [Riempimento o Gomma](loading-images#touch-up-pixels) per modifiche locali. Annulla se cambia più del previsto.
+Ricolorare e unire cambiano ogni corrispondenza esatta nell’intera immagine. Usa [Riempimento o Gomma](loading-images#touch-up-pixels) per modifiche locali.
 
 Le istruzioni manuali sono disattivate oltre 64 colori non trasparenti. Una tavolozza minore semplifica anche sotto tale limite, ma meno obiettivi non significa automaticamente meno cambi Auto-paint.
 

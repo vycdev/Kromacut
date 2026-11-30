@@ -34,7 +34,7 @@ Im Bereich **Farbquantisierung**:
 3. Lass **Algorithmus** auf dem Standard **K-Means**. Er ist für die meisten Bilder der empfohlene Einstieg.
 4. Klicke auf **Anwenden**.
 
-Prüfe das Ergebnis unter **Bildfarben**. Klicke auf ein Farbfeld, um es zu bearbeiten oder aus der Palette zu löschen. Beim Löschen werden Pixel den verbleibenden Farben zugeordnet. Verwende den Radierer oder setze Alpha auf null (vollständig transparent), um Pixel aus der Silhouette zu entfernen.
+Prüfe das Ergebnis unter **Bildfarben**. Fahre über ein Farbfeld, um zu sehen, wo seine Farbe verwendet wird, oder klicke darauf, um es mit einer benachbarten oder ähnlichen Farbe zusammenzuführen, etwa einen verirrten Unschärfeton mit der Kontur. **Umfärben…** ändert es in eine beliebige Farbe; verwende den Radierer oder setze Alpha auf null (vollständig transparent), um Pixel aus der Silhouette zu entfernen.
 
 ## Raster glätten oder bereinigen
 

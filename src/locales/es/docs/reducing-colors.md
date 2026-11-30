@@ -82,19 +82,23 @@ Colores de la imagen describe la imagen subyacente, no ajustes en directo sin ap
 
 Los colores se muestran con los **Más usados** primero. La barra bajo cada muestra compara su número de píxeles con el color más usado en escala de raíz cuadrada, para que los colores poco usados sigan viéndose. Al pasar el cursor o enfocar una muestra aparecen bajo los colores su hexadecimal, su porcentaje de los píxeles no transparentes y su número de píxeles. **Tono** agrupa los colores por tono. El botón de lista muestra una lista compacta con el hexadecimal, la barra y el porcentaje de cada color. Ambas opciones se recuerdan.
 
-Pulsa una muestra para **Editar color**. Usa el selector RGBA o el campo hexadecimal y aplica. Seis dígitos cambian RGB conservando el alfa actual del selector; ocho incluyen el alfa explícitamente. Usa el control de transparencia o un sufijo alfa explícito cuando importe la opacidad.
+Al pasar el puntero sobre una muestra, enfocarla o abrirla, se atenúan los demás colores de la imagen para que veas dónde se usa ese color. **Elegir de la imagen** convierte el puntero en un cuentagotas: haz clic en un píxel para abrir su color. Pulsa Escape para dejar de elegir.
 
-![El reemplazo opaco recolorea cada coincidencia exacta, alfa cero quita esos píxeles y Eliminar reasigna colores en vez de recortar agujeros.](35_swatch_operations.svg)
+Haz clic en una muestra para abrir **Fusionar con…** para ese color, con su porcentaje y su número de píxeles. Sugiere adónde podrían ir los píxeles: **Junto a él en la imagen** muestra los colores que comparten un borde con él (en un tono de desenfoque, las regiones entre las que se encuentra) y **Colores más parecidos** muestra los colores más cercanos por ΔE (CIEDE2000, más cualquier diferencia de alfa). También puedes hacer clic en la imagen para elegir cualquier color como destino. Mientras haya un destino elegido, la imagen previsualiza la fusión, con un pequeño primer plano de antes y después; nada cambia hasta que haces clic en **Fusionar con #…**, que es un solo paso de Deshacer. Escape o el botón de cerrar la descartan.
+
+**Recolorear…** abre **Editar color** para cualquier color nuevo. Usa el selector RGBA o el campo hexadecimal y aplica. Seis dígitos cambian RGB conservando el alfa actual del selector; ocho incluyen el alfa explícitamente. Usa el control de transparencia o un sufijo alfa explícito cuando importe la opacidad.
+
+![El reemplazo opaco recolorea cada coincidencia exacta, alfa cero quita esos píxeles y una fusión mueve los píxeles de un color a otro sin recortar agujeros.](35_swatch_operations.svg)
 
 | Acción | Qué cambia |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Aplicar un color opaco | Sustituye cada coincidencia exacta de RGB y alfa en toda la imagen, incluidas regiones desconectadas. |
 | Aplicar alfa totalmente transparente | Quita píxeles coincidentes de la imagen visible y la silueta imprimible. También desaparecen coincidencias del sujeto. |
 | Aplicar a la muestra transparente | Sustituye todos los píxeles completamente transparentes, pudiendo añadir fondo o rellenar agujeros. |
-| Eliminar | Recuantiza con la paleta objetivo restante. **No** borra píxeles. Sus píxeles pasan al color restante más cercano. Una imagen con más de 256 colores se reduce primero con el algoritmo elegido, así que otros colores también pueden cambiar. |
+| Fusionar con otro color | Mueve solo los píxeles de ese color al color y alfa exactos del destino. No se recuantiza nada, con ningún número de colores: los demás colores, incluidos los parcialmente transparentes, quedan exactamente como estaban. Fusionar con la muestra transparente quita los píxeles. |
 | Cerrar / Escape | Descarta la edición no confirmada. |
 
-Con 256 colores o menos, Eliminar ya asigna directamente a la paleta restante; con más, elige antes **Ninguno (solo posprocesado)** para asignar directamente. Usa [Relleno o Goma](loading-images#touch-up-pixels) para cambios locales. Deshaz si cambia más imagen de la prevista.
+Recolorear y fusionar cambian cada coincidencia exacta en toda la imagen. Usa [Relleno o Goma](loading-images#touch-up-pixels) para cambios locales.
 
 Las instrucciones manuales de cambios se desactivan por encima de 64 colores no transparentes. Una paleta menor puede simplificar el apilamiento incluso por debajo del límite, pero menos objetivos no implica automáticamente menos cambios en pintura automática.
 
