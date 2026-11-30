@@ -4,11 +4,11 @@ import type { RefObject } from 'react';
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
 import type { SwatchEntry } from './useSwatches';
 import { clampProgress } from '../lib/progress';
-import { decodeImage } from '../lib/decodeImage';
 import { saveBlobToFile } from './saveBlobToFile';
 import { openModelInSlicer, type SlicerApp } from '../lib/desktopSlicer';
 import type * as THREE from 'three';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
 
 export interface UseAppHandlersParams {
     beginEdit: () => (() => boolean) | null;
@@ -33,11 +33,6 @@ export interface UseAppHandlersParams {
         onProgress?: (p: number) => void,
         onZipProgress?: (progress: { percent: number; currentFile?: string | null }) => void
     ) => Promise<Blob>;
-    applyQuantize: (
-        canvasRef: RefObject<CanvasPreviewHandle | null>,
-        options?: { overridePalette?: string[]; overrideFinalColors?: number }
-    ) => Promise<void>;
-    swatches: SwatchEntry[];
     /** Called after a model export reaches its destination (not when a save is cancelled). */
     onModelExported?: () => void;
 }
@@ -126,8 +121,6 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         stlUnavailable = false,
         exportObjectToStlBlob,
         exportObjectTo3MFBlob,
-        applyQuantize,
-        swatches,
         onModelExported,
     } = params;
 
@@ -407,106 +400,23 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         [export3MF]
     );
 
-    const onSwatchDelete = useCallback(
-        async (deleted: SwatchEntry) => {
-            // Build override palette from current swatches excluding the deleted one
-            const remaining = swatches.filter((s) => !(s.hex === deleted.hex && s.a === deleted.a));
-            const palette = remaining.filter((s) => s.a !== 0).map((s) => s.hex);
-            // Nothing opaque would remain to map to; an empty override would otherwise fall
-            // through to the selected palette and recolor the whole image.
-            if (palette.length === 0) return;
-            // target is number of image colors - 1 (clamped to at least 2)
-            const target = Math.max(2, palette.length);
-            // applyQuantize with override palette and override final colors
-            try {
-                await applyQuantize(canvasPreviewRef, {
-                    overridePalette: palette,
-                    overrideFinalColors: target,
-                });
-            } catch (err) {
-                console.warn('applyQuantize failed for swatch delete', err);
-            }
-        },
-        [swatches, applyQuantize, canvasPreviewRef]
-    );
-
-    const onSwatchApply = useCallback(
-        async (original: SwatchEntry, newHex: string) => {
+    /**
+     * Move every pixel of one swatch color to another, as exact RGBA, as one Undo step. Only that
+     * color's pixels change; nothing is requantized, and other pixels keep their alpha.
+     */
+    const remapSwatchColor = useCallback(
+        async (from: Rgba, to: Rgba) => {
             const current = beginEdit();
-            // Perform literal pixel replacement on the full-size image
             if (!current || !canvasPreviewRef.current || !imageSrc) return;
-            let sourceUrl: string | null = null;
             try {
-                const blob = await canvasPreviewRef.current.exportImageBlob();
-                if (!blob || !current()) return;
-                sourceUrl = URL.createObjectURL(blob);
-                const img = await decodeImage(sourceUrl);
-                if (!img || !current()) return;
-                const w = img.naturalWidth;
-                const h = img.naturalHeight;
+                const data = canvasPreviewRef.current.readImageData();
+                if (!data || !current()) return;
+                if (mergeColor(data.data, from, to).length === 0) return;
                 const c = document.createElement('canvas');
-                c.width = w;
-                c.height = h;
+                c.width = data.width;
+                c.height = data.height;
                 const ctx = c.getContext('2d');
                 if (!ctx) return;
-                ctx.drawImage(img, 0, 0, w, h);
-                const data = ctx.getImageData(0, 0, w, h);
-                const dd = data.data;
-                const parseHex = (s: string) => {
-                    const raw = s.replace(/^#/, '');
-                    const r = Number.parseInt(raw.slice(0, 2), 16);
-                    const g = Number.parseInt(raw.slice(2, 4), 16);
-                    const b = Number.parseInt(raw.slice(4, 6), 16);
-                    const a = raw.length >= 8 ? Number.parseInt(raw.slice(6, 8), 16) : 255;
-                    return [
-                        Number.isNaN(r) ? 0 : r,
-                        Number.isNaN(g) ? 0 : g,
-                        Number.isNaN(b) ? 0 : b,
-                        Number.isNaN(a) ? 255 : a,
-                    ] as [number, number, number, number];
-                };
-                const [r1, g1, b1] = parseHex(original.hex);
-                const [r2, g2, b2, newA] = parseHex(newHex);
-                // Apply the new alpha when replacing pixels. If newHex had no alpha, newA === 255.
-                if (original.a === 0) {
-                    // Replace fully transparent pixels.
-                    for (let i = 0; i < dd.length; i += 4) {
-                        if (dd[i + 3] === 0) {
-                            if (newA === 0) {
-                                // canonical transparent representation: black + alpha 0
-                                dd[i] = 0;
-                                dd[i + 1] = 0;
-                                dd[i + 2] = 0;
-                                dd[i + 3] = 0;
-                            } else {
-                                dd[i] = r2;
-                                dd[i + 1] = g2;
-                                dd[i + 2] = b2;
-                                dd[i + 3] = newA;
-                            }
-                        }
-                    }
-                } else {
-                    // Replace pixels that match the original RGB and original alpha exactly
-                    const origA = original.a;
-                    for (let i = 0; i < dd.length; i += 4) {
-                        if (dd[i + 3] !== origA) continue;
-                        if (dd[i] === r1 && dd[i + 1] === g1 && dd[i + 2] === b1) {
-                            if (newA === 0) {
-                                // set canonical transparent black
-                                dd[i] = 0;
-                                dd[i + 1] = 0;
-                                dd[i + 2] = 0;
-                                dd[i + 3] = 0;
-                            } else {
-                                dd[i] = r2;
-                                dd[i + 1] = g2;
-                                dd[i + 2] = b2;
-                                dd[i + 3] = newA;
-                            }
-                        }
-                    }
-                }
                 ctx.putImageData(data, 0, 0);
                 const outBlob = await new Promise<Blob | null>((res) =>
                     c.toBlob((b) => res(b), 'image/png')
@@ -516,12 +426,24 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 invalidate();
                 setImage(url, true);
             } catch (err) {
-                if (current()) console.warn('literal replace failed', err);
-            } finally {
-                if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+                if (current()) console.warn('swatch remap failed', err);
             }
         },
         [beginEdit, canvasPreviewRef, imageSrc, invalidate, setImage]
+    );
+
+    /** Merge one image color into another color already in the image. */
+    const onSwatchMerge = useCallback(
+        (from: SwatchEntry, to: SwatchEntry) =>
+            remapSwatchColor(swatchRgba(from.hex, from.a), swatchRgba(to.hex, to.a)),
+        [remapSwatchColor]
+    );
+
+    /** Recolor: replace one image color with any RGBA color ("#rrggbb" or "#rrggbbaa"). */
+    const onSwatchApply = useCallback(
+        (original: SwatchEntry, newHex: string) =>
+            remapSwatchColor(swatchRgba(original.hex, original.a), parseRgbaHex(newHex)),
+        [remapSwatchColor]
     );
 
     return {
@@ -529,7 +451,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         onExportStl,
         onExport3MF,
         onOpenInSlicer,
-        onSwatchDelete,
+        onSwatchMerge,
         onSwatchApply,
     } as const;
 }

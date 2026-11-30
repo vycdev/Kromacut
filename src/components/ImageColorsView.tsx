@@ -33,6 +33,12 @@ function swatchBackground(s: PanelSwatch): React.CSSProperties {
     return { background: s.hex };
 }
 
+/** A color chip with the same checkerboard for transparency as the swatches. */
+export const SwatchChip: React.FC<{ swatch: PanelSwatch; className: string }> = ({
+    swatch,
+    className,
+}) => <span className={className} style={swatchBackground(swatch)} aria-hidden />;
+
 export interface SwatchHandlers {
     onPick: (s: PanelSwatch) => void;
     onHover: (key: string | null) => void;
@@ -42,14 +48,18 @@ export interface SwatchHandlers {
     /** Full accessible name: hex, alpha, share, and pixel count. */
     label: (s: PanelSwatch, share: number) => string;
     locale?: string;
+    /** The swatch whose "Merge into…" popover is open. */
+    selectedKey?: string | null;
 }
 
 interface ViewControlsProps {
     view: SwatchViewPrefs;
     onChange: (patch: Partial<SwatchViewPrefs>) => void;
+    /** Extra controls shown before the layout toggle, such as Pick from image. */
+    children?: React.ReactNode;
 }
 
-export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange }) => {
+export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange, children }) => {
     const { t } = useTranslation('workspace');
     return (
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -80,6 +90,7 @@ export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange
                     {t('swatchesPanel.sortHue')}
                 </Button>
             </div>
+            {children}
             <div
                 className="grid grid-cols-2 gap-1 rounded-md bg-muted/40 p-1"
                 role="group"
@@ -127,6 +138,7 @@ export const SwatchGrid = memo(function SwatchGrid({
     onFocusSwatch,
     title,
     label,
+    selectedKey,
 }: SwatchesProps) {
     return (
         <div
@@ -147,7 +159,11 @@ export const SwatchGrid = memo(function SwatchGrid({
                             onBlur={() => onFocusSwatch(null)}
                             title={title(s)}
                             aria-label={label(s, share)}
-                            className="rounded border border-border/70 cursor-pointer hover:border-primary hover:shadow-md transition-all duration-200 hover:scale-110 select-none"
+                            aria-haspopup="dialog"
+                            aria-expanded={key === selectedKey}
+                            data-swatch-key={key}
+                            data-selected={key === selectedKey ? 'true' : undefined}
+                            className="rounded border border-border/70 cursor-pointer hover:border-primary hover:shadow-md transition-all duration-200 hover:scale-110 select-none data-[selected=true]:ring-2 data-[selected=true]:ring-primary data-[selected=true]:ring-offset-1 data-[selected=true]:ring-offset-background"
                             style={{ aspectRatio: '1', ...swatchBackground(s) }}
                         />
                         <span
@@ -171,6 +187,7 @@ export const SwatchList = memo(function SwatchList({
     title,
     label,
     locale,
+    selectedKey,
 }: SwatchesProps) {
     const { t } = useTranslation('workspace');
     return (
@@ -191,7 +208,11 @@ export const SwatchList = memo(function SwatchList({
                         onBlur={() => onFocusSwatch(null)}
                         title={title(s)}
                         aria-label={label(s, share)}
-                        className="grid w-full grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 py-1 text-left text-xs border-b border-border/40 last:border-b-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer select-none"
+                        aria-haspopup="dialog"
+                        aria-expanded={key === selectedKey}
+                        data-swatch-key={key}
+                        data-selected={key === selectedKey ? 'true' : undefined}
+                        className="data-[selected=true]:bg-accent grid w-full grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 py-1 text-left text-xs border-b border-border/40 last:border-b-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer select-none"
                     >
                         <span
                             className="row-span-2 h-4 w-4 rounded border border-border/70"

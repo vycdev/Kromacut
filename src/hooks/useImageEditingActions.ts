@@ -192,7 +192,7 @@ export function useImageEditingActions({
             return;
         return commit(blob);
     };
-    const applyQuantize: Params['quantize'] = async (canvasRef, options) => {
+    const applyQuantize: Params['quantize'] = async (canvasRef) => {
         const current = beginProcessingEdit();
         if (!current) return;
         processing.setIsQuantizing(true);
@@ -207,7 +207,7 @@ export function useImageEditingActions({
         processing.setProcessingIndeterminate(false);
         try {
             await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-            if (current()) await quantize(canvasRef, options);
+            if (current()) await quantize(canvasRef);
         } finally {
             endProcessingEdit();
             processing.setIsQuantizing(false);

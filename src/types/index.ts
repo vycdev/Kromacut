@@ -3,6 +3,7 @@ import type { WindowResult } from '../lib/multiHeadAnalysis';
 import type { PatchedSliceData } from '../lib/patchedLayersToPlan';
 import type { FrontlitCalibration } from '../lib/calibration';
 import type { TargetSampleContext } from './appearance';
+import type { Rgba } from '../lib/colorMerge';
 
 export type SmoothMeshingStrength = 'none' | 'minimal' | 'medium' | 'aggressive';
 
@@ -40,6 +41,26 @@ export type PreviewColorMode = 'simulated' | 'physical';
  * undo/redo treats each stroke, fill, or text stamp as one edit.
  */
 export type TouchUpTool = 'brush' | 'eraser' | 'fill' | 'text' | 'picker';
+
+/**
+ * What the 2D canvas shows for the Image colors panel, drawn from the unadjusted pixels like the
+ * swatches themselves: every other color dimmed around one color, or a merge previewed before it
+ * is applied. Display only; the image is not changed.
+ */
+export type SwatchCanvasView =
+    | { kind: 'dim'; color: Rgba }
+    | { kind: 'merge'; from: Rgba; to: Rgba; caption: string };
+
+/** While set, a left click on the 2D canvas reports the clicked pixel's color instead of panning. */
+export interface SwatchCanvasPick {
+    /** Short instruction shown over the canvas. */
+    hint: string;
+    onPick: (color: Rgba) => void;
+    /** Label for the color under the pointer, such as "#461924 · 0.11%". */
+    describe: (color: Rgba) => string | null;
+    /** Escape pressed. */
+    onExit: () => void;
+}
 
 export type Swatch = {
     hex: string;

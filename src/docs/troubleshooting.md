@@ -73,9 +73,9 @@ The **Unique-match limit** is a hard predicted color-error limit. With **Require
 
 Click **Apply** in Adjustments to bake the live look into the source image before quantizing, building or downloading. The adjustment preview and the source are separate. See [Image adjustments](image-adjustments).
 
-## Deleting A Swatch Did Not Remove Its Pixels
+## Merging A Color Did Not Remove Its Pixels
 
-**Delete** removes a palette option and remaps the image to remaining colors. It is not an eraser. Use the Eraser tool or set that swatch's transparency to zero for a cutout. Quantizing can make partly transparent pixels opaque, so inspect the silhouette again afterward.
+**Merge into…** moves a color's pixels to another color. It is not an eraser unless the target is the transparent swatch. For a cutout, merge into the transparent swatch, set the color's transparency to zero with **Recolor…**, or use the Eraser tool. Quantizing can make partly transparent pixels opaque, so inspect the silhouette again afterward.
 
 ## Collect An Auto-paint Diagnostic Trace
 

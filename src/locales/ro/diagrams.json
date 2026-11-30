@@ -412,9 +412,9 @@
     "transparentPixelsStayTransparentPartiallyTransparentPixelsBecome": "Pixelii transparenți rămân transparenți; cei parțial transparenți devin opaci."
   },
   "35_swatch_operations": {
-    "title": "Recolorezi, elimini sau remapezi?",
-    "description": "Trei imagini schematice compară aplicarea unei culori noi, aplicarea alfa zero și ștergerea unei mostre. Ștergerea remapează la paleta rămasă, în loc să creeze goluri transparente.",
-    "recolorRemoveOrRemap": "Recolorezi, elimini sau remapezi?",
+    "title": "Recolorare, eliminare sau îmbinare?",
+    "description": "Trei imagini schematice compară aplicarea unei culori noi, aplicarea alfa zero și îmbinarea unei mostre cu altă culoare. Îmbinarea mută doar pixelii acelei culori și nu lasă găuri transparente.",
+    "recolorRemoveOrMerge": "Recolorare, eliminare sau îmbinare?",
     "startingImageAmberBackgroundAndTwoDisconnectedPink": "Imagine inițială: fundal chihlimbariu și două regiuni roz deconectate.",
     "applyANewColor": "Aplică o culoare nouă",
     "allExactMatchesRecolored": "Toate potrivirile exacte sunt recolorate",
@@ -422,11 +422,11 @@
     "applyAlpha0": "Aplică alfa = 0",
     "matchingPixelsDisappear": "Pixelii corespunzători dispar",
     "checkerboardNoMaterial": "Tablă de șah = fără material",
-    "deleteTheSwatch": "Șterge mostra",
-    "mapToRemainingColors": "Remapează la culorile rămase",
+    "mergeIntoAnotherColor": "Îmbină cu altă culoare",
+    "pixelsTakeTheTargetColor": "Pixelii iau culoarea țintă",
     "noTransparentHoles": "Fără goluri transparente",
-    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "Până la 256 de culori, ștergerea mută doar pixelii acelei culori; peste, cuantizatorul rulează mai întâi.",
-    "above256ColorsChooseNoneForDirectRemapping": "Peste 256 de culori, alege Niciunul pentru remapare directă; folosește Radiera sau alfa = 0 pentru eliminarea fundalului."
+    "mergeMovesOnlyThatColorsPixels": "Îmbinarea mută doar pixelii acelei culori, la orice număr de culori; un Anulează acțiunea o inversează.",
+    "toRemoveABackgroundUseEraserOrAlpha0": "Pentru a elimina un fundal, folosește Radiera, alfa = 0 sau îmbinarea cu mostra transparentă."
   },
   "36_dedither_neighbors": {
     "title": "Susținere din vecinătate, nu rază de estompare",

@@ -30,7 +30,7 @@ Scope: nontrivial 3D and 2D features on `develop`, with 3D first. The implementa
 
 - The intermediate quantization palette size (formerly Algorithm Weight) is chosen automatically per algorithm; it is not a user setting.
 - Source and adjusted preview are distinct; bake adjustments before workflows that consume the source.
-- Deleting a swatch remaps the palette; erasure/zero alpha removes pixels.
+- Merging a swatch moves only its pixels into the target color; erasure/zero alpha removes pixels.
 - Resizing pixels can simplify geometry; changing mm/pixel alone cannot reduce mesh complexity.
 - The 3D toolbar's Undo/Redo callbacks operate on image history.
 - Preview trimming and display styles do not change the exported mesh.

@@ -28,6 +28,7 @@ import ImageResizePanel from './components/ImageResizePanel';
 import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
 import SLIDER_DEFS from './components/sliderDefs';
 import { useSwatches } from './hooks/useSwatches';
+import { useSwatchInspector } from './hooks/useSwatchInspector';
 import type { SwatchEntry } from './hooks/useSwatches';
 import { useImageHistory } from './hooks/useImageHistory';
 import { useImageEditingActions } from './hooks/useImageEditingActions';
@@ -769,8 +770,23 @@ function App(): React.ReactElement | null {
         [swatches]
     );
 
+    // Image colors highlight, merge preview, and pick-from-image, shared by the panel and canvas.
+    const swatchInspector = useSwatchInspector({
+        swatches,
+        imageCanvas,
+        pixelCount: imageDimensions ? imageDimensions.width * imageDimensions.height : undefined,
+        enabled: mode === '2d' && !docsOpen && !processingActive && !isCropMode && !!imageSrc,
+    });
+    const swatchInspectorBusy = swatchInspector.pickActive || !!swatchInspector.selected;
+    const resetSwatchInspector = swatchInspector.reset;
+    // Touch-up tools and Image colors picking both take left clicks on the canvas: one at a time.
+    useEffect(() => {
+        if (swatchInspectorBusy) setTouchUpTool(null);
+    }, [swatchInspectorBusy]);
+
     const handleTouchUpToolChange = (nextTool: TouchUpTool | null) => {
         if (!imageSrc || !imageActions.beginEdit()) return;
+        if (nextTool) resetSwatchInspector();
         setTouchUpTool(nextTool);
     };
 
@@ -786,7 +802,7 @@ function App(): React.ReactElement | null {
         onExport3MF,
         onOpenInSlicer,
         onSwatchApply,
-        onSwatchDelete,
+        onSwatchMerge,
     } = useAppHandlers({
         beginEdit: imageActions.beginEdit,
         canvasPreviewRef,
@@ -812,8 +828,6 @@ function App(): React.ReactElement | null {
                 onProgress,
                 onZipProgress,
             }),
-        applyQuantize,
-        swatches,
         onModelExported: handleModelExported,
     });
     const slicerChoice = useSlicerChoice(onOpenInSlicer);
@@ -1059,7 +1073,8 @@ function App(): React.ReactElement | null {
                                                           imageDimensions.height
                                                         : undefined
                                                 }
-                                                onSwatchDelete={onSwatchDelete}
+                                                inspector={swatchInspector}
+                                                onSwatchMerge={onSwatchMerge}
                                                 onSwatchApply={onSwatchApply}
                                             />
                                         </fieldset>
@@ -1149,6 +1164,8 @@ function App(): React.ReactElement | null {
                                                 setTouchUpTool('brush');
                                             }}
                                             onTouchUpExit={() => setTouchUpTool(null)}
+                                            swatchView={swatchInspector.canvasView}
+                                            swatchPick={swatchInspector.canvasPick}
                                         />
                                         {/* Hidden while a stored session is restored, so it never flashes. */}
                                         {!imageSrc && !recoveringImage && (
