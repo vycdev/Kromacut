@@ -111,6 +111,15 @@ npm test
 npm run build
 ```
 
+`npm run build` also compiles the WebAssembly kernels in `wasm/` (`npm run build:wasm`). That needs Rust with the `wasm32-unknown-unknown` target, plus `wasm-bindgen-cli` at the exact version of the `wasm-bindgen` crate in `wasm/Cargo.lock`:
+
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+```
+
+Without them the build fails. Set `KROMACUT_SKIP_WASM=1` to build without WebAssembly; the app then always uses its JavaScript kernels. `npm run dev` works either way.
+
 <details>
 <summary>Desktop development</summary>
 

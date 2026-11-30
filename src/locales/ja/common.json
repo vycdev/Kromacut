@@ -51,7 +51,10 @@
         "experimental": "試験的機能",
         "multiPlate": "マルチプレートモード",
         "multiPlateDescription": "開発途中のマルチプレート機能です。現時点では動作に影響しません。変更や不具合が生じる可能性があります。",
-        "multiPlateEnable": "試験的なマルチプレートモードを有効にする"
+        "multiPlateEnable": "試験的なマルチプレートモードを有効にする",
+        "wasm": "WebAssembly による高速化",
+        "wasmDescription": "より高速な WebAssembly カーネルでディザ除去を実行します。結果は同一です。読み込めない場合は通常版で実行します。",
+        "wasmEnable": "試験的な WebAssembly による高速化を有効にする"
     },
     "diagnostics": {
         "title": "診断",

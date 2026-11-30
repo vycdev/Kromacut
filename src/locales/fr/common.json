@@ -51,7 +51,10 @@
     "experimental": "Expérimental",
     "multiPlate": "Mode multi-plateaux",
     "multiPlateDescription": "Fonctionnement multi-plateaux inachevé. Sans effet pour le moment ; peut changer ou ne plus fonctionner.",
-    "multiPlateEnable": "Activer le mode multi-plateaux expérimental"
+    "multiPlateEnable": "Activer le mode multi-plateaux expérimental",
+    "wasm": "Accélération WebAssembly",
+    "wasmDescription": "Exécute le détramage avec un noyau WebAssembly plus rapide. Les résultats sont identiques ; s’il ne peut pas être chargé, la version standard s’exécute.",
+    "wasmEnable": "Activer l’accélération WebAssembly expérimentale"
   },
   "diagnostics": {
     "title": "Diagnostic",

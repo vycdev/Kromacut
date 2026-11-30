@@ -46,6 +46,10 @@ In 2D, **Ctrl+Z** (**Cmd+Z** on macOS) undoes and **Ctrl+Shift+Z** (**Cmd+Shift+
 
 The **Multi-plate mode** switch in Settings is an unfinished workflow. It remembers the preference and can play a preview animation, but currently does not split the image, create tiles, distribute objects across plates, or change exported geometry. Leave it off for normal printing. Do not use it as a way to fit an oversized model on your bed.
 
+## Experimental WebAssembly Acceleration
+
+The **WebAssembly acceleration** switch in Settings runs **Dedither** with a faster WebAssembly version of the same cleanup. It is off by default. The result is identical pixel for pixel, so you can switch it on or off at any time. If the WebAssembly version cannot load or run, Dedither uses the standard version and still finishes. Other tools are not affected yet.
+
 ## Saved Print Settings
 
 Kromacut remembers print settings such as **Pixel Size (XY)**, **Layer Height**, **First Layer Height**, **Effective line width**, and **Smooth Meshing** in the browser.

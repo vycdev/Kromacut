@@ -51,7 +51,10 @@
         "experimental": "Experimental",
         "multiPlate": "Multi-plate mode",
         "multiPlateDescription": "Unfinished multi-plate workflow. No effect yet; may change or break.",
-        "multiPlateEnable": "Enable experimental multi-plate mode"
+        "multiPlateEnable": "Enable experimental multi-plate mode",
+        "wasm": "WebAssembly acceleration",
+        "wasmDescription": "Runs Dedither with a faster WebAssembly kernel. Results are identical; if it cannot load, the standard version runs.",
+        "wasmEnable": "Enable experimental WebAssembly acceleration"
     },
     "diagnostics": {
         "title": "Diagnostics",
