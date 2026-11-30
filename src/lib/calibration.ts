@@ -172,8 +172,7 @@ export const FRONTLIT_TD_SCALE = 0.1;
  */
 export const MIN_HIDING_DISTANCE = 0.01;
 /**
- * Calibration fit bound. A wedge read cannot separate HDs below this: anything
- * smaller is already opaque at the first patch, so fits and stored calibrations
+ * Calibration fit bound, kept for wedge fits and stored calibrations, which
  * stay at or above it. Typed values are not raised to it.
  */
 const FRONTLIT_TD_MIN = 0.05;
