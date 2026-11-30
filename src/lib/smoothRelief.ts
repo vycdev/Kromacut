@@ -40,9 +40,39 @@ export function reliefLevelCounts(
  * returns whether anything changed.
  */
 export function repairReliefCornerContacts(counts: Uint16Array, width: number, height: number) {
+    const work = repairRows(counts, width, height);
+    let step = work.next();
+    while (!step.done) step = work.next();
+    return step.value;
+}
+
+/** {@link repairReliefCornerContacts}, yielding to the UI between rows. */
+async function repairReliefCornerContactsAsync(
+    counts: Uint16Array,
+    width: number,
+    height: number,
+    options: MeshYieldOptions
+) {
+    const interval = options.yieldIntervalMs ?? 8;
+    const onYield = options.onYield ?? (() => new Promise<void>((r) => setTimeout(r, 0)));
+    let lastYield = performance.now();
+    const work = repairRows(counts, width, height);
+    let step = work.next();
+    while (!step.done) {
+        if (performance.now() - lastYield >= interval) {
+            await onYield();
+            lastYield = performance.now();
+        }
+        step = work.next();
+    }
+    return step.value;
+}
+
+/** The repair, one row of corners per step. */
+function* repairRows(counts: Uint16Array, width: number, height: number): Generator<void, boolean> {
     let repaired = false;
-    // One pass over every corner, then only the corners around each raised pixel, so a bridge
-    // that spreads across the image costs its own length, not a pass over the image per step.
+    // One pass over every corner, rechecking only the corners around each raised pixel, so a
+    // bridge that spreads across the image costs its own length, not a pass per step.
     // Corners are named by their south-east pixel. Each raise lifts a pixel to a count already
     // present, so this ends.
     let queued: Uint8Array | undefined;
@@ -78,16 +108,19 @@ export function repairReliefCornerContacts(counts: Uint16Array, width: number, h
             raise(counts[nw] >= counts[se] ? nw : se, diagonal);
         }
     };
-    for (let y = 1; y < height; y++) for (let x = 1; x < width; x++) check(y * width + x);
-    for (let head = 0; head < queue.length; head++) {
-        const corner = queue[head];
-        queued![corner] = 0;
-        check(corner);
-        // Drop checked corners now and then, so the queue holds only pending ones.
-        if (head >= 1 << 16 && head * 2 >= queue.length) {
-            queue.splice(0, head + 1);
-            head = -1;
+    // Settle what each row's raises disturbed before moving on, so only corners near the
+    // current row wait in the queue, even where every corner of a dither needs a bridge.
+    const settle = () => {
+        while (queue.length > 0) {
+            const corner = queue.pop()!;
+            queued![corner] = 0;
+            check(corner);
         }
+    };
+    for (let y = 1; y < height; y++) {
+        for (let x = 1; x < width; x++) check(y * width + x);
+        settle();
+        yield;
     }
     return repaired;
 }
@@ -106,7 +139,7 @@ export async function buildSmoothReliefSolid(
     options: MeshYieldOptions = {}
 ): Promise<MeshData> {
     const counts = Uint16Array.from(levelCounts);
-    repairReliefCornerContacts(counts, width, height);
+    await repairReliefCornerContactsAsync(counts, width, height, options);
     const profiles = new Int32Array(counts.length);
     for (let i = 0; i < counts.length; i++) {
         if (counts[i] >= levels.length) {
