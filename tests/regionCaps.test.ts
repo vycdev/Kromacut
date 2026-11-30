@@ -82,8 +82,8 @@ function regionPolygons(mask: Uint8Array, size: number, jitter: number, seed: nu
             loopStarts.push(xs.length);
             for (let index = 0; index < loop.xs.length; index++) {
                 // Grid spacing 1000; nudges stay under 0.4 pixel, like smoothing.
-                xs.push(loop.xs[index] * 1000 + Math.round((random() - 0.5) * 2 * jitter));
-                ys.push(loop.ys[index] * 1000 + Math.round((random() - 0.5) * 2 * jitter));
+                xs.push((loop.xs[index] + 1) * 1000 + Math.round((random() - 0.5) * 2 * jitter));
+                ys.push((loop.ys[index] + 1) * 1000 + Math.round((random() - 0.5) * 2 * jitter));
             }
         }
         polygons.push({
@@ -149,6 +149,16 @@ test('the exactness check rejects gaps, overlaps, T-junctions and flipped triang
         ),
         false,
         'is too thin at stored precision'
+    );
+    const far = xs.map((x) => x + 2 ** 26);
+    assert.equal(
+        tilesCapExactly(
+            { xs: far, ys, floatXs: far, floatYs: ys, loopStarts: [0] },
+            Int32Array.from([0, 1, 4, 1, 3, 4, 1, 2, 3]),
+            0
+        ),
+        false,
+        'lies past the range where orientation is exact'
     );
 });
 

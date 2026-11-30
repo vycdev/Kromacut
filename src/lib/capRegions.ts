@@ -235,6 +235,7 @@ export function triangulateCapRegion(
     floatAreaEpsilon: number
 ): Int32Array | null {
     const { xs, ys, loopStarts } = polygon;
+    if (!withinExactRange(polygon)) return null;
     const triangles = triangulatePolygon(xs, ys, loopStarts);
     if (!triangles) return null;
     const neighbors = linkTriangles(triangles, xs.length);
@@ -243,6 +244,20 @@ export function triangulateCapRegion(
     flipTowardDelaunay(triangles, neighbors, xs, ys, valid);
     // Verify from scratch: flips keep a valid triangulation valid, not an invalid one.
     return tilesCapExactly(polygon, triangles, floatAreaEpsilon) ? triangles : null;
+}
+
+/**
+ * Coordinates in [0, 2^26) keep every product of two coordinate differences
+ * below 2^52, so orientation tests are exact in doubles. In exported units of
+ * 1e-5 mm that is 671 mm; anything larger keeps its rectangle caps.
+ */
+function withinExactRange({ xs, ys }: CapPolygon) {
+    for (let index = 0; index < xs.length; index++) {
+        if (!(xs[index] >= 0 && xs[index] < 2 ** 26 && ys[index] >= 0 && ys[index] < 2 ** 26)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 function validTriangle(polygon: CapPolygon, floatAreaEpsilon: number) {
@@ -270,6 +285,7 @@ export function tilesCapExactly(
 ): boolean {
     const { xs, loopStarts } = polygon;
     const count = xs.length;
+    if (!withinExactRange(polygon)) return false;
     for (let index = 0; index < triangles.length; index++) {
         if (!(triangles[index] >= 0 && triangles[index] < count)) return false;
     }

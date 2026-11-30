@@ -649,6 +649,23 @@ test('regions too large to cap at once keep rectangle caps and keep yielding', a
     assert.ok(regionYields > 10_000, `${regionYields} yields`);
 });
 
+test('masks with more rectangles than the tracing limit mesh as before', async () => {
+    // 67,860 greedy rectangles: past the tracing limit, so no outline pass runs.
+    const size = 520;
+    const mask = new Uint8Array(size * size);
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) if (y % 2 === 0 || x % 2 === 0) mask[y * size + x] = 1;
+    }
+    const mesh = await generateGreedyMesh(mask, size, size, 0.08, 0, 0.4, 1, noYieldOptions);
+    const before = await generateGreedyMesh(mask, size, size, 0.08, 0, 0.4, 1, {
+        ...noYieldOptions,
+        caps: 'rectangles',
+    });
+    assertHealthyMesh('rectangle-heavy mask', mesh, { capWinding: true });
+    assert.equal(mesh.indices.length, before.indices.length);
+    assert.deepEqual(printedShape(mesh).bounds, printedShape(before).bounds);
+});
+
 test('region caps cut the logo fixture to the fewest triangles each mesher allows', async () => {
     const mask = maskFromPngAlpha(logoFixturePath, 256);
     const expected: Record<string, number> = {

@@ -84,6 +84,9 @@ const THREE_MF_COORD_SCALE = 100_000;
 // below this (about 20 ms for 20,000 vertices); dithered or lattice-like
 // regions above it keep their rectangle caps, which yield as they go.
 const MAX_REGION_CAP_VERTICES = 32_768;
+// Tracing outlines runs over the whole mask at once. Photos stay near 10,000
+// rectangles; masks of dither or noise above this use rectangle caps throughout.
+const MAX_TRACED_RECTANGLES = 65_536;
 
 function progressInUnitSpan(index: number, count: number, start: number, span: number) {
     const fraction = (Math.max(0, Math.floor(index)) + 1) / Math.max(1, count);
@@ -956,12 +959,15 @@ async function generateGridMesh(
 
     // Outlines keep every vertex a rectangle cap puts on them; smoothing moved
     // those vertices, so they shape a smooth outline.
-    const boundary = traceMaskBoundary(
-        meshingPixels,
-        width,
-        height,
-        (x, y) => verticesAtY.get(y)?.has(x) ?? false
-    );
+    const boundary =
+        rectangles.length > MAX_TRACED_RECTANGLES
+            ? null
+            : traceMaskBoundary(
+                  meshingPixels,
+                  width,
+                  height,
+                  (x, y) => verticesAtY.get(y)?.has(x) ?? false
+              );
     if (boundary) {
         await emitRegionCapsAndWalls(boundary, options.caps !== 'rectangles');
     } else {

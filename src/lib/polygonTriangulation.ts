@@ -1,12 +1,13 @@
 /**
- * Triangulates a polygon with holes using only its own vertices, in
- * O(n log n): a sweep line splits it into y-monotone pieces with diagonals
+ * Triangulates a polygon with holes using only its own vertices: a sweep line splits it into y-monotone pieces with diagonals
  * (de Berg et al., Computational Geometry, ch. 3), and each piece is then
- * triangulated in linear time.
+ * triangulated in linear time. Sorting dominates on outlines; the sweep
+ * status is a plain array, so each event also moves up to the number of
+ * edges crossing the sweep line.
  *
- * Coordinates must be integers small enough that products of two coordinate
- * differences stay exact in a double (|coordinate| < 2^26), so every
- * predicate is exact. Loops run with the interior on their left: the outer
+ * Coordinates must be integers in [0, 2^26), so products of two coordinate
+ * differences stay exact in a double and every predicate is exact (callers
+ * check this). Loops run with the interior on their left: the outer
  * loop counter-clockwise, holes clockwise, in the usual x-right, y-up sense.
  * Vertices may be collinear, but loops must not touch or cross.
  *
