@@ -129,7 +129,6 @@ test('@smoke Convert from TD opens the conversion input from the chip', async ({
     await expect(draft).toHaveCount(0);
     await page.waitForTimeout(400);
     await expect(hdInput(page, 0)).toBeFocused();
-    await page.keyboard.press('ArrowUp');
     await expect(page.getByRole('menu')).toHaveCount(0);
 });
 

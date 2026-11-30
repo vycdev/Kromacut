@@ -30,7 +30,7 @@ Uma linha descreve uma bobina real, não uma cor desejada da imagem.
 | Amostra / Hex | Define cor opaca nominal | Mudar desativa calibração da cor antiga e altera compatibilidade de evidências guardadas. |
 | Nome | Dá nome legível | Não altera ótica. Guarde antes de acompanhar provas ou matrizes. |
 | HD | Introduz HD frontal em mm, 0,01–2 | Maior costuma exigir mais espessura. Confirmar manualmente apaga calibração de cunha. |
-| Chip de estado | Mostra Estimar ou qualidade medida. Clique para abrir o menu HD da linha | Passe o rato para HD por canal. Não garante correspondência da obra final. |
+| Chip de estado | Mostra Estimativa ou qualidade medida. Clique para abrir o menu HD da linha | Passe o rato para HD por canal. Não garante correspondência da obra final. |
 | Calibrar este filamento… | No menu do chip de estado, abre a calibração com este filamento já selecionado | Mesmo fluxo de **Calibrar**, a partir desta bobina. |
 | Estimar HD a partir da cor | No menu do chip de estado, estima HD pela amostra | Ponto de partida, não medida. Substitui calibração existente. |
 | Converter de TD… | No menu do chip de estado, converte TD convencional por cerca de TD × 0,1 | Introduza aqui, não em HD. É estimativa e substitui calibração de cunha. |

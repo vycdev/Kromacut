@@ -366,7 +366,15 @@ const FilamentRow = React.memo(function FilamentRow({
                 >
                     <PopoverAnchor asChild>
                         <div className="flex-shrink-0">
-                            <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+                            <Popover
+                                open={menuOpen}
+                                onOpenChange={(next) => {
+                                    // Reopening during the close animation cancels it; drop
+                                    // the follow-up so a later close cannot run it.
+                                    if (next) pendingMenuActionRef.current = null;
+                                    setMenuOpen(next);
+                                }}
+                            >
                                 <PopoverTrigger asChild>
                                     <button
                                         ref={chipRef}
@@ -395,6 +403,7 @@ const FilamentRow = React.memo(function FilamentRow({
                                                 event.preventDefault();
                                                 focusLastOnOpenRef.current =
                                                     event.key === 'ArrowUp';
+                                                pendingMenuActionRef.current = null;
                                                 setMenuOpen(true);
                                             }
                                         }}

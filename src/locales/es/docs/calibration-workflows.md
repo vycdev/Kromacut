@@ -30,7 +30,7 @@ Una fila describe una bobina real, no un color deseado de imagen.
 | Muestra / Hex | Define el color opaco nominal | Cambiarlo desactiva la calibración de cuña del color antiguo y cambia compatibilidad con evidencia guardada. |
 | Nombre | Da una etiqueta legible | Cambiarla no altera la óptica. Guarda antes de registrar pruebas o matrices. |
 | Campo HD | Introduce HD frontal en mm, de 0,01 a 2 | Una HD mayor suele necesitar más grosor. Confirmar un valor manual borra la calibración de cuña. |
-| Chip de estado | Muestra Estimar o calidad de la medición. Haz clic para abrir el menú de HD de la fila | Pasa el puntero para HD por canal. No garantiza que la obra final coincida con el original. |
+| Chip de estado | Muestra Estimación o calidad de la medición. Haz clic para abrir el menú de HD de la fila | Pasa el puntero para HD por canal. No garantiza que la obra final coincida con el original. |
 | Calibrar este filamento… | En el menú del chip de estado, abre la calibración con este filamento ya seleccionado | Mismo flujo que **Calibrar**, empezando por esta bobina. |
 | Estimar HD a partir del color | En el menú del chip de estado, estima HD según la muestra | Punto de partida, no medición. Sustituye cualquier calibración de cuña existente. |
 | Convertir desde TD… | En el menú del chip de estado, convierte TD convencional de retroiluminación/litofanía con aproximadamente TD × 0,1 | Introduce TD aquí, no en HD. La conversión es estimada y sustituye la calibración de cuña. |
