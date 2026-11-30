@@ -134,7 +134,19 @@
         "delete": "删除",
         "apply": "应用",
         "swatchDetails": "{{color}}  Alpha：{{alpha}}  像素数：{{count}}",
-        "transparentSwatchDetails": "{{color}}（透明）  Alpha：{{alpha}}  像素数：{{count}}"
+        "transparentSwatchDetails": "{{color}}（透明）  Alpha：{{alpha}}  像素数：{{count}}",
+        "sortColors": "颜色排序",
+        "sortMostUsed": "最常用",
+        "sortHue": "色相",
+        "colorLayout": "颜色布局",
+        "gridView": "网格视图",
+        "listView": "列表视图",
+        "transparent": "透明",
+        "hoverForShare": "将鼠标悬停在颜色上或聚焦颜色，可查看其在图像中的占比。",
+        "colorReadout": "{{color}} · 非透明像素的{{share}} · {{count}} 像素",
+        "transparentReadout": "透明 · {{count}} 像素",
+        "swatchAccessibleName": "{{color}}，Alpha {{alpha}}，非透明像素的{{share}}，{{count}} 像素",
+        "transparentAccessibleName": "透明，{{count}} 像素"
     },
     "canvasPreview": {
         "dragToMoveTheText": "拖动以移动文字",

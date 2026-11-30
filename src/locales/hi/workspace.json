@@ -134,7 +134,19 @@
         "delete": "हटाएँ",
         "apply": "लागू करें",
         "swatchDetails": "{{color}}  अल्फ़ा:{{alpha}}  संख्या:{{count}}",
-        "transparentSwatchDetails": "{{color}} (पारदर्शी)  अल्फ़ा:{{alpha}}  संख्या:{{count}}"
+        "transparentSwatchDetails": "{{color}} (पारदर्शी)  अल्फ़ा:{{alpha}}  संख्या:{{count}}",
+        "sortColors": "रंग क्रमित करें",
+        "sortMostUsed": "सबसे अधिक इस्तेमाल",
+        "sortHue": "रंगत",
+        "colorLayout": "रंग लेआउट",
+        "gridView": "ग्रिड दृश्य",
+        "listView": "सूची दृश्य",
+        "transparent": "पारदर्शी",
+        "hoverForShare": "चित्र में किसी रंग का हिस्सा देखने के लिए उस पर कर्सर ले जाएँ या उसे फ़ोकस करें।",
+        "colorReadout": "{{color}} · गैर-पारदर्शी पिक्सेल का {{share}} · {{count}} px",
+        "transparentReadout": "पारदर्शी · {{count}} px",
+        "swatchAccessibleName": "{{color}}, अल्फ़ा {{alpha}}, गैर-पारदर्शी पिक्सेल का {{share}}, {{count}} पिक्सेल",
+        "transparentAccessibleName": "पारदर्शी, {{count}} पिक्सेल"
     },
     "canvasPreview": {
         "dragToMoveTheText": "टेक्स्ट खिसकाने के लिए खींचें",

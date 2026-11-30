@@ -80,6 +80,8 @@ Une étiquette comme **Mes bobines (5/8)** indique cinq couleurs activées parmi
 
 Couleurs de l’image décrit l’image sous-jacente, pas les réglages en direct non appliqués. Son badge exclut les pixels entièrement transparents. Les infobulles affichent code hexadécimal, alpha et nombre de pixels. Des alpha différents peuvent créer des entrées distinctes avec les mêmes valeurs RVB. Les images très colorées ont une liste d’affichage limitée plutôt que toutes leurs couleurs photographiques.
 
+Les couleurs sont listées des **Plus utilisées** aux moins utilisées. La barre sous chaque échantillon compare son nombre de pixels à celui de la couleur la plus utilisée sur une échelle en racine carrée, pour que les couleurs peu utilisées restent visibles. Survoler ou cibler un échantillon affiche sous les couleurs son hex, son pourcentage des pixels non transparents et son nombre de pixels. **Teinte** regroupe plutôt les couleurs par teinte. Le bouton liste affiche une liste compacte avec l’hex, la barre et le pourcentage de chaque couleur. Les deux choix sont mémorisés.
+
 Cliquez sur un échantillon pour **Modifier la couleur**. Utilisez le sélecteur RVBA ou le champ hexadécimal, puis appliquez. Six chiffres modifient le RVB en conservant l’alpha actuel du sélecteur ; huit chiffres incluent explicitement l’alpha. Utilisez la commande de transparence ou un suffixe alpha explicite lorsque l’opacité importe.
 
 ![Un remplacement opaque recolore chaque correspondance exacte, un alpha nul retire ces pixels et Supprimer réassocie les couleurs au lieu de découper des trous.](35_swatch_operations.svg)

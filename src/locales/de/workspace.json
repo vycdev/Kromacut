@@ -134,7 +134,19 @@
     "delete": "Löschen",
     "apply": "Anwenden",
     "swatchDetails": "{{color}}  Alpha:{{alpha}}  Anzahl:{{count}}",
-    "transparentSwatchDetails": "{{color}} (transparent)  Alpha:{{alpha}}  Anzahl:{{count}}"
+    "transparentSwatchDetails": "{{color}} (transparent)  Alpha:{{alpha}}  Anzahl:{{count}}",
+    "sortColors": "Farben sortieren",
+    "sortMostUsed": "Häufigste",
+    "sortHue": "Farbton",
+    "colorLayout": "Farbanordnung",
+    "gridView": "Rasteransicht",
+    "listView": "Listenansicht",
+    "transparent": "Transparent",
+    "hoverForShare": "Fahre über eine Farbe oder fokussiere sie, um ihren Anteil am Bild zu sehen.",
+    "colorReadout": "{{color}} · {{share}} der nicht transparenten Pixel · {{count}} px",
+    "transparentReadout": "Transparent · {{count}} px",
+    "swatchAccessibleName": "{{color}}, Alpha {{alpha}}, {{share}} der nicht transparenten Pixel, {{count}} Pixel",
+    "transparentAccessibleName": "Transparent, {{count}} Pixel"
   },
   "canvasPreview": {
     "dragToMoveTheText": "Ziehen, um den Text zu verschieben",

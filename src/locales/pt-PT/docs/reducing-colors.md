@@ -80,6 +80,8 @@ Paletas integradas e de fornecedores são só de leitura. Clone para personaliza
 
 Este painel descreve a imagem subjacente, não ajustes por incorporar. O indicador exclui transparência total. As dicas mostram hexadecimal, alfa e contagem de píxeis. Alfa diferente pode criar entradas separadas com o mesmo RGB. Imagens muito coloridas mostram uma lista limitada, não todas as cores fotográficas.
 
+As cores aparecem pelas **Mais usadas** primeiro. A barra sob cada amostra compara o seu número de píxeis com a cor mais usada numa escala de raiz quadrada, para que as cores pouco usadas continuem visíveis. Ao passar o cursor ou focar uma amostra surgem por baixo das cores o hexadecimal, a percentagem dos píxeis não transparentes e o número de píxeis. **Matiz** agrupa antes as cores por matiz. O botão de lista mostra uma lista compacta com o hexadecimal, a barra e a percentagem de cada cor. Ambas as escolhas ficam memorizadas.
+
 Clique numa amostra para **Editar cor**. Use RGBA ou hexadecimal e aplique. Seis dígitos alteram RGB mantendo o alfa do seletor; oito incluem alfa explícito. Use transparência ou sufixo alfa explícito quando a opacidade importar.
 
 ![Substituição opaca recolore cada correspondência exata, alfa zero remove píxeis e Eliminar remapeia em vez de abrir buracos.](35_swatch_operations.svg)

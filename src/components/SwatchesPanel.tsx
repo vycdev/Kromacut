@@ -1,11 +1,26 @@
 import { useTranslation } from 'react-i18next';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { RgbaColorPicker } from '@/components/ui/localized-color-picker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { CollapsibleCard } from '@/components/CollapsibleCard';
 import { X } from 'lucide-react';
+import {
+    formatShare,
+    loadSwatchViewPrefs,
+    orderSwatches,
+    saveSwatchViewPrefs,
+    swatchKey,
+    type SwatchViewPrefs,
+} from '@/lib/swatchView';
+import {
+    SwatchGrid,
+    SwatchList,
+    SwatchReadout,
+    SwatchViewControls,
+    type PanelSwatch,
+} from '@/components/ImageColorsView';
 
 interface SwatchEntry {
     hex: string;
@@ -17,6 +32,8 @@ interface Props {
     swatches: SwatchEntry[];
     loading: boolean;
     cap: number;
+    /** Pixels in the whole image (width × height), for shares of the nontransparent pixels. */
+    pixelCount?: number;
     onSwatchDelete?: (sw: SwatchEntry) => Promise<void> | void;
     onSwatchApply?: (original: SwatchEntry, newHex: string) => Promise<void> | void;
 }
@@ -25,11 +42,93 @@ export const SwatchesPanel: React.FC<Props> = ({
     swatches,
     loading,
     cap,
+    pixelCount,
     onSwatchDelete,
     onSwatchApply,
 }) => {
-    const { t } = useTranslation('workspace');
+    const { t, i18n } = useTranslation('workspace');
+    const locale = i18n.resolvedLanguage;
     const [openSwatch, setOpenSwatch] = useState<SwatchEntry | null>(null);
+    // Display order and layout only: the shared swatches array and its indices stay untouched.
+    const [view, setView] = useState<SwatchViewPrefs>(loadSwatchViewPrefs);
+    // The readout follows whichever of hover and keyboard focus moved last.
+    const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+    const [focusedKey, setFocusedKey] = useState<string | null>(null);
+    const [lastPointer, setLastPointer] = useState<'hover' | 'focus'>('hover');
+    const onHover = useCallback((key: string | null) => {
+        setHoveredKey(key);
+        if (key) setLastPointer('hover');
+    }, []);
+    const onFocusSwatch = useCallback((key: string | null) => {
+        setFocusedKey(key);
+        if (key) setLastPointer('focus');
+    }, []);
+    const onPick = useCallback((s: PanelSwatch) => setOpenSwatch(s), []);
+    const updateView = useCallback(
+        (patch: Partial<SwatchViewPrefs>) => {
+            const next = { ...view, ...patch };
+            saveSwatchViewPrefs(next);
+            setView(next);
+            if (next.layout !== view.layout) {
+                // The other layout's swatches unmount without mouse or blur events.
+                setHoveredKey(null);
+                setFocusedKey(null);
+            }
+        },
+        [view]
+    );
+    const ordered = useMemo(() => {
+        const transparent = swatches.find((s) => s.isTransparent || s.a === 0)?.count ?? 0;
+        return orderSwatches(swatches, view.sort, {
+            cap,
+            nontransparentPixels: pixelCount ? Math.max(0, pixelCount - transparent) : undefined,
+        });
+    }, [swatches, view.sort, cap, pixelCount]);
+    // Derived, so a color that left with the last edit never shows in the readout.
+    const shown = useMemo(() => {
+        // Resolve each key on its own: a color removed by an edit falls back to the other.
+        const find = (key: string | null) =>
+            key ? (ordered.find((e) => swatchKey(e.swatch) === key) ?? null) : null;
+        const hovered = find(hoveredKey);
+        const focused = find(focusedKey);
+        return lastPointer === 'focus' ? (focused ?? hovered) : (hovered ?? focused);
+    }, [ordered, hoveredKey, focusedKey, lastPointer]);
+    const title = useCallback(
+        (s: PanelSwatch) =>
+            t(
+                s.a === 0
+                    ? 'swatchesPanel.transparentSwatchDetails'
+                    : 'swatchesPanel.swatchDetails',
+                {
+                    color: s.hex,
+                    alpha: s.a,
+                    count: s.count,
+                }
+            ),
+        [t]
+    );
+    const label = useCallback(
+        (s: PanelSwatch, share: number) =>
+            s.a === 0
+                ? t('swatchesPanel.transparentAccessibleName', {
+                      count: s.count.toLocaleString(locale),
+                  })
+                : t('swatchesPanel.swatchAccessibleName', {
+                      color: s.hex,
+                      alpha: s.a,
+                      share: formatShare(share, locale),
+                      count: s.count.toLocaleString(locale),
+                  }),
+        [t, locale]
+    );
+    const handlers = {
+        onPick,
+        onHover,
+        onFocusSwatch,
+        title,
+        label,
+        locale,
+    };
     const [pickerColor, setPickerColor] = useState<string>('#000000');
     const [rgba, setRgba] = useState<{
         r: number;
@@ -81,52 +180,24 @@ export const SwatchesPanel: React.FC<Props> = ({
                 </>
             }
         >
-            <div
-                className="grid gap-2 p-3 rounded-lg bg-muted/30"
-                style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(15px, 1fr))' }}
-                aria-live="polite"
-            >
-                {swatches.length === 0 ? (
-                    <div className="col-span-full py-4 text-center text-sm text-muted-foreground">
-                        {t('swatchesPanel.noSwatches')}
-                    </div>
-                ) : (
-                    swatches.slice(0, cap).map((s) => {
-                        const swatchStyle: React.CSSProperties = {};
-                        if (s.a === 0) {
-                            swatchStyle.background = `repeating-conic-gradient(rgba(255,255,255,0.1) 0% 25%, rgba(0,0,0,0.1) 0% 50%) 50% / 4px 4px`;
-                        } else if (s.a < 255) {
-                            const r = parseInt(s.hex.slice(1, 3), 16) || 0;
-                            const g = parseInt(s.hex.slice(3, 5), 16) || 0;
-                            const b = parseInt(s.hex.slice(5, 7), 16) || 0;
-                            const alpha = (s.a / 255).toFixed(3);
-                            swatchStyle.background = `linear-gradient(rgba(${r}, ${g}, ${b}, ${alpha}), rgba(${r}, ${g}, ${b}, ${alpha})), repeating-conic-gradient(rgba(255,255,255,0.1) 0% 25%, rgba(0,0,0,0.1) 0% 50%) 50% / 4px 4px`;
-                        } else {
-                            swatchStyle.background = s.hex;
-                        }
-                        return (
-                            <button
-                                key={s.hex + '-' + s.a}
-                                type="button"
-                                onClick={() => setOpenSwatch(s)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                        setOpenSwatch(s);
-                                    }
-                                }}
-                                title={t(
-                                    s.a === 0
-                                        ? 'swatchesPanel.transparentSwatchDetails'
-                                        : 'swatchesPanel.swatchDetails',
-                                    { color: s.hex, alpha: s.a, count: s.count }
-                                )}
-                                className="rounded border border-border/70 cursor-pointer hover:border-primary hover:shadow-md transition-all duration-200 hover:scale-110 select-none"
-                                style={{ aspectRatio: '1', ...swatchStyle }}
-                            />
-                        );
-                    })
-                )}
-            </div>
+            {swatches.length === 0 ? (
+                <div
+                    className="py-4 text-center text-sm text-muted-foreground rounded-lg bg-muted/30"
+                    aria-live="polite"
+                >
+                    {t('swatchesPanel.noSwatches')}
+                </div>
+            ) : (
+                <div className="space-y-2">
+                    <SwatchViewControls view={view} onChange={updateView} />
+                    {view.layout === 'grid' ? (
+                        <SwatchGrid entries={ordered} {...handlers} />
+                    ) : (
+                        <SwatchList entries={ordered} {...handlers} />
+                    )}
+                    <SwatchReadout shown={shown} locale={locale} />
+                </div>
+            )}
 
             {/* Modal: color picker + Apply / Cancel */}
             {openSwatch && (
