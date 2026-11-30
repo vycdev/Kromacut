@@ -1004,7 +1004,7 @@ function App(): React.ReactElement | null {
                                                 disabled={imageEditBusy}
                                                 key={adjustmentsEpoch}
                                                 defs={SLIDER_DEFS}
-                                                initial={ADJUSTMENT_DEFAULTS}
+                                                initial={adjustments}
                                                 onCommit={(vals) => {
                                                     if (
                                                         imageActions.isBakingAdjustments() ||
@@ -1195,7 +1195,7 @@ function App(): React.ReactElement | null {
                                             adjustments={adjustments}
                                             onCropSelectionChange={setHasValidCropSelection}
                                             touchUpTool={touchUpTool}
-                                            touchUpDisabled={processingActive}
+                                            touchUpDisabled={imageEditBusy}
                                             touchUpColor={touchUpColor}
                                             touchUpBrushSize={touchUpBrushSize}
                                             touchUpTextSize={touchUpTextSize}

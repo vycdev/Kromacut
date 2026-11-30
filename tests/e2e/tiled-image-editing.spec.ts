@@ -203,3 +203,32 @@ test('@smoke Dedither still lands when 3D opens while its input is being prepare
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 });
+
+test('@smoke touch-ups wait while Apply renders, and the panel keeps its values across 3D', async ({
+    page,
+}) => {
+    const png = await holdWorkerPngResults(page);
+    await loadImage(page);
+    const slider = page.getByRole('slider').first();
+    await slider.focus();
+    await slider.press('ArrowRight');
+    await slider.press('Tab');
+    const value = await slider.getAttribute('aria-valuenow');
+    // The panel remounts after a trip to 3D; it shows the values still in effect.
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await expect(page.getByRole('slider').first()).toHaveAttribute('aria-valuenow', value!);
+
+    await page.getByTestId('touchup-tool-fill').click();
+    await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
+    await expect.poll(png.held).toBe(1);
+    // A fill now would land first and leave Apply with a stale image.
+    await page.getByTestId('image-dropzone').locator('canvas').first().click();
+    // Give an accepted fill time to encode and save before Apply's render lands.
+    await page.waitForTimeout(500);
+    await png.release();
+    await expect(
+        page.getByRole('button', { name: 'Reset all adjustments', exact: true })
+    ).toBeDisabled();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+});

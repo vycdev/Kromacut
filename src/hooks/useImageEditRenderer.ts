@@ -54,9 +54,11 @@ export function useImageEditRenderer(imageSrc: string | null) {
         setPreviewFailed(false);
     }, []);
 
+    // Updated during render, so an export started before the effect below runs records the
+    // image it actually reads.
     const imageSrcRef = useRef(imageSrc);
+    imageSrcRef.current = imageSrc;
     useEffect(() => {
-        imageSrcRef.current = imageSrc;
         for (const [controller, { src }] of exports.current) {
             if (src !== imageSrc) controller.abort();
         }
