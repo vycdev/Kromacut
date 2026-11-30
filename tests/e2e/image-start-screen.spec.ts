@@ -184,6 +184,14 @@ test('@smoke focus moves on when Remove image or Try a sample disappears', async
     await page.getByRole('button', { name: 'Remove image', exact: true }).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('start-choose-image')).toBeFocused();
+
+    // Switching modes and back does not move focus again.
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    const twoD = page.getByRole('button', { name: '2D', exact: true });
+    await twoD.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('image-start-screen')).toBeVisible();
+    await expect(twoD).toBeFocused();
 });
 
 test('@smoke only file drags light up the drop zone, and a drop on the card loads', async ({
@@ -212,4 +220,45 @@ test('@smoke only file drags light up the drop zone, and a drop on the card load
     await expect(card).toHaveClass(/bg-primary\/10/);
     await card.dispatchEvent('drop', { dataTransfer: files });
     await expect(imageSize(page)).toHaveText('Image: 12×6');
+});
+
+test('@smoke Try a sample works right after Remove image cancels a slow import', async ({
+    page,
+}) => {
+    // Hold the next picked file's decode until the test releases it.
+    await page.addInitScript(() => {
+        const decode = window.createImageBitmap.bind(window);
+        const state = { hold: false, release: () => {} };
+        Object.assign(window, { __decodeHold: state });
+        window.createImageBitmap = (async (...args: Parameters<typeof createImageBitmap>) => {
+            if (state.hold) {
+                state.hold = false;
+                await new Promise<void>((resolve) => (state.release = resolve));
+            }
+            return decode(...args);
+        }) as typeof createImageBitmap;
+    });
+    await openFresh(page);
+    await page.getByTestId('start-try-sample').click();
+    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
+
+    await page.evaluate(() => {
+        (window as unknown as { __decodeHold: { hold: boolean } }).__decodeHold.hold = true;
+    });
+    await page.getByTestId('image-file-input').setInputFiles({
+        name: 'slow.png',
+        mimeType: 'image/png',
+        buffer: await smallPng(page),
+    });
+    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await expect(startScreen(page)).toBeVisible();
+
+    // The cancelled import is still decoding, but it can no longer commit.
+    await page.getByTestId('start-try-sample').click();
+    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
+    await page.evaluate(() =>
+        (window as unknown as { __decodeHold: { release: () => void } }).__decodeHold.release()
+    );
+    await page.waitForTimeout(300);
+    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
 });

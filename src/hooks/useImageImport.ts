@@ -91,6 +91,8 @@ export function useImageImport() {
 
     const cancelPendingImport = useCallback(() => {
         requestRef.current += 1;
+        // A cancelled import can no longer commit, so nothing waits for it any more.
+        pendingCallRef.current = 0;
         finishChecking();
         setImportError(null);
     }, [finishChecking]);

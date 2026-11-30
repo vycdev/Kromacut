@@ -572,9 +572,13 @@ function App(): React.ReactElement | null {
         setLastBuildSignal(threeDBuildSignal);
         setPreviewView('model');
     }
+    // The start screen focused itself in the same commit (child effects run first), so the
+    // request is spent; switching modes and back must not move focus again.
+    useEffect(() => {
+        if (focusStartScreen) setFocusStartScreen(false);
+    }, [focusStartScreen]);
     useEffect(() => {
         if (!imageSrc) return;
-        setFocusStartScreen(false);
         if (focusToolsAfterLoadRef.current) {
             focusToolsAfterLoadRef.current = false;
             pickFileButtonRef.current?.focus();
