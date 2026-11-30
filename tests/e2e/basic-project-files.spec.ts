@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
 import { decodeProject } from '../../src/lib/projectFile';
+import { openWithSample } from './helpers/sampleImage';
 
 async function image(page: Page, width: number, height: number) {
     const png = await page.evaluate(
@@ -85,7 +86,8 @@ test('@smoke projects save the working image and settings and restore without ch
 test('@smoke a corrupt project image leaves the current workspace and history intact', async ({
     page,
 }) => {
-    await page.goto('/app');
+    // Start from the sample so the import below leaves a step to undo.
+    await openWithSample(page);
     const source = await image(page, 15, 11);
     await page.getByTestId('image-file-input').setInputFiles(source);
     await expect(page.getByText('Image: 15×11', { exact: true })).toBeVisible();
