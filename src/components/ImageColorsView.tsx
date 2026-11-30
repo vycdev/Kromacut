@@ -162,7 +162,7 @@ export const SwatchGrid = memo(function SwatchGrid({
     );
 });
 
-/** One row per color: chip, hex, share bar, and percentage. */
+/** One row per color: chip, then hex and percentage, with the share bar on a second line. */
 export const SwatchList = memo(function SwatchList({
     entries,
     onPick,
