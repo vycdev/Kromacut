@@ -224,29 +224,26 @@ test('Keep detail ignores duplicate palette entries when choosing candidates', a
     assert.deepEqual([...colorsOf(stripes.data)].sort(), ['#000000', '#404040']);
 });
 
-test('Keep detail handles a large imported palette without a palette distance table', async () => {
-    // 300 distinct grays and tints: more than the 256 colors the distance table covers.
-    const palette = Array.from({ length: 300 }, (_, i) => {
-        const v = Math.round((i % 100) * 2.55);
-        const tint = Math.floor(i / 100) * 3;
-        return `rgb(${v}, ${Math.max(0, v - tint)}, ${v})`;
-    });
-    const stripes = imageFrom(40, 20, (x) =>
-        Math.floor(x / 2) % 2 ? [30, 30, 30, 255] : [10, 10, 10, 255]
+test('Keep detail gives the same result with a palette too large for the distance table', async () => {
+    // The stripes need Keep detail (both grays are nearest to black). Adding 298 bright colors,
+    // all far outside every candidate budget, pushes the palette past the 256 colors the distance
+    // table covers without changing the problem, so the result must not change either.
+    const stripes = () =>
+        imageFrom(40, 20, (x) => (Math.floor(x / 2) % 2 ? [30, 30, 30, 255] : [10, 10, 10, 255]));
+    const small = ['#000000', '#404040', '#ffffff'];
+    const fillers = Array.from(
+        { length: 298 },
+        (_, i) => `rgb(255, ${100 + (i % 150)}, ${Math.floor(i / 150) * 100})`
     );
-    await mapImageToPalette(stripes, palette, { keepDetail: true });
-    const allowed = new Set(
-        palette.map(
-            (c) =>
-                '#' +
-                parsePaletteColor(c)
-                    .map((v) => v.toString(16).padStart(2, '0'))
-                    .join('')
-        )
-    );
-    const used = colorsOf(stripes.data);
-    assert.equal(used.size, 2);
-    for (const c of used) assert.ok(allowed.has(c), c);
+    const large = [...small, ...fillers];
+    assert.equal(new Set(large).size, 301);
+
+    const expected = stripes();
+    await mapImageToPalette(expected, small, { keepDetail: true });
+    assert.deepEqual([...colorsOf(expected.data)].sort(), ['#000000', '#404040']);
+    const actual = stripes();
+    await mapImageToPalette(actual, large, { keepDetail: true });
+    assert.equal(sha256(actual.data), sha256(expected.data));
 });
 
 /** The gap mapImageToPalette reports, with Keep detail off or on. */

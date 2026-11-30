@@ -290,7 +290,7 @@ export async function solveKeepDetail(
             c++;
         }
         candidateCount[i] = c;
-        if ((i & 0x3f) === 0x3f) await maybeYield();
+        await maybeYield(); // a large imported palette makes each color's ranking slow
     }
     const assignment = new Int32Array(S);
     const slot = new Int32Array(S);
@@ -475,7 +475,7 @@ export async function keepDetailColors(
                 ? result.assignment[node[c]]
                 : nearestPaletteIndex(keyLab(keys[c]), paletteLab);
         colors[c] = palette[m];
-        if ((c & 0xfff) === 0) await maybeYield();
+        if ((c & 0x3f) === 0) await maybeYield();
     }
     return { colors, sweeps: result.sweeps };
 }

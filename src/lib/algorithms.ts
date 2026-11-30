@@ -1493,7 +1493,7 @@ async function mapImageToPaletteKeepingDetail(
             const m = paletteLab[nearestPaletteIndex(lab, paletteLab)];
             const d2 = (lab[0] - m[0]) ** 2 + (lab[1] - m[1]) ** 2 + (lab[2] - m[2]) ** 2;
             gap.add(gapVerdict(key, d2), counts[c]);
-            if ((c & 0xfff) === 0) await maybeYield();
+            if ((c & 0x3f) === 0) await maybeYield();
         }
         opts.onPaletteGap(gap.result());
     }
