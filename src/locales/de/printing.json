@@ -218,7 +218,7 @@
     "autoPaintDidNotProduceAValidStackResolve": "Auto-paint hat keinen gültigen Schichtstapel erzeugt. Behebe den obigen Fehler, bevor du das Modell oder die Druckanleitung erstellst.",
     "autoPaintFailed": "Auto-paint fehlgeschlagen",
     "waitingForAutoPaint": "Warten auf Auto-paint",
-    "addFilamentsToBuild": "Filamente hinzufügen, um zu erstellen",
+    "addFilamentsToBuild": "Zum Erstellen Filamente hinzufügen",
     "noAutoPaintResultYet": "Noch kein Auto-paint-Ergebnis",
     "printInstructionsAppearOnceAutoPaintFindsAStack": "Die Druckanleitung erscheint, sobald Auto-paint einen Schichtaufbau für Ihre Filamente gefunden hat.",
     "computing": "Berechnung läuft… {{percentage}}%",

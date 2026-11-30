@@ -846,8 +846,11 @@ export default function ThreeDControls({
             !printableFeatureSimulation ||
             !autoPaintResult ||
             !autoPaintSliceData);
+    // Auto-paint without filaments cannot build, even while an earlier result is cleared.
+    const autoPaintNeedsFilaments = paintMode === 'autopaint' && filaments.length === 0;
     const buildDisabled =
         !imageCanvas ||
+        autoPaintNeedsFilaments ||
         isAutoPaintComputing ||
         isMultiHeadComputing ||
         isRegionStacksComputing ||
@@ -993,7 +996,7 @@ export default function ThreeDControls({
                                 })}
                             </span>
                         </>
-                    ) : paintMode === 'autopaint' && filaments.length === 0 && !autoPaintError ? (
+                    ) : autoPaintNeedsFilaments && imageCanvas && !autoPaintError ? (
                         <span>{t('threeDControls.addFilamentsToBuild')}</span>
                     ) : paintMode === 'autopaint' && isAwaitingStart ? (
                         <span>{t('threeDControls.runAutoPaint')}</span>
