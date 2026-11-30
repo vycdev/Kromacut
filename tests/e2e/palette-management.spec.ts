@@ -100,8 +100,14 @@ test('@smoke several palettes can be checked at once and the saved single choice
         }))
     ).toEqual({ ids: ['sup_bambu-pla-basic', 'g4'], single: 'sup_bambu-pla-basic' });
 
-    // Keyboard: the list opens on the first checked row, and Space unchecks it.
-    await trigger.click();
+    // Keyboard: Arrow Down opens the list on the first checked row, and Space unchecks it.
+    await trigger.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('listbox', { name: 'Palette' })).toBeVisible();
+    await expect(trigger).toHaveAttribute(
+        'aria-controls',
+        (await page.getByRole('listbox', { name: 'Palette' }).getAttribute('id'))!
+    );
     await expect(grays).toBeFocused();
     await page.keyboard.press('Space');
     await expect(grays).toHaveAttribute('aria-selected', 'false');

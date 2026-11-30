@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -72,6 +72,8 @@ export const PalettePicker: React.FC<Props> = ({
 }) => {
     const { t } = useTranslation('workspace');
     const [open, setOpen] = useState(false);
+    const listboxId = useId();
+    const disclaimerId = useId();
     const listRef = useRef<HTMLDivElement>(null);
     const checked = new Set(selectedPaletteIds);
     const isAuto = checkedPaletteColors.length === 0;
@@ -167,6 +169,15 @@ export const PalettePicker: React.FC<Props> = ({
                     role="combobox"
                     aria-haspopup="listbox"
                     aria-expanded={open}
+                    // Radix would point this at the popover; the listbox inside is what it controls.
+                    aria-controls={open ? listboxId : undefined}
+                    onKeyDown={(e) => {
+                        // Like a select: the arrow keys open the list.
+                        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            setOpen(true);
+                        }
+                    }}
                     className="flex h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <span className="min-w-0 overflow-hidden">{triggerContent}</span>
@@ -188,6 +199,7 @@ export const PalettePicker: React.FC<Props> = ({
             >
                 <div
                     ref={listRef}
+                    id={listboxId}
                     role="listbox"
                     aria-multiselectable
                     aria-label={t('controlsPanel.palette')}
@@ -195,11 +207,20 @@ export const PalettePicker: React.FC<Props> = ({
                 >
                     {generic.map(option)}
                     {supplier.length > 0 && (
-                        <div role="group" aria-label={t('controlsPanel.supplierPalettes')}>
+                        <div
+                            role="group"
+                            aria-label={t('controlsPanel.supplierPalettes')}
+                            aria-describedby={disclaimerId}
+                        >
                             <div className={groupHeading} aria-hidden>
                                 {t('controlsPanel.supplierPalettes')}
                             </div>
-                            <div className="px-2 pb-1.5 text-[9px] leading-snug whitespace-normal text-muted-foreground/70 select-none">
+                            {/* Read out as the group's description: a listbox holds only options. */}
+                            <div
+                                id={disclaimerId}
+                                aria-hidden
+                                className="px-2 pb-1.5 text-[9px] leading-snug whitespace-normal text-muted-foreground/70 select-none"
+                            >
                                 {t(
                                     'controlsPanel.unofficialReferencePalettesOfFilamentColorNamesAndHex'
                                 )}

@@ -168,6 +168,32 @@ test('a saved selection keeps the single key readable by older versions', () => 
     });
 });
 
+test('a key that cannot be written does not outvote the saved selection', () => {
+    withMemoryStorage((storage) => {
+        saveSelectedPaletteIds(['p4']);
+        const originalSetItem = storage.setItem;
+        for (const failing of ['kromacut.palettes.selected', 'kromacut.palettes.selectedIds']) {
+            storage.setItem = (key: string, value: string) => {
+                if (key === failing) throw new Error('quota exceeded');
+                originalSetItem.call(storage, key, value);
+            };
+            try {
+                saveSelectedPaletteIds(['g8', 'custom-1']);
+            } finally {
+                storage.setItem = originalSetItem;
+            }
+            assert.equal(storage.getItem(failing), null, failing);
+            // The list, or the first checked palette when only the single key was written.
+            assert.deepEqual(
+                loadSelectedPaletteIds(),
+                failing === 'kromacut.palettes.selected' ? ['g8', 'custom-1'] : ['g8'],
+                failing
+            );
+            saveSelectedPaletteIds(['p4']);
+        }
+    });
+});
+
 test('re-assigned custom palette ids move with every checked palette', () => {
     withMemoryStorage((storage) => {
         storage.setItem(

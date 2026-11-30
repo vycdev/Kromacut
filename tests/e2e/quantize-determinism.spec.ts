@@ -273,4 +273,28 @@ test('@smoke a fixed palette without dark tones shows a gap note, and Keep detai
         .click();
     await page.keyboard.press('Escape');
     await expect(keepDetail).not.toBeChecked();
+
+    // With a palette that has black checked as well, Apply maps to both palettes' colors:
+    // the black block keeps its black, and nothing is far from the combined colors. Undo first
+    // returns to the source image.
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await palette.click();
+    await page.getByRole('option', { name: /Bambu Lab PLA Basic \(30\)/ }).click();
+    await page.keyboard.press('Escape');
+    await expect(palette).toContainText('2 palettes');
+    await page.getByRole('combobox', { name: 'Algorithm', exact: true }).click();
+    await page.getByRole('option', { name: 'None (postprocess only)', exact: true }).click();
+    const applied = (
+        await page.evaluate(() => (window as unknown as { stripes: string[][] }).stripes)
+    ).length;
+    await apply.click();
+    await expect
+        .poll(
+            async () =>
+                (await page.evaluate(() => (window as unknown as { stripes: string[][] }).stripes))
+                    .length
+        )
+        .toBeGreaterThan(applied);
+    expect((await lastStripes())[0]).toBe('#000000');
+    await expect(note).toHaveCount(0);
 });

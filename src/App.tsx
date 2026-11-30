@@ -341,8 +341,10 @@ function App(): React.ReactElement | null {
     // enabled colors. Edits, per-color toggles, clones, and imports all change
     // the count without a re-selection, so the picker callback alone is not
     // enough.
+    // Back on Auto, a combined count above the field's 256 limit comes back within it.
     useEffect(() => {
         if (checkedPaletteColors.length > 0) setFinalColors(checkedPaletteColors.length);
+        else setFinalColors((n) => Math.min(n, 256));
     }, [checkedPaletteColors]);
     const {
         importFile,
