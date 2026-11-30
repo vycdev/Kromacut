@@ -1006,7 +1006,11 @@ function App(): React.ReactElement | null {
                                                 defs={SLIDER_DEFS}
                                                 initial={ADJUSTMENT_DEFAULTS}
                                                 onCommit={(vals) => {
-                                                    if (!imageActions.beginEdit()) return;
+                                                    if (
+                                                        imageActions.isBakingAdjustments() ||
+                                                        !imageActions.beginEdit()
+                                                    )
+                                                        return;
                                                     setTouchUpTool(null);
                                                     setAdjustments(vals);
                                                     // schedule a redraw

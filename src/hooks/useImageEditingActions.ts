@@ -156,17 +156,18 @@ export function useImageEditingActions({
             if (sourceUrl) URL.revokeObjectURL(sourceUrl);
         }
     };
-    // Apply renders in the background. It holds the edit lock until it lands, so a slider
-    // change made meanwhile cannot be baked over and then reset with the panel.
+    // Apply renders in the background. Until it lands, the adjustment controls are disabled
+    // and slider commits are ignored, so a change made meanwhile is not baked over and then
+    // reset with the panel. Touch-up saves already in flight still land, as before.
     const [bakingAdjustments, setBakingAdjustments] = useState(false);
+    const baking = useRef(0);
     const bakeAdjustments = async (values: Record<string, number>) => {
-        const preview = canvasPreviewRef.current;
-        if (!preview) return;
-        const current = beginProcessingEdit();
-        if (!current) return;
+        const current = beginEdit();
+        if (!current || !canvasPreviewRef.current) return;
+        baking.current++;
         setBakingAdjustments(true);
         try {
-            const blob = await preview.exportAdjustedImageBlob?.(values);
+            const blob = await canvasPreviewRef.current.exportAdjustedImageBlob?.(values);
             if (!blob || !current()) return;
             commit(blob);
             setAdjustments(ADJUSTMENT_DEFAULTS);
@@ -177,10 +178,11 @@ export function useImageEditingActions({
                 alert(t('workspace:adjustmentsPanel.applyRenderFailed'));
             }
         } finally {
-            endProcessingEdit();
-            setBakingAdjustments(false);
+            if (--baking.current === 0) setBakingAdjustments(false);
         }
     };
+    /** True while an Apply is rendering; slider commits wait for it. */
+    const isBakingAdjustments = () => baking.current > 0;
     const saveCrop = async () => {
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current) return;
@@ -266,6 +268,7 @@ export function useImageEditingActions({
         resizeCurrentImage,
         bakeAdjustments,
         bakingAdjustments,
+        isBakingAdjustments,
         saveCrop,
         cancelCrop,
         commitTouchUp,
