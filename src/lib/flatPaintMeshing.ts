@@ -359,7 +359,10 @@ export async function createFlatPaintMesher(
             }
             return false;
         };
-        const growRectangle = (x: number, y: number, index: number): Rect => {
+        // The largest rectangle starting at a cell: its width, whether the next
+        // row extends it, and marking it visited. The loops grow it a row at a
+        // time with a yield between rows, as the scan always has.
+        const rectangleWidth = (x: number, index: number) => {
             let w = 1;
             while (
                 x + w < width &&
@@ -368,26 +371,23 @@ export async function createFlatPaintMesher(
                 !specialCells[index + w]
             )
                 w++;
-            let h = 1;
-            while (y + h < height) {
-                let extend = true;
-                for (let dx = 0; dx < w; dx++) {
-                    const next = (y + h) * width + x + dx;
-                    if (!mask[next] || visited[next] || specialCells[next]) {
-                        extend = false;
-                        break;
-                    }
-                }
-                if (!extend) break;
-                h++;
+            return w;
+        };
+        const rowExtends = (x: number, y: number, w: number) => {
+            for (let dx = 0; dx < w; dx++) {
+                const next = y * width + x + dx;
+                if (!mask[next] || visited[next] || specialCells[next]) return false;
             }
+            return true;
+        };
+        const markRectangle = (x: number, y: number, w: number, h: number): Rect => {
             for (let dy = 0; dy < h; dy++)
                 visited.fill(1, (y + dy) * width + x, (y + dy) * width + x + w);
             touched?.push(x, y, w, h);
             return { x, y, w, h };
         };
-        reportCapsProgress(0);
         try {
+            reportCapsProgress(0);
             if (cells) {
                 // Only the listed cells, in the same row-major order as the
                 // whole-image scan below: unset cells add nothing to the mesh.
@@ -410,8 +410,14 @@ export async function createFlatPaintMesher(
                     if (!mask[index]) continue;
                     activePixelCount++;
                     if (visited[index]) continue;
-                    if (!visitSpecialCell(x, y, index))
-                        await emitRectangle(growRectangle(x, y, index));
+                    if (visitSpecialCell(x, y, index)) continue;
+                    const w = rectangleWidth(x, index);
+                    let h = 1;
+                    while (y + h < height && rowExtends(x, y + h, w)) {
+                        h++;
+                        await yieldMesh();
+                    }
+                    await emitRectangle(markRectangle(x, y, w, h));
                 }
                 if (row >= 0) {
                     reportCapsProgress(((row + 1) / height) * 0.9);
@@ -425,9 +431,14 @@ export async function createFlatPaintMesher(
                         const index = y * width + x;
                         if (mask[index]) activePixelCount++;
                         if (!mask[index] || visited[index]) continue;
-                        if (!visitSpecialCell(x, y, index)) {
-                            await emitRectangle(growRectangle(x, y, index));
+                        if (visitSpecialCell(x, y, index)) continue;
+                        const w = rectangleWidth(x, index);
+                        let h = 1;
+                        while (y + h < height && rowExtends(x, y + h, w)) {
+                            h++;
+                            await yieldMesh();
                         }
+                        await emitRectangle(markRectangle(x, y, w, h));
                     }
                     reportCapsProgress(((y + 1) / height) * 0.9);
                     await yieldMesh();
@@ -438,14 +449,12 @@ export async function createFlatPaintMesher(
                 // Leave the shared buffer clear for the next listed mask, even
                 // after a failed cap: every mark is recorded as it is made.
                 for (let i = 0; i < touched.length; i += 4) {
-                    const [x, y, w, h] = [
-                        touched[i],
-                        touched[i + 1],
-                        touched[i + 2],
-                        touched[i + 3],
-                    ];
-                    for (let dy = 0; dy < h; dy++)
-                        visited.fill(0, (y + dy) * width + x, (y + dy) * width + x + w);
+                    const x = touched[i];
+                    const w = touched[i + 2];
+                    for (let dy = 0; dy < touched[i + 3]; dy++) {
+                        const start = (touched[i + 1] + dy) * width + x;
+                        visited.fill(0, start, start + w);
+                    }
                 }
                 sharedVisitedBusy = false;
             }
