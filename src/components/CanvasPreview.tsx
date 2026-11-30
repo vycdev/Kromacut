@@ -42,8 +42,6 @@ export interface CanvasPreviewHandle {
     readImageData: () => ImageData | null;
     /** True while a touch-up edit is still being saved to history. */
     hasPendingTouchUps?: () => boolean;
-    /** Resolves once every queued touch-up edit has been saved or rolled back. */
-    settleTouchUps?: () => Promise<void>;
     hasValidCropSelection: () => boolean;
     onCropSelectionChange?: (hasValid: boolean) => void;
     exportAdjustedImageBlob?: (
@@ -1559,12 +1557,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     outCanvas.toBlob((b) => resolve(b), 'image/png')
                 );
             },
-            hasPendingTouchUps: () =>
-                pendingTouchUpCommitsRef.current > 0 || !!activeTouchStrokeRef.current,
-            settleTouchUps: async () => {
-                // New edits can queue while earlier ones save; wait until the queue is empty.
-                while (pendingTouchUpCommitsRef.current > 0) await touchUpCommitChainRef.current;
-            },
+            hasPendingTouchUps: () => pendingTouchUpCommitsRef.current > 0,
             readImageData: (): ImageData | null => {
                 if (!hasCurrentImagePixels()) return null;
                 const source = originalCanvasRef.current ?? committedCanvasRef.current;

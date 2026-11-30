@@ -134,9 +134,13 @@ export function touchingColors(
         if (y < height - 1) visit(p + width);
     }
     // Keep only the best `limit` while scanning: a noisy image can touch millions of colors.
-    const keyHex = (key: number) => rgbaToHex(keyColor(key));
+    // Ties go by hex, as text: RGB first, then an opaque color before its alpha variants.
+    const hexOrder = (key: number) => {
+        const a = key & 255;
+        return (key >>> 8) * 257 + (a === 255 ? 0 : a + 1);
+    };
     const better = (x: [number, number], y: [number, number]) =>
-        x[1] !== y[1] ? x[1] > y[1] : compareHex(keyHex(x[0]), keyHex(y[0])) < 0;
+        x[1] !== y[1] ? x[1] > y[1] : hexOrder(x[0]) < hexOrder(y[0]);
     const keep = Math.max(0, Math.min(limit, counts.size));
     if (keep === counts.size) {
         return Array.from(counts)

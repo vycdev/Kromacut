@@ -150,6 +150,8 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
     await page.getByTestId('merge-apply').click();
     await expect(colorCount(page)).toHaveText('5');
     await expect(popover).toHaveCount(0);
+    // Focus stays in the card while the colors are recounted.
+    await expect(page.getByTestId('swatch-panel')).toBeFocused();
     await expect
         .poll(() => swatchTitles(page))
         .toEqual([

@@ -176,9 +176,7 @@ export function useSwatchInspector({
             swatches.map((s) => swatchRgba(s.hex, s.a)),
             SUGGESTIONS
         ).map(({ color, deltaE }) => ({ swatch: entryFor(color), deltaE }));
-        const touchingList = scan.touching
-            .slice(0, SUGGESTIONS)
-            .map(({ color }) => ({ swatch: entryFor(color) }));
+        const touchingList = scan.touching.map(({ color }) => ({ swatch: entryFor(color) }));
         return { touching: touchingList, closest: closestList };
     }, [selectedColor, scan, swatches, entryFor]);
 

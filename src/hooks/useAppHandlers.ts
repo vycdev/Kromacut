@@ -135,9 +135,6 @@ export function useAppHandlers(params: UseAppHandlersParams) {
 
     const exportResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const remapBusyRef = useRef(false);
-    // The edit lock is taken after any wait, so it must come from the latest render.
-    const latestRef = useRef({ beginExclusiveEdit, endExclusiveEdit });
-    latestRef.current = { beginExclusiveEdit, endExclusiveEdit };
 
     const cancelExportReset = useCallback(() => {
         if (exportResetTimerRef.current === null) return;
@@ -418,47 +415,59 @@ export function useAppHandlers(params: UseAppHandlersParams) {
      * color's pixels change; nothing is requantized, and other pixels keep their alpha.
      */
     const remapSwatchColor = useCallback(
-        async (from: Rgba, to: Rgba) => {
-            // One remap at a time: a second one started from the same pixels would be dropped
-            // when the first lands, after its popover had already closed.
-            if (remapBusyRef.current || !canvasPreviewRef.current || !imageSrc) return;
+        (from: Rgba, to: Rgba): boolean => {
+            const preview = canvasPreviewRef.current;
+            // One remap at a time, and never while a touch-up is still being saved: taking the
+            // lock then would refuse that stroke's own Undo step. The caller keeps its popover
+            // open; the stroke landing changes the image, which closes it.
+            if (remapBusyRef.current || !preview || !imageSrc || preview.hasPendingTouchUps?.()) {
+                return false;
+            }
+            // The lock is taken now, on the image the selection belongs to.
+            const current = beginExclusiveEdit();
+            if (!current) return false;
+            const data = preview.readImageData();
+            if (!data) {
+                endExclusiveEdit();
+                return false;
+            }
             remapBusyRef.current = true;
             onSwatchRemapBusyChange?.(true);
-            let current: (() => boolean) | null = null;
-            try {
-                // A touch-up still being saved lands as its own Undo step first; then the
-                // render that adopts it, so the lock below is taken on the latest image.
-                if (canvasPreviewRef.current.hasPendingTouchUps?.()) {
-                    await canvasPreviewRef.current.settleTouchUps?.();
-                    await waitForOverlayPaint();
+            void (async () => {
+                try {
+                    if (mergeColor(data.data, from, to).length === 0) return;
+                    const c = document.createElement('canvas');
+                    c.width = data.width;
+                    c.height = data.height;
+                    const ctx = c.getContext('2d');
+                    if (!ctx) return;
+                    ctx.putImageData(data, 0, 0);
+                    const outBlob = await new Promise<Blob | null>((res) =>
+                        c.toBlob((b) => res(b), 'image/png')
+                    );
+                    if (!outBlob || !current()) return;
+                    const url = createHistoryImageUrl(outBlob);
+                    invalidate();
+                    setImage(url, true);
+                } catch (err) {
+                    if (current()) console.warn('swatch remap failed', err);
+                } finally {
+                    endExclusiveEdit();
+                    remapBusyRef.current = false;
+                    onSwatchRemapBusyChange?.(false);
                 }
-                current = latestRef.current.beginExclusiveEdit();
-                if (!current) return;
-                const data = canvasPreviewRef.current?.readImageData();
-                if (!data || !current()) return;
-                if (mergeColor(data.data, from, to).length === 0) return;
-                const c = document.createElement('canvas');
-                c.width = data.width;
-                c.height = data.height;
-                const ctx = c.getContext('2d');
-                if (!ctx) return;
-                ctx.putImageData(data, 0, 0);
-                const outBlob = await new Promise<Blob | null>((res) =>
-                    c.toBlob((b) => res(b), 'image/png')
-                );
-                if (!outBlob || !current()) return;
-                const url = createHistoryImageUrl(outBlob);
-                invalidate();
-                setImage(url, true);
-            } catch (err) {
-                if (current?.()) console.warn('swatch remap failed', err);
-            } finally {
-                if (current) latestRef.current.endExclusiveEdit();
-                remapBusyRef.current = false;
-                onSwatchRemapBusyChange?.(false);
-            }
+            })();
+            return true;
         },
-        [canvasPreviewRef, imageSrc, invalidate, setImage, onSwatchRemapBusyChange]
+        [
+            beginExclusiveEdit,
+            endExclusiveEdit,
+            canvasPreviewRef,
+            imageSrc,
+            invalidate,
+            setImage,
+            onSwatchRemapBusyChange,
+        ]
     );
 
     /** Merge one image color into another color already in the image. */
