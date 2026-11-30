@@ -30,9 +30,10 @@ Eine Filamentzeile beschreibt eine echte Spule, keine gewünschte Bildfarbe.
 | Farbfeld / Hex | Legt die nominelle deckende Filamentfarbe fest | Eine Änderung deaktiviert eine für die alte Farbe gemessene Keilkalibrierung. Sie verändert auch die Kompatibilität mit gespeicherten Erscheinungsdaten. |
 | Name | Gibt der Spule eine lesbare Bezeichnung | Eine Bezeichnungsänderung verändert die Optik nicht. Speichere sie vor dem Erfassen von Proofs oder Matrizen. |
 | HD-Feld | Gibt die Deckdistanz unter Auflicht in mm von 0,01 bis 2 an | Größere HD benötigt im Allgemeinen mehr Dicke zum Verdecken des Untergrunds. Ein übernommener manueller Wert löscht die Keilkalibrierung. |
-| Aus TD umrechnen | Wandelt herkömmliche TD für Hinterleuchtung/Lithophanien mit ungefähr TD × 0,1 in HD um | Herkömmliche TD hier eingeben, nicht im HD-Feld. Der umgerechnete Wert ist eine Schätzung und ersetzt die Keilkalibrierung. |
-| Zauberstab | Schätzt HD aus der Farbfeldfarbe | Nützlich als Ausgangspunkt, keine Messung. Ersetzt jede vorhandene Keilkalibrierung. |
-| Kalibrierungsanzeige | Zeigt Schätzung oder die Qualitätsbezeichnung einer gemessenen Kalibrierung | Mit dem Mauszeiger die Kanal-HD-Werte prüfen. Die Bezeichnung garantiert nicht, dass ein fertiger Druck der Quelle entspricht. |
+| Status-Chip | Zeigt Schätzen oder die Qualitätsbezeichnung einer gemessenen Kalibrierung. Ein Klick öffnet das HD-Menü der Zeile | Mit dem Mauszeiger die Kanal-HD-Werte prüfen. Die Bezeichnung garantiert nicht, dass ein fertiger Druck der Quelle entspricht. |
+| Dieses Filament kalibrieren… | Öffnet im Menü des Status-Chips die Kalibrierung mit diesem Filament bereits ausgewählt | Derselbe Ablauf wie **Kalibrieren**, beginnend mit dieser Spule. |
+| HD aus Farbe schätzen | Schätzt im Menü des Status-Chips HD aus der Farbfeldfarbe | Nützlich als Ausgangspunkt, keine Messung. Ersetzt jede vorhandene Keilkalibrierung. |
+| Aus TD umrechnen… | Wandelt im Menü des Status-Chips herkömmliche TD für Hinterleuchtung/Lithophanien mit ungefähr TD × 0,1 in HD um | Herkömmliche TD hier eingeben, nicht im HD-Feld. Der umgerechnete Wert ist eine Schätzung und ersetzt die Keilkalibrierung. |
 | Filament hinzufügen / Papierkorb | Fügt dem Arbeitsset eine Spule hinzu oder entfernt sie | Verfügbare physische Farben und Datenkompatibilität können sich ändern. |
 
 Halte mit der Werkzeugleiste **Profile** ein benanntes, unverändertes Set bereit, bevor du Erscheinungsdaten erfasst:
@@ -154,7 +155,7 @@ Proof-Bewertungen können benachbarte Farbvorhersagen, Stapelrangfolgen und schl
 
 ### Die Tafel planen
 
-Speichere zuerst ein unverändertes benanntes Profil. Stelle vor **Neue Matrix** die gewünschte **Schichthöhe** und **Höhe der ersten Schicht** in den 3D-Druckeinstellungen ein. Das Schichthöhenfeld des Deckdistanzkeils steuert Matrizen nicht.
+Speichere zuerst ein unverändertes benanntes Profil. Stelle vor **Neue Matrix** die gewünschte **Schichthöhe** und **Erste Schicht** in den 3D-Druckeinstellungen ein. Das Schichthöhenfeld des Deckdistanzkeils steuert Matrizen nicht.
 
 | Steuerelement | Auswirkung auf die Tafel |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -171,7 +172,7 @@ Neue Tafeln verwenden **adaptive Abdeckung**: Eine begrenzte, wiederholbare Such
 
 Nur abgeschlossene Tafeln mit kompatiblen Profil-/Materialdaten, Untergrund, Druckhöhen und bestätigter Fotoausrichtung leiten die nächste Tafel an. Der Download eines ungedruckten Plans macht dessen Farben nicht zu Messungen. Behalte abgeschlossene Tafeln: **Neue Matrix** berücksichtigt geeignete Messungen automatisch. Eine Änderung von Untergrund oder Druckeinstellungen kann einen getrennten Abdeckungskontext beginnen.
 
-Neue Tafeln haben eine **einschichtige Grundlage**, bestimmt durch **Höhe der ersten Schicht**, ohne zusätzliche deckkraftbasierte Platte. Beispielsweise ergibt **0,10 mm erste Schicht + 0,40 mm Farbbereich = 0,50 mm Gesamthöhe**. Bei **0,04 mm regulärer Schichthöhe** sind das **11 Druckschichten**: eine Grundlagenschicht und zehn Farbbereichsschichten. Die Höhenzusammenfassung zeigt diese Aufteilung vor dem Download und verwendet beim Betrachten älterer Tafeln deren tatsächlich gespeicherte Grundlage.
+Neue Tafeln haben eine **einschichtige Grundlage**, bestimmt durch **Erste Schicht**, ohne zusätzliche deckkraftbasierte Platte. Beispielsweise ergibt **0,10 mm erste Schicht + 0,40 mm Farbbereich = 0,50 mm Gesamthöhe**. Bei **0,04 mm regulärer Schichthöhe** sind das **11 Druckschichten**: eine Grundlagenschicht und zehn Farbbereichsschichten. Die Höhenzusammenfassung zeigt diese Aufteilung vor dem Download und verwendet beim Betrachten älterer Tafeln deren tatsächlich gespeicherte Grundlage.
 
 Alle Felder enden weiterhin an einer flachen Oberseite. Ein kürzeres Rezept liegt unter seinen Farbschichten auf zusätzlichen Schichten desselben Grundfilaments **innerhalb der Farbdickengrenze**. Diese Unterfütterung erhöht die angezeigte Gesamthöhe nicht. Die gespeicherte Aufzeichnung erhält sowohl das eigentliche Rezept als auch seine Unterfütterung.
 

@@ -56,7 +56,7 @@ test('@smoke effective line width lives in shared print settings and preserves s
     await expect(lineWidth).toBeVisible();
     await expect(lineWidth).toHaveValue('0.21');
     await expect(
-        page.getByRole('spinbutton', { name: 'Effective line width', exact: true })
+        page.getByRole('spinbutton', { name: 'Line width (mm)', exact: true })
     ).toHaveCount(1);
     await expect(
         page.getByRole('button', { name: 'Reset effective line width', exact: true })

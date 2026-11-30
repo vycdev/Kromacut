@@ -47,7 +47,7 @@ El redimensionamiento usa suavizado y puede introducir colores mezclados de bord
 
 ### Tamaño físico en 3D
 
-**Tamaño de píxel (XY)** expresa milímetros por píxel, no resolución. Una imagen completamente opaca de 1000 píxeles de ancho a 0,1 mm/píxel mide 100 mm. Reducirla a 500 píxeles con el mismo ajuste da 50 mm. Cambiar a 0,2 mm/píxel recupera los 100 mm, pero no el detalle descartado. Los márgenes exteriores totalmente transparentes se excluyen de la superficie del modelo.
+**Tamaño de píxel** expresa milímetros por píxel, no resolución. Una imagen completamente opaca de 1000 píxeles de ancho a 0,1 mm/píxel mide 100 mm. Reducirla a 500 píxeles con el mismo ajuste da 50 mm. Cambiar a 0,2 mm/píxel recupera los 100 mm, pero no el detalle descartado. Los márgenes exteriores totalmente transparentes se excluyen de la superficie del modelo.
 
 Reducir dimensiones en píxeles disminuye el procesamiento y la geometría. Cambiar solo Tamaño de píxel no elimina píxeles. Consulta [Modo 3D](3d-mode) para los controles de escala física.
 

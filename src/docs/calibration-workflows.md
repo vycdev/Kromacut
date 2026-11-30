@@ -25,15 +25,16 @@ None of these tools increases your printer's XY resolution or makes every target
 
 A filament row describes a real spool, not a desired image color.
 
-| Control              | What it does                                                                     | Important consequence                                                                                                                 |
-| -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Color swatch / Hex   | Sets the filament's nominal opaque color                                         | Changing it deactivates a wedge calibration measured for the old color. It also changes compatibility with saved appearance evidence. |
-| Name                 | Gives the spool a readable label                                                 | A label change does not change its optics. Save the edit before tracking proofs or matrices.                                          |
-| HD field             | Enters frontlit hiding distance in mm, from 0.01 to 2                            | A larger HD generally needs more thickness to hide the substrate. Committing a manual value clears the wedge calibration.             |
-| Convert from TD      | Converts a conventional backlit/lithophane TD to HD using approximately TD × 0.1 | Enter a conventional TD here, not in the HD field. The converted value is an estimate and replaces the wedge calibration.             |
-| Wand                 | Estimates HD from the swatch color                                               | Useful as a starting point, not a measurement. It replaces any existing wedge calibration.                                            |
-| Calibration badge    | Shows Estimate, or a measured calibration's quality label                        | Hover to inspect channel HD values. The label is not a guarantee that a finished artwork will match its source.                       |
-| Add Filament / trash | Adds or removes a spool from the working set                                     | The available physical colors and evidence compatibility can change.                                                                  |
+| Control                  | What it does                                                                                              | Important consequence                                                                                                                 |
+| ------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Color swatch / Hex       | Sets the filament's nominal opaque color                                                                  | Changing it deactivates a wedge calibration measured for the old color. It also changes compatibility with saved appearance evidence. |
+| Name                     | Gives the spool a readable label                                                                          | A label change does not change its optics. Save the edit before tracking proofs or matrices.                                          |
+| HD field                 | Enters frontlit hiding distance in mm, from 0.01 to 2                                                     | A larger HD generally needs more thickness to hide the substrate. Committing a manual value clears the wedge calibration.             |
+| Status chip              | Shows Estimate, or a measured calibration's quality label. Click it for the row's HD menu                 | Hover to inspect channel HD values. The label is not a guarantee that a finished artwork will match its source.                       |
+| Calibrate this filament… | In the status chip menu, opens calibration with this filament already selected                            | Same wedge workflow as **Calibrate**, starting from this spool.                                                                       |
+| Estimate HD from color   | In the status chip menu, estimates HD from the swatch color                                               | Useful as a starting point, not a measurement. It replaces any existing wedge calibration.                                            |
+| Convert from TD…         | In the status chip menu, converts a conventional backlit/lithophane TD to HD using approximately TD × 0.1 | Enter a conventional TD here, not in the HD field. The converted value is an estimate and replaces the wedge calibration.             |
+| Add Filament / trash     | Adds or removes a spool from the working set                                                              | The available physical colors and evidence compatibility can change.                                                                  |
 
 Use the **Profiles** toolbar to keep a named, unchanged set before recording appearance evidence:
 
@@ -154,7 +155,7 @@ Proof judgments can alter nearby predicted colors, stack rankings, and eventuall
 
 ### Plan The Board
 
-Save an unchanged named profile first. Set the intended **Layer Height** and **First Layer Height** in 3D print settings before selecting **New matrix**. The Hiding Distance wedge's layer-height field does not control matrices.
+Save an unchanged named profile first. Set the intended **Layer height** and **First layer** in 3D print settings before selecting **New matrix**. The Hiding Distance wedge's layer-height field does not control matrices.
 
 | Control                               | Effect on the board                                                                                                                                                                                                               |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -171,7 +172,7 @@ New boards use **adaptive coverage**: a bounded, repeatable search samples recip
 
 Only completed boards with compatible profile/material data, backing, print heights, and accepted photo alignment guide the next board. Downloading an unprinted plan does not make its colors measured. Keep your completed boards: choosing **New matrix** automatically considers eligible measurements. Changing the backing or print settings can start a separate coverage context.
 
-New boards have a **one-layer foundation**, driven by **First Layer Height**, without an additional opacity-based slab. For example, a **0.10 mm first layer + 0.40 mm color region = 0.50 mm total height**. At **0.04 mm regular layers**, that is **11 print layers**: one foundation layer and ten color-region layers. The height summary shows this breakdown before download and uses the actual stored foundation when viewing an older board.
+New boards have a **one-layer foundation**, driven by **First layer**, without an additional opacity-based slab. For example, a **0.10 mm first layer + 0.40 mm color region = 0.50 mm total height**. At **0.04 mm regular layers**, that is **11 print layers**: one foundation layer and ten color-region layers. The height summary shows this breakdown before download and uses the actual stored foundation when viewing an older board.
 
 All patches still finish at one flat top surface. A shorter recipe sits on extra layers of the same backing filament, beneath the color layers, **inside the color-thickness cap**. This padding does not add to the total height shown. The saved record preserves both the useful recipe and its backing padding.
 

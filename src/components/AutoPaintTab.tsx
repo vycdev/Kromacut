@@ -125,7 +125,10 @@ interface AutoPaintTabProps {
     calibrationDialogOpen: boolean;
     /** Calibration tab to open on; set when the Results pane asks for a Palette Proof. */
     calibrationInitialSurface?: CalibrationSurface;
+    /** Filament to preselect; set when a filament row asks to calibrate itself. */
+    calibrationInitialFilamentId?: string;
     onCalibrationDialogOpenChange: (open: boolean) => void;
+    onCalibrateFilament: (filamentId: string) => void;
     // Filament state
     filaments: Filament[];
     addFilament: () => void;
@@ -240,7 +243,9 @@ interface AutoPaintTabProps {
 export default function AutoPaintTab({
     calibrationDialogOpen,
     calibrationInitialSurface,
+    calibrationInitialFilamentId,
     onCalibrationDialogOpenChange,
+    onCalibrateFilament,
     filaments,
     addFilament,
     removeFilament,
@@ -724,6 +729,7 @@ export default function AutoPaintTab({
                                     onUpdate={updateFilament}
                                     onRemove={removeFilament}
                                     onEditingChange={onFilamentEditingChange}
+                                    onCalibrate={onCalibrateFilament}
                                 />
                             ))}
                         </div>
@@ -1517,6 +1523,7 @@ export default function AutoPaintTab({
                 onDeleteStackMatrixCalibration={handleDeleteStackMatrixCalibration}
                 onApply={handleApplyCalibration}
                 initialSurface={calibrationInitialSurface}
+                initialFilamentId={calibrationInitialFilamentId}
             />
         </TabsContent>
     );

@@ -37,11 +37,11 @@ Probiere in dieser Reihenfolge:
 2. Prüfe im manuellen Modus die Anzahl der Bildfarben. Viele Farben erzeugen viele gestapelte Farbbereiche, wodurch das Modell von selbst höher wird.
 3. Reduziere Farben in **2D**, wenn nicht jede Farbe als eigener gedruckter Bereich benötigt wird.
 4. Verringere im manuellen Modus eine oder mehrere Farbhöhen.
-5. Prüfe, ob **Schichthöhe** und **Höhe der ersten Schicht** den tatsächlichen Slicer-Einstellungen entsprechen.
+5. Prüfe, ob **Schichthöhe** und **Erste Schicht** den tatsächlichen Slicer-Einstellungen entsprechen.
 
 ## Das Modell ist in X oder Y zu groß
 
-Verringere **Pixelgröße (XY)**, um das Modell zu verkleinern. Schneide das Bild zuerst zu, wenn es ungenutzte Ränder oder Hintergrund enthält.
+Verringere **Pixelgröße**, um das Modell zu verkleinern. Schneide das Bild zuerst zu, wenn es ungenutzte Ränder oder Hintergrund enthält.
 
 ## Das Bild hat Farbpunkte oder winzige Inseln
 

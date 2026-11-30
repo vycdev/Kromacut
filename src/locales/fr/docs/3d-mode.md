@@ -13,14 +13,16 @@ Utilisez **Peinture automatique** pour prédire les mélanges de vos filaments r
 
 ## Paramètres d’impression 3D
 
+La carte affiche **Taille des pixels** et **Largeur de ligne**, puis **Hauteur de couche** et **Première couche**, dans une grille de deux sur deux, avec l’unité à l’intérieur de chaque champ. Dans une barre latérale étroite, les champs s’empilent sur une seule colonne. Survolez ou touchez le ⓘ à côté de **Maillage lissé** pour une courte explication de ses niveaux.
+
 | Commande | Effet sur le modèle | Points à vérifier |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Taille du pixel (XY)** | Millimètres par pixel de l’image dans les deux directions horizontales. | Le badge **Modèle** estime largeur, hauteur et profondeur physiques avant la génération. |
+| **Taille des pixels** | Millimètres par pixel de l’image dans les deux directions horizontales. | La ligne **Modèle** sous les champs estime largeur, hauteur et profondeur physiques avant la génération. |
 | **Hauteur de couche** | Pas vertical normal utilisé pour les hauteurs et les changements. | Faites correspondre le logiciel de découpe. Des couches plus fines donnent des choix de hauteur plus fins, pas des lignes d’extrusion plus étroites. |
-| **Hauteur de première couche** | Premier palier au-dessus du plateau. | Faites-la correspondre séparément. La première couleur doit avoir au moins la plus grande des hauteurs normale et de première couche. |
-| **Largeur de ligne effective** | Largeur d’extrusion utilisée pour les contrôles de détails imprimables et le tramage de hauteur en peinture automatique. | Faites correspondre la largeur de ligne prévue dans le logiciel de découpe, pas le diamètre de buse ni la taille du pixel. Cela ne change pas le profil de l’imprimante. |
+| **Première couche** | Premier palier au-dessus du plateau. | Faites-la correspondre séparément. La première couleur doit avoir au moins la plus grande des hauteurs normale et de première couche. |
+| **Largeur de ligne** | Largeur d’extrusion utilisée pour les contrôles de détails imprimables et le tramage de hauteur en peinture automatique. | Faites correspondre la largeur de ligne prévue dans le logiciel de découpe, pas le diamètre de buse ni la taille du pixel. Cela ne change pas le profil de l’imprimante. |
 | **Maillage lissé** | Remplace les frontières en escaliers de pixels par des contours connectés lissés. | Change la géométrie exportée, pas seulement l’éclairage. N’ajoute pas de détails à l’image et ne repasse pas la surface. |
-| **Réinitialiser** | Rétablit 0,1 mm/pixel, des couches normales de 0,12 mm, une première couche de 0,2 mm, une largeur effective de 0,42 mm et le lissage désactivé. | Rétablit aussi les épaisseurs manuelles minimales, en conservant l’ordre actuel des couleurs. |
+| **Réinitialiser** | Rétablit 0,1 mm/pixel, des couches normales de 0,12 mm, une première couche de 0,2 mm, une largeur de ligne de 0,42 mm et le lissage désactivé. | Rétablit aussi les épaisseurs manuelles minimales, en conservant l’ordre actuel des couleurs. |
 
 ### La taille du pixel n’est pas celle de la buse
 
@@ -30,13 +32,13 @@ Une image de 1 000 pixels de large à **0,1 mm/pixel** produit un modèle d’en
 
 _Schéma de principe. Dimensions XY, résolution de l’image et largeur d’extrusion sont des commandes distinctes._
 
-Pour conserver 100 mm de large avec 2 000 pixels, utilisez **0,05 mm/pixel**. Davantage de pixels peuvent décrire des contours plus fins, mais l’imprimante reste limitée par sa largeur d’extrusion. Définissez **Largeur de ligne effective** dans **Paramètres d’impression 3D**, puis utilisez l’[aperçu des détails imprimables](auto-paint#printable-detail) de peinture automatique pour examiner cette limite.
+Pour conserver 100 mm de large avec 2 000 pixels, utilisez **0,05 mm/pixel**. Davantage de pixels peuvent décrire des contours plus fins, mais l’imprimante reste limitée par sa largeur d’extrusion. Définissez **Largeur de ligne** dans **Paramètres d’impression 3D**, puis utilisez l’[aperçu des détails imprimables](auto-paint#printable-detail) de peinture automatique pour examiner cette limite.
 
 Augmenter la taille du pixel ne réduit pas le nombre de pixels et n’allège pas intrinsèquement la génération du maillage. Pour une génération plus légère, redimensionnez ou recadrez en [mode 2D](loading-images), ou simplifiez la palette.
 
 ### Largeur de ligne effective
 
-Copiez la largeur d’extrusion prévue par le logiciel de découpe dans **Largeur de ligne effective**. La plage acceptée est de 0,1 à 2 mm. Réinitialiser **Paramètres d’impression 3D** rétablit 0,42 mm avec les autres valeurs par défaut de la section. Modifier ce champ ne change pas le profil de l’imprimante.
+Copiez la largeur d’extrusion prévue par le logiciel de découpe dans **Largeur de ligne**. La plage acceptée est de 0,1 à 2 mm. Réinitialiser **Paramètres d’impression 3D** rétablit 0,42 mm avec les autres valeurs par défaut de la section. Modifier ce champ ne change pas le profil de l’imprimante.
 
 La peinture automatique utilise cette largeur pour son aperçu d’avertissements de largeur, le nettoyage facultatif des points de couleur isolés et la taille des blocs de tramage de hauteur. Les commandes d’examen des avertissements et d’omission des points restent dans [Peinture automatique](auto-paint#printable-detail). Un avertissement ne signifie pas qu’un détail sera supprimé ou ne peut pas être imprimé.
 
@@ -44,9 +46,9 @@ La peinture automatique utilise cette largeur pour son aperçu d’avertissement
 
 Avec une **première couche de 0,20 mm** et des **couches normales de 0,08 mm**, les sommets de couche sont à 0,20, 0,28, 0,36 et 0,44 mm, et non à 0,08, 0,16, 0,24 et 0,32 mm. Kromacut ajuste les épaisseurs de couleur à cette grille.
 
-Si la **Hauteur de première couche** est plus fine que la **Hauteur de couche**, Kromacut utilise à la place une couche normale comme première couche, et une note sous le champ l’indique. Avec une première couche de 0,10 mm et des couches normales de 0,30 mm, les dessus de couche sont à 0,30, 0,60 et 0,90 mm. Le modèle, les instructions d’impression et les réglages du slicer dans le 3MF utilisent tous cette première couche : chaque changement de couleur commence donc sur une couche du slicer. Pour un STL, réglez la première couche du slicer sur la même valeur.
+Si la **Première couche** est plus fine que la **Hauteur de couche**, Kromacut utilise à la place une couche normale comme première couche, et une note sous les champs l’indique. Avec une première couche de 0,10 mm et des couches normales de 0,30 mm, les dessus de couche sont à 0,30, 0,60 et 0,90 mm. Le modèle, les instructions d’impression et les réglages du slicer dans le 3MF utilisent tous cette première couche : chaque changement de couleur commence donc sur une couche du slicer. Pour un STL, réglez la première couche du slicer sur la même valeur.
 
-Changer la **Hauteur de couche** réinitialise les épaisseurs manuelles au nouveau pas normal, puis applique le minimum de la première couleur. Changer la **Hauteur de première couche** réinitialise la première couleur à son nouveau minimum. Définissez-les avant d’affiner les curseurs et revérifiez le plan si elles changent.
+Changer la **Hauteur de couche** réinitialise les épaisseurs manuelles au nouveau pas normal, puis applique le minimum de la première couleur. Changer la **Première couche** réinitialise la première couleur à son nouveau minimum. Définissez-les avant d’affiner les curseurs et revérifiez le plan si elles changent.
 
 Les champs acceptent de larges plages : 0,01–10 mm/pixel pour la taille du pixel, 0,01–10 mm pour la hauteur de couche et 0–10 mm pour la première couche. Ce sont des limites de saisie, pas des réglages recommandés ; la première couleur reste ajustée à son minimum physique. Utilisez des valeurs compatibles avec votre buse, matériau et logiciel de découpe. Une hauteur plus fine modifie les recettes disponibles en peinture automatique ; elle ne rend pas automatiquement compatible l’étalonnage existant.
 
@@ -119,7 +121,7 @@ La limite raccourcit les transitions de peinture automatique sur des frontières
 
 ## Détails imprimables
 
-Définissez **Largeur de ligne effective** dans **Paramètres d’impression 3D**, puis utilisez **Ouvrir l’aperçu** en peinture automatique pour examiner les zones étroites de couleurs sources. **Omettre les points de couleur isolés** remplace facultativement les couleurs uniquement présentes dans de minuscules points enclavés, tout en préservant les lignes fines et détails connectés. Les avertissements et les nombres de pixels réellement omis sont affichés séparément. Consultez [Détails imprimables](auto-paint#printable-detail).
+Définissez **Largeur de ligne** dans **Paramètres d’impression 3D**, puis utilisez **Ouvrir l’aperçu** en peinture automatique pour examiner les zones étroites de couleurs sources. **Omettre les points de couleur isolés** remplace facultativement les couleurs uniquement présentes dans de minuscules points enclavés, tout en préservant les lignes fines et détails connectés. Les avertissements et les nombres de pixels réellement omis sont affichés séparément. Consultez [Détails imprimables](auto-paint#printable-detail).
 
 ## Correspondance des couleurs améliorée
 

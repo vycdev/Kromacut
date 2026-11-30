@@ -47,7 +47,7 @@ Il ridimensionamento sfuma e può introdurre colori misti sui bordi e trasparenz
 
 ### Dimensioni fisiche in 3D
 
-**Dimensione pixel (XY)** è millimetri per pixel, non risoluzione. Un’immagine opaca larga 1000 pixel a 0,1 mm/pixel misura 100 mm. A 500 pixel con stessa impostazione misura 50 mm. Passare a 0,2 mm/pixel recupera 100 mm, non i dettagli scartati. Margini esterni completamente trasparenti sono esclusi dall’impronta.
+**Dimensione pixel** è millimetri per pixel, non risoluzione. Un’immagine opaca larga 1000 pixel a 0,1 mm/pixel misura 100 mm. A 500 pixel con stessa impostazione misura 50 mm. Passare a 0,2 mm/pixel recupera 100 mm, non i dettagli scartati. Margini esterni completamente trasparenti sono esclusi dall’impronta.
 
 Ridurre pixel diminuisce elaborazione e geometria. Cambiare solo Dimensione pixel non ne rimuove. Vedi [Modalità 3D](3d-mode) per la scala fisica.
 

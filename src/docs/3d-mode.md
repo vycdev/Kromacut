@@ -13,14 +13,16 @@ Use **Auto-paint** to predict blends from your real filaments and find a stack f
 
 ## 3D Print Settings
 
-| Control                  | Effect on the model                                                                                                 | What to check                                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Pixel Size (XY)**      | Millimetres per image pixel in both horizontal directions.                                                          | The **Model** badge estimates physical width, height, and depth before building.                                    |
-| **Layer Height**         | The regular vertical step used for heights and swaps.                                                               | Match the slicer. Smaller layers give finer height choices, not narrower extrusion lines.                           |
-| **First Layer Height**   | The first step above the plate.                                                                                     | Match this separately. The first color must be at least the greater of regular and first-layer heights.             |
-| **Effective line width** | The extrusion width used for Auto-paint's printable-detail checks and height dithering.                             | Match your slicer's intended line width, not nozzle diameter or Pixel Size. It does not change the printer profile. |
-| **Smooth Meshing**       | Changes pixel-stepped boundaries to smoothed connected contours.                                                    | Changes exported geometry, not just lighting. It does not add image detail or iron the surface.                     |
-| **Reset**                | Restores 0.1 mm/pixel, 0.12 mm regular layers, 0.2 mm first layer, 0.42 mm effective line width, and smoothing off. | Also resets manual thicknesses to minimums, preserving current color order.                                         |
+The card shows **Pixel size** and **Line width**, then **Layer height** and **First layer**, in a two-by-two grid with each unit inside its field. In a narrow sidebar the fields stack in one column. Hover or tap the ⓘ next to **Smooth Meshing** for a short explanation of its strengths.
+
+| Control            | Effect on the model                                                                                       | What to check                                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Pixel size**     | Millimetres per image pixel in both horizontal directions.                                                | The **Model** line below the fields estimates physical width, height, and depth before building.                    |
+| **Layer height**   | The regular vertical step used for heights and swaps.                                                     | Match the slicer. Smaller layers give finer height choices, not narrower extrusion lines.                           |
+| **First layer**    | The first step above the plate.                                                                           | Match this separately. The first color must be at least the greater of regular and first-layer heights.             |
+| **Line width**     | The extrusion width used for Auto-paint's printable-detail checks and height dithering.                   | Match your slicer's intended line width, not nozzle diameter or Pixel size. It does not change the printer profile. |
+| **Smooth Meshing** | Changes pixel-stepped boundaries to smoothed connected contours.                                          | Changes exported geometry, not just lighting. It does not add image detail or iron the surface.                     |
+| **Reset**          | Restores 0.1 mm/pixel, 0.12 mm regular layers, 0.2 mm first layer, 0.42 mm line width, and smoothing off. | Also resets manual thicknesses to minimums, preserving current color order.                                         |
 
 ### Pixel size is not nozzle size
 
@@ -30,13 +32,13 @@ A 1,000-pixel-wide image at **0.1 mm/pixel** produces a model about **100 mm** w
 
 _Schematic. XY size, image resolution, and extrusion width are separate controls._
 
-To keep a 100 mm width with 2,000 image pixels, use **0.05 mm/pixel**. More pixels can describe finer edges, but the printer still has an extrusion-width limit. Set **Effective line width** in **3D Print Settings**, then use Auto-paint's [printable-detail preview](auto-paint#printable-detail) to inspect that limitation.
+To keep a 100 mm width with 2,000 image pixels, use **0.05 mm/pixel**. More pixels can describe finer edges, but the printer still has an extrusion-width limit. Set **Line width** in **3D Print Settings**, then use Auto-paint's [printable-detail preview](auto-paint#printable-detail) to inspect that limitation.
 
 Increasing pixel size does not reduce pixel count or make the mesh inherently cheaper to generate. For a lighter build, resize or crop in [2D mode](loading-images), or simplify its palette.
 
 ### Effective line width
 
-Copy the slicer's intended extrusion width into **Effective line width**. It accepts 0.1 to 2 mm. Resetting **3D Print Settings** restores it to 0.42 mm along with the section's other defaults. Editing this field does not change the printer profile.
+Copy the slicer's intended extrusion width into **Line width**. It accepts 0.1 to 2 mm. Resetting **3D Print Settings** restores it to 0.42 mm along with the section's other defaults. Editing this field does not change the printer profile.
 
 Auto-paint uses this width for its width-warning preview, optional isolated-color-speck cleanup, and height-dither block size. The controls for inspecting warnings or omitting isolated specks remain in [Auto-paint](auto-paint#printable-detail). Warnings do not mean that a feature will be removed or cannot print.
 
@@ -44,11 +46,11 @@ Auto-paint uses this width for its width-warning preview, optional isolated-colo
 
 With a **0.20 mm first layer** and **0.08 mm regular layers**, layer tops are at 0.20, 0.28, 0.36, and 0.44 mm. They are not 0.08, 0.16, 0.24, and 0.32 mm. Kromacut reconciles color thicknesses to this grid.
 
-If **First Layer Height** is thinner than **Layer Height**, Kromacut uses one regular layer as the first layer instead, and a note under the field says so. With a 0.10 mm first layer and 0.30 mm regular layers, layer tops are at 0.30, 0.60, and 0.90 mm. The model, the print instructions, and the slicer settings in the 3MF all use this first layer, so every color change starts on a slicer layer. For an STL, set your slicer's first layer to the same value.
+If **First layer** is thinner than **Layer height**, Kromacut uses one regular layer as the first layer instead, and a note under the fields says so. With a 0.10 mm first layer and 0.30 mm regular layers, layer tops are at 0.30, 0.60, and 0.90 mm. The model, the print instructions, and the slicer settings in the 3MF all use this first layer, so every color change starts on a slicer layer. For an STL, set your slicer's first layer to the same value.
 
-Changing **Layer Height** resets manual thicknesses to the new regular step, then applies the first-color minimum. Changing **First Layer Height** resets the first color to its new minimum. Set these before tuning sliders and recheck the plan if they change.
+Changing **Layer height** resets manual thicknesses to the new regular step, then applies the first-color minimum. Changing **First layer** resets the first color to its new minimum. Set these before tuning sliders and recheck the plan if they change.
 
-The fields accept broad application ranges: 0.01–10 mm/pixel for Pixel Size, 0.01–10 mm for Layer Height, and 0–10 mm for First Layer Height. These are input limits, not recommended printer settings; the first color is still reconciled to its physical minimum. Use values your nozzle, material, and slicer support. A finer height changes Auto-paint's available recipes; it does not automatically make existing calibration compatible.
+The fields accept broad application ranges: 0.01–10 mm/pixel for Pixel size, 0.01–10 mm for Layer height, and 0–10 mm for First layer. These are input limits, not recommended printer settings; the first color is still reconciled to its physical minimum. Use values your nozzle, material, and slicer support. A finer height changes Auto-paint's available recipes; it does not automatically make existing calibration compatible.
 
 ## Manual Mode
 
@@ -68,7 +70,7 @@ Manual preview and export use image colors, not the Auto-paint HD model. Thin re
 
 ### Adjust and reset thicknesses
 
-Drag a slider and release to commit. Later runs step by **Layer Height**. The first starts at its minimum and adds regular steps. Increasing a lower run raises all later surfaces and moves their swaps, not just regions where the lower color remains visible.
+Drag a slider and release to commit. Later runs step by **Layer height**. The first starts at its minimum and adds regular steps. Increasing a lower run raises all later surfaces and moves their swaps, not just regions where the lower color remains visible.
 
 The **Color Slice Heights** reset sorts dark to light by luminance and assigns minimum thicknesses. It differs from resetting **3D Print Settings**, which also changes physical print parameters but preserves order.
 
@@ -78,11 +80,11 @@ Manual controls and swap instructions support **64 colors**. Reduce larger palet
 
 Choose a smoothing strength for the physical model. The selected strength applies to the 3D preview, STL, and 3MF when you click **Build 3D Model**.
 
-| Strength | Use it for |
-| --- | --- |
-| **None** | Pixel art, exact square-grid edges, or the fastest generation. Matches the previous disabled setting. |
-| **Minimal** | A light cleanup of jagged corners while retaining more pixel detail. |
-| **Medium** | The familiar result from the previous enabled setting. |
+| Strength       | Use it for                                                                                                                        |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **None**       | Pixel art, exact square-grid edges, or the fastest generation. Matches the previous disabled setting.                             |
+| **Minimal**    | A light cleanup of jagged corners while retaining more pixel detail.                                                              |
+| **Medium**     | The familiar result from the previous enabled setting.                                                                            |
 | **Aggressive** | Stronger smoothing along curved or diagonal outlines, including remaining stair steps. Keeps the same bounded movement as Medium. |
 
 All smoothing presets keep boundary movement below half a source pixel and preserve welded caps and walls. Smoothing changes exported geometry; it does not add image detail or repair unprintably small features. Rebuild and inspect the slicer preview after changing the strength. Existing saved on/off settings load as Medium/None.
@@ -117,7 +119,7 @@ The cap shortens Auto-paint transitions on valid layer boundaries but cannot rem
 
 ## Printable Detail
 
-Set **Effective line width** in **3D Print Settings**, then use **Open preview** in Auto-paint to inspect thin source-color regions. **Omit isolated color specks** optionally replaces colors used only in tiny enclosed specks, while preserving thin lines and connected detail. Warnings and actual omitted-pixel counts are shown separately. See [Printable detail](auto-paint#printable-detail).
+Set **Line width** in **3D Print Settings**, then use **Open preview** in Auto-paint to inspect thin source-color regions. **Omit isolated color specks** optionally replaces colors used only in tiny enclosed specks, while preserving thin lines and connected detail. Warnings and actual omitted-pixel counts are shown separately. See [Printable detail](auto-paint#printable-detail).
 
 ## Enhanced Color Matching
 

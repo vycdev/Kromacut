@@ -52,7 +52,7 @@ L’option **Accélération WebAssembly** des paramètres exécute le **Détrama
 
 ## Paramètres d’impression enregistrés
 
-Kromacut mémorise dans le navigateur des paramètres comme **Taille du pixel (XY)**, **Hauteur de couche**, **Hauteur de première couche**, **Largeur de ligne effective** et **Maillage lissé**.
+Kromacut mémorise dans le navigateur des paramètres comme **Taille des pixels**, **Hauteur de couche**, **Première couche**, **Largeur de ligne** et **Maillage lissé**.
 
 Utilisez le bouton de réinitialisation de **Paramètres d’impression 3D** pour revenir aux valeurs par défaut de la section, dont 0,42 mm pour la largeur de ligne effective.
 
@@ -71,7 +71,7 @@ Les paramètres de peinture automatique sont conservés entre sessions, notammen
 - La préservation de la séparation des couleurs, sa limite ΔE de correspondance unique et l’exigence éventuelle d’une correspondance unique pour chaque couleur.
 - La limite totale de répétitions, partagée entre les apparitions supplémentaires de filaments dans l’empilement.
 - Le détail des transitions et le tramage de hauteur.
-- La largeur de ligne effective, modifiée dans **Paramètres d’impression 3D**, pour les avertissements de largeur, le nettoyage des points isolés et le tramage de hauteur, ainsi que la préférence **Omettre les points de couleur isolés**. Cette préférence de nettoyage ne supprime pas tous les avertissements de largeur et ne contrôle pas le tramage de hauteur.
+- La largeur de ligne, modifiée dans **Paramètres d’impression 3D**, pour les avertissements de largeur, le nettoyage des points isolés et le tramage de hauteur, ainsi que la préférence **Omettre les points de couleur isolés**. Cette préférence de nettoyage ne supprime pas tous les avertissements de largeur et ne contrôle pas le tramage de hauteur.
 - La peinture à plat et sa préférence face vers le haut sans couche transparente.
 - Le mode multi-têtes, le nombre de têtes, la profondeur de recherche et le regroupement des couleurs.
 - L’algorithme d’optimisation et sa graine.

@@ -52,7 +52,7 @@ Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster
 
 ## Gespeicherte Druckeinstellungen
 
-Kromacut merkt sich im Browser Druckeinstellungen wie **Pixelgröße (XY)**, **Schichthöhe**, **Höhe der ersten Schicht**, **Effektive Linienbreite** und **Glatte Vernetzung**.
+Kromacut merkt sich im Browser Druckeinstellungen wie **Pixelgröße**, **Schichthöhe**, **Erste Schicht**, **Linienbreite** und **Glatte Vernetzung**.
 
 Verwende die Rücksetz-Schaltfläche unter **3D-Druckeinstellungen**, um zu den Standardwerten dieses Bereichs zurückzukehren, einschließlich 0,42 mm effektiver Linienbreite.
 
@@ -71,7 +71,7 @@ Auto-paint-Einstellungen bleiben sitzungsübergreifend erhalten, darunter:
 - Farbtrennung erhalten, deren ΔE-Grenze für eindeutige Zuordnung und die Vorgabe, ob jede Farbe eindeutig zugeordnet werden muss.
 - Gesamtlimit für Wiederholungen, also die gemeinsam genutzten zusätzlichen Filamentvorkommen im Stapel.
 - Übergangsdetail und Höhen-Dithering.
-- Effektive Linienbreite, bearbeitet unter **3D-Druckeinstellungen**, für Breitenwarnungen, die Bereinigung isolierter Punkte und Höhen-Dithering sowie die gespeicherte Auswahl **Isolierte Farbpunkte auslassen**. Diese Bereinigungsoption entfernt nicht jede Breitenwarnung und steuert nicht das Höhen-Dithering.
+- Linienbreite, bearbeitet unter **3D-Druckeinstellungen**, für Breitenwarnungen, die Bereinigung isolierter Punkte und Höhen-Dithering sowie die gespeicherte Auswahl **Isolierte Farbpunkte auslassen**. Diese Bereinigungsoption entfernt nicht jede Breitenwarnung und steuert nicht das Höhen-Dithering.
 - Flat Paint und dessen Auswahl für Bildseite oben ohne transparente Schicht.
 - Mehrkopfmodus, Druckkopfzahl, Suchtiefe und Farbgruppierung.
 - Optimierungsalgorithmus und Startwert.

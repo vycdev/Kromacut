@@ -16,7 +16,7 @@ El flujo de exportación empieza cuando la imagen 2D y los controles 3D están l
 Comprueba lo siguiente:
 
 1. En 2D, reduce la imagen a un número práctico de colores.
-2. En **Ajustes de impresión 3D**, elige las dimensiones con **Tamaño de píxel (XY)**. Haz coincidir **Altura de capa** y **Altura de primera capa** con el laminador, y **Ancho de línea efectivo** con la extrusión prevista para los controles de detalles imprimibles y el tramado de altura.
+2. En **Ajustes de impresión 3D**, elige las dimensiones con **Tamaño de píxel**. Haz coincidir **Altura de capa** y **Primera capa** con el laminador, y **Ancho de línea** con la extrusión prevista para los controles de detalles imprimibles y el tramado de altura.
 3. Elige **Manual** o **Pintura automática**.
 4. Haz clic en **Generar modelo 3D**.
 5. Inspecciona el modelo y la **Vista previa de capas**.
@@ -59,7 +59,7 @@ El panel **Instrucciones de impresión** proporciona:
 - **Plan de cambios de color** con números de capa y alturas aproximadas.
 - Un botón **Copiar** para el plan completo en texto sin formato.
 
-Usa el plan copiado junto a la vista del laminador. Los números dependen de **Altura de capa** y **Altura de primera capa**, así que mantén esos valores coherentes.
+Usa el plan copiado junto a la vista del laminador. Los números dependen de **Altura de capa** y **Primera capa**, así que mantén esos valores coherentes.
 
 ![Una primera capa de 0,10 mm seguida de capas de 0,04 mm. El cambio antes de la capa 4 está en la frontera de 0,18 mm, mientras la nueva capa termina a 0,22 mm.](41_swap_layers.svg)
 
@@ -96,7 +96,7 @@ En la aplicación de escritorio, **Abrir en el laminador** del menú de descarga
 
 - Genera el modelo después de cambiar ajustes 3D.
 - No te bases solo en el recorte visible de capas: se exporta el modelo completo.
-- Si la malla pesa demasiado para generarla o laminarla, recorta o reduce la resolución en 2D y elimina regiones de color innecesarias. Aumentar **Tamaño de píxel (XY)** agranda los mismos píxeles; no reduce su número ni simplifica la malla.
+- Si la malla pesa demasiado para generarla o laminarla, recorta o reduce la resolución en 2D y elimina regiones de color innecesarias. Aumentar **Tamaño de píxel** agranda los mismos píxeles; no reduce su número ni simplifica la malla.
 - Si las instrucciones de cambios están desactivadas por demasiados colores, vuelve a [Reducir colores](reducing-colors#image-colors).
 
 Siguiente: [Ajustes y controles](settings-and-controls).

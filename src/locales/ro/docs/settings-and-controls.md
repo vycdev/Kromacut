@@ -52,7 +52,7 @@ Comutatorul **Accelerare WebAssembly** din Setări rulează **Eliminare ditherin
 
 ## Setările de imprimare salvate
 
-Kromacut memorează în browser setări precum **Dimensiunea pixelului (XY)**, **Înălțimea stratului**, **Înălțimea primului strat**, **Lățimea efectivă a liniei** și **Geometrie netezită**.
+Kromacut memorează în browser setări precum **Dimensiunea pixelului**, **Înălțimea stratului**, **Primul strat**, **Lățimea liniei** și **Geometrie netezită**.
 
 Folosește butonul de resetare din **Setări de imprimare 3D** pentru a reveni la valorile implicite ale secțiunii, inclusiv 0,42 mm pentru lățimea efectivă a liniei.
 
@@ -71,7 +71,7 @@ Setările Auto-paint sunt păstrate între sesiuni, inclusiv:
 - Păstrarea separării culorilor, limita sa ΔE pentru potrivire unică și dacă fiecare culoare necesită o potrivire unică.
 - Limita totală de repetări (apariții suplimentare ale filamentelor, împărțite în întreaga stivă).
 - Detalierea tranzițiilor și ditheringul de înălțime.
-- Lățimea efectivă a liniei (editată în **Setări de imprimare 3D**) pentru avertismente de lățime, curățarea punctelor izolate și dithering de înălțime, plus preferința salvată **Omite punctele de culoare izolate**. Preferința de curățare nu elimină toate avertismentele de lățime și nu controlează ditheringul de înălțime.
+- Lățimea liniei (editată în **Setări de imprimare 3D**) pentru avertismente de lățime, curățarea punctelor izolate și dithering de înălțime, plus preferința salvată **Omite punctele de culoare izolate**. Preferința de curățare nu elimină toate avertismentele de lățime și nu controlează ditheringul de înălțime.
 - Flat Paint și preferința sa pentru fața în sus, fără strat transparent.
 - Modul cu mai multe capete, numărul de capete, profunzimea căutării și gruparea culorilor.
 - Algoritmul optimizatorului și sămânța aleatorie.

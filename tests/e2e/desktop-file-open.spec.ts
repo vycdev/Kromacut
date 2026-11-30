@@ -502,10 +502,8 @@ for (const outcome of ['convert', 'dismiss'] as const) {
                 filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
             }),
         };
-        await page
-            .getByTitle('Convert from TD (lithophane/backlit value)', { exact: true })
-            .first()
-            .click();
+        await page.getByTestId('filament-status-chip').first().click();
+        await page.getByRole('menuitem', { name: 'Convert from TD…', exact: true }).click();
         const draft = page.getByPlaceholder('e.g. 4.0', { exact: true });
         await draft.fill('7.3');
         await openFiles(page, [replacement]);

@@ -115,6 +115,8 @@ interface FilamentCalibrationDialogProps {
     onApply: (updates: CalibrationApplyUpdate[]) => void;
     /** Tab to show when the dialog opens; Hiding Distance when omitted. */
     initialSurface?: CalibrationSurface;
+    /** Filament to preselect when the dialog opens; none when omitted. */
+    initialFilamentId?: string;
 }
 
 interface CalibrationTarget {
@@ -227,6 +229,7 @@ export function FilamentCalibrationDialog({
     onDeleteStackMatrixCalibration,
     onApply,
     initialSurface,
+    initialFilamentId,
 }: FilamentCalibrationDialogProps) {
     const { t } = useTranslation('calibration');
     const [calibrationSurface, setCalibrationSurface] =
@@ -480,10 +483,11 @@ export function FilamentCalibrationDialog({
             if (!wasOpenRef.current) {
                 reset();
                 if (initialSurface) setCalibrationSurface(initialSurface);
+                if (initialFilamentId) setSelectedIds(new Set([initialFilamentId]));
             }
         }
         wasOpenRef.current = open;
-    }, [cancelCloseReset, initialSurface, open, reset]);
+    }, [cancelCloseReset, initialFilamentId, initialSurface, open, reset]);
 
     useEffect(() => cancelCloseReset, [cancelCloseReset]);
 

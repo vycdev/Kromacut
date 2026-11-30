@@ -37,11 +37,11 @@ Try these in order:
 2. In Manual mode, check the image color count. Many colors create many stacked slices, so the model naturally becomes taller.
 3. Reduce colors in **2D** if you do not need every color as a separate printed layer.
 4. In Manual mode, reduce one or more color slice heights.
-5. Confirm **Layer Height** and **First Layer Height** match your actual slicer settings.
+5. Confirm **Layer height** and **First layer** match your actual slicer settings.
 
 ## The Model Is Too Large In X Or Y
 
-Lower **Pixel Size (XY)** to make the model smaller. Crop the image first if there is unused border or background.
+Lower **Pixel size** to make the model smaller. Crop the image first if there is unused border or background.
 
 ## The Image Has Speckles Or Tiny Islands
 
