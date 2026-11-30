@@ -40,8 +40,8 @@ export const SwatchChip: React.FC<{ swatch: PanelSwatch; className: string }> = 
 }) => <span className={className} style={swatchBackground(swatch)} aria-hidden />;
 
 /**
- * Focus from the keyboard, not a click: only that highlights a color, so a clicked or
- * programmatically refocused swatch doesn't keep the canvas dimmed.
+ * Focus from the keyboard, not a click: only that highlights a color, so a clicked swatch
+ * doesn't keep the canvas dimmed. A swatch refocused after Escape counts as keyboard focus.
  */
 function keyboardFocus(e: React.FocusEvent<HTMLElement>) {
     try {

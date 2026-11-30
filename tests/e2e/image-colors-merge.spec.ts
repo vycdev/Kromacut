@@ -6,9 +6,9 @@ const colorCount = (page: Page) =>
     page.getByTitle('Number of opaque color swatches (transparent excluded)', { exact: true });
 
 /** Each swatch's tooltip: hex, alpha, and pixel count, in display order. */
-const swatchTitles = (page: Page) =>
+const swatchTitles = (page: Page, testId: 'swatch-grid' | 'swatch-list' = 'swatch-grid') =>
     page
-        .getByTestId('swatch-grid')
+        .getByTestId(testId)
         .locator('button')
         .evaluateAll((buttons) => buttons.map((b) => b.getAttribute('title') ?? ''));
 
@@ -87,14 +87,15 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
         buffer: Buffer.from(await mergeFixture(page), 'base64'),
     });
     await expect(currentSize(page)).toContainText('40x10');
-    await expect(colorCount(page)).toHaveText('5');
+    await expect(colorCount(page)).toHaveText('6');
     const before = await swatchTitles(page);
     const pixelsBefore = await shownImage(page);
     expect(before).toEqual([
         '#ff0000  alpha:255  count:200',
         '#0000ff  alpha:255  count:120',
-        '#ffff00  alpha:128  count:40',
+        '#00ff00  alpha:255  count:20',
         '#800000  alpha:255  count:20',
+        '#ffff00  alpha:128  count:20',
         '#ffffff  alpha:255  count:20',
     ]);
     const grid = page.getByTestId('swatch-grid');
@@ -147,14 +148,15 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
     // Merge: only the blur tone's pixels move, the count drops by one, and nothing else changes,
     // including the semi-transparent yellow's alpha.
     await page.getByTestId('merge-apply').click();
-    await expect(colorCount(page)).toHaveText('4');
+    await expect(colorCount(page)).toHaveText('5');
     await expect(popover).toHaveCount(0);
     await expect
         .poll(() => swatchTitles(page))
         .toEqual([
             '#ff0000  alpha:255  count:200',
             '#0000ff  alpha:255  count:140',
-            '#ffff00  alpha:128  count:40',
+            '#00ff00  alpha:255  count:20',
+            '#ffff00  alpha:128  count:20',
             '#ffffff  alpha:255  count:20',
         ]);
 
@@ -172,11 +174,11 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
     // One Undo step restores the image exactly, pixel for pixel; Redo merges again.
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(colorCount(page)).toHaveText('5');
+    await expect(colorCount(page)).toHaveText('6');
     await expect.poll(() => swatchTitles(page)).toEqual(before);
     await expect.poll(() => shownImage(page)).toEqual(pixelsBefore);
     await page.getByRole('button', { name: 'Redo', exact: true }).click();
-    await expect(colorCount(page)).toHaveText('4');
+    await expect(colorCount(page)).toHaveText('5');
 });
 
 test('@smoke The merge popover works in the list view and keeps Recolor', async ({ page }) => {
@@ -202,10 +204,35 @@ test('@smoke The merge popover works in the list view and keeps Recolor', async 
     await row.click();
     await expect(popover).toBeVisible();
 
-    // A canvas click picks any target, even one that is not suggested first.
-    const red = await imagePoint(page, 2, 2);
-    await page.mouse.click(red.x, red.y);
-    await expect(page.getByTestId('merge-apply')).toHaveText('Merge into #ff0000');
+    // A canvas click picks any target, even one neither row suggests: here the
+    // semi-transparent yellow, which the alpha difference keeps out of the closest four.
+    const suggested = await popover
+        .getByTestId('merge-target')
+        .evaluateAll((b) => b.map((x) => x.getAttribute('data-color')));
+    expect(suggested).not.toContain('#ffff0080');
+    const yellow = await imagePoint(page, 34, 2);
+    await page.mouse.click(yellow.x, yellow.y);
+    await expect(popover.getByRole('region', { name: 'Picked from the image' })).toContainText(
+        '#ffff0080'
+    );
+    await expect(page.getByTestId('merge-apply')).toHaveText('Merge into #ffff0080');
+
+    // The merged pixels take the target's alpha, and one Undo brings white back.
+    const titles = await swatchTitles(page, 'swatch-list');
+    await page.getByTestId('merge-apply').click();
+    await expect
+        .poll(() => swatchTitles(page, 'swatch-list'))
+        .toEqual([
+            '#ff0000  alpha:255  count:200',
+            '#0000ff  alpha:255  count:120',
+            '#ffff00  alpha:128  count:40',
+            '#00ff00  alpha:255  count:20',
+            '#800000  alpha:255  count:20',
+        ]);
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect.poll(() => swatchTitles(page, 'swatch-list')).toEqual(titles);
+    await row.click();
+    await expect(popover).toBeVisible();
 
     // Recolor… opens today's color picker.
     await popover.getByRole('button', { name: 'Recolor…', exact: true }).click();
@@ -221,7 +248,8 @@ test('@smoke The merge popover works in the list view and keeps Recolor', async 
 
 /**
  * 40×10: red 200 px, a dark red "blur" column of 20 px between red and blue, blue 120,
- * semi-transparent yellow 40 (alpha 128; 0/255 channels survive premultiplication), white 20.
+ * semi-transparent yellow 20 (alpha 128; 0/255 channels survive premultiplication), green 20,
+ * white 20.
  */
 async function mergeFixture(page: Page) {
     return page.evaluate(() => {
@@ -233,7 +261,8 @@ async function mergeFixture(page: Page) {
             [0, 20, 'rgb(255, 0, 0)'],
             [20, 2, 'rgb(128, 0, 0)'],
             [22, 12, 'rgb(0, 0, 255)'],
-            [34, 4, 'rgba(255, 255, 0, 0.5)'],
+            [34, 2, 'rgba(255, 255, 0, 0.5)'],
+            [36, 2, 'rgb(0, 255, 0)'],
             [38, 2, 'rgb(255, 255, 255)'],
         ] as const) {
             ctx.fillStyle = color;

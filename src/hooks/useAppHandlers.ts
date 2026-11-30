@@ -11,7 +11,12 @@ import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
 
 export interface UseAppHandlersParams {
-    beginEdit: () => (() => boolean) | null;
+    /**
+     * Take the shared image-edit lock, as Quantize and Dedither do, so no other edit can land
+     * while a swatch remap encodes. Returns null when another edit holds it.
+     */
+    beginExclusiveEdit: () => (() => boolean) | null;
+    endExclusiveEdit: () => void;
     canvasPreviewRef: RefObject<CanvasPreviewHandle | null>;
     imageSrc?: string | null;
     invalidate: () => void;
@@ -110,7 +115,8 @@ function exportFileName(extension: string) {
 
 export function useAppHandlers(params: UseAppHandlersParams) {
     const {
-        beginEdit,
+        beginExclusiveEdit,
+        endExclusiveEdit,
         canvasPreviewRef,
         imageSrc,
         invalidate,
@@ -412,9 +418,9 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         async (from: Rgba, to: Rgba) => {
             // One remap at a time: a second one started from the same pixels would be dropped
             // when the first lands, after its popover had already closed.
-            if (remapBusyRef.current) return;
-            const current = beginEdit();
-            if (!current || !canvasPreviewRef.current || !imageSrc) return;
+            if (remapBusyRef.current || !canvasPreviewRef.current || !imageSrc) return;
+            const current = beginExclusiveEdit();
+            if (!current) return;
             remapBusyRef.current = true;
             onSwatchRemapBusyChange?.(true);
             try {
@@ -437,11 +443,20 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             } catch (err) {
                 if (current()) console.warn('swatch remap failed', err);
             } finally {
+                endExclusiveEdit();
                 remapBusyRef.current = false;
                 onSwatchRemapBusyChange?.(false);
             }
         },
-        [beginEdit, canvasPreviewRef, imageSrc, invalidate, setImage, onSwatchRemapBusyChange]
+        [
+            beginExclusiveEdit,
+            endExclusiveEdit,
+            canvasPreviewRef,
+            imageSrc,
+            invalidate,
+            setImage,
+            onSwatchRemapBusyChange,
+        ]
     );
 
     /** Merge one image color into another color already in the image. */

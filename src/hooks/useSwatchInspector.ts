@@ -74,8 +74,24 @@ export function useSwatchInspector({
     const [pickActive, setPickActiveState] = useState(false);
     // Colors, not swatch entries: a color picked on the image counts even when it is beyond the
     // swatch list's cap.
-    const [selectedColor, setSelectedColor] = useState<Rgba | null>(null);
-    const [targetColor, setTargetColor] = useState<Rgba | null>(null);
+    // Bound to the committed image they were chosen on: a new image, an edit, or Undo drops
+    // them, so a merge never carries over to other pixels.
+    const [selection, setSelection] = useState<{
+        image: HTMLCanvasElement | null;
+        color: Rgba;
+        target: Rgba | null;
+    } | null>(null);
+    const current = selection && selection.image === imageCanvas ? selection : null;
+    const selectedColor = current?.color ?? null;
+    const targetColor = current?.target ?? null;
+    const imageRef = useRef(imageCanvas);
+    imageRef.current = imageCanvas;
+    const setSelectedColor = useCallback((color: Rgba | null) => {
+        setSelection(color ? { image: imageRef.current, color, target: null } : null);
+    }, []);
+    const setTargetColor = useCallback((target: Rgba | null) => {
+        setSelection((sel) => (sel ? { ...sel, target } : sel));
+    }, []);
     const [highlightKey, setHighlightKey] = useState<string | null>(null);
     const enabledRef = useRef(enabled);
     enabledRef.current = enabled;
@@ -102,7 +118,7 @@ export function useSwatchInspector({
         setSelectedColor(null);
         setTargetColor(null);
         setHighlightKey(null);
-    }, []);
+    }, [setSelectedColor, setTargetColor]);
     useEffect(() => {
         if (!available) reset();
     }, [available, reset]);
@@ -120,15 +136,6 @@ export function useSwatchInspector({
             touching: touchingColors(data, width, height, pixels, selectedColor),
         };
     }, [selectedColor, imageCanvas]);
-    // An edit, Undo, or a new image can remove the selected color; close its popover then.
-    const selectedGone = !!selectedColor && !!scan && scan.count === 0;
-    useEffect(() => {
-        if (selectedGone) {
-            setSelectedColor(null);
-            setTargetColor(null);
-        }
-    }, [selectedGone]);
-
     const selected =
         enabled && selectedColor && scan && scan.count > 0
             ? entryFor(selectedColor, scan.count)
@@ -136,15 +143,18 @@ export function useSwatchInspector({
     const target = selected && targetColor ? entryFor(targetColor) : null;
     const highlighted = (enabled && highlightKey && byKey.get(highlightKey)) || null;
 
-    const select = useCallback((swatch: SwatchEntry | null) => {
-        if (swatch && !enabledRef.current) return;
-        setSelectedColor(swatch ? swatchRgba(swatch.hex, swatch.a) : null);
-        setTargetColor(null);
-    }, []);
+    const select = useCallback(
+        (swatch: SwatchEntry | null) => {
+            if (swatch && !enabledRef.current) return;
+            setSelectedColor(swatch ? swatchRgba(swatch.hex, swatch.a) : null);
+            setTargetColor(null);
+        },
+        [setSelectedColor, setTargetColor]
+    );
     const setTarget = useCallback(
         (swatch: SwatchEntry | null) =>
             setTargetColor(swatch ? swatchRgba(swatch.hex, swatch.a) : null),
-        []
+        [setTargetColor]
     );
     const setPickActive = useCallback((on: boolean) => {
         setPickActiveState(on && enabledRef.current);
@@ -227,7 +237,17 @@ export function useSwatchInspector({
                 } else setPickActiveState(false);
             },
         };
-    }, [enabled, pickActive, selected, byKey, nontransparent, locale, t]);
+    }, [
+        enabled,
+        pickActive,
+        selected,
+        byKey,
+        nontransparent,
+        locale,
+        t,
+        setSelectedColor,
+        setTargetColor,
+    ]);
 
     return {
         enabled,

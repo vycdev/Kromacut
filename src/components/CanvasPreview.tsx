@@ -642,6 +642,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 ? `dim:${swatchView.color.join(',')}`
                 : `merge:${swatchView.from.join(',')}>${swatchView.to.join(',')}`
             : '';
+        const swatchPickActive =
+            !!swatchPick && !touchUpActive && !isCropMode && imageLoaded && !!imageSrc;
         const swatchViewRef = useRef(swatchView);
         swatchViewRef.current = swatchView;
         const adjustmentsRef = useRef(adjustments);
@@ -662,6 +664,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             };
         } | null>(null);
         const readSwatchSource = () => {
+            // While a new image or edit loads, the canvases still hold the previous pixels.
+            if (!hasCurrentImagePixels()) return null;
             const source = originalCanvasRef.current ?? committedCanvasRef.current;
             if (!source || !source.width || !source.height) return null;
             const cached = swatchSourceRef.current;
@@ -695,7 +699,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         useEffect(() => {
             const view = swatchViewRef.current;
             if (!view || !loadedCanvas) {
-                swatchSourceRef.current = null;
+                // Pick mode still samples the cached readback; it is freed when pick ends.
+                if (!swatchPickActive || !loadedCanvas) swatchSourceRef.current = null;
                 swatchOutRef.current = null;
                 if (swatchCanvasRef.current) {
                     swatchCanvasRef.current = null;
@@ -758,12 +763,21 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         const win = densestWindow(pixels, w, h, side);
                         let before: HTMLCanvasElement | null = null;
                         if (win) {
-                            const base = document.createElement('canvas');
-                            base.width = w;
-                            base.height = h;
-                            base.getContext('2d')?.putImageData(shownBase, 0, 0);
-                            before = crop(base, win);
-                            base.width = base.height = 1;
+                            // Only the inset's area, straight from the pixels.
+                            before = document.createElement('canvas');
+                            before.width = win.width;
+                            before.height = win.height;
+                            before
+                                .getContext('2d')
+                                ?.putImageData(
+                                    shownBase,
+                                    -win.x,
+                                    -win.y,
+                                    win.x,
+                                    win.y,
+                                    win.width,
+                                    win.height
+                                );
                         }
                         entry.merge = { key, pixels, win, before };
                     }
@@ -788,10 +802,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const frame = requestAnimationFrame(run);
             return () => cancelAnimationFrame(frame);
             // The key captures the view; the image identity and adjustments trigger a rebuild.
-        }, [swatchViewKey, loadedCanvas, imageSrc, adjustmentsSig, requestDraw]);
+        }, [swatchViewKey, loadedCanvas, imageSrc, adjustmentsSig, requestDraw, swatchPickActive]);
 
-        const swatchPickActive =
-            !!swatchPick && !touchUpActive && !isCropMode && imageLoaded && !!imageSrc;
         const swatchPickRef = useRef(swatchPick);
         swatchPickRef.current = swatchPick;
         const pickLabelRef = useRef<HTMLDivElement | null>(null);

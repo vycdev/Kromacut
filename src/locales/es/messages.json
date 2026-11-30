@@ -18,7 +18,6 @@
     "wu": "Ejecutando el cuantizador Wu",
     "sourceColors": "Preparando colores originales",
     "posterize": "Posterizando colores",
-    "overridePalette": "Asignando a la paleta de sustitución",
     "selectedPalette": "Asignando a la paleta seleccionada",
     "reducePalette": "Reduciendo la paleta a {{count}} colores",
     "loadImage": "Cargando los datos de la imagen",

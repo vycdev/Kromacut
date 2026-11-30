@@ -268,7 +268,12 @@ export const SwatchesPanel: React.FC<Props> = ({
                         modal={false}
                     >
                         <PopoverAnchor asChild>
-                            <div data-swatch-anchor ref={anchorRef}>
+                            <div
+                                data-swatch-anchor
+                                ref={anchorRef}
+                                tabIndex={-1}
+                                className="outline-none"
+                            >
                                 {view.layout === 'grid' ? (
                                     <SwatchGrid entries={ordered} {...handlers} />
                                 ) : (
@@ -293,7 +298,9 @@ export const SwatchesPanel: React.FC<Props> = ({
                                     const from = inspector.selected;
                                     const to = inspector.target;
                                     if (!from || !to) return;
+                                    // The merged color's swatch goes away; keep focus in the colors.
                                     skipReturnFocusRef.current = true;
+                                    anchorRef.current?.focus();
                                     select(null);
                                     try {
                                         await onSwatchMerge?.(from, to);

@@ -707,6 +707,10 @@ function App(): React.ReactElement | null {
     };
 
     const processingActive = isQuantizing || isDedithering;
+    // A swatch merge or recolor being saved holds the image-edit lock; controls that would start
+    // another image edit wait for it, like during processing.
+    const [swatchRemapping, setSwatchRemapping] = useState(false);
+    const imageEditBusy = processingActive || swatchRemapping;
     const imageActions = useImageEditingActions({
         imageSrc,
         imageCanvasLoading,
@@ -732,7 +736,7 @@ function App(): React.ReactElement | null {
         redo,
         canUndo,
         canRedo,
-        disabled: mode !== '2d' || docsOpen || isCropMode || processingActive,
+        disabled: mode !== '2d' || docsOpen || isCropMode || imageEditBusy,
         beginEdit: imageActions.beginEdit,
     });
 
@@ -770,8 +774,6 @@ function App(): React.ReactElement | null {
         [swatches]
     );
 
-    // A swatch merge or recolor being saved; the Image colors tools wait for it.
-    const [swatchRemapping, setSwatchRemapping] = useState(false);
     // Image colors highlight, merge preview, and pick-from-image, shared by the panel and canvas.
     const swatchInspector = useSwatchInspector({
         swatches,
@@ -796,7 +798,7 @@ function App(): React.ReactElement | null {
     // Quantize and dedither commit their result through image history, which cancels a
     // pending import, so refuse new imports until they finish rather than drop one silently.
     const dropzone = useDropzone({
-        enabled: mode === '2d' && !processingActive,
+        enabled: mode === '2d' && !imageEditBusy,
         onFile: handleFiles,
     });
     const {
@@ -807,7 +809,8 @@ function App(): React.ReactElement | null {
         onSwatchApply,
         onSwatchMerge,
     } = useAppHandlers({
-        beginEdit: imageActions.beginEdit,
+        beginExclusiveEdit: imageActions.beginProcessingEdit,
+        endExclusiveEdit: imageActions.endProcessingEdit,
         canvasPreviewRef,
         imageSrc,
         invalidate,
@@ -843,10 +846,10 @@ function App(): React.ReactElement | null {
         <PreviewActions
             placement={previewSwitchShown ? 'inline' : 'overlay'}
             mode={mode}
-            canUndo={canUndo && !processingActive}
-            canRedo={canRedo && !processingActive}
+            canUndo={canUndo && !imageEditBusy}
+            canRedo={canRedo && !imageEditBusy}
             isCropMode={isCropMode}
-            imageAvailable={!!imageSrc && !processingActive}
+            imageAvailable={!!imageSrc && !imageEditBusy}
             hasImage={!!imageSrc || recoveringImage}
             hasValidCropSelection={hasValidCropSelection}
             exportingSTL={exportingSTL}
@@ -866,7 +869,7 @@ function App(): React.ReactElement | null {
             onCancelCrop={imageActions.cancelCrop}
             onToggleCheckerboard={() => setShowCheckerboard((s) => !s)}
             onPickFile={() => inputRef.current?.click()}
-            pickFileDisabled={processingActive}
+            pickFileDisabled={imageEditBusy}
             onClear={() => {
                 setFocusStartScreen(true);
                 imageActions.clearImage();
@@ -953,7 +956,7 @@ function App(): React.ReactElement | null {
                                             ref={inputRef}
                                             type="file"
                                             accept="image/*"
-                                            disabled={processingActive}
+                                            disabled={imageEditBusy}
                                             data-testid="image-file-input"
                                             onChange={(e) => {
                                                 const file = e.currentTarget.files?.[0];
@@ -967,10 +970,10 @@ function App(): React.ReactElement | null {
                                         {/* file input stays here (hidden); uploader buttons moved to preview actions */}
                                         <fieldset
                                             className="space-y-4 min-w-0"
-                                            disabled={processingActive}
+                                            disabled={imageEditBusy}
                                         >
                                             <AdjustmentsPanel
-                                                disabled={processingActive}
+                                                disabled={imageEditBusy}
                                                 key={adjustmentsEpoch}
                                                 defs={SLIDER_DEFS}
                                                 initial={ADJUSTMENT_DEFAULTS}
@@ -990,7 +993,7 @@ function App(): React.ReactElement | null {
                                                 disabled={
                                                     !imageSrc ||
                                                     isCropMode ||
-                                                    processingActive ||
+                                                    imageEditBusy ||
                                                     imageCanvasLoading
                                                 }
                                                 onApply={imageActions.resizeCurrentImage}
@@ -1024,7 +1027,7 @@ function App(): React.ReactElement | null {
                                                 disabled={
                                                     !imageSrc ||
                                                     isCropMode ||
-                                                    processingActive ||
+                                                    imageEditBusy ||
                                                     imageCanvasLoading
                                                 }
                                                 applying={isQuantizing}

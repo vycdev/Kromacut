@@ -18,7 +18,6 @@
         "wu": "正在运行 Wu 减色",
         "sourceColors": "正在准备源颜色",
         "posterize": "正在进行色调分离",
-        "overridePalette": "正在映射到指定的替代调色板",
         "selectedPalette": "正在映射到所选调色板",
         "reducePalette": "正在将调色板减至 {{count}} 种颜色",
         "loadImage": "正在加载图像数据",

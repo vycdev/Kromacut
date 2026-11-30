@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import React from 'react';
+import React, { useRef } from 'react';
 import { Merge, Pipette, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PopoverContent } from '@/components/ui/popover';
@@ -51,6 +51,7 @@ export const SwatchMergePopover: React.FC<Props> = ({
     locale,
 }) => {
     const { t } = useTranslation('workspace');
+    const dismissedOutside = useRef(false);
     const name = (s: PanelSwatch) =>
         s.a === 0 ? t('swatchesPanel.transparent') : rgbaToHex(swatchRgba(s.hex, s.a));
     const targetKey = target ? swatchKey(target) : null;
@@ -96,10 +97,12 @@ export const SwatchMergePopover: React.FC<Props> = ({
             aria-label={t('swatchesPanel.mergeDialogLabel', { color: name(swatch) })}
             onInteractOutside={(e) => {
                 if (keepsPopoverOpen(e.target)) e.preventDefault();
+                // Dismissed by a click or focus elsewhere: that control keeps the focus.
+                else dismissedOutside.current = true;
             }}
             onCloseAutoFocus={(e) => {
                 e.preventDefault();
-                onReturnFocus();
+                if (!dismissedOutside.current) onReturnFocus();
             }}
         >
             <div className="flex items-start gap-2">

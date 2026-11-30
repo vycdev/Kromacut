@@ -234,6 +234,7 @@ export function useImageEditingActions({
     return {
         beginEdit,
         beginProcessingEdit,
+        endProcessingEdit,
         handleFiles,
         clearImage,
         loadBundledImage,

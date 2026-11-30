@@ -18,7 +18,6 @@
     "wu": "Wu-Quantisierung läuft",
     "sourceColors": "Quellfarben werden vorbereitet",
     "posterize": "Farben werden posterisiert",
-    "overridePalette": "Zuordnung zur Ersatzpalette",
     "selectedPalette": "Zuordnung zur ausgewählten Palette",
     "reducePalette": "Palette wird auf {{count}} Farben reduziert",
     "loadImage": "Bilddaten werden geladen",
