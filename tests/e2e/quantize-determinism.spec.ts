@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ROCCO_INPUT, ROCCO_KMEANS_16 } from './helpers/quantizeGoldens';
+import { openWithSample } from './helpers/sampleImage';
 
 const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
 
@@ -33,7 +34,7 @@ test.beforeEach(async ({ page }) => {
             return toBlob.apply(this, args);
         };
     });
-    await page.goto('/app');
+    await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
     await expect(currentSize(page)).toContainText('1000x835');
