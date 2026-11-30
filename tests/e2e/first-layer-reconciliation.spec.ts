@@ -184,6 +184,8 @@ test('@smoke a first layer thinner than the layer height builds, plans and expor
     );
     // The second color starts at slicer layer 2, which begins at 0.3 mm.
     await expect(page.getByText(/at layer 2 \(~/)).toBeVisible();
+    // The instructions name the first layer the model is built on.
+    await expect(page.getByText(/First layer height: 0\.300 mm/)).toBeVisible();
 
     const item = page.getByTestId('download-3mf');
     if (!(await item.isVisible())) await page.getByTestId('download-3d-model').click();
@@ -193,6 +195,7 @@ test('@smoke a first layer thinner than the layer height builds, plans and expor
     expect(project.initial_layer_print_height).toBe('0.3');
     expect(project.layer_height).toBe('0.3');
     const model = await zip.file('3D/3dmodel.model')!.async('string');
+    expect(model).toContain('<metadata name="slic3rpe:first_layer_height">0.3</metadata>');
     const zs = new Set([...model.matchAll(/<vertex [^>]*z="([^"]+)"/g)].map((m) => Number(m[1])));
     // Every material boundary is a slicer layer boundary: 0, 0.3, 0.6 mm.
     expect([...zs].sort((a, b) => a - b)).toEqual([0, 0.3, 0.6]);

@@ -200,8 +200,6 @@ function normalizeHexColor(hex: string | undefined) {
     return normalizeHexColorValue(hex, '#3b82f6');
 }
 
-const layerNumberForTransition = printLayerStartingAt;
-
 function getBuildOverlayStep(progress: number, layerCount: number, autoPaintEnabled: boolean) {
     const stepCount = Math.max(1, Math.floor(layerCount) + 1);
     const clampedProgress = clampProgress(progress);
@@ -703,7 +701,7 @@ export default function ThreeDView({
                 color,
                 startHeight: clampedStart,
                 endHeight: clampedEnd,
-                transitionLayer: layerNumberForTransition(
+                transitionLayer: printLayerStartingAt(
                     clampedStart,
                     layerHeight,
                     slicerFirstLayerHeight
