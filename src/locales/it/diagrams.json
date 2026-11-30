@@ -425,8 +425,8 @@
     "deleteTheSwatch": "Elimina il campione",
     "mapToRemainingColors": "Rimappa ai colori rimasti",
     "noTransparentHoles": "Nessun foro trasparente",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "Eliminare riesegue il quantizzatore selezionato, quindi possono cambiare anche altri colori dell’immagine.",
-    "chooseNoneForDirectRemappingUseEraserOr": "Scegli Nessuno per la rimappatura diretta; usa Gomma o alfa = 0 per rimuovere uno sfondo."
+    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "Fino a 256 colori, Eliminare sposta solo i pixel di quel colore; oltre, il quantizzatore viene eseguito prima.",
+    "above256ColorsChooseNoneForDirectRemapping": "Oltre 256 colori, scegli Nessuno per la rimappatura diretta; usa Gomma o alfa = 0 per rimuovere uno sfondo."
   },
   "36_dedither_neighbors": {
     "title": "Supporto dei vicini, non raggio di sfocatura",

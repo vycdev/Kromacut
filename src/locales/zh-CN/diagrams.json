@@ -425,8 +425,8 @@
     "deleteTheSwatch": "删除色样",
     "mapToRemainingColors": "映射到剩余颜色",
     "noTransparentHoles": "没有透明孔洞",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "删除会重新运行所选量化器，因此图像的其他颜色也可能改变。",
-    "chooseNoneForDirectRemappingUseEraserOr": "选择“无”可直接重映射；使用橡皮擦或Alpha = 0移除背景。"
+    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "不超过256色时，删除只移动该颜色的像素；超过时会先运行量化器。",
+    "above256ColorsChooseNoneForDirectRemapping": "超过256色时，选择“无”可直接重映射；使用橡皮擦或Alpha = 0移除背景。"
   },
   "36_dedither_neighbors": {
     "title": "邻域支持数，而非模糊半径",

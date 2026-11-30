@@ -425,8 +425,8 @@
     "deleteTheSwatch": "Видалити зразок",
     "mapToRemainingColors": "Зіставити з рештою кольорів",
     "noTransparentHoles": "Без прозорих отворів",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "Видалення знову запускає вибраний квантизатор, тому інші кольори зображення теж можуть змінитися.",
-    "chooseNoneForDirectRemappingUseEraserOr": "Виберіть Немає для прямого перепризначення; для видалення тла використайте Гумку або альфа = 0."
+    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "До 256 кольорів Видалення переносить лише пікселі цього кольору; якщо більше, спершу працює квантизатор.",
+    "above256ColorsChooseNoneForDirectRemapping": "Якщо кольорів понад 256, виберіть Немає для прямого перепризначення; для видалення тла використайте Гумку або альфа = 0."
   },
   "36_dedither_neighbors": {
     "title": "Підтримка сусідів, а не радіус розмиття",

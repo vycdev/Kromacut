@@ -425,7 +425,10 @@ export async function kmeansImageData(
         let changed = false;
         // assign
         for (let i = 0; i < entries.length; i++) {
-            if ((i & 4095) === 0) await maybeYield();
+            if ((i & 4095) === 0) {
+                opts?.onProgress?.(0.35 + (0.1 * (iter + i / entries.length)) / maxIter);
+                await maybeYield();
+            }
             let best = -1;
             let bestDist = Infinity;
             for (let c = 0; c < centroids.length; c++) {

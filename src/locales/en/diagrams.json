@@ -425,8 +425,8 @@
     "deleteTheSwatch": "Delete the swatch",
     "mapToRemainingColors": "Map to remaining colors",
     "noTransparentHoles": "No transparent holes",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "Delete reruns the selected quantizer, so other image colors may change as well.",
-    "chooseNoneForDirectRemappingUseEraserOr": "Choose None for direct remapping; use Eraser or alpha = 0 to remove a background."
+    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "Up to 256 colors, Delete moves only that color's pixels; above that, the quantizer runs first.",
+    "above256ColorsChooseNoneForDirectRemapping": "Above 256 colors, choose None for direct remapping; use Eraser or alpha = 0 to remove a background."
   },
   "36_dedither_neighbors": {
     "title": "Neighbor support, not a blur radius",

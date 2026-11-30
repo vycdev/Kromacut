@@ -137,10 +137,16 @@ test('@smoke deleting a swatch moves only its pixels, even with Posterize', asyn
     await swatch('#0000ff').click();
     await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(swatch('#0000ff')).toHaveCount(0);
-    const stripes = await page.evaluate(
-        () => (window as unknown as { stripes: string[][] }).stripes.at(-1)!
+    const recorded = await page.evaluate(
+        () => (window as unknown as { stripes: string[][] }).stripes
     );
+    // Delete encodes its input and then its result.
+    expect(recorded.length).toBeGreaterThanOrEqual(2);
+    const stripes = recorded[recorded.length - 1];
     // Both reds keep their exact colors; only the blue stripe moves to a remaining swatch.
     expect(stripes.slice(0, 2)).toEqual(['#f50000', '#ff0000']);
     expect(['#f50000', '#ff0000']).toContain(stripes[2]);
+    // The result was committed to history: Undo brings the blue swatch back.
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(swatch('#0000ff')).toHaveCount(1);
 });

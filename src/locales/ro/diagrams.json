@@ -425,8 +425,8 @@
     "deleteTheSwatch": "Șterge mostra",
     "mapToRemainingColors": "Remapează la culorile rămase",
     "noTransparentHoles": "Fără goluri transparente",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "Ștergerea rulează din nou cuantizatorul selectat, deci pot să se schimbe și alte culori ale imaginii.",
-    "chooseNoneForDirectRemappingUseEraserOr": "Alege Niciunul pentru remapare directă; folosește Radiera sau alfa = 0 pentru eliminarea fundalului."
+    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "Până la 256 de culori, ștergerea mută doar pixelii acelei culori; peste, cuantizatorul rulează mai întâi.",
+    "above256ColorsChooseNoneForDirectRemapping": "Peste 256 de culori, alege Niciunul pentru remapare directă; folosește Radiera sau alfa = 0 pentru eliminarea fundalului."
   },
   "36_dedither_neighbors": {
     "title": "Susținere din vecinătate, nu rază de estompare",

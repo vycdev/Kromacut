@@ -425,8 +425,8 @@
     "deleteTheSwatch": "Farbfeld löschen",
     "mapToRemainingColors": "Verbleibenden Farben zuordnen",
     "noTransparentHoles": "Keine transparenten Löcher",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "Löschen führt die gewählte Quantisierung erneut aus; dadurch können sich auch andere Bildfarben ändern.",
-    "chooseNoneForDirectRemappingUseEraserOr": "Für direkte Zuordnung Keine wählen; zum Entfernen des Hintergrunds Radierer oder Alpha = 0 verwenden."
+    "upTo256ColorsDeleteMovesOnlyThatColorsPixels": "Bis 256 Farben verschiebt Löschen nur die Pixel dieser Farbe; darüber läuft zuerst die Quantisierung.",
+    "above256ColorsChooseNoneForDirectRemapping": "Über 256 Farben für direkte Zuordnung Keine wählen; zum Entfernen des Hintergrunds Radierer oder Alpha = 0 verwenden."
   },
   "36_dedither_neighbors": {
     "title": "Nachbarunterstützung, kein Weichzeichnungsradius",
