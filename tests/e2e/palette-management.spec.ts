@@ -114,6 +114,11 @@ test('@smoke several palettes can be checked at once and the saved single choice
     await page.keyboard.press('Escape');
     await expect(trigger).toContainText('Bambu Lab PLA Basic (30)');
     await expect(clone).toBeEnabled();
+    // Tab closes the list and returns to Palette.
+    await trigger.press('ArrowDown');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('listbox', { name: 'Palette' })).toHaveCount(0);
+    await expect(trigger).toBeFocused();
     // Checking Auto unchecks everything.
     await trigger.click();
     await page.getByRole('option', { name: 'Auto', exact: true }).click();

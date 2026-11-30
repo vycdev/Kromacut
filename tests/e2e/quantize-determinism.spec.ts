@@ -284,17 +284,9 @@ test('@smoke a fixed palette without dark tones shows a gap note, and Keep detai
     await expect(palette).toContainText('2 palettes');
     await page.getByRole('combobox', { name: 'Algorithm', exact: true }).click();
     await page.getByRole('option', { name: 'None (postprocess only)', exact: true }).click();
-    const applied = (
-        await page.evaluate(() => (window as unknown as { stripes: string[][] }).stripes)
-    ).length;
     await apply.click();
-    await expect
-        .poll(
-            async () =>
-                (await page.evaluate(() => (window as unknown as { stripes: string[][] }).stripes))
-                    .length
-        )
-        .toBeGreaterThan(applied);
-    expect((await lastStripes())[0]).toBe('#000000');
+    // Black takes Bambu's black; the stripe grays still take the gray palette's darkest gray
+    // (Bambu alone would give #545454). The source capture has its own grays, so it never matches.
+    await expect.poll(lastStripes).toEqual(['#000000', '#333333', '#333333']);
     await expect(note).toHaveCount(0);
 });

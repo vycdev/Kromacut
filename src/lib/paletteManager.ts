@@ -204,24 +204,26 @@ export function loadSelectedPaletteIds(): string[] {
 }
 
 /**
- * Save both keys. A key that cannot be written is removed instead, so a stale value never
- * outvotes the one that was saved: without the list the single choice is read, and without the
- * single choice the list is.
+ * Save both keys. A list that cannot be written keeps the last saved one: it is read only while
+ * the single choice still names its first palette, so the result is either that last saved list
+ * or the new first palette alone. A single choice that cannot be written is removed, so a stale
+ * one never outvotes the list that was saved.
  */
 export function saveSelectedPaletteIds(ids: readonly string[]) {
-    const write = (key: string, value: string) => {
+    try {
+        localStorage.setItem(SELECTED_PALETTE_IDS_KEY, JSON.stringify(ids));
+    } catch {
+        // ignore
+    }
+    try {
+        localStorage.setItem(SELECTED_PALETTE_KEY, singlePaletteChoice(ids));
+    } catch {
         try {
-            localStorage.setItem(key, value);
+            localStorage.removeItem(SELECTED_PALETTE_KEY);
         } catch {
-            try {
-                localStorage.removeItem(key);
-            } catch {
-                // ignore
-            }
+            // ignore
         }
-    };
-    write(SELECTED_PALETTE_IDS_KEY, JSON.stringify(ids));
-    write(SELECTED_PALETTE_KEY, singlePaletteChoice(ids));
+    }
 }
 
 /* ---------------------------------------------------------------------------

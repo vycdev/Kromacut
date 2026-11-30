@@ -93,13 +93,19 @@ export const PalettePicker: React.FC<Props> = ({
         }
     };
 
-    // Arrow keys, Home and End move between rows; Space and Enter check or uncheck one.
+    // Arrow keys, Home and End move between rows; Space and Enter check or uncheck one; Tab closes.
     const onListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
         const options = Array.from(
             listRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []
         );
         const index = options.indexOf(document.activeElement as HTMLElement);
         let next: number | null = null;
+        if (e.key === 'Tab') {
+            // The list renders at the end of the page; close it so Tab continues from Palette.
+            e.preventDefault();
+            setOpen(false);
+            return;
+        }
         if (e.key === 'ArrowDown') next = Math.min(options.length - 1, index + 1);
         else if (e.key === 'ArrowUp') next = Math.max(0, index - 1);
         else if (e.key === 'Home') next = 0;

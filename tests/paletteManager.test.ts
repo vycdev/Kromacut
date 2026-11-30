@@ -170,27 +170,33 @@ test('a saved selection keeps the single key readable by older versions', () => 
 
 test('a key that cannot be written does not outvote the saved selection', () => {
     withMemoryStorage((storage) => {
-        saveSelectedPaletteIds(['p4']);
         const originalSetItem = storage.setItem;
-        for (const failing of ['kromacut.palettes.selected', 'kromacut.palettes.selectedIds']) {
+        const saveFailing = (failing: string, ids: string[]) => {
             storage.setItem = (key: string, value: string) => {
                 if (key === failing) throw new Error('quota exceeded');
                 originalSetItem.call(storage, key, value);
             };
             try {
-                saveSelectedPaletteIds(['g8', 'custom-1']);
+                saveSelectedPaletteIds(ids);
             } finally {
                 storage.setItem = originalSetItem;
             }
-            assert.equal(storage.getItem(failing), null, failing);
-            // The list, or the first checked palette when only the single key was written.
-            assert.deepEqual(
-                loadSelectedPaletteIds(),
-                failing === 'kromacut.palettes.selected' ? ['g8', 'custom-1'] : ['g8'],
-                failing
-            );
-            saveSelectedPaletteIds(['p4']);
-        }
+        };
+
+        // The single key fails: it is removed, and the saved list is read.
+        saveSelectedPaletteIds(['p4']);
+        saveFailing('kromacut.palettes.selected', ['g8', 'custom-1']);
+        assert.equal(storage.getItem('kromacut.palettes.selected'), null);
+        assert.deepEqual(loadSelectedPaletteIds(), ['g8', 'custom-1']);
+
+        // The list fails while adding a palette: the last saved list is kept.
+        saveSelectedPaletteIds(['p4', 'g4']);
+        saveFailing('kromacut.palettes.selectedIds', ['p4', 'g4', 'sup_bambu-pla-basic']);
+        assert.deepEqual(loadSelectedPaletteIds(), ['p4', 'g4']);
+
+        // The list fails with a new first palette: that palette is read alone.
+        saveFailing('kromacut.palettes.selectedIds', ['g8', 'p4']);
+        assert.deepEqual(loadSelectedPaletteIds(), ['g8']);
     });
 });
 
