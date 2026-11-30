@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
 import { inspectMeshIntegrity } from '../meshDiagnostics.ts';
+import { chooseManualPaint } from './helpers/paintMode';
 
 async function selectStrength(page: Page, label: string) {
     await page.getByTestId('print-smooth-meshing').click();
@@ -58,6 +59,7 @@ test('@smoke smoothing strengths apply on Build, persist, and export healthy geo
         buffer: Buffer.from(png, 'base64'),
     });
     await page.getByRole('button', { name: '3D', exact: true }).click();
+    await chooseManualPaint(page);
     await expect(page.getByTestId('print-smooth-meshing')).toHaveText('Medium');
     const historyCount = () =>
         page.evaluate(

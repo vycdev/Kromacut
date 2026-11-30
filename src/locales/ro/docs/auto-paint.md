@@ -9,7 +9,9 @@ description: Datele filamentelor, detalii imprimabile, potrivire, limite de în�
 
 Auto-paint prezice aspectul straturilor subțiri de filament suprapuse și alege înălțimi imprimabile pentru imaginea pregătită. Mai multe culori vizibile pot proveni din grosimi diferite ale aceluiași filament fizic. Douăzeci de culori ale imaginii nu necesită deci neapărat douăzeci de role.
 
-Setează [dimensiunea fizică, înălțimile straturilor și lățimea efectivă a liniei](3d-mode#3d-print-settings), adaugă filamente pe care le poți încărca efectiv, așteaptă calculul, apoi **Generează modelul 3D**. Datele de intrare se recalculează automat; geometria afișată se actualizează doar la generare.
+Auto-paint este prima filă din 3D, iar utilizatorii noi încep cu ea. Kromacut reține dacă ai folosit ultima dată **Auto-paint** sau **Manual**. Setează [dimensiunea fizică, înălțimile straturilor și lățimea efectivă a liniei](3d-mode#3d-print-settings), adaugă filamente pe care le poți încărca efectiv, așteaptă calculul, apoi **Generează modelul 3D**. Datele de intrare se recalculează automat; geometria afișată se actualizează doar la generare.
+
+Cât timp nu ai încă filamente, lista goală oferă [șabloanele](#templates) furnizorilor ca punct de plecare. Încărcarea unuia completează lista; elimină culorile pe care nu le ai și calibrează înainte de imprimare.
 
 ## Palete mari și anulare
 

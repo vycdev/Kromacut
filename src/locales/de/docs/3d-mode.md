@@ -9,7 +9,7 @@ description: Physische Abmessungen, manuelle Farbstapel, Netzerzeugung und Vorsc
 
 Der 3D-Modus macht Bildfarben zu physischen Schichten. Bereite das Bild in 2D vor, wähle Abmessungen und Druckmethode und klicke auf **3D-Modell erstellen**. Das Ändern einer Einstellung erstellt das angezeigte Modell nicht automatisch neu.
 
-Mit **Manuell** bestimmst du Farbreihenfolge und Dicke selbst. **Auto-paint** sagt Mischfarben deiner tatsächlichen Filamente voraus und sucht einen passenden Stapel für das Bild. Keine der Methoden steuert den Drucker: Exportiere das Modell und prüfe es im Slicer.
+**Auto-paint** sagt Mischfarben deiner tatsächlichen Filamente voraus und sucht einen passenden Stapel für das Bild. Mit **Manuell** bestimmst du Farbreihenfolge und Dicke selbst. Beim ersten Mal öffnet sich 3D mit **Auto-paint**; danach merkt sich Kromacut, was du zuletzt verwendet hast. Keine der Methoden steuert den Drucker: Exportiere das Modell und prüfe es im Slicer.
 
 ## 3D-Druckeinstellungen
 

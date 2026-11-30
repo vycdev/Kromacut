@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { chooseManualPaint } from './helpers/paintMode';
 
 type ResultsTestWindow = Window & { __KROMACUT_E2E: { buildHistory: unknown[] } };
 
@@ -74,6 +75,7 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await page.getByRole('button', { name: '3D', exact: true }).click();
 
     // A Manual build becomes the model that Auto-paint later makes outdated.
+    await chooseManualPaint(page);
     await page.getByTestId('build-3d-model').click();
     await waitForBuild(page, 0);
     await expect(page.getByTestId('preview-view-switch')).toHaveCount(0);

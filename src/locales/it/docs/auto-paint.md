@@ -9,7 +9,9 @@ description: Dati dei filamenti, dettagli stampabili, corrispondenza, limiti di 
 
 Auto-paint prevede l’effetto di strati sottili di filamento sovrapposti e sceglie altezze stampabili per l’immagine preparata. Più colori visibili possono derivare da spessori diversi dello stesso filamento fisico. Venti colori nell’immagine, quindi, non richiedono necessariamente venti bobine.
 
-Imposta [dimensioni fisiche, altezze degli strati e larghezza effettiva della linea](3d-mode#3d-print-settings), aggiungi i filamenti che puoi effettivamente caricare, attendi il calcolo, quindi usa **Genera modello 3D**. Le modifiche avviano automaticamente un nuovo calcolo; la geometria visualizzata si aggiorna solo quando generi il modello.
+Auto-paint è la prima scheda del 3D e i nuovi utenti partono da qui. Kromacut ricorda se hai usato per ultimo **Auto-paint** o **Manuale**. Imposta [dimensioni fisiche, altezze degli strati e larghezza effettiva della linea](3d-mode#3d-print-settings), aggiungi i filamenti che puoi effettivamente caricare, attendi il calcolo, quindi usa **Genera modello 3D**. Le modifiche avviano automaticamente un nuovo calcolo; la geometria visualizzata si aggiorna solo quando generi il modello.
+
+Se non hai ancora filamenti, l’elenco vuoto propone i [modelli](#templates) dei fornitori come punto di partenza. Caricarne uno riempie l’elenco; rimuovi i colori che non possiedi e calibra prima di stampare.
 
 ## Palette grandi e annullamento
 

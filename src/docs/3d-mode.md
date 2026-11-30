@@ -9,7 +9,7 @@ description: Physical dimensions, manual color stacks, meshing, and preview cont
 
 3D mode turns image colors into physical layers. Prepare the image in 2D, choose dimensions and a print method, then click **Build 3D Model**. Changing a setting does not rebuild the displayed model automatically.
 
-Use **Manual** to choose color order and thickness yourself. Use **Auto-paint** to predict blends from your real filaments and find a stack for the image. Neither method operates the printer: export the model and check it in your slicer.
+Use **Auto-paint** to predict blends from your real filaments and find a stack for the image. Use **Manual** to choose color order and thickness yourself. 3D opens on **Auto-paint** the first time; after that, Kromacut remembers whichever you last used. Neither method operates the printer: export the model and check it in your slicer.
 
 ## 3D Print Settings
 

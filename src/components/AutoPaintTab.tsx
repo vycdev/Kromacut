@@ -661,8 +661,49 @@ export default function AutoPaintTab({
 
                 <div className="space-y-3">
                     {filaments.length === 0 ? (
-                        <div className="text-center py-4 text-xs text-muted-foreground bg-muted/20 rounded-lg border border-dashed border-border">
-                            {t('autoPaintTab.noFilamentsAdded')}
+                        <div
+                            data-testid="autopaint-empty-state"
+                            className="space-y-2 px-3 py-4 text-center text-xs text-muted-foreground bg-muted/20 rounded-lg border border-dashed border-border"
+                        >
+                            <p className="font-medium text-foreground">
+                                {t('autoPaintTab.noFilamentsAdded')}
+                            </p>
+                            {TEMPLATE_PROFILES.length > 0 && (
+                                <>
+                                    <p className="text-[11px] leading-snug">
+                                        {t('autoPaintTab.emptyStartFromTemplate')}
+                                    </p>
+                                    <div className="flex flex-wrap justify-center gap-2">
+                                        {TEMPLATE_PROFILES.map((p) => (
+                                            <Button
+                                                key={p.id}
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-8 max-w-full text-xs cursor-pointer"
+                                                data-testid="autopaint-empty-template"
+                                                aria-label={t('autoPaintTab.loadTemplateNamed', {
+                                                    name: p.name,
+                                                })}
+                                                onClick={() => handleLoadProfile(p.id)}
+                                            >
+                                                <span className="flex shrink-0 gap-0.5" aria-hidden>
+                                                    {p.filaments.slice(0, 4).map((f, i) => (
+                                                        <span
+                                                            key={i}
+                                                            className="w-3 h-3 rounded-full border border-border/50"
+                                                            style={{ backgroundColor: f.color }}
+                                                        />
+                                                    ))}
+                                                </span>
+                                                <span className="truncate">{p.name}</span>
+                                            </Button>
+                                        ))}
+                                    </div>
+                                    <p className="text-[10px] leading-snug text-muted-foreground/80">
+                                        {t('autoPaintTab.emptyOrAddYourOwn')}
+                                    </p>
+                                </>
+                            )}
                         </div>
                     ) : (
                         <div className="space-y-2">

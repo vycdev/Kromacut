@@ -9,7 +9,9 @@ description: Filaments, détails imprimables, correspondance des couleurs, contr
 
 La peinture automatique prédit l’apparence de fines couches de filament superposées et choisit des hauteurs imprimables pour l’image préparée. Plusieurs couleurs visibles peuvent provenir de différentes épaisseurs d’un même filament physique. Vingt couleurs d’image n’exigent donc pas forcément vingt bobines.
 
-Définissez les [dimensions physiques, hauteurs de couche et largeur de ligne effective](3d-mode#3d-print-settings), ajoutez les filaments que vous pouvez réellement charger, attendez le calcul, puis cliquez sur **Générer le modèle 3D**. Les entrées relancent automatiquement le calcul ; la géométrie affichée n’est actualisée qu’à la génération.
+La peinture automatique est le premier onglet du mode 3D, et les nouveaux utilisateurs commencent par elle. Kromacut retient si vous avez utilisé en dernier **Peinture automatique** ou **Manuel**. Définissez les [dimensions physiques, hauteurs de couche et largeur de ligne effective](3d-mode#3d-print-settings), ajoutez les filaments que vous pouvez réellement charger, attendez le calcul, puis cliquez sur **Générer le modèle 3D**. Les entrées relancent automatiquement le calcul ; la géométrie affichée n’est actualisée qu’à la génération.
+
+Tant que vous n’avez aucun filament, la liste vide propose les [modèles](#templates) de fournisseurs comme point de départ. En charger un remplit la liste ; retirez les couleurs que vous ne possédez pas et étalonnez avant d’imprimer.
 
 ## Grandes palettes et annulation
 

@@ -189,7 +189,7 @@ export default function ThreeDControls({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const initialPaintMode = persisted?.paintMode ?? 'manual';
+    const initialPaintMode = persisted?.paintMode ?? 'autopaint';
     const initialFlatPaint = persisted?.flatPaint ?? false;
 
     // --- Print Settings ---
@@ -614,6 +614,9 @@ export default function ThreeDControls({
     const instructionAvailable =
         instructionPaintMode === 'manual' || instructionAutoPaintResult !== undefined;
     const isInstructionOverLimit = instructionColorCount > 64;
+    // Before anything is built, a missing Auto-paint result is not an error unless Auto-paint
+    // reported one: there may be no filaments yet, or it is still waiting to run.
+    const autoPaintInstructionsPending = !instructionAvailable && !builtState && !autoPaintError;
 
     // --- Swap Plan ---
     const { swapPlan, multiHeadPlan, copied, copyToClipboard } = useSwapPlan({
@@ -996,7 +999,9 @@ export default function ThreeDControls({
                         <span>
                             {autoPaintError
                                 ? t('threeDControls.autoPaintFailed')
-                                : t('threeDControls.waitingForAutoPaint')}
+                                : filaments.length === 0
+                                  ? t('threeDControls.addFilamentsToBuild')
+                                  : t('threeDControls.waitingForAutoPaint')}
                         </span>
                     ) : (
                         <>
@@ -1080,11 +1085,11 @@ export default function ThreeDControls({
                 onValueChange={(v) => setPaintMode(v as 'manual' | 'autopaint')}
             >
                 <TabsList className="w-full">
-                    <TabsTrigger value="manual" className="flex-1">
-                        {t('threeDControls.manual')}
-                    </TabsTrigger>
                     <TabsTrigger value="autopaint" className="flex-1">
                         {t('threeDControls.autoPaint')}
+                    </TabsTrigger>
+                    <TabsTrigger value="manual" className="flex-1">
+                        {t('threeDControls.manual')}
                     </TabsTrigger>
                 </TabsList>
 
@@ -1299,13 +1304,26 @@ export default function ThreeDControls({
                 <CollapsibleCard
                     id="print-instructions"
                     title={t('threeDControls.printInstructions')}
-                    subtitle={t('threeDControls.noValidAutoPaintModel')}
+                    subtitle={
+                        autoPaintInstructionsPending
+                            ? t('threeDControls.noAutoPaintResultYet')
+                            : t('threeDControls.noValidAutoPaintModel')
+                    }
                     headingLevel={4}
                     className="mt-6"
                 >
-                    <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
-                        {t('threeDControls.autoPaintDidNotProduceAValidStackResolve')}
-                    </div>
+                    {autoPaintInstructionsPending ? (
+                        <p
+                            data-testid="print-instructions-pending"
+                            className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground"
+                        >
+                            {t('threeDControls.printInstructionsAppearOnceAutoPaintFindsAStack')}
+                        </p>
+                    ) : (
+                        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+                            {t('threeDControls.autoPaintDidNotProduceAValidStackResolve')}
+                        </div>
+                    )}
                 </CollapsibleCard>
             )}
         </div>

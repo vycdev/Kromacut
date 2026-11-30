@@ -51,15 +51,17 @@ Klicke auf **3D**. Lege zuerst die grundlegenden Druckeinstellungen fest:
 - **Höhe der ersten Schicht** sollte mit der entsprechenden Slicer-Einstellung übereinstimmen.
 - **Glatte Vernetzung** kann zusammenhängende Farbgrenzen für eine glattere Geometrie abrunden.
 
-## Manuell oder Auto-paint wählen
+## Auto-paint oder Manuell wählen
 
-Nutze **Manuell**, wenn du die reduzierten Bildfarben direkt steuern möchtest. Dieser Modus verwendet die Farbfelder unter **Bildfarben**: Ziehe die Farben in die gewünschte Druckreihenfolge und lege mit dem Regler jeder Zeile fest, wie viel Höhe diese Farbe beiträgt. Das ist ein guter Einstieg, wenn die gewünschte Schichtreihenfolge bereits feststeht oder du eine kleine, einfache Palette abstimmst.
+Beim ersten Mal öffnet sich 3D mit **Auto-paint**. Danach merkt sich Kromacut, ob du zuletzt **Auto-paint** oder **Manuell** verwendet hast.
 
 Nutze **Auto-paint**, wenn Kromacut den physischen Filamentstapel planen soll. Auto-paint beginnt bei deinen tatsächlichen Filamenten statt bei den reduzierten Bildfarbfeldern. Farbe und **Deckdistanz (HD)** jedes Filaments – die Dicke, bei der es den Untergrund verdeckt – dienen zur Abschätzung des Aussehens übereinanderliegender Schichten.
 
+Nutze **Manuell**, wenn du die reduzierten Bildfarben direkt steuern möchtest. Dieser Modus verwendet die Farbfelder unter **Bildfarben**: Ziehe die Farben in die gewünschte Druckreihenfolge und lege mit dem Regler jeder Zeile fest, wie viel Höhe diese Farbe beiträgt. Das ist eine gute Wahl, wenn die gewünschte Schichtreihenfolge bereits feststeht oder du eine kleine, einfache Palette abstimmst.
+
 Für den ersten Auto-paint-Durchlauf:
 
-1. Füge die Filamente hinzu, mit denen du tatsächlich drucken möchtest.
+1. Füge die Filamente hinzu, mit denen du tatsächlich drucken möchtest. Ist die Liste leer, kannst du stattdessen direkt dort eine Herstellervorlage laden und anschließend die Farben entfernen, die du nicht besitzt. Siehe [Vorlagen](auto-paint#templates).
 2. Stelle jede Filamentfarbe möglichst genau ein.
 3. Gib die **HD** jedes Filaments an. Die Zauberstab-Schätzung reicht zum Experimentieren; auch ein herkömmlicher TD-Wert lässt sich umrechnen (ungefähr das Zehnfache der HD). Kalibrierte Deckdistanzen liefern meist die besten Ergebnisse.
 4. Lass **Maximale Höhe** zunächst auf **Automatisch**.

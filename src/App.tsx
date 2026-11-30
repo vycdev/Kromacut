@@ -189,13 +189,14 @@ const loadAutoPaintPersisted = (): AutoPaintPersisted | null => {
                 ? sanitized
                 : sanitized.map(migrateLegacyFilamentTd);
         const filaments = repairDuplicateFilamentIds(migratedFilaments);
-        // Migrate legacy `autoPaintEnabled` boolean → `paintMode`
+        // A saved choice wins, including the legacy `autoPaintEnabled` boolean; Auto-paint is
+        // the default only when nothing was saved.
         const paintMode: 'manual' | 'autopaint' =
             parsed.paintMode === 'autopaint' || parsed.paintMode === 'manual'
                 ? parsed.paintMode
-                : parsed.autoPaintEnabled
-                  ? 'autopaint'
-                  : 'manual';
+                : parsed.autoPaintEnabled === false
+                  ? 'manual'
+                  : 'autopaint';
         return {
             filaments,
             paintMode,
@@ -603,7 +604,7 @@ function App(): React.ReactElement | null {
     useEffect(() => {
         saveAutoPaintPersisted({
             filaments: threeDState.filaments,
-            paintMode: threeDState.paintMode ?? 'manual',
+            paintMode: threeDState.paintMode ?? 'autopaint',
             autoPaintMaxHeight: threeDState.autoPaintMaxHeight,
             calibrationLayerHeight: threeDState.calibrationLayerHeight,
             optimizerAlgorithm: threeDState.optimizerAlgorithm,

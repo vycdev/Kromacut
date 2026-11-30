@@ -9,7 +9,7 @@ description: Dimensioni fisiche, pile di colori manuali, mesh e controlli dell�
 
 La modalità 3D trasforma i colori dell’immagine in strati fisici. Prepara l’immagine in 2D, scegli dimensioni e metodo di stampa, quindi fai clic su **Genera modello 3D**. Cambiare un’impostazione non rigenera automaticamente il modello visualizzato.
 
-Usa **Manuale** per scegliere personalmente l’ordine dei colori e gli spessori. Usa **Auto-paint** per prevedere le miscele dei tuoi filamenti reali e trovare una pila adatta all’immagine. Nessun metodo aziona la stampante: esporta il modello e controllalo nello slicer.
+Usa **Auto-paint** per prevedere le miscele dei tuoi filamenti reali e trovare una pila adatta all’immagine. Usa **Manuale** per scegliere personalmente l’ordine dei colori e gli spessori. La prima volta il 3D si apre su **Auto-paint**; in seguito Kromacut ricorda quello usato per ultimo. Nessun metodo aziona la stampante: esporta il modello e controllalo nello slicer.
 
 ## Impostazioni di stampa 3D
 

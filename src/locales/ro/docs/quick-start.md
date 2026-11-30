@@ -51,15 +51,17 @@ Apasă **3D**. Stabilește întâi parametrii de bază ai imprimării:
 - **Înălțimea primului strat** trebuie să coincidă cu setarea primului strat din slicer.
 - **Geometrie netezită** poate netezi limitele de culoare conectate pentru o geometrie mai lină.
 
-## Alege Manual sau Auto-paint
+## Alege Auto-paint sau Manual
 
-Folosește **Manual** când vrei control direct asupra culorilor imaginii reduse. Modul Manual folosește mostrele din **Culorile imaginii**: trage culorile în ordinea de imprimare dorită, apoi folosește glisorul fiecărui rând pentru a stabili contribuția acelei culori la înălțime. Este o primă alegere bună dacă știi deja ordinea straturilor sau lucrezi cu o paletă mică și simplă.
+Prima dată, 3D se deschide pe **Auto-paint**. După aceea, Kromacut reține dacă ai folosit ultima dată **Auto-paint** sau **Manual**.
 
 Folosește **Auto-paint** când vrei ca Kromacut să planifice stiva fizică de filamente. Auto-paint pornește de la filamentele tale reale, nu de la mostrele imaginii reduse, apoi folosește culoarea și **Distanța de acoperire (HD)** a fiecărui filament — adâncimea la care acoperă ce se află dedesubt — pentru a estima aspectul straturilor suprapuse.
 
+Folosește **Manual** când vrei control direct asupra culorilor imaginii reduse. Modul Manual folosește mostrele din **Culorile imaginii**: trage culorile în ordinea de imprimare dorită, apoi folosește glisorul fiecărui rând pentru a stabili contribuția acelei culori la înălțime. Este o alegere bună dacă știi deja ordinea straturilor sau lucrezi cu o paletă mică și simplă.
+
 Pentru prima utilizare Auto-paint:
 
-1. Adaugă filamentele cu care intenționezi efectiv să imprimi.
+1. Adaugă filamentele cu care intenționezi efectiv să imprimi. Dacă lista este goală, poți încărca în schimb din ea un șablon de furnizor, apoi să elimini culorile pe care nu le ai. Vezi [Șabloane](auto-paint#templates).
 2. Setează cât mai precis culoarea fiecărui filament.
 3. Setează **HD** pentru fiecare filament. Estimarea cu bagheta este potrivită pentru experimente și poți converti o valoare TD convențională (≈10× HD); distanțele de acoperire calibrate dau de obicei cele mai bune rezultate.
 4. Lasă inițial **Înălțime maximă** pe **Auto**.

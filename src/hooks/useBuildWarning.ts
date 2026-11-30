@@ -24,7 +24,7 @@ const INITIAL_THREE_D_STATE: ThreeDControlsStateShape = {
     filteredSwatches: [],
     pixelSize: 0.1,
     filaments: [],
-    paintMode: 'manual',
+    paintMode: 'autopaint',
 };
 
 export function createInitialThreeDState(

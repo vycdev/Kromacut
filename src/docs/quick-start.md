@@ -51,15 +51,17 @@ Click **3D**. Set the print basics first:
 - **First Layer Height** should match your slicer first-layer setting.
 - **Smooth Meshing** offers None, Minimal, Medium, and Aggressive strengths for model outlines; Medium preserves the original smoothing.
 
-## Choose Manual Or Auto-paint
+## Choose Auto-paint Or Manual
 
-Use **Manual** when you want direct control over the reduced image colors. Manual mode uses the swatches from **Image colors**: drag colors into the print order you want, then use each row slider to decide how much height that color contributes. This is a good first choice when you already know the layer order you want or you are matching a small, simple palette.
+3D opens on **Auto-paint** the first time. After that, Kromacut remembers whether you last used **Auto-paint** or **Manual**.
 
 Use **Auto-paint** when you want Kromacut to plan the physical filament stack for you. Auto-paint starts from your real filaments instead of the reduced image swatches, then uses each filament's color and **Hiding Distance (HD)** — the depth at which it hides what's beneath — to estimate how stacked layers will look.
 
+Use **Manual** when you want direct control over the reduced image colors. Manual mode uses the swatches from **Image colors**: drag colors into the print order you want, then use each row slider to decide how much height that color contributes. This is a good choice when you already know the layer order you want or you are matching a small, simple palette.
+
 For a first Auto-paint run:
 
-1. Add the filaments you actually plan to print with.
+1. Add the filaments you actually plan to print with. If the list is empty, you can load a supplier template from it instead, then remove the colors you don't own. See [Templates](auto-paint#templates).
 2. Set each filament color as accurately as you can.
 3. Set each filament's **HD**. The wand estimate is fine for experimenting, and you can convert a conventional TD value (≈10× the HD); calibrated hiding distances usually give the best results.
 4. Leave **Max Height** on **Auto** at first.
