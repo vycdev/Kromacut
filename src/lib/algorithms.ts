@@ -1144,138 +1144,188 @@ export async function wuImageData(
     return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3));
 }
 
+/** sRGB (0–255 per channel) to CIE Lab, D65 white. */
+export function srgbToLab(r: number, g: number, b: number): [number, number, number] {
+    let R = r / 255,
+        G = g / 255,
+        B = b / 255;
+    const toLin = (u: number) => (u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4));
+    R = toLin(R);
+    G = toLin(G);
+    B = toLin(B);
+    const X = R * 0.4124564 + G * 0.3575761 + B * 0.1804375;
+    const Y = R * 0.2126729 + G * 0.7151522 + B * 0.072175;
+    const Z = R * 0.0193339 + G * 0.119192 + B * 0.9503041;
+    const Xn = 0.95047,
+        Yn = 1,
+        Zn = 1.08883;
+    const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const fx = f(X / Xn),
+        fy = f(Y / Yn),
+        fz = f(Z / Zn);
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+type HistogramEntry = ReturnType<typeof histogramToEntries>[number];
+
 /**
- * Post-pass: merge nearest palette colors until the palette length is `target`.
+ * Ward merge, the Auto "Number of Colors" step. Repeatedly merges the two color clusters with
+ * the smallest Ward cost
+ *
+ *     nᵢ·nⱼ / (nᵢ + nⱼ) · ΔE²      (n = pixel count, ΔE = Lab distance between the cluster colors)
+ *
+ * until `target` clusters remain. Rare colors (anti-aliasing and blur tones) merge first, and two
+ * large regions merge only when nothing cheaper is left. A merged cluster keeps the color of its
+ * heavier member, so no new averaged color appears. Each source color then takes the nearest
+ * surviving color in Lab.
+ *
+ * Deterministic: a cost tie goes to the pair with the lowest color indices (histogram order, which
+ * is first appearance in the image), and an equal-weight pair keeps the lower index.
+ *
+ * Each cluster caches its cheapest partner among higher indices. A merge only raises the costs
+ * that involve the kept cluster, so only clusters whose partner was one of the two merged ones
+ * need a rescan. The result is the same as checking every pair on every merge.
+ *
+ * Generator: yields the number of merges done after each merge, so the async caller can report
+ * progress and give the browser a frame. Returns source color key → output RGB.
+ */
+function* wardMergeSteps(
+    entries: HistogramEntry[],
+    target: number
+): Generator<number, Map<number, [number, number, number]>> {
+    const n = entries.length;
+    const labL = new Float64Array(n);
+    const labA = new Float64Array(n);
+    const labB = new Float64Array(n);
+    const mass = new Float64Array(n);
+    const alive = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+        const e = entries[i];
+        const lab = srgbToLab(e.r, e.g, e.b);
+        labL[i] = lab[0];
+        labA[i] = lab[1];
+        labB[i] = lab[2];
+        mass[i] = e.count;
+        alive[i] = 1;
+    }
+
+    const cost = (i: number, j: number) => {
+        const dl = labL[i] - labL[j];
+        const da = labA[i] - labA[j];
+        const db = labB[i] - labB[j];
+        return ((mass[i] * mass[j]) / (mass[i] + mass[j])) * (dl * dl + da * da + db * db);
+    };
+    // Cheapest partner of i among alive j > i (first such j on a tie).
+    const partner = new Int32Array(n).fill(-1);
+    const partnerCost = new Float64Array(n).fill(Infinity);
+    const rescan = (i: number) => {
+        let best = -1;
+        let bestCost = Infinity;
+        for (let j = i + 1; j < n; j++) {
+            if (!alive[j]) continue;
+            const c = cost(i, j);
+            if (c < bestCost) {
+                bestCost = c;
+                best = j;
+            }
+        }
+        partner[i] = best;
+        partnerCost[i] = bestCost;
+    };
+    for (let i = 0; i < n; i++) rescan(i);
+
+    let clusters = n;
+    let merges = 0;
+    while (clusters > target) {
+        let a = -1;
+        let bestCost = Infinity;
+        for (let i = 0; i < n; i++) {
+            if (alive[i] && partnerCost[i] < bestCost) {
+                bestCost = partnerCost[i];
+                a = i;
+            }
+        }
+        if (a < 0) break;
+        const b = partner[a];
+        const keep = mass[a] >= mass[b] ? a : b;
+        const drop = keep === a ? b : a;
+        mass[keep] += mass[drop];
+        alive[drop] = 0;
+        partner[drop] = -1;
+        partnerCost[drop] = Infinity;
+        clusters--;
+        for (let i = 0; i < n; i++) {
+            if (alive[i] && (i === keep || partner[i] === keep || partner[i] === drop)) rescan(i);
+        }
+        merges++;
+        yield merges;
+    }
+
+    // Map every source color to the nearest surviving color in Lab (lowest index on a tie), not
+    // to the cluster it merged into: a noise tone merged early can belong to a cluster whose color
+    // is far from it, which would leave speckles in flat areas.
+    const survivors: number[] = [];
+    for (let i = 0; i < n; i++) if (alive[i]) survivors.push(i);
+    const lookup = new Map<number, [number, number, number]>();
+    for (let i = 0; i < n; i++) {
+        let best = survivors[0];
+        let bestDist = Infinity;
+        for (const s of survivors) {
+            const dl = labL[i] - labL[s];
+            const da = labA[i] - labA[s];
+            const db = labB[i] - labB[s];
+            const dist = dl * dl + da * da + db * db;
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = s;
+            }
+        }
+        const rep = entries[best];
+        lookup.set(entries[i].key, [rep.r, rep.g, rep.b]);
+    }
+    return lookup;
+}
+
+/**
+ * The Auto step: reduce the image to at most `target` colors with a Ward merge (see
+ * wardMergeSteps). An image that already has `target` colors or fewer is left unchanged.
  * Operates in-place on the provided ImageData and returns it.
  */
 export function enforcePaletteSize(data: ImageData, target: number): ImageData {
     target = Math.max(2, Math.min(256, Math.floor(target)));
     const d = data.data;
 
-    // build histogram of unique colors (ignore fully transparent)
     const map = new Map<number, number>();
     for (let i = 0; i < d.length; i += 4) {
         if (d[i + 3] === 0) continue;
         const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
         map.set(key, (map.get(key) || 0) + 1);
     }
-
-    const entries: {
-        key: number;
-        r: number;
-        g: number;
-        b: number;
-        count: number;
-    }[] = [];
-    map.forEach((count, key) => {
-        entries.push({
-            key,
-            r: (key >> 16) & 0xff,
-            g: (key >> 8) & 0xff,
-            b: key & 0xff,
-            count,
-        });
-    });
-
-    // If unique colors are already <= target, leave them (user allows fewer)
+    const entries = histogramToEntries(map);
+    // Fewer colors than the target are allowed.
     if (entries.length <= target) return data;
 
-    // merge nearest pairs until length == target (naive O(n^2) approach)
-    const dist2 = (
-        a: { r: number; g: number; b: number },
-        b: { r: number; g: number; b: number }
-    ) => {
-        const dr = a.r - b.r;
-        const dg = a.g - b.g;
-        const db = a.b - b.b;
-        return dr * dr + dg * dg + db * db;
-    };
+    const steps = wardMergeSteps(entries, target);
+    let step = steps.next();
+    while (!step.done) step = steps.next();
+    const lookup = step.value;
 
-    // We'll operate on a mutable array of palette entries
-    const palette = entries.slice();
-
-    while (palette.length > target) {
-        let bestI = 0,
-            bestJ = 1;
-        let bestDist = Infinity;
-        for (let i = 0; i < palette.length; i++) {
-            for (let j = i + 1; j < palette.length; j++) {
-                const d2 = dist2(palette[i], palette[j]);
-                if (d2 < bestDist) {
-                    bestDist = d2;
-                    bestI = i;
-                    bestJ = j;
-                }
-            }
-        }
-        // merge bestI and bestJ into weighted average
-        const a = palette[bestI];
-        const b = palette[bestJ];
-        const wSum = a.count + b.count;
-        const nr = Math.round((a.r * a.count + b.r * b.count) / wSum);
-        const ng = Math.round((a.g * a.count + b.g * b.count) / wSum);
-        const nb = Math.round((a.b * a.count + b.b * b.count) / wSum);
-        const merged = {
-            key: (nr << 16) | (ng << 8) | nb,
-            r: nr,
-            g: ng,
-            b: nb,
-            count: wSum,
-        };
-        // replace the earlier index with merged and remove the other
-        if (bestI < bestJ) {
-            palette.splice(bestJ, 1);
-            palette.splice(bestI, 1, merged);
-        } else {
-            palette.splice(bestI, 1);
-            palette.splice(bestJ, 1, merged);
-        }
-    }
-
-    // Build mapping from original color -> nearest palette color (after merges)
-    const paletteColors = palette.map((p) => ({ r: p.r, g: p.g, b: p.b }));
-    const lookup = new Map<number, [number, number, number]>();
-    const paletteDist = (r: number, g: number, b: number, idx: number) => {
-        const p = paletteColors[idx];
-        const dr = r - p.r;
-        const dg = g - p.g;
-        const db = b - p.b;
-        return dr * dr + dg * dg + db * db;
-    };
-    // for each unique original color, find nearest merged palette color
-    for (const e of entries) {
-        let best = 0;
-        let bestD = Infinity;
-        for (let i = 0; i < paletteColors.length; i++) {
-            const d2 = paletteDist(e.r, e.g, e.b, i);
-            if (d2 < bestD) {
-                bestD = d2;
-                best = i;
-            }
-        }
-        const p = paletteColors[best];
-        lookup.set(e.key, [p.r, p.g, p.b]);
-    }
-
-    // remap pixels in-place using lookup
     for (let i = 0; i < d.length; i += 4) {
-        const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
-        const v = lookup.get(key);
+        const v = lookup.get((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
         if (v) {
             d[i] = v[0];
             d[i + 1] = v[1];
             d[i + 2] = v[2];
         }
-        // normalize any partial alpha to fully opaque if not zero
+        // normalize any partial alpha to fully opaque
         if (d[i + 3] > 0 && d[i + 3] < 255) d[i + 3] = 255;
     }
-
     return data;
 }
 
 /**
- * Async version of enforcePaletteSize that yields periodically during
- * pixel-scanning loops so the browser can paint progress updates.
+ * Async version of enforcePaletteSize that yields periodically so the browser can paint
+ * progress updates. Same output.
  */
 export async function enforcePaletteSizeAsync(
     data: ImageData,
@@ -1285,108 +1335,31 @@ export async function enforcePaletteSizeAsync(
     target = Math.max(2, Math.min(256, Math.floor(target)));
     const d = data.data;
 
-    // build histogram of unique colors (ignore fully transparent)
     const map = await buildHistogramAsync(d, (f) => onProgress?.(f * 0.3));
     const entries = histogramToEntries(map);
-
-    // If unique colors are already <= target, leave them (user allows fewer)
+    // Fewer colors than the target are allowed.
     if (entries.length <= target) {
         onProgress?.(1);
         return data;
     }
-
     onProgress?.(0.3);
 
-    // merge nearest pairs until length == target (naive O(n^2) approach)
-    const dist2 = (
-        a: { r: number; g: number; b: number },
-        b: { r: number; g: number; b: number }
-    ) => {
-        const dr = a.r - b.r;
-        const dg = a.g - b.g;
-        const db = a.b - b.b;
-        return dr * dr + dg * dg + db * db;
-    };
-
-    const palette = entries.slice();
-    const mergeStart = palette.length;
-    const mergesNeeded = mergeStart - target;
+    const mergesNeeded = entries.length - target;
     const maybeYield = createYielder();
-    let mergesDone = 0;
-
-    while (palette.length > target) {
-        let bestI = 0,
-            bestJ = 1;
-        let bestDist = Infinity;
-        for (let i = 0; i < palette.length; i++) {
-            for (let j = i + 1; j < palette.length; j++) {
-                const d2 = dist2(palette[i], palette[j]);
-                if (d2 < bestDist) {
-                    bestDist = d2;
-                    bestI = i;
-                    bestJ = j;
-                }
-            }
-        }
-        const a = palette[bestI];
-        const b = palette[bestJ];
-        const wSum = a.count + b.count;
-        const nr = Math.round((a.r * a.count + b.r * b.count) / wSum);
-        const ng = Math.round((a.g * a.count + b.g * b.count) / wSum);
-        const nb = Math.round((a.b * a.count + b.b * b.count) / wSum);
-        const merged = {
-            key: (nr << 16) | (ng << 8) | nb,
-            r: nr,
-            g: ng,
-            b: nb,
-            count: wSum,
-        };
-        if (bestI < bestJ) {
-            palette.splice(bestJ, 1);
-            palette.splice(bestI, 1, merged);
-        } else {
-            palette.splice(bestI, 1);
-            palette.splice(bestJ, 1, merged);
-        }
-        mergesDone++;
-        if (mergesDone % 4 === 0 && mergesNeeded > 0) {
-            onProgress?.(0.3 + (mergesDone / mergesNeeded) * 0.3);
-            await maybeYield();
-        }
+    const steps = wardMergeSteps(entries, target);
+    let step = steps.next();
+    while (!step.done) {
+        onProgress?.(0.3 + (step.value / mergesNeeded) * 0.3);
+        await maybeYield();
+        step = steps.next();
     }
-
+    const lookup = step.value;
     onProgress?.(0.6);
 
-    // Build mapping from original color -> nearest palette color (after merges)
-    const paletteColors = palette.map((p) => ({ r: p.r, g: p.g, b: p.b }));
-    const lookup = new Map<number, [number, number, number]>();
-    const paletteDist = (r: number, g: number, b: number, idx: number) => {
-        const p = paletteColors[idx];
-        const dr = r - p.r;
-        const dg = g - p.g;
-        const db = b - p.b;
-        return dr * dr + dg * dg + db * db;
-    };
-    for (const e of entries) {
-        let best = 0;
-        let bestD = Infinity;
-        for (let i = 0; i < paletteColors.length; i++) {
-            const d2 = paletteDist(e.r, e.g, e.b, i);
-            if (d2 < bestD) {
-                bestD = d2;
-                best = i;
-            }
-        }
-        const p = paletteColors[best];
-        lookup.set(e.key, [p.r, p.g, p.b]);
-    }
-
-    // remap pixels in-place using lookup (with yields)
     const applyMaybeYield = createYielder();
     const total = d.length / 4;
     for (let i = 0; i < d.length; i += 4) {
-        const key = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
-        const v = lookup.get(key);
+        const v = lookup.get((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
         if (v) {
             d[i] = v[0];
             d[i + 1] = v[1];
@@ -1477,28 +1450,6 @@ export async function mapImageToPalette(
             ];
         }
         return [0, 0, 0];
-    };
-    // sRGB -> Lab (D65)
-    const srgbToLab = (r: number, g: number, b: number) => {
-        let R = r / 255,
-            G = g / 255,
-            B = b / 255;
-        const toLin = (u: number) =>
-            u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4);
-        R = toLin(R);
-        G = toLin(G);
-        B = toLin(B);
-        const X = R * 0.4124564 + G * 0.3575761 + B * 0.1804375;
-        const Y = R * 0.2126729 + G * 0.7151522 + B * 0.072175;
-        const Z = R * 0.0193339 + G * 0.119192 + B * 0.9503041;
-        const Xn = 0.95047,
-            Yn = 1,
-            Zn = 1.08883;
-        const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-        const fx = f(X / Xn),
-            fy = f(Y / Yn),
-            fz = f(Z / Zn);
-        return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
     };
 
     const palRGB: [number, number, number][] = palette.map(parseColor);

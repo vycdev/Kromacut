@@ -15,7 +15,7 @@ Recorte e redimensione primeiro. Se alterou os [ajustes de imagem](image-adjustm
 
 ![A primeira etapa reduz para uma paleta intermédia dimensionada para o algoritmo; Número de cores ou uma paleta fixa controla a segunda etapa.](34_quantization_pipeline.svg)
 
-O **Algoritmo** agrupa primeiro a origem numa paleta intermédia cujo tamanho o Kromacut escolhe: K-means e Wu reduzem diretamente para **Número de cores**, Corte mediano parte do quádruplo mas de pelo menos 128, Octree do quádruplo mas de pelo menos 64 (ambos até 256), Posterizar de pelo menos 128 e uma paleta fixa de 64 (128 com Posterizar). Depois, Auto funde esse resultado até Número de cores, ou uma paleta fixa mapeia-o para as suas cores.
+O **Algoritmo** agrupa primeiro a origem numa paleta intermédia cujo tamanho o Kromacut escolhe: K-means, Wu e Octree partem do quádruplo de **Número de cores** mas de pelo menos 64, Corte mediano do quádruplo mas de pelo menos 128 (todos até 256), Posterizar de pelo menos 128 e uma paleta fixa de 64 (128 com Posterizar). Depois, Auto funde esse resultado até Número de cores, ou uma paleta fixa mapeia-o para as suas cores. Auto funde primeiro as cores que custa menos juntar, tendo em conta quão parecidas são duas cores e quantos píxeis cobrem: tons intermédios raros, como o anti-aliasing ao longo de uma aresta, juntam-se primeiro a uma cor vizinha, enquanto áreas grandes e cores claramente diferentes ficam separadas. Um grupo fundido mantém a cor da sua parte maior, por isso Auto não acrescenta novas cores médias.
 
 | Campo ou ação | Significado |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

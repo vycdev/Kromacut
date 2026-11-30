@@ -112,12 +112,13 @@ test('a different seed can change k-means output', async () => {
 });
 
 test('the Apply pipeline golden used by the browser smoke test', async () => {
-    // Same steps as useQuantize for K-means, Auto, 16 colors: automatic Weight, then Auto.
+    // Same steps as useQuantize for K-means, Auto, 16 colors: automatic Weight (64), then the
+    // Ward merge down to 16.
     // tests/e2e/quantize-determinism.spec.ts checks the browser produces these pixels.
     const rocco = roccoImageData();
     assert.equal(sha256(rocco.data), ROCCO_INPUT);
     const weight = autoAlgorithmWeight('kmeans', { kind: 'auto', finalColors: 16 });
-    assert.equal(weight, 16);
+    assert.equal(weight, 64);
     await kmeansImageData(rocco, weight!);
     await enforcePaletteSizeAsync(rocco, 16);
     assert.equal(sha256(rocco.data), ROCCO_KMEANS_16);
