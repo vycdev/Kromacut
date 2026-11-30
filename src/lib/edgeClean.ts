@@ -19,6 +19,10 @@
  *      cross-section's most distinct pixel become the line color; the rest become A.
  * 3. Colors that are often the most distinct pixel of a cross-section become line colors, so a
  *    blurred line resolves to one or two tones instead of a ramp.
+ *    A line pixel takes the kept color that best explains its most distinct pixel as a dilution
+ *    over the flank, if that color is also within ΔE 16 of it; otherwise the nearest kept line
+ *    color. (The prototype had no ΔE check; on a 64-color scene from today's Auto, it turned
+ *    faint grey strands into the blue-grey of a nearby region.)
  *
  * Only fully opaque pixels take part. Transparent and semi-transparent pixels are left as they
  * are and stop the cross-section walk like the image border does.
@@ -39,6 +43,13 @@ export interface EdgeCleanOptions {
     duplicateDeltaE?: number;
     /** A line color within this ΔE76 of an already kept line color is dropped. */
     lineMergeDeltaE?: number;
+    /**
+     * A line tone takes the kept color that best explains it as a dilution over its flank only
+     * when that color is also within this ΔE76 of the line's most distinct pixel. Otherwise it
+     * takes the nearest kept line color (or the nearest kept color when there is none), so a
+     * faint strand does not take an unrelated region color such as a blue-grey hair shadow.
+     */
+    lineFitMaxDeltaE?: number;
 }
 
 export const EDGE_CLEAN_DEFAULTS: Required<EdgeCleanOptions> = {
@@ -49,6 +60,7 @@ export const EDGE_CLEAN_DEFAULTS: Required<EdgeCleanOptions> = {
     minLineContrast: 8,
     duplicateDeltaE: 5,
     lineMergeDeltaE: 12,
+    lineFitMaxDeltaE: 16,
 };
 
 /**
@@ -440,7 +452,22 @@ export function analyzeEdges(
                     nearest = b;
                 }
             }
-            v = best >= 0 && bestR < 14 ? best : nearest;
+            if (best >= 0 && bestR < 14 && dE(e, best) <= o.lineFitMaxDeltaE) {
+                v = best;
+            } else {
+                // The nearest kept line color, so the strand keeps a line tone.
+                let lineNearest = -1;
+                let lineNearestD = Infinity;
+                for (const b of candList) {
+                    if (core[b] || b === fa || b === fb) continue;
+                    const d = dE(e, b);
+                    if (d < lineNearestD) {
+                        lineNearestD = d;
+                        lineNearest = b;
+                    }
+                }
+                v = lineNearest >= 0 ? lineNearest : nearest;
+            }
         }
         lineMemo.set(key, v);
         return v;
