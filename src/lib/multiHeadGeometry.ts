@@ -29,11 +29,6 @@ interface ColorRegion {
     hex: string;
     topLayer: number;
     pixels: number[];
-    /** Smallest rectangle (in flipped mask rows) holding every pixel. */
-    left: number;
-    top: number;
-    right: number;
-    bottom: number;
     geometry?: MeshData;
 }
 
@@ -114,25 +109,11 @@ export async function* generateMultiHeadMeshes(
             if (regionIndex === undefined) {
                 regionIndex = regions.length;
                 regionByKey.set(key, regionIndex);
-                regions.push({
-                    hex,
-                    topLayer,
-                    pixels: [],
-                    left: x,
-                    top: height - 1 - y,
-                    right: x,
-                    bottom: height - 1 - y,
-                });
+                regions.push({ hex, topLayer, pixels: [] });
             }
-            const row = height - 1 - y;
-            const pixel = row * width + x;
+            const pixel = (height - 1 - y) * width + x;
             labels[pixel] = regionIndex + 1;
-            const region = regions[regionIndex];
-            region.pixels.push(pixel);
-            if (x < region.left) region.left = x;
-            if (x > region.right) region.right = x;
-            if (row < region.top) region.top = row;
-            if (row > region.bottom) region.bottom = row;
+            regions[regionIndex].pixels.push(pixel);
             if (x % 1024 === 0) await maybeYield();
         }
         await maybeYield();
@@ -143,9 +124,9 @@ export async function* generateMultiHeadMeshes(
         onYield,
     });
     if (!isCurrent()) return;
-    // One mask, set and cleared per region, and each region meshes only its
-    // bounding box: a photo with thousands of small color regions no longer
-    // allocates and scans the whole image once per region (#191).
+    // One mask, set and cleared per region, and each region visits only its
+    // own pixels: a photo with thousands of color regions, near together or
+    // scattered, no longer allocates and scans the whole image per region (#191).
     const mask = new Uint8Array(labels.length);
     for (let layerIndex = 0; layerIndex < heights.length; layerIndex++) {
         const baseZ = layerIndex === 0 ? 0 : heights[layerIndex - 1];
@@ -169,13 +150,10 @@ export async function* generateMultiHeadMeshes(
                     if (i % 4096 === 0) await maybeYield();
                 }
                 if (!isCurrent()) return;
+                // Rows were collected top-down; the mask counts them bottom-up.
+                const cells = Int32Array.from(region.pixels).sort();
                 region.geometry = await meshMask(mask, {
-                    bounds: {
-                        x: region.left,
-                        y: region.top,
-                        w: region.right - region.left + 1,
-                        h: region.bottom - region.top + 1,
-                    },
+                    cells,
                     yieldIntervalMs: options.yieldIntervalMs,
                     onYield,
                     onProgress: (progress) =>
