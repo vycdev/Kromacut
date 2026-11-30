@@ -25,6 +25,8 @@
         "encodeImage": "処理した画像をエンコード中",
         "dedither": "ディザ除去中",
         "deditherPass": "ディザ除去：{{pass}} 回目",
+        "cleanEdges": "輪郭を整えています",
+        "mergeSmallColors": "小さな色を統合しています",
         "quantize": "減色中",
         "processing": "処理中",
         "processImage": "画像を処理中",

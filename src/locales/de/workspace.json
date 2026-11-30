@@ -332,6 +332,9 @@
     "mergeApply_one": "{{count}} Farbe zusammenführen",
     "mergeApply_other": "{{count}} Farben zusammenführen",
     "mergeNothing": "Nichts zusammenzuführen",
-    "close": "Schließen"
+    "close": "Schließen",
+    "cleanEdgesNothing": "Kanten bereinigen: nichts zu ändern, die Kanten sind schon sauber.",
+    "mergeCountFailed": "Die Farben konnten nicht gezählt werden.",
+    "retry": "Erneut versuchen"
   }
 }

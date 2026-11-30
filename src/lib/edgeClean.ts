@@ -167,6 +167,9 @@ export function analyzeEdges(
 ): EdgeAnalysis {
     const o = { ...EDGE_CLEAN_DEFAULTS, ...options };
     const R = o.radius;
+    // Distances are stored per pixel in bytes.
+    if (!Number.isInteger(R) || R < 1 || R > 255)
+        throw new RangeError(`Clean edges radius must be an integer from 1 to 255 (got ${R})`);
     const { width: w, height: h, palette } = image;
     const N = w * h;
     const P = palette.length;

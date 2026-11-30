@@ -328,6 +328,9 @@
         "mergeKept": "近い色がないため残す: {{distinct}}。細い線として残す: {{lines}}。",
         "mergeApply_other": "{{count}} 色を統合",
         "mergeNothing": "統合する色はありません",
-        "close": "閉じる"
+        "close": "閉じる",
+        "cleanEdgesNothing": "輪郭を整える: 変更はありません。輪郭はすでに整っています。",
+        "mergeCountFailed": "色を数えられませんでした。",
+        "retry": "再試行"
     }
 }

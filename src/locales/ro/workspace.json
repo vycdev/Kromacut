@@ -339,6 +339,9 @@
     "mergeApply_few": "Unește {{count}} culori",
     "mergeApply_other": "Unește {{count}} de culori",
     "mergeNothing": "Nimic de unit",
-    "close": "Închide"
+    "close": "Închide",
+    "cleanEdgesNothing": "Curăță marginile: nimic de schimbat, marginile sunt deja curate.",
+    "mergeCountFailed": "Culorile nu au putut fi numărate.",
+    "retry": "Încearcă din nou"
   }
 }

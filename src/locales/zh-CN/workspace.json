@@ -328,6 +328,9 @@
         "mergeKept": "因没有相近颜色而保留：{{distinct}}。作为细线保留：{{lines}}。",
         "mergeApply_other": "合并 {{count}} 种颜色",
         "mergeNothing": "没有可合并的颜色",
-        "close": "关闭"
+        "close": "关闭",
+        "cleanEdgesNothing": "清理边缘：无需更改，边缘已经很干净。",
+        "mergeCountFailed": "无法统计颜色。",
+        "retry": "重试"
     }
 }

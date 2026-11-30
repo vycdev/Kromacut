@@ -332,6 +332,9 @@
         "mergeApply_one": "Merge {{count}} color",
         "mergeApply_other": "Merge {{count}} colors",
         "mergeNothing": "Nothing to merge",
-        "close": "Close"
+        "close": "Close",
+        "cleanEdgesNothing": "Clean edges: nothing to change, the edges are already clean.",
+        "mergeCountFailed": "Couldn't count the colors.",
+        "retry": "Retry"
     }
 }

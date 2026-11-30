@@ -739,8 +739,7 @@ function App(): React.ReactElement | null {
         imageCanvas,
         swatches,
         swatchesLoading,
-        blocked: isCropMode || processingActive || imageCanvasLoading,
-        canvasPreviewRef,
+        blocked: mode !== '2d' || isCropMode || processingActive || imageCanvasLoading,
         beginProcessingEdit: imageActions.beginProcessingEdit,
         onWorkingChange: imageActions.onColorCleanupWorkingChange,
         onProgress: (value) => {

@@ -339,6 +339,9 @@
     "mergeApply_many": "Fusionar {{count}} colores",
     "mergeApply_other": "Fusionar {{count}} colores",
     "mergeNothing": "Nada que fusionar",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "cleanEdgesNothing": "Limpiar bordes: nada que cambiar, los bordes ya están limpios.",
+    "mergeCountFailed": "No se pudieron contar los colores.",
+    "retry": "Reintentar"
   }
 }

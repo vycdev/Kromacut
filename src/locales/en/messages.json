@@ -25,6 +25,8 @@
         "encodeImage": "Encoding processed image",
         "dedither": "Dedithering",
         "deditherPass": "Dedithering pass {{pass}}",
+        "cleanEdges": "Cleaning edges",
+        "mergeSmallColors": "Merging small colors",
         "quantize": "Quantizing colors",
         "processing": "Processing",
         "processImage": "Processing image",

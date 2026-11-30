@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Merge, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,12 +19,9 @@ interface Props {
 export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
     const { t } = useTranslation('workspace');
     const { merge, disabled, unavailable, cleanResult } = cleanup;
+    // The draft stays as typed; only an in-range value updates the threshold, and blur
+    // normalizes the field.
     const [thresholdText, setThresholdText] = useState(String(merge.threshold));
-    useEffect(() => {
-        setThresholdText((text) =>
-            Number.parseFloat(text) === merge.threshold ? text : String(merge.threshold)
-        );
-    }, [merge.threshold]);
 
     if (unavailable === 'noImage') return null;
     const preview = merge.preview;
@@ -33,14 +30,16 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
             ? t('colorCleanup.tooManyColors', { max: cleanup.maxColors })
             : unavailable === 'tooFewColors'
               ? t('colorCleanup.tooFewColors')
-              : cleanResult
-                ? t('colorCleanup.cleanEdgesResult', {
-                      before: cleanResult.colorsBefore,
-                      count: cleanResult.colorsAfter,
-                      regions: cleanResult.regionColors,
-                      lines: cleanResult.lineColors,
-                  })
-                : t('colorCleanup.hint');
+              : cleanResult && cleanResult.changedPixels === 0
+                ? t('colorCleanup.cleanEdgesNothing')
+                : cleanResult
+                  ? t('colorCleanup.cleanEdgesResult', {
+                        before: cleanResult.colorsBefore,
+                        count: cleanResult.colorsAfter,
+                        regions: cleanResult.regionColors,
+                        lines: cleanResult.lineColors,
+                    })
+                  : t('colorCleanup.hint');
 
     return (
         <div
@@ -94,8 +93,20 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                         >
                             {preview
                                 ? t('colorCleanup.mergeUnderCount', { count: preview.under })
-                                : t('colorCleanup.mergeCounting')}
+                                : merge.failed
+                                  ? t('colorCleanup.mergeCountFailed')
+                                  : t('colorCleanup.mergeCounting')}
                         </span>
+                        {merge.failed && !preview && (
+                            <button
+                                type="button"
+                                onClick={merge.retry}
+                                className="text-xs font-medium text-primary hover:underline cursor-pointer"
+                                data-testid="merge-retry"
+                            >
+                                {t('colorCleanup.retry')}
+                            </button>
+                        )}
                         <button
                             type="button"
                             onClick={() => merge.setOpen(false)}
@@ -123,15 +134,20 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                                 onChange={(e) => {
                                     setThresholdText(e.target.value);
                                     const v = Number.parseFloat(e.target.value);
-                                    if (Number.isFinite(v))
-                                        merge.setThreshold(
-                                            Math.min(
-                                                MERGE_THRESHOLD_MAX,
-                                                Math.max(MERGE_THRESHOLD_MIN, v)
-                                            )
-                                        );
+                                    if (v >= MERGE_THRESHOLD_MIN && v <= MERGE_THRESHOLD_MAX)
+                                        merge.setThreshold(v);
                                 }}
-                                onBlur={() => setThresholdText(String(merge.threshold))}
+                                onBlur={() => {
+                                    const v = Number.parseFloat(thresholdText);
+                                    const next = Number.isFinite(v)
+                                        ? Math.min(
+                                              MERGE_THRESHOLD_MAX,
+                                              Math.max(MERGE_THRESHOLD_MIN, v)
+                                          )
+                                        : merge.threshold;
+                                    merge.setThreshold(next);
+                                    setThresholdText(String(next));
+                                }}
                                 data-testid="merge-threshold"
                             />
                             <span className="text-xs text-muted-foreground">%</span>

@@ -332,6 +332,9 @@
         "mergeApply_one": "{{count}}টি রঙ মেলান",
         "mergeApply_other": "{{count}}টি রঙ মেলান",
         "mergeNothing": "মেলানোর কিছু নেই",
-        "close": "বন্ধ করুন"
+        "close": "বন্ধ করুন",
+        "cleanEdgesNothing": "কিনারা পরিষ্কার করুন: বদলানোর কিছু নেই, কিনারা আগেই পরিষ্কার।",
+        "mergeCountFailed": "রঙ গোনা যায়নি।",
+        "retry": "আবার চেষ্টা করুন"
     }
 }

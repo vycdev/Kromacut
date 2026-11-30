@@ -25,6 +25,8 @@
     "encodeImage": "Encodage de l’image traitée",
     "dedither": "Détramage",
     "deditherPass": "Passe de détramage {{pass}}",
+    "cleanEdges": "Nettoyage des bords",
+    "mergeSmallColors": "Fusion des petites couleurs",
     "quantize": "Quantification des couleurs",
     "processing": "Traitement",
     "processImage": "Traitement de l’image",

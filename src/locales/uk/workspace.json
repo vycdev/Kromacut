@@ -346,6 +346,9 @@
     "mergeApply_many": "Об’єднати {{count}} кольорів",
     "mergeApply_other": "Об’єднати {{count}} кольору",
     "mergeNothing": "Нічого об’єднувати",
-    "close": "Закрити"
+    "close": "Закрити",
+    "cleanEdgesNothing": "Очистити краї: змінювати нічого, краї вже чисті.",
+    "mergeCountFailed": "Не вдалося порахувати кольори.",
+    "retry": "Повторити"
   }
 }

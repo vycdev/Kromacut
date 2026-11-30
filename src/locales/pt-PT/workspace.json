@@ -339,6 +339,9 @@
     "mergeApply_many": "Juntar {{count}} cores",
     "mergeApply_other": "Juntar {{count}} cores",
     "mergeNothing": "Nada para juntar",
-    "close": "Fechar"
+    "close": "Fechar",
+    "cleanEdgesNothing": "Limpar contornos: nada a alterar, os contornos já estão limpos.",
+    "mergeCountFailed": "Não foi possível contar as cores.",
+    "retry": "Tentar novamente"
   }
 }

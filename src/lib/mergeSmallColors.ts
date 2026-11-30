@@ -4,7 +4,9 @@
  *
  * - With Keep thin lines on, colors that the Clean edges analysis resolves as lines are kept even
  *   when they are small, so outlines survive.
- * - A small color with nothing close (ΔE76 over 20, such as a small blue eye) is kept.
+ * - A small color with nothing close (ΔE76 over 20, such as a small blue eye) is kept. The guard
+ *   covers every color a merged group carries, so a chain of merges never moves a pixel more
+ *   than ΔE 20 from its original color.
  * - A merged color takes its target's exact color; no averaged colors appear.
  *
  * Deterministic: ties resolve by color order (first appearance in the image). Only fully opaque
@@ -54,6 +56,8 @@ export function mergeColorStatsFromIndexed(
         count[v]++;
         opaquePixels++;
     }
+    // Line pixels are counted on the folded palette, as in the approved prototype: a near-duplicate
+    // (ΔE < 5) of a line color is not itself protected and merges into that line color.
     const lineN = detectLines && P > 0 ? analyzeEdges(image, {}, onProgress).lineN : null;
     const colors = image.palette.map((rgb, c) => ({
         rgb,
@@ -114,6 +118,13 @@ export function planMergeSmallColors(
     const alive = new Uint8Array(P).fill(1);
     let aliveCount = P;
     const skipped = new Uint8Array(P);
+    // The original colors each surviving color carries.
+    const members: number[][] = Array.from({ length: P }, (_, i) => [i]);
+    const dist2 = (a: number, b: number) =>
+        (lab[a * 3] - lab[b * 3]) ** 2 +
+        (lab[a * 3 + 1] - lab[b * 3 + 1]) ** 2 +
+        (lab[a * 3 + 2] - lab[b * 3 + 2]) ** 2;
+    const maxDist2 = maxDeltaE * maxDeltaE;
     let under = 0;
     let keptLines = 0;
     for (let c = 0; c < P; c++) {
@@ -136,23 +147,23 @@ export function planMergeSmallColors(
         let best = Infinity;
         for (let c = 0; c < P; c++) {
             if (!alive[c] || c === small) continue;
-            const d =
-                (lab[small * 3] - lab[c * 3]) ** 2 +
-                (lab[small * 3 + 1] - lab[c * 3 + 1]) ** 2 +
-                (lab[small * 3 + 2] - lab[c * 3 + 2]) ** 2;
+            const d = dist2(small, c);
             if (d < best) {
                 best = d;
                 to = c;
             }
         }
-        // A small but distinct color (an eye, a highlight) has nothing close: keep it.
-        if (Math.sqrt(best) > maxDeltaE) {
+        // A small but distinct color (an eye, a highlight) has nothing close: keep it. A group
+        // also stays when any color it already carries would end up too far away.
+        if (Math.sqrt(best) > maxDeltaE || members[small].some((m) => dist2(m, to) > maxDist2)) {
             skipped[small] = 1;
             keptDistinct++;
             continue;
         }
         parent[small] = to;
         mass[to] += mass[small];
+        for (const m of members[small]) members[to].push(m);
+        members[small] = [];
         alive[small] = 0;
         aliveCount--;
         merged++;

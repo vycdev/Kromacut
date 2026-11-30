@@ -332,6 +332,9 @@
         "mergeApply_one": "{{count}} रंग मिलाएँ",
         "mergeApply_other": "{{count}} रंग मिलाएँ",
         "mergeNothing": "मिलाने को कुछ नहीं",
-        "close": "बंद करें"
+        "close": "बंद करें",
+        "cleanEdgesNothing": "किनारे साफ़ करें: बदलने को कुछ नहीं, किनारे पहले से साफ़ हैं।",
+        "mergeCountFailed": "रंग गिने नहीं जा सके।",
+        "retry": "फिर से कोशिश करें"
     }
 }

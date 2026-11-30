@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { runColorCleanupJob, type ColorCleanupJobResponse } from '../src/lib/colorCleanupJob.ts';
-import { cleanEdges, countOpaqueColors, indexOpaquePixels, labOf } from '../src/lib/edgeClean.ts';
+import {
+    analyzeEdges,
+    cleanEdges,
+    countOpaqueColors,
+    indexOpaquePixels,
+    labOf,
+} from '../src/lib/edgeClean.ts';
+import { i18n } from '../src/lib/i18n.ts';
+import { translateRuntimeMessage } from '../src/lib/runtimeMessages.ts';
 import {
     mergeColorStats,
     mergeSmallColors,
@@ -261,9 +270,9 @@ test('Merge small colors on line art: pinned golden, determinism and the preview
             keptDistinct: planA.keptDistinct,
             keptLines: planA.keptLines,
         },
-        { under: 30, merged: 22, colorsAfter: 13, keptDistinct: 2, keptLines: 5 }
+        { under: 30, merged: 21, colorsAfter: 14, keptDistinct: 3, keptLines: 5 }
     );
-    assert.equal(digest(a), 'df8916000216e567');
+    assert.equal(digest(a), 'caa7df0df3fb00b3');
     // Keep thin lines protects line tones that the plain merge removes.
     const plain = new Uint8ClampedArray(src.data);
     const plainPlan = mergeSmallColors(plain, src.width, src.height, {
@@ -278,4 +287,148 @@ test('indexOpaquePixels skips pixels that are not fully opaque', () => {
     const image = indexOpaquePixels(data, 2, 2);
     assert.deepEqual(image.palette, [0x010203, 0x040506]);
     assert.deepEqual([...image.idx], [0, -1, -1, 1]);
+});
+
+test('Clean edges and Merge small colors leave semi-transparent pixels alone', () => {
+    const src = lineArt();
+    // A soft ring just outside the outline, half transparent.
+    const c = src.width / 2;
+    const R = src.width * 0.36;
+    let ring = 0;
+    for (let y = 0; y < src.height; y++) {
+        for (let x = 0; x < src.width; x++) {
+            const d = Math.hypot(x + 0.5 - c, y + 0.5 - c);
+            if (d > R + 2 && d < R + 3.5) {
+                src.data[(y * src.width + x) * 4 + 3] = 128;
+                ring++;
+            }
+        }
+    }
+    assert.ok(ring > 100);
+    const cleaned = new Uint8ClampedArray(src.data);
+    cleanEdges(cleaned, src.width, src.height);
+    const merged = new Uint8ClampedArray(src.data);
+    mergeSmallColors(merged, src.width, src.height, { thresholdPercent: 1, keepThinLines: true });
+    for (const out of [cleaned, merged]) {
+        for (let i = 0; i < out.length; i += 4) {
+            if (src.data[i + 3] === 255) continue;
+            assert.deepEqual([...out.subarray(i, i + 4)], [...src.data.subarray(i, i + 4)]);
+        }
+    }
+});
+
+test('tiny and fully transparent images do not throw and keep their pixels sensible', () => {
+    for (const [w, h] of [
+        [1, 1],
+        [1, 7],
+        [7, 1],
+        [2, 2],
+        [3, 3],
+    ]) {
+        const data = new Uint8ClampedArray(w * h * 4);
+        for (let p = 0; p < w * h; p++) data.set([...(p % 2 ? RED : LIGHT), 255], p * 4);
+        const before = colorSet(data);
+        const a = new Uint8ClampedArray(data);
+        cleanEdges(a, w, h);
+        for (const color of colorSet(a)) assert.ok(before.has(color));
+        const b = new Uint8ClampedArray(data);
+        mergeSmallColors(b, w, h, { thresholdPercent: 10, keepThinLines: true });
+        for (const color of colorSet(b)) assert.ok(before.has(color));
+    }
+    const clear = new Uint8ClampedArray(5 * 5 * 4);
+    const stats = cleanEdges(clear, 5, 5);
+    assert.equal(stats.colorsBefore, 0);
+    assert.deepEqual(clear, new Uint8ClampedArray(5 * 5 * 4));
+    const plan = mergeSmallColors(clear, 5, 5, { thresholdPercent: 1, keepThinLines: true });
+    assert.equal(plan.colorsAfter, 0);
+});
+
+test('Clean edges rejects a radius its byte distances cannot hold', () => {
+    const src = lineArt(16);
+    const image = indexOpaquePixels(src.data, src.width, src.height);
+    for (const radius of [0, 1.5, 256])
+        assert.throws(() => analyzeEdges(image, { radius }), RangeError);
+    assert.doesNotThrow(() => analyzeEdges(image, { radius: 255 }));
+});
+
+test('a chain of merges never moves a color more than ΔE 20', () => {
+    const grey = (v: number) => [v, v, v];
+    const input = stats([
+        [grey(0x40), 40],
+        [grey(0x62), 60],
+        [grey(0x88), 9900],
+        [RED, 5000], // keeps more than two colors alive, so the floor does not stop the loop
+    ]);
+    const dE = (a: number[], b: number[]) =>
+        Math.hypot(...labOf(rgb(a)).map((v, i) => v - labOf(rgb(b))[i]));
+    assert.ok(dE(grey(0x40), grey(0x62)) < 20);
+    assert.ok(dE(grey(0x62), grey(0x88)) < 20);
+    assert.ok(dE(grey(0x40), grey(0x88)) > 20);
+    const plan = planMergeSmallColors(input, { thresholdPercent: 5, keepThinLines: false });
+    // #404040 merges into #626262 first; that group then cannot move on to #888888.
+    assert.deepEqual([...plan.target], [1, 1, 2, 3]);
+    assert.equal(plan.merged, 1);
+    assert.equal(plan.keptDistinct, 1);
+    for (let c = 0; c < input.colors.length; c++) {
+        const from = input.colors[c].rgb;
+        const to = input.colors[plan.target[c]].rgb;
+        const lab = (v: number) => labOf(v);
+        assert.ok(Math.hypot(...lab(from).map((v, i) => v - lab(to)[i])) <= 20);
+    }
+});
+
+test('a near-duplicate of a line color merges into it, so both lines survive', () => {
+    // Two separate one-pixel lines in two nearly equal greys (ΔE < 5) on a white field.
+    const size = 128;
+    const data = new Uint8ClampedArray(size * size * 4);
+    for (let p = 0; p < size * size; p++) data.set([250, 250, 250, 255], p * 4);
+    for (let y = 8; y < 120; y++) {
+        data.set([100, 100, 100, 255], (y * size + 40) * 4);
+        data.set([103, 103, 103, 255], (y * size + 90) * 4);
+    }
+    const merged = new Uint8ClampedArray(data);
+    mergeSmallColors(merged, size, size, { thresholdPercent: 1, keepThinLines: true });
+    const img = { data: merged, width: size };
+    for (let y = 8; y < 120; y++) {
+        assert.equal(pixel(img, 40, y), 0x646464);
+        assert.ok([0x646464, 0x676767].includes(pixel(img, 90, y)));
+        assert.equal(pixel(img, 65, y), 0xfafafa);
+    }
+});
+
+test('the worker job refuses images with more than 256 colors', () => {
+    const width = 17;
+    const height = 17;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let p = 0; p < width * height; p++) data.set([p & 255, p >> 8, 7, 255], p * 4);
+    assert.equal(countOpaqueColors(data), 289);
+    for (const kind of ['cleanEdges', 'mergeStats'] as const) {
+        const responses: ColorCleanupJobResponse[] = [];
+        runColorCleanupJob(
+            kind === 'cleanEdges'
+                ? { id: 3, kind, width, height, pixels: data.slice().buffer }
+                : { id: 3, kind, width, height, pixels: data.slice().buffer, detectLines: true },
+            (response) => responses.push(response)
+        );
+        const last = responses.at(-1);
+        assert.equal(last?.type, 'error');
+        assert.equal(last?.type === 'error' && last.tooManyColors, true);
+    }
+});
+
+test('the cleanup progress labels are localized runtime messages', async () => {
+    const en = JSON.parse(readFileSync('src/locales/en/messages.json', 'utf8'));
+    assert.equal(en.progress.cleanEdges, 'Cleaning edges');
+    assert.equal(en.progress.mergeSmallColors, 'Merging small colors');
+    const hook = readFileSync('src/hooks/useColorCleanup.ts', 'utf8');
+    assert.ok(hook.includes("'Cleaning edges'") && hook.includes("'Merging small colors'"));
+    const de = JSON.parse(readFileSync('src/locales/de/messages.json', 'utf8'));
+    i18n.addResourceBundle('de', 'messages', de, true, true);
+    try {
+        await i18n.changeLanguage('de');
+        assert.equal(translateRuntimeMessage('Cleaning edges'), de.progress.cleanEdges);
+        assert.equal(translateRuntimeMessage('Merging small colors'), de.progress.mergeSmallColors);
+    } finally {
+        await i18n.changeLanguage('en');
+    }
 });

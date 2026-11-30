@@ -73,6 +73,17 @@ test('@smoke Merge small colors previews its count and merges in one Undo step',
     await helper.getByTestId('merge-keep-thin-lines').click();
     await expect(result).toHaveText(`→ ${withLines} colors`);
 
+    // Typing a value that starts with 0 keeps the draft as typed.
+    const threshold = helper.getByTestId('merge-threshold');
+    await threshold.fill('');
+    await threshold.pressSequentially('0.05');
+    await expect(threshold).toHaveValue('0.05');
+    await threshold.fill('');
+    await threshold.pressSequentially('0.5');
+    await threshold.press('Tab');
+    await expect(threshold).toHaveValue('0.5');
+    await expect(result).toHaveText(`→ ${withLines} colors`);
+
     const apply = helper.getByTestId('merge-apply');
     await expect(apply).toHaveText(`Merge ${64 - withLines} colors`);
     await apply.click();

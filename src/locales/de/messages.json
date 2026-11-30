@@ -25,6 +25,8 @@
     "encodeImage": "Verarbeitetes Bild wird kodiert",
     "dedither": "Rasterglättung",
     "deditherPass": "Rasterglättung, Durchlauf {{pass}}",
+    "cleanEdges": "Kanten werden bereinigt",
+    "mergeSmallColors": "Kleine Farben werden zusammengeführt",
     "quantize": "Farben werden quantisiert",
     "processing": "Verarbeitung",
     "processImage": "Bild wird verarbeitet",

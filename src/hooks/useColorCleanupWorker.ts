@@ -17,6 +17,9 @@ export type ColorCleanupJobInput = DistributiveOmit<ColorCleanupJobRequest, 'id'
 
 let nextId = 1;
 
+/** The worker refused an image with more colors than Clean edges and Merge small colors allow. */
+export class TooManyColorsError extends Error {}
+
 export function useColorCleanupWorker() {
     const workerRef = useRef<Worker | null>(null);
     const pendingResolveRef = useRef<((result: null) => void) | null>(null);
@@ -45,10 +48,10 @@ export function useColorCleanupWorker() {
                     workerRef.current?.terminate();
                     workerRef.current = null;
                 };
-                const fail = (message: string) => {
+                const fail = (message: string, tooManyColors = false) => {
                     if (pendingResolveRef.current !== settle) return;
                     finish();
-                    reject(new Error(message));
+                    reject(tooManyColors ? new TooManyColorsError(message) : new Error(message));
                 };
                 pendingResolveRef.current = settle;
                 let worker: Worker;
@@ -68,7 +71,7 @@ export function useColorCleanupWorker() {
                     if (response.type === 'progress') {
                         onProgress?.(response.fraction);
                     } else if (response.type === 'error') {
-                        fail(response.error);
+                        fail(response.error, response.tooManyColors);
                     } else {
                         finish();
                         settle(response as ResultOf<J['kind']>);

@@ -3,7 +3,12 @@
  * statistics for the helper's preview count, or Merge small colors itself.
  */
 
-import { cleanEdges, type EdgeCleanStats } from './edgeClean.ts';
+import {
+    cleanEdges,
+    COLOR_CLEANUP_MAX_COLORS,
+    countOpaqueColors,
+    type EdgeCleanStats,
+} from './edgeClean.ts';
 import {
     mergeColorStats,
     mergeSmallColors,
@@ -38,7 +43,13 @@ export type ColorCleanupJobResponse =
           pixels: ArrayBuffer;
           summary: MergeSmallColorsSummary;
       }
-    | { id: number; type: 'error'; error: string };
+    | {
+          id: number;
+          type: 'error';
+          error: string;
+          /** The image has more fully opaque colors than COLOR_CLEANUP_MAX_COLORS. */
+          tooManyColors?: boolean;
+      };
 
 const PROGRESS_STEP = 0.02;
 
@@ -56,6 +67,16 @@ export function runColorCleanupJob(
     try {
         const data = new Uint8ClampedArray(pixels);
         if (data.length !== width * height * 4) throw new Error('pixel buffer size mismatch');
+        // The UI checks the swatch count, but the swatch list is capped; check the pixels too.
+        if (countOpaqueColors(data, COLOR_CLEANUP_MAX_COLORS) > COLOR_CLEANUP_MAX_COLORS) {
+            post({
+                id,
+                type: 'error',
+                error: `more than ${COLOR_CLEANUP_MAX_COLORS} colors`,
+                tooManyColors: true,
+            });
+            return;
+        }
         if (request.kind === 'cleanEdges') {
             const stats = cleanEdges(data, width, height, {}, onProgress);
             post({ id, type: 'cleanEdges', pixels, stats }, [pixels]);
