@@ -817,7 +817,7 @@ export function deriveChannelTds(
 }
 
 /** Channel HDs for an uncalibrated filament: the typed HD, floored only at the input minimum. */
-function typedChannelHds(filament: { color: string; td: number }): CalibrationRgb {
+export function typedChannelHds(filament: { color: string; td: number }): CalibrationRgb {
     return deriveChannelTds(filament.color, filament.td, 1, MIN_HIDING_DISTANCE);
 }
 
