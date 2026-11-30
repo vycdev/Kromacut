@@ -236,10 +236,12 @@ async function applyPackedLookupAsync(
 ) {
     const start = await wasmApplyLookupAsync(d, keys, values, onProgress, wasm, mode);
     if (start === null) return;
+    const maybeYield = createYielder();
     const lookup = new Map<number, [number, number, number]>();
     for (let i = 0; i < keys.length; i++) {
         const v = values[i];
         lookup.set(keys[i], [(v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff]);
+        if ((i & 0x3fff) === 0x3fff) await maybeYield();
     }
     await applyLookupJs(d, lookup, mode, start, onProgress);
 }
