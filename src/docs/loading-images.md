@@ -92,6 +92,6 @@ There is no automatic subject-selection or AI background-removal control. For a 
 
 Use **Save project** to pack the current image, adjustments, quantization settings, selected palette, print settings, and working filaments into a `.kproj` file. Choose **Open project** and confirm to replace the current workspace. If a required custom palette is missing, the app adds a copy to your library. Built-in palettes are referenced by ID, and existing palettes and saved print defaults keep their values.
 
-Opening starts a fresh undo history. Rebuild the 3D model after opening. The first project format stores the current image and working settings. Undo history, per-color slice edits, and generated models are outside this format. Project images are capped at 16 megapixels and archives at 128 MiB. Print settings and working filaments you change while the project is open aren't saved as your defaults until you load another image or remove the image.
+Opening starts a fresh undo history. Rebuild the 3D model after opening. The first project format stores the current image and working settings. Undo history, per-color slice edits, and generated models are outside this format. Project images are capped at 16 megapixels and archives at 128 MiB. While a project is open, its print settings and working filaments don't replace your saved defaults. When you load another image or remove the image, the settings in use become your defaults again.
 
 Next: [Image adjustments](image-adjustments).

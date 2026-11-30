@@ -92,6 +92,6 @@ Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Klicke be
 
 **Projekt speichern** bündelt Bild, Anpassungen, Quantisierung, ausgewählte Palette, Druckeinstellungen und Arbeitsfilamente in einer `.kproj`-Datei. Bestätige **Projekt öffnen**, um die Sitzung zu ersetzen. Eine fehlende eigene Palette wird als Kopie hinzugefügt. Gespeicherte Druckvorgaben bleiben erhalten.
 
-Nach dem Öffnen beginnt ein neuer Bearbeitungsverlauf. Erstelle das 3D-Modell bei Bedarf erneut. Projektbilder sind auf 16 Megapixel und die Datei auf 128 MiB begrenzt. Druckeinstellungen und Arbeitsfilamente, die du bei geöffnetem Projekt änderst, werden erst als Standard gespeichert, wenn du ein anderes Bild lädst oder das Bild entfernst.
+Nach dem Öffnen beginnt ein neuer Bearbeitungsverlauf. Erstelle das 3D-Modell bei Bedarf erneut. Projektbilder sind auf 16 Megapixel und die Datei auf 128 MiB begrenzt. Solange ein Projekt geöffnet ist, ersetzen seine Druckeinstellungen und Arbeitsfilamente deine gespeicherten Standardwerte nicht. Wenn du ein anderes Bild lädst oder das Bild entfernst, werden die aktuellen Einstellungen wieder als Standard gespeichert.
 
 Weiter: [Bildanpassungen](image-adjustments).

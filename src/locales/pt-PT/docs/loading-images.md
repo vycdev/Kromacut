@@ -92,6 +92,6 @@ Não há seleção automática do motivo nem remoção por IA. Para um fundo uni
 
 **Guardar projeto** inclui a imagem, os ajustes, a quantização, a paleta selecionada, as definições de impressão e os filamentos de trabalho num ficheiro `.kproj`. Confirme **Abrir projeto** para substituir a sessão. Uma paleta personalizada em falta é copiada. As predefinições de impressão são preservadas.
 
-Ao abrir começa um novo histórico. Reconstrua o modelo 3D quando necessário. Limite de 16 megapíxeis e 128 MiB. As definições de impressão e os filamentos de trabalho alterados com o projeto aberto só são guardados como predefinições depois de carregar outra imagem ou remover a imagem.
+Ao abrir começa um novo histórico. Reconstrua o modelo 3D quando necessário. Limite de 16 megapíxeis e 128 MiB. Enquanto um projeto está aberto, as definições de impressão e os filamentos de trabalho dele não substituem as predefinições guardadas. Quando carrega outra imagem ou remove a imagem, as definições em uso voltam a ser guardadas como predefinições.
 
 Seguinte: [Ajustes de imagem](image-adjustments).

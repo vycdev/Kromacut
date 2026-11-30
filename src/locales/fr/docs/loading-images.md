@@ -92,6 +92,6 @@ Il n’existe pas de sélection automatique du sujet ni de suppression d’arri�
 
 **Enregistrer le projet** regroupe l’image, les réglages, la quantification, la palette choisie, les paramètres d’impression et les filaments de travail dans un fichier `.kproj`. Confirmez **Ouvrir un projet** pour remplacer la session. Une palette personnalisée manquante est copiée dans la bibliothèque. Les paramètres d’impression par défaut sont conservés.
 
-L’historique repart de zéro à l’ouverture. Reconstruisez le modèle 3D si nécessaire. L’image est limitée à 16 mégapixels et le fichier à 128 Mio. Les paramètres d’impression et les filaments de travail modifiés pendant que le projet est ouvert ne sont enregistrés comme valeurs par défaut qu’après le chargement d’une autre image ou la suppression de l’image.
+L’historique repart de zéro à l’ouverture. Reconstruisez le modèle 3D si nécessaire. L’image est limitée à 16 mégapixels et le fichier à 128 Mio. Tant qu’un projet est ouvert, ses paramètres d’impression et ses filaments de travail ne remplacent pas vos valeurs par défaut enregistrées. Lorsque vous chargez une autre image ou supprimez l’image, les réglages en cours redeviennent vos valeurs par défaut.
 
 Suite : [Réglages d’image](image-adjustments).

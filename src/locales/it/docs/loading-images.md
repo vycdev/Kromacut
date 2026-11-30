@@ -92,6 +92,6 @@ Non c’è selezione automatica del soggetto o rimozione AI. Per sfondo uniforme
 
 **Salva progetto** raccoglie immagine, regolazioni, quantizzazione, tavolozza selezionata, impostazioni di stampa e filamenti di lavoro in un file `.kproj`. Conferma **Apri progetto** per sostituire la sessione. Una tavolozza personalizzata mancante viene copiata. Le impostazioni di stampa salvate restano disponibili.
 
-All’apertura la cronologia riparte da zero. Ricrea il modello 3D quando serve. Limite di 16 megapixel e 128 MiB. Le impostazioni di stampa e i filamenti di lavoro modificati con il progetto aperto non vengono salvati come predefiniti finché non carichi un’altra immagine o rimuovi l’immagine.
+All’apertura la cronologia riparte da zero. Ricrea il modello 3D quando serve. Limite di 16 megapixel e 128 MiB. Finché un progetto è aperto, le sue impostazioni di stampa e i suoi filamenti di lavoro non sostituiscono i predefiniti salvati. Quando carichi un’altra immagine o rimuovi l’immagine, le impostazioni in uso tornano a essere salvate come predefinite.
 
 Successivo: [Regolazioni dell’immagine](image-adjustments).

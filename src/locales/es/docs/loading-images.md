@@ -92,6 +92,6 @@ No hay selección automática de sujeto ni eliminación de fondo por IA. Para un
 
 **Guardar proyecto** reúne la imagen, los ajustes, la cuantización, la paleta seleccionada, los parámetros de impresión y los filamentos de trabajo en un archivo `.kproj`. Confirma **Abrir proyecto** para sustituir la sesión. Si falta una paleta personalizada, se crea una copia. Se conservan los ajustes de impresión guardados.
 
-Al abrir se inicia un historial nuevo. Vuelve a generar el modelo 3D cuando sea necesario. Límite de 16 megapíxeles y 128 MiB. Los ajustes de impresión y los filamentos de trabajo que cambies con el proyecto abierto no se guardan como valores predeterminados hasta que cargues otra imagen o quites la imagen.
+Al abrir se inicia un historial nuevo. Vuelve a generar el modelo 3D cuando sea necesario. Límite de 16 megapíxeles y 128 MiB. Mientras un proyecto está abierto, sus ajustes de impresión y filamentos de trabajo no sustituyen tus valores predeterminados guardados. Cuando cargas otra imagen o quitas la imagen, los ajustes en uso vuelven a guardarse como predeterminados.
 
 Siguiente: [Ajustes de imagen](image-adjustments).

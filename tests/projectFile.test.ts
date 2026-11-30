@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import JSZip from 'jszip';
-import { decodeProject, encodeProject, readProjectState } from '../src/lib/projectFile.ts';
+import {
+    checkZipDirectory,
+    decodeProject,
+    encodeProject,
+    readProjectState,
+} from '../src/lib/projectFile.ts';
 import { loadViteModule } from './helpers/viteModule.ts';
 
 const image = new Blob(
@@ -138,4 +143,44 @@ test('archives with too many entries are refused before they are parsed', async 
     await assert.rejects(decodeProject(new Blob(['not a zip file at all'])), {
         message: 'invalid',
     });
+});
+
+async function zipWith(entries: number) {
+    const archive = new JSZip();
+    for (let i = 0; i < entries; i++) archive.file(`f${i}.txt`, '');
+    return new Uint8Array(await archive.generateAsync({ type: 'uint8array' }));
+}
+
+/** Rewrites fields of the end-of-central-directory record, which has no comment here. */
+function patchEnd(bytes: Uint8Array, fields: Partial<Record<'entries' | 'offset', number>>) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const end = bytes.length - 22;
+    assert.equal(view.getUint32(end, true), 0x06054b50);
+    if (fields.entries !== undefined) {
+        view.setUint16(end + 8, fields.entries, true);
+        view.setUint16(end + 10, fields.entries, true);
+    }
+    if (fields.offset !== undefined) view.setUint32(end + 16, fields.offset, true);
+    return bytes;
+}
+
+test('the ZIP directory check counts the actual records and refuses ZIP64', async () => {
+    checkZipDirectory(await zipWith(204));
+    assert.throws(() => checkZipDirectory(new Uint8Array(10)), { message: 'invalid' });
+    // A directory that understates its record count is still counted.
+    const understated = patchEnd(await zipWith(205), { entries: 204 });
+    assert.throws(() => checkZipDirectory(understated), { message: 'tooLarge' });
+    const mismatched = patchEnd(await zipWith(3), { entries: 1 });
+    assert.throws(() => checkZipDirectory(mismatched), { message: 'invalid' });
+    // An offset of 0xFFFFFFFF makes JSZip read a ZIP64 record this check would not see.
+    const zip64 = patchEnd(await zipWith(3), { offset: 0xffffffff });
+    assert.throws(() => checkZipDirectory(zip64), { message: 'invalid' });
+});
+
+test('Keep detail round-trips and is off when a file does not mention it', async () => {
+    const state = readProjectState({ quantize: { paletteId: 'p8', keepDetail: true } });
+    assert.equal(state.quantize.keepDetail, true);
+    const reopened = await decodeProject(await encodeProject({ state, image }));
+    assert.equal(reopened.state.quantize.keepDetail, true);
+    assert.equal(readProjectState({}).quantize.keepDetail, false);
 });

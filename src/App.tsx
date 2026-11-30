@@ -34,6 +34,7 @@ import { useProjectWorkspace } from './hooks/useProjectWorkspace';
 import {
     DEFAULT_PRINT_SETTINGS,
     loadPrintSettingsFromStorage,
+    savePrintSettingsToStorage,
     type PrintSettings,
 } from './lib/printSettingsStorage';
 import { useSwatches } from './hooks/useSwatches';
@@ -316,6 +317,7 @@ function App(): React.ReactElement | null {
         handleExportPalette,
         handleImportFile: handleImportPaletteFile,
         importText: importPaletteText,
+        paletteSelectionGeneration,
     } = usePaletteManager();
     const [paletteEditorOpen, setPaletteEditorOpen] = useState(false);
     const [restoringProject, setRestoringProject] = useState(false);
@@ -338,6 +340,15 @@ function App(): React.ReactElement | null {
             ? null
             : queuedDesktopFile;
     const handledPaletteFile = useRef<number | null>(null);
+    // When each OS palette open arrived, so one whose content lands after a project opens
+    // imports without replacing the project's palette.
+    const paletteFileArrivals = useRef(new Map<number, number>());
+    if (
+        queuedDesktopFile?.kind === 'palette' &&
+        !paletteFileArrivals.current.has(queuedDesktopFile.id)
+    ) {
+        paletteFileArrivals.current.set(queuedDesktopFile.id, paletteSelectionGeneration());
+    }
     const [failedPaletteFileId, setFailedPaletteFileId] = useState<number | null>(null);
     const [completedPaletteFileId, setCompletedPaletteFileId] = useState<number | null>(null);
 
@@ -522,7 +533,13 @@ function App(): React.ReactElement | null {
             handledPaletteFile.current = desktopFile.id;
             handleModeChange('2d');
             try {
-                if (importPaletteText(desktopFile.content, true))
+                if (
+                    importPaletteText(
+                        desktopFile.content,
+                        true,
+                        paletteFileArrivals.current.get(desktopFile.id)
+                    )
+                )
                     setCompletedPaletteFileId(desktopFile.id);
                 else setFailedPaletteFileId(desktopFile.id);
             } catch (error) {
@@ -753,6 +770,7 @@ function App(): React.ReactElement | null {
             quantize: {
                 algorithm,
                 finalColors,
+                keepDetail,
                 paletteId: selectedPalette,
                 palette: customPalettes.find((palette) => palette.id === selectedPalette),
             },
@@ -781,6 +799,7 @@ function App(): React.ReactElement | null {
             restoreProjectPalette(settings.quantize.paletteId, settings.quantize.palette);
             setAlgorithm(settings.quantize.algorithm);
             setFinalColors(settings.quantize.finalColors);
+            setKeepDetail(settings.quantize.keepDetail);
             setAdjustments(settings.adjustments);
             setAdjustmentsEpoch((epoch) => epoch + 1);
             setTouchUpTool(null);
@@ -815,8 +834,13 @@ function App(): React.ReactElement | null {
         processing,
         setProcessingStep,
         quantize,
-        // Leaving an opened project lets settings save as defaults again.
-        onWorkspaceReplaced: () => setProjectPrintSettings(undefined),
+        // Leaving an opened project lets the settings in use save as defaults again. The 3D
+        // controls save their own print settings; if they never mounted, save the project's.
+        onWorkspaceReplaced: () => {
+            if (!projectPrintSettings) return;
+            if (!hasMountedThreeDControls) savePrintSettingsToStorage(projectPrintSettings);
+            setProjectPrintSettings(undefined);
+        },
     });
     const { handleFiles, applyQuantize } = imageActions;
     const colorCleanup = useColorCleanup({

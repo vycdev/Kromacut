@@ -63,6 +63,8 @@ export interface ProjectState {
     quantize: {
         algorithm: string;
         finalColors: number;
+        /** Keep detail for fixed palettes; off when missing. */
+        keepDetail: boolean;
         paletteId: string;
         palette?: CustomPalette;
     };
@@ -180,6 +182,7 @@ export function readProjectState(value: unknown): ProjectState {
                 ? algorithm
                 : 'kmeans',
             finalColors: Math.round(bounded(preferences.finalColors, 2, 256, 16)),
+            keepDetail: preferences.keepDetail === true,
             paletteId: text(preferences.paletteId, palette?.id || 'auto'),
             ...(palette ? { palette } : {}),
         },
@@ -275,22 +278,51 @@ export async function encodeProject({ state, image }: ProjectFile): Promise<Blob
 const MAX_ENTRIES = 204;
 
 /**
- * Reads the ZIP's end-of-central-directory record and rejects archives with too many entries
- * or an oversized directory before JSZip parses them. Kromacut never writes ZIP64 archives.
+ * Checks the ZIP's central directory before JSZip parses it: the archive must be a plain,
+ * single-disk, non-ZIP64 ZIP (Kromacut never writes anything else), and its directory must hold
+ * at most MAX_ENTRIES records. The records themselves are counted, not just the declared total.
  */
-function checkZipDirectory(bytes: Uint8Array) {
+export function checkZipDirectory(bytes: Uint8Array) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const earliest = Math.max(0, bytes.length - 22 - 0xffff);
+    let end = -1;
     for (let at = bytes.length - 22; at >= earliest; at--) {
-        if (view.getUint32(at, true) !== 0x06054b50) continue;
-        const entries = view.getUint16(at + 10, true);
-        const directorySize = view.getUint32(at + 12, true);
-        if (entries > MAX_ENTRIES || directorySize > MAX_ENTRIES * 1024) {
-            throw new Error('tooLarge');
+        if (view.getUint32(at, true) === 0x06054b50) {
+            end = at;
+            break;
         }
-        return;
     }
-    throw new Error('invalid');
+    if (end < 0) throw new Error('invalid');
+    const entries = view.getUint16(end + 10, true);
+    const size = view.getUint32(end + 12, true);
+    const offset = view.getUint32(end + 16, true);
+    if (
+        view.getUint16(end + 4, true) !== 0 ||
+        view.getUint16(end + 6, true) !== 0 ||
+        view.getUint16(end + 8, true) !== entries ||
+        entries === 0xffff ||
+        size === 0xffffffff ||
+        offset === 0xffffffff ||
+        (end >= 20 && view.getUint32(end - 20, true) === 0x07064b50)
+    ) {
+        throw new Error('invalid');
+    }
+    if (entries > MAX_ENTRIES || size > MAX_ENTRIES * 1024) throw new Error('tooLarge');
+    if (offset + size > end) throw new Error('invalid');
+    let at = offset;
+    let records = 0;
+    while (at < offset + size) {
+        if (at + 46 > offset + size || view.getUint32(at, true) !== 0x02014b50) {
+            throw new Error('invalid');
+        }
+        if (++records > MAX_ENTRIES) throw new Error('tooLarge');
+        at +=
+            46 +
+            view.getUint16(at + 28, true) +
+            view.getUint16(at + 30, true) +
+            view.getUint16(at + 32, true);
+    }
+    if (at !== offset + size || records !== entries) throw new Error('invalid');
 }
 
 export async function decodeProject(file: Blob): Promise<ProjectFile> {

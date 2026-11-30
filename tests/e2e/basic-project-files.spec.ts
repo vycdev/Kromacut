@@ -205,6 +205,7 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
             state: {
                 name: 'Options',
                 adjustments: { exposure: 2 },
+                quantize: { paletteId: 'p8', keepDetail: true },
                 print: { layerHeight: 0.16, slicerFirstLayerHeight: 0.16, pixelSize: 0.3 },
                 working3D: {
                     paintMode: 'autopaint',
@@ -231,6 +232,7 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
     await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
     await expect(page.getByText('Image: 23×17', { exact: true })).toBeVisible();
     await expect(exposure).toHaveAttribute('aria-valuenow', '2');
+    await expect(page.locator('#keep-detail')).toHaveAttribute('aria-checked', 'true');
 
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
@@ -246,6 +248,7 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
         new Blob([new Uint8Array(await readFile((await (await downloadPromise).path())!))])
     );
     expect(saved.state.adjustments.exposure).toBe(2);
+    expect(saved.state.quantize.keepDetail).toBe(true);
     expect(saved.state.working3D).toMatchObject({
         regionStacks: true,
         regionStacksMaxFilaments: 3,
@@ -263,9 +266,20 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
         .toMatchObject({ layerHeight: 0.16, pixelSize: 0.3 });
 });
 
-test('@smoke a palette file still being read when a project opens does not replace its palette', async ({
+test('@smoke a palette file still being read when a project opens neither selects itself nor changes the project palette', async ({
     page,
 }) => {
+    const installed = {
+        id: 'late',
+        name: 'Late palette',
+        version: 2,
+        createdAt: 1,
+        updatedAt: 1,
+        colors: ['#111111', '#222222', '#333333'],
+    };
+    await page.addInitScript((installed) => {
+        localStorage.setItem('kromacut.palettes', JSON.stringify([installed]));
+    }, installed);
     await page.goto('/app');
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 15, 11));
     await expect(page.getByText('Image: 15×11', { exact: true })).toBeVisible();
@@ -277,16 +291,14 @@ test('@smoke a palette file still being read when a project opens does not repla
                 readAsText.call(this, file, encoding);
         };
     });
+    // An edited copy of the same palette, started before the project opens.
     await page.getByTestId('palette-import-input').setInputFiles({
         name: 'Late.kpal',
         mimeType: 'application/json',
         buffer: Buffer.from(
             JSON.stringify({
-                id: 'late',
-                name: 'Late palette',
-                version: 2,
-                createdAt: 1,
-                updatedAt: 1,
+                ...installed,
+                name: 'Late palette edited',
                 colors: ['#ffffff', '#000000'],
             })
         ),
@@ -299,12 +311,12 @@ test('@smoke a palette file still being read when a project opens does not repla
         JSON.stringify({
             format: 'kromacut-project',
             version: 1,
-            state: { name: 'Auto project', quantize: { paletteId: 'auto', finalColors: 9 } },
+            state: { name: 'Palette project', quantize: { paletteId: 'late', palette: installed } },
         })
     );
     archive.file('image.png', (await image(page, 23, 17)).buffer);
     await page.getByTestId('project-file-input').setInputFiles({
-        name: 'auto.kproj',
+        name: 'late.kproj',
         mimeType: 'application/zip',
         buffer: await archive.generateAsync({ type: 'nodebuffer' }),
     });
@@ -313,14 +325,26 @@ test('@smoke a palette file still being read when a project opens does not repla
         .getByRole('button', { name: 'Open project', exact: true })
         .click();
     await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
+    await expect(page.locator('#palette-select')).toContainText('Late palette');
 
     await page.evaluate(() => (window as unknown as { releaseRead: () => void }).releaseRead());
-    // The palette is still imported into the library, but the project's selection stays.
+    // The edited file still imports, as a separate copy.
     await expect
         .poll(() =>
-            page.evaluate(() => JSON.parse(localStorage.getItem('kromacut.palettes') ?? '[]'))
+            page.evaluate(() =>
+                JSON.parse(localStorage.getItem('kromacut.palettes') ?? '[]').map(
+                    (palette: { id: string; name: string; colors: string[] }) => [
+                        palette.id === 'late',
+                        palette.name,
+                        palette.colors.length,
+                    ]
+                )
+            )
         )
-        .toMatchObject([{ name: 'Late palette' }]);
-    await expect(page.locator('#palette-select')).not.toContainText('Late palette');
-    await expect(page.locator('#final-colors')).toHaveValue('9');
+        .toEqual([
+            [true, 'Late palette', 3],
+            [false, 'Late palette edited', 2],
+        ]);
+    await expect(page.locator('#palette-select')).not.toContainText('edited');
+    await expect(page.locator('#final-colors')).toHaveValue('3');
 });

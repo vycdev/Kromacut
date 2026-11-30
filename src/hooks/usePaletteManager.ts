@@ -198,17 +198,25 @@ export function usePaletteManager() {
         [customPalettes]
     );
 
-    // Opening a project bumps this, so a palette file read that started earlier
-    // imports without replacing the project's palette selection.
+    // Opening a project bumps this. A palette file read that started earlier still imports,
+    // but neither selects itself nor overwrites the palette the project selected.
     const selectionGeneration = useRef(0);
+    const projectPaletteId = useRef<string | null>(null);
 
     const importText = useCallback(
         (content: string, selectExisting = false, startedAt?: number): boolean => {
-            const incoming = parseCustomPaletteFile(content.replace(/^\uFEFF/, ''));
-            if (!incoming) {
+            const parsed = parseCustomPaletteFile(content.replace(/^\uFEFF/, ''));
+            if (!parsed) {
                 setImportFeedback('Invalid palette file');
                 return false;
             }
+            const stale = startedAt !== undefined && startedAt !== selectionGeneration.current;
+            // A copy keeps the opened project's palette as it was saved.
+            const incoming = stale
+                ? parsed.map((palette) =>
+                      palette.id === projectPaletteId.current ? { ...palette, id: '' } : palette
+                  )
+                : parsed;
             const result = importCustomPalettes(
                 customPalettesRef.current,
                 incoming,
@@ -233,7 +241,7 @@ export function usePaletteManager() {
 
             // Auto-select the first imported palette
             const first = (selectExisting ? result.resolved : result.imported)[0];
-            if (first && (startedAt === undefined || startedAt === selectionGeneration.current)) {
+            if (first && !stale) {
                 setSelectedPalette(first.id);
             }
             return result.resolved.length > 0;
@@ -258,14 +266,15 @@ export function usePaletteManager() {
     const restoreProjectPalette = useCallback(
         (id: string, palette?: CustomPalette) => {
             selectionGeneration.current++;
+            projectPaletteId.current = null;
             if (RESERVED_PALETTE_IDS.has(id)) {
                 setSelectedPaletteState(id);
                 return;
             }
             if (id.startsWith('sup_') || !palette) {
-                setSelectedPaletteState(
-                    customPalettesRef.current.some((existing) => existing.id === id) ? id : 'auto'
-                );
+                const kept = customPalettesRef.current.some((existing) => existing.id === id);
+                if (kept) projectPaletteId.current = id;
+                setSelectedPaletteState(kept ? id : 'auto');
                 return;
             }
             const existing = customPalettesRef.current;
@@ -281,6 +290,7 @@ export function usePaletteManager() {
                 throw new Error('storage');
             }
             if (result.imported.length) setCustomPalettes(result.palettes);
+            projectPaletteId.current = selected.id;
             setSelectedPaletteState(selected.id);
         },
         [setCustomPalettes]
@@ -308,6 +318,7 @@ export function usePaletteManager() {
         selectedPalette,
         setSelectedPalette,
         restoreProjectPalette,
+        paletteSelectionGeneration: () => selectionGeneration.current,
         findPalette,
         importFeedback,
         importInputRef,
