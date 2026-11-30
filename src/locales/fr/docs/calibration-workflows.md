@@ -35,7 +35,7 @@ Une ligne de filament décrit une vraie bobine, pas une couleur d’image souhai
 | Badge d’étalonnage | Affiche Estimation ou la qualité d’un étalonnage mesuré | Survolez pour examiner les HD par canal. Le libellé ne garantit pas qu’une œuvre terminée corresponde à sa source. |
 | Ajouter un filament / corbeille | Ajoute ou retire une bobine du jeu de travail | Les couleurs physiques disponibles et la compatibilité des observations peuvent changer. |
 
-Utilisez la barre **Profils** pour conserver un jeu nommé et inchangé avant d’enregistrer des observations d’apparence :
+Utilisez la barre des profils sous **Filaments** pour conserver un jeu nommé et inchangé avant d’enregistrer des observations d’apparence :
 
 - **Liste des profils :** charge un jeu enregistré dans les filaments de travail. Charger un autre jeu remplace la liste actuelle ; sauvegardez d’abord les modifications à conserver.
 - **Enregistrer le profil sélectionné :** remplace sa liste de filaments par les valeurs de travail. Les épreuves et matrices existantes sont conservées, mais les enregistrements incompatibles ne s’appliquent plus au jeu modifié.

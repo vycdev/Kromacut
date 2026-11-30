@@ -35,7 +35,7 @@ Uma linha descreve uma bobina real, não uma cor desejada da imagem.
 | Indicador de calibração | Mostra Estimativa ou qualidade medida | Passe o rato para HD por canal. Não garante correspondência da obra final. |
 | Adicionar filamento / lixo | Adiciona ou retira bobina | Cores disponíveis e compatibilidade podem mudar. |
 
-Use a barra **Perfis** para manter um conjunto nomeado e inalterado antes de registar aparência:
+Use a barra de perfis em **Filamentos** para manter um conjunto nomeado e inalterado antes de registar aparência:
 
 - **Lista de perfis:** carrega um conjunto. Outro substitui a lista de trabalho, por isso guarde alterações desejadas primeiro.
 - **Guardar perfil selecionado:** substitui filamentos pelos valores atuais. Provas e matrizes mantêm-se, mas incompatíveis deixam de aplicar-se.

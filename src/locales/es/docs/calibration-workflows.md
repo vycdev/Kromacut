@@ -35,7 +35,7 @@ Una fila describe una bobina real, no un color deseado de imagen.
 | Insignia de calibración | Muestra Estimación o calidad de la medición | Pasa el puntero para HD por canal. No garantiza que la obra final coincida con el original. |
 | Añadir filamento / papelera | Añade o quita una bobina del conjunto | Pueden cambiar colores físicos disponibles y compatibilidad de evidencia. |
 
-Usa **Perfiles** para mantener un conjunto nombrado sin cambios antes de registrar apariencia:
+Usa la barra de perfiles bajo **Filamentos** para mantener un conjunto nombrado sin cambios antes de registrar apariencia:
 
 - **Lista de perfiles:** carga un conjunto guardado. Cargar otro sustituye la lista de trabajo; guarda antes las ediciones que quieras conservar.
 - **Guardar perfil seleccionado:** sobrescribe sus filamentos con los valores de trabajo. Conserva pruebas y matrices, pero los registros incompatibles dejan de aplicarse.

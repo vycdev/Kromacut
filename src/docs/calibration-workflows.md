@@ -35,7 +35,7 @@ A filament row describes a real spool, not a desired image color.
 | Calibration badge    | Shows Estimate, or a measured calibration's quality label                        | Hover to inspect channel HD values. The label is not a guarantee that a finished artwork will match its source.                       |
 | Add Filament / trash | Adds or removes a spool from the working set                                     | The available physical colors and evidence compatibility can change.                                                                  |
 
-Use the **Profiles** toolbar to keep a named, unchanged set before recording appearance evidence:
+Use the profile toolbar under **Filaments** to keep a named, unchanged set before recording appearance evidence:
 
 - **Profile dropdown:** loads a saved set into the working filaments. Loading another set replaces the current working list, so save any edits you want to keep first.
 - **Save selected profile:** overwrites its filament list with the working values. Existing proof and matrix records are retained, but incompatible records no longer apply to the changed set.

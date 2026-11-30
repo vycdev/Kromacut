@@ -101,6 +101,8 @@ Le maillage lissé fonctionne aussi avec la [Peinture à plat](flat-paint). Les 
 
 La peinture automatique accepte les couleurs réelles de filament et leur **Distance de masquage (HD)**, prédit les mélanges et associe les couleurs de l’image à des hauteurs imprimables. Consultez [Commandes de peinture automatique](auto-paint) pour toutes les commandes de filaments, correspondance, détail et confiance.
 
+La carte regroupe ses réglages sous **Filaments**, **Taille**, **Correspondance des couleurs**, **Méthode d’impression** et **Optimiseur**. Survolez ou touchez le ⓘ à côté d’un réglage pour afficher une courte explication.
+
 ## Étalonner la distance de masquage des filaments
 
 **Étalonner**, sous la liste des filaments, ouvre **Distance de masquage**, **Épreuve de palette** et **Matrice d’empilements**. Suivez [Méthodes d’étalonnage](calibration-workflows) pour imprimer et enregistrer les résultats, ou [Théorie de l’étalonnage](calibration-theory) pour le modèle optique.
@@ -119,7 +121,7 @@ La limite raccourcit les transitions de peinture automatique sur des frontières
 
 ## Détails imprimables
 
-Définissez **Largeur de ligne effective** dans **Paramètres d’impression 3D**, puis utilisez **Ouvrir l’aperçu** en peinture automatique pour examiner les zones étroites de couleurs sources. **Omettre les points de couleur isolés** remplace facultativement les couleurs uniquement présentes dans de minuscules points enclavés, tout en préservant les lignes fines et détails connectés. Les avertissements et les nombres de pixels réellement omis sont affichés séparément. Consultez [Détails imprimables](auto-paint#printable-detail).
+Définissez **Largeur de ligne effective** dans **Paramètres d’impression 3D**, puis utilisez **Aperçu** en peinture automatique pour examiner les zones étroites de couleurs sources. **Omettre les points de couleur isolés** remplace facultativement les couleurs uniquement présentes dans de minuscules points enclavés, tout en préservant les lignes fines et détails connectés. Les avertissements et les nombres de pixels réellement omis sont affichés séparément. Consultez [Détails imprimables](auto-paint#printable-detail).
 
 ## Correspondance des couleurs améliorée
 

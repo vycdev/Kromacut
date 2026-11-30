@@ -35,7 +35,7 @@ Un rând de filament descrie o rolă reală, nu o culoare dorită a imaginii.
 | Indicator de calibrare | Afișează Estimare sau eticheta de calitate a unei calibrări măsurate | Treci cursorul pentru a inspecta HD pe canale. Eticheta nu garantează că lucrarea finală va corespunde sursei. |
 | Adaugă filament / coș | Adaugă sau elimină o rolă din setul de lucru | Culorile fizice disponibile și compatibilitatea datelor se pot schimba. |
 
-Folosește bara **Profiluri** pentru a păstra un set denumit, nemodificat, înainte de a înregistra date de aspect:
+Folosește bara de profiluri de sub **Filamente** pentru a păstra un set denumit, nemodificat, înainte de a înregistra date de aspect:
 
 - **Lista de profiluri:** încarcă un set salvat în filamentele de lucru. Încărcarea altui set înlocuiește lista curentă, deci salvează mai întâi editările pe care vrei să le păstrezi.
 - **Salvează profilul selectat:** suprascrie lista sa de filamente cu valorile de lucru. Înregistrările existente ale probelor și matricelor sunt păstrate, dar cele incompatibile nu se mai aplică setului schimbat.

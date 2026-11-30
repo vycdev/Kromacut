@@ -598,6 +598,7 @@ function App(): React.ReactElement | null {
     const previewSwitchShown = mode === '3d' && autoPaintPaneStatus.available;
     const resultsShown = previewSwitchShown && previewView === 'results';
     const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
+    const showResults = useCallback(() => setPreviewView('results'), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
     // While building, the preview actions are inert: the build overlays cover only the preview,
     // and never block keyboard or screen-reader access on their own.
@@ -1161,6 +1162,7 @@ function App(): React.ReactElement | null {
                                             resultsContainer={resultsHost}
                                             onAutoPaintStatusChange={setAutoPaintPaneStatus}
                                             rebuildRequest={rebuildRequest}
+                                            onShowResults={showResults}
                                         />
                                     </div>
                                 )}

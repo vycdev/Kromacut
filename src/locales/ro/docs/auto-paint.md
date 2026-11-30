@@ -93,7 +93,7 @@ _Este o estimare de lățime, nu un traseu exact de slicer. Barele colorate comp
 
 Liniile subțiri, conexiunile diagonale, ramurile atașate unor regiuni mai late, detaliile de la marginea imaginii și punctele lângă transparență sau mai multe culori sunt păstrate. Curățarea nu transformă niciodată un pixel într-o gaură și nu editează imaginea 2D originală. Este intenționat prudentă și poate lăsa puncte nedorite; folosește [curățarea 2D](dedithering-cleanup) pentru editare mai amplă.
 
-Folosește **Deschide previzualizarea** pentru a inspecta:
+Folosește **Previzualizare** pentru a inspecta:
 
 - **La risc:** chihlimbariul marchează regiuni înguste de culoare sursă lângă culori mai late; rozul marchează regiuni înguste fără vecin mai lat. Ceilalți pixeli sunt estompați. Sunt avertismente, nu predicții că detaliul nu se poate imprima.
 - **Rezultat:** pixelii primiți de Auto-paint după curățarea opțională. Nu este o previzualizare de slicer sau o garanție a imprimabilității.
@@ -128,6 +128,8 @@ Potrivirea obișnuită poate mapa culori diferite ale imaginii la același rezul
 **Limita potrivirii unice (ΔE)** este diferența maximă strictă de culoare pentru ca o culoare a imaginii să aibă un rezultat imprimabil distinct. Interval: 1–100; implicit: 6. Valorile mai mici cer potriviri mai apropiate și sunt mai greu de satisfăcut. Valorile mai mari permit mai multă eroare, nu filamente fizice mai bune.
 
 **Cere o potrivire unică pentru fiecare culoare** este activat implicit. Atribuirile incomplete eșuează. Dezactivează-l pentru o **paletă parțială**: culorile fără potrivire își pierd rezultatele distincte și se unesc cu mapările rămase. Imaginea rămâne umplută, dar pierde distincții. Dacă nicio culoare nu este eligibilă, chiar și modul parțial eșuează, deoarece nu rămâne nimic cu care să se unească.
+
+După un calcul, un rând sub aceste setări arată câte culori au fost păstrate și cel mai mare ΔE păstrat. **Detalii** deschide detalierea completă în vizualizarea **Rezultate**.
 
 Optimizatorul maximizează mai întâi culorile păstrate și acoperirea imaginii sursă. Apoi preferă mai puține apariții repetate, mai puține secvențe de material și mai puține straturi fizice, înaintea unei erori mai mici în limite. Bugetele de repetare sunt explorate progresiv, iar căutarea se poate opri când fiecare culoare este păstrată. O verificare finală de eliminare scoate secvențele individuale care nu îmbunătățesc aceste priorități.
 
@@ -176,7 +178,7 @@ După ce Auto-paint termină calculul, panoul din dreapta afișează un comutato
 | **Pasul următor** | Ce urmează: imprimă un Palette Proof pentru cele mai mari culori simulate, finalizează o probă de validare sau încearcă alt filament. **Sugerează următorul filament** se află tot aici. |
 | **Culori** | Fiecare culoare a imaginii lângă culoarea de imprimare prezisă, ΔE-ul ei, sursa predicției și ponderea ei în imagine. Cea mai slabă culoare este marcată. |
 | **Tipic** / **Percentila 95** / **Cel mai slab** | **Tipic** este mediana ΔE după suprafața imaginii. Cel mult 5% din suprafața imaginii cu predicție iese mai rău decât **Percentila 95**. **Cel mai slab** este cea mai slabă culoare individuală. |
-| **Zone de tranziție** și **Detalii** | Restrânse implicit. Detalii conține factorii Încrederii rezultatului, modelul de aspect și statisticile optimizatorului descrise mai jos. |
+| **Zone de tranziție** și **Detalii** | Restrânse implicit. Detalii conține detalierea separării culorilor, factorii Încrederii rezultatului, modelul de aspect și statisticile optimizatorului descrise mai jos. |
 
 ΔE compară o culoare țintă cu predicția Kromacut pentru ea. Un ΔE mic înseamnă doar că predicția este apropiată; o predicție simulată poate totuși să difere de imprimarea reală. Cu **Potrivire îmbunătățită a culorilor** dezactivată, un model standard stabilește înălțimile după luminanță, nu după aceste potriviri, așa că raportul arată că culorile listate sunt doar cele mai apropiate potriviri imprimabile. Cu **Mod cu mai multe capete** sau **Stive pe regiune**, imprimarea poate folosi alte stive decât secvența comună, așa că raportul marchează culorile listate și ΔE ca estimări.
 
@@ -231,6 +233,8 @@ Activează **Stive pe regiune** ca fiecare culoare din imagine să primească pr
 ## Imprimarea cu mai multe capete
 
 Activează modul cu mai multe capete în Auto-paint și alege 2–8 capete și o profunzime de căutare. Construirea analizează ordinea filamentelor în fundal și atribuie fiecărei regiuni a imaginii propriul filament pe fiecare strat. Previzualizarea arată amestecul simulat; culorile fizice arată filamentul real. Modul cu mai multe capete și Flat Paint se exclud reciproc.
+
+Când activezi **Mod cu mai multe capete**, se dezactivează **Flat Paint** și **Stive pe regiune**, iar activarea oricăreia dintre acestea dezactivează **Mod cu mai multe capete**. O notă scurtă lângă comutator spune ce mod a fost dezactivat.
 
 După o construire reușită, urmează programul capetelor din instrucțiunile de imprimare: încarcă filamentele indicate înainte de imprimare, lasă nefolosite capetele marcate GOL și schimbă filamentul doar în capetele semnalate la fiecare punct de control. Exportă în 3MF pentru a păstra atribuirile fizice ale capetelor, culorile filamentelor și marcajele de pauză M600 la aceleași straturi de schimbare. Folosește o imprimantă compatibilă cu mai multe capete și verifică atribuirile, înălțimile straturilor și pauzele în slicer.
 

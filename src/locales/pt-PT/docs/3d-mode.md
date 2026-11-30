@@ -101,6 +101,8 @@ Malha suavizada também funciona com [Pintura plana](flat-paint). Ambas as orien
 
 Aceita cores reais e **Distância de ocultação (HD)**, prevê misturas e mapeia cores para alturas imprimíveis. Consulte [Controlos de pintura automática](auto-paint) para filamentos, correspondência, detalhe e confiança.
 
+O cartão agrupa as definições em **Filamentos**, **Tamanho**, **Correspondência de cores**, **Método de impressão** e **Otimizador**. Passe o cursor sobre o ⓘ junto a uma definição ou toque nele para ver uma breve explicação.
+
 ## Calibrar a distância de ocultação
 
 **Calibrar**, sob os filamentos, abre **Distância de ocultação**, **Prova de paleta** e **Matriz de empilhamentos**. Siga [Fluxos de calibração](calibration-workflows) para impressão/registo ou [Teoria da calibração](calibration-theory) para o modelo ótico.
@@ -119,7 +121,7 @@ O limite encurta transições em fronteiras válidas, mas não remove a fundaç�
 
 ## Detalhe imprimível
 
-Defina **Largura de linha efetiva** nas **Definições de impressão 3D** e use **Abrir pré-visualização** para regiões finas. **Omitir pontos isolados de cor** substitui opcionalmente cores usadas só em pontos pequenos fechados, mantendo linhas e detalhes ligados. Avisos e contagens reais de omissão aparecem separados. Consulte [Detalhe imprimível](auto-paint#printable-detail).
+Defina **Largura de linha efetiva** nas **Definições de impressão 3D** e use **Pré-visualizar** para regiões finas. **Omitir pontos isolados de cor** substitui opcionalmente cores usadas só em pontos pequenos fechados, mantendo linhas e detalhes ligados. Avisos e contagens reais de omissão aparecem separados. Consulte [Detalhe imprimível](auto-paint#printable-detail).
 
 ## Correspondência de cor melhorada
 
