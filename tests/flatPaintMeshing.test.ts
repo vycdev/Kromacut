@@ -368,3 +368,96 @@ test('image-derived silhouettes tile smoothly across multiple Flat Paint classes
     for (const strength of strengths)
         await checkTiling(counts, raster.width, raster.height, strength);
 });
+
+test('a listed-cells Flat Paint mask builds the same mesh as a whole-image scan (#191)', async () => {
+    let seed = 1910;
+    const next = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) >>> 16;
+    const cases = [
+        ...fixtures.map((rows) => ({
+            width: rows[0].length,
+            height: rows.length,
+            counts: Uint16Array.from(rows.join(''), Number),
+        })),
+        ...Array.from({ length: 6 }, () => ({
+            width: 13,
+            height: 9,
+            counts: Uint16Array.from({ length: 13 * 9 }, () => next() % 6),
+        })),
+    ];
+    for (const { width, height, counts } of cases) {
+        for (const strength of ['none', ...strengths] as const) {
+            const meshMask = await createFlatPaintMesher(
+                counts,
+                width,
+                height,
+                0.1,
+                strength,
+                noYield
+            );
+            const masks = masksFor(counts);
+            // Every class alone, and a mask joining scattered classes.
+            masks.push(Uint8Array.from(counts, (label) => (label % 2 ? 1 : 0)));
+            for (const mask of masks) {
+                const cells = [...mask.keys()].filter((index) => mask[index]);
+                const whole = await meshMask(mask, noYield);
+                // Twice: the second call reuses the cleared visited buffer.
+                for (let pass = 0; pass < 2; pass++) {
+                    const listed = await meshMask(mask, { ...noYield, cells });
+                    assert.deepEqual(listed.positions, whole.positions, strength);
+                    assert.deepEqual(listed.indices, whole.indices, strength);
+                    assert.equal(listed.metrics?.activePixelCount, whole.metrics?.activePixelCount);
+                }
+            }
+        }
+    }
+    const meshMask = await createFlatPaintMesher(new Uint8Array(4).fill(1), 2, 2, 0.1, 'none');
+    await assert.rejects(
+        meshMask(new Uint8Array(4).fill(1), { ...noYield, cells: [0, 2, 1, 3] }),
+        /ascending/
+    );
+});
+
+test('listed Flat Paint masks stay exact when meshed at once or after a failed mask (#191)', async () => {
+    const rows = fixtures[1];
+    const counts = Uint16Array.from(rows.join(''), Number);
+    const width = rows[0].length;
+    const meshMask = await createFlatPaintMesher(
+        counts,
+        width,
+        rows.length,
+        0.1,
+        'medium',
+        noYield
+    );
+    const masks = masksFor(counts);
+    const listed = (mask: Uint8Array) => [...mask.keys()].filter((index) => mask[index]);
+    const expected = await Promise.all(masks.map((mask) => meshMask(mask, noYield)));
+    const same = (actual: MeshData[]) =>
+        actual.forEach((mesh, i) => {
+            assert.deepEqual(mesh.positions, expected[i].positions);
+            assert.deepEqual(mesh.indices, expected[i].indices);
+        });
+    // Interleaved listed masks: one borrows the shared visited buffer, the
+    // others get their own.
+    const yieldEveryTime = { yieldIntervalMs: 0, onYield: () => Promise.resolve() };
+    same(
+        await Promise.all(
+            masks.map((mask) => meshMask(mask, { ...yieldEveryTime, cells: listed(mask) }))
+        )
+    );
+    // A mask whose yield fails part-way still leaves the shared buffer clear.
+    let calls = 0;
+    await assert.rejects(
+        meshMask(masks[0], {
+            cells: listed(masks[0]),
+            yieldIntervalMs: 0,
+            onYield: async () => {
+                if (++calls > 3) throw new Error('stopped');
+            },
+        }),
+        /stopped/
+    );
+    same(
+        await Promise.all(masks.map((mask) => meshMask(mask, { ...noYield, cells: listed(mask) })))
+    );
+});

@@ -561,3 +561,53 @@ test('multi-head 3MF parts are named by print layer, head, and filament like the
         );
     });
 });
+
+test('multi-head regions visit only their own pixels, not the whole image (#191)', async () => {
+    // Every color on one shared filament path: the case that used to scan the
+    // whole image once per color. Compact colors are one pixel; scattered ones
+    // are two pixels at opposite corners of the image.
+    for (const scattered of [false, true]) {
+        const { state, result, colors } = multiHeadFixture();
+        const plan = getMultiHeadRoutingPlan(multiHeadBuildSnapshot(state, result))!;
+        const side = 48;
+        const count = side * side;
+        const data = new Uint8ClampedArray(count * 4);
+        for (let i = 0; i < count; i++) {
+            const color = scattered ? Math.min(i, count - 1 - i) : i;
+            const hex = `#${(0x400000 + color).toString(16).toUpperCase()}`;
+            plan.colorLayerFilaments.set(hex, plan.colorLayerFilaments.get(colors[0])!);
+            plan.perColorLayerColors.set(hex, plan.perColorLayerColors.get(colors[0])!);
+            data.set([0x40, color >> 8, color & 255, 255], i * 4);
+        }
+        let scannedRows = 0;
+        let meshes = 0;
+        for await (const part of generateMultiHeadMeshes({
+            plan,
+            data,
+            imageWidth: side,
+            minX: 0,
+            minY: 0,
+            width: side,
+            height: side,
+            pixelHeights: new Float32Array(count).fill(state.autoPaintResult!.totalHeight),
+            pixelSize: 0.1,
+            heightScale: 1,
+            strength: 'medium',
+            yieldIntervalMs: Infinity,
+            onYield: async () => {},
+            // The cap pass reports once when it starts and once per visited row.
+            onLayerProgress: (_layer, progress) => {
+                if (progress.phase === 'caps') scannedRows++;
+            },
+        })) {
+            part.mesh.geometry.dispose();
+            if (part.layerIndex > 0) break;
+            meshes++;
+            assertHealthy(sourceMesh(part.mesh), `region ${meshes}`);
+        }
+        const regions = scattered ? count / 2 : count;
+        assert.equal(meshes, regions);
+        // One or two rows per region, not the image's 48 rows per region.
+        assert.equal(scannedRows, regions * (scattered ? 3 : 2));
+    }
+});
