@@ -1233,11 +1233,16 @@ function* wardMergeSteps(
         partner[i] = best;
         partnerCost[i] = bestCost;
     };
+    // The first scan is O(n²); on a large palette (algorithm None on a photo) let the async caller
+    // yield a frame after every few million pair checks.
+    let pairsSinceYield = 0;
     for (let i = 0; i < n; i++) {
         rescan(i);
-        // The first scan is O(n²); on a large palette (algorithm None on a photo) let the async
-        // caller yield a frame now and then.
-        if ((i & 255) === 255) yield 0;
+        pairsSinceYield += n - i;
+        if (pairsSinceYield >= 1 << 22) {
+            pairsSinceYield = 0;
+            yield 0;
+        }
     }
 
     let clusters = n;

@@ -193,6 +193,35 @@ test('Ward merge breaks exact ties by color order', () => {
         ),
         [2, 2, 0, 0, 2]
     );
+    // Blue 0–1 and blue 1–2 tie in different rows: the pair with the lower first index merges.
+    assert.deepEqual(
+        blueChannel(
+            enforcePaletteSize(
+                bluePixels([
+                    [0, 1],
+                    [1, 1],
+                    [2, 1],
+                ]),
+                2
+            )
+        ),
+        [0, 0, 2]
+    );
+    // Blue 1 merges into blue 2 (the cheaper, lighter neighbor) but is equally near both
+    // survivors, so it takes the first one rather than the color of its merge group.
+    assert.deepEqual(
+        blueChannel(
+            enforcePaletteSize(
+                bluePixels([
+                    [0, 3],
+                    [2, 2],
+                    [1, 1],
+                ]),
+                2
+            )
+        ),
+        [0, 0, 0, 2, 2, 0]
+    );
 });
 
 test('Ward merge keeps source colors, hits the target and leaves small palettes alone', async () => {
