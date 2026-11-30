@@ -44,6 +44,8 @@ Auto-paint folosește lățimea pentru previzualizarea avertismentelor, curăța
 
 Cu **primul strat de 0,20 mm** și **straturi normale de 0,08 mm**, suprafețele straturilor se află la 0,20, 0,28, 0,36 și 0,44 mm. Nu la 0,08, 0,16, 0,24 și 0,32 mm. Kromacut reconciliază grosimile culorilor cu această grilă.
 
+Dacă **Înălțimea primului strat** este mai mică decât **Înălțimea stratului**, Kromacut folosește în schimb un strat normal ca prim strat, iar o notă sub câmp spune acest lucru. Cu un prim strat de 0,10 mm și straturi normale de 0,30 mm, vârfurile straturilor sunt la 0,30, 0,60 și 0,90 mm. Modelul, instrucțiunile de imprimare și setările slicerului din 3MF folosesc toate acest prim strat, așa că fiecare schimbare de culoare începe pe un strat al slicerului. Pentru un STL, setează primul strat din slicer la aceeași valoare.
+
 Schimbarea **Înălțimii stratului** resetează grosimile manuale la noul pas normal, apoi aplică minimul primei culori. Schimbarea **Înălțimii primului strat** resetează prima culoare la noul minim. Stabilește-le înainte de reglarea glisoarelor și verifică din nou planul dacă se schimbă.
 
 Câmpurile acceptă intervale largi ale aplicației: 0,01–10 mm/pixel pentru Dimensiunea pixelului, 0,01–10 mm pentru Înălțimea stratului și 0–10 mm pentru Înălțimea primului strat. Acestea sunt limite de intrare, nu setări recomandate de imprimare; prima culoare este în continuare reconciliată cu minimul său fizic. Folosește valori acceptate de duză, material și slicer. O înălțime mai fină schimbă rețetele disponibile în Auto-paint; nu face automat compatibilă calibrarea existentă.

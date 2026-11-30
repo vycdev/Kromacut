@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 
 const HEIGHT_EPSILON = 1e-6;
 interface ClippedGeometry {
@@ -13,7 +14,7 @@ const clippedGeometries = new WeakMap<THREE.BufferGeometry, ClippedGeometry>();
 export function previewLayerHeights(total: number, layerHeight: number, firstLayerHeight: number) {
     if (total <= 0 || layerHeight <= 0) return [0];
     const heights = [0];
-    const first = Math.max(layerHeight, firstLayerHeight);
+    const first = printableFirstLayerHeight(layerHeight, firstLayerHeight);
     // Relief bounds use Float32 vertices. Their rounding error grows with height;
     // don't count that error as a separate layer at the top of taller models.
     const topEpsilon = Math.max(HEIGHT_EPSILON, total * 2 ** -24);

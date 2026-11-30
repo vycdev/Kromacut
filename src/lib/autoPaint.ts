@@ -29,6 +29,7 @@ import {
     type AppearanceLocalPreferenceMatch,
     type ResolvedAppearancePrediction,
 } from './appearanceModel';
+import { printableFirstLayerHeight } from './colorSliceHeight';
 import {
     optimizeFilamentOrder,
     type OptimizerOptions,
@@ -818,10 +819,6 @@ export function compressZones(
 
 const PRINTABLE_HEIGHT_EPSILON = 1e-8;
 const MAX_PRINTABLE_AUTO_PAINT_LAYERS = 500;
-
-function printableFirstLayerHeight(layerHeight: number, firstLayerHeight: number): number {
-    return Math.max(layerHeight, firstLayerHeight);
-}
 
 function roundPrintableHeight(height: number): number {
     return Number(height.toFixed(8));

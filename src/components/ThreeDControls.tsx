@@ -50,6 +50,7 @@ import {
     shouldApplyInitialProfileFilaments,
 } from '../lib/threeDWorkLifecycle';
 import type { DesktopFileRequest } from '../lib/desktopFileInbox';
+import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
 import { DesktopProfileImport } from './DesktopProfileImport';
 
 // Re-export types for backward compatibility
@@ -595,8 +596,11 @@ export default function ThreeDControls({
     const instructionColorSliceHeights = builtState?.colorSliceHeights ?? colorSliceHeights;
     const instructionFiltered = builtState?.filteredSwatches ?? filtered;
     const instructionLayerHeight = builtState?.layerHeight ?? layerHeight;
-    const instructionSlicerFirstLayerHeight =
-        builtState?.slicerFirstLayerHeight ?? slicerFirstLayerHeight;
+    // The plan and instructions name the first layer the model is built on (#195).
+    const instructionSlicerFirstLayerHeight = printableFirstLayerHeight(
+        instructionLayerHeight,
+        builtState?.slicerFirstLayerHeight ?? slicerFirstLayerHeight
+    );
     const instructionFlatPaint = builtState ? builtFlatPaint : flatPaintActive;
     const instructionMultiHeadMode = builtState
         ? !!builtState.multiHeadMode && instructionPaintMode === 'autopaint'

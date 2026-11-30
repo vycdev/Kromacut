@@ -59,6 +59,7 @@ import type {
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
 import { Layers } from 'lucide-react';
 import ProgressOverlay from './ProgressOverlay';
+import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
 
 interface ThreeDViewProps {
     imageSrc?: string | null;
@@ -197,17 +198,6 @@ function sliderSpanPercentCss(startPercent: number, endPercent: number) {
 
 function normalizeHexColor(hex: string | undefined) {
     return normalizeHexColorValue(hex, '#3b82f6');
-}
-
-function layerNumberForTransition(
-    height: number,
-    layerHeight: number,
-    slicerFirstLayerHeight: number
-) {
-    if (height <= 0 || layerHeight <= 0) return 1;
-    const effFirst = Math.max(0, slicerFirstLayerHeight || 0);
-    const delta = Math.max(0, height - effFirst);
-    return 2 + Math.round(delta / layerHeight);
 }
 
 function getBuildOverlayStep(progress: number, layerCount: number, autoPaintEnabled: boolean) {
@@ -393,7 +383,7 @@ export default function ThreeDView({
     imageCanvas,
     baseSliceHeight,
     layerHeight,
-    slicerFirstLayerHeight = 0,
+    slicerFirstLayerHeight: requestedFirstLayerHeight = 0,
     colorSliceHeights,
     colorOrder,
     swatches,
@@ -426,6 +416,12 @@ export default function ThreeDView({
     active = true,
     topLeftAccessory,
 }: ThreeDViewProps) {
+    // Build on the printable first layer, so geometry, the layer slider and the
+    // transition list share the grid that the exported 3MF gives the slicer (#195).
+    const slicerFirstLayerHeight = printableFirstLayerHeight(
+        layerHeight,
+        requestedFirstLayerHeight
+    );
     const { t } = useTranslation('printing');
     const mountRef = useRef<HTMLDivElement | null>(null);
     const [isBuilding, setIsBuilding] = useState(false);
@@ -705,7 +701,7 @@ export default function ThreeDView({
                 color,
                 startHeight: clampedStart,
                 endHeight: clampedEnd,
-                transitionLayer: layerNumberForTransition(
+                transitionLayer: printLayerStartingAt(
                     clampedStart,
                     layerHeight,
                     slicerFirstLayerHeight
