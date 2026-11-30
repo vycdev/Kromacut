@@ -21,10 +21,11 @@ Decupează și redimensionează întâi. Dacă ai schimbat [ajustările imaginii
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Paletă: Auto | Găsește culori dependente de imagine, apoi le limitează numărul. |
 | Paletă: încorporată, de furnizor sau personalizată | Mapează imaginea intermediară la culorile activate ale paletei selectate. Nu trebuie să apară fiecare culoare disponibilă. |
+| Păstrează detaliile | Doar pentru palete fixe; dezactivat implicit. Păstrează separate culorile vecine când paleta permite, cu o mică pierdere de fidelitate a culorilor. |
 | Număr de culori | Limita finală superioară pentru Auto: 2–256, implicit 16. Dezactivat pentru o paletă fixă. |
 | Algoritm | Metoda de reducere din prima etapă. Implicit: K-means. |
 | Aplică | Procesează imaginea de bază și creează un pas de anulare. Simpla schimbare a unei setări nu recolorează imaginea. |
-| Săgeată de resetare | Restabilește Auto, 16 culori și K-means. Nu restaurează o imagine anterioară. |
+| Săgeată de resetare | Restabilește Auto, 16 culori și K-means și dezactivează Păstrează detaliile. Nu restaurează o imagine anterioară. |
 
 Rezultatul poate conține mai puține culori decât s-au cerut. Mărirea țintei după reducere nu poate recupera culorile eliminate: folosește întâi **Anulează** pentru a compara alternative pe aceeași sursă.
 
@@ -48,6 +49,10 @@ Nu există un algoritm universal optim. Inspectează subiectul, literele mici ș
 ## Palete fixe și de furnizor
 
 O paletă fixă oferă numai culorile sale selectate. După orice reducere din prima etapă, fiecare pixel netransparent este mapat la cea mai apropiată culoare disponibilă în spațiul de culoare Lab. Este potrivirea culorilor imaginii, nu simularea optică a filamentelor.
+
+Cu **Păstrează detaliile** activat, Kromacut alege culorile din paletă pentru toate culorile sursă împreună, nu pe rând. Cântărește cât de aproape rămâne fiecare culoare față de marginile dintre culorile care se ating: când două culori vecine s-ar contopi într-o singură culoare din paletă, poate muta una dintre ele pe altă culoare apropiată ca marginea să rămână vizibilă și penalizează inversarea părții mai deschise. Faldurile și contururile pe care potrivirea cu cea mai apropiată culoare le aplatizează pot astfel rămâne, cu o diferență medie de culoare puțin mai mare. Pe fotografiile aglomerate poate adăuga puncte dintr-o culoare apropiată din paletă, iar lângă un ton care lipsește din paletă poate umbri o margine invers, așa că compară rezultatul cu Anulează. Aceeași imagine cu aceleași setări dă mereu același rezultat. Comutatorul rămâne pe durata sesiunii și se dezactivează cu săgeata de resetare. Cu algoritmul Niciunul (doar postprocesare) pe o fotografie, doar cele mai frecvente 1.024 de culori sunt alese astfel; restul primesc cea mai apropiată culoare din paletă.
+
+După Aplică cu o paletă fixă apare o notă când cel puțin un sfert din imagine se află la mai mult de ΔE 20 de fiecare culoare activată din paletă, de exemplu: „32% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri închise. Ia în calcul adăugarea unui filament închis.” Nicio potrivire nu poate recupera tonuri care lipsesc din paletă; adăugarea sau activarea unei culori mai apropiate poate. Nota este doar informativă: nu schimbă nimic și dispare după Anulează, orice altă editare a imaginii sau o schimbare a paletei. Procentul numără doar pixelii vizibili, așa cum sunt după pasul Algoritm.
 
 **Paletele furnizorilor** sunt seturi de referință neoficiale cu nume de filamente și culori hexazecimale publicate. Nu garantează disponibilitatea actuală a produselor sau precizia culorilor imprimate. De exemplu, culorile de referință Bambu folosesc [tabelul hexazecimal de filamente Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut nu este afiliat și nu este susținut de producători.
 

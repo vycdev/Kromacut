@@ -3,8 +3,9 @@ import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { NumberInput } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
-import { Check, Loader, RotateCcw } from 'lucide-react';
+import { Check, Info, Loader, RotateCcw } from 'lucide-react';
 import {
     Select,
     SelectContent,
@@ -17,6 +18,7 @@ import { SUPPLIER_PALETTES } from '../data/supplierFilaments';
 import type { MergedPalette } from '../hooks/usePaletteManager';
 import type { CustomPalette } from '../types';
 import { PaletteManager } from './PaletteManager';
+import { isNotablePaletteGap, type PaletteGap } from '../lib/paletteMapping';
 
 interface Props {
     finalColors: number;
@@ -28,6 +30,11 @@ interface Props {
     selectedPalette: string;
     onPaletteSelect: (id: string, size: number) => void;
     applying?: boolean;
+    /** "Keep detail" for fixed palettes. */
+    keepDetail: boolean;
+    onKeepDetailChange: (on: boolean) => void;
+    /** Gap measured by the last Apply with the selected palette, while its image is shown. */
+    paletteGap: PaletteGap | null;
     onReset?: () => void;
     // Palette manager props
     allPalettes: MergedPalette[];
@@ -67,6 +74,9 @@ export const ControlsPanel: React.FC<Props> = ({
     selectedPalette,
     onPaletteSelect,
     applying = false,
+    keepDetail,
+    onKeepDetailChange,
+    paletteGap,
     onReset,
     allPalettes,
     customPalettes,
@@ -93,7 +103,22 @@ export const ControlsPanel: React.FC<Props> = ({
         setLocalColors(finalColors);
     }, [finalColors]);
 
+    // Keep detail only shows (and only applies) with a fixed palette.
     const allDefault = finalColors === 16 && algorithm === 'kmeans' && selectedPalette === 'auto';
+    const gapPercent = paletteGap ? Math.round(paletteGap.share * 100) : 0;
+    const gapMessages = {
+        dark: t('controlsPanel.paletteGap.dark', { percent: gapPercent }),
+        light: t('controlsPanel.paletteGap.light', { percent: gapPercent }),
+        gray: t('controlsPanel.paletteGap.gray', { percent: gapPercent }),
+        brown: t('controlsPanel.paletteGap.brown', { percent: gapPercent }),
+        red: t('controlsPanel.paletteGap.red', { percent: gapPercent }),
+        orange: t('controlsPanel.paletteGap.orange', { percent: gapPercent }),
+        yellow: t('controlsPanel.paletteGap.yellow', { percent: gapPercent }),
+        green: t('controlsPanel.paletteGap.green', { percent: gapPercent }),
+        blue: t('controlsPanel.paletteGap.blue', { percent: gapPercent }),
+        purple: t('controlsPanel.paletteGap.purple', { percent: gapPercent }),
+        pink: t('controlsPanel.paletteGap.pink', { percent: gapPercent }),
+    };
 
     return (
         <CollapsibleCard
@@ -292,6 +317,42 @@ export const ControlsPanel: React.FC<Props> = ({
                             onDialogOpenChange={onPaletteEditorOpenChange}
                         />
                     </div>
+                    {selectedPalette !== 'auto' && (
+                        <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-3">
+                                <Label htmlFor="keep-detail" className="cursor-pointer font-medium">
+                                    {t('controlsPanel.keepDetail')}
+                                </Label>
+                                <Switch
+                                    id="keep-detail"
+                                    data-testid="quantize-keep-detail"
+                                    aria-describedby="keep-detail-description"
+                                    checked={keepDetail}
+                                    onCheckedChange={onKeepDetailChange}
+                                />
+                            </div>
+                            <p
+                                id="keep-detail-description"
+                                className="text-xs text-muted-foreground"
+                            >
+                                {t('controlsPanel.keepDetailDescription')}
+                            </p>
+                        </div>
+                    )}
+                    {selectedPalette !== 'auto' && isNotablePaletteGap(paletteGap) && (
+                        <div
+                            role="status"
+                            data-testid="palette-gap-note"
+                            className="flex items-start gap-2 rounded-md border border-primary/40 bg-primary/10 p-2.5 text-xs text-foreground"
+                        >
+                            <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-primary" />
+                            <span>
+                                {paletteGap.tone
+                                    ? gapMessages[paletteGap.tone]
+                                    : t('controlsPanel.paletteGap.any', { percent: gapPercent })}
+                            </span>
+                        </div>
+                    )}
                     <div className="space-y-2">
                         <div className="flex justify-between items-center">
                             <Label htmlFor="final-colors" className="font-medium">

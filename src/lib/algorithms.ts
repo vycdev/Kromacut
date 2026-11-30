@@ -1,6 +1,22 @@
 // Lightweight image algorithms for Kromacut
 // Each function operates on an ImageData instance and returns the modified ImageData.
 
+import {
+    PaletteGapCounter,
+    createYielder,
+    gapVerdict,
+    indexImageColors,
+    keepDetailColors,
+    nearestPaletteIndex,
+    parsePaletteColor,
+    srgbToLab,
+    uniquePaletteColors,
+    type PaletteGap,
+} from './paletteMapping.ts';
+
+/** sRGB (0–255 per channel) to CIE Lab, D65 white; shared with fixed-palette mapping. */
+export { srgbToLab };
+
 /** Options accepted by all async algorithm functions. */
 export interface AlgoOptions {
     /** Called with a 0..1 value representing sub-step progress within the algorithm. */
@@ -20,22 +36,6 @@ export function createSeededRandom(seed: number): () => number {
         let t = Math.imul(state ^ (state >>> 15), 1 | state);
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
-/**
- * Timer-based yield helper.  Checks if enough wall-clock time has elapsed
- * since the last yield; if so, yields to the event loop via setTimeout(0)
- * so the browser can paint frames and the progress bar can update.
- */
-function createYielder(intervalMs = 30) {
-    let last = performance.now();
-    return async () => {
-        const now = performance.now();
-        if (now - last >= intervalMs) {
-            await new Promise<void>((r) => setTimeout(r, 0));
-            last = performance.now();
-        }
     };
 }
 
@@ -1144,28 +1144,6 @@ export async function wuImageData(
     return enforcePaletteSizeAsync(data, weight, (f) => opts?.onProgress?.(0.7 + f * 0.3));
 }
 
-/** sRGB (0–255 per channel) to CIE Lab, D65 white. */
-export function srgbToLab(r: number, g: number, b: number): [number, number, number] {
-    let R = r / 255,
-        G = g / 255,
-        B = b / 255;
-    const toLin = (u: number) => (u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4));
-    R = toLin(R);
-    G = toLin(G);
-    B = toLin(B);
-    const X = R * 0.4124564 + G * 0.3575761 + B * 0.1804375;
-    const Y = R * 0.2126729 + G * 0.7151522 + B * 0.072175;
-    const Z = R * 0.0193339 + G * 0.119192 + B * 0.9503041;
-    const Xn = 0.95047,
-        Yn = 1,
-        Zn = 1.08883;
-    const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-    const fx = f(X / Xn),
-        fy = f(Y / Yn),
-        fz = f(Z / Zn);
-    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
-}
-
 type HistogramEntry = ReturnType<typeof histogramToEntries>[number];
 
 /**
@@ -1387,89 +1365,45 @@ export async function enforcePaletteSizeAsync(
     return data;
 }
 
+/** Options for `mapImageToPalette`. */
+export interface MapToPaletteOptions extends AlgoOptions {
+    /**
+     * "Keep detail": choose the palette color of every source color together, so touching colors
+     * that differ in the source stay different when the palette allows it. Off by default; off
+     * keeps the per-color nearest mapping exactly.
+     */
+    keepDetail?: boolean;
+    /**
+     * Receives the palette gap (see PaletteGap), counted during the mapping from each color's
+     * nearest palette color. Asking for it does not change the mapped pixels.
+     */
+    onPaletteGap?: (gap: PaletteGap) => void;
+}
+
 /**
- * Map every pixel color in `data` to the nearest color from `palette`.
+ * Map every pixel color in `data` to the nearest color from `palette`, or, with `keepDetail`, to
+ * a palette color chosen to keep visible edges (see `solveKeepDetail`).
  * `palette` is an array of hex strings like `#rrggbb`.
  */
 export async function mapImageToPalette(
     data: ImageData,
     palette: string[],
-    opts?: AlgoOptions
+    opts?: MapToPaletteOptions
 ): Promise<ImageData> {
-    // window debug augmentation (safe access)
     const d = data.data;
     if (!palette || palette.length === 0) return data;
+    if (opts?.keepDetail) return mapImageToPaletteKeepingDetail(data, palette, opts);
 
-    // --- Parsing helpers ---
-    const clamp = (v: number, a = 0, b = 255) => (v < a ? a : v > b ? b : v);
-    const parseHex = (s: string): [number, number, number] => {
-        const raw = s.replace(/^#/, '').trim();
-        if (raw.length === 3) {
-            const r = parseInt(raw[0] + raw[0], 16);
-            const g = parseInt(raw[1] + raw[1], 16);
-            const b = parseInt(raw[2] + raw[2], 16);
-            return [r, g, b];
-        }
-        return [
-            parseInt(raw.slice(0, 2), 16) || 0,
-            parseInt(raw.slice(2, 4), 16) || 0,
-            parseInt(raw.slice(4, 6), 16) || 0,
-        ];
-    };
-    const hslToRgb = (h: number, s: number, l: number): [number, number, number] => {
-        const c = (1 - Math.abs(2 * l - 1)) * s;
-        const hh = ((h % 360) + 360) % 360;
-        const x = c * (1 - Math.abs(((hh / 60) % 2) - 1));
-        let r1 = 0,
-            g1 = 0,
-            b1 = 0;
-        if (hh < 60) [r1, g1, b1] = [c, x, 0];
-        else if (hh < 120) [r1, g1, b1] = [x, c, 0];
-        else if (hh < 180) [r1, g1, b1] = [0, c, x];
-        else if (hh < 240) [r1, g1, b1] = [0, x, c];
-        else if (hh < 300) [r1, g1, b1] = [x, 0, c];
-        else [r1, g1, b1] = [c, 0, x];
-        const m = l - c / 2;
-        return [
-            Math.round(clamp((r1 + m) * 255)),
-            Math.round(clamp((g1 + m) * 255)),
-            Math.round(clamp((b1 + m) * 255)),
-        ];
-    };
-    const parseColor = (s: string): [number, number, number] => {
-        const str = s.trim();
-        if (str.startsWith('#') || /^[0-9A-Fa-f]{3,6}$/.test(str)) return parseHex(str);
-        const hsl = str.match(
-            /hsl\(\s*([\d.-]+)(?:deg)?(?:\s*,\s*|\s+)([\d.]+)%?(?:\s*,\s*|\s+)([\d.]+)%?\s*\)/i
-        );
-        if (hsl) return hslToRgb(Number(hsl[1]), Number(hsl[2]) / 100, Number(hsl[3]) / 100);
-        const rgb = str.match(
-            /rgba?\(\s*([\d.]+)\s*(?:,|\s)\s*([\d.]+)%?\s*(?:,|\s)\s*([\d.]+)%?/i
-        );
-        if (rgb) {
-            const hasPct = /%/.test(str);
-            if (hasPct)
-                return [
-                    Math.round(clamp((Number(rgb[1]) / 100) * 255)),
-                    Math.round(clamp((Number(rgb[2]) / 100) * 255)),
-                    Math.round(clamp((Number(rgb[3]) / 100) * 255)),
-                ];
-            return [
-                Math.round(clamp(Number(rgb[1]))),
-                Math.round(clamp(Number(rgb[2]))),
-                Math.round(clamp(Number(rgb[3]))),
-            ];
-        }
-        return [0, 0, 0];
-    };
+    const parseColor = parsePaletteColor;
 
     const palRGB: [number, number, number][] = palette.map(parseColor);
 
     const palLab = palRGB.map(([r, g, b]) => srgbToLab(r, g, b));
     const allowed = new Set<number>(palRGB.map(([r, g, b]) => (r << 16) | (g << 8) | b));
 
-    // Cache original color -> nearest palette color to avoid repeated Lab distance work
-    const cache = new Map<number, [number, number, number]>();
+    // Cache original color -> nearest palette color to avoid repeated Lab distance work. With
+    // onPaletteGap, a fourth entry holds the color's gapVerdict.
+    const cache = new Map<number, number[]>();
     const labCache = new Map<number, [number, number, number]>();
     const getLab = (key: number) => {
         let v = labCache.get(key);
@@ -1484,6 +1418,8 @@ export async function mapImageToPalette(
 
     const maybeYield = createYielder();
     const total = d.length / 4;
+    // Palette gap, only when asked for: each color's gapVerdict, counted per pixel.
+    const gap = opts?.onPaletteGap ? new PaletteGapCounter() : null;
 
     for (let i = 0; i < d.length; i += 4) {
         const a = d[i + 3];
@@ -1493,7 +1429,9 @@ export async function mapImageToPalette(
         if (!mapped) {
             // If already exactly a palette color just reuse
             if (allowed.has(key)) {
-                mapped = [(key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff];
+                mapped = gap
+                    ? [(key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff, -1]
+                    : [(key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff];
             } else {
                 const lab = getLab(key);
                 let best = 0;
@@ -1508,10 +1446,13 @@ export async function mapImageToPalette(
                         best = pi;
                     }
                 }
-                mapped = [palRGB[best][0], palRGB[best][1], palRGB[best][2]];
+                mapped = gap
+                    ? [palRGB[best][0], palRGB[best][1], palRGB[best][2], gapVerdict(key, bestD)]
+                    : [palRGB[best][0], palRGB[best][1], palRGB[best][2]];
             }
             cache.set(key, mapped);
         }
+        if (gap) gap.add(mapped[3]);
         d[i] = mapped[0];
         d[i + 1] = mapped[1];
         d[i + 2] = mapped[2];
@@ -1522,6 +1463,54 @@ export async function mapImageToPalette(
         }
     }
 
+    if (gap) opts?.onPaletteGap?.(gap.result());
     opts?.onProgress?.(1);
+    return data;
+}
+
+/** `mapImageToPalette` with "Keep detail" on. Same alpha handling as the nearest mapping. */
+async function mapImageToPaletteKeepingDetail(
+    data: ImageData,
+    palette: string[],
+    opts: MapToPaletteOptions
+): Promise<ImageData> {
+    const d = data.data;
+    const maybeYield = createYielder();
+    opts.onProgress?.(0);
+    const index = await indexImageColors(d, data.width, data.height, undefined, maybeYield);
+    opts.onProgress?.(0.4);
+    const paletteRgb = palette.map(parsePaletteColor);
+    const { colors } = await keepDetailColors(index, paletteRgb, maybeYield);
+    opts.onProgress?.(0.6);
+    const { keys, counts, pixelColor } = index;
+    if (opts.onPaletteGap) {
+        // Same verdicts as the nearest mapping: distance to each color's nearest palette color.
+        const paletteLab = uniquePaletteColors(paletteRgb).map(([r, g, b]) => srgbToLab(r, g, b));
+        const gap = new PaletteGapCounter();
+        for (let c = 0; c < keys.length; c++) {
+            const key = keys[c];
+            const lab = srgbToLab((key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff);
+            const m = paletteLab[nearestPaletteIndex(lab, paletteLab)];
+            const d2 = (lab[0] - m[0]) ** 2 + (lab[1] - m[1]) ** 2 + (lab[2] - m[2]) ** 2;
+            gap.add(gapVerdict(key, d2), counts[c]);
+            if ((c & 0x3f) === 0) await maybeYield();
+        }
+        opts.onPaletteGap(gap.result());
+    }
+    const total = pixelColor.length;
+    for (let p = 0, i = 0; p < total; p++, i += 4) {
+        if ((p & 0xffff) === 0) {
+            opts.onProgress?.(0.6 + (p / total) * 0.4);
+            await maybeYield();
+        }
+        const c = pixelColor[p];
+        if (c < 0) continue; // fully transparent pixels stay as they are
+        const mapped = colors[c];
+        d[i] = mapped[0];
+        d[i + 1] = mapped[1];
+        d[i + 2] = mapped[2];
+        if (d[i + 3] < 255) d[i + 3] = 255; // normalize any partial alpha
+    }
+    opts.onProgress?.(1);
     return data;
 }

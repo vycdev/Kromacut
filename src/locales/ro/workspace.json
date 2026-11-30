@@ -26,7 +26,23 @@
     "apply": "Aplică",
     "colorCount_one": "{{count}} culoare",
     "colorCount_other": "{{count}} de culori",
-    "colorCount_few": "{{count}} culori"
+    "colorCount_few": "{{count}} culori",
+    "keepDetail": "Păstrează detaliile",
+    "keepDetailDescription": "Păstrează separate culorile vecine când paleta permite, cu o mică pierdere de fidelitate a culorilor.",
+    "paletteGap": {
+      "any": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă.",
+      "dark": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri închise. Ia în calcul adăugarea unui filament închis.",
+      "light": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri deschise. Ia în calcul adăugarea unui filament deschis.",
+      "gray": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri gri. Ia în calcul adăugarea unui filament gri.",
+      "brown": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri maro. Ia în calcul adăugarea unui filament maro.",
+      "red": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri roșii. Ia în calcul adăugarea unui filament roșu.",
+      "orange": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri portocalii. Ia în calcul adăugarea unui filament portocaliu.",
+      "yellow": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri galbene. Ia în calcul adăugarea unui filament galben.",
+      "green": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri verzi. Ia în calcul adăugarea unui filament verde.",
+      "blue": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri albastre. Ia în calcul adăugarea unui filament albastru.",
+      "purple": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri violet. Ia în calcul adăugarea unui filament violet.",
+      "pink": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri roz. Ia în calcul adăugarea unui filament roz."
+    }
   },
   "adjustmentsPanel": {
     "adjustments": "Ajustări",

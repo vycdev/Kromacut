@@ -25,7 +25,23 @@
     "applying": "Wird angewendet…",
     "apply": "Anwenden",
     "colorCount_one": "{{count}} Farbe",
-    "colorCount_other": "{{count}} Farben"
+    "colorCount_other": "{{count}} Farben",
+    "keepDetail": "Details erhalten",
+    "keepDetailDescription": "Hält benachbarte Farben getrennt, wenn die Palette es zulässt, bei etwas geringerer Farbtreue.",
+    "paletteGap": {
+      "any": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette.",
+      "dark": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem dunkle Töne. Erwäge, ein dunkles Filament hinzuzufügen.",
+      "light": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem helle Töne. Erwäge, ein helles Filament hinzuzufügen.",
+      "gray": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem graue Töne. Erwäge, ein graues Filament hinzuzufügen.",
+      "brown": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem braune Töne. Erwäge, ein braunes Filament hinzuzufügen.",
+      "red": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem rote Töne. Erwäge, ein rotes Filament hinzuzufügen.",
+      "orange": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem orange Töne. Erwäge, ein oranges Filament hinzuzufügen.",
+      "yellow": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem gelbe Töne. Erwäge, ein gelbes Filament hinzuzufügen.",
+      "green": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem grüne Töne. Erwäge, ein grünes Filament hinzuzufügen.",
+      "blue": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem blaue Töne. Erwäge, ein blaues Filament hinzuzufügen.",
+      "purple": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem violette Töne. Erwäge, ein violettes Filament hinzuzufügen.",
+      "pink": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem rosa Töne. Erwäge, ein rosa Filament hinzuzufügen."
+    }
   },
   "adjustmentsPanel": {
     "adjustments": "Bildanpassungen",

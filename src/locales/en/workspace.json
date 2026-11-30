@@ -25,7 +25,23 @@
         "applying": "Applying...",
         "apply": "Apply",
         "colorCount_one": "{{count}} color",
-        "colorCount_other": "{{count}} colors"
+        "colorCount_other": "{{count}} colors",
+        "keepDetail": "Keep detail",
+        "keepDetailDescription": "Keeps neighboring colors apart when the palette allows it, at a small cost in color accuracy.",
+        "paletteGap": {
+            "any": "{{percent}}% of the image has no close color in this palette.",
+            "dark": "{{percent}}% of the image has no close color in this palette, mostly dark tones. Consider adding a dark filament.",
+            "light": "{{percent}}% of the image has no close color in this palette, mostly light tones. Consider adding a light filament.",
+            "gray": "{{percent}}% of the image has no close color in this palette, mostly gray tones. Consider adding a gray filament.",
+            "brown": "{{percent}}% of the image has no close color in this palette, mostly brown tones. Consider adding a brown filament.",
+            "red": "{{percent}}% of the image has no close color in this palette, mostly red tones. Consider adding a red filament.",
+            "orange": "{{percent}}% of the image has no close color in this palette, mostly orange tones. Consider adding an orange filament.",
+            "yellow": "{{percent}}% of the image has no close color in this palette, mostly yellow tones. Consider adding a yellow filament.",
+            "green": "{{percent}}% of the image has no close color in this palette, mostly green tones. Consider adding a green filament.",
+            "blue": "{{percent}}% of the image has no close color in this palette, mostly blue tones. Consider adding a blue filament.",
+            "purple": "{{percent}}% of the image has no close color in this palette, mostly purple tones. Consider adding a purple filament.",
+            "pink": "{{percent}}% of the image has no close color in this palette, mostly pink tones. Consider adding a pink filament."
+        }
     },
     "adjustmentsPanel": {
         "adjustments": "Adjustments",

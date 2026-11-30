@@ -21,10 +21,11 @@ El **Algoritmo** agrupa primero el original en una paleta intermedia cuyo tamañ
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Paleta: Auto | Encuentra colores según la imagen y limita su número. |
 | Paleta: integrada, proveedor o personalizada | Asigna la imagen intermedia a los colores activados de la paleta. No tienen que aparecer todos los disponibles. |
+| Conservar detalles | Solo paletas fijas; desactivado por defecto. Mantiene separados los colores vecinos cuando la paleta lo permite, a costa de un poco de fidelidad de color. |
 | Número de colores | Límite final superior de Auto: 2 a 256, predeterminado 16. Desactivado para paletas fijas. |
 | Algoritmo | Método de reducción inicial. Predeterminado: K-means. |
 | Aplicar | Procesa la imagen subyacente y crea un paso de Deshacer. Cambiar un ajuste no la recolorea por sí solo. |
-| Flecha de restablecimiento | Recupera Auto, 16 colores y K-means. No restaura una imagen anterior. |
+| Flecha de restablecimiento | Recupera Auto, 16 colores y K-means, y desactiva Conservar detalles. No restaura una imagen anterior. |
 
 El resultado puede tener menos colores que los solicitados. Subir el objetivo tras reducir no recupera colores descartados: **Deshaz** primero para comparar alternativas desde el mismo original.
 
@@ -48,6 +49,10 @@ No existe un algoritmo universalmente mejor. Inspecciona el sujeto, letras peque
 ## Paletas fijas y de proveedores
 
 Una paleta fija solo ofrece sus colores elegidos. Después de cualquier reducción inicial, cada píxel no transparente se asigna al color disponible más cercano en el espacio Lab. Es correspondencia de colores de imagen, no simulación óptica del filamento.
+
+Con **Conservar detalles** activado, Kromacut elige los colores de la paleta para todos los colores de origen a la vez en lugar de uno por uno. Sopesa lo cerca que queda cada color frente a los bordes entre colores que se tocan: cuando dos colores vecinos se fundirían en un solo color de la paleta, puede mover uno a otro color cercano para que el borde siga visible, y penaliza invertir qué lado es más claro. Así pueden sobrevivir pliegues y contornos que la asignación al color más cercano aplana, con una diferencia de color media algo mayor. En fotos recargadas puede añadir motas de un color cercano de la paleta y, junto a un tono que falta en la paleta, puede sombrear un borde al revés, así que compara el resultado con Deshacer. La misma imagen con los mismos ajustes siempre da el mismo resultado. El interruptor dura toda la sesión y se desactiva con la flecha de restablecimiento. Con el algoritmo Ninguno (solo posprocesado) en una foto, solo los 1024 colores más frecuentes se eligen así; el resto toma su color de paleta más cercano.
+
+Tras Aplicar con una paleta fija aparece una nota cuando al menos una cuarta parte de la imagen está a más de ΔE 20 de todos los colores activados de la paleta, por ejemplo: «El 32 % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos oscuros. Considera añadir un filamento oscuro.» Ninguna asignación puede recuperar tonos que faltan en la paleta; añadir o activar un color más cercano sí. La nota solo informa: no cambia nada y desaparece tras Deshacer, cualquier otra edición de la imagen o un cambio de paleta. El porcentaje solo cuenta los píxeles visibles, tal como quedan tras el paso Algoritmo.
 
 Las **Paletas de proveedores** son referencias no oficiales de nombres y colores hexadecimales anunciados de filamentos. No garantizan disponibilidad actual ni exactitud del color impreso. Por ejemplo, los colores de referencia Bambu usan la [tabla hexadecimal de filamentos de Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut no está afiliado ni respaldado por los fabricantes.
 

@@ -26,7 +26,23 @@
     "apply": "Applica",
     "colorCount_one": "{{count}} colore",
     "colorCount_other": "{{count}} colori",
-    "colorCount_many": "{{count}} colori"
+    "colorCount_many": "{{count}} colori",
+    "keepDetail": "Mantieni i dettagli",
+    "keepDetailDescription": "Mantiene distinti i colori vicini quando la tavolozza lo consente, con una lieve perdita di fedeltà cromatica.",
+    "paletteGap": {
+      "any": "Il {{percent}}% dell'immagine non ha un colore vicino in questa tavolozza.",
+      "dark": "Il {{percent}}% dell'immagine non ha un colore vicino in questa tavolozza, soprattutto toni scuri. Valuta di aggiungere un filamento scuro.",
+      "light": "Il {{percent}}% dell'immagine non ha un colore vicino in questa tavolozza, soprattutto toni chiari. Valuta di aggiungere un filamento chiaro.",
+      "gray": "Il {{percent}}% dell'immagine non ha un colore vicino in questa tavolozza, soprattutto toni grigi. Valuta di aggiungere un filamento grigio.",
+      "brown": "Il {{percent}}% dell'immagine non ha un colore vicino in questa tavolozza, soprattutto toni marroni. Valuta di aggiungere un filamento marrone.",
+      "red": "Il {{percent}}% dell'immagine non ha un colore vicino in questa tavolozza, soprattutto toni rossi. Valuta di aggiungere un filamento rosso.",
+      "orange": "Il {{percent}}% dell'immagine non ha un colore vicino in questa tavolozza, soprattutto toni arancioni. Valuta di aggiungere un filamento arancione.",
+      "yellow": "Il {{percent}}% dell'immagine non ha un colore vicino in questa tavolozza, soprattutto toni gialli. Valuta di aggiungere un filamento giallo.",
+      "green": "Il {{percent}}% dell'immagine non ha un colore vicino in questa tavolozza, soprattutto toni verdi. Valuta di aggiungere un filamento verde.",
+      "blue": "Il {{percent}}% dell'immagine non ha un colore vicino in questa tavolozza, soprattutto toni blu. Valuta di aggiungere un filamento blu.",
+      "purple": "Il {{percent}}% dell'immagine non ha un colore vicino in questa tavolozza, soprattutto toni viola. Valuta di aggiungere un filamento viola.",
+      "pink": "Il {{percent}}% dell'immagine non ha un colore vicino in questa tavolozza, soprattutto toni rosa. Valuta di aggiungere un filamento rosa."
+    }
   },
   "adjustmentsPanel": {
     "adjustments": "Regolazioni",

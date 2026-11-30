@@ -21,10 +21,11 @@ Der **Algorithmus** gruppiert die Quelle zunächst in eine Zwischenpalette, dere
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Palette: Automatisch | Findet bildabhängige Farben und begrenzt anschließend ihre Anzahl. |
 | Palette: integriert, Hersteller oder eigene | Ordnet das Zwischenbild den aktivierten Farben der gewählten Palette zu. Nicht jede verfügbare Farbe muss vorkommen. |
+| Details erhalten | Nur für feste Paletten; standardmäßig aus. Hält benachbarte Farben getrennt, wenn die Palette es zulässt, bei etwas geringerer Farbtreue. |
 | Anzahl der Farben | Endgültige Obergrenze für Automatisch: 2 bis 256, Standard 16. Bei fester Palette deaktiviert. |
 | Algorithmus | Reduktionsmethode der ersten Stufe. Standard: K-Means. |
 | Anwenden | Verarbeitet das zugrunde liegende Bild und erzeugt einen Rückgängig-Schritt. Das Ändern einer Einstellung allein färbt es nicht um. |
-| Rücksetz-Pfeil | Stellt Automatisch, 16 Farben und K-Means wieder her. Ein früheres Bild wird damit nicht wiederhergestellt. |
+| Rücksetz-Pfeil | Stellt Automatisch, 16 Farben und K-Means wieder her und schaltet Details erhalten aus. Ein früheres Bild wird damit nicht wiederhergestellt. |
 
 Das Ergebnis kann weniger Farben enthalten als angefordert. Eine höhere Zielanzahl nach der Reduktion bringt entfernte Farben nicht zurück: Nutze zuerst **Rückgängig**, um Alternativen aus derselben Quelle zu vergleichen.
 
@@ -48,6 +49,10 @@ Es gibt keinen allgemein besten Algorithmus. Prüfe Motiv, kleine Schrift und wi
 ## Feste Paletten und Herstellerpaletten
 
 Eine feste Palette bietet nur ihre ausgewählten Farben. Nach einer eventuellen ersten Reduktionsstufe wird jeder nichttransparente Pixel der nächstgelegenen verfügbaren Farbe im Lab-Farbraum zugeordnet. Dies ist eine Bildfarbabstimmung, keine optische Filamentsimulation.
+
+Mit **Details erhalten** wählt Kromacut die Palettenfarben für alle Quellfarben gemeinsam statt einzeln. Es wägt ab, wie nah jede Farbe bleibt, gegenüber den Kanten zwischen Farben, die sich berühren: Würden zwei benachbarte Farben zu einer Palettenfarbe verschmelzen, kann es eine davon auf eine andere nahe Palettenfarbe legen, damit die Kante sichtbar bleibt, und es bestraft das Vertauschen der helleren Seite. Falten und Konturen, die die Zuordnung zur nächsten Farbe einebnet, können so erhalten bleiben, bei etwas größerer mittlerer Farbabweichung. Bei unruhigen Fotos können Sprenkel einer nahen Palettenfarbe entstehen, und neben einem Ton, der der Palette fehlt, kann eine Kante umgekehrt schattiert werden; vergleiche das Ergebnis daher mit Rückgängig. Dasselbe Bild mit denselben Einstellungen ergibt immer dasselbe Ergebnis. Der Schalter gilt für die Sitzung und wird mit dem Rücksetz-Pfeil ausgeschaltet. Mit dem Algorithmus Keiner (nur Nachbearbeitung) werden bei einem Foto nur die 1.024 häufigsten Farben so gewählt; die übrigen erhalten ihre nächste Palettenfarbe.
+
+Nach Anwenden mit einer festen Palette erscheint ein Hinweis, wenn mindestens ein Viertel des Bildes mehr als ΔE 20 von jeder aktivierten Palettenfarbe entfernt ist, zum Beispiel: „32 % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem dunkle Töne. Erwäge, ein dunkles Filament hinzuzufügen.“ Keine Zuordnung kann Töne zurückholen, die der Palette fehlen; eine nähere Farbe hinzuzufügen oder zu aktivieren schon. Der Hinweis informiert nur: Er ändert nichts und verschwindet nach Rückgängig, jeder anderen Bildbearbeitung oder einer Änderung der Palette. Der Prozentwert zählt nur sichtbare Pixel, so wie sie nach dem Algorithmus-Schritt sind.
 
 **Herstellerpaletten** sind inoffizielle Referenzsets aus Filamentnamen und beworbenen Hex-Farben. Sie garantieren weder aktuelle Produktverfügbarkeit noch Genauigkeit der Druckfarben. Die Bambu-Referenzfarben verwenden beispielsweise [Bambu Labs Filament-Hex-Tabelle](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut ist weder mit Herstellern verbunden noch wird es von ihnen unterstützt oder empfohlen.
 

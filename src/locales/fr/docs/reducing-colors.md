@@ -21,10 +21,11 @@ L’**Algorithme** regroupe d’abord la source en une palette intermédiaire do
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Palette : Auto | Trouve des couleurs adaptées à l’image, puis limite leur nombre. |
 | Palette : intégrée, fournisseur ou personnalisée | Associe l’image intermédiaire aux couleurs activées de la palette choisie. Toutes les couleurs disponibles ne doivent pas nécessairement apparaître. |
+| Conserver les détails | Palettes fixes uniquement ; désactivé par défaut. Garde distinctes les couleurs voisines quand la palette le permet, au prix d’une légère perte de fidélité des couleurs. |
 | Nombre de couleurs | Limite finale d’Auto : de 2 à 256, avec 16 par défaut. Désactivé pour une palette fixe. |
 | Algorithme | Méthode de réduction de première étape. Par défaut : K-means. |
 | Appliquer | Traite l’image sous-jacente et crée une étape d’annulation. Changer un réglage seul ne recolore pas l’image. |
-| Flèche de réinitialisation | Rétablit Auto, 16 couleurs et K-means. Ne restaure pas une image antérieure. |
+| Flèche de réinitialisation | Rétablit Auto, 16 couleurs et K-means, et désactive Conserver les détails. Ne restaure pas une image antérieure. |
 
 Le résultat peut contenir moins de couleurs que demandé. Augmenter la cible après réduction ne récupère pas les couleurs supprimées : **annulez** d’abord pour comparer des alternatives depuis la même source.
 
@@ -48,6 +49,10 @@ Il n’existe pas d’algorithme universellement meilleur. Examinez le sujet, le
 ## Palettes fixes et de fournisseurs
 
 Une palette fixe ne propose que les couleurs choisies. Après l’éventuelle première réduction, chaque pixel non transparent est associé à la couleur disponible la plus proche dans l’espace Lab. Il s’agit d’une correspondance de couleurs d’image, pas d’une simulation optique de filament.
+
+Avec **Conserver les détails**, Kromacut choisit les couleurs de la palette pour toutes les couleurs sources ensemble plutôt qu’une à une. Il met en balance la proximité de chaque couleur et les bords entre couleurs qui se touchent : quand deux couleurs voisines fusionneraient en une seule couleur de la palette, il peut en déplacer une vers une autre couleur proche pour que le bord reste visible, et il pénalise l’inversion du côté le plus clair. Les plis et contours que l’association à la couleur la plus proche aplatit peuvent ainsi survivre, pour un écart de couleur moyen un peu plus grand. Sur des photos chargées, des points d’une couleur proche de la palette peuvent apparaître, et à côté d’un ton absent de la palette un bord peut être ombré à l’envers : comparez donc le résultat avec Annuler. La même image avec les mêmes réglages donne toujours le même résultat. L’interrupteur dure le temps de la session et se désactive avec la flèche de réinitialisation. Avec l’algorithme Aucun (post-traitement uniquement) sur une photo, seules les 1 024 couleurs les plus fréquentes sont choisies ainsi ; les autres prennent leur couleur de palette la plus proche.
+
+Après Appliquer avec une palette fixe, une note apparaît quand au moins un quart de l’image est à plus de ΔE 20 de toutes les couleurs activées de la palette, par exemple : « 32 % de l’image n’a aucune couleur proche dans cette palette, surtout des tons sombres. Pensez à ajouter un filament sombre. » Aucune association ne peut retrouver des tons absents de la palette ; ajouter ou activer une couleur plus proche le peut. La note est purement informative : elle ne change rien et disparaît après Annuler, toute autre modification de l’image ou un changement de palette. Le pourcentage ne compte que les pixels visibles, tels qu’ils sont après l’étape Algorithme.
 
 Les **Palettes de fournisseurs** sont des ensembles de référence non officiels de noms de filaments et de couleurs hexadécimales annoncées. Elles ne garantissent ni la disponibilité actuelle des produits ni l’exactitude des couleurs imprimées. Les couleurs Bambu utilisent par exemple le [nuancier hexadécimal des filaments Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut n’est affilié à aucun fabricant et n’est approuvé par aucun d’eux.
 

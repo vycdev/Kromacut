@@ -21,10 +21,11 @@ L’**Algoritmo** raggruppa prima in una tavolozza intermedia di cui Kromacut sc
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tavolozza: Automatico | Trova colori dipendenti dall’immagine, poi ne limita il numero. |
 | Tavolozza: integrata, fornitore o personalizzata | Mappa l’intermedio sui colori abilitati. Non tutti quelli disponibili devono apparire. |
+| Mantieni i dettagli | Solo tavolozze fisse; disattivato per impostazione predefinita. Mantiene distinti i colori vicini quando la tavolozza lo consente, con una lieve perdita di fedeltà cromatica. |
 | Numero di colori | Limite finale Automatico: 2–256, predefinito 16. Disattivato per tavolozza fissa. |
 | Algoritmo | Metodo della prima fase. Predefinito: K-means. |
 | Applica | Elabora l’immagine sottostante e crea un passo Annulla. Cambiare un’impostazione da solo non ricolora. |
-| Freccia di ripristino | Ripristina Automatico, 16 colori e K-means. Non recupera un’immagine precedente. |
+| Freccia di ripristino | Ripristina Automatico, 16 colori e K-means e disattiva Mantieni i dettagli. Non recupera un’immagine precedente. |
 
 Il risultato può avere meno colori del richiesto. Aumentare il numero dopo la riduzione non recupera quelli scartati: **Annulla** prima di confrontare alternative dalla stessa sorgente.
 
@@ -48,6 +49,10 @@ Non esiste un algoritmo universalmente migliore. Controlla soggetto, scritte pic
 ## Tavolozze fisse e dei fornitori
 
 Una tavolozza fissa offre solo i colori scelti. Dopo l’eventuale prima riduzione, ogni pixel non trasparente va al colore disponibile più vicino in Lab. È corrispondenza d’immagine, non simulazione ottica dei filamenti.
+
+Con **Mantieni i dettagli** attivo, Kromacut sceglie i colori della tavolozza per tutti i colori di origine insieme invece che uno alla volta. Bilancia quanto ogni colore resta vicino con i bordi tra colori che si toccano: quando due colori vicini finirebbero sullo stesso colore della tavolozza, può spostarne uno su un altro colore vicino perché il bordo resti visibile, e penalizza l’inversione del lato più chiaro. Pieghe e contorni che la corrispondenza al colore più vicino appiattisce possono così sopravvivere, con una differenza cromatica media leggermente maggiore. Sulle foto molto dettagliate può aggiungere puntini di un colore vicino della tavolozza e, accanto a un tono che manca alla tavolozza, può ombreggiare un bordo al contrario: confronta quindi il risultato con Annulla. La stessa immagine con le stesse impostazioni dà sempre lo stesso risultato. L’interruttore vale per la sessione e si disattiva con la freccia di ripristino. Con l’algoritmo Nessuno (solo post-elaborazione) su una foto, solo i 1.024 colori più frequenti vengono scelti così; gli altri prendono il colore della tavolozza più vicino.
+
+Dopo Applica con una tavolozza fissa, compare una nota quando almeno un quarto dell’immagine dista più di ΔE 20 da ogni colore attivo della tavolozza, per esempio: «Il 32% dell’immagine non ha un colore vicino in questa tavolozza, soprattutto toni scuri. Valuta di aggiungere un filamento scuro.» Nessuna corrispondenza può recuperare toni che mancano alla tavolozza; aggiungere o attivare un colore più vicino sì. La nota è solo informativa: non cambia nulla e scompare dopo Annulla, qualsiasi altra modifica dell’immagine o una modifica della tavolozza. La percentuale conta solo i pixel visibili, così come sono dopo il passaggio Algoritmo.
 
 Le **Tavolozze dei fornitori** sono riferimenti non ufficiali di nomi e colori esadecimali dichiarati. Non garantiscono disponibilità attuale né colore stampato. Per esempio Bambu usa la [tabella esadecimale dei filamenti Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut non è affiliato né approvato dai produttori.
 
