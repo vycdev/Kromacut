@@ -186,7 +186,12 @@ test('the worker job reports a size mismatch as an error', () => {
 
 // Hand-built statistics for the merge plan. Colors are listed in image order.
 function stats(colors: [number[], number, boolean?][]): MergeColorStats {
-    const list = colors.map(([c, count, line]) => ({ rgb: rgb(c), count, line: !!line }));
+    const list = colors.map(([c, count, line]) => ({
+        rgb: rgb(c),
+        count,
+        line: !!line,
+        lineOf: -1,
+    }));
     return { colors: list, opaquePixels: list.reduce((s, c) => s + c.count, 0) };
 }
 
@@ -458,4 +463,45 @@ test('a group the guard stops at its nearest color merges into the nearest color
     // #444444 joins #5c5c5c; #757575 is nearest to the group but too far from #444444.
     assert.deepEqual([...plan.target], [3, 3, 2, 3]);
     assert.equal(plan.keptDistinct, 0);
+});
+
+test('a near-duplicate shade of a protected line merges into that line', () => {
+    // One-pixel lines in #303030 and its near-duplicate #363636 on #d0d0d0, with small grey
+    // patches in between that a nearest-color chain could otherwise route through.
+    const size = 200;
+    const data = new Uint8ClampedArray(size * size * 4);
+    const put = (x: number, y: number, v: number) => data.set([v, v, v, 255], (y * size + x) * 4);
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) put(x, y, 0xd0);
+    for (let y = 10; y < 190; y++) put(50, y, 0x30);
+    for (let y = 10; y < 130; y++) put(120, y, 0x36);
+    const patches: [number, number][] = [
+        [0x3c, 9],
+        [0x48, 10],
+        [0x58, 10],
+    ];
+    patches.forEach(([v, n], k) => {
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) put(150 + x, 20 + k * 40 + y, v);
+    });
+    const stats = mergeColorStats(data, size, size, true);
+    const index = new Map(stats.colors.map((c, i) => [c.rgb, i]));
+    assert.equal(stats.colors[index.get(0x303030)!].line, true);
+    assert.equal(stats.colors[index.get(0x363636)!].lineOf, index.get(0x303030));
+    const out = new Uint8ClampedArray(data);
+    mergeSmallColors(out, size, size, { thresholdPercent: 2, keepThinLines: true });
+    const img = { data: out, width: size };
+    for (let y = 10; y < 130; y++) assert.equal(pixel(img, 120, y), 0x303030);
+});
+
+test('a color exactly at the threshold is not under it', () => {
+    // 7 of 100 pixels is exactly 7%, though 7 / 100 * 100 rounds to 7.000000000000001.
+    const plan = planMergeSmallColors(
+        stats([
+            [RED, 50],
+            [LIGHT, 43],
+            [[205, 50, 75], 7],
+        ]),
+        { thresholdPercent: 7, keepThinLines: false }
+    );
+    assert.equal(plan.under, 0);
+    assert.equal(plan.merged, 0);
 });

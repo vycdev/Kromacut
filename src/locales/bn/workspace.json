@@ -323,7 +323,7 @@
         "mergeUnderCount_other": "সীমার নিচে {{count}}টি রঙ",
         "mergeCounting": "রঙ গোনা হচ্ছে…",
         "mergeUnder": "এর কম",
-        "mergeThresholdLabel": "ছবির এই শতাংশের কম জায়গা জুড়ে থাকা রঙগুলো মেলান",
+        "mergeThresholdLabel": "ছবির অস্বচ্ছ পিক্সেলের এই শতাংশের কম জায়গা জুড়ে থাকা রঙগুলো মেলান",
         "mergeResult_one": "→ {{count}}টি রঙ",
         "mergeResult_other": "→ {{count}}টি রঙ",
         "keepThinLines": "সরু রেখা রাখুন",

@@ -333,7 +333,7 @@
     "mergeUnderCount_other": "{{count}} кольору нижче порогу",
     "mergeCounting": "Підрахунок кольорів…",
     "mergeUnder": "Менше ніж",
-    "mergeThresholdLabel": "Об’єднати кольори, що займають менше цього відсотка зображення",
+    "mergeThresholdLabel": "Об’єднати кольори, що займають менше цього відсотка непрозорих пікселів зображення",
     "mergeResult_one": "→ {{count}} колір",
     "mergeResult_few": "→ {{count}} кольори",
     "mergeResult_many": "→ {{count}} кольорів",

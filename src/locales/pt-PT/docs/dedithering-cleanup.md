@@ -51,7 +51,7 @@ Cliques repetidos em Aplicar continuam a limpar a imagem já limpa. Não são co
 O cartão **Cores da imagem** tem uma linha **Limpar cores** por baixo das amostras. As duas ações trabalham sobre a imagem reduzida atual, por isso use-as depois de **Definições de quantização** → **Aplicar**. Precisam de 256 cores ou menos, e cada uma é um único passo de **Anular**. Ao contrário da remoção de pontilhamento, são executadas depois da quantização.
 
 - **Limpar contornos** atribui os tons de desfocagem e suavização à zona ou linha a que pertencem, para que um contorno passe a ser um tom contínuo em vez de uma rampa de cores intermédias. Só usa cores que já existem na imagem, e a mesma imagem dá sempre o mesmo resultado. A nota por baixo dos botões mostra quantas cores restam, divididas em cores de zona e cores de linha.
-- **Juntar cores pequenas…** abre uma ajuda que junta cada cor que ocupa menos do que a percentagem escolhida da imagem (por predefinição **0,5%**) à cor restante mais próxima. Antes de juntar, mostra quantas cores estão abaixo do limite e quantas vão restar.
+- **Juntar cores pequenas…** abre uma ajuda que junta cada cor que ocupa menos do que a percentagem escolhida da imagem (por predefinição **0,5%**) à cor restante mais próxima. Antes de juntar, mostra quantas cores estão abaixo do limite e quantas vão restar. A percentagem conta só os píxeis opacos; as zonas transparentes não contam.
 
 Com **Manter linhas finas** ativo (predefinição), as cores que formam linhas finas ficam mesmo quando são pequenas, por isso os contornos e as madeixas mantêm-se. Também fica uma cor pequena sem nada parecido na imagem, como um olho pequeno ou um reflexo. Desative Manter linhas finas para juntar também os tons das linhas.
 

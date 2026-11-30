@@ -51,7 +51,7 @@ Repeated Apply clicks continue cleaning the already-cleaned image. They are not 
 The **Image colors** card has a **Clean up colors** row under the swatches. Both actions work on the current reduced image, so use them after **Quantization Settings** → **Apply**. They need 256 colors or fewer, and each one is a single **Undo** step. Unlike Dedither, they run after quantization.
 
 - **Clean edges** snaps blur and anti-aliasing tones to the region or line they belong to, so an outline becomes one continuous tone instead of a ramp of in-between colors. It only uses colors that are already in the image, and the same image always gives the same result. The note under the buttons shows how many colors are left, split into region colors and line colors.
-- **Merge small colors…** opens a helper that merges every color covering less than the chosen share of the image (default **0.5%**) into its closest remaining color. Before you merge, it shows how many colors are under the threshold and how many will be left.
+- **Merge small colors…** opens a helper that merges every color covering less than the chosen share of the image (default **0.5%**) into its closest remaining color. Before you merge, it shows how many colors are under the threshold and how many will be left. The share counts only opaque pixels; transparent areas don't count.
 
 With **Keep thin lines** on (the default), colors that form thin lines stay even when they are small, so outlines and strands survive. A small color with nothing similar in the image, such as a small eye or highlight, stays too. Turn Keep thin lines off to merge line tones as well.
 

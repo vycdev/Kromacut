@@ -328,7 +328,7 @@
     "mergeUnderCount_other": "{{count}} de culori sub prag",
     "mergeCounting": "Se numără culorile…",
     "mergeUnder": "Sub",
-    "mergeThresholdLabel": "Unește culorile care acoperă mai puțin decât acest procent din imagine",
+    "mergeThresholdLabel": "Unește culorile care acoperă mai puțin decât acest procent din pixelii opaci ai imaginii",
     "mergeResult_one": "→ {{count}} culoare",
     "mergeResult_few": "→ {{count}} culori",
     "mergeResult_other": "→ {{count}} de culori",

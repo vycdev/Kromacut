@@ -328,7 +328,7 @@
     "mergeUnderCount_other": "{{count}} cores abaixo do limite",
     "mergeCounting": "A contar as cores…",
     "mergeUnder": "Abaixo de",
-    "mergeThresholdLabel": "Juntar as cores que cobrem menos do que esta percentagem da imagem",
+    "mergeThresholdLabel": "Juntar as cores que cobrem menos do que esta percentagem dos píxeis opacos da imagem",
     "mergeResult_one": "→ {{count}} cor",
     "mergeResult_many": "→ {{count}} cores",
     "mergeResult_other": "→ {{count}} cores",

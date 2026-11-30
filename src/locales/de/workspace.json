@@ -323,7 +323,7 @@
     "mergeUnderCount_other": "{{count}} Farben unter dem Schwellenwert",
     "mergeCounting": "Farben werden gezählt…",
     "mergeUnder": "Unter",
-    "mergeThresholdLabel": "Farben zusammenführen, die weniger als diesen Prozentsatz des Bildes bedecken",
+    "mergeThresholdLabel": "Farben zusammenführen, die weniger als diesen Prozentsatz der deckenden Pixel des Bildes bedecken",
     "mergeResult_one": "→ {{count}} Farbe",
     "mergeResult_other": "→ {{count}} Farben",
     "keepThinLines": "Dünne Linien behalten",

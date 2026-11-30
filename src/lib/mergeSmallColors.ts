@@ -30,6 +30,12 @@ export interface MergeColorStat {
     count: number;
     /** Resolved as a thin line by the Clean edges analysis. */
     line: boolean;
+    /**
+     * The line color this color is a near-duplicate of (ΔE < 5, folded into it by the analysis),
+     * or -1. With Keep thin lines on, it merges only into that line color, so a line drawn in
+     * the near-duplicate shade cannot drift away through other small colors.
+     */
+    lineOf: number;
 }
 
 export interface MergeColorStats {
@@ -58,12 +64,18 @@ export function mergeColorStatsFromIndexed(
     }
     // Line pixels are counted on the folded palette, as in the approved prototype: a near-duplicate
     // (ΔE < 5) of a line color is not itself protected and merges into that line color.
-    const lineN = detectLines && P > 0 ? analyzeEdges(image, {}, onProgress).lineN : null;
-    const colors = image.palette.map((rgb, c) => ({
-        rgb,
-        count: count[c],
-        line: lineN ? lineN[c] >= 0.3 * count[c] && lineN[c] >= 20 : false,
-    }));
+    const analysis = detectLines && P > 0 ? analyzeEdges(image, {}, onProgress) : null;
+    const line = (c: number) =>
+        analysis ? analysis.lineN[c] >= 0.3 * count[c] && analysis.lineN[c] >= 20 : false;
+    const colors = image.palette.map((rgb, c) => {
+        const into = analysis ? analysis.foldedInto[c] : c;
+        return {
+            rgb,
+            count: count[c],
+            line: line(c),
+            lineOf: into !== c && line(into) ? into : -1,
+        };
+    });
     return { colors, opaquePixels };
 }
 
@@ -97,7 +109,10 @@ export interface MergeSmallColorsPlan {
     merged: number;
     /** Opaque colors left. */
     colorsAfter: number;
-    /** Small colors kept because nothing within maxDeltaE exists. */
+    /**
+     * Small colors kept because no remaining color is within maxDeltaE of every color they
+     * carry (nothing similar exists, or a merge would move an earlier merged color too far).
+     */
     keptDistinct: number;
     /** Small colors kept as thin lines. */
     keptLines: number;
@@ -110,7 +125,8 @@ export function planMergeSmallColors(
     const { colors, opaquePixels } = stats;
     const P = colors.length;
     const maxDeltaE = options.maxDeltaE ?? MERGE_SMALL_COLORS_MAX_DELTA_E;
-    const limit = (Math.max(0, options.thresholdPercent) / 100) * opaquePixels;
+    // A color exactly at the threshold is not under it, despite rounding in the percentage.
+    const limit = (Math.max(0, options.thresholdPercent) / 100) * opaquePixels * (1 - 1e-12);
     const lab = paletteLab(colors.map((c) => c.rgb));
     const protect = options.keepThinLines;
     const parent = Int32Array.from({ length: P }, (_, i) => i);
@@ -147,8 +163,9 @@ export function planMergeSmallColors(
         // Ties resolve by color order.
         let to = -1;
         let best = Infinity;
+        const owner = protect ? colors[small].lineOf : -1;
         for (let c = 0; c < P; c++) {
-            if (!alive[c] || c === small) continue;
+            if (!alive[c] || c === small || (owner >= 0 && c !== owner)) continue;
             const d = dist2(small, c);
             if (d >= best || d > maxDist2) continue;
             if (members[small].some((m) => dist2(m, c) > maxDist2)) continue;

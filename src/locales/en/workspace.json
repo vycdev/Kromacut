@@ -323,7 +323,7 @@
         "mergeUnderCount_other": "{{count}} colors under the threshold",
         "mergeCounting": "Counting colors…",
         "mergeUnder": "Under",
-        "mergeThresholdLabel": "Merge colors that cover less than this percentage of the image",
+        "mergeThresholdLabel": "Merge colors that cover less than this percentage of the image's opaque pixels",
         "mergeResult_one": "→ {{count}} color",
         "mergeResult_other": "→ {{count}} colors",
         "keepThinLines": "Keep thin lines",

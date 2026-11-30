@@ -51,7 +51,7 @@ Clic ripetuti continuano a pulire l’immagine già pulita, non confrontano indi
 La scheda **Colori dell'immagine** ha una riga **Ripulisci i colori** sotto i campioni. Entrambe le azioni lavorano sull’immagine ridotta attuale, quindi usale dopo **Impostazioni di quantizzazione** → **Applica**. Richiedono al massimo 256 colori e ognuna è un solo passo di **Annulla azione**. A differenza della rimozione del dithering, vengono eseguite dopo la quantizzazione.
 
 - **Ripulisci i bordi** assegna i toni di sfocatura e anti-aliasing alla zona o alla linea a cui appartengono, così un contorno diventa un tono continuo invece di una sfumatura di colori intermedi. Usa solo colori già presenti nell’immagine e la stessa immagine dà sempre lo stesso risultato. La nota sotto i pulsanti indica quanti colori restano, divisi in colori di zona e colori di linea.
-- **Unisci i colori piccoli…** apre un aiuto che unisce ogni colore che copre meno della quota scelta dell’immagine (predefinita **0,5%**) al colore rimanente più vicino. Prima dell’unione mostra quanti colori sono sotto la soglia e quanti ne resteranno.
+- **Unisci i colori piccoli…** apre un aiuto che unisce ogni colore che copre meno della quota scelta dell’immagine (predefinita **0,5%**) al colore rimanente più vicino. Prima dell’unione mostra quanti colori sono sotto la soglia e quanti ne resteranno. La quota conta solo i pixel opachi; le aree trasparenti non contano.
 
 Con **Mantieni le linee sottili** attivo (predefinito), i colori che formano linee sottili restano anche se sono piccoli, così contorni e ciocche si conservano. Resta anche un colore piccolo senza nulla di simile nell’immagine, come un piccolo occhio o un riflesso. Disattiva Mantieni le linee sottili per unire anche i toni delle linee.
 

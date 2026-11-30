@@ -51,7 +51,7 @@ Apăsările repetate pe Aplică continuă curățarea imaginii deja curățate. 
 Cardul **Culorile imaginii** are sub mostre un rând **Curăță culorile**. Ambele acțiuni lucrează pe imaginea redusă actuală, așa că folosește-le după **Setări de cuantizare** → **Aplică**. Au nevoie de cel mult 256 de culori și fiecare este un singur pas de **Anulează acțiunea**. Spre deosebire de eliminarea ditheringului, rulează după cuantizare.
 
 - **Curăță marginile** atribuie tonurile de estompare și anti-aliasing zonei sau liniei din care fac parte, astfel încât un contur devine un ton continuu în loc de o trecere prin culori intermediare. Folosește doar culori care există deja în imagine, iar aceeași imagine dă mereu același rezultat. Nota de sub butoane arată câte culori rămân, împărțite în culori de zonă și culori de linie.
-- **Unește culorile mici…** deschide un ajutor care unește fiecare culoare ce acoperă mai puțin decât procentul ales din imagine (implicit **0,5%**) cu cea mai apropiată culoare rămasă. Înainte de unire, arată câte culori sunt sub prag și câte vor rămâne.
+- **Unește culorile mici…** deschide un ajutor care unește fiecare culoare ce acoperă mai puțin decât procentul ales din imagine (implicit **0,5%**) cu cea mai apropiată culoare rămasă. Înainte de unire, arată câte culori sunt sub prag și câte vor rămâne. Procentul ia în calcul doar pixelii opaci; zonele transparente nu contează.
 
 Cu **Păstrează liniile subțiri** activat (implicit), culorile care formează linii subțiri rămân chiar dacă sunt mici, așa că se păstrează contururile și șuvițele. Rămâne și o culoare mică fără nimic asemănător în imagine, cum ar fi un ochi mic sau o lumină. Dezactivează Păstrează liniile subțiri ca să unești și tonurile liniilor.
 

@@ -321,7 +321,7 @@
         "mergeUnderCount_other": "低于阈值的颜色：{{count}}",
         "mergeCounting": "正在统计颜色…",
         "mergeUnder": "低于",
-        "mergeThresholdLabel": "合并占图像比例低于此百分比的颜色",
+        "mergeThresholdLabel": "合并占图像不透明像素比例低于此百分比的颜色",
         "mergeResult_other": "→ {{count}} 种颜色",
         "keepThinLines": "保留细线",
         "keepThinLinesHint": "构成线条的颜色即使很少也会保留。没有相近颜色的小颜色也会保留。",

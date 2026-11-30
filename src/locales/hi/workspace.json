@@ -323,7 +323,7 @@
         "mergeUnderCount_other": "सीमा से कम {{count}} रंग",
         "mergeCounting": "रंग गिने जा रहे हैं…",
         "mergeUnder": "इससे कम",
-        "mergeThresholdLabel": "उन रंगों को मिलाएँ जो छवि के इस प्रतिशत से कम हिस्से में हैं",
+        "mergeThresholdLabel": "उन रंगों को मिलाएँ जो छवि के अपारदर्शी पिक्सेल के इस प्रतिशत से कम हिस्से में हैं",
         "mergeResult_one": "→ {{count}} रंग",
         "mergeResult_other": "→ {{count}} रंग",
         "keepThinLines": "पतली रेखाएँ रखें",

@@ -25,21 +25,25 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
 
     if (unavailable === 'noImage') return null;
     const preview = merge.preview;
+    // A result for the current image stays visible even when it leaves a single color.
     const note =
         unavailable === 'tooManyColors'
             ? t('colorCleanup.tooManyColors', { max: cleanup.maxColors })
-            : unavailable === 'tooFewColors'
-              ? t('colorCleanup.tooFewColors')
-              : cleanResult && cleanResult.changedPixels === 0
-                ? t('colorCleanup.cleanEdgesNothing')
-                : cleanResult
-                  ? t('colorCleanup.cleanEdgesResult', {
-                        before: cleanResult.colorsBefore,
-                        count: cleanResult.colorsAfter,
-                        regions: cleanResult.regionColors,
-                        lines: cleanResult.lineColors,
-                    })
+            : cleanResult && cleanResult.changedPixels === 0
+              ? t('colorCleanup.cleanEdgesNothing')
+              : cleanResult
+                ? t('colorCleanup.cleanEdgesResult', {
+                      before: cleanResult.colorsBefore,
+                      count: cleanResult.colorsAfter,
+                      regions: cleanResult.regionColors,
+                      lines: cleanResult.lineColors,
+                  })
+                : unavailable === 'tooFewColors'
+                  ? t('colorCleanup.tooFewColors')
                   : t('colorCleanup.hint');
+    // The counts and Merge follow the threshold only while the typed value is in range.
+    const draft = Number.parseFloat(thresholdText);
+    const draftInRange = draft >= MERGE_THRESHOLD_MIN && draft <= MERGE_THRESHOLD_MAX;
 
     return (
         <div
@@ -127,7 +131,8 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                                 inputMode="decimal"
                                 min={MERGE_THRESHOLD_MIN}
                                 max={MERGE_THRESHOLD_MAX}
-                                step={0.1}
+                                step="any"
+                                aria-invalid={!draftInRange}
                                 value={thresholdText}
                                 aria-label={t('colorCleanup.mergeThresholdLabel')}
                                 className="h-7 w-20 font-mono text-xs"
@@ -190,7 +195,7 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                     </p>
                     <Button
                         size="sm"
-                        disabled={disabled || !preview || preview.merged === 0}
+                        disabled={disabled || !draftInRange || !preview || preview.merged === 0}
                         onClick={() => void merge.apply()}
                         data-testid="merge-apply"
                     >

@@ -151,6 +151,8 @@ export interface EdgeAnalysis {
     lineColors: number;
     /** Opaque pixels whose color changed. */
     changedPixels: number;
+    /** The color each input color folds into as a near-duplicate (itself when it does not). */
+    foldedInto: Int32Array;
 }
 
 /** Progress is reported as a 0..1 fraction of the analysis. */
@@ -191,6 +193,7 @@ export function analyzeEdges(
 
     // 0. Fold near-duplicates into the more common color.
     let idx = image.idx;
+    const foldedInto = Int32Array.from({ length: P }, (_, i) => i);
     {
         const order = Array.from({ length: P }, (_, i) => i).sort(
             (a, b) => count[b] - count[a] || a - b
@@ -208,6 +211,7 @@ export function analyzeEdges(
             }
         }
         if (folded) idx = idx.map((v) => (v < 0 ? v : rep[v]));
+        foldedInto.set(rep);
     }
 
     // 1. Interior pixels, core colors and solid pixels.
@@ -511,6 +515,7 @@ export function analyzeEdges(
         regionColors,
         lineColors: candList.length - regionColors,
         changedPixels,
+        foldedInto,
     };
 }
 

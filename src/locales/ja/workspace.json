@@ -321,7 +321,7 @@
         "mergeUnderCount_other": "しきい値未満の色: {{count}}",
         "mergeCounting": "色を数えています…",
         "mergeUnder": "未満",
-        "mergeThresholdLabel": "画像に占める割合がこの値未満の色を統合します",
+        "mergeThresholdLabel": "画像の不透明なピクセルに占める割合がこの値未満の色を統合します",
         "mergeResult_other": "→ {{count}} 色",
         "keepThinLines": "細い線を残す",
         "keepThinLinesHint": "線を形作る色は、小さくても残ります。近い色がない小さな色も残ります。",

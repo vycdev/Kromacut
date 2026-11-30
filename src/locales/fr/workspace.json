@@ -328,7 +328,7 @@
     "mergeUnderCount_other": "{{count}} couleurs sous le seuil",
     "mergeCounting": "Comptage des couleurs…",
     "mergeUnder": "Sous",
-    "mergeThresholdLabel": "Fusionner les couleurs qui couvrent moins que ce pourcentage de l’image",
+    "mergeThresholdLabel": "Fusionner les couleurs qui couvrent moins que ce pourcentage des pixels opaques de l’image",
     "mergeResult_one": "→ {{count}} couleur",
     "mergeResult_many": "→ {{count}} couleurs",
     "mergeResult_other": "→ {{count}} couleurs",
