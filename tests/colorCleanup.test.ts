@@ -573,3 +573,27 @@ test('a faint strand keeps a line tone instead of taking a region color such as 
     assert.equal(stats.lineColors, 1);
     assert.deepEqual([...strandColors(out)], [rgb(INK)]);
 });
+
+test('a light highlight strand on dark hair never turns into dark ink', () => {
+    // Dark hair with a white region, a dark ink line (the only line color) and short light
+    // strands partway toward white.
+    const HAIR = [70, 45, 35];
+    const WHITE = [250, 248, 246];
+    const INK = [12, 10, 14];
+    const size = 400;
+    for (const t of [0.5, 0.7]) {
+        const STRAND = HAIR.map((v, i) => Math.round(v + (WHITE[i] - v) * t));
+        const data = new Uint8ClampedArray(size * size * 4);
+        const put = (x: number, y: number, c: number[]) =>
+            data.set([...c, 255], (y * size + x) * 4);
+        for (let y = 0; y < size; y++)
+            for (let x = 0; x < size; x++)
+                put(x, y, Math.hypot(x - 280, y - 200) < 60 ? WHITE : HAIR);
+        for (let y = 40; y < 360; y++) put(380, y, INK);
+        for (let y = 100; y < 140; y++) put(100, y, STRAND);
+        const out = new Uint8ClampedArray(data);
+        cleanEdges(out, size, size);
+        const img = { data: out, width: size };
+        for (let y = 100; y < 140; y++) assert.notEqual(pixel(img, 100, y), rgb(INK), `t=${t}`);
+    }
+});

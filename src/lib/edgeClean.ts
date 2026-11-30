@@ -20,9 +20,11 @@
  * 3. Colors that are often the most distinct pixel of a cross-section become line colors, so a
  *    blurred line resolves to one or two tones instead of a ramp.
  *    A line pixel takes the kept color that best explains its most distinct pixel as a dilution
- *    over the flank, if that color is also within ΔE 16 of it; otherwise the nearest kept line
- *    color. (The prototype had no ΔE check; on a 64-color scene from today's Auto, it turned
- *    faint grey strands into the blue-grey of a nearby region.)
+ *    over the flank. If that color is farther than `lineFitMaxDeltaE` from the pixel, it takes
+ *    the nearest kept line color on the same side of the flank instead (lighter or darker), or
+ *    the nearest kept color when there is none. The prototype had no such check; on the 64-color
+ *    scene from the Ward-based Auto (#252) it turned faint grey strands into the blue-grey of a
+ *    nearby region.
  *
  * Only fully opaque pixels take part. Transparent and semi-transparent pixels are left as they
  * are and stop the cross-section walk like the image border does.
@@ -179,7 +181,10 @@ export function analyzeEdges(
     options: EdgeCleanOptions = {},
     onProgress?: EdgeProgress
 ): EdgeAnalysis {
-    const o = { ...EDGE_CLEAN_DEFAULTS, ...options };
+    // An option passed as undefined keeps its default.
+    const o = { ...EDGE_CLEAN_DEFAULTS };
+    for (const [name, value] of Object.entries(options) as [keyof EdgeCleanOptions, number][])
+        if (value !== undefined) o[name] = value;
     const R = o.radius;
     // Distances are stored per pixel in bytes.
     if (!Number.isInteger(R) || R < 1 || R > 255)
@@ -452,14 +457,29 @@ export function analyzeEdges(
                     nearest = b;
                 }
             }
-            if (best >= 0 && bestR < 14 && dE(e, best) <= o.lineFitMaxDeltaE) {
+            if (best < 0 || bestR >= 14) {
+                v = nearest;
+            } else if (dE(e, best) <= o.lineFitMaxDeltaE) {
                 v = best;
             } else {
-                // The nearest kept line color, so the strand keeps a line tone.
+                // The fit is too far from the strand's own tone: take the nearest kept line color
+                // that lies on the same side of a flank as the strand (a light highlight stays
+                // light, a dark strand stays dark).
+                const sameSide = (b: number) => {
+                    for (const f of fa === fb ? [fa] : [fa, fb]) {
+                        let dot = 0;
+                        for (let k = 0; k < 3; k++)
+                            dot +=
+                                (lab[e * 3 + k] - lab[f * 3 + k]) *
+                                (lab[b * 3 + k] - lab[f * 3 + k]);
+                        if (dot > 0) return true;
+                    }
+                    return false;
+                };
                 let lineNearest = -1;
                 let lineNearestD = Infinity;
                 for (const b of candList) {
-                    if (core[b] || b === fa || b === fb) continue;
+                    if (core[b] || b === fa || b === fb || !sameSide(b)) continue;
                     const d = dE(e, b);
                     if (d < lineNearestD) {
                         lineNearestD = d;
