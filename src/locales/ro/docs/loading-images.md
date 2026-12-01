@@ -93,7 +93,7 @@ Când un contur În exterior sau Centrat ajunge la marginea imaginii, pânza cre
 Contur lucrează pe imaginea de bază, nu pe ajustările neaplicate, și consideră pixelii parțial transparenți parte din formă. Aplică mai întâi ajustările dacă trebuie să afecteze pixelii de sub contur.
 ## Rotunjește marginile
 
-**Rotunjește marginile**, în bara de instrumente a previzualizării după **Contur**, rotunjește colțurile și treptele de-a lungul marginii formei: oriunde un pixel colorat întâlnește unul complet transparent. Marginea imaginii nu face parte din această margine, așa că o formă care iese din imagine își păstrează acolo tăietura dreaptă.
+**Rotunjește marginile**, în bara de instrumente a previzualizării după **Contur**, rotunjește colțurile și treptele de-a lungul marginii formei: oriunde un pixel colorat întâlnește unul complet transparent. Tot ce se află în afara imaginii contează ca transparent, așa că o imagine fără transparență își rotunjește cele patru colțuri, iar o formă care atinge marginea imaginii se rotunjește acolo unde o întâlnește. Pânza nu crește niciodată.
 
 Cât timp Rotunjește marginile este deschis, imaginea previzualizează rezultatul și încă nu se schimbă nimic. Butonul de bifă îl aplică drept un singur pas de Anulare și închide instrumentul; X sau **Escape** îl închide fără modificări. Rotunjește marginile, Contur, Decupează și instrumentele de retușare se folosesc pe rând.
 

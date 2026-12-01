@@ -128,3 +128,44 @@ test('@smoke Round edges, Border, crop and touch-up tools never run together', a
     await expect(page.getByTestId('border-tool-options')).toHaveCount(0);
     await expect(caption).toHaveText('Round edges preview — Apply to keep');
 });
+
+test('@smoke Round edges rounds the corners of an image without transparency', async ({ page }) => {
+    // A fully opaque 128×128 square: beyond the image counts as transparent, so its corners round.
+    const png = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 128;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d')!;
+        ctx.fillStyle = '#d64541';
+        ctx.fillRect(0, 0, 128, 128);
+        return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await page.getByTestId('image-file-input').setInputFiles({
+        name: 'opaque-square.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(png, 'base64'),
+    });
+    await expect(page.getByText('Image: 128×128', { exact: true })).toBeVisible();
+    await expect.poll(() => swatchTitles(page)).toEqual(['#d64541  alpha:255  count:16384']);
+
+    await roundButton(page).click();
+    // Radius 4 takes 8 pixels from each corner.
+    await expect(status(page)).toHaveText('Removes 32 px, fills 0 px.');
+    await expect(status(page)).not.toHaveText('Nothing to change.');
+    // At radius 42, as the maintainer tried: 425 pixels per corner.
+    const slider = options(page).getByRole('slider');
+    await slider.focus();
+    for (let i = 0; i < 38; i++) await page.keyboard.press('ArrowRight');
+    await expect(options(page).getByText('42 px', { exact: true })).toBeVisible();
+    await expect(status(page)).toHaveText('Removes 1,700 px, fills 0 px.');
+
+    await options(page).getByTestId('round-edges-apply').click();
+    await expect(options(page)).toHaveCount(0);
+    // The removed pixels are fully transparent, and the canvas keeps its size.
+    await expect
+        .poll(() => swatchTitles(page))
+        .toEqual(['#000000 (transparent)  alpha:0  count:1700', '#d64541  alpha:255  count:14684']);
+    await expect(page.getByText('Image: 128×128', { exact: true })).toBeVisible();
+    await undo(page).click();
+    await expect.poll(() => swatchTitles(page)).toEqual(['#d64541  alpha:255  count:16384']);
+});

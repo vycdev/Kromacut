@@ -2,8 +2,9 @@
  * Round edges: round the corners and jagged steps of the image's shape with a radius in pixels.
  *
  * The shape is every pixel with alpha > 0; its edge is where such a pixel meets a fully
- * transparent one. The image border is not an edge: whatever touches it continues straight on,
- * so a shape that runs off the canvas keeps its straight cut there.
+ * transparent one. Everything beyond the image counts as fully transparent, so the image border
+ * is an edge too: a fully opaque image gets its four corners rounded, and a shape that runs off
+ * the canvas rounds where it meets the border. Nothing is ever added outside the image.
  *
  * - Outer corners: a morphological opening with a disk of the radius. Shape pixels that no disk
  *   of the radius inside the shape covers become fully transparent.
@@ -19,7 +20,8 @@
  *   between depend on the radius and the turn (r ≥ 3; smaller radii are rougher). Necks between
  *   parts are never cut, and the same protection keeps narrow gaps and small holes open when
  *   inner corners are filled. Pinholes and specks of a few pixels are looked past.
- * - Holes (optional): transparent areas that do not touch the image border. Left alone, they
+ * - Holes (optional): transparent areas that do not touch the image border (one that does is
+ *   part of the outside). Left alone, they
  *   count as shape in the outer pass and, while still enclosed, in the inner one, and are never
  *   filled; a hole right at a trimmed corner can still open up.
  *
@@ -656,8 +658,9 @@ function roundedKeep(
 }
 
 /**
- * The pieces of `mask` on the padded grid smaller than `area` that stay inside it (a piece that
- * reaches the grid's edge runs off the image). 8- or 4-connected.
+ * The pieces of `mask` on the padded grid smaller than `area` that stay inside it. A transparent
+ * piece that reaches the grid's edge joins the transparent padding: it is the outside, not a
+ * pinhole. 8- or 4-connected.
  */
 function smallPieces(mask: Uint8Array, W: number, H: number, conn8: boolean, area: number) {
     const N = W * H;
@@ -740,15 +743,18 @@ export function roundEdges(
     const stats: RoundEdgesStats = { removed: 0, added: 0 };
     let shapeCount = 0;
     for (let p = 0; p < n; p++) if (data[p * 4 + 3] > 0) shapeCount++;
-    // Radius 0, or a blank or fully covered image without any edge.
-    if (r === 0 || shapeCount === 0 || shapeCount === n) {
+    // Radius 0, or a blank image without any edge. A fully covered image still has one: the
+    // image border.
+    if (r === 0 || shapeCount === 0) {
         onProgress?.(1);
         return stats;
     }
 
-    // Work on a mask padded by r + 1 on every side, so disks may sit partly outside the image.
-    // The padding repeats the nearest border pixel: the image border is not an edge, so whatever
-    // touches it continues straight on.
+    // Work on a mask padded by r + 1 fully transparent pixels on every side: beyond the image is
+    // outside, so the image border is an edge like any other. The padding is wide enough that
+    // every padding pixel lies within r of one more than r from the image, so the inner pass's
+    // opening covers all of it (the area beyond the grid counts as transparent there too, having
+    // no shape pixels), and fills never reach past the image.
     const P = r + 1;
     const W = w + 2 * P;
     const H = h + 2 * P;
@@ -756,13 +762,8 @@ export function roundEdges(
     const at = (x: number, y: number) => (y + P) * W + x + P;
     const shape = new Uint8Array(N);
     const pad = () => {
-        for (let Y = 0; Y < H; Y++) {
-            const y = Math.min(h - 1, Math.max(0, Y - P));
-            for (let X = 0; X < W; X++) {
-                const x = Math.min(w - 1, Math.max(0, X - P));
-                shape[Y * W + X] = data[(y * w + x) * 4 + 3] > 0 ? 1 : 0;
-            }
-        }
+        for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++) shape[at(x, y)] = data[(y * w + x) * 4 + 3] > 0 ? 1 : 0;
     };
     pad();
     const original = shape.slice();
@@ -882,6 +883,7 @@ export function roundEdges(
         const was = (p: number) => original[at(p % w, (p - (p % w)) / w)] === 1;
         const label = new Uint8Array(n);
         const stack = new Int32Array(n);
+        // A cleared area at the image border opens onto the outside, so it is no pinhole.
         forComponents(empty, w, n, false, label, stack, (members, count) => {
             for (let k = 0; k < count; k++) {
                 const p = members[k];
@@ -903,18 +905,13 @@ export function roundEdges(
         });
         forComponents(now, w, n, true, label, stack, (members, count) => {
             let filled = true;
-            let border = false;
             let cutOff = count <= SPECK_SIZE;
             for (let k = 0; k < count; k++) {
                 const p = members[k];
-                const x = p % w;
-                const y = (p - x) / w;
                 if (was(p)) filled = false;
                 if (!was(p) || pieceSize[p] <= count) cutOff = false;
-                if (x === 0 || y === 0 || x === w - 1 || y === h - 1) border = true;
             }
-            // A piece at the image border continues off the canvas, so it is no speck.
-            if (!filled && (!cutOff || border)) return;
+            if (!filled && !cutOff) return;
             for (let k = 0; k < count; k++) data.fill(0, members[k] * 4, members[k] * 4 + 4);
         });
     }

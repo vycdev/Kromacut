@@ -93,7 +93,7 @@ Cuando un contorno Exterior o Centrado llega al límite de la imagen, el lienzo 
 Contorno trabaja sobre la imagen subyacente, no sobre ajustes sin aplicar, y trata los píxeles parcialmente transparentes como parte de la forma. Aplica antes los ajustes si deben afectar a los píxeles bajo el contorno.
 ## Redondear los bordes
 
-**Redondear bordes**, en la barra de herramientas de la vista previa después de **Contorno**, redondea las esquinas y los escalones a lo largo del borde de la forma: allí donde un píxel de color toca uno totalmente transparente. El borde de la imagen no forma parte de ese borde, así que una forma que se sale de la imagen conserva allí su corte recto.
+**Redondear bordes**, en la barra de herramientas de la vista previa después de **Contorno**, redondea las esquinas y los escalones a lo largo del borde de la forma: allí donde un píxel de color toca uno totalmente transparente. Todo lo que queda fuera de la imagen cuenta como transparente, así que una imagen sin transparencia redondea sus cuatro esquinas, y una forma que toca el borde de la imagen se redondea donde se encuentra con él. El lienzo nunca crece.
 
 Mientras Redondear bordes está abierto, la imagen muestra una vista previa del resultado y todavía no cambia nada. El botón de verificación lo aplica como un solo paso de Deshacer y cierra la herramienta; X o **Escape** la cierran sin cambios. Redondear bordes, Contorno, Recortar y las herramientas de retoque se usan de una en una.
 
