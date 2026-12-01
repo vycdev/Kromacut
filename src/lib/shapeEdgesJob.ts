@@ -1,22 +1,34 @@
 /**
- * One shape-edge job, as the worker runs it: Round edges rounds the corners of the edge between
- * the image's shape and transparency.
+ * One shape-edge job, as the worker runs it: Border adds a colored border along the edge between
+ * the image's shape and transparency, and Round edges rounds the corners of that edge.
  */
 
+import { addShapeBorder, type BorderPadding, type ShapeBorderOptions } from './shapeBorder.ts';
 import { roundEdges, type RoundEdgesOptions } from './roundEdges.ts';
 
-export type ShapeEdgesJobRequest = {
+interface JobBase {
     id: number;
-    kind: 'roundEdges';
     width: number;
     height: number;
     /** RGBA bytes, transferred. */
     pixels: ArrayBuffer;
-    options: RoundEdgesOptions;
-};
+}
+
+export type ShapeEdgesJobRequest =
+    | (JobBase & { kind: 'border'; options: ShapeBorderOptions })
+    | (JobBase & { kind: 'roundEdges'; options: RoundEdgesOptions });
 
 export type ShapeEdgesJobResponse =
     | { id: number; type: 'progress'; fraction: number }
+    | {
+          id: number;
+          type: 'border';
+          pixels: ArrayBuffer;
+          width: number;
+          height: number;
+          padding: BorderPadding;
+          changedPixels: number;
+      }
     | {
           id: number;
           type: 'roundEdges';
@@ -43,18 +55,35 @@ export function runShapeEdgesJob(
     };
     try {
         const data = new Uint8ClampedArray(pixels);
-        const stats = roundEdges(data, width, height, request.options, onProgress);
+        if (request.kind === 'roundEdges') {
+            const stats = roundEdges(data, width, height, request.options, onProgress);
+            post(
+                {
+                    id,
+                    type: 'roundEdges',
+                    pixels,
+                    width,
+                    height,
+                    removed: stats.removed,
+                    added: stats.added,
+                },
+                [pixels]
+            );
+            return;
+        }
+        const result = addShapeBorder(data, width, height, request.options, onProgress);
+        const out = result.pixels.buffer as ArrayBuffer;
         post(
             {
                 id,
-                type: 'roundEdges',
-                pixels,
-                width,
-                height,
-                removed: stats.removed,
-                added: stats.added,
+                type: 'border',
+                pixels: out,
+                width: result.width,
+                height: result.height,
+                padding: result.padding,
+                changedPixels: result.changedPixels,
             },
-            [pixels]
+            [out]
         );
     } catch (error) {
         post({ id, type: 'error', error: error instanceof Error ? error.message : String(error) });

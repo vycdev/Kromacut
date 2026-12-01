@@ -28,6 +28,7 @@
         "deditherPass": "ディザ除去：{{pass}} 回目",
         "cleanEdges": "輪郭を整えています",
         "mergeSmallColors": "小さな色を統合しています",
+        "addBorder": "縁取りを追加しています",
         "quantize": "減色中",
         "processing": "処理中",
         "processImage": "画像を処理中",

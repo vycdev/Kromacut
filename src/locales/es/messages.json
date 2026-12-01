@@ -28,6 +28,7 @@
     "deditherPass": "Pasada {{pass}} de eliminación de tramado",
     "cleanEdges": "Limpiando bordes",
     "mergeSmallColors": "Fusionando colores pequeños",
+    "addBorder": "Añadiendo contorno",
     "quantize": "Cuantizando colores",
     "processing": "Procesando",
     "processImage": "Procesando imagen",

@@ -28,6 +28,7 @@
         "deditherPass": "正在进行第 {{pass}} 次去抖色",
         "cleanEdges": "正在清理边缘",
         "mergeSmallColors": "正在合并小颜色",
+        "addBorder": "正在添加描边",
         "quantize": "正在减色",
         "processing": "正在处理",
         "processImage": "正在处理图像",

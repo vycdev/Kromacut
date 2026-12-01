@@ -33,6 +33,7 @@ import {
     Palette,
     Pipette,
     SquareRoundCorner,
+    SquareSquare,
     Type,
 } from 'lucide-react';
 
@@ -234,6 +235,11 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
         label: string;
         icon: React.ReactNode;
     }> = [
+        {
+            value: 'border',
+            label: t('previewActions.border'),
+            icon: <SquareSquare className="w-4 h-4" />,
+        },
         {
             value: 'round-edges',
             label: t('previewActions.roundEdges'),

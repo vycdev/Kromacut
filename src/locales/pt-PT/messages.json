@@ -28,6 +28,7 @@
     "deditherPass": "Passagem {{pass}} de remoção de pontilhamento",
     "cleanEdges": "A limpar contornos",
     "mergeSmallColors": "A juntar cores pequenas",
+    "addBorder": "A adicionar borda",
     "quantize": "A quantizar as cores",
     "processing": "A processar",
     "processImage": "A processar a imagem",

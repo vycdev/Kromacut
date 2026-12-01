@@ -240,7 +240,8 @@
     "choosePreviewView": "Choisir le mode d’aperçu 3D (actuellement {{mode}})",
     "exportingProgress": "Exportation… {{percent}} %",
     "useColor": "Utiliser la couleur {{color}}",
-    "pixelSize": "{{size}} px"
+    "pixelSize": "{{size}} px",
+    "border": "Bordure"
   },
   "slicerChooser": {
     "title": "Ouvrir dans le logiciel de découpe",
@@ -317,6 +318,33 @@
     "description": "PNG, JPG, WebP ou toute image que votre navigateur sait ouvrir. Elle reste sur cet appareil.",
     "chooseImage": "Choisir une image",
     "trySample": "Essayer un exemple"
+  },
+  "borderTool": {
+    "title": "Bordure",
+    "width": "Largeur de la bordure",
+    "color": "Couleur",
+    "pickFromImage": "Choisir la couleur de la bordure dans l’image",
+    "otherColor": "Autre couleur",
+    "newColorNote": "Cette couleur n’est pas encore dans l’image : la bordure ajoute donc une nouvelle couleur.",
+    "position": "Position",
+    "outside": "Extérieur",
+    "inside": "Intérieur",
+    "centered": "Centré",
+    "corners": "Coins",
+    "round": "Arrondis",
+    "square": "Carrés",
+    "holes": "Border aussi les trous",
+    "computing": "Mise à jour de l’aperçu…",
+    "nothing": "Rien à modifier.",
+    "changes": "Pixels modifiés : {{pixels}}.",
+    "grows": "Pixels modifiés : {{pixels}}. Le canevas passe de {{from}} à {{to}}.",
+    "previewFailed": "Impossible d’afficher l’aperçu de la bordure.",
+    "previewCaption": "Aperçu de la bordure — Appliquer pour la garder",
+    "pickHint": "Cliquez sur l’image pour choisir la couleur de la bordure",
+    "cancel": "Annuler (Échap)",
+    "apply": "Appliquer la bordure",
+    "chooseColor": "Choisissez une couleur de bordure.",
+    "tooLarge": "Le canevas passerait à {{size}}, plus que ce que cet appareil peut ouvrir ({{max}}). Essayez une bordure plus fine ou Intérieur."
   },
   "colorCleanup": {
     "title": "Nettoyer les couleurs",

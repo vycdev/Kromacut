@@ -99,7 +99,7 @@ test('@smoke Round edges settings persist and Escape cancels', async ({ page }) 
     await expect(options(page)).toHaveCount(0);
 });
 
-test('@smoke Round edges, crop and touch-up tools never run together', async ({ page }) => {
+test('@smoke Round edges, Border, crop and touch-up tools never run together', async ({ page }) => {
     await roundButton(page).click();
     await expect(options(page)).toBeVisible();
     await page.getByRole('button', { name: 'Crop', exact: true }).click();
@@ -115,4 +115,11 @@ test('@smoke Round edges, crop and touch-up tools never run together', async ({ 
     await roundButton(page).click();
     await expect(options(page)).toBeVisible();
     await expect(page.getByTestId('touchup-options')).toHaveCount(0);
+    // Border and Round edges, the two shape-edge tools, close each other too.
+    await page.getByTestId('shape-edge-tool-border').click();
+    await expect(page.getByTestId('border-tool-options')).toBeVisible();
+    await expect(options(page)).toHaveCount(0);
+    await roundButton(page).click();
+    await expect(options(page)).toBeVisible();
+    await expect(page.getByTestId('border-tool-options')).toHaveCount(0);
 });

@@ -236,7 +236,8 @@
         "choosePreviewView": "Choose 3D preview view (currently {{mode}})",
         "exportingProgress": "Exporting… {{percent}}%",
         "useColor": "Use color {{color}}",
-        "pixelSize": "{{size}} px"
+        "pixelSize": "{{size}} px",
+        "border": "Border"
     },
     "slicerChooser": {
         "title": "Open in Slicer",
@@ -313,6 +314,33 @@
         "description": "PNG, JPG, WebP or any image your browser opens. It stays on this device.",
         "chooseImage": "Choose image",
         "trySample": "Try a sample"
+    },
+    "borderTool": {
+        "title": "Border",
+        "width": "Border width",
+        "color": "Color",
+        "pickFromImage": "Pick the border color from the image",
+        "otherColor": "Other color",
+        "newColorNote": "This color isn't in the image yet, so the border adds a new color.",
+        "position": "Position",
+        "outside": "Outside",
+        "inside": "Inside",
+        "centered": "Centered",
+        "corners": "Corners",
+        "round": "Round",
+        "square": "Square",
+        "holes": "Border holes too",
+        "computing": "Updating preview…",
+        "nothing": "Nothing to change.",
+        "changes": "Pixels changed: {{pixels}}.",
+        "grows": "Pixels changed: {{pixels}}. The canvas grows from {{from}} to {{to}}.",
+        "previewFailed": "Couldn't preview the border.",
+        "previewCaption": "Border preview — Apply to keep",
+        "pickHint": "Click the image to pick the border color",
+        "cancel": "Cancel (Esc)",
+        "apply": "Apply border",
+        "chooseColor": "Choose a border color.",
+        "tooLarge": "The canvas would grow to {{size}}, more than this device can open ({{max}}). Try a narrower border or Inside."
     },
     "colorCleanup": {
         "title": "Clean up colors",

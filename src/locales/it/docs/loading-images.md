@@ -74,11 +74,28 @@ Fai clic sulla spunta o **Ctrl+Invio** (**Command+Invio** su macOS) per applicar
 
 Ogni tratto modificato, riempimento o testo è un passo nello storico. Un tratto di un pixel a 0,1 mm/pixel è largo solo 0,1 mm, anche se ingrandito sembra enorme. Controlla lettere strette nello slicer.
 
+## Aggiungere un contorno
+
+**Contorno**, accanto a **Ritaglia** nella barra degli strumenti dell’anteprima, disegna un contorno di un solo colore lungo il bordo della forma: ovunque un pixel colorato tocchi un pixel completamente trasparente. Segue sagome irregolari e le sagome dei buchi. Tutto ciò che sta fuori dall’immagine conta come trasparente, quindi un’immagine senza trasparenza riceve una cornice.
+
+Finché Contorno è aperto, l’immagine mostra l’anteprima del risultato e non cambia ancora nulla. Il pulsante di spunta applica il contorno come un unico passaggio di annullamento e chiude lo strumento; X o **Esc** lo chiude senza modifiche. Contorno, Ritaglia e gli strumenti di ritocco si usano uno alla volta.
+
+| Impostazione | Come funziona | Effetto sulla stampa |
+| --- | --- | --- |
+| Spessore | Da 1 a 64 pixel dell’immagine, predefinito 4. | A 0,1 mm/pixel, il contorno predefinito è largo 0,4 mm, circa una linea di estrusione. Controlla i contorni più sottili nello slicer. |
+| Colore | Parte dal più scuro dei colori più usati dell’immagine. Scegli un campione, preleva un colore dall’immagine con il contagocce o usa **Altro colore**. | Un colore dell’immagine non aggiunge colori alla palette. Un colore non ancora presente mostra una nota, perché ne aggiunge uno. |
+| Posizione | **Esterno** cresce nell’area trasparente, **Interno** copre i pixel di bordo della forma stessa e **Centrato** divide lo spessore, con il pixel in più all’esterno se lo spessore è dispari. | Esterno ingrandisce la forma. Interno ne mantiene la dimensione ma copre i dettagli del bordo. |
+| Angoli | **Arrotondati** mantiene lo stesso spessore in ogni direzione, quindi i contorni larghi arrotondano gli angoli esterni. **Squadrati** mantiene angoli netti. | I contorni squadrati sono circa 1,4 volte più larghi in diagonale. |
+| Contorna anche i buchi | Attivo per impostazione predefinita. Disattivalo per lasciare intatte le sagome dei buchi. | Un buco è un’area trasparente che non raggiunge il bordo dell’immagine. |
+
+Quando un contorno Esterno o Centrato raggiunge il limite dell’immagine, la tela cresce su quel lato, solo quanto serve al contorno. Il pannello mostra la nuova dimensione prima di applicare. Spessore, posizione, angoli e impostazione dei buchi vengono ricordati su questo dispositivo. Il colore non viene salvato tra le sessioni; parte dal più scuro dei colori più usati dell’immagine.
+
+Contorno lavora sull’immagine di base, non sulle regolazioni non applicate, e considera i pixel parzialmente trasparenti parte della forma. Applica prima le regolazioni se devono influire sui pixel sotto il contorno.
 ## Arrotondare i bordi
 
-**Arrotonda i bordi**, nella barra degli strumenti dell'anteprima dopo **Ritaglia**, arrotonda gli angoli e i gradini lungo il bordo della forma: ovunque un pixel colorato incontra un pixel completamente trasparente. Il bordo dell'immagine non fa parte di quel bordo, quindi una forma che esce dall'immagine mantiene lì il suo taglio dritto.
+**Arrotonda i bordi**, nella barra degli strumenti dell'anteprima dopo **Contorno**, arrotonda gli angoli e i gradini lungo il bordo della forma: ovunque un pixel colorato incontra un pixel completamente trasparente. Il bordo dell'immagine non fa parte di quel bordo, quindi una forma che esce dall'immagine mantiene lì il suo taglio dritto.
 
-Mentre Arrotonda i bordi è aperto, l'immagine mostra l'anteprima del risultato e non cambia ancora nulla. Il pulsante di conferma lo applica come un solo passo di Annulla e chiude lo strumento; X o **Esc** lo chiude senza modifiche. Arrotonda i bordi, Ritaglia e gli strumenti di ritocco si usano uno alla volta.
+Mentre Arrotonda i bordi è aperto, l'immagine mostra l'anteprima del risultato e non cambia ancora nulla. Il pulsante di conferma lo applica come un solo passo di Annulla e chiude lo strumento; X o **Esc** lo chiude senza modifiche. Arrotonda i bordi, Contorno, Ritaglia e gli strumenti di ritocco si usano uno alla volta.
 
 | Impostazione | Come funziona | Effetto sulla stampa |
 | --- | --- | --- |
