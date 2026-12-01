@@ -101,7 +101,7 @@ Solange Kanten abrunden geöffnet ist, zeigt das Bild eine Vorschau des Ergebnis
 | --- | --- | --- |
 | Eckenradius | 1 bis 64 Bildpixel, Standard 4. | Bei 0,1 mm/Pixel entspricht ein Radius von 4 Pixeln 0,4 mm. |
 | Innenecken füllen | Standardmäßig an: Innenecken werden gefüllt, während Außenecken beschnitten werden. Ein gefülltes Pixel übernimmt die nächstgelegene Farbe der Form. | Schalte es aus, um nur Pixel zu entfernen. |
-| Auch Löcher abrunden | Standardmäßig an. Schalte es aus, um die Umrisse von Löchern unverändert zu lassen. | Ein Loch ist ein transparenter Bereich, der den Bildrand nicht erreicht. |
+| Auch Löcher abrunden | Standardmäßig an. Schalte es aus, um die Umrisse von Löchern unverändert zu lassen; ein Loch direkt an einer beschnittenen Ecke kann sich trotzdem öffnen. | Ein Loch ist ein transparenter Bereich, der den Bildrand nicht erreicht. |
 | Dünne Teile schützen | Standardmäßig an. Linien, Punkte und Lücken, die dünner als der doppelte Radius sind, behalten ihre Breite, und ihre Enden werden passend abgerundet. Ecken mit rechtem oder stumpferem Winkel werden vollständig abgerundet; spitze Zacken zählen als dünne Teile und behalten ihre Spitze. Ein Loch nahe an einer Ecke behält seine Wand, daher wird diese Ecke weniger abgerundet. | Ausgeschaltet entfernt der Radius dünne Teile und schließt schmale Lücken. |
 
 Entfernte Pixel werden vollständig transparent, und gefüllte Pixel übernehmen ein nahes Pixel der Form, daher entstehen keine Mischfarben. Radius und Schalter werden auf diesem Gerät gespeichert. Kanten abrunden arbeitet auf dem zugrunde liegenden Bild, nicht auf nicht angewendeten Anpassungen, und zählt teilweise transparente Pixel zur Form.

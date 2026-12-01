@@ -704,11 +704,11 @@ test('holes and islands near a straight edge leave it straight and stay as they 
                 x >= x0 && x < x0 + size && y >= 2 && y < 2 + size;
             const islandTop = 2 + size + gap;
             const island = image(w, h, (x, y) => (y >= islandTop || inIsland(x, y) ? RED : null));
-            assert.equal(
-                run(island, { radius: r }).stats.added,
-                0,
-                `r=${r} island ${size} gap ${gap}`
-            );
+            const islandRun = run(island, { radius: r });
+            assert.equal(islandRun.stats.added, 0, `r=${r} island ${size} gap ${gap}`);
+            // The island stays (its corners may round).
+            const middle2 = Math.floor(size / 2);
+            assert.equal(alpha(islandRun.data, w, x0 + middle2, 2 + middle2), 255);
         }
     }
     // A letter i: the dot stays apart from the stem.
@@ -745,4 +745,44 @@ test('a pinhole inside the trimmed corner, and the size cut-off for pinholes', (
     const big = bar((x, y) => x >= 50 && x < 54 && y >= 50 && y < 54);
     assert.equal(alpha(run(small, { radius: 32, protectThin: false }).data, 120, 52, 51), 0);
     assert.equal(alpha(run(big, { radius: 32, protectThin: false }).data, 120, 52, 51), 255);
+});
+
+test('holes that touch the outside only at a diagonal keep their counters', () => {
+    // A pixel-font O, scaled 1×: its counter meets the outside only at the diagonal corners.
+    const glyph = ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'];
+    const o = image(15, 17, (x, y) => (glyph[y - 5]?.[x - 5] === '#' ? RED : null));
+    const rounded = run(o, { radius: 4 });
+    for (let y = 6; y < 11; y++)
+        for (let x = 6; x < 9; x++) assert.equal(alpha(rounded.data, 15, x, y), 0, `${x},${y}`);
+    // A strap with a 6×6 hole.
+    const strap = image(52, 22, (x, y) =>
+        x >= 6 && x < 46 && y >= 6 && y < 16 && !(x >= 23 && x < 29 && y >= 8 && y < 14)
+            ? RED
+            : null
+    );
+    const { data } = run(strap, { radius: 8 });
+    assert.equal(alpha(data, 52, 26, 11), 0, 'the strap keeps its hole');
+});
+
+test('a hole close to a corner keeps its wall, unless holes are left alone', () => {
+    const s = 40;
+    const square = (x: number, y: number) => x >= 4 && y >= 4 && x < s - 4 && y < s - 4;
+    const hole = (x: number, y: number) => x >= 7 && x < 12 && y >= 7 && y < 12;
+    const plain = image(s, s, (x, y) => (square(x, y) ? RED : null));
+    const holed = image(s, s, (x, y) => (square(x, y) && !hole(x, y) ? RED : null));
+    const cornerRemoved = (data: Uint8ClampedArray, img: ReturnType<typeof image>) => {
+        let k = 0;
+        for (let y = 4; y < 12; y++)
+            for (let x = 4; x < 12; x++) {
+                const i = (y * s + x) * 4 + 3;
+                if (img.data[i] && !data[i]) k++;
+            }
+        return k;
+    };
+    const plainRemoved = cornerRemoved(run(plain, { radius: 8 }).data, plain);
+    const kept = run(holed, { radius: 8 });
+    assert.ok(cornerRemoved(kept.data, holed) < plainRemoved);
+    assert.equal(alpha(kept.data, s, 6, 9), 255, 'the wall beside the hole stays');
+    const left = run(holed, { radius: 8, holes: false });
+    assert.equal(cornerRemoved(left.data, holed), plainRemoved);
 });

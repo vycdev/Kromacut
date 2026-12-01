@@ -20,7 +20,8 @@
  *   parts are never cut, and the same protection keeps narrow gaps and small holes open when
  *   inner corners are filled. Pinholes and specks of a few pixels are looked past.
  * - Holes (optional): transparent areas that do not touch the image border. Left alone, they
- *   count as shape in both passes, so they neither change nor change anything around them.
+ *   count as shape in the outer pass and, while still enclosed, in the inner one, and are never
+ *   filled; a hole right at a trimmed corner can still open up.
  *
  * The work is a few exact Euclidean distance transforms (Felzenszwalb–Huttenlocher), a weighted
  * one for the disks of thin parts, and a few connected-component passes, all linear in the pixel
@@ -373,9 +374,29 @@ function roundedKeep(
         }
     }
 
-    // Depth into the removed region from the opened shape, as a 3-4 chamfer distance (thirds of
+    const label = new Uint8Array(n);
+    const stack = new Int32Array(n);
+    // Removed regions in the pass's own connectivity, and whether each touches the opened shape
+    // in it. A transparent region that meets the opened outside only at a diagonal (the counter
+    // of a pixel-font O) is a separate hole, not part of the outside's corner.
+    const removedRegion = new Int32Array(n).fill(-1);
+    const touches: number[] = [];
+    forComponents(removedMask, w, n, conn8, label, stack, (members, count) => {
+        let touching = false;
+        for (let k = 0; k < count; k++) {
+            removedRegion[members[k]] = touches.length;
+            if (!touching)
+                forNeighbors(members[k], w, n, conn8, (q) => {
+                    if (opened[q]) touching = true;
+                });
+        }
+        touches.push(touching ? 1 : 0);
+    });
+
+    // Depth into each removed region from the opened shape, as a 3-4 chamfer distance (thirds of
     // a pixel), needed only up to the chip limit; deeper pixels stay at 255. The limit is at most
-    // 3·(64/2 + 1) = 99.
+    // 3·(64/2 + 1) = 99. It stays inside one region, and only enters regions that touch the
+    // opened shape.
     const limit = Math.ceil(3 * (0.5 * r + 1));
     const depth = new Uint8Array(n).fill(255);
     {
@@ -383,7 +404,7 @@ function roundedKeep(
         for (let p = 0; p < n; p++) {
             if (!opened[p]) continue;
             forNeighbors(p, w, n, true, (q, cost) => {
-                if (removed(q) && cost < depth[q]) {
+                if (removed(q) && touches[removedRegion[q]] && cost < depth[q]) {
                     depth[q] = cost;
                     buckets[cost].push(q);
                 }
@@ -394,7 +415,12 @@ function roundedKeep(
                 if (depth[p] !== d) continue;
                 forNeighbors(p, w, n, true, (q, cost) => {
                     const next = d + cost;
-                    if (next <= limit && removed(q) && next < depth[q]) {
+                    if (
+                        next <= limit &&
+                        removed(q) &&
+                        removedRegion[q] === removedRegion[p] &&
+                        next < depth[q]
+                    ) {
                         depth[q] = next;
                         buckets[next].push(q);
                     }
@@ -405,8 +431,6 @@ function roundedKeep(
     }
 
     const keep = opened.slice();
-    const label = new Uint8Array(n);
-    const stack = new Int32Array(n);
     // A removed region is a neck or a pinch, not a corner chip, when:
     // - it borders two separate opened parts (a neck between them: trimming cuts the shape), or
     // - it borders one opened part along two or more separate arcs and lies between two large
