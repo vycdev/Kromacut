@@ -6,7 +6,8 @@ import {
     MAX_SQUARE_IMAGE_SIDE,
 } from '../lib/imageFile';
 
-function importMaxSquareSide(): number {
+/** Longest square side this device imports: smaller on iPhone and iPad. */
+export function importMaxSquareSide(): number {
     const isIOS =
         /iPad|iPhone|iPod/.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

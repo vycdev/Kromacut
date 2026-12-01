@@ -235,7 +235,8 @@
         "choosePreviewView": "3D プレビュー表示を選択（現在：{{mode}}）",
         "exportingProgress": "書き出し中… {{percent}}%",
         "useColor": "色 {{color}} を使う",
-        "pixelSize": "{{size}} px"
+        "pixelSize": "{{size}} px",
+        "border": "縁取り"
     },
     "slicerChooser": {
         "title": "スライサーで開く",
@@ -312,6 +313,33 @@
         "description": "PNG、JPG、WebP など、ブラウザーで開ける画像に対応しています。画像はこのデバイスから外に出ません。",
         "chooseImage": "画像を選択",
         "trySample": "サンプルを試す"
+    },
+    "borderTool": {
+        "title": "縁取り",
+        "width": "縁取りの幅",
+        "color": "色",
+        "pickFromImage": "画像から縁取りの色を選ぶ",
+        "otherColor": "その他の色",
+        "newColorNote": "この色はまだ画像にないため、縁取りで新しい色が増えます。",
+        "position": "位置",
+        "outside": "外側",
+        "inside": "内側",
+        "centered": "中央",
+        "corners": "角",
+        "round": "丸",
+        "square": "四角",
+        "holes": "穴も縁取る",
+        "computing": "プレビューを更新しています…",
+        "nothing": "変更はありません。",
+        "changes": "変更されるピクセル: {{pixels}}",
+        "grows": "変更されるピクセル: {{pixels}}。キャンバスは {{from}} から {{to}} に広がります。",
+        "previewFailed": "縁取りをプレビューできませんでした。",
+        "previewCaption": "縁取りのプレビュー — 適用すると確定します",
+        "pickHint": "画像をクリックして縁取りの色を選びます",
+        "cancel": "キャンセル (Esc)",
+        "apply": "縁取りを適用",
+        "chooseColor": "縁取りの色を選んでください。",
+        "tooLarge": "キャンバスが {{size}} に広がり、このデバイスで開ける大きさ ({{max}}) を超えます。幅を細くするか、内側を選んでください。"
     },
     "colorCleanup": {
         "title": "色の整理",

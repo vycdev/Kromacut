@@ -239,7 +239,8 @@
     "choosePreviewView": "Escolher o modo de pré-visualização 3D (atualmente {{mode}})",
     "exportingProgress": "A exportar… {{percent}}%",
     "useColor": "Usar a cor {{color}}",
-    "pixelSize": "{{size}} px"
+    "pixelSize": "{{size}} px",
+    "border": "Borda"
   },
   "slicerChooser": {
     "title": "Abrir no laminador",
@@ -316,6 +317,33 @@
     "description": "PNG, JPG, WebP ou qualquer imagem que o seu navegador abra. A imagem fica neste dispositivo.",
     "chooseImage": "Escolher imagem",
     "trySample": "Experimentar um exemplo"
+  },
+  "borderTool": {
+    "title": "Borda",
+    "width": "Largura da borda",
+    "color": "Cor",
+    "pickFromImage": "Escolher a cor da borda na imagem",
+    "otherColor": "Outra cor",
+    "newColorNote": "Esta cor ainda não está na imagem, por isso a borda acrescenta uma cor nova.",
+    "position": "Posição",
+    "outside": "Exterior",
+    "inside": "Interior",
+    "centered": "Centrada",
+    "corners": "Cantos",
+    "round": "Redondos",
+    "square": "Quadrados",
+    "holes": "Borda também nos buracos",
+    "computing": "A atualizar a pré-visualização…",
+    "nothing": "Nada a alterar.",
+    "changes": "Píxeis alterados: {{pixels}}.",
+    "grows": "Píxeis alterados: {{pixels}}. A tela passa de {{from}} para {{to}}.",
+    "previewFailed": "Não foi possível pré-visualizar a borda.",
+    "previewCaption": "Pré-visualização da borda — aplique para manter",
+    "pickHint": "Clique na imagem para escolher a cor da borda",
+    "cancel": "Cancelar (Esc)",
+    "apply": "Aplicar borda",
+    "chooseColor": "Escolha uma cor para a borda.",
+    "tooLarge": "A tela passaria para {{size}}, mais do que este dispositivo consegue abrir ({{max}}). Experimente uma borda mais fina ou Interior."
   },
   "colorCleanup": {
     "title": "Limpar cores",

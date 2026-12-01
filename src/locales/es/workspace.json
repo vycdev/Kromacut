@@ -239,7 +239,8 @@
     "choosePreviewView": "Elegir el modo de vista previa 3D (actualmente {{mode}})",
     "exportingProgress": "Exportando… {{percent}} %",
     "useColor": "Usar el color {{color}}",
-    "pixelSize": "{{size}} px"
+    "pixelSize": "{{size}} px",
+    "border": "Contorno"
   },
   "slicerChooser": {
     "title": "Abrir en el laminador",
@@ -316,6 +317,33 @@
     "description": "PNG, JPG, WebP o cualquier imagen que abra tu navegador. Se queda en este dispositivo.",
     "chooseImage": "Elegir imagen",
     "trySample": "Probar un ejemplo"
+  },
+  "borderTool": {
+    "title": "Contorno",
+    "width": "Grosor del contorno",
+    "color": "Color",
+    "pickFromImage": "Elegir el color del contorno en la imagen",
+    "otherColor": "Otro color",
+    "newColorNote": "Este color aún no está en la imagen, así que el contorno añade un color nuevo.",
+    "position": "Posición",
+    "outside": "Exterior",
+    "inside": "Interior",
+    "centered": "Centrado",
+    "corners": "Esquinas",
+    "round": "Redondas",
+    "square": "Cuadradas",
+    "holes": "Contornear también los huecos",
+    "computing": "Actualizando la vista previa…",
+    "nothing": "Nada que cambiar.",
+    "changes": "Píxeles cambiados: {{pixels}}.",
+    "grows": "Píxeles cambiados: {{pixels}}. El lienzo pasa de {{from}} a {{to}}.",
+    "previewFailed": "No se pudo previsualizar el contorno.",
+    "previewCaption": "Vista previa del contorno: aplícalo para conservarlo",
+    "pickHint": "Haz clic en la imagen para elegir el color del contorno",
+    "cancel": "Cancelar (Esc)",
+    "apply": "Aplicar contorno",
+    "chooseColor": "Elige un color de contorno.",
+    "tooLarge": "El lienzo pasaría a {{size}}, más de lo que este dispositivo puede abrir ({{max}}). Prueba un contorno más fino o Interior."
   },
   "colorCleanup": {
     "title": "Limpiar colores",

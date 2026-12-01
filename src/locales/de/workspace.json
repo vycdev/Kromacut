@@ -235,7 +235,8 @@
     "choosePreviewView": "3D-Vorschauansicht auswählen (aktuell {{mode}})",
     "exportingProgress": "Export läuft… {{percent}}%",
     "useColor": "Farbe {{color}} verwenden",
-    "pixelSize": "{{size}} px"
+    "pixelSize": "{{size}} px",
+    "border": "Umrandung"
   },
   "slicerChooser": {
     "title": "Im Slicer öffnen",
@@ -312,6 +313,33 @@
     "description": "PNG, JPG, WebP oder jedes Bild, das dein Browser öffnen kann. Es bleibt auf diesem Gerät.",
     "chooseImage": "Bild auswählen",
     "trySample": "Beispiel ausprobieren"
+  },
+  "borderTool": {
+    "title": "Umrandung",
+    "width": "Breite der Umrandung",
+    "color": "Farbe",
+    "pickFromImage": "Umrandungsfarbe aus dem Bild wählen",
+    "otherColor": "Andere Farbe",
+    "newColorNote": "Diese Farbe ist noch nicht im Bild, die Umrandung fügt also eine neue Farbe hinzu.",
+    "position": "Position",
+    "outside": "Außen",
+    "inside": "Innen",
+    "centered": "Mittig",
+    "corners": "Ecken",
+    "round": "Rund",
+    "square": "Eckig",
+    "holes": "Auch Löcher umranden",
+    "computing": "Vorschau wird aktualisiert…",
+    "nothing": "Nichts zu ändern.",
+    "changes": "Geänderte Pixel: {{pixels}}.",
+    "grows": "Geänderte Pixel: {{pixels}}. Die Leinwand wächst von {{from}} auf {{to}}.",
+    "previewFailed": "Die Vorschau der Umrandung konnte nicht berechnet werden.",
+    "previewCaption": "Vorschau der Umrandung – zum Behalten anwenden",
+    "pickHint": "Klicke ins Bild, um die Umrandungsfarbe zu wählen",
+    "cancel": "Abbrechen (Esc)",
+    "apply": "Umrandung anwenden",
+    "chooseColor": "Wähle eine Umrandungsfarbe.",
+    "tooLarge": "Die Leinwand würde auf {{size}} wachsen, mehr als dieses Gerät öffnen kann ({{max}}). Versuche eine schmalere Umrandung oder Innen."
   },
   "colorCleanup": {
     "title": "Farben bereinigen",

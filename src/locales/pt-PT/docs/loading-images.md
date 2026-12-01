@@ -74,6 +74,24 @@ Clique na confirmação ou prima **Ctrl+Enter** (**Command+Enter** no macOS) par
 
 Cada traço alterado, preenchimento ou colocação de texto é um passo do histórico. Um traço de um píxel a 0,1 mm/píxel tem apenas 0,1 mm de largura, por grande que pareça ampliado. Examine letras estreitas no laminador.
 
+## Adicionar uma borda
+
+**Borda**, ao lado de **Recortar** na barra de ferramentas da pré-visualização, desenha uma borda de uma só cor ao longo da orla da forma: onde quer que um píxel com cor toque num píxel totalmente transparente. Segue contornos irregulares e os contornos de buracos. Tudo o que fica fora da imagem conta como transparente, por isso uma imagem sem transparência recebe uma moldura.
+
+Enquanto Borda está aberta, a imagem pré-visualiza o resultado e ainda nada muda. O botão de visto aplica a borda como um único passo de anular e fecha a ferramenta; X ou **Escape** fecha-a sem alterações. Borda, Recortar e as ferramentas de retoque usam-se uma de cada vez.
+
+| Definição | Como funciona | Efeito na impressão |
+| --- | --- | --- |
+| Largura | De 1 a 64 píxeis da imagem; 4 por predefinição. | A 0,1 mm/píxel, a borda predefinida tem 0,4 mm, cerca de uma linha de extrusão. Verifique bordas mais finas no slicer. |
+| Cor | Começa pela mais escura das cores mais usadas da imagem. Escolha uma amostra, recolha uma cor da imagem com o conta-gotas ou use **Outra cor**. | Uma cor da imagem não acrescenta cores à paleta. Uma cor que ainda não está na imagem mostra uma nota, porque acrescenta uma. |
+| Posição | **Exterior** cresce para a área transparente, **Interior** cobre os píxeis da orla da própria forma e **Centrada** divide a largura; se a largura for ímpar, o píxel a mais fica por fora. | Exterior aumenta a forma. Interior mantém o tamanho, mas cobre detalhes da orla. |
+| Cantos | **Redondos** mantém a mesma largura em todas as direções, por isso bordas largas arredondam os cantos exteriores. **Quadrados** mantém cantos vivos. | Bordas quadradas são cerca de 1,4 vezes mais largas na diagonal. |
+| Borda também nos buracos | Ativo por predefinição. Desative-o para deixar intactos os contornos dos buracos. | Um buraco é uma área transparente que não chega à orla da imagem. |
+
+Quando uma borda Exterior ou Centrada chega à orla da imagem, a tela cresce desse lado, só o necessário para a borda. O painel mostra o novo tamanho antes de aplicar. A largura, a posição, os cantos e a definição de buracos ficam guardados neste dispositivo. A cor não é guardada entre sessões; começa pela mais escura das cores mais usadas da imagem.
+
+Borda trabalha sobre a imagem subjacente, não sobre ajustes por aplicar, e trata píxeis parcialmente transparentes como parte da forma. Aplique primeiro os ajustes se devem afetar os píxeis sob a borda.
+
 ## Remover um fundo
 
 Não há seleção automática do motivo nem remoção por IA. Para um fundo uniforme, clique na amostra em Cores da imagem, escolha **Recolorir…**, torne-a transparente e aplique. Isto remove todas as correspondências exatas, incluindo píxeis do motivo. Use Borracha para remoção local e xadrez para verificar o contorno.
