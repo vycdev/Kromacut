@@ -84,7 +84,7 @@ Enquanto Borda está aberta, a imagem pré-visualiza o resultado e ainda nada mu
 | --- | --- | --- |
 | Largura | De 1 a 64 píxeis da imagem; 4 por predefinição. | A 0,1 mm/píxel, a borda predefinida tem 0,4 mm, cerca de uma linha de extrusão. Verifique bordas mais finas no slicer. |
 | Cor | Começa pela mais escura das cores mais usadas da imagem. Escolha uma amostra, recolha uma cor da imagem com o conta-gotas ou use **Outra cor**. | Uma cor da imagem não acrescenta cores à paleta. Uma cor que ainda não está na imagem mostra uma nota, porque acrescenta uma. |
-| Posição | **Exterior** cresce para a área transparente, **Interior** cobre os píxeis da orla da própria forma e **Centrado** divide a largura, com o píxel ímpar por fora. | Exterior aumenta a forma. Interior mantém o tamanho, mas cobre detalhes da orla. |
+| Posição | **Exterior** cresce para a área transparente, **Interior** cobre os píxeis da orla da própria forma e **Centrada** divide a largura; se a largura for ímpar, o píxel a mais fica por fora. | Exterior aumenta a forma. Interior mantém o tamanho, mas cobre detalhes da orla. |
 | Cantos | **Redondos** mantém a mesma largura em todas as direções, por isso bordas largas arredondam os cantos exteriores. **Quadrados** mantém cantos vivos. | Bordas quadradas são cerca de 1,4 vezes mais largas na diagonal. |
 | Borda também nos buracos | Ativo por predefinição. Desative-o para deixar intactos os contornos dos buracos. | Um buraco é uma área transparente que não chega à orla da imagem. |
 

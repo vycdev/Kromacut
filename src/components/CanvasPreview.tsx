@@ -336,7 +336,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         // list of pending resolvers that callers can await via waitForNextDraw
         const drawWaitersRef = useRef<Array<() => void>>([]);
 
-        const computeImageLayout = () => {
+        /** `tool` defaults to the shown tool preview; null lays out the image alone. */
+        const computeImageLayout = (tool: CanvasToolPreview | null = toolPreviewRef.current) => {
             const container = previewContainerRef.current;
             const img = committedCanvasRef.current;
             if (!container || !img) return null;
@@ -348,7 +349,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const iw = original?.width || img.width;
             const ih = original?.height || img.height;
             if (!iw || !ih) return null;
-            const { baseScale, dx, dy } = fitImage(cw, ch, iw, ih, toolPreviewRef.current);
+            const { baseScale, dx, dy } = fitImage(cw, ch, iw, ih, tool);
             const dw = iw * baseScale;
             const dh = ih * baseScale;
             return { baseScale, dx, dy, dw, dh, cw, ch, iw, ih };
@@ -410,12 +411,20 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 const rect = container.getBoundingClientRect();
                 const cx = rect.width / 2;
                 const cy = rect.height / 2;
-                const prevLayout = computeImageLayout();
+                const prevTool = toolPreviewRef.current;
+                const prevLayout = computeImageLayout(prevTool);
                 if (prevLayout) {
                     const prevScale = prevLayout.baseScale * (zoomRef.current || 1);
                     const imgX = (cx - (offsetRef.current.x + prevLayout.dx)) / prevScale;
                     const imgY = (cy - (offsetRef.current.y + prevLayout.dy)) / prevScale;
-                    prevCenterImageCoord = { x: imgX / prevLayout.iw, y: imgY / prevLayout.ih };
+                    // With a tool preview on screen, anchor to the preview's pixels: an
+                    // applied border's image is exactly that preview, margins included.
+                    prevCenterImageCoord = prevTool
+                        ? {
+                              x: (imgX + prevTool.offsetX) / prevTool.canvas.width,
+                              y: (imgY + prevTool.offsetY) / prevTool.canvas.height,
+                          }
+                        : { x: imgX / prevLayout.iw, y: imgY / prevLayout.ih };
                 }
             }
 
@@ -451,7 +460,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 const rect = container.getBoundingClientRect();
                 const cx = rect.width / 2;
                 const cy = rect.height / 2;
-                const newLayout = computeImageLayout();
+                // A new image outdates any tool preview, so lay it out alone.
+                const newLayout = computeImageLayout(null);
                 if (newLayout) {
                     const newScale = newLayout.baseScale * (zoomRef.current || 1);
                     const newOffsetX =

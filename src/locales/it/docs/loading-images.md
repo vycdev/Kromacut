@@ -84,9 +84,9 @@ Finché Contorno è aperto, l’immagine mostra l’anteprima del risultato e no
 | --- | --- | --- |
 | Spessore | Da 1 a 64 pixel dell’immagine, predefinito 4. | A 0,1 mm/pixel, il contorno predefinito è largo 0,4 mm, circa una linea di estrusione. Controlla i contorni più sottili nello slicer. |
 | Colore | Parte dal più scuro dei colori più usati dell’immagine. Scegli un campione, preleva un colore dall’immagine con il contagocce o usa **Altro colore**. | Un colore dell’immagine non aggiunge colori alla palette. Un colore non ancora presente mostra una nota, perché ne aggiunge uno. |
-| Posizione | **Esterno** cresce nell’area trasparente, **Interno** copre i pixel di bordo della forma stessa e **Centrato** divide lo spessore, con l’eventuale pixel dispari all’esterno. | Esterno ingrandisce la forma. Interno ne mantiene la dimensione ma copre i dettagli del bordo. |
+| Posizione | **Esterno** cresce nell’area trasparente, **Interno** copre i pixel di bordo della forma stessa e **Centrato** divide lo spessore, con il pixel in più all’esterno se lo spessore è dispari. | Esterno ingrandisce la forma. Interno ne mantiene la dimensione ma copre i dettagli del bordo. |
 | Angoli | **Arrotondati** mantiene lo stesso spessore in ogni direzione, quindi i contorni larghi arrotondano gli angoli esterni. **Squadrati** mantiene angoli netti. | I contorni squadrati sono circa 1,4 volte più larghi in diagonale. |
-| Contorno anche intorno ai buchi | Attivo per impostazione predefinita. Disattivalo per lasciare intatte le sagome dei buchi. | Un buco è un’area trasparente che non raggiunge il bordo dell’immagine. |
+| Contorna anche i buchi | Attivo per impostazione predefinita. Disattivalo per lasciare intatte le sagome dei buchi. | Un buco è un’area trasparente che non raggiunge il bordo dell’immagine. |
 
 Quando un contorno Esterno o Centrato raggiunge il limite dell’immagine, la tela cresce su quel lato, solo quanto serve al contorno. Il pannello mostra la nuova dimensione prima di applicare. Spessore, posizione, angoli e impostazione dei buchi vengono ricordati su questo dispositivo. Il colore non viene salvato tra le sessioni; parte dal più scuro dei colori più usati dell’immagine.
 

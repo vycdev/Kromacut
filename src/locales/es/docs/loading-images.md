@@ -78,13 +78,13 @@ Cada trazo modificado, relleno o colocación de texto constituye un paso del his
 
 **Contorno**, junto a **Recortar** en la barra de herramientas de la vista previa, dibuja un contorno de un solo color a lo largo del borde de la forma: allí donde un píxel con color toca uno totalmente transparente. Sigue siluetas irregulares y las siluetas de los huecos. Todo lo que queda fuera de la imagen cuenta como transparente, así que una imagen sin transparencia recibe un marco.
 
-Mientras Contorno está abierto, la imagen muestra una vista previa del resultado y todavía no cambia nada. El botón de marca aplica el contorno como un único paso de deshacer y cierra la herramienta; X o **Escape** la cierran sin cambios. Contorno, Recortar y las herramientas de retoque se usan de una en una.
+Mientras Contorno está abierto, la imagen muestra una vista previa del resultado y todavía no cambia nada. El botón de marca aplica el contorno como un único paso de deshacer y cierra la herramienta; X o **Escape** la cierra sin cambios. Contorno, Recortar y las herramientas de retoque se usan de una en una.
 
 | Ajuste | Cómo funciona | Efecto en la impresión |
 | --- | --- | --- |
 | Grosor | De 1 a 64 píxeles de imagen; 4 por defecto. | A 0,1 mm/píxel, el contorno por defecto mide 0,4 mm, más o menos una línea de extrusión. Revisa los contornos más finos en el laminador. |
 | Color | Empieza con el más oscuro de los colores más usados de la imagen. Elige una muestra, toma un color de la imagen con el cuentagotas o usa **Otro color**. | Un color de la imagen no añade colores a la paleta. Un color que aún no está en la imagen muestra un aviso, porque añade uno. |
-| Posición | **Exterior** crece hacia la zona transparente, **Interior** cubre los píxeles del borde de la propia forma y **Centrado** reparte el grosor, con el píxel impar por fuera. | Exterior agranda la forma. Interior mantiene su tamaño pero cubre detalles del borde. |
+| Posición | **Exterior** crece hacia la zona transparente, **Interior** cubre los píxeles del borde de la propia forma y **Centrado** reparte el grosor; si el grosor es impar, el píxel sobrante va por fuera. | Exterior agranda la forma. Interior mantiene su tamaño pero cubre detalles del borde. |
 | Esquinas | **Redondas** mantiene el mismo grosor en todas las direcciones, así que los contornos anchos redondean las esquinas exteriores. **Cuadradas** mantiene esquinas vivas. | Los contornos cuadrados son unas 1,4 veces más anchos en diagonal. |
 | Contornear también los huecos | Activado por defecto. Desactívalo para dejar intactas las siluetas de los huecos. | Un hueco es una zona transparente que no llega al borde de la imagen. |
 

@@ -97,8 +97,9 @@ export function dilate(
     }
     if (corners === 'square') {
         // Vertical pass: distance to the nearest source in the column, then a horizontal pass.
-        const col = new Int32Array(n);
+        // Distances are capped at k + 1: one byte each for any width the tool offers.
         const far = k + 1;
+        const col = far <= 0xff ? new Uint8Array(n) : new Int32Array(n);
         for (let x = 0; x < width; x++) {
             step(x, width, 0);
             let d = far;
@@ -136,6 +137,7 @@ export function dilate(
 
     const limit = roundLimit(k);
     const cap = limit + 1;
+    // Round borders fit the 16-bit grid up to width 255; the tool offers up to 64.
     if (cap > 0xffff) throw new Error('border width too large');
     const grid = new Uint16Array(n);
     for (let i = 0; i < n; i++) grid[i] = sources[i] ? 0 : cap;

@@ -211,7 +211,8 @@ export function useBorderTool({
             const out = document.createElement('canvas');
             out.width = result.width;
             out.height = result.height;
-            const ctx = out.getContext('2d');
+            // Applied, this canvas becomes the image snapshot that swatches and 3D read back.
+            const ctx = out.getContext('2d', { willReadFrequently: true });
             if (!ctx) throw new Error('Canvas 2D context unavailable');
             ctx.putImageData(
                 new ImageData(new Uint8ClampedArray(result.pixels), result.width, result.height),
@@ -295,7 +296,10 @@ export function useBorderTool({
             const result =
                 current ??
                 (await runBorder(source, prefs, color, key, (f) => onProgress(0.01 + 0.89 * f)));
-            if (!result || !isCurrent() || result.changedPixels === 0) return;
+            if (!result || !isCurrent()) return;
+            // A fresh result also becomes the preview, so its status shows if it can't apply.
+            if (result !== current) setPreview(result);
+            if (result.changedPixels === 0) return;
             const { width, height } = result.canvas;
             if (!fitsImageCanvasLimits(width, height, maxSide * maxSide)) return;
             onProgress(0.92);
@@ -360,7 +364,7 @@ export function useBorderTool({
 
     // While new settings compute, the last preview of the same image stays on the canvas, so
     // the border and the view don't flicker between steps.
-    const shown = preview && preview.snapshot === snapshot ? preview : null;
+    const shown = !failed && preview && preview.snapshot === snapshot ? preview : null;
     const canvasPreview = useMemo<CanvasToolPreview | null>(
         () =>
             active && shown && shown.changedPixels > 0

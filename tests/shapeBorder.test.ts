@@ -216,8 +216,8 @@ test('random shapes match the brute-force reference', () => {
     };
     const positions = ['outside', 'inside', 'center'] as const;
     for (let round = 0; round < 400; round++) {
-        const w = 1 + Math.floor(rand() * 9);
-        const h = 1 + Math.floor(rand() * 9);
+        const w = Math.floor(rand() * 10);
+        const h = Math.floor(rand() * 10);
         const fill = 0.2 + rand() * 0.6;
         const rows = Array.from({ length: h }, () =>
             Array.from({ length: w }, () =>

@@ -84,7 +84,7 @@ Cât timp Contur este deschis, imaginea arată o previzualizare a rezultatului �
 | --- | --- | --- |
 | Grosime | Între 1 și 64 de pixeli de imagine, implicit 4. | La 0,1 mm/pixel, conturul implicit are 0,4 mm, cam o linie de extrudare. Verifică în slicer contururile mai subțiri. |
 | Culoare | Pornește de la cea mai închisă dintre culorile cele mai folosite din imagine. Alege o mostră, ia o culoare din imagine cu pipeta sau folosește **Altă culoare**. | O culoare din imagine nu adaugă nicio culoare nouă în paletă. O culoare care nu e încă în imagine afișează o notă, pentru că adaugă una. |
-| Poziție | **În exterior** crește în zona transparentă, **În interior** acoperă pixelii de margine ai formei, iar **Centrat** împarte grosimea, iar un eventual pixel în plus merge în exterior. | În exterior mărește forma. În interior îi păstrează dimensiunea, dar acoperă detaliile de margine. |
+| Poziție | **În exterior** crește în zona transparentă, **În interior** acoperă pixelii de margine ai formei, iar **Centrat** împarte grosimea, cu un eventual pixel în plus în exterior. | În exterior mărește forma. În interior îi păstrează dimensiunea, dar acoperă detaliile de margine. |
 | Colțuri | **Rotunde** păstrează aceeași grosime în toate direcțiile, așa că un contur lat rotunjește colțurile exterioare. **Pătrate** păstrează colțurile ascuțite. | Contururile pătrate sunt de aproximativ 1,4 ori mai late pe diagonală. |
 | Contur și în jurul găurilor | Activat implicit. Dezactivează-l ca să lași neatinse contururile găurilor. | O gaură este o zonă transparentă care nu ajunge la marginea imaginii. |
 
