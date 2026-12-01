@@ -56,14 +56,17 @@ test('@smoke Round edges previews on the canvas and applies in one Undo step', a
 test('@smoke Round edges settings persist and Escape cancels', async ({ page }) => {
     await roundButton(page).click();
     await expect(status(page)).toHaveText(/^Removes /);
-    const first = await status(page).textContent();
-    // A bigger radius changes more pixels.
+    const removedCount = async () =>
+        Number(
+            (await status(page).textContent())?.match(/^Removes ([\d,]+)/)?.[1].replace(/,/g, '')
+        );
+    const first = await removedCount();
+    // A bigger radius removes more pixels.
     const slider = options(page).getByRole('slider');
     await slider.focus();
     for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
     await expect(options(page).getByText('10 px', { exact: true })).toBeVisible();
-    await expect(status(page)).not.toHaveText(first ?? '');
-    await expect(status(page)).toHaveText(/^Removes /);
+    await expect.poll(removedCount).toBeGreaterThan(first);
     await options(page).getByTestId('round-edges-holes').click();
     await options(page).getByTestId('round-edges-thin').click();
 
@@ -104,7 +107,12 @@ test('@smoke Round edges, crop and touch-up tools never run together', async ({ 
     await expect(roundButton(page)).toHaveCount(0);
     await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
     await roundButton(page).click();
+    await expect(options(page)).toBeVisible();
     await page.getByTestId('touchup-tool-brush').click();
     await expect(options(page)).toHaveCount(0);
     await expect(page.getByTestId('touchup-options')).toBeVisible();
+    // And the other way round: opening Round edges closes the brush.
+    await roundButton(page).click();
+    await expect(options(page)).toBeVisible();
+    await expect(page.getByTestId('touchup-options')).toHaveCount(0);
 });

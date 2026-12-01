@@ -80,14 +80,14 @@ Each changed stroke, fill, or text placement is one image-history step. A 1-pixe
 
 While Round edges is open, the image previews the result and nothing changes yet. The check button applies it as one Undo step and closes the tool; X or **Escape** closes it without changes. Round edges, Crop, and the touch-up tools are used one at a time.
 
-| Setting            | How it works                                                                                                                | Effect on the print                                              |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Corner radius      | 1 to 64 image pixels, default 4.                                                                                            | At 0.1 mm/pixel, a 4-pixel radius is 0.4 mm.                     |
-| Fill inner corners | On by default: inner corners are filled as outer corners are trimmed. A filled pixel copies the nearest color of the shape. | Turn it off to only remove pixels.                               |
-| Round holes too    | On by default. Turn it off to leave the outlines of holes alone.                                                            | A hole is a transparent area that does not reach the image edge. |
-| Protect thin parts | On by default. Lines, dots, and gaps thinner than twice the radius keep their width, and their ends round to fit.           | Turned off, the radius erases thin parts and closes narrow gaps. |
+| Setting            | How it works                                                                                                                                                                               | Effect on the print                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Corner radius      | 1 to 64 image pixels, default 4.                                                                                                                                                           | At 0.1 mm/pixel, a 4-pixel radius is 0.4 mm.                     |
+| Fill inner corners | On by default: inner corners are filled as outer corners are trimmed. A filled pixel copies the nearest color of the shape.                                                                | Turn it off to only remove pixels.                               |
+| Round holes too    | On by default. Turn it off to leave the outlines of holes alone.                                                                                                                           | A hole is a transparent area that does not reach the image edge. |
+| Protect thin parts | On by default. Lines, dots, and gaps thinner than twice the radius keep their width, and their ends round to fit. Spikes sharper than about 60° count as thin parts and keep their points. | Turned off, the radius erases thin parts and closes narrow gaps. |
 
-Pixels stay fully opaque or fully transparent, so no blended colors appear. The radius and switches are remembered on this device. Round edges works on the underlying image, not on unbaked adjustments, and treats partly transparent pixels as part of the shape.
+Removed pixels become fully transparent, and filled pixels copy a nearby pixel of the shape, so no blended colors appear. The radius and switches are remembered on this device. Round edges works on the underlying image, not on unbaked adjustments, and treats partly transparent pixels as part of the shape.
 
 ## Remove A Background
 

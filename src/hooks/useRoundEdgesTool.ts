@@ -32,7 +32,8 @@ interface Params {
     beginProcessingEdit: () => (() => boolean) | null;
     onWorkingChange: (working: boolean, label: string) => void;
     onProgress: (fraction: number) => void;
-    commitImage: (url: string) => void;
+    /** Commits the result; `canvas` holds its pixels, to become the new image snapshot. */
+    commitImage: (url: string, canvas: HTMLCanvasElement) => void;
     onClose: () => void;
 }
 
@@ -104,26 +105,28 @@ export function useRoundEdgesTool({
     const key = [snapshot, prefs.radius, prefs.fillInner, prefs.holes, prefs.protectThin].join('|');
     const wanted = active && !blocked && !applying && !!imageCanvas;
     const current = preview && preview.key === key ? preview : null;
+    // While new settings compute, the canvas keeps the last preview of the same image instead
+    // of flashing back to the original.
+    const shown = preview && preview.key.split('|')[0] === String(snapshot) ? preview : null;
     const failed = failedKey === key;
 
     const runRound = useCallback(
         async (
             canvas: HTMLCanvasElement,
             settings: RoundEdgesPrefs,
-            resultKey: string,
-            progress?: (fraction: number) => void
+            resultKey: string
         ): Promise<PreviewResult | null> => {
             const { width, height } = canvas;
             const result = await run(
                 { kind: 'roundEdges', width, height, options: settings },
-                readPixels(canvas),
-                progress
+                readPixels(canvas)
             );
             if (!result) return null;
             const out = document.createElement('canvas');
             out.width = result.width;
             out.height = result.height;
-            const ctx = out.getContext('2d');
+            // Applied, this canvas becomes the image snapshot that the swatches read back.
+            const ctx = out.getContext('2d', { willReadFrequently: true });
             if (!ctx) throw new Error('Canvas 2D context unavailable');
             ctx.putImageData(
                 new ImageData(new Uint8ClampedArray(result.pixels), result.width, result.height),
@@ -160,55 +163,54 @@ export function useRoundEdgesTool({
     }, [wanted, current, failed, imageCanvas, prefs, key, runRound, cancel]);
 
     const changed = current ? current.removed + current.added : null;
-    const canApply = active && !blocked && !applying && !!imageSrc && changed !== 0;
+    // Apply commits the preview on screen, so it waits until that preview is ready.
+    const canApply =
+        active && !blocked && !applying && !!imageSrc && changed !== null && changed > 0;
 
     const apply = useCallback(async () => {
-        if (!canApply || !imageCanvas || hasPendingTouchUps()) return;
+        if (!canApply || !current || !imageCanvas || hasPendingTouchUps()) return;
         const isCurrent = beginProcessingEdit();
         if (!isCurrent) return;
         const label = 'Rounding edges';
-        const source = imageCanvas;
+        const result = current;
         setApplying(true);
         onWorkingChange(true, label);
         onProgress(0.01);
         try {
             await new Promise((r) => requestAnimationFrame(r));
             if (!isCurrent()) return;
-            const result =
-                current ?? (await runRound(source, prefs, key, (f) => onProgress(0.01 + 0.89 * f)));
-            if (!result || !isCurrent() || result.removed + result.added === 0) return;
-            onProgress(0.92);
+            onProgress(0.5);
             const blob = await new Promise<Blob | null>((resolve) =>
                 result.canvas.toBlob(resolve, 'image/png')
             );
             if (!blob || !isCurrent()) return;
             onProgress(1);
-            commitImage(createHistoryImageUrl(blob));
+            commitImage(createHistoryImageUrl(blob), result.canvas);
             onClose();
         } catch (err) {
-            if (isCurrent()) console.warn('Rounding edges failed', err);
+            if (!isCurrent()) return;
+            console.warn('Rounding edges failed', err);
+            setFailedKey(result.key);
         } finally {
             setApplying(false);
             onWorkingChange(false, label);
         }
     }, [
         canApply,
+        current,
         imageCanvas,
         hasPendingTouchUps,
         beginProcessingEdit,
         onWorkingChange,
         onProgress,
-        current,
-        runRound,
-        prefs,
-        key,
         commitImage,
         onClose,
     ]);
 
-    // Escape closes the tool, unless a popover or a dialog takes it first.
+    // Escape closes the tool, unless a popover or a dialog takes it first. While Apply saves,
+    // the tool stays open like its X button, so a pressed Escape can't look like a cancel.
     useEffect(() => {
-        if (!active) return;
+        if (!active || applying) return;
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== 'Escape' || e.defaultPrevented) return;
             const target = e.target instanceof Element ? e.target : null;
@@ -217,19 +219,19 @@ export function useRoundEdgesTool({
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [active, onClose]);
+    }, [active, applying, onClose]);
 
     const canvasPreview = useMemo<CanvasToolPreview | null>(
         () =>
-            active && current && current.removed + current.added > 0
+            active && shown && shown.removed + shown.added > 0
                 ? {
-                      canvas: current.canvas,
+                      canvas: shown.canvas,
                       offsetX: 0,
                       offsetY: 0,
                       caption: t('roundEdgesTool.previewCaption'),
                   }
                 : null,
-        [active, current, t]
+        [active, shown, t]
     );
 
     return {

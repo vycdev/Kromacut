@@ -897,8 +897,10 @@ function App(): React.ReactElement | null {
             setProcessingProgress(clampProgress(value));
             setProcessingStep((step) => ({ ...step, stepProgress: clampProgress(value) }));
         },
-        commitImage: (url) => {
+        // The rounded canvas is the new snapshot, so the image never shows without the edit.
+        commitImage: (url, canvas) => {
             invalidate();
+            prepareImageCanvas(url, canvas);
             setImage(url, true);
         },
         onClose: closeShapeEdgeTool,
@@ -1409,6 +1411,7 @@ function App(): React.ReactElement | null {
                                             }
                                             swatchPick={swatchInspector.canvasPick}
                                             toolPreview={roundEdgesTool.canvasPreview}
+                                            captionPlacement={shapeEdgeTool ? 'bottom' : 'top'}
                                         />
                                         {/* Hidden while a stored session is restored, so it never flashes. */}
                                         {!imageSrc && !recoveringImage && (

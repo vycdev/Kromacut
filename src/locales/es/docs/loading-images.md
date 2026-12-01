@@ -85,9 +85,9 @@ Mientras Redondear bordes está abierto, la imagen muestra una vista previa del 
 | Radio de las esquinas | De 1 a 64 píxeles de imagen; 4 por defecto. | A 0,1 mm/píxel, un radio de 4 píxeles mide 0,4 mm. |
 | Rellenar esquinas interiores | Activado por defecto: las esquinas interiores se rellenan mientras se recortan las exteriores. Un píxel rellenado copia el color más cercano de la forma. | Desactívalo para solo quitar píxeles. |
 | Redondear también los huecos | Activado por defecto. Desactívalo para dejar intactos los contornos de los huecos. | Un hueco es una zona transparente que no llega al borde de la imagen. |
-| Proteger partes finas | Activado por defecto. Las líneas, los puntos y los huecos más finos que el doble del radio conservan su ancho, y sus extremos se redondean a su medida. | Desactivado, el radio borra las partes finas y cierra los huecos estrechos. |
+| Proteger partes finas | Activado por defecto. Las líneas, los puntos y las separaciones más finos que el doble del radio conservan su ancho, y sus extremos se redondean a su medida. Las puntas más agudas que unos 60° cuentan como partes finas y conservan su punta. | Desactivado, el radio borra las partes finas y cierra las separaciones estrechas. |
 
-Los píxeles quedan totalmente opacos o totalmente transparentes, así que no aparecen colores mezclados. El radio y los interruptores se recuerdan en este dispositivo. Redondear bordes trabaja sobre la imagen subyacente, no sobre ajustes sin aplicar, y trata los píxeles parcialmente transparentes como parte de la forma.
+Los píxeles quitados quedan totalmente transparentes y los rellenados copian un píxel cercano de la forma, así que no aparecen colores mezclados. El radio y los interruptores se recuerdan en este dispositivo. Redondear bordes trabaja sobre la imagen subyacente, no sobre ajustes sin aplicar, y trata los píxeles parcialmente transparentes como parte de la forma.
 
 ## Quitar un fondo
 

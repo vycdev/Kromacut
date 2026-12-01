@@ -347,3 +347,170 @@ test('trimmed and filled corners never leave a 1-pixel sliver between them', () 
         }
     }
 });
+
+/** Connected components of opaque (8-connected) or transparent (4-connected) pixels. */
+function components(data: Uint8ClampedArray, width: number, height: number, opaque: boolean) {
+    const n = width * height;
+    const is = (p: number) => data[p * 4 + 3] > 0 === opaque;
+    const seen = new Uint8Array(n);
+    const out: { pixels: number[]; border: boolean }[] = [];
+    for (let s = 0; s < n; s++) {
+        if (seen[s] || !is(s)) continue;
+        seen[s] = 1;
+        const pixels: number[] = [];
+        const stack = [s];
+        let border = false;
+        while (stack.length) {
+            const p = stack.pop()!;
+            pixels.push(p);
+            const x = p % width;
+            const y = (p - x) / width;
+            if (x === 0 || y === 0 || x === width - 1 || y === height - 1) border = true;
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    if ((!dx && !dy) || (!opaque && dx && dy)) continue;
+                    const xx = x + dx;
+                    const yy = y + dy;
+                    if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+                    const q = yy * width + xx;
+                    if (!seen[q] && is(q)) {
+                        seen[q] = 1;
+                        stack.push(q);
+                    }
+                }
+            }
+        }
+        out.push({ pixels: pixels.sort((a, b) => a - b), border });
+    }
+    return out;
+}
+
+test('smooth blobs get no new specks or pinholes', () => {
+    let seed = 99;
+    const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+    for (let t = 0; t < 40; t++) {
+        const g = 8;
+        const grid = Array.from({ length: (g + 1) ** 2 }, random);
+        const value = (x: number, y: number) => {
+            const fx = (x / 64) * g;
+            const fy = (y / 64) * g;
+            const ix = Math.floor(fx);
+            const iy = Math.floor(fy);
+            const tx = fx - ix;
+            const ty = fy - iy;
+            const at = (i: number, j: number) => grid[j * (g + 1) + i];
+            return (
+                at(ix, iy) * (1 - tx) * (1 - ty) +
+                at(ix + 1, iy) * tx * (1 - ty) +
+                at(ix, iy + 1) * (1 - tx) * ty +
+                at(ix + 1, iy + 1) * tx * ty
+            );
+        };
+        const img = image(64, 64, (x, y) => (value(x, y) > 0.5 ? GREEN : null));
+        for (const opaque of [true, false]) {
+            const before = new Set(
+                components(img.data, 64, 64, opaque).map((c) => c.pixels.join(','))
+            );
+            for (const radius of [2, 4, 8, 16]) {
+                const { data } = run(img, { radius });
+                for (const c of components(data, 64, 64, opaque)) {
+                    // A piece at the image border continues off the canvas; that is not a speck.
+                    if (c.border || c.pixels.length > 3 || before.has(c.pixels.join(','))) continue;
+                    assert.fail(`blob ${t}, radius ${radius}: new ${opaque ? 'speck' : 'pinhole'}`);
+                }
+            }
+        }
+    }
+});
+
+test('corners of 75° and more round fully; sharper spikes keep their points', () => {
+    const wedge = (degrees: number) => {
+        const t = Math.tan(((degrees / 2) * Math.PI) / 180);
+        return image(90, 81, (x, y) =>
+            x >= 6 && Math.abs(y - 40) <= (x - 6) * t + 1e-9 ? RED : null
+        );
+    };
+    for (const degrees of [75, 90, 120]) {
+        const img = wedge(degrees);
+        const plain = run(img, { radius: 12, protectThin: false, fillInner: false }).stats;
+        const protectedRun = run(img, { radius: 12, fillInner: false });
+        assert.equal(protectedRun.stats.removed, plain.removed, `${degrees}°`);
+        assert.equal(alpha(protectedRun.data, 90, 6, 40), 0, `${degrees}° apex`);
+    }
+    const spike = wedge(40);
+    assert.equal(alpha(run(spike, { radius: 12 }).data, 90, 6, 40), 255);
+    assert.equal(alpha(run(spike, { radius: 12, protectThin: false }).data, 90, 6, 40), 0);
+});
+
+test('a 1-pixel spur at a corner is trimmed with the corner, not left as a speck', () => {
+    const img = image(40, 40, (x, y) =>
+        (x >= 8 && x < 36 && y >= 8 && y < 36) || (x === 7 && y === 8) ? RED : null
+    );
+    const { data } = run(img, { radius: 8 });
+    assert.equal(alpha(data, 40, 7, 8), 0);
+    assert.equal(alpha(data, 40, 8, 8), 0);
+});
+
+test('with holes left alone, a hole changes neither itself nor the rounding around it', () => {
+    const plain = image(24, 24, (x, y) => (x >= 2 && x < 22 && y >= 2 && y < 22 ? BLUE : null));
+    const holed = image(24, 24, (x, y) =>
+        x >= 2 && x < 22 && y >= 2 && y < 22 && !(x >= 4 && x < 6 && y >= 4 && y < 6) ? BLUE : null
+    );
+    for (const protectThin of [true, false]) {
+        const a = run(plain, { radius: 6, protectThin });
+        const b = run(holed, { radius: 6, protectThin, holes: false });
+        for (let p = 0; p < 24 * 24; p++) {
+            const inHole = [4, 5].includes(p % 24) && [4, 5].includes(Math.floor(p / 24));
+            const expected = inHole ? 0 : a.data[p * 4 + 3];
+            assert.equal(b.data[p * 4 + 3], expected, `pixel ${p}, protectThin ${protectThin}`);
+        }
+    }
+});
+
+test('without protection, filling inner corners closes narrow gaps', () => {
+    // Two 8 px bars, thick enough for the radius, with a 3 px gap between them.
+    const img = image(40, 22, (x, y) =>
+        x >= 2 && x < 38 && ((y >= 1 && y < 9) || (y >= 12 && y < 20)) ? RED : null
+    );
+    const gap = (data: Uint8ClampedArray) => alpha(data, 40, 20, 10);
+    assert.equal(gap(run(img, { radius: 3 }).data), 0, 'protected: the gap stays open');
+    assert.equal(gap(run(img, { radius: 3, protectThin: false }).data), 255);
+    assert.equal(gap(run(img, { radius: 3, protectThin: false, fillInner: false }).data), 0);
+});
+
+test('tiny and fully bordered images work at the largest radius', () => {
+    for (const [w, h] of [
+        [1, 1],
+        [1, 9],
+        [9, 1],
+        [3, 3],
+    ]) {
+        const img = image(w, h, (x, y) => ((x + y) % 2 === 0 ? RED : null));
+        const { data } = run(img, { radius: 64 });
+        for (const c of colors(data)) assert.ok(colors(img.data).has(c));
+    }
+    // A shape touching all four borders around a hole: only the hole rounds.
+    const framed = image(30, 30, (x, y) => (x >= 10 && x < 20 && y >= 10 && y < 20 ? null : GREEN));
+    const rounded = run(framed, { radius: 4 });
+    assert.ok(rounded.stats.added > 0);
+    assert.equal(rounded.stats.removed, 0);
+    assert.equal(alpha(rounded.data, 30, 10, 10), 255);
+    assert.deepEqual(run(framed, { radius: 4, holes: false }).stats, { removed: 0, added: 0 });
+});
+
+test('the progress label is catalogued for translation', async () => {
+    const { readFileSync } = await import('node:fs');
+    const en = JSON.parse(readFileSync('src/locales/en/messages.json', 'utf8'));
+    const de = JSON.parse(readFileSync('src/locales/de/messages.json', 'utf8'));
+    assert.equal(en.progress.roundEdges, 'Rounding edges');
+    assert.ok(readFileSync('src/hooks/useRoundEdgesTool.ts', 'utf8').includes("'Rounding edges'"));
+    const { translateRuntimeMessage } = await import('../src/lib/runtimeMessages.ts');
+    const { i18n } = await import('../src/lib/i18n.ts');
+    i18n.addResourceBundle('de', 'messages', de, true, true);
+    await i18n.changeLanguage('de');
+    try {
+        assert.equal(translateRuntimeMessage('Rounding edges'), de.progress.roundEdges);
+    } finally {
+        await i18n.changeLanguage('en');
+    }
+});

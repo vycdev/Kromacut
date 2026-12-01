@@ -85,9 +85,9 @@ Tant qu'Arrondir les bords est ouvert, l'image affiche un aperçu du résultat e
 | Rayon des coins | De 1 à 64 pixels d'image, 4 par défaut. | À 0,1 mm/pixel, un rayon de 4 pixels fait 0,4 mm. |
 | Remplir les coins intérieurs | Activé par défaut : les coins intérieurs sont remplis pendant que les coins extérieurs sont rognés. Un pixel rempli reprend la couleur la plus proche de la forme. | Désactivez-le pour seulement retirer des pixels. |
 | Arrondir aussi les trous | Activé par défaut. Désactivez-le pour laisser intacts les contours des trous. | Un trou est une zone transparente qui n'atteint pas le bord de l'image. |
-| Protéger les parties fines | Activé par défaut. Les lignes, points et interstices plus fins que deux fois le rayon gardent leur largeur, et leurs extrémités s'arrondissent à leur mesure. | Désactivé, le rayon efface les parties fines et ferme les interstices étroits. |
+| Protéger les parties fines | Activé par défaut. Les lignes, points et interstices plus fins que deux fois le rayon gardent leur largeur, et leurs extrémités s'arrondissent à leur mesure. Les pointes plus aiguës qu'environ 60° comptent comme des parties fines et gardent leur pointe. | Désactivé, le rayon efface les parties fines et ferme les interstices étroits. |
 
-Les pixels restent entièrement opaques ou entièrement transparents : aucune couleur mélangée n'apparaît. Le rayon et les interrupteurs sont mémorisés sur cet appareil. Arrondir les bords agit sur l'image sous-jacente, pas sur les ajustements non appliqués, et compte les pixels partiellement transparents dans la forme.
+Les pixels retirés deviennent entièrement transparents et les pixels remplis reprennent un pixel voisin de la forme : aucune couleur mélangée n'apparaît. Le rayon et les interrupteurs sont mémorisés sur cet appareil. Arrondir les bords agit sur l'image sous-jacente, pas sur les ajustements non appliqués, et compte les pixels partiellement transparents dans la forme.
 
 ## Retirer un arrière-plan
 

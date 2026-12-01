@@ -140,6 +140,7 @@ export const RoundEdgesToolOptions: React.FC<Props> = ({ round, disabled, onCanc
                     aria-label={t('roundEdgesTool.apply')}
                     onClick={() => void round.apply()}
                     disabled={disabled || !round.canApply}
+                    aria-busy={round.applying}
                     className="h-8 w-8 bg-green-600 hover:bg-green-700 text-white disabled:opacity-50"
                     data-testid="round-edges-apply"
                 >

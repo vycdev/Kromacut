@@ -2,25 +2,27 @@
  * Round edges: round the corners and jagged steps of the image's shape with a radius in pixels.
  *
  * The shape is every pixel with alpha > 0; its edge is where such a pixel meets a fully
- * transparent one. The image border is not an edge, so a shape that runs off the canvas keeps
- * its straight cut there.
+ * transparent one. The image border is not an edge: whatever touches it continues straight on,
+ * so a shape that runs off the canvas keeps its straight cut there.
  *
  * - Outer corners: a morphological opening with a disk of the radius. Shape pixels that no disk
- *   of the radius inside the shape covers become transparent.
- * - Inner corners (optional): the same opening applied to the transparent area, so transparent
+ *   of the radius inside the shape covers become fully transparent.
+ * - Inner corners (optional): then the same opening of the transparent area, so transparent
  *   pixels that no transparent disk covers are filled. A filled pixel copies the nearest shape
- *   pixel (all four channels), so no new colors appear.
+ *   pixel (all four channels), so no new colors and no new partial alpha appear. Running this
+ *   on the result of the outer pass keeps a trimmed and a filled corner from leaving a 1-pixel
+ *   sliver between them.
  * - Thin parts (optional protection): a plain opening erases every part narrower than about
  *   twice the radius. Protected, such a part keeps its width and its ends round with its own
- *   half-width, like a CSS border radius that shrinks to fit a small box. The same protection
- *   keeps narrow gaps and small holes open when inner corners are filled.
- * - Holes (optional): transparent areas that do not touch the image border. When holes are left
- *   alone, no pixel next to a hole changes.
+ *   half-width, like a CSS border radius that shrinks to fit a small box. Spikes sharper than
+ *   about 60° count as thin parts and keep their points. The same protection keeps narrow gaps
+ *   and small holes open when inner corners are filled.
+ * - Holes (optional): transparent areas that do not touch the image border. Left alone, they
+ *   count as shape in both passes, so they neither change nor change anything around them.
  *
- * The inner pass runs on the result of the outer pass (an opening, then a closing), so the two
- * never disagree about the same corner. The work is a few exact Euclidean distance transforms (Felzenszwalb–Huttenlocher), linear in the pixel count, plus a
- * disk per ridge pixel of a thin part. Pure and deterministic: no randomness, and every tie
- * resolves by scan order.
+ * The work is a few exact Euclidean distance transforms (Felzenszwalb–Huttenlocher), a weighted
+ * one for the disks of thin parts, and a few connected-component passes, all linear in the pixel
+ * count. Pure and deterministic: no randomness, and every tie resolves by scan order.
  */
 
 export interface RoundEdgesOptions {
@@ -30,7 +32,7 @@ export interface RoundEdgesOptions {
     fillInner?: boolean;
     /** Also round the outlines of holes (transparent areas that do not touch the border). */
     holes?: boolean;
-    /** Keep parts thinner than the radius and round them with their own half-width. */
+    /** Keep parts thinner than twice the radius and round them with their own half-width. */
     protectThin?: boolean;
 }
 
@@ -48,6 +50,10 @@ export interface RoundEdgesStats {
 export type RoundEdgesProgress = (fraction: number) => void;
 
 const INF = 1 << 30;
+/** Ridge pixels past the chip limit that make a removed region a thin part, not a corner. */
+const MIN_RIDGE = 4;
+/** A kept piece this small beside a larger one in a region the opening misses is a speck. */
+const SPECK_SIZE = 3;
 
 /**
  * Exact squared Euclidean distance from every pixel to the nearest site, and with `withFeature`
@@ -181,120 +187,155 @@ function lowerEnvelope2d(f: Float64Array, width: number, height: number): Float6
     return f;
 }
 
+/** Calls `visit` for each in-grid neighbor of p, with the 3-4 chamfer cost of the step. */
+function forNeighbors(
+    p: number,
+    w: number,
+    n: number,
+    conn8: boolean,
+    visit: (q: number, cost: number) => void
+) {
+    const x = p % w;
+    for (let dy = -1; dy <= 1; dy++) {
+        const row = p + dy * w;
+        if (row < 0 || row >= n) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+            if ((dx === 0 && dy === 0) || x + dx < 0 || x + dx >= w) continue;
+            const diagonal = dx !== 0 && dy !== 0;
+            if (diagonal && !conn8) continue;
+            visit(row + dx, diagonal ? 4 : 3);
+        }
+    }
+}
+
 /**
- * The pixels of `solid` that survive rounding with radius r: covered by a disk of radius r that
- * lies inside `solid`, or (with thin parts protected) by the disk centered on a ridge pixel of a
- * part thinner than the radius. `edge` is the distance transform to the non-solid pixels.
+ * Labels the connected components of the pixels where `mask` is 1 (8- or 4-connected), calling
+ * `component` with the pixels of each in turn. `label` and `stack` are scratch arrays of the
+ * grid's size; the members passed to `component` share `stack`'s memory.
+ */
+function forComponents(
+    mask: Uint8Array,
+    w: number,
+    n: number,
+    conn8: boolean,
+    label: Uint8Array,
+    stack: Int32Array,
+    component: (members: Int32Array, count: number) => void
+) {
+    label.fill(0);
+    for (let s = 0; s < n; s++) {
+        if (label[s] || !mask[s]) continue;
+        label[s] = 1;
+        // The fill grows from the front of `stack` and the members from its back; together they
+        // never hold more than n pixels.
+        let top = 0;
+        let tail = n;
+        stack[top++] = s;
+        while (top > 0) {
+            const p = stack[--top];
+            stack[--tail] = p;
+            const x = p % w;
+            const left = x > 0;
+            const right = x < w - 1;
+            const up = p >= w;
+            const down = p < n - w;
+            if (left && mask[p - 1] && !label[p - 1]) {
+                label[p - 1] = 1;
+                stack[top++] = p - 1;
+            }
+            if (right && mask[p + 1] && !label[p + 1]) {
+                label[p + 1] = 1;
+                stack[top++] = p + 1;
+            }
+            if (up && mask[p - w] && !label[p - w]) {
+                label[p - w] = 1;
+                stack[top++] = p - w;
+            }
+            if (down && mask[p + w] && !label[p + w]) {
+                label[p + w] = 1;
+                stack[top++] = p + w;
+            }
+            if (!conn8) continue;
+            if (up && left && mask[p - w - 1] && !label[p - w - 1]) {
+                label[p - w - 1] = 1;
+                stack[top++] = p - w - 1;
+            }
+            if (up && right && mask[p - w + 1] && !label[p - w + 1]) {
+                label[p - w + 1] = 1;
+                stack[top++] = p - w + 1;
+            }
+            if (down && left && mask[p + w - 1] && !label[p + w - 1]) {
+                label[p + w - 1] = 1;
+                stack[top++] = p + w - 1;
+            }
+            if (down && right && mask[p + w + 1] && !label[p + w + 1]) {
+                label[p + w + 1] = 1;
+                stack[top++] = p + w + 1;
+            }
+        }
+        component(stack.subarray(tail), n - tail);
+    }
+}
+
+/**
+ * The pixels of `solid` that survive rounding with radius r. `dist2` is the squared distance to
+ * the nearest non-solid pixel; `conn8` is the connectivity of `solid` (8 for the shape, 4 for the
+ * transparent area, so a hole is one 4-connected region).
+ *
+ * Without thin-part protection this is a plain opening: the pixels covered by a disk of radius r
+ * that lies inside `solid`. With protection, the parts the opening would erase are told apart:
+ * - A corner chip lies within about 0.41·r of the opened shape (√2·r − r at a square corner).
+ *   A removed region is a chip unless it reaches deeper than r/2 + 1 and has a ridge of a few
+ *   pixels (where the distance to the edge stops growing; a corner of 60° or more has only its
+ *   tip pixel). Chips are trimmed with the full radius.
+ * - Any other removed region is a thin part, and so is one apart from the opened shape (a dot,
+ *   a lone line, a small hole). It keeps its pixels near the opened shape, so its joint is not
+ *   notched, and elsewhere the pixels its own disks cover: a disk of radius D − ½ around each
+ *   ridge pixel, D being its distance to the edge. Its ends round with its own half-width.
+ * - Finally, leftover specks go: a kept piece that does not touch the opened shape although its
+ *   region does, or a piece of a few pixels beside a larger one in a region the opening misses.
  */
 function roundedKeep(
     solid: Uint8Array,
-    edge: { dist2: Int32Array },
-    width: number,
-    height: number,
+    dist2: Int32Array,
+    w: number,
+    h: number,
     r: number,
-    protectThin: boolean
+    protectThin: boolean,
+    conn8: boolean
 ): Uint8Array {
-    const w = width;
-    const h = height;
     const n = w * h;
     const r2 = r * r;
-    const { dist2 } = edge;
-    // Erosion: centers whose whole disk is solid.
-    const center = new Uint8Array(n);
-    for (let p = 0; p < n; p++) if (solid[p] && dist2[p] > r2) center[p] = 1;
-    // Dilation of the centers by the same disk.
-    const reach = distanceTransform(center, w, h).dist2;
-    const keep = new Uint8Array(n);
-    for (let p = 0; p < n; p++) if (solid[p] && reach[p] <= r2) keep[p] = 1;
-    if (!protectThin) return keep;
-    // What the opening removes is either a corner chip, which lies within about 0.41·r of what
-    // it keeps (√2·r − r at a square corner), or a part too thin for the disk. A connected
-    // removed region that reaches deeper than r/2 + 1 from the kept shape, measured inside the
-    // shape, is a thin part: its pixels near the kept shape stay, so the joint is not notched,
-    // and its deeper pixels stay where the part's own disk covers them (below).
-    // Depth is a 3-4 chamfer distance (thirds of a pixel), only needed up to the chip limit.
-    const limit = Math.ceil(3 * (0.5 * r + 1));
-    // Depths past the limit stay at 255; the limit is at most 3·(64/2 + 1) = 99.
-    const depth = new Uint8Array(n).fill(255);
-    const buckets: number[][] = Array.from({ length: limit + 1 }, () => []);
-    const removed = (q: number) => solid[q] && !keep[q];
-    const neighbors = (p: number, visit: (q: number, cost: number) => void) => {
-        const x = p % w;
-        for (let dy = -1; dy <= 1; dy++) {
-            const row = p + dy * w;
-            if (row < 0 || row >= n) continue;
-            for (let dx = -1; dx <= 1; dx++) {
-                if ((dx === 0 && dy === 0) || x + dx < 0 || x + dx >= w) continue;
-                visit(row + dx, dx !== 0 && dy !== 0 ? 4 : 3);
-            }
-        }
-    };
-    for (let p = 0; p < n; p++) {
-        if (!keep[p]) continue;
-        neighbors(p, (q, cost) => {
-            if (removed(q) && cost < depth[q]) {
-                depth[q] = cost;
-                buckets[cost].push(q);
-            }
-        });
+    // Erosion: centers whose whole disk is solid. Then the dilation of the centers.
+    const opened = new Uint8Array(n);
+    {
+        const center = new Uint8Array(n);
+        for (let p = 0; p < n; p++) if (solid[p] && dist2[p] > r2) center[p] = 1;
+        const reach = distanceTransform(center, w, h).dist2;
+        for (let p = 0; p < n; p++) if (solid[p] && reach[p] <= r2) opened[p] = 1;
     }
-    for (let d = 0; d <= limit; d++) {
-        for (const p of buckets[d]) {
-            if (depth[p] !== d) continue;
-            neighbors(p, (q, cost) => {
-                const next = d + cost;
-                if (next <= limit && removed(q) && next < depth[q]) {
-                    depth[q] = next;
-                    buckets[next].push(q);
-                }
-            });
-        }
-        buckets[d] = [];
-    }
-    const label = new Uint8Array(n);
-    const stack: number[] = [];
-    const members: number[] = [];
-    for (let s = 0; s < n; s++) {
-        if (!removed(s) || label[s]) continue;
-        label[s] = 1;
-        stack.push(s);
-        members.length = 0;
-        let thin = false;
-        while (stack.length) {
-            const p = stack.pop()!;
-            members.push(p);
-            if (depth[p] > limit) thin = true;
-            neighbors(p, (q) => {
-                if (removed(q) && !label[q]) {
-                    label[q] = 1;
-                    stack.push(q);
-                }
-            });
-        }
-        if (!thin) continue;
-        for (const p of members) if (depth[p] <= limit) label[p] = 2;
-    }
-    for (let p = 0; p < n; p++) if (label[p] === 2) keep[p] = 1;
-    const disk = new Float64Array(n).fill(Infinity);
-    let any = false;
-    // Ridge pixels of thin parts: the distance to the edge grows by less than half a pixel per
-    // pixel towards every neighbor. A square corner grows by 1/√2 along its diagonal, so it is
-    // not a ridge and still rounds with the full radius.
-    // Ridge candidates are within r of the edge and their neighbors within r + 2, so a table of
-    // square roots covers nearly every lookup.
-    const roots = Float64Array.from({ length: (r + 2) * (r + 2) + 1 }, (_, k) => Math.sqrt(k));
+    if (!protectThin) return opened;
+    const removedMask = new Uint8Array(n);
+    for (let p = 0; p < n; p++) removedMask[p] = solid[p] & (1 - opened[p]);
+    const removed = (q: number) => removedMask[q] === 1;
+
+    // Ridge pixels: the distance to the edge grows by less than half a pixel per pixel towards
+    // every neighbor. A square corner grows by 1/√2 along its diagonal, so it has none.
+    // Candidates are within r + 1 of the edge, so a table of square roots covers most lookups.
+    const roots = Float64Array.from({ length: (r + 3) * (r + 3) + 1 }, (_, k) => Math.sqrt(k));
     const dist = (p: number) => {
         if (!solid[p]) return 0;
         const d2 = dist2[p];
         return d2 < roots.length ? roots[d2] : Math.sqrt(d2);
     };
+    const ridge = new Uint8Array(n);
     for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
             const p = y * w + x;
-            if (!solid[p] || center[p]) continue;
+            if (!solid[p] || dist2[p] > r2) continue;
             const d = dist(p);
-            let ridge = true;
-            for (let dy = -1; dy <= 1 && ridge; dy++) {
+            let isRidge = true;
+            for (let dy = -1; dy <= 1 && isRidge; dy++) {
                 const yy = y + dy;
                 if (yy < 0 || yy >= h) continue;
                 for (let dx = -1; dx <= 1; dx++) {
@@ -302,57 +343,131 @@ function roundedKeep(
                     if ((dx === 0 && dy === 0) || xx < 0 || xx >= w) continue;
                     const step = dx !== 0 && dy !== 0 ? Math.SQRT2 : 1;
                     if (dist(yy * w + xx) - d >= 0.5 * step) {
-                        ridge = false;
+                        isRidge = false;
                         break;
                     }
                 }
             }
-            if (!ridge) continue;
-            // The part's own disk has radius D − ½, the half-width measured between pixel
-            // centers, so the end of a thin part rounds instead of staying square.
-            const rho = d - 0.5;
-            disk[p] = -rho * rho;
-            any = true;
+            if (isRidge) ridge[p] = 1;
         }
     }
-    // Every pixel inside some ridge disk: min over ridge pixels c of |p − c|² − ρ(c)² ≤ 0, one
-    // weighted distance transform instead of drawing each disk.
+
+    // Depth into the removed region from the opened shape, as a 3-4 chamfer distance (thirds of
+    // a pixel), needed only up to the chip limit; deeper pixels stay at 255. The limit is at most
+    // 3·(64/2 + 1) = 99.
+    const limit = Math.ceil(3 * (0.5 * r + 1));
+    const depth = new Uint8Array(n).fill(255);
+    {
+        const buckets: number[][] = Array.from({ length: limit + 1 }, () => []);
+        for (let p = 0; p < n; p++) {
+            if (!opened[p]) continue;
+            forNeighbors(p, w, n, true, (q, cost) => {
+                if (removed(q) && cost < depth[q]) {
+                    depth[q] = cost;
+                    buckets[cost].push(q);
+                }
+            });
+        }
+        for (let d = 0; d <= limit; d++) {
+            for (const p of buckets[d]) {
+                if (depth[p] !== d) continue;
+                forNeighbors(p, w, n, true, (q, cost) => {
+                    const next = d + cost;
+                    if (next <= limit && removed(q) && next < depth[q]) {
+                        depth[q] = next;
+                        buckets[next].push(q);
+                    }
+                });
+            }
+            buckets[d] = [];
+        }
+    }
+
+    const keep = opened.slice();
+    const label = new Uint8Array(n);
+    const stack = new Int32Array(n);
+    // Thin parts.
+    const thin = new Uint8Array(n);
+    forComponents(removedMask, w, n, conn8, label, stack, (members, count) => {
+        // A part apart from the opened shape (a dot, a lone line) is thin whatever its form.
+        // Otherwise it needs a ridge, not just the single ridge pixel at the tip of a wedge.
+        let ridges = 0;
+        let joined = false;
+        let deep = false;
+        for (let k = 0; k < count; k++) {
+            const p = members[k];
+            if (depth[p] <= limit) joined = true;
+            else deep = true;
+            ridges += ridge[p];
+        }
+        if (joined && (!deep || ridges < MIN_RIDGE)) return;
+        for (let k = 0; k < count; k++) {
+            const p = members[k];
+            thin[p] = 1;
+            if (depth[p] <= limit) keep[p] = 1;
+        }
+    });
+
+    // Every pixel inside the disk of a ridge pixel of a thin part: min over those ridge pixels c
+    // of |p − c|² − ρ(c)² ≤ 0, one weighted distance transform instead of drawing each disk.
+    // Ridge pixels the opening keeps get no disk: near a corner they are discretization noise
+    // and would bring the trimmed corner back.
+    let any = false;
+    for (let p = 0; p < n && !any; p++) any = ridge[p] === 1 && thin[p] === 1;
     if (any) {
+        const disk = new Float64Array(n).fill(Infinity);
+        for (let p = 0; p < n; p++) {
+            if (!ridge[p] || !thin[p]) continue;
+            const rho = dist(p) - 0.5;
+            disk[p] = -rho * rho;
+        }
         const cover = lowerEnvelope2d(disk, w, h);
         for (let p = 0; p < n; p++) if (solid[p] && cover[p] <= 1e-9) keep[p] = 1;
     }
+
+    // Leftover specks. In a region the opening reaches, a kept piece without an opened pixel is
+    // a speck of a trimmed corner. In a region it does not reach (a dot, a lone thin line, a
+    // small hole), the largest piece is the part itself; pieces of a few pixels beside it are
+    // specks of its trimmed ends.
+    const region = new Int32Array(n).fill(-1);
+    const regionOpened: number[] = [];
+    forComponents(solid, w, n, conn8, label, stack, (members, count) => {
+        let has = 0;
+        for (let k = 0; k < count && !has; k++) has = opened[members[k]];
+        for (let k = 0; k < count; k++) region[members[k]] = regionOpened.length;
+        regionOpened.push(has);
+    });
+    const largest = new Int32Array(regionOpened.length);
+    forComponents(keep, w, n, conn8, label, stack, (members, count) => {
+        const id = region[members[0]];
+        if (count > largest[id]) largest[id] = count;
+    });
+    forComponents(keep, w, n, conn8, label, stack, (members, count) => {
+        const id = region[members[0]];
+        if (regionOpened[id]) {
+            for (let k = 0; k < count; k++) if (opened[members[k]]) return;
+        } else if (count === largest[id] || count > SPECK_SIZE) {
+            return;
+        }
+        for (let k = 0; k < count; k++) keep[members[k]] = 0;
+    });
     return keep;
 }
 
-/** The pixels of `mask` that lie inside the image, as distance-transform sites. */
-function sitesOf(mask: Uint8Array, inImage: (q: number) => boolean): Uint8Array {
-    const sites = new Uint8Array(mask.length);
-    for (let q = 0; q < mask.length; q++) if (mask[q] && inImage(q)) sites[q] = 1;
-    return sites;
-}
-
 /**
- * Transparent pixels (4-connected) that reach the image border are outside; the rest are holes.
- * Works on the padded grid: the empty padding ring seeds the fill.
+ * Transparent pixels that are not 4-connected to the image border: the holes. `shape` is the
+ * padded mask; only the image area (inset by P) is searched.
  */
-function outsideMask(
-    solidShape: Uint8Array,
-    solidEmpty: Uint8Array,
-    W: number,
-    H: number,
-    P: number
-): Uint8Array {
+function holeMask(shape: Uint8Array, W: number, H: number, P: number): Uint8Array {
+    const hole = new Uint8Array(W * H);
     const outside = new Uint8Array(W * H);
     const stack: number[] = [];
-    // In-image transparent pixels; the padding counts as both shape and empty.
-    const open = (q: number) => solidEmpty[q] && !solidShape[q];
     const seed = (q: number) => {
-        if (!outside[q] && open(q)) {
+        if (!outside[q] && !shape[q]) {
             outside[q] = 1;
             stack.push(q);
         }
     };
-    // Seed from the outermost ring of image pixels.
     for (let x = P; x < W - P; x++) {
         seed(P * W + x);
         seed((H - P - 1) * W + x);
@@ -370,7 +485,13 @@ function outsideMask(
         if (y > P) seed(q - W);
         if (y < H - P - 1) seed(q + W);
     }
-    return outside;
+    for (let y = P; y < H - P; y++) {
+        for (let x = P; x < W - P; x++) {
+            const q = y * W + x;
+            if (!shape[q] && !outside[q]) hole[q] = 1;
+        }
+    }
+    return hole;
 }
 
 /**
@@ -397,63 +518,55 @@ export function roundEdges(
     const n = w * h;
     if (data.length !== n * 4) throw new Error('pixel buffer size mismatch');
     const stats: RoundEdgesStats = { removed: 0, added: 0 };
-    if (r === 0 || n === 0) {
+    let shapeCount = 0;
+    for (let p = 0; p < n; p++) if (data[p * 4 + 3] > 0) shapeCount++;
+    // Radius 0, or a blank or fully covered image without any edge.
+    if (r === 0 || shapeCount === 0 || shapeCount === n) {
         onProgress?.(1);
         return stats;
     }
-    // Work on a copy padded by r + 1 on every side. The image border is not an edge, so in
-    // each pass the padding continues the side being rounded and disks may sit partly outside.
+
+    // Work on a mask padded by r + 1 on every side, so disks may sit partly outside the image.
+    // The padding repeats the nearest border pixel: the image border is not an edge, so whatever
+    // touches it continues straight on.
     const P = r + 1;
     const W = w + 2 * P;
     const H = h + 2 * P;
     const N = W * H;
     const at = (x: number, y: number) => (y + P) * W + x + P;
     const shape = new Uint8Array(N);
-    let shapeCount = 0;
-    for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-            if (data[(y * w + x) * 4 + 3] > 0) {
-                shape[at(x, y)] = 1;
-                shapeCount++;
+    const pad = () => {
+        for (let Y = 0; Y < H; Y++) {
+            const y = Math.min(h - 1, Math.max(0, Y - P));
+            for (let X = 0; X < W; X++) {
+                const x = Math.min(w - 1, Math.max(0, X - P));
+                shape[Y * W + X] = data[(y * w + x) * 4 + 3] > 0 ? 1 : 0;
             }
         }
-    }
-    // A blank or fully opaque image has no edge.
-    if (shapeCount === 0 || shapeCount === n) {
-        onProgress?.(1);
-        return stats;
-    }
-    const inImage = (q: number) => {
-        const x = q % W;
-        const y = (q - x) / W;
-        return x >= P && y >= P && x < P + w && y < P + h;
     };
-    // Shape pass: the padding is shape. Empty pass: the padding is empty.
-    const solidShape = new Uint8Array(N);
-    const solidEmpty = new Uint8Array(N);
-    for (let q = 0; q < N; q++) {
-        const inside = inImage(q);
-        solidShape[q] = !inside || shape[q] ? 1 : 0;
-        solidEmpty[q] = !inside || !shape[q] ? 1 : 0;
-    }
+    pad();
     const original = shape.slice();
+    const source = data.slice();
+    // Holes of the original image; with holes left alone, both passes leave them as they are.
+    const hole = holes ? null : holeMask(shape, W, H, P);
     onProgress?.(0.05);
 
-    // Outer corners: open the shape. Removed pixels become transparent black.
+    // Outer corners: open the shape. With holes left alone, holes count as shape here, so their
+    // outlines neither change nor affect the rest. Removed pixels become transparent black.
     {
-        const outside = holes ? null : outsideMask(solidShape, solidEmpty, W, H, P);
-        const toEmpty = distanceTransform(sitesOf(solidEmpty, inImage), W, H, !!outside);
+        const solid = new Uint8Array(N);
+        const sites = new Uint8Array(N);
+        for (let q = 0; q < N; q++) {
+            solid[q] = shape[q] || (hole && hole[q]) ? 1 : 0;
+            sites[q] = 1 - solid[q];
+        }
+        const edge = distanceTransform(sites, W, H).dist2;
         onProgress?.(0.2);
-        const keep = roundedKeep(solidShape, toEmpty, W, H, r, protectThin);
+        const keep = roundedKeep(solid, edge, W, H, r, protectThin, true);
         onProgress?.(fillInner ? 0.45 : 0.95);
         for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
-                const q = at(x, y);
-                if (!shape[q] || keep[q]) continue;
-                // With holes left alone, a pixel nearest to a hole stays.
-                if (outside && !outside[toEmpty.feature![q]]) continue;
-                shape[q] = solidShape[q] = 0;
-                solidEmpty[q] = 1;
+                if (!shape[at(x, y)] || keep[at(x, y)]) continue;
                 const i = (y * w + x) * 4;
                 data[i] = data[i + 1] = data[i + 2] = data[i + 3] = 0;
             }
@@ -464,18 +577,23 @@ export function roundEdges(
     // a copy of the nearest remaining shape pixel. Run after the outer pass, not side by side
     // with it, so a trimmed corner and a filled one never leave a 1-pixel sliver between them.
     if (fillInner) {
-        const outside = holes ? null : outsideMask(solidShape, solidEmpty, W, H, P);
-        const nearest = distanceTransform(sitesOf(solidShape, inImage), W, H, true);
+        pad();
+        const solid = new Uint8Array(N);
+        for (let q = 0; q < N; q++) solid[q] = shape[q] || (hole && hole[q]) ? 0 : 1;
+        // Distance to the shape for the opening; with holes left alone, to the holes too.
+        const edge = distanceTransform(hole ? solid.map((v) => 1 - v) : shape, W, H).dist2;
+        // The nearest pixel of the shape inside the image, whose color a filled pixel copies.
+        const sites = new Uint8Array(N);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) sites[at(x, y)] = shape[at(x, y)];
+        const nearest = distanceTransform(sites, W, H, true).feature!;
         onProgress?.(0.6);
-        const keep = roundedKeep(solidEmpty, nearest, W, H, r, protectThin);
+        const keep = roundedKeep(solid, edge, W, H, r, protectThin, false);
         onProgress?.(0.95);
-        const feature = nearest.feature!;
         for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
                 const q = at(x, y);
-                if (shape[q] || keep[q]) continue;
-                if (outside && !outside[q]) continue;
-                const f = feature[q];
+                if (!solid[q] || keep[q]) continue;
+                const f = nearest[q];
                 const fx = (f % W) - P;
                 const fy = (f - fx - P) / W - P;
                 const i = (y * w + x) * 4;
@@ -486,6 +604,36 @@ export function roundEdges(
                 data[i + 3] = data[j + 3];
             }
         }
+    }
+
+    // The passes can leave a new pinhole (pixels only the outer pass cleared, enclosed by the
+    // shape) or a new island (pixels only the inner pass filled). Revert both.
+    {
+        const now = new Uint8Array(n);
+        const empty = new Uint8Array(n);
+        for (let p = 0; p < n; p++) {
+            now[p] = data[p * 4 + 3] > 0 ? 1 : 0;
+            empty[p] = 1 - now[p];
+        }
+        const was = (p: number) => original[at(p % w, (p - (p % w)) / w)] === 1;
+        const label = new Uint8Array(n);
+        const stack = new Int32Array(n);
+        forComponents(empty, w, n, false, label, stack, (members, count) => {
+            for (let k = 0; k < count; k++) {
+                const p = members[k];
+                const x = p % w;
+                const y = (p - x) / w;
+                if (!was(p) || x === 0 || y === 0 || x === w - 1 || y === h - 1) return;
+            }
+            for (let k = 0; k < count; k++) {
+                const i = members[k] * 4;
+                data.set(source.subarray(i, i + 4), i);
+            }
+        });
+        forComponents(now, w, n, true, label, stack, (members, count) => {
+            for (let k = 0; k < count; k++) if (was(members[k])) return;
+            for (let k = 0; k < count; k++) data.fill(0, members[k] * 4, members[k] * 4 + 4);
+        });
     }
 
     // Count against the original shape: a pixel trimmed and then filled again is neither.
