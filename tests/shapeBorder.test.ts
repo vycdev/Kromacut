@@ -69,9 +69,12 @@ function border(rows: string[], patch: Partial<ShapeBorderOptions> = {}) {
 }
 
 /**
- * Brute-force reference, written independently of the code under test: every pixel against
- * every source on a wide transparent margin, a flood fill for the outside, the Centered split
- * spelled out, and the expected canvas taken from wherever paint lands.
+ * Brute-force reference: every pixel against every source on a wide transparent margin, a flood
+ * fill for the outside, the Centered split spelled out, and the expected canvas taken from
+ * wherever paint lands. Square is written independently of the code under test. Round follows
+ * the same rules as the code (see roundPaint) with plain loops, so it checks the distance
+ * transforms, margins, connectivity and buffer reuse; the spec itself is checked by the tests
+ * below that assert shapes directly.
  */
 function reference(rows: string[], o: ShapeBorderOptions): string[] {
     const w = Math.max(0, Math.floor(o.width));
@@ -238,8 +241,8 @@ function roundPaint(
      * A removed part goes (a corner cut-off) only if it touches the opened cells in exactly one
      * place (one 8-connected group of touching cells) and is not thin: thin means some cell is
      * more than r / 2 + 1 steps from them through the part, and the part is wide (half-width,
-     * its largest distance to `outside` less `offset`, at least 0.45·r + ½) or long (cells over
-     * twice the half-width more than twice the half-width plus one).
+     * its largest distance to `outside` less `offset`, at least 0.45·r + 1) or long (cells over
+     * twice the half-width more than 1.7 half-widths plus one).
      */
     const round = (
         set: boolean[],
@@ -252,7 +255,7 @@ function roundPaint(
         const keep = set.slice();
         let pending: boolean[] | null = null;
         for (let r = radius; r >= 2; r = Math.floor(r / 2)) {
-            const opened = near(core(r), r, false);
+            const opened = near(core(r), r, false).map((o, i) => o && set[i]);
             const removed = new Set<number>();
             set.forEach((s, i) => {
                 if (s && !opened[i] && (pending ? pending[i] : true)) removed.add(i);
@@ -278,8 +281,8 @@ function roundPaint(
                     ...part.map((i) => distanceSq(i, outside, beyond, offset + radius + 1))
                 );
                 const halfWidth = Math.max(0.5, Math.sqrt(widest) - offset);
-                const wide = halfWidth >= 0.45 * r + 0.5;
-                const long = part.length / (2 * halfWidth) > 2 * halfWidth + 1;
+                const wide = halfWidth >= 0.45 * r + 1;
+                const long = part.length / (2 * halfWidth) > 1.7 * halfWidth + 1;
                 const corner = partsOf(touching).length === 1 && !(reaching && (wide || long));
                 for (const i of part) {
                     if (corner) keep[i] = false;
@@ -410,7 +413,7 @@ test('larger random blobs with strokes and holes match the round reference', () 
         return seed / 0x7fffffff;
     };
     const positions = ['outside', 'inside', 'center'] as const;
-    for (let round = 0; round < 40; round++) {
+    for (let round = 0; round < 46; round++) {
         const w = 12 + Math.floor(rand() * 10);
         const h = 12 + Math.floor(rand() * 10);
         const cells = Array.from({ length: h }, () => Array.from({ length: w }, () => '.'));
@@ -424,8 +427,9 @@ test('larger random blobs with strokes and holes match the round reference', () 
             for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) cells[y][x] = c;
         }
         const rows = cells.map((row) => row.join(''));
+        // The last few use wider borders, so the rounding runs through three or four radii.
         const o = opts({
-            width: 2 + Math.floor(rand() * 7),
+            width: round < 40 ? 2 + Math.floor(rand() * 7) : 9 + Math.floor(rand() * 8),
             position: positions[Math.floor(rand() * 3)],
             holes: rand() < 0.5,
         });
@@ -870,24 +874,26 @@ test('width 1 round matches square; width 2 round stays a closed, even band', ()
         'oooooooo',
         '.oooooo.',
     ]);
-    // Outside at width 2: every transparent pixel touching the shape is painted, so the band
-    // has no gaps, even along a diagonal edge.
+    // At width 2 the band has no gaps: no shape pixel keeps its color next to a transparent one,
+    // even along a diagonal edge with a sharp tip, in any position.
     const diagonal = Array.from({ length: 12 }, (_, y) =>
         Array.from({ length: 12 }, (_, x) => (x + y < 12 && x > 0 && y > 0 ? '#' : '.')).join('')
     );
-    const d = border(diagonal, { width: 2 });
-    const p = d.padding;
-    for (let y = 0; y < 12; y++)
-        for (let x = 0; x < 12; x++) {
-            if (diagonal[y][x] !== '.') continue;
-            const touches = [
-                [1, 0],
-                [-1, 0],
-                [0, 1],
-                [0, -1],
-            ].some(([dx, dy]) => diagonal[y + dy]?.[x + dx] === '#');
-            if (touches) assert.equal(d.rows[y + p.top][x + p.left], 'o', `${x},${y}`);
-        }
+    for (const position of ['outside', 'inside', 'center'] as const) {
+        const d = border(diagonal, { width: 2, position });
+        d.rows.forEach((row, y) =>
+            [...row].forEach((c, x) => {
+                if (c !== '#') return;
+                for (const [dx, dy] of [
+                    [1, 0],
+                    [-1, 0],
+                    [0, 1],
+                    [0, -1],
+                ])
+                    assert.notEqual(d.rows[y + dy]?.[x + dx] ?? '.', '.', `${position} ${x},${y}`);
+            })
+        );
+    }
 });
 
 test('round corners leave short tabs, bridges and narrow slots alone', () => {
@@ -942,6 +948,25 @@ test('round corners leave short tabs, bridges and narrow slots alone', () => {
             '####',
             `tab row ${y}`
         );
+    // Deep tabs about 0.8 of the width across and a full width deep keep their color, apart
+    // from their own small corners.
+    for (const width of [16, 32]) {
+        const tw = Math.round(0.8 * width);
+        const x0 = 3 * width - Math.floor(tw / 2);
+        const body = mask(
+            6 * width,
+            6 * width,
+            (x, y) =>
+                (y >= 2 * width && y < 6 * width - 2 && x >= 2 && x < 6 * width - 2) ||
+                (y >= width && y < 2 * width && x >= x0 && x < x0 + tw)
+        );
+        const r = border(body, { width });
+        let kept = 0;
+        for (let y = width; y < 2 * width; y++)
+            for (let x = x0; x < x0 + tw; x++)
+                if (r.rows[y + r.padding.top][x + r.padding.left] === '#') kept++;
+        assert.ok(kept >= 0.85 * tw * width, `tab at width ${width}: ${kept} of ${tw * width}`);
+    }
     // A dumbbell: a 16×12 bar between two blocks keeps every pixel at width 8.
     const bell = mask(
         64,
