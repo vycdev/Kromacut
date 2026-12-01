@@ -337,5 +337,19 @@
         "cleanEdgesNothing": "清理边缘：无需更改，边缘已经很干净。",
         "mergeCountFailed": "无法统计颜色。",
         "retry": "重试"
+    },
+    "project": {
+        "title": "项目",
+        "name": "项目名称",
+        "save": "保存项目",
+        "open": "打开项目",
+        "busy": "处理中…",
+        "saved": "项目已保存。",
+        "opened": "项目已打开。需要时请重新生成3D模型。",
+        "error": "无法读取或保存项目。当前会话已保留。",
+        "version": "不支持此项目版本。",
+        "tooLarge": "项目超过大小限制。",
+        "replace": "打开将替换当前会话。如需保留，请先保存。",
+        "cancel": "取消"
     }
 }

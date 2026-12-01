@@ -207,13 +207,25 @@ export function usePaletteManager() {
         [customPalettes]
     );
 
+    // Opening a project bumps this. A palette file read that started earlier still imports,
+    // but neither selects itself nor overwrites the palette the project selected.
+    const selectionGeneration = useRef(0);
+    const projectPaletteIds = useRef(new Set<string>());
+
     const importText = useCallback(
-        (content: string, selectExisting = false): boolean => {
-            const incoming = parseCustomPaletteFile(content.replace(/^\uFEFF/, ''));
-            if (!incoming) {
+        (content: string, selectExisting = false, startedAt?: number): boolean => {
+            const parsed = parseCustomPaletteFile(content.replace(/^\uFEFF/, ''));
+            if (!parsed) {
                 setImportFeedback('Invalid palette file');
                 return false;
             }
+            const stale = startedAt !== undefined && startedAt !== selectionGeneration.current;
+            // A copy keeps the opened project's palette as it was saved.
+            const incoming = stale
+                ? parsed.map((palette) =>
+                      projectPaletteIds.current.has(palette.id) ? { ...palette, id: '' } : palette
+                  )
+                : parsed;
             const result = importCustomPalettes(
                 customPalettesRef.current,
                 incoming,
@@ -238,7 +250,7 @@ export function usePaletteManager() {
 
             // Auto-select the first imported palette
             const first = (selectExisting ? result.resolved : result.imported)[0];
-            if (first) {
+            if (first && !stale) {
                 setSelectedPalette(first.id);
             }
             return result.resolved.length > 0;
@@ -251,12 +263,62 @@ export function usePaletteManager() {
             const file = e.target.files?.[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = () => importText(reader.result as string);
+            const startedAt = selectionGeneration.current;
+            reader.onload = () => importText(reader.result as string, false, startedAt);
             reader.onerror = () => setImportFeedback('Invalid palette file');
             reader.readAsText(file);
             e.target.value = '';
         },
         [importText]
+    );
+
+    /**
+     * Checks a project's palettes. Built-in and supplier palettes are referenced by ID. A custom
+     * palette comes from the project's snapshot, imported as a new copy unless an identical one is
+     * already in the library, so library palettes are never overwritten. A custom palette with no
+     * snapshot is kept only if the library still has it. The selection is not saved as the
+     * default until the user changes it.
+     */
+    const restoreProjectPalettes = useCallback(
+        (ids: string[], snapshots: CustomPalette[]) => {
+            selectionGeneration.current++;
+            const kept = new Set<string>();
+            let palettes = customPalettesRef.current;
+            let changed = false;
+            const checked: string[] = [];
+            for (const id of ids) {
+                if (RESERVED_PALETTE_IDS.has(id)) {
+                    checked.push(id);
+                    continue;
+                }
+                const snapshot = snapshots.find((palette) => palette.id === id);
+                if (!snapshot) {
+                    if (palettes.some((existing) => existing.id === id)) {
+                        checked.push(id);
+                        kept.add(id);
+                    }
+                    continue;
+                }
+                const result = importCustomPalettes(
+                    palettes,
+                    [{ ...snapshot, id: '' }],
+                    RESERVED_PALETTE_IDS
+                );
+                const selected = result.resolved[0];
+                if (!selected) throw new Error('invalid');
+                if (result.imported.length) {
+                    palettes = result.palettes;
+                    changed = true;
+                }
+                checked.push(selected.id);
+                kept.add(selected.id);
+            }
+            if (changed && !saveCustomPalettes(palettes)) throw new Error('storage');
+            if (changed) setCustomPalettes(palettes);
+            projectPaletteIds.current = kept;
+            setSelectedPaletteIdsState([...new Set(checked)]);
+        },
+        [setCustomPalettes]
     );
 
     // Clear import feedback after a few seconds
@@ -281,6 +343,8 @@ export function usePaletteManager() {
         setSelectedPalette,
         selectedPaletteIds,
         setSelectedPaletteIds,
+        restoreProjectPalettes,
+        paletteSelectionGeneration: () => selectionGeneration.current,
         findPalette,
         importFeedback,
         importInputRef,

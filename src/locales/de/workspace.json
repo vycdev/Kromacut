@@ -341,5 +341,19 @@
     "cleanEdgesNothing": "Kanten bereinigen: nichts zu ändern, die Kanten sind schon sauber.",
     "mergeCountFailed": "Die Farben konnten nicht gezählt werden.",
     "retry": "Erneut versuchen"
+  },
+  "project": {
+    "title": "Projekt",
+    "name": "Projektname",
+    "save": "Projekt speichern",
+    "open": "Projekt öffnen",
+    "busy": "Wird verarbeitet…",
+    "saved": "Projekt gespeichert.",
+    "opened": "Projekt geöffnet. 3D bei Bedarf neu erstellen.",
+    "error": "Projekt konnte nicht gelesen oder gespeichert werden. Sitzung bleibt erhalten.",
+    "version": "Diese Projektversion wird nicht unterstützt.",
+    "tooLarge": "Projekt überschreitet die Größenbegrenzung.",
+    "replace": "Öffnen ersetzt diese Sitzung. Zum Behalten zuerst speichern.",
+    "cancel": "Abbrechen"
   }
 }

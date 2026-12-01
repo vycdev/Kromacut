@@ -13,6 +13,7 @@ import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 
 interface Params {
     imageSrc: string | null;
+    workspaceLock?: { readonly current: boolean };
     imageCanvasLoading: boolean;
     canvasPreviewRef: RefObject<CanvasPreviewHandle | null>;
     inputRef: RefObject<HTMLInputElement | null>;
@@ -34,11 +35,14 @@ interface Params {
         stepProgress?: number;
     }) => void;
     quantize: ReturnType<typeof useQuantize>['applyQuantize'];
+    /** A new image, the sample, or Remove image replaces the workspace. */
+    onWorkspaceReplaced?: () => void;
 }
 
 /** Own the edit lifecycle without changing image history or the shared canvas cache. */
 export function useImageEditingActions({
     imageSrc,
+    workspaceLock,
     imageCanvasLoading,
     canvasPreviewRef,
     inputRef,
@@ -55,6 +59,7 @@ export function useImageEditingActions({
     processing,
     setProcessingStep,
     quantize,
+    onWorkspaceReplaced,
 }: Params) {
     const { t } = useTranslation('common');
     const processingActive =
@@ -66,12 +71,15 @@ export function useImageEditingActions({
     // Cancel Crop ends the crop session, so a crop still encoding cannot land afterwards.
     const cropSession = useRef(0);
     const beginEdit = () => {
-        if (operation.current.busy) return null;
+        if (operation.current.busy || workspaceLock?.current) return null;
         const current = beginGuardedEdit();
         if (!current) return null;
         const generation = operation.current.generation;
         return () =>
-            current() && !operation.current.busy && generation === operation.current.generation;
+            current() &&
+            !workspaceLock?.current &&
+            !operation.current.busy &&
+            generation === operation.current.generation;
     };
     const beginProcessingEdit = () => {
         if (imageCanvasLoading || !beginEdit() || !imageSrc) return null;
@@ -104,6 +112,7 @@ export function useImageEditingActions({
             invalidate();
             prepareImageCanvas(url, canvas, sourceFile);
             setImage(url, true);
+            onWorkspaceReplaced?.();
         });
     };
     /** Loads a bundled image, such as the start screen's sample, as a committed image change. */
@@ -112,11 +121,13 @@ export function useImageEditingActions({
         resetTouchUp();
         invalidate();
         setImage(src, true);
+        onWorkspaceReplaced?.();
     };
     const clearImage = () => {
         if (!beginEdit()) return;
         resetTouchUp();
         clearCurrent();
+        onWorkspaceReplaced?.();
         if (inputRef.current) inputRef.current.value = '';
     };
     const resizeCurrentImage = async (percent: number) => {

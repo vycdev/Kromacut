@@ -28,7 +28,15 @@ import AdjustmentsPanel from './components/AdjustmentsPanel';
 import DeditherPanel from './components/DeditherPanel';
 import ImageResizePanel from './components/ImageResizePanel';
 import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
-import SLIDER_DEFS from './components/sliderDefs';
+import SLIDER_DEFS from './lib/sliderDefs';
+import ProjectControls from './components/ProjectControls';
+import { useProjectWorkspace } from './hooks/useProjectWorkspace';
+import {
+    DEFAULT_PRINT_SETTINGS,
+    loadPrintSettingsFromStorage,
+    savePrintSettingsToStorage,
+    type PrintSettings,
+} from './lib/printSettingsStorage';
 import { useSwatches } from './hooks/useSwatches';
 import { useSwatchInspector } from './hooks/useSwatchInspector';
 import type { SwatchEntry } from './hooks/useSwatches';
@@ -303,6 +311,7 @@ function App(): React.ReactElement | null {
         setSelectedPalette,
         selectedPaletteIds,
         setSelectedPaletteIds,
+        restoreProjectPalettes,
         importFeedback: paletteImportFeedback,
         importInputRef: paletteImportInputRef,
         handleCreatePalette,
@@ -312,8 +321,12 @@ function App(): React.ReactElement | null {
         handleExportPalette,
         handleImportFile: handleImportPaletteFile,
         importText: importPaletteText,
+        paletteSelectionGeneration,
     } = usePaletteManager();
     const [paletteEditorOpen, setPaletteEditorOpen] = useState(false);
+    const [restoringProject, setRestoringProject] = useState(false);
+    const projectRestoreLock = useRef(false);
+    const [projectPrintSettings, setProjectPrintSettings] = useState<PrintSettings>();
     const [calibrationDialogOpen, setCalibrationDialogOpen] = useState(false);
     const [profileSaveNewOpen, setProfileSaveNewOpen] = useState(false);
     const [profileRenameOpen, setProfileRenameOpen] = useState(false);
@@ -322,6 +335,7 @@ function App(): React.ReactElement | null {
     // OS file opens can arrive through an active editor. Keep the request queued
     // until its draft is saved or dismissed, before changing either workspace.
     const desktopFile =
+        restoringProject ||
         paletteEditorOpen ||
         calibrationDialogOpen ||
         profileSaveNewOpen ||
@@ -330,6 +344,15 @@ function App(): React.ReactElement | null {
             ? null
             : queuedDesktopFile;
     const handledPaletteFile = useRef<number | null>(null);
+    // When each OS palette open arrived, so one whose content lands after a project opens
+    // imports without replacing the project's palette.
+    const paletteFileArrivals = useRef(new Map<number, number>());
+    if (
+        queuedDesktopFile?.kind === 'palette' &&
+        !paletteFileArrivals.current.has(queuedDesktopFile.id)
+    ) {
+        paletteFileArrivals.current.set(queuedDesktopFile.id, paletteSelectionGeneration());
+    }
     const [failedPaletteFileId, setFailedPaletteFileId] = useState<number | null>(null);
     const [completedPaletteFileId, setCompletedPaletteFileId] = useState<number | null>(null);
 
@@ -360,6 +383,7 @@ function App(): React.ReactElement | null {
         imageSrc,
         setImage,
         restore: restoreImageHistory,
+        replaceWorkspaceImage,
         clearCurrent,
         undo,
         redo,
@@ -451,6 +475,8 @@ function App(): React.ReactElement | null {
     const [adjustments, setAdjustments] = useState<Record<string, number>>(ADJUSTMENT_DEFAULTS);
     // epoch counter to force remount of AdjustmentsPanel when we bake & reset
     const [adjustmentsEpoch, setAdjustmentsEpoch] = useState(0);
+    const adjustmentsEpochRef = useRef(adjustmentsEpoch);
+    adjustmentsEpochRef.current = adjustmentsEpoch;
     // UI mode toggles (2D / 3D) - UI only for now
     const [mode, setMode] = useState<'2d' | '3d'>('2d');
     const [hasMountedThreeDControls, setHasMountedThreeDControls] = useState(false);
@@ -516,7 +542,13 @@ function App(): React.ReactElement | null {
             handledPaletteFile.current = desktopFile.id;
             handleModeChange('2d');
             try {
-                if (importPaletteText(desktopFile.content, true))
+                if (
+                    importPaletteText(
+                        desktopFile.content,
+                        true,
+                        paletteFileArrivals.current.get(desktopFile.id)
+                    )
+                )
                     setCompletedPaletteFileId(desktopFile.id);
                 else setFailedPaletteFileId(desktopFile.id);
             } catch (error) {
@@ -561,6 +593,7 @@ function App(): React.ReactElement | null {
     const {
         threeDState,
         handleThreeDSettingsChange,
+        restoreThreeDSettings,
         threeDBuildSignal,
         builtThreeDState,
         builtFlatPaint,
@@ -618,6 +651,7 @@ function App(): React.ReactElement | null {
     const prevModeRef = useRef<typeof mode>(mode);
 
     useEffect(() => {
+        if (projectPrintSettings) return;
         saveAutoPaintPersisted({
             filaments: threeDState.filaments,
             paintMode: threeDState.paintMode ?? 'autopaint',
@@ -645,6 +679,7 @@ function App(): React.ReactElement | null {
             multiHeadColorMode: threeDState.multiHeadColorMode,
         });
     }, [
+        projectPrintSettings,
         threeDState.filaments,
         threeDState.paintMode,
         threeDState.autoPaintMaxHeight,
@@ -719,12 +754,13 @@ function App(): React.ReactElement | null {
         }
     };
 
-    const processingActive = isQuantizing || isDedithering || isCleaningColors;
+    const processingActive = isQuantizing || isDedithering || isCleaningColors || restoringProject;
     // A swatch merge or recolor being saved holds the image-edit lock; controls that would start
     // another image edit wait for it, like during processing.
     const [swatchRemapping, setSwatchRemapping] = useState(false);
     const imageActions = useImageEditingActions({
         imageSrc,
+        workspaceLock: projectRestoreLock,
         imageCanvasLoading,
         canvasPreviewRef,
         inputRef,
@@ -741,10 +777,85 @@ function App(): React.ReactElement | null {
         processing,
         setProcessingStep,
         quantize,
+        // Leaving an opened project lets the settings in use save as defaults again. The 3D
+        // controls save their own print settings; if they never mounted, save the project's.
+        onWorkspaceReplaced: () => {
+            if (!projectPrintSettings) return;
+            if (!hasMountedThreeDControls) savePrintSettingsToStorage(projectPrintSettings);
+            setProjectPrintSettings(undefined);
+        },
     });
     const { handleFiles, applyQuantize } = imageActions;
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
+    const projectBlocked =
+        imageEditBusy ||
+        recoveringImage ||
+        threeDBuildBusy ||
+        isImporting ||
+        isCropMode ||
+        paletteEditorOpen ||
+        calibrationDialogOpen ||
+        profileSaveNewOpen ||
+        profileRenameOpen ||
+        filamentEditing;
+    const project = useProjectWorkspace({
+        blocked: projectBlocked,
+        imageCanvas,
+        captureSettings: () => ({
+            name: '',
+            appVersion: __APP_VERSION__,
+            adjustments,
+            quantize: {
+                algorithm,
+                finalColors,
+                keepDetail,
+                paletteIds: selectedPaletteIds,
+                palettes: customPalettes.filter((palette) =>
+                    selectedPaletteIds.includes(palette.id)
+                ),
+            },
+            print: hasMountedThreeDControls
+                ? {
+                      layerHeight: threeDState.layerHeight,
+                      slicerFirstLayerHeight:
+                          threeDState.slicerFirstLayerHeight ??
+                          DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight,
+                      pixelSize: threeDState.pixelSize,
+                      smoothMeshingStrength:
+                          threeDState.smoothMeshingStrength ??
+                          DEFAULT_PRINT_SETTINGS.smoothMeshingStrength,
+                  }
+                : (projectPrintSettings ??
+                  loadPrintSettingsFromStorage() ??
+                  DEFAULT_PRINT_SETTINGS),
+            working3D: threeDState,
+        }),
+        cancelImport: cancelPendingImport,
+        onRestoringChange: (restoring) => {
+            projectRestoreLock.current = restoring;
+            setRestoringProject(restoring);
+        },
+        commit: (settings, src, canvas, file) => {
+            restoreProjectPalettes(settings.quantize.paletteIds, settings.quantize.palettes);
+            setAlgorithm(settings.quantize.algorithm);
+            setFinalColors(settings.quantize.finalColors);
+            setKeepDetail(settings.quantize.keepDetail);
+            setAdjustments(settings.adjustments);
+            setAdjustmentsEpoch((epoch) => epoch + 1);
+            setTouchUpTool(null);
+            setIsCropMode(false);
+            setHasValidCropSelection(false);
+            handleModeChange('2d');
+            setHasMountedThreeDControls(false);
+            setProjectPrintSettings(settings.print);
+            autoPaintWorkingStateInitializedRef.current = true;
+            restoreThreeDSettings({ ...settings.working3D, ...settings.print });
+            prepareImageCanvas(src, canvas, file);
+            invalidate();
+            replaceWorkspaceImage(src);
+        },
+    });
     const colorCleanup = useColorCleanup({
         imageSrc,
         imageCanvas,
@@ -992,6 +1103,14 @@ function App(): React.ReactElement | null {
                     <ResizableSplitter defaultSize={30} minSize={20} maxSize={50}>
                         <aside className="h-full w-full bg-card border-r border-border flex flex-col min-h-0">
                             <ModeTabs mode={mode} onChange={handleModeChange} />
+                            <ProjectControls
+                                disabled={projectBlocked}
+                                canSave={!!imageCanvas}
+                                name={project.name}
+                                onNameChange={project.setName}
+                                onCapture={project.capture}
+                                onRestore={project.restore}
+                            />
                             <div className="flex-1 overflow-y-auto overflow-x-auto p-4">
                                 {mode === '2d' && (
                                     <>
@@ -1021,6 +1140,13 @@ function App(): React.ReactElement | null {
                                                 defs={SLIDER_DEFS}
                                                 initial={adjustments}
                                                 onCommit={(vals) => {
+                                                    // A panel replaced by Apply or Open project
+                                                    // may commit on unmount; its values are stale.
+                                                    if (
+                                                        adjustmentsEpoch !==
+                                                        adjustmentsEpochRef.current
+                                                    )
+                                                        return;
                                                     if (
                                                         imageActions.isBakingAdjustments() ||
                                                         !imageActions.beginEdit()
@@ -1153,6 +1279,7 @@ function App(): React.ReactElement | null {
                                                 handleThreeDSettingsChange(partial);
                                             }}
                                             persisted={threeDState}
+                                            projectPrintSettings={projectPrintSettings}
                                             hasAutoPaintWorkingState={
                                                 autoPaintWorkingStateInitializedRef.current
                                             }
@@ -1280,7 +1407,7 @@ function App(): React.ReactElement | null {
                                                 </Button>
                                             </div>
                                         )}
-                                        {processingActive && (
+                                        {(isQuantizing || isDedithering || isCleaningColors) && (
                                             <ProgressOverlay
                                                 title={progressOperationTitle()}
                                                 stepLabel={

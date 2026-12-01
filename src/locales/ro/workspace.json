@@ -349,5 +349,19 @@
     "cleanEdgesNothing": "Curăță marginile: nimic de schimbat, marginile sunt deja curate.",
     "mergeCountFailed": "Culorile nu au putut fi numărate.",
     "retry": "Încearcă din nou"
+  },
+  "project": {
+    "title": "Proiect",
+    "name": "Numele proiectului",
+    "save": "Salvează proiectul",
+    "open": "Deschide proiectul",
+    "busy": "Se procesează…",
+    "saved": "Proiect salvat.",
+    "opened": "Proiect deschis. Reconstruiește 3D când este nevoie.",
+    "error": "Citirea sau salvarea a eșuat. Sesiunea curentă este păstrată.",
+    "version": "Versiune de proiect neacceptată.",
+    "tooLarge": "Proiectul depășește limitele de mărime.",
+    "replace": "Deschiderea înlocuiește sesiunea. Salveaz-o mai întâi dacă vrei s-o păstrezi.",
+    "cancel": "Anulează"
   }
 }
