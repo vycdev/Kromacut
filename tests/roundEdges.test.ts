@@ -857,6 +857,7 @@ test('tiny and fully bordered images work at the largest radius', () => {
     for (const holes of [true, false]) {
         const notch = run(notched, { radius: 4, holes });
         assert.ok(notch.stats.added > 0, `holes ${holes}`);
+        assert.equal(notch.stats.removed, 6 * cornerChip(4), `holes ${holes}`);
         assert.equal(alpha(notch.data, 30, 10, 11), 255, `holes ${holes}`);
         // The notch's outer corners on the top border round.
         assert.equal(alpha(notch.data, 30, 9, 0), 0, `holes ${holes}`);

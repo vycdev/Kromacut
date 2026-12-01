@@ -658,20 +658,15 @@ function roundedKeep(
 }
 
 /**
- * The pieces of `mask` on the padded grid smaller than `area` that stay inside it. A transparent
- * piece that reaches the grid's edge joins the transparent padding: it is the outside, not a
- * pinhole. 8- or 4-connected.
+ * The pieces of `mask` on the padded grid smaller than `area`, 8- or 4-connected. A transparent
+ * area that reaches the image border joins the transparent padding, so it is the outside and
+ * always far larger than `area`, never a pinhole.
  */
 function smallPieces(mask: Uint8Array, W: number, H: number, conn8: boolean, area: number) {
     const N = W * H;
     const small = new Uint8Array(N);
     forComponents(mask, W, N, conn8, new Uint8Array(N), new Int32Array(N), (members, count) => {
         if (count >= area) return;
-        for (let k = 0; k < count; k++) {
-            const p = members[k];
-            const x = p % W;
-            if (x === 0 || x === W - 1 || p < W || p >= N - W) return;
-        }
         for (let k = 0; k < count; k++) small[members[k]] = 1;
     });
     return small;
