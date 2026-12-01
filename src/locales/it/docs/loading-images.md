@@ -74,23 +74,23 @@ Fai clic sulla spunta o **Ctrl+Invio** (**Command+Invio** su macOS) per applicar
 
 Ogni tratto modificato, riempimento o testo è un passo nello storico. Un tratto di un pixel a 0,1 mm/pixel è largo solo 0,1 mm, anche se ingrandito sembra enorme. Controlla lettere strette nello slicer.
 
-## Aggiungere un bordo
+## Aggiungere un contorno
 
-**Bordo**, accanto a **Ritaglia** nella barra degli strumenti dell'anteprima, disegna un bordo di un solo colore lungo il contorno della forma: ovunque un pixel colorato tocchi un pixel completamente trasparente. Segue contorni irregolari e i contorni dei buchi. Tutto ciò che sta fuori dall'immagine conta come trasparente, quindi un'immagine senza trasparenza riceve una cornice.
+**Contorno**, accanto a **Ritaglia** nella barra degli strumenti dell’anteprima, disegna un contorno di un solo colore lungo il bordo della forma: ovunque un pixel colorato tocchi un pixel completamente trasparente. Segue sagome irregolari e le sagome dei buchi. Tutto ciò che sta fuori dall’immagine conta come trasparente, quindi un’immagine senza trasparenza riceve una cornice.
 
-Finché Bordo è aperto, l'immagine mostra l'anteprima del risultato e non cambia ancora nulla. Il pulsante di spunta applica il bordo come un unico passaggio di annullamento e chiude lo strumento; X o **Esc** lo chiude senza modifiche. Bordo, Ritaglia e gli strumenti di ritocco si usano uno alla volta.
+Finché Contorno è aperto, l’immagine mostra l’anteprima del risultato e non cambia ancora nulla. Il pulsante di spunta applica il contorno come un unico passaggio di annullamento e chiude lo strumento; X o **Esc** lo chiude senza modifiche. Contorno, Ritaglia e gli strumenti di ritocco si usano uno alla volta.
 
 | Impostazione | Come funziona | Effetto sulla stampa |
 | --- | --- | --- |
-| Spessore | Da 1 a 64 pixel dell'immagine, predefinito 2. | A 0,1 mm/pixel, un bordo di 2 pixel è largo 0,2 mm. Controlla i bordi sottili nello slicer. |
-| Colore | Parte dal più scuro dei colori più usati dell'immagine. Scegli un campione, preleva un colore dall'immagine con il contagocce o usa **Altro colore**. | Un colore dell'immagine non aggiunge colori alla palette. Un colore non ancora presente mostra una nota, perché ne aggiunge uno. |
-| Posizione | **Esterno** cresce nell'area trasparente, **Interno** copre i pixel di bordo della forma stessa e **Centrato** divide lo spessore, con la metà maggiore all'esterno. | Esterno ingrandisce la forma. Interno ne mantiene la dimensione ma copre i dettagli del bordo. |
-| Angoli | **Arrotondati** mantiene lo stesso spessore in ogni direzione, quindi i bordi larghi arrotondano gli angoli esterni. **Squadrati** mantiene angoli netti. | I bordi squadrati sono circa 1,4 volte più larghi in diagonale. |
-| Bordo anche intorno ai buchi | Attivo per impostazione predefinita. Disattivalo per lasciare intatti i contorni dei buchi. | Un buco è un'area trasparente che non raggiunge il bordo dell'immagine. |
+| Spessore | Da 1 a 64 pixel dell’immagine, predefinito 4. | A 0,1 mm/pixel, il contorno predefinito è largo 0,4 mm, circa una linea di estrusione. Controlla i contorni più sottili nello slicer. |
+| Colore | Parte dal più scuro dei colori più usati dell’immagine. Scegli un campione, preleva un colore dall’immagine con il contagocce o usa **Altro colore**. | Un colore dell’immagine non aggiunge colori alla palette. Un colore non ancora presente mostra una nota, perché ne aggiunge uno. |
+| Posizione | **Esterno** cresce nell’area trasparente, **Interno** copre i pixel di bordo della forma stessa e **Centrato** divide lo spessore, con l’eventuale pixel dispari all’esterno. | Esterno ingrandisce la forma. Interno ne mantiene la dimensione ma copre i dettagli del bordo. |
+| Angoli | **Arrotondati** mantiene lo stesso spessore in ogni direzione, quindi i contorni larghi arrotondano gli angoli esterni. **Squadrati** mantiene angoli netti. | I contorni squadrati sono circa 1,4 volte più larghi in diagonale. |
+| Contorno anche intorno ai buchi | Attivo per impostazione predefinita. Disattivalo per lasciare intatte le sagome dei buchi. | Un buco è un’area trasparente che non raggiunge il bordo dell’immagine. |
 
-Quando un bordo Esterno o Centrato raggiunge il limite dell'immagine, la tela cresce su quel lato, solo quanto serve al bordo. Il pannello mostra la nuova dimensione prima di applicare. Spessore, posizione, angoli e impostazione dei buchi vengono ricordati su questo dispositivo; il colore viene scelto di nuovo per ogni immagine.
+Quando un contorno Esterno o Centrato raggiunge il limite dell’immagine, la tela cresce su quel lato, solo quanto serve al contorno. Il pannello mostra la nuova dimensione prima di applicare. Spessore, posizione, angoli e impostazione dei buchi vengono ricordati su questo dispositivo. Il colore non viene salvato tra le sessioni; parte dal più scuro dei colori più usati dell’immagine.
 
-Bordo lavora sull'immagine di base, non sulle regolazioni non applicate, e considera i pixel parzialmente trasparenti parte della forma. Applica prima le regolazioni se devono influire sui pixel sotto il bordo.
+Contorno lavora sull’immagine di base, non sulle regolazioni non applicate, e considera i pixel parzialmente trasparenti parte della forma. Applica prima le regolazioni se devono influire sui pixel sotto il contorno.
 
 ## Rimuovere uno sfondo
 

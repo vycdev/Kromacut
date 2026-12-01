@@ -337,7 +337,9 @@
         "previewCaption": "描边预览 — 应用后保留",
         "pickHint": "点击图像选取描边颜色",
         "cancel": "取消 (Esc)",
-        "apply": "应用描边"
+        "apply": "应用描边",
+        "chooseColor": "请选择描边颜色。",
+        "tooLarge": "画布会扩大到 {{size}}，超出此设备能打开的大小（{{max}}）。请减小宽度或选择内侧。"
     },
     "colorCleanup": {
         "title": "清理颜色",

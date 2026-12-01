@@ -324,7 +324,7 @@
     "color": "Culoare",
     "pickFromImage": "Alege culoarea conturului din imagine",
     "otherColor": "Altă culoare",
-    "newColorNote": "Această culoare nu este încă în imagine, așa că și conturul adaugă o culoare nouă.",
+    "newColorNote": "Această culoare nu este încă în imagine, așa că conturul adaugă o culoare nouă.",
     "position": "Poziție",
     "outside": "În exterior",
     "inside": "În interior",
@@ -341,7 +341,9 @@
     "previewCaption": "Previzualizare contur — aplică pentru a-l păstra",
     "pickHint": "Dă clic pe imagine pentru a alege culoarea conturului",
     "cancel": "Anulează (Esc)",
-    "apply": "Aplică conturul"
+    "apply": "Aplică conturul",
+    "chooseColor": "Alege o culoare pentru contur.",
+    "tooLarge": "Pânza ar crește la {{size}}, mai mult decât poate deschide acest dispozitiv ({{max}}). Încearcă un contur mai subțire sau În interior."
   },
   "colorCleanup": {
     "title": "Curăță culorile",

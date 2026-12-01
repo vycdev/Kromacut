@@ -18,6 +18,8 @@ import {
 } from '../lib/shapeBorder';
 import type { Rgba } from '../lib/colorMerge';
 import type { CanvasToolPreview, SwatchCanvasPick } from '../types';
+import { importMaxSquareSide } from './useImageImport';
+import { fitsImageCanvasLimits } from '../lib/imageFile';
 import { useShapeEdgesWorker } from './useShapeEdgesWorker';
 
 interface SwatchLike {
@@ -40,12 +42,15 @@ interface Params {
     beginProcessingEdit: () => (() => boolean) | null;
     onWorkingChange: (working: boolean, label: string) => void;
     onProgress: (fraction: number) => void;
-    commitImage: (url: string) => void;
+    /** Commits the bordered image; `canvas` already holds its pixels. */
+    commitImage: (url: string, canvas: HTMLCanvasElement) => void;
     onClose: () => void;
 }
 
 interface PreviewResult {
     key: string;
+    /** The image snapshot it was made from. */
+    snapshot: number;
     canvas: HTMLCanvasElement;
     offsetX: number;
     offsetY: number;
@@ -122,10 +127,10 @@ export function useBorderTool({
         setPrefs((prev) => {
             const next = { ...prev, ...patch };
             next.width = clampBorderWidth(next.width);
-            saveBorderPrefs(next);
             return next;
         });
     }, []);
+    useEffect(() => saveBorderPrefs(prefs), [prefs]);
 
     /** Fully opaque image colors, most used first: the colors that add nothing new. */
     const imageColors = useMemo(() => {
@@ -163,7 +168,10 @@ export function useBorderTool({
         [imageColors]
     );
 
-    // Closing ends pick mode and drops the preview.
+    // Closing ends pick mode and drops the preview; a blocking edit ends pick mode too.
+    useEffect(() => {
+        if (blocked) setPicking(false);
+    }, [blocked]);
     useEffect(() => {
         if (active) return;
         setPicking(false);
@@ -212,6 +220,7 @@ export function useBorderTool({
             );
             return {
                 key: resultKey,
+                snapshot: snapshotId(canvas),
                 canvas: out,
                 offsetX: result.padding.left,
                 offsetY: result.padding.top,
@@ -247,8 +256,28 @@ export function useBorderTool({
         };
     }, [wanted, current, failed, imageCanvas, color, prefs, key, runBorder, cancel]);
 
+    // A grown canvas must still fit what this device can import, or Apply could not encode it.
+    const grownSize =
+        current &&
+        (current.canvas.width !== current.from.width ||
+            current.canvas.height !== current.from.height)
+            ? {
+                  from: current.from,
+                  to: { width: current.canvas.width, height: current.canvas.height },
+              }
+            : null;
+    const maxSide = useMemo(() => importMaxSquareSide(), []);
+    const tooLarge =
+        !!grownSize &&
+        !fitsImageCanvasLimits(grownSize.to.width, grownSize.to.height, maxSide * maxSide);
     const canApply =
-        active && !blocked && !applying && !!color && !!imageSrc && current?.changedPixels !== 0;
+        active &&
+        !blocked &&
+        !applying &&
+        !!color &&
+        !!imageSrc &&
+        !tooLarge &&
+        current?.changedPixels !== 0;
 
     const apply = useCallback(async () => {
         if (!canApply || !imageCanvas || !color || hasPendingTouchUps()) return;
@@ -267,13 +296,15 @@ export function useBorderTool({
                 current ??
                 (await runBorder(source, prefs, color, key, (f) => onProgress(0.01 + 0.89 * f)));
             if (!result || !isCurrent() || result.changedPixels === 0) return;
+            const { width, height } = result.canvas;
+            if (!fitsImageCanvasLimits(width, height, maxSide * maxSide)) return;
             onProgress(0.92);
             const blob = await new Promise<Blob | null>((resolve) =>
                 result.canvas.toBlob(resolve, 'image/png')
             );
             if (!blob || !isCurrent()) return;
             onProgress(1);
-            commitImage(createHistoryImageUrl(blob));
+            commitImage(createHistoryImageUrl(blob), result.canvas);
             onClose();
         } catch (err) {
             if (isCurrent()) console.warn('Adding border failed', err);
@@ -293,13 +324,15 @@ export function useBorderTool({
         runBorder,
         prefs,
         key,
+        maxSide,
         commitImage,
         onClose,
     ]);
 
-    // Escape closes the tool, unless pick mode, a popover or a dialog takes it first.
+    // Escape closes the tool, unless pick mode, a popover or a dialog takes it first. While
+    // Apply runs, Cancel is disabled and Escape waits too.
     useEffect(() => {
-        if (!active || picking) return;
+        if (!active || picking || applying) return;
         const onKey = (e: KeyboardEvent) => {
             if (e.key !== 'Escape' || e.defaultPrevented) return;
             const target = e.target instanceof Element ? e.target : null;
@@ -308,7 +341,7 @@ export function useBorderTool({
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [active, picking, onClose]);
+    }, [active, picking, applying, onClose]);
 
     const canvasPick = useMemo<SwatchCanvasPick | null>(() => {
         if (!active || !picking || blocked) return null;
@@ -325,17 +358,20 @@ export function useBorderTool({
         };
     }, [active, picking, blocked, t, setColor]);
 
+    // While new settings compute, the last preview of the same image stays on the canvas, so
+    // the border and the view don't flicker between steps.
+    const shown = preview && preview.snapshot === snapshot ? preview : null;
     const canvasPreview = useMemo<CanvasToolPreview | null>(
         () =>
-            active && current && current.changedPixels > 0
+            active && shown && shown.changedPixels > 0
                 ? {
-                      canvas: current.canvas,
-                      offsetX: current.offsetX,
-                      offsetY: current.offsetY,
+                      canvas: shown.canvas,
+                      offsetX: shown.offsetX,
+                      offsetY: shown.offsetY,
                       caption: t('borderTool.previewCaption'),
                   }
                 : null,
-        [active, current, t]
+        [active, shown, t]
     );
 
     return {
@@ -352,23 +388,20 @@ export function useBorderTool({
         setPicking,
         canvasPick,
         canvasPreview,
-        status: failed
-            ? ('failed' as const)
-            : !current
-              ? ('computing' as const)
-              : current.changedPixels === 0
-                ? ('nothing' as const)
-                : ('ready' as const),
+        status: !color
+            ? ('noColor' as const)
+            : failed
+              ? ('failed' as const)
+              : !current
+                ? ('computing' as const)
+                : current.changedPixels === 0
+                  ? ('nothing' as const)
+                  : tooLarge
+                    ? ('tooLarge' as const)
+                    : ('ready' as const),
         changedPixels: current?.changedPixels ?? 0,
-        grownSize:
-            current &&
-            (current.canvas.width !== current.from.width ||
-                current.canvas.height !== current.from.height)
-                ? {
-                      from: current.from,
-                      to: { width: current.canvas.width, height: current.canvas.height },
-                  }
-                : null,
+        grownSize,
+        maxSide,
         retry: () => setFailedKey(null),
         applying,
         canApply,

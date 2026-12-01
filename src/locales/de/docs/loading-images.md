@@ -74,23 +74,23 @@ Klicke zum Übernehmen auf den Haken oder drücke **Strg+Enter** (**Command+Ente
 
 Jeder verändernde Pinselstrich, jede Füllung und jede Textplatzierung ist ein Schritt im Bildverlauf. Ein ein Pixel breiter Strich bei 0,1 mm/Pixel ist nur 0,1 mm breit, unabhängig davon, wie groß er beim Hineinzoomen wirkt. Prüfe schmale Schrift im Slicer.
 
-## Einen Rand hinzufügen
+## Eine Umrandung hinzufügen
 
-**Rand** neben **Zuschneiden** in der Vorschau-Werkzeugleiste zeichnet einen einfarbigen Rand entlang der Kante der Form: überall dort, wo ein farbiges Pixel auf ein vollständig transparentes trifft. Er folgt unregelmäßigen Umrissen und den Umrissen von Löchern. Alles außerhalb des Bildes gilt als transparent, daher bekommt ein Bild ohne Transparenz einen Rahmen.
+**Umrandung** neben **Zuschneiden** in der Vorschau-Werkzeugleiste zeichnet eine einfarbige Umrandung entlang der Kante der Form: überall dort, wo ein farbiges Pixel auf ein vollständig transparentes trifft. Sie folgt unregelmäßigen Umrissen und den Umrissen von Löchern. Alles außerhalb des Bildes gilt als transparent, daher bekommt ein Bild ohne Transparenz einen Rahmen.
 
-Solange Rand geöffnet ist, zeigt das Bild eine Vorschau des Ergebnisses und es ändert sich noch nichts. Der Haken wendet den Rand als einen Rückgängig-Schritt an und schließt das Werkzeug; X oder **Esc** schließt es ohne Änderungen. Rand, Zuschneiden und die Retuschierwerkzeuge werden einzeln verwendet.
+Solange Umrandung geöffnet ist, zeigt das Bild eine Vorschau des Ergebnisses und es ändert sich noch nichts. Der Haken wendet die Umrandung als einen Rückgängig-Schritt an und schließt das Werkzeug; X oder **Escape** schließt es ohne Änderungen. Umrandung, Zuschneiden und die Retuschierwerkzeuge werden einzeln verwendet.
 
 | Einstellung | Funktionsweise | Wirkung auf den Druck |
 | --- | --- | --- |
-| Breite | 1 bis 64 Bildpixel, Standard 2. | Bei 0,1 mm/Pixel ist ein 2-Pixel-Rand 0,2 mm breit. Prüfe dünne Ränder im Slicer. |
+| Breite | 1 bis 64 Bildpixel, Standard 4. | Bei 0,1 mm/Pixel ist die Standardumrandung 0,4 mm breit, etwa eine Extrusionslinie. Prüfe schmalere Umrandungen im Slicer. |
 | Farbe | Beginnt mit der dunkelsten der häufigsten Bildfarben. Wähle einen Farbchip, nimm mit der Pipette eine Farbe aus dem Bild oder nutze **Andere Farbe**. | Eine Bildfarbe fügt der Palette keine neue Farbe hinzu. Eine Farbe, die noch nicht im Bild ist, zeigt einen Hinweis, weil sie eine hinzufügt. |
-| Position | **Außen** wächst in den transparenten Bereich, **Innen** überdeckt die eigenen Randpixel der Form und **Mittig** teilt die Breite, die größere Hälfte außen. | Außen macht die Form größer. Innen behält ihre Größe, überdeckt aber Details am Rand. |
-| Ecken | **Rund** hält die Breite in jeder Richtung gleich, daher runden breite Ränder die äußeren Ecken ab. **Eckig** behält scharfe Ecken. | Eckige Ränder sind über Diagonalen etwa 1,4-mal breiter. |
+| Position | **Außen** wächst in den transparenten Bereich, **Innen** überdeckt die Kantenpixel der Form selbst und **Mittig** teilt die Breite auf, ein ungerades Pixel kommt nach außen. | Außen macht die Form größer. Innen behält ihre Größe, überdeckt aber Details an der Kante. |
+| Ecken | **Rund** hält die Breite in jeder Richtung gleich, daher runden breite Umrandungen die äußeren Ecken ab. **Eckig** behält scharfe Ecken. | Eckige Umrandungen sind über Diagonalen etwa 1,4-mal breiter. |
 | Auch Löcher umranden | Standardmäßig an. Schalte es aus, um die Umrisse von Löchern unverändert zu lassen. | Ein Loch ist ein transparenter Bereich, der den Bildrand nicht erreicht. |
 
-Erreicht ein Rand mit Außen oder Mittig den Bildrand, wächst die Leinwand auf dieser Seite, nur so weit wie der Rand es braucht. Das Feld zeigt die neue Größe vor dem Anwenden. Breite, Position, Ecken und die Löcher-Einstellung werden auf diesem Gerät gespeichert; die Farbe wird für jedes Bild neu gewählt.
+Erreicht eine Umrandung mit Außen oder Mittig den Bildrand, wächst die Leinwand auf dieser Seite, nur so weit wie die Umrandung es braucht. Das Feld zeigt die neue Größe vor dem Anwenden. Breite, Position, Ecken und die Löcher-Einstellung werden auf diesem Gerät gespeichert. Die Farbe wird nicht über Sitzungen hinweg gespeichert; sie beginnt mit der dunkelsten der häufigsten Bildfarben.
 
-Rand arbeitet mit dem zugrunde liegenden Bild, nicht mit nicht angewendeten Anpassungen, und zählt teilweise transparente Pixel zur Form. Wende Anpassungen zuerst an, wenn sie die Pixel unter dem Rand beeinflussen sollen.
+Umrandung arbeitet mit dem zugrunde liegenden Bild, nicht mit nicht angewendeten Anpassungen, und zählt teilweise transparente Pixel zur Form. Wende Anpassungen zuerst an, wenn sie die Pixel unter der Umrandung beeinflussen sollen.
 
 ## Einen Hintergrund entfernen
 

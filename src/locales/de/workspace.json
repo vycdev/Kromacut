@@ -236,7 +236,7 @@
     "exportingProgress": "Export läuft… {{percent}}%",
     "useColor": "Farbe {{color}} verwenden",
     "pixelSize": "{{size}} px",
-    "border": "Rand"
+    "border": "Umrandung"
   },
   "slicerChooser": {
     "title": "Im Slicer öffnen",
@@ -315,12 +315,12 @@
     "trySample": "Beispiel ausprobieren"
   },
   "borderTool": {
-    "title": "Rand",
-    "width": "Randbreite",
+    "title": "Umrandung",
+    "width": "Breite der Umrandung",
     "color": "Farbe",
-    "pickFromImage": "Randfarbe aus dem Bild wählen",
+    "pickFromImage": "Umrandungsfarbe aus dem Bild wählen",
     "otherColor": "Andere Farbe",
-    "newColorNote": "Diese Farbe ist noch nicht im Bild, der Rand fügt also eine neue Farbe hinzu.",
+    "newColorNote": "Diese Farbe ist noch nicht im Bild, die Umrandung fügt also eine neue Farbe hinzu.",
     "position": "Position",
     "outside": "Außen",
     "inside": "Innen",
@@ -333,11 +333,13 @@
     "nothing": "Nichts zu ändern.",
     "changes": "Geänderte Pixel: {{pixels}}.",
     "grows": "Geänderte Pixel: {{pixels}}. Die Leinwand wächst von {{from}} auf {{to}}.",
-    "previewFailed": "Die Randvorschau konnte nicht berechnet werden.",
-    "previewCaption": "Randvorschau – zum Behalten anwenden",
-    "pickHint": "Klicke ins Bild, um die Randfarbe zu wählen",
+    "previewFailed": "Die Vorschau der Umrandung konnte nicht berechnet werden.",
+    "previewCaption": "Vorschau der Umrandung – zum Behalten anwenden",
+    "pickHint": "Klicke ins Bild, um die Umrandungsfarbe zu wählen",
     "cancel": "Abbrechen (Esc)",
-    "apply": "Rand anwenden"
+    "apply": "Umrandung anwenden",
+    "chooseColor": "Wähle eine Umrandungsfarbe.",
+    "tooLarge": "Die Leinwand würde auf {{size}} wachsen, mehr als dieses Gerät öffnen kann ({{max}}). Versuche eine schmalere Umrandung oder Innen."
   },
   "colorCleanup": {
     "title": "Farben bereinigen",

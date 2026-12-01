@@ -32,12 +32,14 @@ function Segmented<T extends string>({
     options,
     onChange,
     testId,
+    disabled,
 }: {
     label: string;
     value: T;
     options: SegmentOption<T>[];
     onChange: (value: T) => void;
     testId: string;
+    disabled: boolean;
 }) {
     return (
         <div
@@ -54,6 +56,7 @@ function Segmented<T extends string>({
                     variant={value === option.value ? 'default' : 'ghost'}
                     className="h-6 flex-1 px-2 text-xs"
                     aria-pressed={value === option.value}
+                    disabled={disabled}
                     onClick={() => onChange(option.value)}
                     data-testid={`${testId}-${option.value}`}
                 >
@@ -76,19 +79,26 @@ export const BorderToolOptions: React.FC<Props> = ({ border, disabled, onCancel 
     const number = new Intl.NumberFormat(i18n.resolvedLanguage);
 
     const status =
-        border.status === 'failed'
-            ? t('borderTool.previewFailed')
-            : border.status === 'computing'
-              ? t('borderTool.computing')
-              : border.status === 'nothing'
-                ? t('borderTool.nothing')
-                : border.grownSize
-                  ? t('borderTool.grows', {
-                        pixels: number.format(border.changedPixels),
-                        from: `${border.grownSize.from.width}×${border.grownSize.from.height}`,
-                        to: `${border.grownSize.to.width}×${border.grownSize.to.height}`,
-                    })
-                  : t('borderTool.changes', { pixels: number.format(border.changedPixels) });
+        border.status === 'noColor'
+            ? t('borderTool.chooseColor')
+            : border.status === 'tooLarge' && border.grownSize
+              ? t('borderTool.tooLarge', {
+                    size: `${border.grownSize.to.width}×${border.grownSize.to.height}`,
+                    max: `${border.maxSide}×${border.maxSide}`,
+                })
+              : border.status === 'failed'
+                ? t('borderTool.previewFailed')
+                : border.status === 'computing'
+                  ? t('borderTool.computing')
+                  : border.status === 'nothing'
+                    ? t('borderTool.nothing')
+                    : border.grownSize
+                      ? t('borderTool.grows', {
+                            pixels: number.format(border.changedPixels),
+                            from: `${border.grownSize.from.width}×${border.grownSize.from.height}`,
+                            to: `${border.grownSize.to.width}×${border.grownSize.to.height}`,
+                        })
+                      : t('borderTool.changes', { pixels: number.format(border.changedPixels) });
 
     return (
         <div
@@ -165,7 +175,12 @@ export const BorderToolOptions: React.FC<Props> = ({ border, disabled, onCancel 
                         <button
                             type="button"
                             title={t('borderTool.otherColor')}
-                            aria-label={t('borderTool.otherColor')}
+                            aria-label={
+                                border.color && !colorInChips
+                                    ? `${t('borderTool.otherColor')}: ${border.color}`
+                                    : t('borderTool.otherColor')
+                            }
+                            aria-pressed={!!border.color && !colorInChips}
                             disabled={disabled}
                             className={`h-6 w-6 flex items-center justify-center rounded-md border border-border text-muted-foreground shadow-sm cursor-pointer hover:text-foreground disabled:cursor-not-allowed ${
                                 border.color && !colorInChips
@@ -240,6 +255,7 @@ export const BorderToolOptions: React.FC<Props> = ({ border, disabled, onCancel 
                     value={prefs.position}
                     onChange={border.setPosition}
                     testId="border-tool-position"
+                    disabled={disabled || border.applying}
                     options={[
                         { value: 'outside', label: t('borderTool.outside') },
                         { value: 'inside', label: t('borderTool.inside') },
@@ -252,6 +268,7 @@ export const BorderToolOptions: React.FC<Props> = ({ border, disabled, onCancel 
                     value={prefs.corners}
                     onChange={border.setCorners}
                     testId="border-tool-corners"
+                    disabled={disabled || border.applying}
                     options={[
                         { value: 'round', label: t('borderTool.round') },
                         { value: 'square', label: t('borderTool.square') },

@@ -52,14 +52,15 @@ export interface ShapeBorderResult {
 
 export const BORDER_WIDTH_MIN = 1;
 export const BORDER_WIDTH_MAX = 64;
-export const BORDER_WIDTH_DEFAULT = 2;
+/** 4 px is 0.4 mm at the default 0.1 mm/pixel, about one extrusion line wide. */
+export const BORDER_WIDTH_DEFAULT = 4;
 
 /** Width that grows outward and width that covers the shape, for one position. */
 export function splitBorderWidth(
     width: number,
     position: BorderPosition
 ): { outer: number; inner: number } {
-    const w = Math.max(0, Math.floor(width));
+    const w = Number.isFinite(width) ? Math.max(0, Math.floor(width)) : 0;
     if (position === 'outside') return { outer: w, inner: 0 };
     if (position === 'inside') return { outer: 0, inner: w };
     const inner = Math.floor(w / 2);
@@ -73,8 +74,8 @@ const roundLimit = (k: number) => k * k + k;
  * Marks every cell within distance k of a source cell (sources included).
  *
  * Round uses a squared Euclidean distance transform (Felzenszwalb & Huttenlocher), capped just
- * above the limit so the grid stays small exact integers in a Float32Array. Square is a
- * separable box dilation. Both are linear in the cell count.
+ * above the limit so the grid stays small integers (at most 64² + 65 for the widest border).
+ * Square is a separable box dilation. Both are linear in the cell count.
  */
 export function dilate(
     sources: Uint8Array,
@@ -86,6 +87,10 @@ export function dilate(
 ): Uint8Array {
     const n = width * height;
     const out = new Uint8Array(n);
+    // Reports every 64 columns or rows: each pass is half of the work.
+    const step = (done: number, total: number, base: number) => {
+        if (onProgress && (done & 63) === 0) onProgress(base + (0.5 * done) / total);
+    };
     if (k <= 0) {
         out.set(sources);
         return out;
@@ -95,6 +100,7 @@ export function dilate(
         const col = new Int32Array(n);
         const far = k + 1;
         for (let x = 0; x < width; x++) {
+            step(x, width, 0);
             let d = far;
             for (let y = 0; y < height; y++) {
                 const i = y * width + x;
@@ -110,6 +116,7 @@ export function dilate(
         }
         onProgress?.(0.5);
         for (let y = 0; y < height; y++) {
+            step(y, height, 0.5);
             const row = y * width;
             // Distance along the row to the nearest column within reach.
             let d = far;
@@ -129,7 +136,8 @@ export function dilate(
 
     const limit = roundLimit(k);
     const cap = limit + 1;
-    const grid = new Float32Array(n);
+    if (cap > 0xffff) throw new Error('border width too large');
+    const grid = new Uint16Array(n);
     for (let i = 0; i < n; i++) grid[i] = sources[i] ? 0 : cap;
     const len = Math.max(width, height);
     const f = new Float64Array(len);
@@ -161,12 +169,14 @@ export function dilate(
         }
     };
     for (let x = 0; x < width; x++) {
+        step(x, width, 0);
         for (let y = 0; y < height; y++) f[y] = grid[y * width + x];
         transform(height);
         for (let y = 0; y < height; y++) grid[y * width + x] = d[y];
     }
     onProgress?.(0.5);
     for (let y = 0; y < height; y++) {
+        step(y, height, 0.5);
         const row = y * width;
         for (let x = 0; x < width; x++) f[x] = grid[row + x];
         transform(width);
@@ -255,19 +265,30 @@ export function addShapeBorder(
         let top = 0;
         edge[0] = 1;
         stack[top++] = 0;
+        // Each cell is pushed at most once, when it is first marked.
         while (top > 0) {
             const i = stack[--top];
             const x = i % GW;
-            const visit = (j: number) => {
-                if (!edge[j] && !shape[j]) {
-                    edge[j] = 1;
-                    stack[top++] = j;
-                }
-            };
-            if (x > 0) visit(i - 1);
-            if (x < GW - 1) visit(i + 1);
-            if (i >= GW) visit(i - GW);
-            if (i < n - GW) visit(i + GW);
+            let j = i - 1;
+            if (x > 0 && !edge[j] && !shape[j]) {
+                edge[j] = 1;
+                stack[top++] = j;
+            }
+            j = i + 1;
+            if (x < GW - 1 && !edge[j] && !shape[j]) {
+                edge[j] = 1;
+                stack[top++] = j;
+            }
+            j = i - GW;
+            if (j >= 0 && !edge[j] && !shape[j]) {
+                edge[j] = 1;
+                stack[top++] = j;
+            }
+            j = i + GW;
+            if (j < n && !edge[j] && !shape[j]) {
+                edge[j] = 1;
+                stack[top++] = j;
+            }
         }
     }
     onProgress?.(0.15);

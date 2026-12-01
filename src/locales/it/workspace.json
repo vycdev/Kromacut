@@ -240,7 +240,7 @@
     "exportingProgress": "Esportazione… {{percent}}%",
     "useColor": "Usa il colore {{color}}",
     "pixelSize": "{{size}} px",
-    "border": "Bordo"
+    "border": "Contorno"
   },
   "slicerChooser": {
     "title": "Apri nello slicer",
@@ -319,12 +319,12 @@
     "trySample": "Prova un esempio"
   },
   "borderTool": {
-    "title": "Bordo",
-    "width": "Spessore del bordo",
+    "title": "Contorno",
+    "width": "Spessore del contorno",
     "color": "Colore",
-    "pickFromImage": "Scegli il colore del bordo dall'immagine",
+    "pickFromImage": "Scegli il colore del contorno dall’immagine",
     "otherColor": "Altro colore",
-    "newColorNote": "Questo colore non è ancora nell'immagine, quindi il bordo aggiunge un nuovo colore.",
+    "newColorNote": "Questo colore non è ancora nell’immagine, quindi il contorno aggiunge un nuovo colore.",
     "position": "Posizione",
     "outside": "Esterno",
     "inside": "Interno",
@@ -332,16 +332,18 @@
     "corners": "Angoli",
     "round": "Arrotondati",
     "square": "Squadrati",
-    "holes": "Bordo anche intorno ai buchi",
+    "holes": "Contorno anche intorno ai buchi",
     "computing": "Aggiornamento anteprima…",
     "nothing": "Niente da cambiare.",
     "changes": "Pixel modificati: {{pixels}}.",
     "grows": "Pixel modificati: {{pixels}}. La tela passa da {{from}} a {{to}}.",
-    "previewFailed": "Impossibile mostrare l'anteprima del bordo.",
-    "previewCaption": "Anteprima del bordo: applica per mantenerlo",
-    "pickHint": "Fai clic sull'immagine per scegliere il colore del bordo",
+    "previewFailed": "Impossibile mostrare l’anteprima del contorno.",
+    "previewCaption": "Anteprima del contorno: applica per mantenerlo",
+    "pickHint": "Fai clic sull’immagine per scegliere il colore del contorno",
     "cancel": "Annulla (Esc)",
-    "apply": "Applica bordo"
+    "apply": "Applica contorno",
+    "chooseColor": "Scegli un colore per il contorno.",
+    "tooLarge": "La tela passerebbe a {{size}}, più di quanto questo dispositivo possa aprire ({{max}}). Prova un contorno più sottile o Interno."
   },
   "colorCleanup": {
     "title": "Ripulisci i colori",

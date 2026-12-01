@@ -83,6 +83,8 @@ interface Props {
     swatchPick?: SwatchCanvasPick | null;
     /** A shape-edge tool's result, drawn instead of the image and fitted with its margins. */
     toolPreview?: CanvasToolPreview | null;
+    /** Where canvas captions go; bottom while tool options cover the top of the canvas. */
+    captionPlacement?: 'top' | 'bottom';
 }
 
 /**
@@ -157,6 +159,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             swatchView = null,
             swatchPick = null,
             toolPreview = null,
+            captionPlacement = 'top',
         },
         ref
     ) => {
@@ -197,8 +200,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         // Offscreen originals & processed versions
         const originalCanvasRef = useRef<HTMLCanvasElement | null>(null);
         // A shape-edge tool's preview and what is drawn for it (with live adjustments applied).
-        const toolPreviewRef = useRef(toolPreview);
-        toolPreviewRef.current = toolPreview;
+        // Both are set together in one effect, so layout and drawing never mix two previews.
+        const toolPreviewRef = useRef<CanvasToolPreview | null>(null);
         const toolPreviewDisplayRef = useRef<HTMLCanvasElement | null>(null);
         // Image colors view (dim or merge preview) at image size; null draws the image itself.
         const swatchCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -521,20 +524,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const cx = e.clientX - rect.left;
             const cy = e.clientY - rect.top;
 
-            const cw = container.clientWidth;
-            const ch = container.clientHeight;
-
-            const img = committedCanvasRef.current;
-            if (!img) return;
-            const iw = img.width;
-            const ih = img.height;
-            if (!iw || !ih) return;
-
-            const baseScale = Math.min(cw / iw, ch / ih);
-            const dw = iw * baseScale;
-            const dh = ih * baseScale;
-            const dx = (cw - dw) / 2;
-            const dy = (ch - dh) / 2;
+            // The same fit drawing uses, including a tool preview's margins.
+            const layout = computeImageLayout();
+            if (!layout) return;
+            const { dx, dy } = layout;
 
             const z = zoomRef.current || 1;
             const delta = -e.deltaY;
@@ -827,7 +820,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         // A tool preview shows live adjustments too, so it looks like the applied result.
         useEffect(() => {
             if (!toolPreview) {
-                if (toolPreviewDisplayRef.current) {
+                if (toolPreviewRef.current) {
+                    toolPreviewRef.current = null;
                     toolPreviewDisplayRef.current = null;
                     requestDraw();
                 }
@@ -837,14 +831,23 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const adj = adjustmentsRef.current;
             if (adjustmentsSig && adj) {
                 const { width, height } = toolPreview.canvas;
-                const data = toolPreview.canvas.getContext('2d')?.getImageData(0, 0, width, height);
-                if (data) {
-                    display = document.createElement('canvas');
-                    display.width = width;
-                    display.height = height;
-                    display.getContext('2d')?.putImageData(applyAdjustments(data, adj), 0, 0);
+                try {
+                    const data = toolPreview.canvas
+                        .getContext('2d')
+                        ?.getImageData(0, 0, width, height);
+                    if (data) {
+                        const adjusted = document.createElement('canvas');
+                        adjusted.width = width;
+                        adjusted.height = height;
+                        adjusted.getContext('2d')?.putImageData(applyAdjustments(data, adj), 0, 0);
+                        display = adjusted;
+                    }
+                } catch (err) {
+                    // The unadjusted preview still shows the border.
+                    console.warn('Adjusted tool preview failed', err);
                 }
             }
+            toolPreviewRef.current = toolPreview;
             toolPreviewDisplayRef.current = display;
             requestDraw();
         }, [toolPreview, adjustmentsSig, requestDraw]);
@@ -1687,7 +1690,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         previewing={
                             swatchView?.kind === 'merge' || (!swatchPickActive && !!toolPreview)
                         }
-                        placement={toolPreview ? 'bottom' : 'top'}
+                        placement={captionPlacement}
                         inset={swatchView?.kind === 'merge' ? mergeInset : null}
                         insetSize={INSET_SIZE}
                     />

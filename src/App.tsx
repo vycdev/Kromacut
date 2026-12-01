@@ -898,8 +898,10 @@ function App(): React.ReactElement | null {
             setProcessingProgress(clampProgress(value));
             setProcessingStep((step) => ({ ...step, stepProgress: clampProgress(value) }));
         },
-        commitImage: (url) => {
+        // The bordered canvas is the new snapshot, so the image never shows without it.
+        commitImage: (url, canvas) => {
             invalidate();
+            prepareImageCanvas(url, canvas);
             setImage(url, true);
         },
         onClose: closeShapeEdgeTool,
@@ -1412,6 +1414,7 @@ function App(): React.ReactElement | null {
                                                 borderTool.canvasPick ?? swatchInspector.canvasPick
                                             }
                                             toolPreview={borderTool.canvasPreview}
+                                            captionPlacement={shapeEdgeTool ? 'bottom' : 'top'}
                                         />
                                         {/* Hidden while a stored session is restored, so it never flashes. */}
                                         {!imageSrc && !recoveringImage && (

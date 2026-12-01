@@ -5,7 +5,6 @@ import {
     addShapeBorder,
     DEFAULT_BORDER_PREFS,
     parseBorderPrefs,
-    splitBorderWidth,
     type BorderCorners,
     type BorderPosition,
     type ShapeBorderOptions,
@@ -15,36 +14,38 @@ import { runShapeEdgesJob, type ShapeEdgesJobResponse } from '../src/lib/shapeEd
 const FILL = [61, 111, 176] as const;
 const INK = [24, 18, 25] as const;
 
-/** An RGBA image from rows of '#' (opaque FILL) and '.' (transparent). */
+/** An RGBA image from rows of '#' (opaque FILL), '+' (FILL at alpha 128) and '.' (transparent). */
 function image(rows: string[]) {
     const height = rows.length;
-    const width = rows[0].length;
+    const width = rows[0]?.length ?? 0;
     const data = new Uint8ClampedArray(width * height * 4);
     rows.forEach((row, y) =>
         [...row].forEach((c, x) => {
             if (c === '.') return;
-            data.set([...FILL, 255], (y * width + x) * 4);
+            data.set([...FILL, c === '+' ? 128 : 255], (y * width + x) * 4);
         })
     );
     return { data, width, height };
 }
 
-/** Rows back from pixels: 'o' border color, '#' FILL, '.' transparent, '?' anything else. */
+/** Rows back from pixels: 'o' border color, '#'/'+' FILL, '.' transparent, '?' anything else. */
 function render(pixels: Uint8ClampedArray, width: number, height: number): string[] {
     const rows: string[] = [];
     for (let y = 0; y < height; y++) {
         let row = '';
         for (let x = 0; x < width; x++) {
             const o = (y * width + x) * 4;
-            const px = [...pixels.subarray(o, o + 4)];
+            const px = [...pixels.subarray(o, o + 4)].join();
             row +=
-                px[3] === 0
+                pixels[o + 3] === 0
                     ? '.'
-                    : px.join() === [...INK, 255].join()
+                    : px === [...INK, 255].join()
                       ? 'o'
-                      : px.join() === [...FILL, 255].join()
+                      : px === [...FILL, 255].join()
                         ? '#'
-                        : '?';
+                        : px === [...FILL, 128].join()
+                          ? '+'
+                          : '?';
         }
         rows.push(row);
     }
@@ -67,49 +68,27 @@ function border(rows: string[], patch: Partial<ShapeBorderOptions> = {}) {
 }
 
 /**
- * Brute-force reference: the same rules written the slow, obvious way (every pixel against
- * every source, flood fill for the outside), on the grown canvas.
+ * Brute-force reference, written independently of the code under test: every pixel against
+ * every source on a wide transparent margin, a flood fill for the outside, the Centered split
+ * spelled out, and the expected canvas taken from wherever paint lands.
  */
 function reference(rows: string[], o: ShapeBorderOptions): string[] {
-    const { outer, inner } = splitBorderWidth(o.width, o.position);
+    const w = Math.max(0, Math.floor(o.width));
+    const inner = o.position === 'inside' ? w : o.position === 'center' ? Math.floor(w / 2) : 0;
+    const outer = w - inner;
     const h0 = rows.length;
-    const w0 = rows[0].length;
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -1;
-    let maxY = -1;
-    rows.forEach((row, y) =>
-        [...row].forEach((c, x) => {
-            if (c !== '#') return;
-            minX = Math.min(minX, x);
-            minY = Math.min(minY, y);
-            maxX = Math.max(maxX, x);
-            maxY = Math.max(maxY, y);
-        })
-    );
-    const pad =
-        outer > 0 && maxX >= 0
-            ? {
-                  l: Math.max(0, outer - minX),
-                  t: Math.max(0, outer - minY),
-                  r: Math.max(0, outer - (w0 - 1 - maxX)),
-                  b: Math.max(0, outer - (h0 - 1 - maxY)),
-              }
-            : { l: 0, t: 0, r: 0, b: 0 };
-    const W = w0 + pad.l + pad.r;
-    const H = h0 + pad.t + pad.b;
-    // A wide transparent margin stands for "beyond the image".
-    const M = outer + inner + 2;
-    const GW = W + 2 * M;
-    const GH = H + 2 * M;
-    const shape = (x: number, y: number) => {
-        const sx = x - M - pad.l;
-        const sy = y - M - pad.t;
-        return sx >= 0 && sy >= 0 && sx < w0 && sy < h0 && rows[sy][sx] === '#';
+    const w0 = rows[0]?.length ?? 0;
+    const M = w + 3;
+    const GW = w0 + 2 * M;
+    const GH = h0 + 2 * M;
+    const at = (x: number, y: number) => {
+        const sx = x - M;
+        const sy = y - M;
+        return sx >= 0 && sy >= 0 && sx < w0 && sy < h0 ? rows[sy][sx] : '.';
     };
-    const outside = new Set<number>();
+    const shape = (x: number, y: number) => at(x, y) !== '.';
+    const outside = new Set<number>([0]);
     const queue = [0];
-    outside.add(0);
     while (queue.length) {
         const i = queue.pop()!;
         const x = i % GW;
@@ -141,19 +120,30 @@ function reference(rows: string[], o: ShapeBorderOptions): string[] {
                 if (within(xx - x, yy - y, k) && want(xx, yy)) return true;
         return false;
     };
-    const out: string[] = [];
-    for (let y = M; y < M + H; y++) {
-        let row = '';
-        for (let x = M; x < M + W; x++) {
+    const cells: string[][] = [];
+    let minX = M;
+    let minY = M;
+    let maxX = M + w0 - 1;
+    let maxY = M + h0 - 1;
+    for (let y = 0; y < GH; y++) {
+        const row: string[] = [];
+        for (let x = 0; x < GW; x++) {
             const s = shape(x, y);
             const paint = s
                 ? inner > 0 && near(x, y, inner, isEdge)
                 : outer > 0 && isEdge(x, y) && near(x, y, outer, shape);
-            row += paint ? 'o' : s ? '#' : '.';
+            row.push(paint ? 'o' : at(x, y));
+            if (paint) {
+                minX = Math.min(minX, x);
+                minY = Math.min(minY, y);
+                maxX = Math.max(maxX, x);
+                maxY = Math.max(maxY, y);
+            }
         }
-        out.push(row);
+        cells.push(row);
     }
-    return out;
+    if (w0 === 0 || h0 === 0) return rows;
+    return cells.slice(minY, maxY + 1).map((row) => row.slice(minX, maxX + 1).join(''));
 }
 
 test('a rectangle gets a 1 px frame outside, with filled corners', () => {
@@ -224,20 +214,54 @@ test('random shapes match the brute-force reference', () => {
         seed = (seed * 1103515245 + 12345) & 0x7fffffff;
         return seed / 0x7fffffff;
     };
-    for (let round = 0; round < 12; round++) {
-        const w = 6 + Math.floor(rand() * 10);
-        const h = 6 + Math.floor(rand() * 10);
+    const positions = ['outside', 'inside', 'center'] as const;
+    for (let round = 0; round < 400; round++) {
+        const w = 1 + Math.floor(rand() * 9);
+        const h = 1 + Math.floor(rand() * 9);
+        const fill = 0.2 + rand() * 0.6;
         const rows = Array.from({ length: h }, () =>
-            Array.from({ length: w }, () => (rand() < 0.45 ? '#' : '.')).join('')
+            Array.from({ length: w }, () =>
+                rand() < fill ? (rand() < 0.15 ? '+' : '#') : '.'
+            ).join('')
         );
         const o = opts({
-            width: 1 + Math.floor(rand() * 4),
-            position: (['outside', 'inside', 'center'] as const)[round % 3],
-            corners: round % 2 ? 'square' : 'round',
-            holes: round % 4 < 2,
+            width: Math.floor(rand() * 9),
+            position: positions[Math.floor(rand() * 3)],
+            corners: rand() < 0.5 ? 'square' : 'round',
+            holes: rand() < 0.5,
         });
         assert.deepEqual(border(rows, o).rows, reference(rows, o), JSON.stringify({ rows, o }));
     }
+});
+
+test('the widest round border is a disk of radius 64.5 around one pixel', () => {
+    const r = border(['#'], { width: 64 });
+    assert.equal(r.width, 129);
+    assert.equal(r.height, 129);
+    let expected = 0;
+    for (let dy = -64; dy <= 64; dy++)
+        for (let dx = -64; dx <= 64; dx++) {
+            const inside = Math.hypot(dx, dy) < 64.5;
+            if (inside && (dx || dy)) expected++;
+            const cell = r.rows[dy + 64][dx + 64];
+            assert.equal(cell, dx || dy ? (inside ? 'o' : '.') : '#', `${dx},${dy}`);
+        }
+    assert.equal(r.changedPixels, expected);
+});
+
+test('zero-sized images change nothing', () => {
+    for (const [w, h] of [
+        [0, 0],
+        [0, 3],
+        [3, 0],
+    ]) {
+        const r = addShapeBorder(new Uint8ClampedArray(0), w, h, opts({ width: 3 }));
+        assert.deepEqual([r.width, r.height, r.changedPixels], [w, h, 0]);
+    }
+});
+
+test('a non-finite width changes nothing', () => {
+    assert.equal(border(['.#.'], { width: Number.NaN }).changedPixels, 0);
 });
 
 test('hole outlines get a border only while holes are on', () => {

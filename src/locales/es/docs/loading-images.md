@@ -74,23 +74,23 @@ Pulsa la marca de verificación o **Ctrl+Intro** (**Comando+Intro** en macOS) pa
 
 Cada trazo modificado, relleno o colocación de texto constituye un paso del historial. Un trazo de un píxel a 0,1 mm/píxel solo tiene 0,1 mm de ancho, por grande que parezca ampliado. Inspecciona las letras finas en el laminador.
 
-## Añadir un borde
+## Añadir un contorno
 
-**Borde**, junto a **Recortar** en la barra de herramientas de la vista previa, dibuja un borde de un solo color a lo largo del contorno de la forma: allí donde un píxel con color toca uno totalmente transparente. Sigue contornos irregulares y los contornos de los huecos. Todo lo que queda fuera de la imagen cuenta como transparente, así que una imagen sin transparencia recibe un marco.
+**Contorno**, junto a **Recortar** en la barra de herramientas de la vista previa, dibuja un contorno de un solo color a lo largo del borde de la forma: allí donde un píxel con color toca uno totalmente transparente. Sigue siluetas irregulares y las siluetas de los huecos. Todo lo que queda fuera de la imagen cuenta como transparente, así que una imagen sin transparencia recibe un marco.
 
-Mientras Borde está abierto, la imagen muestra una vista previa del resultado y todavía no cambia nada. El botón de marca aplica el borde como un único paso de deshacer y cierra la herramienta; X o **Esc** la cierran sin cambios. Borde, Recortar y las herramientas de retoque se usan de una en una.
+Mientras Contorno está abierto, la imagen muestra una vista previa del resultado y todavía no cambia nada. El botón de marca aplica el contorno como un único paso de deshacer y cierra la herramienta; X o **Escape** la cierran sin cambios. Contorno, Recortar y las herramientas de retoque se usan de una en una.
 
 | Ajuste | Cómo funciona | Efecto en la impresión |
 | --- | --- | --- |
-| Grosor | De 1 a 64 píxeles de imagen; 2 por defecto. | A 0,1 mm/píxel, un borde de 2 píxeles mide 0,2 mm. Revisa los bordes finos en el laminador. |
+| Grosor | De 1 a 64 píxeles de imagen; 4 por defecto. | A 0,1 mm/píxel, el contorno por defecto mide 0,4 mm, más o menos una línea de extrusión. Revisa los contornos más finos en el laminador. |
 | Color | Empieza con el más oscuro de los colores más usados de la imagen. Elige una muestra, toma un color de la imagen con el cuentagotas o usa **Otro color**. | Un color de la imagen no añade colores a la paleta. Un color que aún no está en la imagen muestra un aviso, porque añade uno. |
-| Posición | **Exterior** crece hacia la zona transparente, **Interior** cubre los píxeles de borde de la propia forma y **Centrado** reparte el grosor, con la mitad mayor por fuera. | Exterior agranda la forma. Interior mantiene su tamaño pero cubre detalles del borde. |
-| Esquinas | **Redondas** mantiene el mismo grosor en todas las direcciones, así que los bordes anchos redondean las esquinas exteriores. **Cuadradas** mantiene esquinas vivas. | Los bordes cuadrados son unas 1,4 veces más anchos en diagonal. |
-| Bordear también los huecos | Activado por defecto. Desactívalo para dejar intactos los contornos de los huecos. | Un hueco es una zona transparente que no llega al borde de la imagen. |
+| Posición | **Exterior** crece hacia la zona transparente, **Interior** cubre los píxeles del borde de la propia forma y **Centrado** reparte el grosor, con el píxel impar por fuera. | Exterior agranda la forma. Interior mantiene su tamaño pero cubre detalles del borde. |
+| Esquinas | **Redondas** mantiene el mismo grosor en todas las direcciones, así que los contornos anchos redondean las esquinas exteriores. **Cuadradas** mantiene esquinas vivas. | Los contornos cuadrados son unas 1,4 veces más anchos en diagonal. |
+| Contornear también los huecos | Activado por defecto. Desactívalo para dejar intactas las siluetas de los huecos. | Un hueco es una zona transparente que no llega al borde de la imagen. |
 
-Cuando un borde Exterior o Centrado llega al límite de la imagen, el lienzo crece por ese lado, solo lo que el borde necesita. El panel muestra el nuevo tamaño antes de aplicar. El grosor, la posición, las esquinas y el ajuste de huecos se recuerdan en este dispositivo; el color se elige de nuevo para cada imagen.
+Cuando un contorno Exterior o Centrado llega al límite de la imagen, el lienzo crece por ese lado, solo lo que el contorno necesita. El panel muestra el nuevo tamaño antes de aplicar. El grosor, la posición, las esquinas y el ajuste de huecos se recuerdan en este dispositivo. El color no se guarda entre sesiones; empieza con el más oscuro de los colores más usados de la imagen.
 
-Borde trabaja sobre la imagen subyacente, no sobre ajustes sin aplicar, y trata los píxeles parcialmente transparentes como parte de la forma. Aplica antes los ajustes si deben afectar a los píxeles bajo el borde.
+Contorno trabaja sobre la imagen subyacente, no sobre ajustes sin aplicar, y trata los píxeles parcialmente transparentes como parte de la forma. Aplica antes los ajustes si deben afectar a los píxeles bajo el contorno.
 
 ## Quitar un fondo
 

@@ -240,7 +240,7 @@
     "exportingProgress": "A exportar… {{percent}}%",
     "useColor": "Usar a cor {{color}}",
     "pixelSize": "{{size}} px",
-    "border": "Contorno"
+    "border": "Borda"
   },
   "slicerChooser": {
     "title": "Abrir no laminador",
@@ -319,12 +319,12 @@
     "trySample": "Experimentar um exemplo"
   },
   "borderTool": {
-    "title": "Contorno",
-    "width": "Largura do contorno",
+    "title": "Borda",
+    "width": "Largura da borda",
     "color": "Cor",
-    "pickFromImage": "Escolher a cor do contorno na imagem",
+    "pickFromImage": "Escolher a cor da borda na imagem",
     "otherColor": "Outra cor",
-    "newColorNote": "Esta cor ainda não está na imagem, por isso o contorno acrescenta uma cor nova.",
+    "newColorNote": "Esta cor ainda não está na imagem, por isso a borda acrescenta uma cor nova.",
     "position": "Posição",
     "outside": "Exterior",
     "inside": "Interior",
@@ -332,16 +332,18 @@
     "corners": "Cantos",
     "round": "Redondos",
     "square": "Quadrados",
-    "holes": "Contornar também os buracos",
+    "holes": "Borda também nos buracos",
     "computing": "A atualizar a pré-visualização…",
     "nothing": "Nada a alterar.",
     "changes": "Píxeis alterados: {{pixels}}.",
     "grows": "Píxeis alterados: {{pixels}}. A tela passa de {{from}} para {{to}}.",
-    "previewFailed": "Não foi possível pré-visualizar o contorno.",
-    "previewCaption": "Pré-visualização do contorno — aplique para manter",
-    "pickHint": "Clique na imagem para escolher a cor do contorno",
+    "previewFailed": "Não foi possível pré-visualizar a borda.",
+    "previewCaption": "Pré-visualização da borda — aplique para manter",
+    "pickHint": "Clique na imagem para escolher a cor da borda",
     "cancel": "Cancelar (Esc)",
-    "apply": "Aplicar contorno"
+    "apply": "Aplicar borda",
+    "chooseColor": "Escolha uma cor para a borda.",
+    "tooLarge": "A tela passaria para {{size}}, mais do que este dispositivo consegue abrir ({{max}}). Experimente uma borda mais fina ou Interior."
   },
   "colorCleanup": {
     "title": "Limpar cores",
