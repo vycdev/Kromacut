@@ -149,9 +149,8 @@ test('@smoke Round edges rounds the corners of an image without transparency', a
     await expect.poll(() => swatchTitles(page)).toEqual(['#d64541  alpha:255  count:16384']);
 
     await roundButton(page).click();
-    // Radius 4 takes 8 pixels from each corner.
+    // Radius 4 takes 8 pixels from each corner, so there is something to change.
     await expect(status(page)).toHaveText('Removes 32 px, fills 0 px.');
-    await expect(status(page)).not.toHaveText('Nothing to change.');
     // At radius 42, as the maintainer tried: 425 pixels per corner.
     const slider = options(page).getByRole('slider');
     await slider.focus();

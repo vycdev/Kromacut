@@ -275,6 +275,23 @@ test('a fully opaque image gets its four corners rounded: beyond the image is tr
     // The corner chip of a known radius: 8 pixels at radius 4, 425 at radius 42.
     assert.equal(cornerChip(4), 8);
     assert.equal(cornerChip(42), 425);
+    // And exactly those pixels: outside the disk of radius r centered r px in, mirrored at
+    // every corner.
+    for (const r of [4, 16]) {
+        const s = 4 * r + 8;
+        const { data } = run(
+            image(s, s, () => RED),
+            { radius: r }
+        );
+        for (let y = 0; y < s; y++) {
+            for (let x = 0; x < s; x++) {
+                const dx = Math.max(0, r - Math.min(x, s - 1 - x));
+                const dy = Math.max(0, r - Math.min(y, s - 1 - y));
+                const out = dx > 0 && dy > 0 && dx * dx + dy * dy > r * r;
+                assert.equal(alpha(data, s, x, y), out ? 0 : 255, `r=${r} at ${x},${y}`);
+            }
+        }
+    }
 });
 
 test('an image is rounded as if it lay inside a transparent margin, never adding outside it', () => {
@@ -377,6 +394,18 @@ test('a shape touching the image border rounds where it meets it', () => {
     const band = image(30, 20, (_x, y) => (y >= 4 && y < 16 ? BLUE : null));
     const banded = run(band, { radius: 4 });
     assert.deepEqual(banded.stats, { removed: 4 * cornerChip(4), added: 0 });
+    // A piece of a few pixels cut off at the image border is a speck like any other: here the
+    // trimmed bottom corners leave 3 pixels of a hole's wall on the bottom row, and they go.
+    const walled = image(11, 25, (x, y) =>
+        (y >= 8 && y <= 12 && x >= 4) ||
+        (y === 13 && x >= 3) ||
+        (y >= 20 && y <= 23 && x >= 1 && x <= 7)
+            ? null
+            : RED
+    );
+    const unwalled = run(walled, { radius: 4, holes: false });
+    for (let x = 0; x < 11; x++)
+        assert.equal(alpha(unwalled.data, 11, x, 24), 0, `bottom row ${x}`);
     // A blank image has no edge.
     const blank = image(8, 8, () => null);
     assert.deepEqual(run(blank, { radius: 3 }).stats, { removed: 0, added: 0 });
@@ -829,6 +858,9 @@ test('tiny and fully bordered images work at the largest radius', () => {
         const notch = run(notched, { radius: 4, holes });
         assert.ok(notch.stats.added > 0, `holes ${holes}`);
         assert.equal(alpha(notch.data, 30, 10, 11), 255, `holes ${holes}`);
+        // The notch's outer corners on the top border round.
+        assert.equal(alpha(notch.data, 30, 9, 0), 0, `holes ${holes}`);
+        assert.equal(alpha(notch.data, 30, 20, 0), 0, `holes ${holes}`);
     }
 });
 

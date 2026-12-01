@@ -3,8 +3,8 @@
  *
  * The shape is every pixel with alpha > 0; its edge is where such a pixel meets a fully
  * transparent one. Everything beyond the image counts as fully transparent, so the image border
- * is an edge too: a fully opaque image gets its four corners rounded, and a shape that runs off
- * the canvas rounds where it meets the border. Nothing is ever added outside the image.
+ * is an edge too: a fully opaque image gets its four corners rounded, and a shape that touches
+ * the image border rounds where it meets it. Nothing is ever added outside the image.
  *
  * - Outer corners: a morphological opening with a disk of the radius. Shape pixels that no disk
  *   of the radius inside the shape covers become fully transparent.
@@ -21,9 +21,9 @@
  *   parts are never cut, and the same protection keeps narrow gaps and small holes open when
  *   inner corners are filled. Pinholes and specks of a few pixels are looked past.
  * - Holes (optional): transparent areas that do not touch the image border (one that does is
- *   part of the outside). Left alone, they
- *   count as shape in the outer pass and, while still enclosed, in the inner one, and are never
- *   filled; a hole right at a trimmed corner can still open up.
+ *   part of the outside). Left alone, they count as shape in the outer pass and, while still
+ *   enclosed, in the inner one, and are never filled; a hole right at a trimmed corner can
+ *   still open up.
  *
  * The work is a few exact Euclidean distance transforms (Felzenszwalb–Huttenlocher), a weighted
  * one for the disks of thin parts, and a few connected-component passes, all linear in the pixel
