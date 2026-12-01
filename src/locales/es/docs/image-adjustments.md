@@ -49,6 +49,8 @@ Excepto Exposición y Matiz, los deslizadores usan pasos enteros. El alfa no cam
 
 **Aplicar** incorpora el aspecto actual a la imagen subyacente, devuelve los deslizadores a cero y crea un paso en el historial. No reduce colores, genera el modelo ni cambia ajustes de impresión.
 
+La vista previa y Aplicar se ejecutan en segundo plano cuando es posible. Mientras Aplicar se ejecuta, los controles de ajuste esperan. Si falla una vista previa, **Reintentar vista previa** vuelve a calcular los ajustes actuales. Si Aplicar falla, se conservan la imagen actual y los valores de los deslizadores para que puedas reintentarlo.
+
 La distinción importa:
 
 - **Cuantización, Redimensionar imagen, Descargar imagen y generación 3D usan la imagen de trabajo subyacente**, no los ajustes de vista previa sin aplicar.

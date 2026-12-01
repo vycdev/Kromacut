@@ -11,12 +11,13 @@ interface EncodedDigests {
     encodedDigests: Promise<string>[];
 }
 
-/** SHA-256 of the RGBA pixels of every 1000x835 canvas encoded so far, oldest first. */
+/** SHA-256 of the RGBA pixels of every 1000x835 canvas the page encoded so far, oldest first. */
 const encodedDigests = (page: Page) =>
     page.evaluate(() => Promise.all((window as unknown as EncodedDigests).encodedDigests));
 
 test.beforeEach(async ({ page }) => {
-    // Dedither encodes its 1000x835 input and then its result; record both.
+    // Dedither's input is captured and encoded in the image-editing worker, so the
+    // page encodes only the 1000x835 result; record it.
     await page.addInitScript(() => {
         localStorage.clear();
         const state = window as unknown as EncodedDigests;
@@ -56,13 +57,9 @@ test('@smoke dedither applies the pinned deterministic result in the browser wor
     for (const attempt of [1, 2]) {
         const seen = (await encodedDigests(page)).length;
         await apply.click();
-        await expect.poll(async () => (await encodedDigests(page)).length).toBe(seen + 2);
+        await expect.poll(async () => (await encodedDigests(page)).length).toBe(seen + 1);
         await expect(apply).toBeEnabled();
-        const [input, output] = (await encodedDigests(page)).slice(seen);
-        // The browser decodes the same input pixels the golden was made from.
-        expect(input, `input ${attempt}`).toBe(
-            'ed195776ae54e7a2e50876471e1c69dd0cc77072ddcec3021b45e03307cb002f'
-        );
+        const [output] = (await encodedDigests(page)).slice(seen);
         expect(output, `output ${attempt}`).toBe(golden);
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
         await expect(apply).toBeEnabled();
@@ -100,10 +97,10 @@ test('@smoke a dedither started in 2D still commits after switching to 3D', asyn
                 check();
             })
     );
-    await expect.poll(async () => (await encodedDigests(page)).length).toBe(2);
+    await expect.poll(async () => (await encodedDigests(page)).length).toBe(1);
     await page.getByRole('button', { name: '2D', exact: true }).click();
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
-    expect((await encodedDigests(page))[1]).toBe(goldens['rocco w4 p3']);
+    expect((await encodedDigests(page))[0]).toBe(goldens['rocco w4 p3']);
     await expect(currentSize(page)).toContainText('1000x835');
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 });
@@ -125,9 +122,9 @@ async function roccoWithWasm(page: Page) {
 
 async function dedither(page: Page) {
     await page.getByTestId('dedither-apply').click();
-    await expect.poll(async () => (await encodedDigests(page)).length).toBe(2);
+    await expect.poll(async () => (await encodedDigests(page)).length).toBe(1);
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
-    return (await encodedDigests(page))[1];
+    return (await encodedDigests(page))[0];
 }
 
 test('@smoke experimental WebAssembly dedithers to the same pinned result', async ({ page }) => {
@@ -175,7 +172,7 @@ test('@smoke dedither falls back to JavaScript when the WebAssembly download sta
     });
     await roccoWithWasm(page);
     await page.getByTestId('dedither-apply').click();
-    await expect.poll(async () => (await encodedDigests(page)).length, { timeout: 60_000 }).toBe(2);
-    expect((await encodedDigests(page))[1]).toBe(goldens['rocco w4 p1']);
+    await expect.poll(async () => (await encodedDigests(page)).length, { timeout: 60_000 }).toBe(1);
+    expect((await encodedDigests(page))[0]).toBe(goldens['rocco w4 p1']);
     expect((await warning).text()).toContain('timed out');
 });

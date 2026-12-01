@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
 import { ADJUSTMENT_DEFAULTS } from '../lib/applyAdjustments';
@@ -156,19 +156,44 @@ export function useImageEditingActions({
             if (sourceUrl) URL.revokeObjectURL(sourceUrl);
         }
     };
+    // Apply renders in the background. Until it lands, the adjustment controls and touch-up
+    // input are paused and slider commits are ignored, so a change made meanwhile is not baked
+    // over and then reset with the panel. Touch-up saves already queued land first, as their
+    // own Undo steps, and Apply starts from the image they leave.
+    const [bakingAdjustments, setBakingAdjustments] = useState(false);
+    const baking = useRef(0);
     const bakeAdjustments = async (values: Record<string, number>) => {
-        const current = beginEdit();
-        if (!current || !canvasPreviewRef.current) return;
+        const preview = canvasPreviewRef.current;
+        if (!preview || operation.current.busy) return;
+        baking.current++;
+        setBakingAdjustments(true);
+        let current: (() => boolean) | null = null;
         try {
+            if (preview.hasPendingTouchUps?.()) {
+                await preview.settleTouchUps?.();
+                // Let React render the image those saves committed before taking the guard.
+                await new Promise<void>((resolve) =>
+                    requestAnimationFrame(() => setTimeout(resolve, 0))
+                );
+            }
+            current = beginEdit();
+            if (!current || !canvasPreviewRef.current) return;
             const blob = await canvasPreviewRef.current.exportAdjustedImageBlob?.(values);
             if (!blob || !current()) return;
             commit(blob);
             setAdjustments(ADJUSTMENT_DEFAULTS);
             resetAdjustmentsPanel();
         } catch (error) {
-            if (current()) console.warn('Bake adjustments failed', error);
+            if (current?.()) {
+                console.warn('Bake adjustments failed', error);
+                alert(t('workspace:adjustmentsPanel.applyRenderFailed'));
+            }
+        } finally {
+            if (--baking.current === 0) setBakingAdjustments(false);
         }
     };
+    /** True while an Apply is rendering; slider commits wait for it. */
+    const isBakingAdjustments = () => baking.current > 0;
     const saveCrop = async () => {
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current) return;
@@ -253,6 +278,8 @@ export function useImageEditingActions({
         loadBundledImage,
         resizeCurrentImage,
         bakeAdjustments,
+        bakingAdjustments,
+        isBakingAdjustments,
         saveCrop,
         cancelCrop,
         commitTouchUp,
