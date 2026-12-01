@@ -74,6 +74,24 @@ Click the check button or press **Ctrl+Enter** (**Command+Enter** on macOS) to a
 
 Each changed stroke, fill, or text placement is one image-history step. A 1-pixel stroke at 0.1 mm/pixel is only 0.1 mm wide, however large it looks when zoomed in. Inspect narrow lettering in the slicer.
 
+## Add A Border
+
+**Border**, next to **Crop** in the preview toolbar, draws a one-color border along the edge of the shape: wherever a colored pixel meets a fully transparent one. It follows irregular outlines and the outlines of holes. Everything beyond the image counts as transparent, so an image without transparency gets a frame.
+
+While Border is open, the image previews the result and nothing changes yet. The check button applies the border as one Undo step and closes the tool; X or **Escape** closes it without changes. Border, Crop, and the touch-up tools are used one at a time.
+
+| Setting          | How it works                                                                                                                                            | Effect on the print                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Width            | 1 to 64 image pixels, default 2.                                                                                                                        | At 0.1 mm/pixel, a 2-pixel border is 0.2 mm wide. Check thin borders in the slicer.                              |
+| Color            | Starts with the darkest of the most used image colors. Choose a color chip, pick from the image with the eyedropper, or use **Other color**.            | An image color adds no new color to the palette. A color not yet in the image shows a note, because it adds one. |
+| Position         | **Outside** grows into the transparent area, **Inside** covers the shape's own edge pixels, and **Centered** splits the width, the larger half outside. | Outside makes the shape bigger. Inside keeps its size but covers edge detail.                                    |
+| Corners          | **Round** keeps the same width in every direction, so wide borders round the outer corners. **Square** keeps sharp corners.                             | Square borders are about 1.4 times wider across diagonals.                                                       |
+| Border holes too | On by default. Turn it off to leave the outlines of holes alone.                                                                                        | A hole is a transparent area that does not reach the image edge.                                                 |
+
+When an Outside or Centered border reaches the image edge, the canvas grows on that side, only as much as the border needs. The panel shows the new size before you apply. The width, position, corner, and hole settings are remembered on this device; the color is chosen again for each image.
+
+Border works on the underlying image, not on unbaked adjustments, and treats partly transparent pixels as part of the shape. Apply adjustments first if they should affect the pixels under the border.
+
 ## Remove A Background
 
 There is no automatic subject-selection or AI background-removal control. For a flat background, click its swatch in Image colors, choose **Recolor…**, make it fully transparent, and Apply. This removes every exact match, including matching subject pixels. Use Eraser for local removal and checkerboard to inspect the outline.

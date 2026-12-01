@@ -239,7 +239,8 @@
     "choosePreviewView": "Alege modul previzualizării 3D (curent: {{mode}})",
     "exportingProgress": "Se exportă… {{percent}}%",
     "useColor": "Folosește culoarea {{color}}",
-    "pixelSize": "{{size}} px"
+    "pixelSize": "{{size}} px",
+    "border": "Contur"
   },
   "slicerChooser": {
     "title": "Deschide în slicer",
@@ -316,6 +317,31 @@
     "description": "PNG, JPG, WebP sau orice imagine pe care o deschide browserul. Rămâne pe acest dispozitiv.",
     "chooseImage": "Alege imaginea",
     "trySample": "Încearcă un exemplu"
+  },
+  "borderTool": {
+    "title": "Contur",
+    "width": "Grosimea conturului",
+    "color": "Culoare",
+    "pickFromImage": "Alege culoarea conturului din imagine",
+    "otherColor": "Altă culoare",
+    "newColorNote": "Această culoare nu este încă în imagine, așa că și conturul adaugă o culoare nouă.",
+    "position": "Poziție",
+    "outside": "În exterior",
+    "inside": "În interior",
+    "centered": "Centrat",
+    "corners": "Colțuri",
+    "round": "Rotunde",
+    "square": "Pătrate",
+    "holes": "Contur și în jurul găurilor",
+    "computing": "Se actualizează previzualizarea…",
+    "nothing": "Nimic de schimbat.",
+    "changes": "Pixeli modificați: {{pixels}}.",
+    "grows": "Pixeli modificați: {{pixels}}. Pânza crește de la {{from}} la {{to}}.",
+    "previewFailed": "Previzualizarea conturului nu a reușit.",
+    "previewCaption": "Previzualizare contur — aplică pentru a-l păstra",
+    "pickHint": "Dă clic pe imagine pentru a alege culoarea conturului",
+    "cancel": "Anulează (Esc)",
+    "apply": "Aplică conturul"
   },
   "colorCleanup": {
     "title": "Curăță culorile",

@@ -27,6 +27,7 @@
     "deditherPass": "Rasterglättung, Durchlauf {{pass}}",
     "cleanEdges": "Kanten werden bereinigt",
     "mergeSmallColors": "Kleine Farben werden zusammengeführt",
+    "addBorder": "Rand wird hinzugefügt",
     "quantize": "Farben werden quantisiert",
     "processing": "Verarbeitung",
     "processImage": "Bild wird verarbeitet",

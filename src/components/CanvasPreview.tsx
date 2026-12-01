@@ -22,7 +22,7 @@ import {
     strokeLinePoints,
     wrapTextLines,
 } from '../lib/touchup';
-import type { SwatchCanvasPick, SwatchCanvasView, TouchUpTool } from '../types';
+import type { CanvasToolPreview, SwatchCanvasPick, SwatchCanvasView, TouchUpTool } from '../types';
 import {
     densestWindow,
     dimOtherColors,
@@ -81,6 +81,31 @@ interface Props {
     swatchView?: SwatchCanvasView | null;
     /** Image colors pick mode: a left click reports the clicked pixel's color. */
     swatchPick?: SwatchCanvasPick | null;
+    /** A shape-edge tool's result, drawn instead of the image and fitted with its margins. */
+    toolPreview?: CanvasToolPreview | null;
+}
+
+/**
+ * Where the image sits in the preview at zoom 1: fitted and centered, or with a tool preview,
+ * fitted so the preview's added margins show too.
+ */
+function fitImage(
+    cw: number,
+    ch: number,
+    iw: number,
+    ih: number,
+    tool: CanvasToolPreview | null | undefined
+) {
+    const fw = tool ? tool.canvas.width : iw;
+    const fh = tool ? tool.canvas.height : ih;
+    const ox = tool ? tool.offsetX : 0;
+    const oy = tool ? tool.offsetY : 0;
+    const baseScale = Math.min(cw / fw, ch / fh);
+    return {
+        baseScale,
+        dx: (cw - fw * baseScale) / 2 + ox * baseScale,
+        dy: (ch - fh * baseScale) / 2 + oy * baseScale,
+    };
 }
 
 /** Strength of the highlight's dimming: other colors keep 30% of their brightness. */
@@ -131,6 +156,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             onTouchUpExit,
             swatchView = null,
             swatchPick = null,
+            toolPreview = null,
         },
         ref
     ) => {
@@ -170,6 +196,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
         // Offscreen originals & processed versions
         const originalCanvasRef = useRef<HTMLCanvasElement | null>(null);
+        // A shape-edge tool's preview and what is drawn for it (with live adjustments applied).
+        const toolPreviewRef = useRef(toolPreview);
+        toolPreviewRef.current = toolPreview;
+        const toolPreviewDisplayRef = useRef<HTMLCanvasElement | null>(null);
         // Image colors view (dim or merge preview) at image size; null draws the image itself.
         const swatchCanvasRef = useRef<HTMLCanvasElement | null>(null);
         const {
@@ -238,11 +268,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const ih = original?.height || img.height;
             if (!iw || !ih) return;
 
-            const baseScale = Math.min(cw / iw, ch / ih);
-            const dw = iw * baseScale;
-            const dh = ih * baseScale;
-            const dx = (cw - dw) / 2;
-            const dy = (ch - dh) / 2;
+            const { baseScale, dx, dy } = fitImage(cw, ch, iw, ih, toolPreviewRef.current);
 
             const userZoom = zoomRef.current || 1;
             const totalScale = baseScale * userZoom;
@@ -262,15 +288,27 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             // Image colors highlight or merge preview, built from the unadjusted pixels.
             const swatchCanvas = swatchCanvasRef.current;
             const source = original ?? img;
-            const display =
-                swatchCanvas && swatchCanvas.width === iw && swatchCanvas.height === ih
-                    ? swatchCanvas
-                    : hasAdjustments && adjustments
-                      ? adjustedPreview(source, adjustmentsSig, adjustments, () =>
-                            drawToCanvasRef.current()
-                        )
-                      : source;
-            ctx.drawImage(display, 0, 0, iw, ih);
+            const tool = toolPreviewRef.current;
+            const toolDisplay = toolPreviewDisplayRef.current;
+            if (tool && toolDisplay) {
+                ctx.drawImage(
+                    toolDisplay,
+                    -tool.offsetX,
+                    -tool.offsetY,
+                    toolDisplay.width,
+                    toolDisplay.height
+                );
+            } else {
+                const display =
+                    swatchCanvas && swatchCanvas.width === iw && swatchCanvas.height === ih
+                        ? swatchCanvas
+                        : hasAdjustments && adjustments
+                          ? adjustedPreview(source, adjustmentsSig, adjustments, () =>
+                                drawToCanvasRef.current()
+                            )
+                          : source;
+                ctx.drawImage(display, 0, 0, iw, ih);
+            }
             // resolve any waiters that are awaiting the next draw
             try {
                 const waiters = drawWaitersRef.current.splice(0);
@@ -307,11 +345,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             const iw = original?.width || img.width;
             const ih = original?.height || img.height;
             if (!iw || !ih) return null;
-            const baseScale = Math.min(cw / iw, ch / ih);
+            const { baseScale, dx, dy } = fitImage(cw, ch, iw, ih, toolPreviewRef.current);
             const dw = iw * baseScale;
             const dh = ih * baseScale;
-            const dx = (cw - dw) / 2;
-            const dy = (ch - dh) / 2;
             return { baseScale, dx, dy, dw, dh, cw, ch, iw, ih };
         };
 
@@ -788,6 +824,30 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             return () => cancelAnimationFrame(frame);
             // The key captures the view; the image identity and adjustments trigger a rebuild.
         }, [swatchViewKey, loadedCanvas, imageSrc, adjustmentsSig, requestDraw]);
+        // A tool preview shows live adjustments too, so it looks like the applied result.
+        useEffect(() => {
+            if (!toolPreview) {
+                if (toolPreviewDisplayRef.current) {
+                    toolPreviewDisplayRef.current = null;
+                    requestDraw();
+                }
+                return;
+            }
+            let display = toolPreview.canvas;
+            const adj = adjustmentsRef.current;
+            if (adjustmentsSig && adj) {
+                const { width, height } = toolPreview.canvas;
+                const data = toolPreview.canvas.getContext('2d')?.getImageData(0, 0, width, height);
+                if (data) {
+                    display = document.createElement('canvas');
+                    display.width = width;
+                    display.height = height;
+                    display.getContext('2d')?.putImageData(applyAdjustments(data, adj), 0, 0);
+                }
+            }
+            toolPreviewDisplayRef.current = display;
+            requestDraw();
+        }, [toolPreview, adjustmentsSig, requestDraw]);
         // Pick mode samples the cached readback too; free it once neither needs it.
         useEffect(() => {
             if (!swatchPickActive && !swatchViewKey) swatchSourceRef.current = null;
@@ -1614,15 +1674,20 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 }}
             >
                 <canvas ref={canvasRef} style={{ imageRendering: 'pixelated' }} />
-                {imageLoaded && (swatchPickActive || swatchView?.kind === 'merge') ? (
+                {imageLoaded &&
+                (swatchPickActive || swatchView?.kind === 'merge' || toolPreview) ? (
                     <SwatchCanvasOverlay
                         caption={
                             swatchView?.kind === 'merge'
                                 ? swatchView.caption
                                 : swatchPickActive
                                   ? (swatchPick?.hint ?? null)
-                                  : null
+                                  : (toolPreview?.caption ?? null)
                         }
+                        previewing={
+                            swatchView?.kind === 'merge' || (!swatchPickActive && !!toolPreview)
+                        }
+                        placement={toolPreview ? 'bottom' : 'top'}
                         inset={swatchView?.kind === 'merge' ? mergeInset : null}
                         insetSize={INSET_SIZE}
                     />

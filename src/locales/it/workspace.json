@@ -239,7 +239,8 @@
     "choosePreviewView": "Scegli la visualizzazione dell'anteprima 3D (attuale: {{mode}})",
     "exportingProgress": "Esportazione… {{percent}}%",
     "useColor": "Usa il colore {{color}}",
-    "pixelSize": "{{size}} px"
+    "pixelSize": "{{size}} px",
+    "border": "Bordo"
   },
   "slicerChooser": {
     "title": "Apri nello slicer",
@@ -316,6 +317,31 @@
     "description": "PNG, JPG, WebP o qualsiasi immagine che il browser sa aprire. Resta su questo dispositivo.",
     "chooseImage": "Scegli immagine",
     "trySample": "Prova un esempio"
+  },
+  "borderTool": {
+    "title": "Bordo",
+    "width": "Spessore del bordo",
+    "color": "Colore",
+    "pickFromImage": "Scegli il colore del bordo dall'immagine",
+    "otherColor": "Altro colore",
+    "newColorNote": "Questo colore non è ancora nell'immagine, quindi il bordo aggiunge un nuovo colore.",
+    "position": "Posizione",
+    "outside": "Esterno",
+    "inside": "Interno",
+    "centered": "Centrato",
+    "corners": "Angoli",
+    "round": "Arrotondati",
+    "square": "Squadrati",
+    "holes": "Bordo anche intorno ai buchi",
+    "computing": "Aggiornamento anteprima…",
+    "nothing": "Niente da cambiare.",
+    "changes": "Pixel modificati: {{pixels}}.",
+    "grows": "Pixel modificati: {{pixels}}. La tela passa da {{from}} a {{to}}.",
+    "previewFailed": "Impossibile mostrare l'anteprima del bordo.",
+    "previewCaption": "Anteprima del bordo: applica per mantenerlo",
+    "pickHint": "Fai clic sull'immagine per scegliere il colore del bordo",
+    "cancel": "Annulla (Esc)",
+    "apply": "Applica bordo"
   },
   "colorCleanup": {
     "title": "Ripulisci i colori",

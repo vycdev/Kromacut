@@ -235,7 +235,8 @@
         "choosePreviewView": "选择 3D 预览视图（当前为{{mode}}）",
         "exportingProgress": "正在导出… {{percent}}%",
         "useColor": "使用颜色 {{color}}",
-        "pixelSize": "{{size}} px"
+        "pixelSize": "{{size}} px",
+        "border": "描边"
     },
     "slicerChooser": {
         "title": "在切片软件中打开",
@@ -312,6 +313,31 @@
         "description": "支持 PNG、JPG、WebP 及浏览器能打开的任何图像。图像始终保留在此设备上。",
         "chooseImage": "选择图像",
         "trySample": "试用示例"
+    },
+    "borderTool": {
+        "title": "描边",
+        "width": "描边宽度",
+        "color": "颜色",
+        "pickFromImage": "从图像中选取描边颜色",
+        "otherColor": "其他颜色",
+        "newColorNote": "图像中还没有这个颜色，描边会增加一种新颜色。",
+        "position": "位置",
+        "outside": "外侧",
+        "inside": "内侧",
+        "centered": "居中",
+        "corners": "拐角",
+        "round": "圆角",
+        "square": "直角",
+        "holes": "孔洞也描边",
+        "computing": "正在更新预览…",
+        "nothing": "没有需要更改的内容。",
+        "changes": "更改的像素：{{pixels}}。",
+        "grows": "更改的像素：{{pixels}}。画布从 {{from}} 扩大到 {{to}}。",
+        "previewFailed": "无法预览描边。",
+        "previewCaption": "描边预览 — 应用后保留",
+        "pickHint": "点击图像选取描边颜色",
+        "cancel": "取消 (Esc)",
+        "apply": "应用描边"
     },
     "colorCleanup": {
         "title": "清理颜色",

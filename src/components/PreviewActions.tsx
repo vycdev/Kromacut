@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import type { PreviewColorMode, PreviewRenderMode, TouchUpTool } from '@/types';
+import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
     RotateCcw,
     RotateCw,
@@ -32,6 +32,7 @@ import {
     PaintBucket,
     Palette,
     Pipette,
+    SquareSquare,
     Type,
 } from 'lucide-react';
 
@@ -96,6 +97,11 @@ export interface PreviewActionsProps {
     onTouchUpTextSizeChange?: (size: number) => void;
     /** Current image palette for palette-aware color selection */
     paletteColors?: string[];
+    /** 2D shape-edge tool shown after crop; one at a time, like the touch-up tools. */
+    shapeEdgeTool?: ShapeEdgeTool | null;
+    onShapeEdgeToolChange?: (tool: ShapeEdgeTool | null) => void;
+    /** The open shape-edge tool's options row, shown under the toolbar. */
+    shapeEdgeOptions?: React.ReactNode;
 }
 
 export const PreviewActions: React.FC<PreviewActionsProps> = ({
@@ -145,6 +151,9 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     touchUpTextSize = 24,
     onTouchUpTextSizeChange,
     paletteColors = [],
+    shapeEdgeTool = null,
+    onShapeEdgeToolChange,
+    shapeEdgeOptions,
 }) => {
     const { t } = useTranslation('workspace');
     const [previewModeMenuOpen, setPreviewModeMenuOpen] = React.useState(false);
@@ -219,6 +228,18 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
     // Undo and Redo stay while there is history to step through.
     const showHistory = showImageTools || canUndo || canRedo;
     const showTouchUpTools = mode === '2d' && hasImage && !isCropMode && !!onTouchUpToolChange;
+    const showShapeEdgeTools = mode === '2d' && hasImage && !isCropMode && !!onShapeEdgeToolChange;
+    const shapeEdgeToolOptions: Array<{
+        value: ShapeEdgeTool;
+        label: string;
+        icon: React.ReactNode;
+    }> = [
+        {
+            value: 'border',
+            label: t('previewActions.border'),
+            icon: <SquareSquare className="w-4 h-4" />,
+        },
+    ];
     const touchUpColorRelevant =
         touchUpTool === 'brush' ||
         touchUpTool === 'fill' ||
@@ -438,6 +459,30 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         </Button>
                     </>
                 ))}
+            {showShapeEdgeTools &&
+                shapeEdgeToolOptions.map(({ value, label, icon }) => {
+                    const active = shapeEdgeTool === value;
+                    return (
+                        <Button
+                            key={value}
+                            size="icon"
+                            title={label}
+                            aria-label={label}
+                            aria-pressed={active}
+                            data-testid={`shape-edge-tool-${value}`}
+                            disabled={!imageAvailable}
+                            onClick={() => onShapeEdgeToolChange?.(active ? null : value)}
+                            className={
+                                'bg-primary hover:bg-primary/80 text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed' +
+                                (active
+                                    ? ' ring-2 ring-ring ring-offset-2 ring-offset-background'
+                                    : '')
+                            }
+                        >
+                            {icon}
+                        </Button>
+                    );
+                })}
 
             {/* Download button logic */}
             {mode === '2d' ? (
@@ -572,6 +617,9 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                         <Trash2 className="w-4 h-4" />
                     </Button>
                 </>
+            )}
+            {showShapeEdgeTools && shapeEdgeTool && shapeEdgeOptions && (
+                <div className="w-full flex justify-end">{shapeEdgeOptions}</div>
             )}
             {showTouchUpTools && touchUpTool && imageAvailable && (
                 <div className="w-full flex justify-end">

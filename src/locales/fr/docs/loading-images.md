@@ -74,6 +74,24 @@ Cliquez sur la coche ou appuyez sur **Ctrl+Entrée** (**Commande+Entrée** sur m
 
 Chaque trait modifié, remplissage ou placement de texte constitue une étape de l’historique. Un trait d’un pixel à 0,1 mm/pixel ne mesure que 0,1 mm de large, même s’il paraît grand à fort zoom. Examinez les lettres fines dans le logiciel de découpe.
 
+## Ajouter une bordure
+
+**Bordure**, à côté de **Recadrer** dans la barre d'outils de l'aperçu, trace une bordure d'une seule couleur le long du bord de la forme : partout où un pixel coloré touche un pixel entièrement transparent. Elle suit les contours irréguliers et les contours des trous. Tout ce qui est hors de l'image compte comme transparent : une image sans transparence reçoit donc un cadre.
+
+Tant que Bordure est ouvert, l'image affiche un aperçu du résultat et rien ne change encore. Le bouton coche applique la bordure en une seule étape d'annulation et ferme l'outil ; X ou **Échap** le ferme sans modification. Bordure, Recadrer et les outils de retouche s'utilisent un à la fois.
+
+| Réglage | Fonctionnement | Effet sur l'impression |
+| --- | --- | --- |
+| Largeur | 1 à 64 pixels d'image, 2 par défaut. | À 0,1 mm/pixel, une bordure de 2 pixels mesure 0,2 mm. Vérifiez les bordures fines dans le slicer. |
+| Couleur | Commence par la plus foncée des couleurs les plus utilisées de l'image. Choisissez une pastille, prélevez une couleur dans l'image avec la pipette ou utilisez **Autre couleur**. | Une couleur de l'image n'ajoute aucune couleur à la palette. Une couleur absente de l'image affiche une note, car elle en ajoute une. |
+| Position | **Extérieur** s'étend dans la zone transparente, **Intérieur** recouvre les pixels de bord de la forme et **Centré** partage la largeur, la plus grande moitié à l'extérieur. | Extérieur agrandit la forme. Intérieur garde sa taille mais recouvre les détails du bord. |
+| Coins | **Arrondis** garde la même largeur dans toutes les directions : les bordures larges arrondissent les coins extérieurs. **Carrés** garde des coins nets. | Les bordures carrées sont environ 1,4 fois plus larges en diagonale. |
+| Border aussi les trous | Activé par défaut. Désactivez-le pour laisser les contours des trous intacts. | Un trou est une zone transparente qui n'atteint pas le bord de l'image. |
+
+Quand une bordure Extérieur ou Centré atteint le bord de l'image, le canevas s'agrandit de ce côté, juste autant que nécessaire. Le panneau affiche la nouvelle taille avant l'application. La largeur, la position, les coins et le réglage des trous sont mémorisés sur cet appareil ; la couleur est choisie à nouveau pour chaque image.
+
+Bordure travaille sur l'image sous-jacente, pas sur les réglages non appliqués, et compte les pixels partiellement transparents comme faisant partie de la forme. Appliquez d'abord les réglages s'ils doivent affecter les pixels sous la bordure.
+
 ## Retirer un arrière-plan
 
 Il n’existe pas de sélection automatique du sujet ni de suppression d’arrière-plan par IA. Pour un fond uni, cliquez sur son échantillon dans Couleurs de l’image, choisissez **Recolorer…**, rendez-le entièrement transparent et appliquez. Cela supprime toutes les correspondances exactes, y compris dans le sujet. Utilisez la gomme pour une suppression locale et le damier pour examiner le contour.

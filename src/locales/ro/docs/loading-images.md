@@ -74,6 +74,24 @@ Apasă butonul de confirmare sau **Ctrl+Enter** (**Command+Enter** pe macOS) pen
 
 Fiecare trasare, umplere sau plasare de text care schimbă imaginea este un pas în istoricul imaginii. O linie de 1 pixel la 0,1 mm/pixel are doar 0,1 mm lățime, oricât de mare pare la zoom. Inspectează literele înguste în slicer.
 
+## Adaugă un contur
+
+**Contur**, lângă **Decupează** în bara de instrumente a previzualizării, desenează un contur de o singură culoare de-a lungul marginii formei: oriunde un pixel colorat întâlnește unul complet transparent. Urmează contururi neregulate și contururile găurilor. Tot ce se află în afara imaginii contează ca transparent, așa că o imagine fără transparență primește o ramă.
+
+Cât timp Contur este deschis, imaginea arată o previzualizare a rezultatului și încă nu se schimbă nimic. Butonul cu bifă aplică conturul ca un singur pas de anulare și închide instrumentul; X sau **Esc** îl închide fără modificări. Contur, Decupează și instrumentele de retuș se folosesc pe rând.
+
+| Setare | Cum funcționează | Efect asupra printului |
+| --- | --- | --- |
+| Grosime | Între 1 și 64 de pixeli de imagine, implicit 2. | La 0,1 mm/pixel, un contur de 2 pixeli are 0,2 mm. Verifică contururile subțiri în slicer. |
+| Culoare | Pornește de la cea mai închisă dintre culorile cele mai folosite din imagine. Alege o mostră, ia o culoare din imagine cu pipeta sau folosește **Altă culoare**. | O culoare din imagine nu adaugă nicio culoare nouă în paletă. O culoare care nu e încă în imagine afișează o notă, pentru că adaugă una. |
+| Poziție | **În exterior** crește în zona transparentă, **În interior** acoperă pixelii de margine ai formei, iar **Centrat** împarte grosimea, cu jumătatea mai mare în exterior. | În exterior mărește forma. În interior îi păstrează dimensiunea, dar acoperă detaliile de margine. |
+| Colțuri | **Rotunde** păstrează aceeași grosime în toate direcțiile, așa că un contur lat rotunjește colțurile exterioare. **Pătrate** păstrează colțurile ascuțite. | Contururile pătrate sunt de aproximativ 1,4 ori mai late pe diagonală. |
+| Contur și în jurul găurilor | Activat implicit. Dezactivează-l ca să lași neatinse contururile găurilor. | O gaură este o zonă transparentă care nu ajunge la marginea imaginii. |
+
+Când un contur În exterior sau Centrat ajunge la marginea imaginii, pânza crește pe acea parte, exact cât are nevoie conturul. Panoul arată noua dimensiune înainte să aplici. Grosimea, poziția, colțurile și setarea pentru găuri sunt memorate pe acest dispozitiv; culoarea se alege din nou pentru fiecare imagine.
+
+Contur lucrează pe imaginea de bază, nu pe ajustările neaplicate, și consideră pixelii parțial transparenți parte din formă. Aplică mai întâi ajustările dacă trebuie să afecteze pixelii de sub contur.
+
 ## Elimină un fundal
 
 Nu există selecție automată a subiectului sau comandă AI de eliminare a fundalului. Pentru un fundal uniform, apasă mostra sa din Culorile imaginii, alege **Recolorează…**, fă-o complet transparentă și aplică. Se elimină fiecare potrivire exactă, inclusiv pixelii similari ai subiectului. Folosește Radiera pentru eliminare locală și tabla de șah pentru inspectarea conturului.

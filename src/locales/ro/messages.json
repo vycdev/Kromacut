@@ -27,6 +27,7 @@
     "deditherPass": "Trecerea {{pass}} de eliminare dithering",
     "cleanEdges": "Se curăță marginile",
     "mergeSmallColors": "Se unesc culorile mici",
+    "addBorder": "Se adaugă conturul",
     "quantize": "Se cuantizează culorile",
     "processing": "Procesare",
     "processImage": "Se procesează imaginea",

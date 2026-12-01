@@ -239,7 +239,8 @@
     "choosePreviewView": "Elegir el modo de vista previa 3D (actualmente {{mode}})",
     "exportingProgress": "Exportando… {{percent}} %",
     "useColor": "Usar el color {{color}}",
-    "pixelSize": "{{size}} px"
+    "pixelSize": "{{size}} px",
+    "border": "Borde"
   },
   "slicerChooser": {
     "title": "Abrir en el laminador",
@@ -316,6 +317,31 @@
     "description": "PNG, JPG, WebP o cualquier imagen que abra tu navegador. Se queda en este dispositivo.",
     "chooseImage": "Elegir imagen",
     "trySample": "Probar un ejemplo"
+  },
+  "borderTool": {
+    "title": "Borde",
+    "width": "Grosor del borde",
+    "color": "Color",
+    "pickFromImage": "Elegir el color del borde en la imagen",
+    "otherColor": "Otro color",
+    "newColorNote": "Este color aún no está en la imagen, así que el borde añade un color nuevo.",
+    "position": "Posición",
+    "outside": "Exterior",
+    "inside": "Interior",
+    "centered": "Centrado",
+    "corners": "Esquinas",
+    "round": "Redondas",
+    "square": "Cuadradas",
+    "holes": "Bordear también los huecos",
+    "computing": "Actualizando la vista previa…",
+    "nothing": "Nada que cambiar.",
+    "changes": "Píxeles cambiados: {{pixels}}.",
+    "grows": "Píxeles cambiados: {{pixels}}. El lienzo pasa de {{from}} a {{to}}.",
+    "previewFailed": "No se pudo previsualizar el borde.",
+    "previewCaption": "Vista previa del borde: aplícalo para conservarlo",
+    "pickHint": "Haz clic en la imagen para elegir el color del borde",
+    "cancel": "Cancelar (Esc)",
+    "apply": "Aplicar borde"
   },
   "colorCleanup": {
     "title": "Limpiar colores",
