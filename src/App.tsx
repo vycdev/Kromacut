@@ -758,7 +758,36 @@ function App(): React.ReactElement | null {
     // A swatch merge or recolor being saved holds the image-edit lock; controls that would start
     // another image edit wait for it, like during processing.
     const [swatchRemapping, setSwatchRemapping] = useState(false);
-    const imageEditBusy = processingActive || swatchRemapping;
+    const imageActions = useImageEditingActions({
+        imageSrc,
+        workspaceLock: projectRestoreLock,
+        imageCanvasLoading,
+        canvasPreviewRef,
+        inputRef,
+        importFile,
+        cancelPendingImport,
+        prepareImageCanvas,
+        invalidate,
+        setImage,
+        clearCurrent,
+        resetTouchUp: () => setTouchUpTool(null),
+        setAdjustments,
+        resetAdjustmentsPanel: () => setAdjustmentsEpoch((epoch) => epoch + 1),
+        exitCrop: () => setIsCropMode(false),
+        processing,
+        setProcessingStep,
+        quantize,
+        // Leaving an opened project lets the settings in use save as defaults again. The 3D
+        // controls save their own print settings; if they never mounted, save the project's.
+        onWorkspaceReplaced: () => {
+            if (!projectPrintSettings) return;
+            if (!hasMountedThreeDControls) savePrintSettingsToStorage(projectPrintSettings);
+            setProjectPrintSettings(undefined);
+        },
+    });
+    const { handleFiles, applyQuantize } = imageActions;
+    // Apply renders in the background; image edits wait until it lands.
+    const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
     const projectBlocked =
         imageEditBusy ||
         recoveringImage ||
@@ -827,34 +856,6 @@ function App(): React.ReactElement | null {
             replaceWorkspaceImage(src);
         },
     });
-    const imageActions = useImageEditingActions({
-        imageSrc,
-        workspaceLock: projectRestoreLock,
-        imageCanvasLoading,
-        canvasPreviewRef,
-        inputRef,
-        importFile,
-        cancelPendingImport,
-        prepareImageCanvas,
-        invalidate,
-        setImage,
-        clearCurrent,
-        resetTouchUp: () => setTouchUpTool(null),
-        setAdjustments,
-        resetAdjustmentsPanel: () => setAdjustmentsEpoch((epoch) => epoch + 1),
-        exitCrop: () => setIsCropMode(false),
-        processing,
-        setProcessingStep,
-        quantize,
-        // Leaving an opened project lets the settings in use save as defaults again. The 3D
-        // controls save their own print settings; if they never mounted, save the project's.
-        onWorkspaceReplaced: () => {
-            if (!projectPrintSettings) return;
-            if (!hasMountedThreeDControls) savePrintSettingsToStorage(projectPrintSettings);
-            setProjectPrintSettings(undefined);
-        },
-    });
-    const { handleFiles, applyQuantize } = imageActions;
     const colorCleanup = useColorCleanup({
         imageSrc,
         imageCanvas,
@@ -921,7 +922,13 @@ function App(): React.ReactElement | null {
         swatches,
         imageCanvas,
         pixelCount: imageDimensions ? imageDimensions.width * imageDimensions.height : undefined,
-        enabled: mode === '2d' && !docsOpen && !processingActive && !isCropMode && !!imageSrc,
+        enabled:
+            mode === '2d' &&
+            !docsOpen &&
+            !processingActive &&
+            !imageActions.bakingAdjustments &&
+            !isCropMode &&
+            !!imageSrc,
         // Also while the colors are recounted after an edit: the popover can't show until then.
         busy: swatchRemapping || swatchesLoading,
     });
@@ -1140,7 +1147,11 @@ function App(): React.ReactElement | null {
                                                         adjustmentsEpochRef.current
                                                     )
                                                         return;
-                                                    if (!imageActions.beginEdit()) return;
+                                                    if (
+                                                        imageActions.isBakingAdjustments() ||
+                                                        !imageActions.beginEdit()
+                                                    )
+                                                        return;
                                                     setTouchUpTool(null);
                                                     setAdjustments(vals);
                                                     // schedule a redraw
@@ -1323,7 +1334,8 @@ function App(): React.ReactElement | null {
                                             adjustments={adjustments}
                                             onCropSelectionChange={setHasValidCropSelection}
                                             touchUpTool={touchUpTool}
-                                            touchUpDisabled={processingActive}
+                                            touchUpDisabled={processingActive || swatchRemapping}
+                                            touchUpPaused={imageActions.bakingAdjustments}
                                             touchUpColor={touchUpColor}
                                             touchUpBrushSize={touchUpBrushSize}
                                             touchUpTextSize={touchUpTextSize}

@@ -49,6 +49,8 @@ Hautes lumières/Ombres couvrent des plages plus larges que Blancs/Noirs. Les pl
 
 **Appliquer** incorpore l’apparence actuelle à l’image sous-jacente, réinitialise les curseurs à zéro et crée une étape dans l’historique. Cela ne réduit pas les couleurs, ne génère pas le modèle et ne modifie pas les paramètres d’impression.
 
+L’aperçu et Appliquer s’exécutent en arrière-plan lorsque c’est possible. Pendant qu’Appliquer s’exécute, les réglages attendent. Si un aperçu échoue, **Réessayer l’aperçu** recalcule les réglages actuels. Si Appliquer échoue, l’image actuelle et les valeurs des curseurs sont conservées pour que vous puissiez réessayer.
+
 La distinction est importante :
 
 - **La quantification, Redimensionner l’image, Télécharger l’image et la génération 3D utilisent l’image de travail sous-jacente**, pas les réglages d’aperçu non appliqués.
