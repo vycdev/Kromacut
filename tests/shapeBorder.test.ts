@@ -223,12 +223,32 @@ function roundPaint(
         }
         return parts;
     };
+    // Squared distance from cell i to the nearest cell of `outside` (beyond the grid:
+    // `beyond`), searched up to `reach`.
+    const distanceSq = (i: number, outside: boolean[], beyond: boolean, reach: number) => {
+        const x = i % GW;
+        const y = (i - x) / GW;
+        let best = Infinity;
+        for (let dy = -reach; dy <= reach; dy++)
+            for (let dx = -reach; dx <= reach; dx++)
+                if (get(outside, x + dx, y + dy, beyond)) best = Math.min(best, dx * dx + dy * dy);
+        return best;
+    };
     /**
      * A removed part goes (a corner cut-off) only if it touches the opened cells in exactly one
-     * place (one 8-connected group of touching cells) and every cell is within r / 2 + 1 steps
-     * of them through the part.
+     * place (one 8-connected group of touching cells) and is not thin: thin means some cell is
+     * more than r / 2 + 1 steps from them through the part, and the part is wide (half-width,
+     * its largest distance to `outside` less `offset`, at least 0.45·r + ½) or long (cells over
+     * twice the half-width more than twice the half-width plus one).
      */
-    const round = (set: boolean[], core: (r: number) => boolean[], radius: number) => {
+    const round = (
+        set: boolean[],
+        core: (r: number) => boolean[],
+        radius: number,
+        outside: boolean[],
+        beyond: boolean,
+        offset: number
+    ) => {
         const keep = set.slice();
         let pending: boolean[] | null = null;
         for (let r = radius; r >= 2; r = Math.floor(r / 2)) {
@@ -253,7 +273,14 @@ function roundPaint(
                         ),
                     ];
                 }
-                const corner = partsOf(touching).length === 1 && part.every((i) => steps.has(i));
+                const reaching = part.some((i) => !steps.has(i));
+                const widest = Math.max(
+                    ...part.map((i) => distanceSq(i, outside, beyond, offset + radius + 1))
+                );
+                const halfWidth = Math.max(0.5, Math.sqrt(widest) - offset);
+                const wide = halfWidth >= 0.45 * r + 0.5;
+                const long = part.length / (2 * halfWidth) > 2 * halfWidth + 1;
+                const corner = partsOf(touching).length === 1 && !(reaching && (wide || long));
                 for (const i of part) {
                     if (corner) keep[i] = false;
                     else far[i] = true;
@@ -264,8 +291,11 @@ function roundPaint(
         }
         return keep;
     };
-    const rounded = round(filled, eroded, width);
-    const interior = inner > 0 ? round(eroded(inner), (r) => eroded(inner + r), width) : rounded;
+    const rounded = round(filled, eroded, width, edge, true, 0);
+    const interior =
+        inner > 0
+            ? round(eroded(inner), (r) => eroded(inner + r), width, edge, true, inner)
+            : rounded;
     let region = filled;
     if (outer > 0) {
         const grownNear = near(rounded, outer, false);
@@ -275,7 +305,7 @@ function roundPaint(
             const close = near(grown, r, false);
             return space.map((s, i) => s && !close[i]);
         };
-        region = round(space, spaceCore, width).map((s) => !s);
+        region = round(space, spaceCore, width, grown, false, 0).map((s) => !s);
     }
     return (x, y) => {
         const i = y * GW + x;
@@ -951,5 +981,41 @@ test('round progress only goes up and ends at 1', () => {
             if (k > 0) assert.ok(f >= seen[k - 1], `${position} ${seen[k - 1]} -> ${f}`);
         });
         assert.equal(seen.at(-1), 1, position);
+    }
+});
+
+test('round corners round sharp corners from about 70° up at any width', () => {
+    for (const angle of [70, 75, 80]) {
+        const s = Math.sin((angle * Math.PI) / 360);
+        const t = Math.tan((angle * Math.PI) / 360);
+        // A house: a triangle with its apex at (cx, 2) on a wide base.
+        const size = 220;
+        const cx = 110;
+        const rows = Array.from({ length: size }, (_, y) =>
+            Array.from({ length: size }, (_, x) =>
+                y >= 2 && y < size - 2 && Math.abs(x - cx) <= (y + 0.5 - 2) * t ? '#' : '.'
+            ).join('')
+        );
+        for (const width of [8, 16, 32])
+            for (const position of ['outside', 'inside', 'center'] as const) {
+                const label = `${angle}° ${position} ${width}`;
+                const r = border(rows, { width, position });
+                const inner =
+                    position === 'inside'
+                        ? width
+                        : position === 'center'
+                          ? Math.floor(width / 2)
+                          : 0;
+                const at = (y: number) => r.rows[y + r.padding.top][cx + r.padding.left];
+                // Along the axis, a sharp inner contour would start inner / sin(α/2) below the
+                // apex; the rounded one starts (inner + width) / sin(α/2) − width below it.
+                const sharp = inner / s;
+                const rounded = (inner + width) / s - width;
+                assert.equal(at(2 + Math.round((sharp + rounded) / 2)), 'o', label);
+                assert.equal(at(2 + Math.ceil(rounded) + 2), '#', label);
+                // With an outside part the outer contour rounds too: it stays closer to the
+                // apex than the outside part.
+                if (position !== 'inside') assert.ok(r.padding.top < width - inner, label);
+            }
     }
 });

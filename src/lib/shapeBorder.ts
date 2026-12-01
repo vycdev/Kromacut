@@ -84,10 +84,12 @@ export function dilate(
     height: number,
     k: number,
     corners: BorderCorners,
-    onProgress?: (fraction: number) => void
+    onProgress?: (fraction: number) => void,
+    into?: Uint8Array,
+    grid?: Uint16Array
 ): Uint8Array {
     const n = width * height;
-    const out = new Uint8Array(n);
+    const out = into ?? new Uint8Array(n);
     // Reports every 64 columns or rows: each pass is half of the work.
     const step = (done: number, total: number, base: number) => {
         if (onProgress && (done & 63) === 0) onProgress(base + (0.5 * done) / total);
@@ -137,8 +139,8 @@ export function dilate(
     }
 
     const limit = roundLimit(k);
-    const grid = squaredDistance(sources, width, height, limit + 1, onProgress);
-    for (let i = 0; i < n; i++) if (grid[i] <= limit) out[i] = 1;
+    const dist = squaredDistance(sources, width, height, limit + 1, onProgress, grid);
+    for (let i = 0; i < n; i++) out[i] = dist[i] <= limit ? 1 : 0;
     return out;
 }
 
@@ -152,14 +154,15 @@ function squaredDistance(
     width: number,
     height: number,
     cap: number,
-    onProgress?: (fraction: number) => void
+    onProgress?: (fraction: number) => void,
+    into?: Uint16Array
 ): Uint16Array {
     if (cap > 0xffff) throw new Error('border width too large');
     const n = width * height;
     // Column pass, row by row: vertical distance to the nearest source, capped at `far` (whose
     // square reaches the cap).
     const far = Math.ceil(Math.sqrt(cap));
-    const grid = new Uint16Array(n);
+    const grid = into ?? new Uint16Array(n);
     for (let x = 0; x < width; x++) grid[x] = sources[x] ? 0 : far;
     for (let i = width; i < n; i++) {
         const above = grid[i - width] + 1;
@@ -295,10 +298,11 @@ export function addShapeBorder(
         return { pixels, width: W, height: H, padding, changedPixels: 0 };
     }
 
-    // A transparent margin around the grown image stands for everything beyond it: one cell
-    // for Square; for Round, wide enough that rounding sees open space past the bounds.
+    // A transparent margin around the grown image stands for everything beyond it: one cell,
+    // or for a Round border with an outside part, wide enough that rounding the open space sees
+    // open space past the bounds.
     const round = options.corners === 'round';
-    const M = round ? 2 * (outer + inner) + 2 : 1;
+    const M = round && outer > 0 ? 2 * (outer + inner) + 2 : 1;
     const GW = W + 2 * M;
     const GH = H + 2 * M;
     const n = GW * GH;
@@ -491,27 +495,12 @@ function roundBorderPaint(
     };
     // Squared distance to the nearest edge cell: the shape (unbordered holes filled) is every
     // cell above 0, and eroding it by k keeps the cells above roundLimit(k).
-    let depth: Uint16Array | null = squaredDistance(
-        edge,
-        w,
-        h,
-        roundLimit(inner + width) + 1,
-        stage
-    );
+    const depth = squaredDistance(edge, w, h, roundLimit(inner + width) + 1, stage);
     next();
     const filled = new Uint8Array(n);
-    for (let i = 0; i < n; i++) filled[i] = depth[i] > 0 ? 1 : 0;
+    for (let i = 0; i < n; i++) filled[i] = edge[i] ? 0 : 1;
     const scratch = roundScratch(n, queue);
-    let rounded: Uint8Array | null = roundConvexCorners(
-        filled,
-        depth,
-        0,
-        width,
-        w,
-        h,
-        scratch,
-        stage
-    );
+    const rounded = roundConvexCorners(filled, depth, 0, width, w, h, scratch, stage);
     next();
     let interior = rounded;
     if (inner > 0) {
@@ -521,16 +510,14 @@ function roundBorderPaint(
         interior = roundConvexCorners(core, depth, inner, width, w, h, scratch, stage);
         next();
     }
-    // Large grids: let what is no longer needed go before the next allocations.
-    depth = null;
     let region = filled;
     if (outer > 0) {
-        const grown = dilate(rounded, w, h, outer, 'round', stage);
-        rounded = null;
+        const grown = dilate(rounded, w, h, outer, 'round', stage, undefined, scratch.grid);
         next();
-        // Rounding the open space's convex corners rounds the band's concave ones.
+        // Rounding the open space's convex corners rounds the band's concave ones. Its distance
+        // field reuses the shape's, which is no longer needed.
         for (let i = 0; i < n; i++) grown[i] = grown[i] || filled[i] ? 1 : 0;
-        const room = squaredDistance(grown, w, h, roundLimit(width) + 1, stage);
+        const room = squaredDistance(grown, w, h, roundLimit(width) + 1, stage, depth);
         next();
         for (let i = 0; i < n; i++) grown[i] = grown[i] ? 0 : 1;
         region = roundConvexCorners(grown, room, 0, width, w, h, scratch, stage);
@@ -548,13 +535,15 @@ function roundBorderPaint(
  * Rounds the convex corners of a cell set to radius `radius`: a morphological opening with a
  * round disk, except that only corner cut-offs go. The opening at radius r keeps the cells within
  * r of a core cell, one whose `depth` (squared distance to the nearest cell outside the set it
- * was measured from) is above roundLimit(offset + r). A part the opening would remove is a corner
- * cut-off only when it is shaped like one: it touches what the opening keeps in one place, and
- * every cell of it is within r / 2 + 1 steps of that (a 90° corner's cut-off reaches about
- * 0.4 r). Any other part (a stroke, a tab, a bridge between two parts, a gap, a small hole, a
- * corner too sharp for the radius) keeps its cells and is tried again at half the radius, down
- * to 2.
- * Returns the kept cells.
+ * was measured from) is above roundLimit(offset + r); `offset` is how far the set lies inside
+ * that one. A part the opening would remove is a corner cut-off when it touches what the opening
+ * keeps in exactly one place and is not a thin part. A thin part reaches farther than r / 2 + 1
+ * steps from what is kept and is either wide (half as wide as the disk or more: a tab or lobe)
+ * or long (much longer than wide: a stroke or a gap). A corner of angle α leaves a cut-off about
+ * r·(1 − sin α/2) wide, 0.29·r at 90° and 0.43·r at 70°, so corners from about 70° up round
+ * fully at any radius and in any direction. Thin parts, parts touching what is kept in two or
+ * more places (a bridge between two parts) and parts touching nothing (a dot, a small hole) keep
+ * their cells and are tried again at half the radius, down to 2. Returns the kept cells.
  */
 function roundConvexCorners(
     cells: Uint8Array,
@@ -572,10 +561,12 @@ function roundConvexCorners(
         onProgress?.(1);
         return keep;
     }
-    const { core, candidates } = scratch;
-    let pending: Uint8Array | null = null;
+    const { core, opened, grid } = scratch;
     let levels = 0;
     for (let r = radius; r >= 2; r = Math.floor(r / 2)) levels++;
+    // The parts still to decide, as a list of cells, and a mark for each of them.
+    let pending: Int32Array | null = null;
+    const isPending = scratch.pending;
     let level = 0;
     for (let r = radius; r >= 2; r = Math.floor(r / 2), level++) {
         const report = (fraction: number) => onProgress?.((level + fraction) / levels);
@@ -587,76 +578,85 @@ function roundConvexCorners(
             core[i] = c;
             cores += c;
         }
-        const opened = cores > 0 ? dilate(core, w, h, r, 'round', (f) => report(0.8 * f)) : core;
-        let count = 0;
-        for (let i = 0; i < n; i++) {
-            const c = cells[i] && !opened[i] && (pending === null || pending[i]) ? 1 : 0;
-            candidates[i] = c;
-            count += c;
+        if (cores > 0) dilate(core, w, h, r, 'round', (f) => report(0.8 * f), opened, grid);
+        else opened.fill(0);
+        // This level's candidates: cells the opening removes, among those still to decide.
+        let candidates: Int32Array;
+        if (pending === null) {
+            let count = 0;
+            for (let i = 0; i < n; i++) if (cells[i] && !opened[i]) count++;
+            candidates = new Int32Array(count);
+            count = 0;
+            for (let i = 0; i < n; i++) if (cells[i] && !opened[i]) candidates[count++] = i;
+        } else {
+            let count = 0;
+            for (const i of pending) if (!opened[i]) count++;
+            candidates = new Int32Array(count);
+            count = 0;
+            for (const i of pending) if (!opened[i]) candidates[count++] = i;
+            for (const i of pending) isPending[i] = 0;
         }
-        if (count === 0) break;
-        // Two buffers take turns: this level's thin parts while the last level's are read.
-        const far: Uint8Array = pending === scratch.far[0] ? scratch.far[1] : scratch.far[0];
-        thinParts(candidates, opened, Math.floor(r / 2) + 1, w, h, scratch, far);
+        if (candidates.length === 0) break;
+        const thin = thinParts(candidates, depth, offset, r, w, h, scratch);
         report(1);
-        let left = 0;
-        for (let i = 0; i < n; i++) {
-            if (!candidates[i]) continue;
-            if (far[i]) left++;
-            else keep[i] = 0;
-        }
-        if (left === 0) break;
-        pending = far;
+        for (const i of candidates) if (!isPending[i]) keep[i] = 0;
+        if (thin.length === 0) break;
+        pending = thin;
     }
+    if (pending !== null) for (const i of pending) isPending[i] = 0;
     onProgress?.(1);
     return keep;
 }
 
-/** Work buffers for rounding, reused across calls and radii. */
+/** Work buffers for rounding, reused across calls and radii; the 0/1 ones are left all 0. */
 interface RoundScratch {
     queue: Int32Array;
     core: Uint8Array;
-    candidates: Uint8Array;
+    opened: Uint8Array;
+    grid: Uint16Array;
     steps: Uint8Array;
     marks: Uint8Array;
-    far: [Uint8Array, Uint8Array];
+    pending: Uint8Array;
 }
 
 function roundScratch(n: number, queue: Int32Array): RoundScratch {
     return {
         queue,
         core: new Uint8Array(n),
-        candidates: new Uint8Array(n),
+        opened: new Uint8Array(n),
+        grid: new Uint16Array(n),
         steps: new Uint8Array(n),
         marks: new Uint8Array(n),
-        far: [new Uint8Array(n), new Uint8Array(n)],
+        pending: new Uint8Array(n),
     };
 }
 
-const SEED = 1;
-const SEED_SEEN = 2;
-const SEED_ROOT = 4;
-const PART_SEEN = 8;
+const CANDIDATE = 1;
+const SEED = 2;
+const SEED_SEEN = 4;
+const SEED_ROOT = 8;
+const PART_SEEN = 16;
+/** A part at least this share of the radius (plus half a cell) in half-width is wide. */
+const WIDE = 0.45;
 
 /**
- * Marks in `far` the 8-connected parts of `candidates` that are not corner cut-offs: parts that
- * touch the `kept` cells in no place or in more than one, reach more than `maxSteps` steps from
- * them.
+ * Sorts the 8-connected parts of the `candidates` (the cells the opening at radius r removed;
+ * `scratch.opened` holds what it keeps) into corner cut-offs and thin parts, as described for
+ * roundConvexCorners. Marks the thin parts' cells in `scratch.pending` and returns them.
  */
 function thinParts(
-    candidates: Uint8Array,
-    kept: Uint8Array,
-    maxSteps: number,
+    candidates: Int32Array,
+    depth: Uint16Array,
+    offset: number,
+    r: number,
     w: number,
     h: number,
-    scratch: RoundScratch,
-    far: Uint8Array
-): void {
+    scratch: RoundScratch
+): Int32Array {
     const n = w * h;
-    const { queue, steps, marks } = scratch;
-    steps.fill(0);
-    marks.fill(0);
-    far.fill(0);
+    const { queue, steps, marks, opened, pending } = scratch;
+    const maxSteps = Math.floor(r / 2) + 1;
+    for (const i of candidates) marks[i] = CANDIDATE;
     // Calls visit(j) for each 8-neighbor j of cell i inside the grid.
     const around = (i: number, visit: (j: number) => void) => {
         const x = i % w;
@@ -674,14 +674,13 @@ function thinParts(
     // Seeds: candidates touching a kept cell. They start the step count at 1.
     let head = 0;
     let tail = 0;
-    for (let i = 0; i < n; i++) {
-        if (!candidates[i]) continue;
+    for (const i of candidates) {
         let touches = false;
         around(i, (j) => {
-            if (kept[j]) touches = true;
+            if (opened[j]) touches = true;
         });
         if (touches) {
-            marks[i] = SEED;
+            marks[i] |= SEED;
             steps[i] = 1;
             queue[tail++] = i;
         }
@@ -691,14 +690,14 @@ function thinParts(
         const s = steps[i];
         if (s >= maxSteps) continue;
         around(i, (j) => {
-            if (!candidates[j] || steps[j]) return;
+            if (!(marks[j] & CANDIDATE) || steps[j]) return;
             steps[j] = s + 1;
             queue[tail++] = j;
         });
     }
     // Each 8-connected group of seeds is one place where a part touches the kept cells; the
     // group's first cell is its root.
-    for (let i = 0; i < n; i++) {
+    for (const i of candidates) {
         if (!(marks[i] & SEED) || marks[i] & SEED_SEEN) continue;
         marks[i] |= SEED_SEEN | SEED_ROOT;
         head = 0;
@@ -712,27 +711,45 @@ function thinParts(
             });
         }
     }
-    // Each part: one place of contact and every cell reached, or it is thin.
-    for (let i = 0; i < n; i++) {
-        if (!candidates[i] || marks[i] & PART_SEEN) continue;
+    let thinCount = 0;
+    for (const i of candidates) {
+        if (marks[i] & PART_SEEN) continue;
         marks[i] |= PART_SEEN;
         head = 0;
         tail = 0;
         queue[tail++] = i;
         let roots = 0;
-        let thin = false;
+        let far = false;
+        let widest = 0;
         while (head < tail) {
             const c = queue[head++];
             if (marks[c] & SEED_ROOT) roots++;
-            if (!steps[c]) thin = true;
+            if (!steps[c]) far = true;
+            if (depth[c] > widest) widest = depth[c];
             around(c, (j) => {
-                if (!candidates[j] || marks[j] & PART_SEEN) return;
+                if (!(marks[j] & CANDIDATE) || marks[j] & PART_SEEN) return;
                 marks[j] |= PART_SEEN;
                 queue[tail++] = j;
             });
         }
-        if (thin || roots !== 1) for (let k = 0; k < tail; k++) far[queue[k]] = 1;
+        // Wide: half as wide as the disk or more. Long: much longer than wide, judged by its
+        // area over its width. Neither depends on the radius or on how the part is turned.
+        const halfWidth = Math.max(0.5, Math.sqrt(widest) - offset);
+        const wide = halfWidth >= WIDE * r + 0.5;
+        const long = tail / (2 * halfWidth) > 2 * halfWidth + 1;
+        if (roots !== 1 || (far && (wide || long))) {
+            for (let k = 0; k < tail; k++) pending[queue[k]] = 1;
+            thinCount += tail;
+        }
     }
+    const thin = new Int32Array(thinCount);
+    let k = 0;
+    for (const i of candidates) {
+        if (pending[i]) thin[k++] = i;
+        marks[i] = 0;
+        steps[i] = 0;
+    }
+    return thin;
 }
 
 /** The Border tool's remembered settings; the color belongs to the image, so it isn't kept. */
