@@ -93,7 +93,7 @@ Quando un contorno Esterno o Centrato raggiunge il limite dell’immagine, la te
 Contorno lavora sull’immagine di base, non sulle regolazioni non applicate, e considera i pixel parzialmente trasparenti parte della forma. Applica prima le regolazioni se devono influire sui pixel sotto il contorno.
 ## Arrotondare i bordi
 
-**Arrotonda i bordi**, nella barra degli strumenti dell'anteprima dopo **Contorno**, arrotonda gli angoli e i gradini lungo il bordo della forma: ovunque un pixel colorato incontra un pixel completamente trasparente. Il bordo dell'immagine non fa parte di quel bordo, quindi una forma che esce dall'immagine mantiene lì il suo taglio dritto.
+**Arrotonda i bordi**, nella barra degli strumenti dell'anteprima dopo **Contorno**, arrotonda gli angoli e i gradini lungo il bordo della forma: ovunque un pixel colorato incontra un pixel completamente trasparente. Tutto ciò che sta fuori dall'immagine conta come trasparente, quindi un'immagine senza trasparenza ha i quattro angoli arrotondati, e una forma che tocca il bordo dell'immagine si arrotonda dove lo incontra. La tela non si ingrandisce mai.
 
 Mentre Arrotonda i bordi è aperto, l'immagine mostra l'anteprima del risultato e non cambia ancora nulla. Il pulsante di conferma lo applica come un solo passo di Annulla e chiude lo strumento; X o **Esc** lo chiude senza modifiche. Arrotonda i bordi, Contorno, Ritaglia e gli strumenti di ritocco si usano uno alla volta.
 

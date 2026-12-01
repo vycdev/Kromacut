@@ -213,24 +213,252 @@ test('a thin part joined flush with a wide part is not notched at the joint', ()
     for (let y = 9; y < 30; y++) assert.equal(alpha(data, 32, 4, y), 255, `left side at y=${y}`);
 });
 
-test('a shape running off the canvas keeps its straight cut at the image border', () => {
-    // Touches the left, bottom and top borders; only the right side has an edge.
-    const img = image(20, 16, (x) => (x < 12 ? RED : null));
-    const { data, stats } = run(img, { radius: 5 });
-    assert.deepEqual(stats, { removed: 0, added: 0 });
-    assert.deepEqual(data, img.data);
-    // Touching left and bottom: the top-right corner rounds, the corners on the border do not.
-    const corner = image(20, 16, (x, y) => (x < 12 && y >= 4 ? BLUE : null));
-    const rounded = run(corner, { radius: 5 });
-    assert.equal(alpha(rounded.data, 20, 11, 4), 0);
-    assert.equal(alpha(rounded.data, 20, 0, 4), 255);
-    assert.equal(alpha(rounded.data, 20, 11, 15), 255);
-    assert.equal(alpha(rounded.data, 20, 0, 15), 255);
-    // A blank or fully covered image has no edge.
-    const full = image(8, 8, () => RED);
-    assert.deepEqual(run(full, { radius: 3 }).stats, { removed: 0, added: 0 });
+/** Removed pixels in the (r + 1)×(r + 1) box at each image corner: top-left, top-right, bottom-left, bottom-right. */
+function cornerCounts(data: Uint8ClampedArray, width: number, height: number, r: number) {
+    return [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 1],
+    ].map(([right, bottom]) => {
+        let k = 0;
+        for (let y = 0; y <= r; y++)
+            for (let x = 0; x <= r; x++) {
+                const X = right ? width - 1 - x : x;
+                const Y = bottom ? height - 1 - y : y;
+                if (alpha(data, width, X, Y) === 0) k++;
+            }
+        return k;
+    });
+}
+
+/** Pixels outside the disk of radius r centered r px in from a corner pixel, in its r×r box. */
+function cornerChip(r: number) {
+    let k = 0;
+    for (let y = 0; y < r; y++)
+        for (let x = 0; x < r; x++) if ((r - x) ** 2 + (r - y) ** 2 > r * r) k++;
+    return k;
+}
+
+test('a fully opaque image gets its four corners rounded: beyond the image is transparent', () => {
+    for (const r of [1, 2, 4, 8, 16, 42, 64]) {
+        const s = 4 * r + 8;
+        const img = image(s, s, () => RED);
+        for (const options of [
+            {},
+            { fillInner: false },
+            { holes: false },
+            { protectThin: false },
+        ] as Partial<RoundEdgesOptions>[]) {
+            const { data, stats } = run(img, { radius: r, ...options });
+            const chip = cornerChip(r);
+            assert.deepEqual(cornerCounts(data, s, s, r), [chip, chip, chip, chip], `r=${r}`);
+            assert.deepEqual(stats, { removed: 4 * chip, added: 0 }, `r=${r}`);
+            // Removed pixels are fully transparent; the middles of the sides stay.
+            for (const [x, y] of [
+                [0, 0],
+                [s - 1, s - 1],
+            ])
+                assert.deepEqual(
+                    Array.from(data.subarray((y * s + x) * 4, (y * s + x) * 4 + 4)),
+                    [0, 0, 0, 0]
+                );
+            for (const [x, y] of [
+                [s >> 1, 0],
+                [0, s >> 1],
+                [s - 1, s >> 1],
+                [s >> 1, s - 1],
+            ])
+                assert.equal(alpha(data, s, x, y), 255, `r=${r} side at ${x},${y}`);
+        }
+    }
+    // The corner chip of a known radius: 8 pixels at radius 4, 425 at radius 42.
+    assert.equal(cornerChip(4), 8);
+    assert.equal(cornerChip(42), 425);
+    // And exactly those pixels: outside the disk of radius r centered r px in, mirrored at
+    // every corner.
+    for (const r of [4, 16]) {
+        const s = 4 * r + 8;
+        const { data } = run(
+            image(s, s, () => RED),
+            { radius: r }
+        );
+        for (let y = 0; y < s; y++) {
+            for (let x = 0; x < s; x++) {
+                const dx = Math.max(0, r - Math.min(x, s - 1 - x));
+                const dy = Math.max(0, r - Math.min(y, s - 1 - y));
+                const out = dx > 0 && dy > 0 && dx * dx + dy * dy > r * r;
+                assert.equal(alpha(data, s, x, y), out ? 0 : 255, `r=${r} at ${x},${y}`);
+            }
+        }
+    }
+});
+
+test('an image is rounded as if it lay inside a transparent margin, never adding outside it', () => {
+    // Seeded smooth blobs that touch the image border on many sides.
+    const all = blobs(12);
+    for (const img of all) {
+        for (const radius of [2, 4, 8, 16]) {
+            for (const options of [
+                {},
+                { fillInner: false },
+                { holes: false },
+                { protectThin: false },
+            ]) {
+                const direct = run(img, { radius, ...options }).data;
+                const m = 2 * radius + 5;
+                const W = 64 + 2 * m;
+                const framed = image(W, W, (x, y) => {
+                    if (x < m || y < m || x >= m + 64 || y >= m + 64) return null;
+                    const i = ((y - m) * 64 + x - m) * 4;
+                    return Array.from(img.data.subarray(i, i + 4));
+                });
+                const margin = run(framed, { radius, ...options }).data;
+                for (let y = 0; y < W; y++) {
+                    for (let x = 0; x < W; x++) {
+                        const inside = x >= m && y >= m && x < m + 64 && y < m + 64;
+                        const a = alpha(margin, W, x, y);
+                        if (!inside) {
+                            assert.equal(a, 0, 'no fill reaches past the image');
+                            continue;
+                        }
+                        assert.equal(
+                            a > 0,
+                            alpha(direct, 64, x - m, y - m) > 0,
+                            `${x - m},${y - m}`
+                        );
+                    }
+                }
+            }
+        }
+    }
+});
+
+test('an opaque image with inner color boundaries changes only at its corners', () => {
+    // Four colored quadrants and a stripe: the color boundaries are not edges.
+    const s = 60;
+    const img = image(s, s, (x, y) => {
+        if (y >= 28 && y < 32) return GREEN;
+        return x < 30 === y < 30 ? RED : BLUE;
+    });
+    for (const r of [4, 12]) {
+        const { data, stats } = run(img, { radius: r });
+        assert.equal(stats.added, 0);
+        assert.equal(stats.removed, 4 * cornerChip(r));
+        for (let y = 0; y < s; y++) {
+            for (let x = 0; x < s; x++) {
+                const i = (y * s + x) * 4;
+                const before = Array.from(img.data.subarray(i, i + 4));
+                const after = Array.from(data.subarray(i, i + 4));
+                if (before.join() === after.join()) continue;
+                const nearX = x < r || x >= s - r;
+                const nearY = y < r || y >= s - r;
+                assert.ok(nearX && nearY, `r=${r}: ${x},${y} changed away from a corner`);
+                assert.deepEqual(after, [0, 0, 0, 0]);
+            }
+        }
+        for (const c of colors(data)) assert.ok(colors(img.data).has(c));
+    }
+});
+
+test('a shape touching the image border rounds where it meets it', () => {
+    // A bar along the left border: its two corners on the border round like its two others.
+    const r = 5;
+    const bar = image(24, 16, (x, y) => (x < 12 && y >= 2 && y < 14 ? RED : null));
+    const { data, stats } = run(bar, { radius: r });
+    assert.equal(stats.added, 0);
+    const chip = cornerChip(r);
+    assert.equal(stats.removed, 4 * chip);
+    for (const [x, y] of [
+        [0, 2],
+        [0, 13],
+        [11, 2],
+        [11, 13],
+    ])
+        assert.equal(alpha(data, 24, x, y), 0, `corner ${x},${y}`);
+    // The left side, on the border, stays straight between the corners.
+    for (let y = 2 + r; y < 14 - r; y++) assert.equal(alpha(data, 24, 0, y), 255, `left side ${y}`);
+    // A white region filling the top-left corner of the image rounds all four of its corners.
+    const WHITE = [255, 255, 255, 255];
+    const corner = image(40, 40, (x, y) => (x < 20 && y < 20 ? WHITE : null));
+    const rounded = run(corner, { radius: 6 });
+    assert.equal(rounded.stats.removed, 4 * cornerChip(6));
+    for (const [x, y] of [
+        [0, 0],
+        [19, 0],
+        [0, 19],
+        [19, 19],
+    ])
+        assert.equal(alpha(rounded.data, 40, x, y), 0, `corner ${x},${y}`);
+    // A shape spanning the image from side to side: its four corners on the borders round.
+    const band = image(30, 20, (_x, y) => (y >= 4 && y < 16 ? BLUE : null));
+    const banded = run(band, { radius: 4 });
+    assert.deepEqual(banded.stats, { removed: 4 * cornerChip(4), added: 0 });
+    // A piece of a few pixels cut off at the image border is a speck like any other: here the
+    // trimmed bottom corners leave 3 pixels of a hole's wall on the bottom row, and they go.
+    const walled = image(11, 25, (x, y) =>
+        (y >= 8 && y <= 12 && x >= 4) ||
+        (y === 13 && x >= 3) ||
+        (y >= 20 && y <= 23 && x >= 1 && x <= 7)
+            ? null
+            : RED
+    );
+    const unwalled = run(walled, { radius: 4, holes: false });
+    for (let x = 0; x < 11; x++)
+        assert.equal(alpha(unwalled.data, 11, x, 24), 0, `bottom row ${x}`);
+    // A blank image has no edge.
     const blank = image(8, 8, () => null);
     assert.deepEqual(run(blank, { radius: 3 }).stats, { removed: 0, added: 0 });
+});
+
+test('a radius larger than half the image rounds an opaque image to its own size', () => {
+    // Protected, the whole image is a thin part: it rounds with its own half-width, like a CSS
+    // border radius that shrinks to fit, and no new colors appear.
+    for (const [w, h, r] of [
+        [20, 20, 42],
+        [30, 10, 16],
+        [5, 5, 64],
+        [85, 60, 42],
+    ]) {
+        const img = image(w, h, (x) => (x < w / 2 ? RED : BLUE));
+        const { data, stats } = run(img, { radius: r });
+        assert.equal(stats.added, 0);
+        assert.ok(stats.removed > 0, `${w}×${h} r=${r}`);
+        for (const [x, y] of [
+            [0, 0],
+            [w - 1, 0],
+            [0, h - 1],
+            [w - 1, h - 1],
+        ])
+            assert.equal(alpha(data, w, x, y), 0, `${w}×${h} r=${r} corner ${x},${y}`);
+        // The middle of the image stays, and the result is symmetric.
+        assert.equal(alpha(data, w, w >> 1, h >> 1), 255);
+        for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++) {
+                assert.equal(
+                    alpha(data, w, x, y),
+                    alpha(data, w, w - 1 - x, y),
+                    `mirror ${x},${y}`
+                );
+                assert.equal(alpha(data, w, x, y), alpha(data, w, x, h - 1 - y), `flip ${x},${y}`);
+            }
+        for (const c of colors(data)) assert.ok(colors(img.data).has(c));
+    }
+    // A 20×20 image at radius 42 becomes a disk about 10 px in radius.
+    const { data } = run(
+        image(20, 20, () => GREEN),
+        { radius: 42 }
+    );
+    assert.equal(alpha(data, 20, 10, 0), 255);
+    assert.equal(alpha(data, 20, 2, 2), 0);
+    // Unprotected, a plain opening erases what the disk does not fit in.
+    assert.equal(
+        run(
+            image(20, 20, () => GREEN),
+            { radius: 42, protectThin: false }
+        ).stats.removed,
+        400
+    );
 });
 
 test('no new colors appear, and removed pixels are fully transparent', () => {
@@ -430,8 +658,13 @@ test('smooth blobs get no new specks or pinholes, with any switches', () => {
                 const { data } = run(img, { ...options, radius });
                 [true, false].forEach((opaque, i) => {
                     for (const c of components(data, 64, 64, opaque)) {
-                        // A piece at the image border continues off the canvas: not a speck.
-                        if (c.border || c.pixels.length > 3 || before[i].has(c.pixels.join(',')))
+                        // Beyond the image is transparent, so a piece at the border can be a
+                        // speck too. A transparent piece at the border is part of the outside.
+                        if (
+                            (!opaque && c.border) ||
+                            c.pixels.length > 3 ||
+                            before[i].has(c.pixels.join(','))
+                        )
                             continue;
                         assert.fail(
                             `blob ${t}, radius ${radius}, ${JSON.stringify(options)}: new ${
@@ -606,13 +839,30 @@ test('tiny and fully bordered images work at the largest radius', () => {
         const { data } = run(img, { radius: 64 });
         for (const c of colors(data)) assert.ok(colors(img.data).has(c));
     }
-    // A shape touching all four borders around a hole: only the hole rounds.
+    // A shape covering the image around a hole: the image corners and the hole both round.
     const framed = image(30, 30, (x, y) => (x >= 10 && x < 20 && y >= 10 && y < 20 ? null : GREEN));
     const rounded = run(framed, { radius: 4 });
     assert.ok(rounded.stats.added > 0);
-    assert.equal(rounded.stats.removed, 0);
+    assert.equal(rounded.stats.removed, 4 * cornerChip(4));
     assert.equal(alpha(rounded.data, 30, 10, 10), 255);
-    assert.deepEqual(run(framed, { radius: 4, holes: false }).stats, { removed: 0, added: 0 });
+    assert.equal(alpha(rounded.data, 30, 0, 0), 0);
+    // With holes left alone, only the image corners round.
+    assert.deepEqual(run(framed, { radius: 4, holes: false }).stats, {
+        removed: 4 * cornerChip(4),
+        added: 0,
+    });
+    // A transparent area that touches the border is outside, not a hole: with holes left alone
+    // it still rounds. A notch cut into the top border fills its inner corners.
+    const notched = image(30, 30, (x, y) => (x >= 10 && x < 20 && y < 12 ? null : GREEN));
+    for (const holes of [true, false]) {
+        const notch = run(notched, { radius: 4, holes });
+        assert.ok(notch.stats.added > 0, `holes ${holes}`);
+        assert.equal(notch.stats.removed, 6 * cornerChip(4), `holes ${holes}`);
+        assert.equal(alpha(notch.data, 30, 10, 11), 255, `holes ${holes}`);
+        // The notch's outer corners on the top border round.
+        assert.equal(alpha(notch.data, 30, 9, 0), 0, `holes ${holes}`);
+        assert.equal(alpha(notch.data, 30, 20, 0), 0, `holes ${holes}`);
+    }
 });
 
 test('the progress label is catalogued for translation', async () => {

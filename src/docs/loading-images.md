@@ -94,7 +94,7 @@ Border works on the underlying image, not on unbaked adjustments, and treats par
 
 ## Round The Edges
 
-**Round edges**, in the preview toolbar after **Border**, rounds the corners and jagged steps along the edge of the shape: wherever a colored pixel meets a fully transparent one. The image edge is not part of that edge, so a shape that runs off the image keeps its straight cut there.
+**Round edges**, in the preview toolbar after **Border**, rounds the corners and jagged steps along the edge of the shape: wherever a colored pixel meets a fully transparent one. Everything beyond the image counts as transparent, so an image without transparency gets its four corners rounded, and a shape that touches the image edge rounds where it meets it. The canvas never grows.
 
 While Round edges is open, the image previews the result and nothing changes yet. The check button applies it as one Undo step and closes the tool; X or **Escape** closes it without changes. Round edges, Border, Crop, and the touch-up tools are used one at a time.
 

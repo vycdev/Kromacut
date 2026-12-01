@@ -93,7 +93,7 @@ Quand une bordure en position Extérieur ou Centré atteint le bord de l’image
 Bordure travaille sur l’image sous-jacente, pas sur les réglages non appliqués, et compte les pixels partiellement transparents comme faisant partie de la forme. Appliquez d’abord les réglages s’ils doivent affecter les pixels sous la bordure.
 ## Arrondir les bords
 
-**Arrondir les bords**, dans la barre d'outils de l'aperçu après **Bordure**, arrondit les coins et les marches le long du bord de la forme : partout où un pixel coloré touche un pixel entièrement transparent. Le bord de l'image ne fait pas partie de ce bord ; une forme qui sort de l'image y garde donc sa coupe droite.
+**Arrondir les bords**, dans la barre d'outils de l'aperçu après **Bordure**, arrondit les coins et les marches le long du bord de la forme : partout où un pixel coloré touche un pixel entièrement transparent. Tout ce qui est hors de l'image compte comme transparent : une image sans transparence voit donc ses quatre coins arrondis, et une forme qui touche le bord de l'image s'arrondit là où elle le rencontre. Le canevas ne s'agrandit jamais.
 
 Tant qu'Arrondir les bords est ouvert, l'image affiche un aperçu du résultat et rien ne change encore. Le bouton de validation l'applique en une seule étape d'annulation et ferme l'outil ; X ou **Échap** le ferme sans modification. Arrondir les bords, Bordure, Recadrer et les outils de retouche s'utilisent un à la fois.
 

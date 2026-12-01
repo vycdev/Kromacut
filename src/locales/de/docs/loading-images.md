@@ -93,7 +93,7 @@ Erreicht eine Umrandung mit Außen oder Mittig den Bildrand, wächst die Leinwan
 Umrandung arbeitet mit dem zugrunde liegenden Bild, nicht mit nicht angewendeten Anpassungen, und zählt teilweise transparente Pixel zur Form. Wende Anpassungen zuerst an, wenn sie die Pixel unter der Umrandung beeinflussen sollen.
 ## Kanten abrunden
 
-**Kanten abrunden** in der Vorschau-Werkzeugleiste nach **Umrandung** rundet Ecken und Treppenstufen entlang der Kante der Form ab: überall dort, wo ein farbiges Pixel auf ein vollständig transparentes trifft. Der Bildrand gehört nicht zu dieser Kante, daher behält eine Form, die über das Bild hinausläuft, dort ihren geraden Schnitt.
+**Kanten abrunden** in der Vorschau-Werkzeugleiste nach **Umrandung** rundet Ecken und Treppenstufen entlang der Kante der Form ab: überall dort, wo ein farbiges Pixel auf ein vollständig transparentes trifft. Alles außerhalb des Bildes gilt als transparent, daher bekommt ein Bild ohne Transparenz vier abgerundete Ecken, und eine Form, die den Bildrand berührt, wird dort abgerundet, wo sie auf ihn trifft. Die Leinwand wird nie größer.
 
 Solange Kanten abrunden geöffnet ist, zeigt das Bild eine Vorschau des Ergebnisses, und noch ändert sich nichts. Der Haken wendet es als einen Rückgängig-Schritt an und schließt das Werkzeug; X oder **Escape** schließt es ohne Änderungen. Kanten abrunden, Umrandung, Zuschneiden und die Retuschierwerkzeuge werden jeweils einzeln verwendet.
 
