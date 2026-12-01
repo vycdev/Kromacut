@@ -241,10 +241,9 @@ function roundPaint(
      * A removed part goes (a corner cut-off) only if it touches the opened cells in exactly one
      * place (one 8-connected group of touching cells) and is not thin: thin means some cell is
      * more than r / 2 + 1 steps from them through the part, and the part is wide (half-width,
-     * its largest distance to `outside` less `offset`, at least 0.45·r + 1, or from r = 8 at
-     * least 0.6·r² + r
-     * cells) or long (cells over
-     * twice the half-width more than 1.7 half-widths plus one).
+     * its largest distance to `outside` less `offset`, at least 0.45·r + 1, or from r = 8 at least
+     * 0.6·r² + r cells) or long (cells over twice the half-width more than 1.7 half-widths plus
+     * one).
      */
     const round = (
         set: boolean[],
