@@ -136,27 +136,59 @@ export function dilate(
     }
 
     const limit = roundLimit(k);
-    const cap = limit + 1;
-    // Round borders fit the 16-bit grid up to width 255; the tool offers up to 64.
+    const grid = squaredDistance(sources, width, height, limit + 1, onProgress);
+    for (let i = 0; i < n; i++) if (grid[i] <= limit) out[i] = 1;
+    return out;
+}
+
+/**
+ * Squared Euclidean distance from every cell to the nearest source cell, capped at `cap`
+ * (Felzenszwalb & Huttenlocher, linear in the cell count). Cells beyond the grid are never
+ * sources. The cap keeps the grid in 16 bits: up to 255² for the widest distance asked for.
+ */
+function squaredDistance(
+    sources: Uint8Array,
+    width: number,
+    height: number,
+    cap: number,
+    onProgress?: (fraction: number) => void
+): Uint16Array {
     if (cap > 0xffff) throw new Error('border width too large');
+    const n = width * height;
+    // Column pass, row by row: vertical distance to the nearest source, capped at `far` (whose
+    // square reaches the cap).
+    const far = Math.ceil(Math.sqrt(cap));
     const grid = new Uint16Array(n);
-    for (let i = 0; i < n; i++) grid[i] = sources[i] ? 0 : cap;
-    const len = Math.max(width, height);
-    const f = new Float64Array(len);
-    const d = new Float64Array(len);
-    const v = new Int32Array(len);
-    const z = new Float64Array(len + 1);
-    // One 1D squared distance transform of f[0..m) into d, capped at `cap`.
-    const transform = (m: number) => {
+    for (let x = 0; x < width; x++) grid[x] = sources[x] ? 0 : far;
+    for (let i = width; i < n; i++) {
+        const above = grid[i - width] + 1;
+        grid[i] = sources[i] ? 0 : above < far ? above : far;
+    }
+    for (let i = n - width - 1; i >= 0; i--) {
+        const below = grid[i + width] + 1;
+        if (below < grid[i]) grid[i] = below;
+    }
+    onProgress?.(0.3);
+    const f = new Int32Array(width);
+    const v = new Int32Array(width);
+    const z = new Float64Array(width + 1);
+    // Row pass: the lower envelope of the squared column distances (one 1D transform), run only
+    // over spans within `far` of a column distance below it, since nothing else drops below the
+    // cap.
+    let row = 0;
+    const transform = (a: number, b: number) => {
         let j = 0;
-        v[0] = 0;
+        v[0] = a;
         z[0] = -Infinity;
         z[1] = Infinity;
-        for (let q = 1; q < m; q++) {
-            let s = (f[q] + q * q - (f[v[j]] + v[j] * v[j])) / (2 * q - 2 * v[j]);
+        for (let q = a + 1; q < b; q++) {
+            // Inside a run of sources only the run's ends shape the envelope.
+            if (f[q] === 0 && f[q - 1] === 0 && q + 1 < b && f[q + 1] === 0) continue;
+            const fq = f[q] + q * q;
+            let s = (fq - (f[v[j]] + v[j] * v[j])) / (2 * q - 2 * v[j]);
             while (s <= z[j]) {
                 j--;
-                s = (f[q] + q * q - (f[v[j]] + v[j] * v[j])) / (2 * q - 2 * v[j]);
+                s = (fq - (f[v[j]] + v[j] * v[j])) / (2 * q - 2 * v[j]);
             }
             j++;
             v[j] = q;
@@ -164,28 +196,42 @@ export function dilate(
             z[j + 1] = Infinity;
         }
         j = 0;
-        for (let q = 0; q < m; q++) {
+        for (let q = a; q < b; q++) {
             while (z[j + 1] < q) j++;
+            if (f[q] === 0) {
+                grid[row + q] = 0;
+                continue;
+            }
             const dq = q - v[j];
-            d[q] = Math.min(cap, dq * dq + f[v[j]]);
+            const value = dq * dq + f[v[j]];
+            grid[row + q] = value < cap ? value : cap;
         }
     };
-    for (let x = 0; x < width; x++) {
-        step(x, width, 0);
-        for (let y = 0; y < height; y++) f[y] = grid[y * width + x];
-        transform(height);
-        for (let y = 0; y < height; y++) grid[y * width + x] = d[y];
-    }
-    onProgress?.(0.5);
     for (let y = 0; y < height; y++) {
-        step(y, height, 0.5);
-        const row = y * width;
-        for (let x = 0; x < width; x++) f[x] = grid[row + x];
-        transform(width);
-        for (let x = 0; x < width; x++) if (d[x] <= limit) out[row + x] = 1;
+        if (onProgress && (y & 63) === 0) onProgress(0.3 + (0.7 * y) / height);
+        row = y * width;
+        let start = -1;
+        let end = -1;
+        for (let x = 0; x < width; x++) {
+            const c = grid[row + x];
+            if (c >= far) {
+                f[x] = cap;
+                grid[row + x] = cap;
+                continue;
+            }
+            const square = c * c;
+            f[x] = square < cap ? square : cap;
+            const a = x > far ? x - far : 0;
+            if (a > end) {
+                if (end > start) transform(start, end);
+                start = a;
+            }
+            end = x + far + 1 < width ? x + far + 1 : width;
+        }
+        if (end > start) transform(start, end);
     }
     onProgress?.(1);
-    return out;
+    return grid;
 }
 
 /** Rows and columns the outward part of the border needs beyond each side of the image. */
@@ -247,23 +293,26 @@ export function addShapeBorder(
         return { pixels, width: W, height: H, padding, changedPixels: 0 };
     }
 
-    // A one-cell transparent ring around the grown image stands for everything beyond it.
-    const GW = W + 2;
-    const GH = H + 2;
+    // A transparent margin around the grown image stands for everything beyond it: one cell
+    // for Square; for Round, wide enough that rounding sees open space past the bounds.
+    const round = options.corners === 'round';
+    const M = round ? 2 * (outer + inner) + 2 : 1;
+    const GW = W + 2 * M;
+    const GH = H + 2 * M;
     const n = GW * GH;
     const shape = new Uint8Array(n);
     for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
-            if (pixels[(y * W + x) * 4 + 3] !== 0) shape[(y + 1) * GW + x + 1] = 1;
+            if (pixels[(y * W + x) * 4 + 3] !== 0) shape[(y + M) * GW + x + M] = 1;
         }
     }
-    // Outside: transparent cells 4-connected to the ring. With holes on, every transparent
+    // Outside: transparent cells 4-connected to the margin. With holes on, every transparent
     // cell is an edge cell, so the flood fill is skipped.
     const edge = new Uint8Array(n);
+    const stack = new Int32Array(n);
     if (options.holes) {
         for (let i = 0; i < n; i++) edge[i] = shape[i] ? 0 : 1;
     } else {
-        const stack = new Int32Array(n);
         let top = 0;
         edge[0] = 1;
         stack[top++] = 0;
@@ -294,28 +343,48 @@ export function addShapeBorder(
         }
     }
     onProgress?.(0.15);
-    const passes = (outer > 0 ? 1 : 0) + (inner > 0 ? 1 : 0);
-    let done = 0;
-    const passProgress = (fraction: number) =>
-        onProgress?.(0.15 + (0.8 * (done + fraction)) / passes);
+    const stageProgress = (stages: number) => {
+        let done = 0;
+        return {
+            report: (fraction: number) => onProgress?.(0.15 + (0.8 * (done + fraction)) / stages),
+            next: () => {
+                done++;
+            },
+        };
+    };
 
-    const paint = new Uint8Array(n);
-    if (outer > 0) {
-        const near = dilate(shape, GW, GH, outer, options.corners, passProgress);
-        for (let i = 0; i < n; i++) if (near[i] && edge[i]) paint[i] = 1;
-        done++;
-    }
-    if (inner > 0) {
-        const near = dilate(edge, GW, GH, inner, options.corners, passProgress);
-        for (let i = 0; i < n; i++) if (near[i] && shape[i]) paint[i] = 1;
-        done++;
+    let paint: Uint8Array;
+    if (round) {
+        paint = roundBorderPaint(
+            shape,
+            edge,
+            GW,
+            GH,
+            outer,
+            inner,
+            stack,
+            onProgress && ((f) => onProgress(0.15 + 0.8 * f))
+        );
+    } else {
+        paint = new Uint8Array(n);
+        const progress = stageProgress((outer > 0 ? 1 : 0) + (inner > 0 ? 1 : 0));
+        if (outer > 0) {
+            const near = dilate(shape, GW, GH, outer, 'square', progress.report);
+            for (let i = 0; i < n; i++) if (near[i] && edge[i]) paint[i] = 1;
+            progress.next();
+        }
+        if (inner > 0) {
+            const near = dilate(edge, GW, GH, inner, 'square', progress.report);
+            for (let i = 0; i < n; i++) if (near[i] && shape[i]) paint[i] = 1;
+            progress.next();
+        }
     }
 
     const [r, g, b] = options.color;
     let changedPixels = 0;
     for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
-            if (!paint[(y + 1) * GW + x + 1]) continue;
+            if (!paint[(y + M) * GW + x + M]) continue;
             const o = (y * W + x) * 4;
             if (
                 pixels[o] !== r ||
@@ -332,7 +401,266 @@ export function addShapeBorder(
         }
     }
     onProgress?.(1);
-    return { pixels, width: W, height: H, padding, changedPixels };
+    if (!round) return { pixels, width: W, height: H, padding, changedPixels };
+    return trimUnusedPadding(pixels, W, H, width, height, padding, changedPixels);
+}
+
+/**
+ * Round corners can leave part of the added canvas unpainted (a bump the rounding absorbs
+ * needs no border beyond it), so the canvas keeps only the rows and columns paint reaches.
+ */
+function trimUnusedPadding(
+    pixels: Uint8ClampedArray,
+    W: number,
+    H: number,
+    width: number,
+    height: number,
+    padding: BorderPadding,
+    changedPixels: number
+): ShapeBorderResult {
+    const right = padding.left + width - 1;
+    const bottom = padding.top + height - 1;
+    let minX = padding.left;
+    let minY = padding.top;
+    let maxX = right;
+    let maxY = bottom;
+    for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+            const added = x < padding.left || y < padding.top || x > right || y > bottom;
+            if (!added || pixels[(y * W + x) * 4 + 3] === 0) continue;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+        }
+    }
+    const trimmed: BorderPadding = {
+        left: padding.left - minX,
+        top: padding.top - minY,
+        right: maxX - right,
+        bottom: maxY - bottom,
+    };
+    const w2 = maxX - minX + 1;
+    const h2 = maxY - minY + 1;
+    if (w2 === W && h2 === H) return { pixels, width: W, height: H, padding, changedPixels };
+    const out = new Uint8ClampedArray(w2 * h2 * 4);
+    for (let y = 0; y < h2; y++) {
+        const from = ((y + minY) * W + minX) * 4;
+        out.set(pixels.subarray(from, from + w2 * 4), y * w2 * 4);
+    }
+    return { pixels: out, width: w2, height: h2, padding: trimmed, changedPixels };
+}
+
+/**
+ * Which cells a Round border paints, on a grid with a transparent margin.
+ *
+ * The band runs between two contours, and every corner of both is round:
+ * - The inner contour (facing the shape) is the shape eroded by the inside part of the width,
+ *   with its convex corners rounded to radius `width`. Shape pixels cut off at a corner take the
+ *   border color and stay opaque.
+ * - The outer contour is the shape with its convex corners rounded to radius `width`, grown by
+ *   the outside part, so it is rounded to `width + outer` and encloses the shape. Its concave
+ *   corners (notches where the shape bends inward, and around holes) are rounded to `width`.
+ *   With no outside part the outer contour is the shape's own edge, left as it is.
+ *
+ * Rounding never removes a whole feature: parts too thin for the radius, such as strokes, small
+ * gaps and holes, keep their shape, and get the largest halved radius that fits instead.
+ */
+function roundBorderPaint(
+    shape: Uint8Array,
+    edge: Uint8Array,
+    w: number,
+    h: number,
+    outer: number,
+    inner: number,
+    queue: Int32Array,
+    onProgress?: (fraction: number) => void
+): Uint8Array {
+    const n = w * h;
+    const width = outer + inner;
+    const stages = 2 + (inner > 0 ? 1 : 0) + (outer > 0 ? 3 : 0);
+    let done = 0;
+    const stage = (fraction: number) => onProgress?.((done + fraction) / stages);
+    const next = () => {
+        done++;
+        onProgress?.(done / stages);
+    };
+    // Squared distance to the nearest edge cell: the shape (unbordered holes filled) is every
+    // cell above 0, and eroding it by k keeps the cells above roundLimit(k).
+    const depth = squaredDistance(edge, w, h, roundLimit(inner + width) + 1, stage);
+    next();
+    const filled = new Uint8Array(n);
+    for (let i = 0; i < n; i++) filled[i] = depth[i] > 0 ? 1 : 0;
+    const rounded = roundConvexCorners(filled, depth, 0, width, w, h, queue, stage);
+    next();
+    let interior = rounded;
+    if (inner > 0) {
+        const limit = roundLimit(inner);
+        const core = new Uint8Array(n);
+        for (let i = 0; i < n; i++) core[i] = depth[i] > limit ? 1 : 0;
+        interior = roundConvexCorners(core, depth, inner, width, w, h, queue, stage);
+        next();
+    }
+    let region = filled;
+    if (outer > 0) {
+        const grown = dilate(rounded, w, h, outer, 'round', stage);
+        next();
+        // Rounding the open space's convex corners rounds the band's concave ones.
+        for (let i = 0; i < n; i++) grown[i] = grown[i] || filled[i] ? 1 : 0;
+        const room = squaredDistance(grown, w, h, roundLimit(width) + 1, stage);
+        next();
+        for (let i = 0; i < n; i++) grown[i] = grown[i] ? 0 : 1;
+        region = roundConvexCorners(grown, room, 0, width, w, h, queue, stage);
+        next();
+        for (let i = 0; i < n; i++) region[i] = region[i] ? 0 : 1;
+    }
+    const paint = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+        if (region[i] && !interior[i] && (shape[i] || edge[i])) paint[i] = 1;
+    }
+    return paint;
+}
+
+/**
+ * Rounds the convex corners of a cell set to radius `radius`: a morphological opening with a
+ * round disk, except that only corner cut-offs go. The opening at radius r keeps the cells within
+ * r of a core cell, one whose `depth` (squared distance to the nearest cell outside the set it
+ * was measured from) is above roundLimit(offset + r). A part the opening would remove counts as a
+ * corner when every cell of it lies within r steps of what the opening keeps; a part
+ * reaching further (a stroke, a gap, a small hole) is too thin for the radius and is tried again
+ * at half the radius, down to 2. Returns the kept cells.
+ */
+function roundConvexCorners(
+    cells: Uint8Array,
+    depth: Uint16Array,
+    offset: number,
+    radius: number,
+    w: number,
+    h: number,
+    queue: Int32Array,
+    onProgress?: (fraction: number) => void
+): Uint8Array {
+    const n = w * h;
+    const keep = cells.slice();
+    if (radius < 2) {
+        onProgress?.(1);
+        return keep;
+    }
+    const core = new Uint8Array(n);
+    const candidates = new Uint8Array(n);
+    let pending: Uint8Array | null = null;
+    for (let r = radius; r >= 2; r = Math.floor(r / 2)) {
+        onProgress?.(1 - r / radius);
+        const limit = roundLimit(offset + r);
+        let cores = 0;
+        for (let i = 0; i < n; i++) {
+            const c = depth[i] > limit ? 1 : 0;
+            core[i] = c;
+            cores += c;
+        }
+        const opened = cores > 0 ? dilate(core, w, h, r, 'round') : core;
+        let count = 0;
+        for (let i = 0; i < n; i++) {
+            const c = cells[i] && !opened[i] && (pending === null || pending[i]) ? 1 : 0;
+            candidates[i] = c;
+            count += c;
+        }
+        if (count === 0) break;
+        const far = farParts(candidates, opened, w, h, r, queue);
+        let left = 0;
+        for (let i = 0; i < n; i++) {
+            if (!candidates[i]) continue;
+            if (far[i]) left++;
+            else keep[i] = 0;
+        }
+        if (left === 0) break;
+        pending = far;
+    }
+    onProgress?.(1);
+    return keep;
+}
+
+/**
+ * Marks the 8-connected parts of `candidates` that reach more than `maxSteps` steps from the
+ * nearest `kept` cell (or don't touch one at all).
+ */
+function farParts(
+    candidates: Uint8Array,
+    kept: Uint8Array,
+    w: number,
+    h: number,
+    maxSteps: number,
+    queue: Int32Array
+): Uint8Array {
+    const n = w * h;
+    // Steps from the kept cells, plus one; 0 is not reached. maxSteps is at most 128.
+    const steps = new Uint8Array(n);
+    let head = 0;
+    let tail = 0;
+    const touches = (i: number, set: Uint8Array) => {
+        const x = i % w;
+        const left = x > 0;
+        const right = x < w - 1;
+        const up = i >= w;
+        const down = i < n - w;
+        return (
+            (left && set[i - 1] === 1) ||
+            (right && set[i + 1] === 1) ||
+            (up && set[i - w] === 1) ||
+            (down && set[i + w] === 1) ||
+            (up && left && set[i - w - 1] === 1) ||
+            (up && right && set[i - w + 1] === 1) ||
+            (down && left && set[i + w - 1] === 1) ||
+            (down && right && set[i + w + 1] === 1)
+        );
+    };
+    for (let i = 0; i < n; i++) {
+        if (candidates[i] && touches(i, kept)) {
+            steps[i] = 1;
+            queue[tail++] = i;
+        }
+    }
+    // Visits each unmarked candidate neighbor of cell i.
+    const spread = (i: number, visit: (j: number) => void) => {
+        const x = i % w;
+        const x0 = x > 0 ? -1 : 0;
+        const x1 = x < w - 1 ? 1 : 0;
+        for (let dy = -w; dy <= w; dy += w) {
+            const row = i + dy;
+            if (row < 0 || row >= n) continue;
+            for (let dx = x0; dx <= x1; dx++) {
+                const j = row + dx;
+                if (j !== i && candidates[j]) visit(j);
+            }
+        }
+    };
+    while (head < tail) {
+        const i = queue[head++];
+        const s = steps[i];
+        if (s >= maxSteps) continue;
+        spread(i, (j) => {
+            if (steps[j]) return;
+            steps[j] = s + 1;
+            queue[tail++] = j;
+        });
+    }
+    const far = new Uint8Array(n);
+    head = 0;
+    tail = 0;
+    for (let i = 0; i < n; i++) {
+        if (candidates[i] && !steps[i]) {
+            far[i] = 1;
+            queue[tail++] = i;
+        }
+    }
+    while (head < tail) {
+        spread(queue[head++], (j) => {
+            if (far[j]) return;
+            far[j] = 1;
+            queue[tail++] = j;
+        });
+    }
+    return far;
 }
 
 /** The Border tool's remembered settings; the color belongs to the image, so it isn't kept. */

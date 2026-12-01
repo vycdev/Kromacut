@@ -115,3 +115,43 @@ test('@smoke Border and crop never run together', async ({ page }) => {
     await expect(options(page)).toHaveCount(0);
     await expect(page.getByTestId('touchup-options')).toBeVisible();
 });
+
+test('@smoke Round corners round the inner corners of an opaque square frame', async ({ page }) => {
+    // A light 64×64 square with a dark 8×8 block, so the dark color is the default border color.
+    const base64 = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 64;
+        const context = canvas.getContext('2d')!;
+        context.fillStyle = '#e0e0e0';
+        context.fillRect(0, 0, 64, 64);
+        context.fillStyle = '#202020';
+        context.fillRect(28, 28, 8, 8);
+        return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await page.getByTestId('image-file-input').setInputFiles({
+        name: 'opaque-square.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(base64, 'base64'),
+    });
+    await expect(page.getByText('Image: 64×64', { exact: true })).toBeVisible();
+    await borderButton(page).click();
+    const status = options(page).getByTestId('border-tool-status');
+    // Round, width 4: 12 corner pixels of the image (3 per corner) take the border color in
+    // every position; Square would leave them.
+    await expect(status).toHaveText('Pixels changed: 1,060. The canvas grows from 64×64 to 72×72.');
+    await options(page).getByTestId('border-tool-position-inside').click();
+    await expect(status).toHaveText('Pixels changed: 972.');
+    await options(page).getByTestId('border-tool-position-center').click();
+    await expect(status).toHaveText('Pixels changed: 1,012. The canvas grows from 64×64 to 68×68.');
+    await options(page).getByTestId('border-tool-corners-square').click();
+    await expect(status).toHaveText('Pixels changed: 1,024. The canvas grows from 64×64 to 68×68.');
+    await options(page).getByTestId('border-tool-corners-round').click();
+    await options(page).getByTestId('border-tool-position-outside').click();
+    await expect(status).toHaveText('Pixels changed: 1,060. The canvas grows from 64×64 to 72×72.');
+
+    await options(page).getByTestId('border-tool-apply').click();
+    await expect(page.getByText('Image: 72×72', { exact: true })).toBeVisible();
+    await expect(page.getByTitle('#e0e0e0  alpha:255  count:4020', { exact: true })).toBeAttached();
+    await expect(page.getByTitle('#202020  alpha:255  count:1124', { exact: true })).toBeAttached();
+});
