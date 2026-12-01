@@ -631,3 +631,45 @@ test('the progress label is catalogued for translation', async () => {
         await i18n.changeLanguage('en');
     }
 });
+
+test('a pinhole or speck near a corner does not stop it from rounding', () => {
+    for (const r of [8, 16, 32]) {
+        const s = 4 * r + 10;
+        const square = (x: number, y: number) => x >= 5 && y >= 5 && x < s - 5 && y < s - 5;
+        const cornerRemoved = (data: Uint8ClampedArray, img: ReturnType<typeof image>) => {
+            let k = 0;
+            for (let y = 5; y < 5 + r; y++)
+                for (let x = 5; x < 5 + r; x++) {
+                    const i = (y * s + x) * 4 + 3;
+                    if (img.data[i] && !data[i]) k++;
+                }
+            return k;
+        };
+        const plain = image(s, s, (x, y) => (square(x, y) ? RED : null));
+        const expected = cornerRemoved(run(plain, { radius: r }).data, plain);
+        for (const [hx, hy] of [
+            [5 + r, 6],
+            [5 + Math.floor(r / 2), 5 + Math.floor(r / 4)],
+            [6, 5 + 2 * r],
+        ]) {
+            const holed = image(s, s, (x, y) =>
+                square(x, y) && !(x === hx && y === hy) ? RED : null
+            );
+            const { data } = run(holed, { radius: r });
+            assert.ok(
+                cornerRemoved(data, holed) >= 0.9 * expected,
+                `r=${r} pinhole at ${hx},${hy}: ${cornerRemoved(data, holed)} of ${expected}`
+            );
+            assert.equal(alpha(data, s, hx, hy), 0, 'the pinhole stays transparent');
+        }
+    }
+    // An L-shape's inner corner fills past an opaque speck beside it; the speck stays.
+    const L = (x: number, y: number) =>
+        (x < 60 || y < 60) && x >= 4 && y >= 4 && x < 136 && y < 136;
+    const base = image(140, 140, (x, y) => (L(x, y) ? BLUE : null));
+    const filled = run(base, { radius: 16 }).stats.added;
+    const specked = image(140, 140, (x, y) => (L(x, y) || (x === 62 && y === 78) ? BLUE : null));
+    const result = run(specked, { radius: 16 });
+    assert.ok(result.stats.added >= 0.9 * filled, `${result.stats.added} of ${filled}`);
+    assert.equal(alpha(result.data, 140, 62, 78), 255);
+});

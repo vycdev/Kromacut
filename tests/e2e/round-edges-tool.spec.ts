@@ -116,10 +116,15 @@ test('@smoke Round edges, Border, crop and touch-up tools never run together', a
     await expect(options(page)).toBeVisible();
     await expect(page.getByTestId('touchup-options')).toHaveCount(0);
     // Border and Round edges, the two shape-edge tools, close each other too.
+    // Each shows its own preview caption, never the other tool's.
+    const caption = page.getByTestId('swatch-canvas-caption');
+    await expect(caption).toHaveText('Round edges preview — Apply to keep');
     await page.getByTestId('shape-edge-tool-border').click();
     await expect(page.getByTestId('border-tool-options')).toBeVisible();
     await expect(options(page)).toHaveCount(0);
+    await expect(caption).toHaveText('Border preview — Apply to keep');
     await roundButton(page).click();
     await expect(options(page)).toBeVisible();
     await expect(page.getByTestId('border-tool-options')).toHaveCount(0);
+    await expect(caption).toHaveText('Round edges preview — Apply to keep');
 });

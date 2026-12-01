@@ -61,6 +61,11 @@ const WIDE = 0.45;
 const RIDGE_RUN = 6;
 /** A kept piece this small beside a larger one in a region the opening misses is a speck. */
 const SPECK_SIZE = 3;
+/**
+ * Holes and specks smaller than this (a quarter of the disk's square) are too small to round:
+ * the rounding passes look past them, and their own pixels stay as they are.
+ */
+const smallArea = (r: number) => Math.max(SPECK_SIZE + 1, (r * r) / 4);
 
 /**
  * Exact squared Euclidean distance from every pixel to the nearest site, and with `withFeature`
@@ -396,23 +401,54 @@ function roundedKeep(
     const keep = opened.slice();
     const label = new Uint8Array(n);
     const stack = new Int32Array(n);
-    // The opened pixels a removed region borders. A corner chip borders one arc of them; a
-    // neck between two opened parts, or a pinch where one part nearly closes on itself, borders
-    // two or more separate arcs. Trimming those would cut the shape or close the gap.
+    // A removed region is a neck or a pinch, not a corner chip, when:
+    // - it borders two separate opened parts (a neck between them: trimming cuts the shape), or
+    // - it borders one opened part along two or more separate arcs and lies between two large
+    //   areas of the other side (a part nearly closing on itself around a hole or gap: trimming
+    //   would join or close them). A pinhole or speck beside a corner splits its arc too, but is
+    //   small, so the corner still rounds through it.
+    const part = new Int32Array(n).fill(-1);
+    {
+        let id = 0;
+        forComponents(opened, w, n, conn8, label, stack, (members, count) => {
+            for (let k = 0; k < count; k++) part[members[k]] = id;
+            id++;
+        });
+    }
+    const other = new Uint8Array(n);
+    for (let p = 0; p < n; p++) other[p] = 1 - solid[p];
+    const otherArea = new Int32Array(n);
+    const otherId = new Int32Array(n).fill(-1);
+    {
+        let id = 0;
+        forComponents(other, w, n, !conn8, label, stack, (members, count) => {
+            for (let k = 0; k < count; k++) {
+                otherArea[members[k]] = count;
+                otherId[members[k]] = id;
+            }
+            id++;
+        });
+    }
+    const largeArea = smallArea(r);
     const border = new Uint8Array(n);
     const queue = new Int32Array(n);
     const bridges = (members: Int32Array, count: number) => {
         let found = 0;
+        let firstPart = -1;
+        let twoParts = false;
         for (let k = 0; k < count; k++) {
             forNeighbors(members[k], w, n, conn8, (q) => {
-                if (opened[q] && !border[q]) {
+                if (!opened[q]) return;
+                if (firstPart < 0) firstPart = part[q];
+                else if (part[q] !== firstPart) twoParts = true;
+                if (!border[q]) {
                     border[q] = 1;
                     queue[found++] = q;
                 }
             });
         }
         let arcs = 0;
-        for (let i = 0; i < found && arcs < 2; i++) {
+        for (let i = 0; i < found && arcs < 2 && !twoParts; i++) {
             const s = queue[i];
             if (border[s] !== 1) continue;
             arcs++;
@@ -431,7 +467,19 @@ function roundedKeep(
             }
         }
         for (let i = 0; i < found; i++) border[queue[i]] = 0;
-        return arcs >= 2;
+        if (twoParts) return true;
+        if (arcs < 2) return false;
+        // Two or more large areas of the other side next to the region.
+        let firstArea = -1;
+        let twoAreas = false;
+        for (let k = 0; k < count && !twoAreas; k++) {
+            forNeighbors(members[k], w, n, true, (q) => {
+                if (!other[q] || otherArea[q] < largeArea) return;
+                if (firstArea < 0) firstArea = otherId[q];
+                else if (otherId[q] !== firstArea) twoAreas = true;
+            });
+        }
+        return twoAreas;
     };
     // Thin parts.
     const thin = new Uint8Array(n);
@@ -578,6 +626,25 @@ function roundedKeep(
 }
 
 /**
+ * The pieces of `mask` on the padded grid smaller than `area` that stay inside it (a piece that
+ * reaches the grid's edge runs off the image). 8- or 4-connected.
+ */
+function smallPieces(mask: Uint8Array, W: number, H: number, conn8: boolean, area: number) {
+    const N = W * H;
+    const small = new Uint8Array(N);
+    forComponents(mask, W, N, conn8, new Uint8Array(N), new Int32Array(N), (members, count) => {
+        if (count >= area) return;
+        for (let k = 0; k < count; k++) {
+            const p = members[k];
+            const x = p % W;
+            if (x === 0 || x === W - 1 || p < W || p >= N - W) return;
+        }
+        for (let k = 0; k < count; k++) small[members[k]] = 1;
+    });
+    return small;
+}
+
+/**
  * Transparent pixels that are not 4-connected to the image border: the holes. `shape` is the
  * padded mask; only the image area (inset by P) is searched.
  */
@@ -676,11 +743,20 @@ export function roundEdges(
 
     // Outer corners: open the shape. With holes left alone, holes count as shape here, so their
     // outlines neither change nor affect the rest. Removed pixels become transparent black.
+    // Pinholes too small to round count as shape in both passes, so a corner rounds past them
+    // and they stay as they are.
+    const pinhole = smallPieces(
+        shape.map((v) => 1 - v),
+        W,
+        H,
+        false,
+        smallArea(r)
+    );
     {
         const solid = new Uint8Array(N);
         const sites = new Uint8Array(N);
         for (let q = 0; q < N; q++) {
-            solid[q] = shape[q] || (hole && hole[q]) ? 1 : 0;
+            solid[q] = shape[q] || pinhole[q] || (hole && hole[q]) ? 1 : 0;
             sites[q] = 1 - solid[q];
         }
         const edge = distanceTransform(sites, W, H).dist2;
@@ -701,10 +777,18 @@ export function roundEdges(
     // with it, so a trimmed corner and a filled one never leave a 1-pixel sliver between them.
     if (fillInner) {
         pad();
+        // Specks too small to round count as transparent, so an inner corner fills past them
+        // (the specks themselves stay). Pinholes, and with holes left alone holes, count as
+        // shape.
+        const speck = smallPieces(shape, W, H, true, smallArea(r));
         const solid = new Uint8Array(N);
-        for (let q = 0; q < N; q++) solid[q] = shape[q] || (hole && hole[q]) ? 0 : 1;
-        // Distance to the shape for the opening; with holes left alone, to the holes too.
-        const edge = distanceTransform(hole ? solid.map((v) => 1 - v) : shape, W, H).dist2;
+        for (let q = 0; q < N; q++)
+            solid[q] = (shape[q] && !speck[q]) || pinhole[q] || (hole && hole[q]) ? 0 : 1;
+        const edge = distanceTransform(
+            solid.map((v) => 1 - v),
+            W,
+            H
+        ).dist2;
         // The nearest pixel of the shape inside the image, whose color a filled pixel copies.
         const sites = new Uint8Array(N);
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) sites[at(x, y)] = shape[at(x, y)];
@@ -715,7 +799,7 @@ export function roundEdges(
         for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
                 const q = at(x, y);
-                if (!solid[q] || keep[q]) continue;
+                if (!solid[q] || keep[q] || shape[q]) continue;
                 const f = nearest[q];
                 const fx = (f % W) - P;
                 const fy = (f - fx - P) / W - P;

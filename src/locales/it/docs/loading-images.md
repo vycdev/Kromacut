@@ -104,7 +104,7 @@ Mentre Arrotonda i bordi è aperto, l'immagine mostra l'anteprima del risultato 
 | Arrotonda anche i buchi | Attivo per impostazione predefinita. Disattivalo per lasciare invariati i contorni dei buchi. | Un buco è un'area trasparente che non raggiunge il bordo dell'immagine. |
 | Proteggi le parti sottili | Attivo per impostazione predefinita. Linee, punti e spazi più sottili del doppio del raggio mantengono la loro larghezza, e le loro estremità si arrotondano su misura. Gli angoli di circa 70° o più si arrotondano del tutto; le punte più acute contano come parti sottili e mantengono la punta. | Se disattivato, il raggio cancella le parti sottili e chiude gli spazi stretti. |
 
-I pixel rimossi diventano completamente trasparenti e quelli riempiti copiano un pixel vicino della forma, quindi non compaiono colori sfumati. Il raggio e gli interruttori vengono ricordati su questo dispositivo. Arrotonda i bordi lavora sull'immagine sottostante, non sulle regolazioni non applicate, e considera parte della forma i pixel parzialmente trasparenti.
+I pixel rimossi diventano completamente trasparenti e quelli riempiti copiano un pixel vicino della forma, quindi non compaiono colori mescolati. Il raggio e gli interruttori vengono ricordati su questo dispositivo. Arrotonda i bordi lavora sull'immagine sottostante, non sulle regolazioni non applicate, e considera parte della forma i pixel parzialmente trasparenti.
 
 ## Rimuovere uno sfondo
 

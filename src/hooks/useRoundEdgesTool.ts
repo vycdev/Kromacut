@@ -91,10 +91,10 @@ export function useRoundEdgesTool({
         setPrefs((prev) => {
             const next = { ...prev, ...patch };
             next.radius = clampRoundEdgesRadius(next.radius);
-            saveRoundEdgesPrefs(next);
             return next;
         });
     }, []);
+    useEffect(() => saveRoundEdgesPrefs(prefs), [prefs]);
 
     // Closing drops the preview.
     useEffect(() => {
