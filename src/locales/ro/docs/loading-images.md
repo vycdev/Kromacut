@@ -47,7 +47,7 @@ Redimensionarea folosește netezire, deci poate introduce culori amestecate pe m
 
 ### Dimensiunea fizică în 3D
 
-**Dimensiunea pixelului (XY)** reprezintă milimetri pe pixel al imaginii, nu rezoluția imaginii. O imagine complet opacă, lată de 1000 de pixeli, la 0,1 mm/pixel are lățimea de 100 mm. Redimensionarea la 500 de pixeli cu aceeași setare dă 50 mm. Schimbarea la 0,2 mm/pixel restaurează lățimea de 100 mm, dar nu detaliile eliminate. Marginile exterioare complet transparente nu intră în amprenta modelului.
+**Dimensiunea pixelului** reprezintă milimetri pe pixel al imaginii, nu rezoluția imaginii. O imagine complet opacă, lată de 1000 de pixeli, la 0,1 mm/pixel are lățimea de 100 mm. Redimensionarea la 500 de pixeli cu aceeași setare dă 50 mm. Schimbarea la 0,2 mm/pixel restaurează lățimea de 100 mm, dar nu detaliile eliminate. Marginile exterioare complet transparente nu intră în amprenta modelului.
 
 Reducerea dimensiunilor în pixeli reduce volumul de procesare și geometrie. Schimbarea exclusivă a dimensiunii pixelului nu elimină pixeli. Consultă [Modul 3D](3d-mode) pentru comenzile scării fizice.
 
@@ -90,7 +90,7 @@ Nu există selecție automată a subiectului sau comandă AI de eliminare a fund
 
 ## Salvarea și deschiderea proiectelor
 
-**Salvează proiectul** include imaginea, ajustările, cuantizarea, paleta selectată, setările de imprimare și filamentele de lucru într-un fișier `.kproj`. Confirmă **Deschide proiectul** pentru a înlocui sesiunea. O paletă personalizată absentă este copiată. Setările de imprimare salvate se păstrează.
+**Salvează proiectul** include imaginea, ajustările, cuantizarea, paletele bifate, setările de imprimare și filamentele de lucru într-un fișier `.kproj`. Confirmă **Deschide proiectul** pentru a înlocui sesiunea. O paletă personalizată absentă este copiată. Setările de imprimare salvate se păstrează.
 
 La deschidere începe un istoric nou. Reconstruiește modelul 3D când este necesar. Limita este de 16 megapixeli și 128 MiB. Cât timp un proiect este deschis, setările lui de imprimare și filamentele de lucru nu înlocuiesc valorile implicite salvate. Când încarci altă imagine sau elimini imaginea, setările folosite devin din nou valorile implicite.
 

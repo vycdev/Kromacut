@@ -47,7 +47,7 @@ Le redimensionnement utilise un lissage : il peut introduire des couleurs mélan
 
 ### Dimensions physiques en 3D
 
-La **Taille du pixel (XY)** est exprimée en millimètres par pixel de l’image, pas en résolution. Une image entièrement opaque de 1 000 pixels de large à 0,1 mm/pixel mesure 100 mm. Réduite à 500 pixels au même réglage, elle mesure 50 mm. Passer à 0,2 mm/pixel rétablit les 100 mm, mais pas les détails supprimés. Les marges extérieures entièrement transparentes sont exclues de l’emprise du modèle.
+La **Taille des pixels** est exprimée en millimètres par pixel de l’image, pas en résolution. Une image entièrement opaque de 1 000 pixels de large à 0,1 mm/pixel mesure 100 mm. Réduite à 500 pixels au même réglage, elle mesure 50 mm. Passer à 0,2 mm/pixel rétablit les 100 mm, mais pas les détails supprimés. Les marges extérieures entièrement transparentes sont exclues de l’emprise du modèle.
 
 Réduire les dimensions en pixels allège les calculs et la géométrie. Modifier seulement la taille du pixel ne supprime aucun pixel. Consultez [Mode 3D](3d-mode) pour les commandes d’échelle physique.
 
@@ -90,7 +90,7 @@ Il n’existe pas de sélection automatique du sujet ni de suppression d’arri�
 
 ## Enregistrer et ouvrir des projets
 
-**Enregistrer le projet** regroupe l’image, les réglages, la quantification, la palette choisie, les paramètres d’impression et les filaments de travail dans un fichier `.kproj`. Confirmez **Ouvrir un projet** pour remplacer la session. Une palette personnalisée manquante est copiée dans la bibliothèque. Les paramètres d’impression par défaut sont conservés.
+**Enregistrer le projet** regroupe l’image, les réglages, la quantification, les palettes cochées, les paramètres d’impression et les filaments de travail dans un fichier `.kproj`. Confirmez **Ouvrir un projet** pour remplacer la session. Une palette personnalisée manquante est copiée dans la bibliothèque. Les paramètres d’impression par défaut sont conservés.
 
 L’historique repart de zéro à l’ouverture. Reconstruisez le modèle 3D si nécessaire. L’image est limitée à 16 mégapixels et le fichier à 128 Mio. Tant qu’un projet est ouvert, ses paramètres d’impression et ses filaments de travail ne remplacent pas vos valeurs par défaut enregistrées. Lorsque vous chargez une autre image ou supprimez l’image, les réglages en cours redeviennent vos valeurs par défaut.
 

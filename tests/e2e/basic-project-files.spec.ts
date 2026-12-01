@@ -205,7 +205,11 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
             state: {
                 name: 'Options',
                 adjustments: { exposure: 2 },
-                quantize: { paletteId: 'p8', keepDetail: true },
+                quantize: {
+                    paletteIds: ['sup_bambu-pla-basic', 'g4', 'mine'],
+                    palettes: [{ id: 'mine', name: 'My spools', colors: ['#103050', '#e0c080'] }],
+                    keepDetail: true,
+                },
                 print: { layerHeight: 0.16, slicerFirstLayerHeight: 0.16, pixelSize: 0.3 },
                 working3D: {
                     paintMode: 'autopaint',
@@ -233,6 +237,7 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
     await expect(page.getByText('Image: 23×17', { exact: true })).toBeVisible();
     await expect(exposure).toHaveAttribute('aria-valuenow', '2');
     await expect(page.locator('#keep-detail')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('#palette-select')).toContainText('3 palettes');
 
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
@@ -249,6 +254,10 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
     );
     expect(saved.state.adjustments.exposure).toBe(2);
     expect(saved.state.quantize.keepDetail).toBe(true);
+    expect(saved.state.quantize.paletteIds.slice(0, 2)).toEqual(['sup_bambu-pla-basic', 'g4']);
+    expect(saved.state.quantize.palettes).toMatchObject([
+        { name: 'My spools', colors: ['#103050', '#E0C080'] },
+    ]);
     expect(saved.state.working3D).toMatchObject({
         regionStacks: true,
         regionStacksMaxFilaments: 3,

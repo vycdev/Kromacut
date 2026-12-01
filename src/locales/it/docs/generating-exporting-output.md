@@ -16,7 +16,7 @@ L’esportazione inizia quando immagine 2D e controlli 3D sono pronti.
 Verifica questi punti:
 
 1. In 2D, riduci a un numero pratico di colori.
-2. Nelle **Impostazioni stampa 3D**, scegli dimensioni con **Dimensione pixel (XY)**. Allinea **Altezza strato** e **Altezza primo strato** allo slicer e **Larghezza linea effettiva** all’estrusione prevista per controlli di dettaglio e dithering dell’altezza.
+2. Nelle **Impostazioni stampa 3D**, scegli dimensioni con **Dimensione pixel**. Allinea **Altezza strato** e **Primo strato** allo slicer e **Larghezza linea** all’estrusione prevista per controlli di dettaglio e dithering dell’altezza.
 3. Scegli **Manuale** o **Auto-paint**.
 4. Fai clic su **Genera modello 3D**.
 5. Esamina modello e **Anteprima strati**.
@@ -59,7 +59,7 @@ Il pannello fornisce:
 - **Piano cambi colore** con numeri di strato e altezze approssimative.
 - **Copia** per tutto il piano in testo semplice.
 
-Usa il piano accanto all’anteprima dello slicer. I numeri dipendono da **Altezza strato** e **Altezza primo strato**: mantieni coerenza.
+Usa il piano accanto all’anteprima dello slicer. I numeri dipendono da **Altezza strato** e **Primo strato**: mantieni coerenza.
 
 ![Primo strato di 0,10 mm seguito da 0,04 mm. Un cambio prima dello strato 4 è al confine di 0,18 mm, mentre lo strato nuovo termina a 0,22 mm.](41_swap_layers.svg)
 
@@ -96,7 +96,7 @@ Nell’app desktop, **Apri nello slicer** nel menu di download 3D crea lo stesso
 
 - Rigenera dopo modifiche alle impostazioni 3D.
 - Non basarti solo sull’intervallo visibile; viene esportato tutto.
-- Se la mesh è pesante, ritaglia o riduci risoluzione in 2D e togli regioni superflue. Aumentare **Dimensione pixel (XY)** ingrandisce gli stessi pixel; non riduce quantità o complessità.
+- Se la mesh è pesante, ritaglia o riduci risoluzione in 2D e togli regioni superflue. Aumentare **Dimensione pixel** ingrandisce gli stessi pixel; non riduce quantità o complessità.
 - Se troppe tinte disattivano le istruzioni, torna a [Riduzione dei colori](reducing-colors#image-colors).
 
 Successivo: [Impostazioni e controlli](settings-and-controls).

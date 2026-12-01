@@ -12,8 +12,9 @@ import {
 import { colorPassesForApply, type WasmColorPasses } from '../lib/colorPassesWasm';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
 import { loadWasmKernels, retireWasmKernels } from '../lib/wasmKernels';
-import { findBuiltInPalette } from '../data/palettes';
+import { ALL_BUILTIN_PALETTES } from '../data/palettes';
 import { enabledColors } from '../lib/paletteManager';
+import { selectedPaletteColors } from '../lib/paletteSelection';
 import type { CustomPalette } from '../types';
 import { rgbToHsl } from '../lib/color';
 import { decodeImage } from '../lib/decodeImage';
@@ -31,7 +32,8 @@ import type { AppliedPaletteGap, PaletteGap } from '../lib/paletteMapping';
 interface Params {
     algorithm: string;
     finalColors: number;
-    selectedPalette: string;
+    /** The checked palettes; [] is Auto. */
+    selectedPaletteIds: string[];
     customPalettes: CustomPalette[];
     /** "Keep detail" for fixed palettes; Auto and swatch Delete ignore it. */
     keepDetail?: boolean;
@@ -98,7 +100,7 @@ function quantizePostLabel(target: QuantizeTarget) {
 export function useQuantize({
     algorithm,
     finalColors,
-    selectedPalette,
+    selectedPaletteIds,
     customPalettes,
     keepDetail = false,
     onPaletteGap,
@@ -174,16 +176,16 @@ export function useQuantize({
             }
         };
         // Resolve the target first: it decides the intermediate palette size (Algorithm Weight),
-        // which is chosen automatically rather than set by the user. A selected palette that
-        // can't be found, or has no enabled colors, falls back to Auto's count.
-        const customPalette = customPalettes.find((p) => p.id === selectedPalette);
-        const namedPaletteColors =
-            selectedPalette !== 'auto'
-                ? (findBuiltInPalette(selectedPalette)?.colors ??
-                  (customPalette ? enabledColors(customPalette) : undefined))
-                : undefined;
+        // which is chosen automatically rather than set by the user. The checked palettes map to
+        // their enabled colors combined; when none can be found or none has enabled colors, the
+        // Apply falls back to Auto's count.
+        const paletteIds = selectedPaletteIds;
+        const namedPaletteColors = selectedPaletteColors(paletteIds, [
+            ...ALL_BUILTIN_PALETTES,
+            ...customPalettes.map((p) => ({ id: p.id, colors: enabledColors(p) })),
+        ]);
         const target: QuantizeTarget =
-            namedPaletteColors && namedPaletteColors.length > 0
+            namedPaletteColors.length > 0
                 ? { kind: 'fixed-palette', colors: namedPaletteColors }
                 : { kind: 'auto', finalColors };
         const weight = autoAlgorithmWeight(
@@ -330,7 +332,7 @@ export function useQuantize({
         onPaletteGap?.(
             target.kind === 'fixed-palette' && measured.gap
                 ? {
-                      paletteId: selectedPalette,
+                      paletteIds,
                       colors: target.colors,
                       imageSrc: url,
                       gap: measured.gap,

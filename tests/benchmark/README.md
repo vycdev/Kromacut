@@ -55,4 +55,8 @@ For Phase 3 and later, accept a change only when average realized error improves
 
 ## Smooth meshing presets
 
-Run `npm run benchmark:meshing -- [baseline-ref]` for warmed, alternating-order median timings and mesh sizes on 256px/1024px logos and three 512px photo thresholds. Supply a Git ref before the strength presets (for example `cc577a7`) to compare the original smooth mesher in the same process and assert byte-for-byte Medium geometry compatibility. None, Minimal, Medium, and Aggressive all report vertex and triangle counts; use several runs to distinguish timing noise from regressions.
+Run `npm run benchmark:meshing -- [baseline-ref]` for warmed, alternating-order median timings and mesh sizes on 256px/1024px logos and three 512px photo thresholds. Supply a Git ref before the strength presets (for example `cc577a7`) to compare the original smooth mesher in the same process and assert that Medium still prints the same outline, volume and bounds. None, Minimal, Medium, and Aggressive all report vertex and triangle counts; use several runs to distinguish timing noise from regressions.
+
+## Mesh triangle budget
+
+Run `npm run benchmark:mesh-budget -- [baseline-ref]` for the triangle count, vertex count, 3MF and STL size, and median meshing and export time of every Standard-mode mesher (Greedy and the three Smooth presets) on stacked logo and photo fixtures. With a Git ref, the ref's meshers and STL exporter run in the same process, every layer's volume, surface area and bounds are compared with theirs, and the run fails on any difference beyond float summation noise.

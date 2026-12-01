@@ -52,7 +52,7 @@ O interruptor **Aceleração WebAssembly** nas Definições executa **Remover po
 
 ## Definições de impressão guardadas
 
-O Kromacut recorda no navegador **Tamanho do píxel (XY)**, **Altura de camada**, **Altura da primeira camada**, **Largura de linha efetiva** e **Malha suavizada**.
+O Kromacut recorda no navegador **Tamanho do píxel**, **Altura de camada**, **Primeira camada**, **Largura de linha** e **Malha suavizada**.
 
 Use Repor em **Definições de impressão 3D** para voltar aos valores predefinidos, incluindo 0,42 mm de largura efetiva.
 
@@ -71,7 +71,7 @@ As definições preservadas entre sessões incluem:
 - Separação de cores, limite ΔE único e exigência de correspondência para todas.
 - Limite total de repetições, partilhado entre aparições extra no empilhamento.
 - Detalhe de transição e pontilhamento de altura.
-- Largura efetiva, editada em **Definições de impressão 3D**, para avisos, limpeza de pontos e pontilhamento, mais a preferência **Omitir pontos isolados de cor**. A limpeza não remove todos os avisos nem controla o pontilhamento de altura.
+- Largura de linha, editada em **Definições de impressão 3D**, para avisos, limpeza de pontos e pontilhamento, mais a preferência **Omitir pontos isolados de cor**. A limpeza não remove todos os avisos nem controla o pontilhamento de altura.
 - Pintura plana e preferência de face para cima sem transparente.
 - Modo multicabeças, número de cabeças, profundidade da pesquisa e agrupamento de cores.
 - Algoritmo e semente do otimizador.

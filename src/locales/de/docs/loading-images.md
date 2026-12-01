@@ -47,7 +47,7 @@ Die Skalierung glättet das Bild und kann daher gemischte Kantenfarben und Teilt
 
 ### Physische Größe in 3D
 
-**Pixelgröße (XY)** bezeichnet Millimeter pro Bildpixel, nicht die Bildauflösung. Ein vollständig undurchsichtiges, 1000 Pixel breites Bild ist bei 0,1 mm/Pixel 100 mm breit. Nach Verkleinerung auf 500 Pixel sind es bei derselben Einstellung 50 mm. Mit 0,2 mm/Pixel wird die Breite wieder 100 mm, verlorene Details kehren aber nicht zurück. Vollständig transparente Außenränder zählen nicht zur Modellgrundfläche.
+**Pixelgröße** bezeichnet Millimeter pro Bildpixel, nicht die Bildauflösung. Ein vollständig undurchsichtiges, 1000 Pixel breites Bild ist bei 0,1 mm/Pixel 100 mm breit. Nach Verkleinerung auf 500 Pixel sind es bei derselben Einstellung 50 mm. Mit 0,2 mm/Pixel wird die Breite wieder 100 mm, verlorene Details kehren aber nicht zurück. Vollständig transparente Außenränder zählen nicht zur Modellgrundfläche.
 
 Weniger Pixel verringern Verarbeitungs- und Geometrieaufwand. Eine Änderung der Pixelgröße allein entfernt keine Pixel. Der [3D-Modus](3d-mode) erklärt die Steuerung des physischen Maßstabs.
 
@@ -90,7 +90,7 @@ Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Klicke be
 
 ## Projekte speichern und öffnen
 
-**Projekt speichern** bündelt Bild, Anpassungen, Quantisierung, ausgewählte Palette, Druckeinstellungen und Arbeitsfilamente in einer `.kproj`-Datei. Bestätige **Projekt öffnen**, um die Sitzung zu ersetzen. Eine fehlende eigene Palette wird als Kopie hinzugefügt. Gespeicherte Druckvorgaben bleiben erhalten.
+**Projekt speichern** bündelt Bild, Anpassungen, Quantisierung, ausgewählte Paletten, Druckeinstellungen und Arbeitsfilamente in einer `.kproj`-Datei. Bestätige **Projekt öffnen**, um die Sitzung zu ersetzen. Eine fehlende eigene Palette wird als Kopie hinzugefügt. Gespeicherte Druckvorgaben bleiben erhalten.
 
 Nach dem Öffnen beginnt ein neuer Bearbeitungsverlauf. Erstelle das 3D-Modell bei Bedarf erneut. Projektbilder sind auf 16 Megapixel und die Datei auf 128 MiB begrenzt. Solange ein Projekt geöffnet ist, ersetzen seine Druckeinstellungen und Arbeitsfilamente deine gespeicherten Standardwerte nicht. Wenn du ein anderes Bild lädst oder das Bild entfernst, werden die aktuellen Einstellungen wieder als Standard gespeichert.
 

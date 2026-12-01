@@ -21,8 +21,10 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     const bambuOption = page.getByRole('option', { name: /Bambu Lab PLA Basic \(30\)/ });
     await expect(bambuOption).toBeVisible();
 
-    // Selecting it drives the color count, which becomes palette-determined
+    // Checking it drives the color count, which becomes palette-determined
     await bambuOption.click();
+    await expect(bambuOption).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Escape');
     const finalColors = page.locator('#final-colors');
     await expect(finalColors).toHaveValue('30');
     await expect(finalColors).toBeDisabled();
@@ -49,4 +51,93 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     // Toggle state survives a reload (persisted to localStorage)
     await page.reload();
     await expect(page.locator('#final-colors')).toHaveValue('29');
+});
+
+test('@smoke several palettes can be checked at once and the saved single choice carries over', async ({
+    page,
+}) => {
+    // A choice saved before several palettes could be checked.
+    await page.addInitScript(() => {
+        if (localStorage.getItem('kromacut.palettes.selectedIds') === null) {
+            localStorage.setItem('kromacut.palettes.selected', 'sup_bambu-pla-basic');
+        }
+    });
+    await page.goto('/app');
+
+    const trigger = page.locator('#palette-select');
+    const finalColors = page.locator('#final-colors');
+    const clone = page.getByRole('button', { name: /clone selected palette/i });
+    await expect(trigger).toContainText('Bambu Lab PLA Basic (30)');
+    await expect(finalColors).toHaveValue('30');
+    await expect(clone).toBeEnabled();
+
+    // Check a second palette: the field sums them up and the count follows the combined colors.
+    await trigger.click();
+    const bambu = page.getByRole('option', { name: /Bambu Lab PLA Basic \(30\)/ });
+    await expect(bambu).toHaveAttribute('aria-selected', 'true');
+    const grays = page.getByRole('option', { name: /^4 colors/ }).nth(2);
+    await grays.click();
+    await expect(grays).toHaveAttribute('aria-selected', 'true');
+    await expect(bambu).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Escape');
+    await expect(trigger).toContainText(/2 palettes · \d+ colors/);
+    const combined = Number(await finalColors.inputValue());
+    expect(combined).toBeGreaterThan(30);
+    expect(combined).toBeLessThanOrEqual(34);
+    await expect(finalColors).toBeDisabled();
+    await expect(page.getByRole('switch', { name: 'Keep detail' })).toBeVisible();
+    // Palette actions need a single palette.
+    await expect(clone).toBeDisabled();
+
+    // Both stay checked after a reload; the old key keeps the first one for older versions.
+    await page.reload();
+    await expect(trigger).toContainText('2 palettes');
+    await expect(finalColors).toHaveValue(String(combined));
+    expect(
+        await page.evaluate(() => ({
+            ids: JSON.parse(localStorage.getItem('kromacut.palettes.selectedIds') ?? 'null'),
+            single: localStorage.getItem('kromacut.palettes.selected'),
+        }))
+    ).toEqual({ ids: ['sup_bambu-pla-basic', 'g4'], single: 'sup_bambu-pla-basic' });
+
+    // Keyboard: Arrow Down opens the list on the first checked row, and Space unchecks it.
+    await trigger.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('listbox', { name: 'Palette' })).toBeVisible();
+    await expect(trigger).toHaveAttribute(
+        'aria-controls',
+        (await page.getByRole('listbox', { name: 'Palette' }).getAttribute('id'))!
+    );
+    await expect(grays).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(grays).toHaveAttribute('aria-selected', 'false');
+    await page.keyboard.press('Escape');
+    await expect(trigger).toContainText('Bambu Lab PLA Basic (30)');
+    await expect(clone).toBeEnabled();
+    // Tab closes the list and moves on from Palette, like from a closed field.
+    const nextFromTrigger = async (key: string) => {
+        await trigger.focus();
+        await page.keyboard.press(key);
+        return page.evaluate(() => document.activeElement?.outerHTML);
+    };
+    for (const key of ['Tab', 'Shift+Tab']) {
+        const expected = await nextFromTrigger(key);
+        await trigger.press('ArrowDown');
+        await expect(page.getByRole('listbox', { name: 'Palette' })).toBeVisible();
+        await page.keyboard.press(key);
+        await expect(page.getByRole('listbox', { name: 'Palette' })).toHaveCount(0);
+        expect(await page.evaluate(() => document.activeElement?.outerHTML)).toBe(expected);
+        // Also after a click on a group heading, which leaves focus on the popup itself.
+        await trigger.press('ArrowDown');
+        await page.getByText('Supplier Palettes', { exact: true }).click();
+        await page.keyboard.press(key);
+        await expect(page.getByRole('listbox', { name: 'Palette' })).toHaveCount(0);
+        expect(await page.evaluate(() => document.activeElement?.outerHTML)).toBe(expected);
+    }
+    // Checking Auto unchecks everything.
+    await trigger.click();
+    await page.getByRole('option', { name: 'Auto', exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toContainText('Auto');
+    await expect(finalColors).toBeEnabled();
 });

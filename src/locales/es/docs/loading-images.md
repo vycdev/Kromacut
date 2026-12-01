@@ -47,7 +47,7 @@ El redimensionamiento usa suavizado y puede introducir colores mezclados de bord
 
 ### Tamaño físico en 3D
 
-**Tamaño de píxel (XY)** expresa milímetros por píxel, no resolución. Una imagen completamente opaca de 1000 píxeles de ancho a 0,1 mm/píxel mide 100 mm. Reducirla a 500 píxeles con el mismo ajuste da 50 mm. Cambiar a 0,2 mm/píxel recupera los 100 mm, pero no el detalle descartado. Los márgenes exteriores totalmente transparentes se excluyen de la superficie del modelo.
+**Tamaño de píxel** expresa milímetros por píxel, no resolución. Una imagen completamente opaca de 1000 píxeles de ancho a 0,1 mm/píxel mide 100 mm. Reducirla a 500 píxeles con el mismo ajuste da 50 mm. Cambiar a 0,2 mm/píxel recupera los 100 mm, pero no el detalle descartado. Los márgenes exteriores totalmente transparentes se excluyen de la superficie del modelo.
 
 Reducir dimensiones en píxeles disminuye el procesamiento y la geometría. Cambiar solo Tamaño de píxel no elimina píxeles. Consulta [Modo 3D](3d-mode) para los controles de escala física.
 
@@ -90,7 +90,7 @@ No hay selección automática de sujeto ni eliminación de fondo por IA. Para un
 
 ## Guardar y abrir proyectos
 
-**Guardar proyecto** reúne la imagen, los ajustes, la cuantización, la paleta seleccionada, los parámetros de impresión y los filamentos de trabajo en un archivo `.kproj`. Confirma **Abrir proyecto** para sustituir la sesión. Si falta una paleta personalizada, se crea una copia. Se conservan los ajustes de impresión guardados.
+**Guardar proyecto** reúne la imagen, los ajustes, la cuantización, las paletas marcadas, los parámetros de impresión y los filamentos de trabajo en un archivo `.kproj`. Confirma **Abrir proyecto** para sustituir la sesión. Si falta una paleta personalizada, se crea una copia. Se conservan los ajustes de impresión guardados.
 
 Al abrir se inicia un historial nuevo. Vuelve a generar el modelo 3D cuando sea necesario. Límite de 16 megapíxeles y 128 MiB. Mientras un proyecto está abierto, sus ajustes de impresión y filamentos de trabajo no sustituyen tus valores predeterminados guardados. Cuando cargas otra imagen o quitas la imagen, los ajustes en uso vuelven a guardarse como predeterminados.
 

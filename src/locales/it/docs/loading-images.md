@@ -47,7 +47,7 @@ Il ridimensionamento sfuma e può introdurre colori misti sui bordi e trasparenz
 
 ### Dimensioni fisiche in 3D
 
-**Dimensione pixel (XY)** è millimetri per pixel, non risoluzione. Un’immagine opaca larga 1000 pixel a 0,1 mm/pixel misura 100 mm. A 500 pixel con stessa impostazione misura 50 mm. Passare a 0,2 mm/pixel recupera 100 mm, non i dettagli scartati. Margini esterni completamente trasparenti sono esclusi dall’impronta.
+**Dimensione pixel** è millimetri per pixel, non risoluzione. Un’immagine opaca larga 1000 pixel a 0,1 mm/pixel misura 100 mm. A 500 pixel con stessa impostazione misura 50 mm. Passare a 0,2 mm/pixel recupera 100 mm, non i dettagli scartati. Margini esterni completamente trasparenti sono esclusi dall’impronta.
 
 Ridurre pixel diminuisce elaborazione e geometria. Cambiare solo Dimensione pixel non ne rimuove. Vedi [Modalità 3D](3d-mode) per la scala fisica.
 
@@ -90,7 +90,7 @@ Non c’è selezione automatica del soggetto o rimozione AI. Per sfondo uniforme
 
 ## Salvare e aprire progetti
 
-**Salva progetto** raccoglie immagine, regolazioni, quantizzazione, tavolozza selezionata, impostazioni di stampa e filamenti di lavoro in un file `.kproj`. Conferma **Apri progetto** per sostituire la sessione. Una tavolozza personalizzata mancante viene copiata. Le impostazioni di stampa salvate restano disponibili.
+**Salva progetto** raccoglie immagine, regolazioni, quantizzazione, tavolozze selezionate, impostazioni di stampa e filamenti di lavoro in un file `.kproj`. Conferma **Apri progetto** per sostituire la sessione. Una tavolozza personalizzata mancante viene copiata. Le impostazioni di stampa salvate restano disponibili.
 
 All’apertura la cronologia riparte da zero. Ricrea il modello 3D quando serve. Limite di 16 megapixel e 128 MiB. Finché un progetto è aperto, le sue impostazioni di stampa e i suoi filamenti di lavoro non sostituiscono i predefiniti salvati. Quando carichi un’altra immagine o rimuovi l’immagine, le impostazioni in uso tornano a essere salvate come predefinite.
 

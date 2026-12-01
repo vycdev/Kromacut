@@ -13,8 +13,7 @@ async function openAutoPaint(page: Page) {
     await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
 }
 
-const profileSelect = (page: Page) =>
-    page.getByText('Profiles', { exact: true }).locator('../..').getByRole('combobox');
+const profileSelect = (page: Page) => page.getByRole('combobox', { name: /^Profiles\b/ });
 
 const localProfiles = (page: Page) =>
     page.evaluate((key) => localStorage.getItem(key), PROFILES_KEY);

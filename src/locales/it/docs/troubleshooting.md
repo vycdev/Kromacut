@@ -37,11 +37,11 @@ Prova nell’ordine:
 2. In Manuale verifica i colori. Molti colori creano molti spessori sovrapposti e quindi altezza.
 3. Riduci in **2D** se non serve ogni colore come strato distinto.
 4. In Manuale riduci uno o più spessori.
-5. Conferma che **Altezza strato** e **Altezza primo strato** coincidano con lo slicer.
+5. Conferma che **Altezza strato** e **Primo strato** coincidano con lo slicer.
 
 ## Il modello è troppo grande in X o Y
 
-Riduci **Dimensione pixel (XY)**. Ritaglia prima bordi o sfondo inutilizzati.
+Riduci **Dimensione pixel**. Ritaglia prima bordi o sfondo inutilizzati.
 
 ## L’immagine ha puntini o isole minuscole
 

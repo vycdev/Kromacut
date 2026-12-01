@@ -20,9 +20,9 @@ L’**Algorithme** regroupe d’abord la source en une palette intermédiaire do
 | Champ ou action | Signification |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Palette : Auto | Trouve des couleurs adaptées à l’image, puis limite leur nombre. |
-| Palette : intégrée, fournisseur ou personnalisée | Associe l’image intermédiaire aux couleurs activées de la palette choisie. Toutes les couleurs disponibles ne doivent pas nécessairement apparaître. |
+| Palette : intégrée, fournisseur ou personnalisée | Associe l’image intermédiaire aux couleurs activées de toutes les palettes cochées. Toutes les couleurs disponibles ne doivent pas nécessairement apparaître. |
 | Conserver les détails | Palettes fixes uniquement ; désactivé par défaut. Garde distinctes les couleurs voisines quand la palette le permet, au prix d’une légère perte de fidélité des couleurs. |
-| Nombre de couleurs | Limite finale d’Auto : de 2 à 256, avec 16 par défaut. Désactivé pour une palette fixe. |
+| Nombre de couleurs | Limite finale d’Auto : de 2 à 256, avec 16 par défaut. Avec des palettes fixes, désactivé ; indique alors combien de couleurs activées elles offrent. |
 | Algorithme | Méthode de réduction de première étape. Par défaut : K-means. |
 | Appliquer | Traite l’image sous-jacente et crée une étape d’annulation. Changer un réglage seul ne recolore pas l’image. |
 | Flèche de réinitialisation | Rétablit Auto, 16 couleurs et K-means, et désactive Conserver les détails. Ne restaure pas une image antérieure. |
@@ -50,11 +50,17 @@ Il n’existe pas d’algorithme universellement meilleur. Examinez le sujet, le
 
 Une palette fixe ne propose que les couleurs choisies. Après l’éventuelle première réduction, chaque pixel non transparent est associé à la couleur disponible la plus proche dans l’espace Lab. Il s’agit d’une correspondance de couleurs d’image, pas d’une simulation optique de filament.
 
+Vous pouvez cocher plusieurs palettes dans la liste **Palette**, par exemple les palettes de fournisseurs des bobines que vous possédez plus une palette personnalisée de couleurs supplémentaires. Appliquer associe alors l’image aux couleurs activées de toutes les palettes cochées réunies ; une couleur présente dans plusieurs d’entre elles ne compte qu’une fois. Le champ indique combien de palettes sont cochées et combien de couleurs elles réunissent. Cocher **Auto** décoche les autres, et décocher la dernière palette revient à Auto. Conserver les détails et la note sur les couleurs manquantes décrite plus bas portent sur toutes les palettes cochées.
+
 Avec **Conserver les détails**, Kromacut choisit les couleurs de la palette pour toutes les couleurs sources ensemble plutôt qu’une à une. Il met en balance la proximité de chaque couleur et les bords entre couleurs qui se touchent : quand deux couleurs voisines fusionneraient en une seule couleur de la palette, il peut en déplacer une vers une autre couleur proche pour que le bord reste visible, et il pénalise l’inversion du côté le plus clair. Les plis et contours que l’association à la couleur la plus proche aplatit peuvent ainsi survivre, pour un écart de couleur moyen un peu plus grand. Sur des photos chargées, des points d’une couleur proche de la palette peuvent apparaître, et à côté d’un ton absent de la palette un bord peut être ombré à l’envers : comparez donc le résultat avec Annuler. La même image avec les mêmes réglages donne toujours le même résultat. L’interrupteur dure le temps de la session et se désactive avec la flèche de réinitialisation. Avec l’algorithme Aucun (post-traitement uniquement) sur une photo, seules les 1 024 couleurs les plus fréquentes sont choisies ainsi ; les autres prennent leur couleur de palette la plus proche.
 
-Après Appliquer avec une palette fixe, une note apparaît quand au moins un quart de l’image est à plus de ΔE 20 de toutes les couleurs activées de la palette, par exemple : « 32 % de l’image n’a aucune couleur proche dans cette palette, surtout des tons sombres. Pensez à ajouter un filament sombre. » Aucune association ne peut retrouver des tons absents de la palette ; ajouter ou activer une couleur plus proche le peut. La note est purement informative : elle ne change rien et disparaît après Annuler, toute autre modification de l’image ou un changement de palette. Le pourcentage ne compte que les pixels visibles, tels qu’ils sont après l’étape Algorithme.
+Après Appliquer avec une palette fixe, une note apparaît quand au moins un quart de l’image est à plus de ΔE 20 de toutes les couleurs activées de la palette, par exemple : « 32 % de l’image n’a aucune couleur proche dans cette palette, surtout des tons sombres. Pensez à ajouter un filament sombre. » Aucune association ne peut retrouver des tons absents de la palette ; ajouter ou activer une couleur plus proche le peut. La note est purement informative : elle ne change rien et disparaît après Annuler, toute autre modification de l’image ou un changement des palettes cochées ou de leurs couleurs. Le pourcentage ne compte que les pixels visibles, tels qu’ils sont après l’étape Algorithme.
 
-Les **Palettes de fournisseurs** sont des ensembles de référence non officiels de noms de filaments et de couleurs hexadécimales annoncées. Elles ne garantissent ni la disponibilité actuelle des produits ni l’exactitude des couleurs imprimées. Les couleurs Bambu utilisent par exemple le [nuancier hexadécimal des filaments Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut n’est affilié à aucun fabricant et n’est approuvé par aucun d’eux.
+Les **Palettes de fournisseurs** sont des ensembles de référence non officiels de noms de filaments et de couleurs hexadécimales. Les valeurs hexadécimales proviennent des sources citées ici et peuvent différer des couleurs affichées sur les pages des fabricants. Ces palettes ne garantissent ni la disponibilité actuelle des produits ni l’exactitude des couleurs imprimées. Les couleurs Bambu utilisent par exemple le [nuancier hexadécimal des filaments Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut n’est affilié à aucun fabricant et n’est approuvé par aucun d’eux.
+
+Consultez les fiches produit des fabricants. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
+
+Les valeurs de couleur des palettes Polymaker, Prusament et SUNLU proviennent de l'[Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). Les valeurs ELEGOO PLA (RFID) proviennent de [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Les deux sources sont sous licence MIT.
 
 Les palettes intégrées et de fournisseurs sont en lecture seule. Clonez-en une pour la personnaliser. Utilisez séparément l’[étalonnage des filaments](calibration-theory) pour le comportement réel des bobines et des couches.
 
@@ -62,19 +68,19 @@ Les palettes intégrées et de fournisseurs sont en lecture seule. Clonez-en une
 
 | Commande | Marche à suivre |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Créer une palette | Nommez-la et ajoutez au moins une couleur valide activée. Elle devient la palette sélectionnée. |
+| Créer une palette | Nommez-la et ajoutez au moins une couleur valide activée. Elle devient la seule palette cochée. |
 | Modifier la palette sélectionnée | Modifie une palette personnalisée, pas les pixels actuels. Appliquez ensuite la quantification. |
 | Ajouter une couleur | Ajoute un sélecteur, un champ hexadécimal et un nom facultatif. Les entrées valides utilisent `#RGB` ou `#RRGGBB` ; les lignes invalides sont omises à l’enregistrement. |
 | Nom de couleur facultatif | Étiquette une couleur, par exemple avec un nom de bobine. Ne modifie pas la correspondance. |
 | Icône œil | Désactive une couleur enregistrée sans la supprimer. Au moins une couleur valide doit rester activée. |
 | Retirer une ligne | Supprime la ligne ; impossible de supprimer la dernière. |
 | Cloner | Copie une palette autre qu’Auto en palette personnalisée modifiable, en conservant les noms et les couleurs désactivées. |
-| Importer | Lit un fichier `.kpal` et indique les entrées importées, remplacées, en double ou renommées. Sélectionne la première palette importée le cas échéant. |
+| Importer | Lit un fichier `.kpal` et indique les entrées importées, remplacées, en double ou renommées. Coche uniquement la première palette importée le cas échéant. |
 | Exporter | Enregistre la palette personnalisée sélectionnée en `.kpal`, avec noms et couleurs désactivées. Clonez d’abord les palettes intégrées pour exporter une copie modifiable. |
-| Supprimer la palette sélectionnée | Retire la palette enregistrée et revient à Auto. N’efface pas les pixels de l’image. |
+| Supprimer la palette sélectionnée | Retire la palette enregistrée et la décoche ; si aucune autre n’est cochée, Palette revient à Auto. N’efface pas les pixels de l’image. |
 | Enregistrer / Annuler | Valide ou abandonne le brouillon de l’éditeur. |
 
-Une étiquette comme **Mes bobines (5/8)** indique cinq couleurs activées parmi huit entrées enregistrées. Seules les couleurs activées participent. Les palettes et la sélection sont enregistrées localement ; exportez des sauvegardes avant d’effacer les données de l’application ou du navigateur. Elles sont distinctes des [profils de filaments](settings-and-controls#filament-profile-files).
+Modifier, Cloner, Exporter et Supprimer agissent sur une seule palette : ils ne sont donc disponibles que lorsqu’exactement une palette est cochée. Une étiquette comme **Mes bobines (5/8)** indique cinq couleurs activées parmi huit entrées enregistrées. Seules les couleurs activées participent. Les palettes et celles qui sont cochées sont enregistrées localement ; exportez des sauvegardes avant d’effacer les données de l’application ou du navigateur. Elles sont distinctes des [profils de filaments](settings-and-controls#filament-profile-files).
 
 ## Couleurs de l’image
 

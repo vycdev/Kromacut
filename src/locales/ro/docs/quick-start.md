@@ -46,9 +46,9 @@ Dacă reducerea culorilor lasă puncte izolate, folosește **Eliminare dithering
 
 Apasă **3D**. Stabilește întâi parametrii de bază ai imprimării:
 
-- **Dimensiunea pixelului (XY)** controlează lățimea și adâncimea fizică a fiecărui pixel al imaginii.
+- **Dimensiunea pixelului** controlează lățimea și adâncimea fizică a fiecărui pixel al imaginii.
 - **Înălțimea stratului** trebuie să coincidă cu înălțimea pe care intenționezi să o folosești în slicer.
-- **Înălțimea primului strat** trebuie să coincidă cu setarea primului strat din slicer.
+- **Primul strat** trebuie să coincidă cu setarea primului strat din slicer.
 - **Geometrie netezită** poate netezi limitele de culoare conectate pentru o geometrie mai lină.
 
 ## Alege Auto-paint sau Manual
@@ -63,7 +63,7 @@ Pentru prima utilizare Auto-paint:
 
 1. Adaugă filamentele cu care intenționezi efectiv să imprimi. Dacă lista este goală, poți încărca în schimb din ea un șablon de furnizor, apoi să elimini culorile pe care nu le ai. Vezi [Șabloane](auto-paint#templates).
 2. Setează cât mai precis culoarea fiecărui filament.
-3. Setează **HD** pentru fiecare filament. Estimarea cu bagheta este potrivită pentru experimente și poți converti o valoare TD convențională (≈10× HD); distanțele de acoperire calibrate dau de obicei cele mai bune rezultate.
+3. Setează **HD** pentru fiecare filament. Dă clic pe cipul de stare al filamentului: **Estimează HD din culoare** este potrivită pentru experimente, iar **Convertește din TD…** convertește o valoare TD convențională (≈10× HD); distanțele de acoperire calibrate dau de obicei cele mai bune rezultate.
 4. Lasă inițial **Înălțime maximă** pe **Auto**.
 5. Activează **Potrivire îmbunătățită a culorilor** dacă primul rezultat ratează culori importante sau dacă vrei ca optimizatorul să caute o ordine mai bună a filamentelor.
 

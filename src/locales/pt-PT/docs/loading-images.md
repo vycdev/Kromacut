@@ -47,7 +47,7 @@ O redimensionamento usa suavização, podendo introduzir cores misturadas nos co
 
 ### Tamanho físico em 3D
 
-**Tamanho do píxel (XY)** é milímetros por píxel, não resolução. Uma imagem opaca de 1000 píxeis de largura a 0,1 mm/píxel mede 100 mm. Reduzir para 500 píxeis com a mesma definição dá 50 mm. Alterar para 0,2 mm/píxel repõe 100 mm, mas não o detalhe perdido. As margens exteriores totalmente transparentes não contam para a área do modelo.
+**Tamanho do píxel** é milímetros por píxel, não resolução. Uma imagem opaca de 1000 píxeis de largura a 0,1 mm/píxel mede 100 mm. Reduzir para 500 píxeis com a mesma definição dá 50 mm. Alterar para 0,2 mm/píxel repõe 100 mm, mas não o detalhe perdido. As margens exteriores totalmente transparentes não contam para a área do modelo.
 
 Reduzir dimensões em píxeis diminui processamento e geometria. Alterar apenas o tamanho do píxel não remove píxeis. Consulte [Modo 3D](3d-mode) para a escala física.
 
@@ -90,7 +90,7 @@ Não há seleção automática do motivo nem remoção por IA. Para um fundo uni
 
 ## Guardar e abrir projetos
 
-**Guardar projeto** inclui a imagem, os ajustes, a quantização, a paleta selecionada, as definições de impressão e os filamentos de trabalho num ficheiro `.kproj`. Confirme **Abrir projeto** para substituir a sessão. Uma paleta personalizada em falta é copiada. As predefinições de impressão são preservadas.
+**Guardar projeto** inclui a imagem, os ajustes, a quantização, as paletas marcadas, as definições de impressão e os filamentos de trabalho num ficheiro `.kproj`. Confirme **Abrir projeto** para substituir a sessão. Uma paleta personalizada em falta é copiada. As predefinições de impressão são preservadas.
 
 Ao abrir começa um novo histórico. Reconstrua o modelo 3D quando necessário. Limite de 16 megapíxeis e 128 MiB. Enquanto um projeto está aberto, as definições de impressão e os filamentos de trabalho dele não substituem as predefinições guardadas. Quando carrega outra imagem ou remove a imagem, as definições em uso voltam a ser guardadas como predefinições.
 

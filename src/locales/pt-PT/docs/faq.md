@@ -67,7 +67,7 @@ Sim. Exporte paletas 2D como `.kpal` e perfis de pintura automática como `.kfil
 
 ## Um píxel menor substitui um bico menor?
 
-Não. O tamanho do píxel define as dimensões físicas dos píxeis. Pode tornar um traço mais estreito do que a extrusão do bico. Defina **Largura de linha efetiva** em **Definições de impressão 3D**, use a vista de detalhes imprimíveis e examine o resultado laminado. Consulte [Modo 3D](3d-mode).
+Não. O tamanho do píxel define as dimensões físicas dos píxeis. Pode tornar um traço mais estreito do que a extrusão do bico. Defina **Largura de linha** em **Definições de impressão 3D**, use a vista de detalhes imprimíveis e examine o resultado laminado. Consulte [Modo 3D](3d-mode).
 
 ## A calibração continua válida com outra altura de camada?
 

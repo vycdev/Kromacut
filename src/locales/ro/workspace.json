@@ -27,6 +27,9 @@
     "colorCount_one": "{{count}} culoare",
     "colorCount_other": "{{count}} de culori",
     "colorCount_few": "{{count}} culori",
+    "paletteCount_one": "{{count}} paletă",
+    "paletteCount_other": "{{count}} de palete",
+    "paletteCount_few": "{{count}} palete",
     "keepDetail": "Păstrează detaliile",
     "keepDetailDescription": "Păstrează separate culorile vecine când paleta permite, cu o mică pierdere de fidelitate a culorilor.",
     "paletteGap": {

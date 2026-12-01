@@ -47,7 +47,7 @@ Resize uses smoothing, so it can introduce blended edge colors and partial trans
 
 ### Physical size in 3D
 
-**Pixel Size (XY)** is millimeters per image pixel, not image resolution. A fully opaque 1000-pixel-wide image at 0.1 mm/pixel is 100 mm wide. Resizing to 500 pixels at the same setting gives 50 mm. Changing to 0.2 mm/pixel restores the 100 mm width, but not the discarded detail. Fully transparent outer margins are excluded from the model footprint.
+**Pixel size** is millimeters per image pixel, not image resolution. A fully opaque 1000-pixel-wide image at 0.1 mm/pixel is 100 mm wide. Resizing to 500 pixels at the same setting gives 50 mm. Changing to 0.2 mm/pixel restores the 100 mm width, but not the discarded detail. Fully transparent outer margins are excluded from the model footprint.
 
 Reducing pixel dimensions reduces processing and geometry workload. Changing Pixel Size alone does not remove pixels. See [3D mode](3d-mode) for physical-scale controls.
 
@@ -90,7 +90,7 @@ There is no automatic subject-selection or AI background-removal control. For a 
 
 ## Save and Open Projects
 
-Use **Save project** to pack the current image, adjustments, quantization settings, selected palette, print settings, and working filaments into a `.kproj` file. Choose **Open project** and confirm to replace the current workspace. If a required custom palette is missing, the app adds a copy to your library. Built-in palettes are referenced by ID, and existing palettes and saved print defaults keep their values.
+Use **Save project** to pack the current image, adjustments, quantization settings, checked palettes, print settings, and working filaments into a `.kproj` file. Choose **Open project** and confirm to replace the current workspace. If a required custom palette is missing, the app adds a copy to your library. Built-in palettes are referenced by ID, and existing palettes and saved print defaults keep their values.
 
 Opening starts a fresh undo history. Rebuild the 3D model after opening. The first project format stores the current image and working settings. Undo history, per-color slice edits, and generated models are outside this format. Project images are capped at 16 megapixels and archives at 128 MiB. While a project is open, its print settings and working filaments don't replace your saved defaults. When you load another image or remove the image, the settings in use become your defaults again.
 

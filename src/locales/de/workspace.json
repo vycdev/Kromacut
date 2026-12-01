@@ -26,6 +26,8 @@
     "apply": "Anwenden",
     "colorCount_one": "{{count}} Farbe",
     "colorCount_other": "{{count}} Farben",
+    "paletteCount_one": "{{count}} Palette",
+    "paletteCount_other": "{{count}} Paletten",
     "keepDetail": "Details erhalten",
     "keepDetailDescription": "Hält benachbarte Farben getrennt, wenn die Palette es zulässt, bei etwas geringerer Farbtreue.",
     "paletteGap": {

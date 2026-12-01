@@ -13,11 +13,12 @@ import {
     parseCustomPaletteFile,
     exportCustomPaletteBlob,
     customPaletteFileName,
-    loadSelectedPalette,
-    saveSelectedPalette,
+    loadSelectedPaletteIds,
+    saveSelectedPaletteIds,
     enabledColors,
     clonePalette,
 } from '../lib/paletteManager';
+import { samePaletteSelection } from '../lib/paletteSelection';
 
 /**
  * Convert a CustomPalette to the built-in Palette shape for the dropdown.
@@ -61,15 +62,23 @@ export function usePaletteManager() {
     const [importFeedback, setImportFeedback] = useState<string | null>(null);
     const importInputRef = useRef<HTMLInputElement>(null);
 
-    // The initially selected palette from localStorage (or 'auto')
-    const [selectedPalette, setSelectedPaletteState] = useState<string>(
-        () => loadSelectedPalette() ?? 'auto'
-    );
+    // The checked palettes from localStorage; [] is Auto.
+    const [selectedPaletteIds, setSelectedPaletteIdsState] =
+        useState<string[]>(loadSelectedPaletteIds);
+    // The palette that Edit, Clone, Export and Delete act on: the only checked palette, or 'auto'
+    // when none or several are checked.
+    const selectedPalette = selectedPaletteIds.length === 1 ? selectedPaletteIds[0] : 'auto';
 
-    const setSelectedPalette = useCallback((id: string) => {
-        setSelectedPaletteState(id);
-        saveSelectedPalette(id);
+    const setSelectedPaletteIds = useCallback((ids: string[]) => {
+        setSelectedPaletteIdsState(ids);
+        saveSelectedPaletteIds(ids);
     }, []);
+
+    /** Check only this palette ('auto' clears the selection). */
+    const setSelectedPalette = useCallback(
+        (id: string) => setSelectedPaletteIds(id === 'auto' ? [] : [id]),
+        [setSelectedPaletteIds]
+    );
 
     // Merge built-in + custom palettes for the dropdown
     const allPalettes: MergedPalette[] = useMemo(() => {
@@ -170,11 +179,11 @@ export function usePaletteManager() {
             }
             setCustomPalettes(updated);
             setImportFeedback(null);
-            if (selectedPalette === id) {
-                setSelectedPalette('auto');
+            if (selectedPaletteIds.includes(id)) {
+                setSelectedPaletteIds(selectedPaletteIds.filter((selected) => selected !== id));
             }
         },
-        [customPalettes, selectedPalette, setCustomPalettes, setSelectedPalette]
+        [customPalettes, selectedPaletteIds, setCustomPalettes, setSelectedPaletteIds]
     );
 
     // ---- Import / Export ----
@@ -201,7 +210,7 @@ export function usePaletteManager() {
     // Opening a project bumps this. A palette file read that started earlier still imports,
     // but neither selects itself nor overwrites the palette the project selected.
     const selectionGeneration = useRef(0);
-    const projectPaletteId = useRef<string | null>(null);
+    const projectPaletteIds = useRef(new Set<string>());
 
     const importText = useCallback(
         (content: string, selectExisting = false, startedAt?: number): boolean => {
@@ -214,7 +223,7 @@ export function usePaletteManager() {
             // A copy keeps the opened project's palette as it was saved.
             const incoming = stale
                 ? parsed.map((palette) =>
-                      palette.id === projectPaletteId.current ? { ...palette, id: '' } : palette
+                      projectPaletteIds.current.has(palette.id) ? { ...palette, id: '' } : palette
                   )
                 : parsed;
             const result = importCustomPalettes(
@@ -263,35 +272,51 @@ export function usePaletteManager() {
         [importText]
     );
 
-    const restoreProjectPalette = useCallback(
-        (id: string, palette?: CustomPalette) => {
+    /**
+     * Checks a project's palettes. Built-in and supplier palettes are referenced by ID. A custom
+     * palette comes from the project's snapshot, imported as a new copy unless an identical one is
+     * already in the library, so library palettes are never overwritten. A custom palette with no
+     * snapshot is kept only if the library still has it. The selection is not saved as the
+     * default until the user changes it.
+     */
+    const restoreProjectPalettes = useCallback(
+        (ids: string[], snapshots: CustomPalette[]) => {
             selectionGeneration.current++;
-            projectPaletteId.current = null;
-            if (RESERVED_PALETTE_IDS.has(id)) {
-                setSelectedPaletteState(id);
-                return;
+            const kept = new Set<string>();
+            let palettes = customPalettesRef.current;
+            let changed = false;
+            const checked: string[] = [];
+            for (const id of ids) {
+                if (RESERVED_PALETTE_IDS.has(id)) {
+                    checked.push(id);
+                    continue;
+                }
+                const snapshot = snapshots.find((palette) => palette.id === id);
+                if (!snapshot) {
+                    if (palettes.some((existing) => existing.id === id)) {
+                        checked.push(id);
+                        kept.add(id);
+                    }
+                    continue;
+                }
+                const result = importCustomPalettes(
+                    palettes,
+                    [{ ...snapshot, id: '' }],
+                    RESERVED_PALETTE_IDS
+                );
+                const selected = result.resolved[0];
+                if (!selected) throw new Error('invalid');
+                if (result.imported.length) {
+                    palettes = result.palettes;
+                    changed = true;
+                }
+                checked.push(selected.id);
+                kept.add(selected.id);
             }
-            if (id.startsWith('sup_') || !palette) {
-                const kept = customPalettesRef.current.some((existing) => existing.id === id);
-                if (kept) projectPaletteId.current = id;
-                setSelectedPaletteState(kept ? id : 'auto');
-                return;
-            }
-            const existing = customPalettesRef.current;
-            // Imported project data must not overwrite a palette with the same ID.
-            const result = importCustomPalettes(
-                existing,
-                [{ ...palette, id: '' }],
-                RESERVED_PALETTE_IDS
-            );
-            const selected = result.resolved[0];
-            if (!selected) throw new Error('invalid');
-            if (result.imported.length && !saveCustomPalettes(result.palettes)) {
-                throw new Error('storage');
-            }
-            if (result.imported.length) setCustomPalettes(result.palettes);
-            projectPaletteId.current = selected.id;
-            setSelectedPaletteState(selected.id);
+            if (changed && !saveCustomPalettes(palettes)) throw new Error('storage');
+            if (changed) setCustomPalettes(palettes);
+            projectPaletteIds.current = kept;
+            setSelectedPaletteIdsState([...new Set(checked)]);
         },
         [setCustomPalettes]
     );
@@ -303,21 +328,22 @@ export function usePaletteManager() {
         return () => clearTimeout(timer);
     }, [importFeedback]);
 
-    // If the selected palette was deleted externally, fall back to auto
+    // Uncheck palettes that no longer exist, keeping the rest checked; none left is Auto.
     useEffect(() => {
-        if (selectedPalette === 'auto') return;
-        const exists = allPalettes.some((p) => p.id === selectedPalette);
-        if (!exists) {
-            setSelectedPalette('auto');
+        const available = selectedPaletteIds.filter((id) => allPalettes.some((p) => p.id === id));
+        if (!samePaletteSelection(available, selectedPaletteIds)) {
+            setSelectedPaletteIds(available);
         }
-    }, [allPalettes, selectedPalette, setSelectedPalette]);
+    }, [allPalettes, selectedPaletteIds, setSelectedPaletteIds]);
 
     return {
         customPalettes,
         allPalettes,
         selectedPalette,
         setSelectedPalette,
-        restoreProjectPalette,
+        selectedPaletteIds,
+        setSelectedPaletteIds,
+        restoreProjectPalettes,
         paletteSelectionGeneration: () => selectionGeneration.current,
         findPalette,
         importFeedback,

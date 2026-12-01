@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import test, { type TestContext } from 'node:test';
 import { generateGreedyMesh, generateSmoothMesh, type MeshData } from '../src/lib/meshing.ts';
 import {
@@ -10,6 +9,7 @@ import {
     type RasterMask,
 } from './imageFixtures.ts';
 import { assertHealthyMesh, reportForMessage } from './helpers/meshAssertions.ts';
+import { printedShape } from './helpers/printedShape.ts';
 import { inspectMeshIntegrity, type MeshIntegrityReport } from './meshDiagnostics.ts';
 
 type MeshGenerator = typeof generateGreedyMesh;
@@ -64,23 +64,54 @@ test('None matches greedy geometry and Medium preserves the original smooth defa
     }
 });
 
-test('ordinary smooth presets retain their geometry from develop before Flat Paint support', async () => {
+test('ordinary smooth presets keep the shape they printed before region caps', async () => {
     const mask = Uint8Array.from([1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 1, 1]);
-    const hashes = {
-        minimal: '278cd589d74af4ecde59021ceaa71ef3505caad9b248ac9816e4a4a44580b35f',
-        medium: '8f65c3b012e34ea7dcf9ef7362cead7fc943e49ebd48f141aedc4cf17ed8676f',
-        aggressive: '40879acb71f0ebb53df900b51b0475d6b6819aa4168968138174fdaf0740832c',
+    // printedShape() of develop 8e0a4f47, whose meshes matched develop from
+    // before Flat Paint support byte for byte.
+    const before = {
+        minimal: {
+            outline: 'a07fb84848270ad2',
+            volume: 0.007894334245543564,
+            topArea: 0.09867918027494609,
+            bounds: [
+                0.01414213515818119, 0.01414213515818119, 0.20000000298023224, 0.38585785031318665,
+                0.39292892813682556, 0.2800000011920929,
+            ],
+        },
+        medium: {
+            outline: '948352d7b8990348',
+            volume: 0.00624771526905193,
+            topArea: 0.07809644260874063,
+            bounds: [
+                0.03253522515296936, 0.036639582365751266, 0.20000000298023224, 0.3652917444705963,
+                0.3654119074344635, 0.2800000011920929,
+            ],
+        },
+        aggressive: {
+            outline: 'fed3f192c6057a2f',
+            volume: 0.006243343915166447,
+            topArea: 0.07804180068395078,
+            bounds: [
+                0.0326061025261879, 0.0365765243768692, 0.20000000298023224, 0.36528199911117554,
+                0.36542168259620667, 0.2800000011920929,
+            ],
+        },
     };
     for (const strength of ['minimal', 'medium', 'aggressive'] as const) {
-        const mesh = await generateSmoothMesh(mask, 4, 4, 0.08, 0.2, 0.1, 1, {
-            ...noYieldOptions,
-            strength,
-        });
-        const hash = createHash('sha256')
-            .update(Buffer.from(mesh.positions.buffer))
-            .update(JSON.stringify(mesh.indices))
-            .digest('hex');
-        assert.equal(hash, hashes[strength]);
+        for (const caps of ['regions', 'rectangles'] as const) {
+            const mesh = await generateSmoothMesh(mask, 4, 4, 0.08, 0.2, 0.1, 1, {
+                ...noYieldOptions,
+                strength,
+                caps,
+            });
+            const shape = printedShape(mesh);
+            const label = `${strength} ${caps}`;
+            assertHealthyMesh(label, mesh, { capWinding: true });
+            assert.equal(shape.outline, before[strength].outline, label);
+            assert.deepEqual(shape.bounds, before[strength].bounds, label);
+            assert.ok(Math.abs(shape.volume - before[strength].volume) < 1e-15, label);
+            assert.ok(Math.abs(shape.topArea - before[strength].topArea) < 1e-15, label);
+        }
     }
 });
 
@@ -399,34 +430,28 @@ function pointInsideExpandedMask(mask: RasterMask, x: number, y: number, margin:
     return false;
 }
 
-function countCapCentroidsOutsideMask(mesh: MeshData, mask: RasterMask, pixelSize: number) {
+/** Cap points outside the mask: each cap triangle's centroid and a point near each corner. */
+function countCapPointsOutsideMask(mesh: MeshData, mask: RasterMask, pixelSize: number) {
     let outsideCount = 0;
 
     for (let i = 0; i + 2 < mesh.indices.length; i += 3) {
-        const a = mesh.indices[i] * 3;
-        const b = mesh.indices[i + 1] * 3;
-        const c = mesh.indices[i + 2] * 3;
-        const az = mesh.positions[a + 2];
-        const bz = mesh.positions[b + 2];
-        const cz = mesh.positions[c + 2];
+        const corners = [0, 1, 2].map((k) => mesh.indices[i + k] * 3);
+        const zs = corners.map((offset) => mesh.positions[offset + 2]);
+        if (Math.abs(zs[0] - zs[1]) > 1e-6 || Math.abs(zs[1] - zs[2]) > 1e-6) continue;
 
-        if (Math.abs(az - bz) > 1e-6 || Math.abs(bz - cz) > 1e-6) {
-            continue;
-        }
-
-        const cx =
-            (mesh.positions[a] / pixelSize +
-                mesh.positions[b] / pixelSize +
-                mesh.positions[c] / pixelSize) /
-            3;
-        const cy =
-            (mesh.positions[a + 1] / pixelSize +
-                mesh.positions[b + 1] / pixelSize +
-                mesh.positions[c + 1] / pixelSize) /
-            3;
-
-        if (!pointInsideMask(mask, cx, cy)) {
-            outsideCount++;
+        for (const weights of [
+            [1 / 3, 1 / 3, 1 / 3],
+            [0.8, 0.1, 0.1],
+            [0.1, 0.8, 0.1],
+            [0.1, 0.1, 0.8],
+        ]) {
+            let x = 0;
+            let y = 0;
+            for (let k = 0; k < 3; k++) {
+                x += (weights[k] * mesh.positions[corners[k]]) / pixelSize;
+                y += (weights[k] * mesh.positions[corners[k] + 1]) / pixelSize;
+            }
+            if (!pointInsideMask(mask, x, y)) outsideCount++;
         }
     }
 
@@ -536,6 +561,143 @@ test('meshers produce valid closed meshes for topology-heavy masks', async (t: T
                 assertHealthyMesh(`${mesherName} ${caseName}`, mesh, { capWinding: true });
             });
         }
+    }
+});
+
+test('region caps print the same shape as rectangle caps with fewer triangles', async (t: TestContext) => {
+    let state = 11;
+    const random = () => {
+        state = (Math.imul(state, 1103515245) + 12345) >>> 0;
+        return state / 4294967296;
+    };
+    const speckled = new Uint8Array(48 * 48).map(() => (random() < 0.06 ? 0 : 1));
+    const cases = [
+        { name: 'ring with a hole', mask: maskFromRows(['#####', '#...#', '#...#', '#####']) },
+        {
+            name: 'island inside a hole',
+            mask: maskFromRows(['#######', '#.....#', '#.###.#', '#.###.#', '#.....#', '#######']),
+        },
+        {
+            name: 'separate island and concave block',
+            mask: maskFromRows(['##...##', '##...##', '.......', '..###..', '..#....', '..####.']),
+        },
+        { name: 'speckled 48px', mask: { activePixels: speckled, width: 48, height: 48 } },
+        { name: 'logo 96px', mask: maskFromPngAlpha(logoFixturePath, 96) },
+        { name: 'photo 96px', mask: maskFromJpegLuminance(largeIssueFixturePath, 96, 144) },
+    ];
+
+    for (const { name: caseName, mask } of cases) {
+        for (const { name: mesherName, generate } of meshers) {
+            await t.test(`${mesherName}: ${caseName}`, async () => {
+                const build = (caps: 'regions' | 'rectangles') =>
+                    generate(mask.activePixels, mask.width, mask.height, 0.08, 0.16, 0.4, 1, {
+                        ...noYieldOptions,
+                        caps,
+                    });
+                const regions = await build('regions');
+                const rectangles = await build('rectangles');
+                const label = `${mesherName} ${caseName}`;
+                assertHealthyMesh(`${label} regions`, regions, { capWinding: true });
+                assertHealthyMesh(`${label} rectangles`, rectangles, { capWinding: true });
+
+                const shape = printedShape(regions);
+                const reference = printedShape(rectangles);
+                assert.equal(shape.outline, reference.outline, `${label} outline`);
+                assert.equal(shape.loopCount, reference.loopCount, `${label} loops`);
+                assert.deepEqual(shape.bounds, reference.bounds, `${label} bounds`);
+                assert.ok(
+                    Math.abs(shape.volume - reference.volume) <= 1e-12 * reference.volume,
+                    `${label} volume ${shape.volume} vs ${reference.volume}`
+                );
+                assert.ok(
+                    Math.abs(shape.topArea - reference.topArea) <= 1e-12 * reference.topArea,
+                    `${label} top area ${shape.topArea} vs ${reference.topArea}`
+                );
+                assert.ok(regions.indices.length <= rectangles.indices.length, label);
+                assert.deepEqual(inspectRoundedExportTopology(regions), {
+                    boundaryEdgeCount: 0,
+                    overusedEdgeCount: 0,
+                    skippedTriangleCount: 0,
+                });
+                if (mesherName === 'greedy') {
+                    // Every cap vertex is an outline turn: nothing left to merge.
+                    assert.equal(shape.capVertexCount, shape.outlineVertexCount, label);
+                }
+            });
+        }
+    }
+});
+
+test('regions too large to cap at once keep rectangle caps and keep yielding', async () => {
+    // A lattice of single-pixel holes: one region with about 66,000 outline vertices.
+    const size = 256;
+    const mask = new Uint8Array(size * size);
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) if (y % 2 === 0 || x % 2 === 0) mask[y * size + x] = 1;
+    }
+    let yields = 0;
+    const options = { yieldIntervalMs: 0, onYield: async () => void yields++ };
+    const regions = await generateGreedyMesh(mask, size, size, 0.08, 0, 0.4, 1, options);
+    const regionYields = yields;
+    const rectangles = await generateGreedyMesh(mask, size, size, 0.08, 0, 0.4, 1, {
+        ...options,
+        caps: 'rectangles',
+    });
+    assertHealthyMesh('oversized region', regions, { capWinding: true });
+    assert.equal(regions.indices.length, rectangles.indices.length);
+    // The rectangle caps yield one by one, not once for the whole region.
+    assert.ok(regionYields > 10_000, `${regionYields} yields`);
+});
+
+test('masks with more rectangles than the tracing limit mesh as before', async () => {
+    // Separate L shapes, each two greedy rectangles, one per 3 x 3 tile.
+    const lShapes = (tiles: number) => {
+        const size = tiles * 3;
+        const mask = new Uint8Array(size * size);
+        for (let ty = 0; ty < tiles; ty++) {
+            for (let tx = 0; tx < tiles; tx++) {
+                for (const [x, y] of [
+                    [0, 0],
+                    [0, 1],
+                    [1, 1],
+                ]) {
+                    mask[(ty * 3 + y) * size + tx * 3 + x] = 1;
+                }
+            }
+        }
+        return { mask, size };
+    };
+    const build = async (tiles: number, caps: 'regions' | 'rectangles') => {
+        const { mask, size } = lShapes(tiles);
+        return generateGreedyMesh(mask, size, size, 0.08, 0, 0.4, 1, { ...noYieldOptions, caps });
+    };
+
+    // Below the limit, region caps save four triangles on every L.
+    const few = await build(10, 'regions');
+    assert.equal((await build(10, 'rectangles')).indices.length / 3 - few.indices.length / 3, 400);
+
+    // 182 x 182 Ls make 66,248 rectangles: past the limit, nothing is traced.
+    const many = await build(182, 'regions');
+    assertHealthyMesh('rectangle-heavy mask', many, { capWinding: true });
+    assert.equal(many.indices.length, (await build(182, 'rectangles')).indices.length);
+});
+
+test('region caps cut the logo fixture to the fewest triangles each mesher allows', async () => {
+    const mask = maskFromPngAlpha(logoFixturePath, 256);
+    const expected: Record<string, number> = {
+        greedy: 2692,
+        smooth: 2788,
+        'smooth minimal': 2724,
+        'smooth aggressive': 2796,
+    };
+    for (const { name, generate } of meshers) {
+        const build = (caps: 'regions' | 'rectangles') =>
+            generate(mask.activePixels, mask.width, mask.height, 0.08, 0, 0.4, 1, {
+                ...noYieldOptions,
+                caps,
+            });
+        assert.equal((await build('regions')).indices.length / 3, expected[name], name);
+        assert.equal((await build('rectangles')).indices.length / 3, 3128, name);
     }
 });
 
@@ -675,7 +837,7 @@ test('smooth caps stay inside the bounded smoothing envelope', async (t: TestCon
                 'concave footprint should still be smoothed'
             );
             assert.ok(
-                countCapCentroidsOutsideMask(mesh, mask, 0.4) > 0,
+                countCapPointsOutsideMask(mesh, mask, 0.4) > 0,
                 'smooth boundaries should be able to fill source-pixel stair notches'
             );
             assert.equal(countCapCentroidsOutsideExpandedMask(mesh, mask, 0.4, 0.5), 0);

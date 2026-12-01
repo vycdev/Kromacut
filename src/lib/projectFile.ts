@@ -15,6 +15,7 @@ const MANIFEST_MAX_BYTES = 2 * 1024 * 1024;
 const FORMAT = 'kromacut-project';
 const VERSION = 1;
 const CURRENT_IMAGE = 'image.png';
+const MAX_PALETTES = 64;
 
 const NUMERIC_3D_SETTINGS = {
     autoPaintMaxHeight: [0.01, 1000],
@@ -65,8 +66,10 @@ export interface ProjectState {
         finalColors: number;
         /** Keep detail for fixed palettes; off when missing. */
         keepDetail: boolean;
-        paletteId: string;
-        palette?: CustomPalette;
+        /** Checked palettes; empty is Auto. */
+        paletteIds: string[];
+        /** Snapshots of the checked custom palettes. */
+        palettes: CustomPalette[];
     };
     print: PrintSettings;
     working3D: Working3D;
@@ -162,15 +165,37 @@ export function readProjectState(value: unknown): ProjectState {
     }
 
     const algorithm = text(preferences.algorithm, 'kmeans');
-    // Earlier local builds stored full palette snapshots in the selected-palette array.
-    const legacyPalette = Array.isArray(preferences.palettes) ? preferences.palettes[0] : undefined;
-    // An unusable palette snapshot is ignored, so the palette ID and other fields still load.
-    let palette: CustomPalette | undefined;
-    try {
-        palette = paletteFrom(preferences.palette ?? legacyPalette);
-    } catch {
-        palette = undefined;
-    }
+    // Version 1 files from before multi-palette select store one `paletteId` and `palette`.
+    // Unusable snapshots are ignored, so the IDs and other fields still load.
+    const snapshotSources = [
+        ...(Array.isArray(preferences.palettes) ? preferences.palettes : []),
+        ...(preferences.palette === undefined ? [] : [preferences.palette]),
+    ].slice(0, MAX_PALETTES);
+    const snapshots = snapshotSources.flatMap((value) => {
+        try {
+            const palette = paletteFrom(value);
+            return palette ? [palette] : [];
+        } catch {
+            return [];
+        }
+    });
+    const rawIds: unknown[] = Array.isArray(preferences.paletteIds)
+        ? preferences.paletteIds
+        : typeof preferences.paletteId === 'string'
+          ? [preferences.paletteId]
+          : snapshots.map((palette) => palette.id);
+    const paletteIds = [
+        ...new Set(
+            rawIds
+                .filter((id): id is string => typeof id === 'string' && !!id && id !== 'auto')
+                .map((id) => id.slice(0, 256))
+        ),
+    ].slice(0, MAX_PALETTES);
+    const palettes = snapshots.filter(
+        (palette, index) =>
+            paletteIds.includes(palette.id) &&
+            snapshots.findIndex((other) => other.id === palette.id) === index
+    );
     return {
         name: text(state.name, 'Kromacut'),
         appVersion: text(state.appVersion, ''),
@@ -183,8 +208,8 @@ export function readProjectState(value: unknown): ProjectState {
                 : 'kmeans',
             finalColors: Math.round(bounded(preferences.finalColors, 2, 256, 16)),
             keepDetail: preferences.keepDetail === true,
-            paletteId: text(preferences.paletteId, palette?.id || 'auto'),
-            ...(palette ? { palette } : {}),
+            paletteIds,
+            palettes,
         },
         print: {
             layerHeight: bounded(print.layerHeight, 0.01, 10, DEFAULT_PRINT_SETTINGS.layerHeight),

@@ -35,7 +35,8 @@ test('project ZIP round-trips the image, optional settings and custom palette me
     assert.deepEqual(reopened.state, state);
     assert.equal(reopened.state.adjustments.exposure, 0);
     assert.equal(reopened.state.adjustments.laterSlider, undefined);
-    assert.deepEqual(reopened.state.quantize.palette?.disabledColors, [1]);
+    assert.deepEqual(reopened.state.quantize.palettes[0]?.disabledColors, [1]);
+    assert.deepEqual(reopened.state.quantize.paletteIds, ['pal-1']);
     assert.equal(reopened.state.print.layerHeight, 0.18);
     assert.deepEqual(
         new Uint8Array(await reopened.image.arrayBuffer()),
@@ -123,8 +124,8 @@ test('an unusable palette snapshot is ignored and the rest of the project still 
         },
         print: { layerHeight: 0.16 },
     });
-    assert.equal(state.quantize.paletteId, 'p8');
-    assert.equal(state.quantize.palette, undefined);
+    assert.deepEqual(state.quantize.paletteIds, ['p8']);
+    assert.deepEqual(state.quantize.palettes, []);
     assert.equal(state.quantize.finalColors, 12);
     assert.equal(state.print.layerHeight, 0.16);
     assert.equal(readProjectState({ quantize: { finalColors: 1 } }).quantize.finalColors, 16);
@@ -190,4 +191,26 @@ test('Keep detail round-trips and is off when a file does not mention it', async
     const reopened = await decodeProject(await encodeProject({ state, image }));
     assert.equal(reopened.state.quantize.keepDetail, true);
     assert.equal(readProjectState({}).quantize.keepDetail, false);
+});
+
+test('several checked palettes round-trip, and single-palette files still open', async () => {
+    const custom = { id: 'c1', name: 'Spools', colors: ['#112233', '#445566'] };
+    const state = readProjectState({
+        quantize: {
+            paletteIds: ['p8', 'c1', 'c1', 'auto', 7],
+            palettes: [custom, { id: 'unchecked', name: 'Other', colors: ['#000'] }],
+        },
+    });
+    assert.deepEqual(state.quantize.paletteIds, ['p8', 'c1']);
+    assert.deepEqual(
+        state.quantize.palettes.map((palette) => palette.id),
+        ['c1']
+    );
+    const reopened = await decodeProject(await encodeProject({ state, image }));
+    assert.deepEqual(reopened.state.quantize, state.quantize);
+
+    const single = readProjectState({ quantize: { paletteId: 'c1', palette: custom } });
+    assert.deepEqual(single.quantize.paletteIds, ['c1']);
+    assert.deepEqual(single.quantize.palettes[0]?.colors, ['#112233', '#445566']);
+    assert.deepEqual(readProjectState({ quantize: { paletteId: 'auto' } }).quantize.paletteIds, []);
 });

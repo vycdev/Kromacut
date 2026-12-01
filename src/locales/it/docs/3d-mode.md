@@ -13,14 +13,16 @@ Usa **Auto-paint** per prevedere le miscele dei tuoi filamenti reali e trovare u
 
 ## Impostazioni di stampa 3D
 
+La scheda mostra **Dimensione pixel** e **Larghezza linea**, poi **Altezza dello strato** e **Primo strato**, in una griglia due per due con l’unità di misura dentro ciascun campo. In una barra laterale stretta i campi si dispongono in un’unica colonna. Passa il puntatore o tocca la ⓘ accanto a **Mesh levigata** per una breve spiegazione del suo effetto.
+
 | Controllo | Effetto sul modello | Cosa controllare |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Dimensione pixel (XY)** | Millimetri per pixel dell’immagine in entrambe le direzioni orizzontali. | L’indicatore **Modello** stima larghezza, altezza e profondità fisiche prima della generazione. |
+| **Dimensione pixel** | Millimetri per pixel dell’immagine in entrambe le direzioni orizzontali. | La riga **Modello** sotto i campi stima larghezza, altezza e profondità fisiche prima della generazione. |
 | **Altezza dello strato** | Il passo verticale regolare usato per altezze e cambi. | Deve corrispondere allo slicer. Strati più sottili offrono altezze più precise, non linee di estrusione più strette. |
-| **Altezza del primo strato** | Il primo passo sopra il piatto. | Va impostata separatamente. Il primo colore deve essere spesso almeno quanto il maggiore tra altezza regolare e altezza del primo strato. |
-| **Larghezza effettiva della linea** | Larghezza di estrusione usata dai controlli dei dettagli stampabili e dal dithering dell’altezza di Auto-paint. | Usa la larghezza di linea prevista dallo slicer, non il diametro dell’ugello o la dimensione pixel. Non modifica il profilo della stampante. |
+| **Primo strato** | Il primo passo sopra il piatto. | Va impostata separatamente. Il primo colore deve essere spesso almeno quanto il maggiore tra altezza regolare e altezza del primo strato. |
+| **Larghezza linea** | Larghezza di estrusione usata dai controlli dei dettagli stampabili e dal dithering dell’altezza di Auto-paint. | Usa la larghezza di linea prevista dallo slicer, non il diametro dell’ugello o la dimensione pixel. Non modifica il profilo della stampante. |
 | **Mesh levigata** | Trasforma i bordi a gradini dei pixel in contorni connessi levigati. | Modifica la geometria esportata, non solo l’illuminazione. Non aggiunge dettagli all’immagine e non stira la superficie. |
-| **Reimposta** | Ripristina 0,1 mm/pixel, strati regolari da 0,12 mm, primo strato da 0,2 mm, larghezza effettiva della linea da 0,42 mm e levigatura disattivata. | Riporta anche gli spessori manuali al minimo, mantenendo l’ordine attuale dei colori. |
+| **Reimposta** | Ripristina 0,1 mm/pixel, strati regolari da 0,12 mm, primo strato da 0,2 mm, larghezza della linea da 0,42 mm e levigatura disattivata. | Riporta anche gli spessori manuali al minimo, mantenendo l’ordine attuale dei colori. |
 
 ### La dimensione pixel non è la dimensione dell’ugello
 
@@ -30,13 +32,13 @@ Un’immagine larga 1.000 pixel a **0,1 mm/pixel** produce un modello largo circ
 
 _Schema. Dimensioni XY, risoluzione dell’immagine e larghezza di estrusione sono controlli separati._
 
-Per mantenere una larghezza di 100 mm con 2.000 pixel, usa **0,05 mm/pixel**. Più pixel possono descrivere bordi più fini, ma la stampante conserva il limite della larghezza di estrusione. Imposta **Larghezza effettiva della linea** nelle **Impostazioni di stampa 3D**, quindi usa l’[anteprima dei dettagli stampabili](auto-paint#printable-detail) di Auto-paint per esaminare questo limite.
+Per mantenere una larghezza di 100 mm con 2.000 pixel, usa **0,05 mm/pixel**. Più pixel possono descrivere bordi più fini, ma la stampante conserva il limite della larghezza di estrusione. Imposta **Larghezza linea** nelle **Impostazioni di stampa 3D**, quindi usa l’[anteprima dei dettagli stampabili](auto-paint#printable-detail) di Auto-paint per esaminare questo limite.
 
 Aumentare la dimensione pixel non riduce il numero di pixel né rende intrinsecamente più economica la generazione della mesh. Per una generazione più leggera, ridimensiona o ritaglia in [modalità 2D](loading-images), oppure semplifica la tavolozza.
 
 ### Larghezza effettiva della linea
 
-Copia la larghezza di estrusione prevista dallo slicer in **Larghezza effettiva della linea**. Accetta valori da 0,1 a 2 mm. Reimpostare le **Impostazioni di stampa 3D** la riporta a 0,42 mm insieme agli altri valori predefiniti della sezione. Modificare questo campo non cambia il profilo della stampante.
+Copia la larghezza di estrusione prevista dallo slicer in **Larghezza linea**. Accetta valori da 0,1 a 2 mm. Reimpostare le **Impostazioni di stampa 3D** la riporta a 0,42 mm insieme agli altri valori predefiniti della sezione. Modificare questo campo non cambia il profilo della stampante.
 
 Auto-paint usa questa larghezza per l’anteprima degli avvisi di larghezza, la pulizia facoltativa dei puntini di colore isolati e la dimensione dei blocchi del dithering dell’altezza. I controlli per esaminare gli avvisi o escludere i puntini isolati restano in [Auto-paint](auto-paint#printable-detail). Un avviso non significa che un dettaglio verrà rimosso o non sia stampabile.
 
@@ -44,9 +46,11 @@ Auto-paint usa questa larghezza per l’anteprima degli avvisi di larghezza, la 
 
 Con un **primo strato da 0,20 mm** e **strati regolari da 0,08 mm**, le sommità degli strati si trovano a 0,20, 0,28, 0,36 e 0,44 mm. Non a 0,08, 0,16, 0,24 e 0,32 mm. Kromacut allinea gli spessori dei colori a questa griglia.
 
-Cambiare **Altezza dello strato** reimposta gli spessori manuali al nuovo passo regolare, poi applica il minimo del primo colore. Cambiare **Altezza del primo strato** reimposta il primo colore al nuovo minimo. Imposta questi valori prima di regolare i cursori e ricontrolla il piano se cambiano.
+Se il **Primo strato** è più sottile dell'**Altezza dello strato**, Kromacut usa invece uno strato normale come primo strato, e una nota sotto i campi lo segnala. Con un primo strato di 0,10 mm e strati normali di 0,30 mm, le sommità degli strati sono a 0,30, 0,60 e 0,90 mm. Il modello, le istruzioni di stampa e le impostazioni dello slicer nel 3MF usano tutti questo primo strato, quindi ogni cambio di colore inizia su uno strato dello slicer. Per un STL, imposta il primo strato dello slicer sullo stesso valore.
 
-I campi accettano intervalli ampi: 0,01–10 mm/pixel per la dimensione pixel, 0,01–10 mm per l’altezza dello strato e 0–10 mm per l’altezza del primo strato. Sono limiti di immissione, non impostazioni consigliate per la stampante; il primo colore viene comunque allineato al minimo fisico. Usa valori supportati da ugello, materiale e slicer. Un’altezza più fine modifica le ricette disponibili in Auto-paint; non rende automaticamente compatibile la calibrazione esistente.
+Cambiare **Altezza dello strato** reimposta gli spessori manuali al nuovo passo regolare, poi applica il minimo del primo colore. Cambiare **Primo strato** reimposta il primo colore al nuovo minimo. Imposta questi valori prima di regolare i cursori e ricontrolla il piano se cambiano.
+
+I campi accettano intervalli ampi: 0,01–10 mm/pixel per la dimensione pixel, 0,01–10 mm per l’altezza dello strato e 0–10 mm per il primo strato. Sono limiti di immissione, non impostazioni consigliate per la stampante; il primo colore viene comunque allineato al minimo fisico. Usa valori supportati da ugello, materiale e slicer. Un’altezza più fine modifica le ricette disponibili in Auto-paint; non rende automaticamente compatibile la calibrazione esistente.
 
 ## Modalità manuale
 
@@ -99,6 +103,8 @@ Mesh levigata funziona anche con [Flat Paint](flat-paint). Entrambi gli orientam
 
 Auto-paint accetta colori reali dei filamenti e **Distanza di copertura (HD)**, prevede le miscele e associa i colori dell’immagine ad altezze stampabili. Leggi [Controlli Auto-paint](auto-paint) per tutti i controlli di filamenti, corrispondenza, dettagli e affidabilità.
 
+La scheda raggruppa le impostazioni in **Filamenti**, **Dimensioni**, **Corrispondenza colori**, **Metodo di stampa** e **Ottimizzatore**. Passa il puntatore sull’ⓘ accanto a un’impostazione o toccalo per una breve spiegazione.
+
 ## Calibrare la distanza di copertura del filamento
 
 **Calibra**, sotto l’elenco dei filamenti, apre **Distanza di copertura**, **Palette Proof** e **Stack Matrix**. Segui [Flussi di calibrazione](calibration-workflows) per stampare e registrare i risultati, oppure [Teoria della calibrazione](calibration-theory) per il modello ottico.
@@ -117,7 +123,7 @@ Il limite accorcia le transizioni di Auto-paint su confini validi degli strati, 
 
 ## Dettagli stampabili
 
-Imposta **Larghezza effettiva della linea** nelle **Impostazioni di stampa 3D**, quindi usa **Apri anteprima** in Auto-paint per esaminare le regioni sottili dei colori sorgente. **Escludi puntini di colore isolati** sostituisce facoltativamente i colori usati solo in minuscoli puntini circondati da un altro colore, mantenendo linee sottili e dettagli collegati. Gli avvisi e i conteggi dei pixel effettivamente esclusi sono mostrati separatamente. Vedi [Dettagli stampabili](auto-paint#printable-detail).
+Imposta **Larghezza linea** nelle **Impostazioni di stampa 3D**, quindi usa **Anteprima** in Auto-paint per esaminare le regioni sottili dei colori sorgente. **Escludi puntini di colore isolati** sostituisce facoltativamente i colori usati solo in minuscoli puntini circondati da un altro colore, mantenendo linee sottili e dettagli collegati. Gli avvisi e i conteggi dei pixel effettivamente esclusi sono mostrati separatamente. Vedi [Dettagli stampabili](auto-paint#printable-detail).
 
 ## Corrispondenza colori avanzata
 

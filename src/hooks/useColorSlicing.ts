@@ -2,7 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Swatch, ThreeDControlsStateShape } from '../types';
 import { hexLuminance } from '../lib/colorUtils';
 import { reconcileColorOrder } from '../lib/colorOrder';
-import { reconcileColorSliceHeight, snapColorSliceHeight } from '../lib/colorSliceHeight';
+import {
+    printableFirstLayerHeight,
+    reconcileColorSliceHeight,
+    snapColorSliceHeight,
+} from '../lib/colorSliceHeight';
 
 /** Reset the colors in `order` to their minimums: one first layer for the first, one layer after. */
 function resetSliceHeights(
@@ -14,7 +18,10 @@ function resetSliceHeights(
     const next = heights.slice();
     order.forEach((fi, idx) => {
         next[fi] = Number(
-            (idx === 0 ? Math.max(layerHeight, firstLayerHeight) : layerHeight).toFixed(8)
+            (idx === 0
+                ? printableFirstLayerHeight(layerHeight, firstLayerHeight)
+                : layerHeight
+            ).toFixed(8)
         );
     });
     return next;
@@ -103,7 +110,10 @@ export function useColorSlicing({
             pendingFirstLayerResetRef.current = noColors;
             if (!noColors) {
                 const firstIdx = displayOrderRef.current[0];
-                const newMin = Math.max(layerHeightRef.current, slicerFirstLayerHeight);
+                const newMin = printableFirstLayerHeight(
+                    layerHeightRef.current,
+                    slicerFirstLayerHeight
+                );
                 setColorSliceHeights((prev) => {
                     const next = prev.slice();
                     next[firstIdx] = Number(newMin.toFixed(8));
@@ -160,7 +170,10 @@ export function useColorSlicing({
         if (pendingFirstLayerResetRef.current && nextOrder.length > 0) {
             pendingFirstLayerResetRef.current = false;
             nextHeights[nextOrder[0]] = Number(
-                Math.max(layerHeightRef.current, firstLayerHeightRef.current).toFixed(8)
+                printableFirstLayerHeight(
+                    layerHeightRef.current,
+                    firstLayerHeightRef.current
+                ).toFixed(8)
             );
         }
         setColorSliceHeights(nextHeights);
@@ -200,7 +213,7 @@ export function useColorSlicing({
         const nextHeights = [...colorSliceHeights];
         indices.forEach((fi, idx) => {
             if (idx === 0) {
-                nextHeights[fi] = Math.max(layerHeight, slicerFirstLayerHeight);
+                nextHeights[fi] = printableFirstLayerHeight(layerHeight, slicerFirstLayerHeight);
             } else {
                 nextHeights[fi] = layerHeight;
             }
@@ -278,7 +291,9 @@ export function useColorSlicing({
         for (let idx = 0; idx < lumOrder.length; idx++) {
             const fi = lumOrder[idx];
             const expected =
-                idx === 0 ? Math.max(layerHeight, slicerFirstLayerHeight) : layerHeight;
+                idx === 0
+                    ? printableFirstLayerHeight(layerHeight, slicerFirstLayerHeight)
+                    : layerHeight;
             const actual = colorSliceHeights[fi] ?? layerHeight;
             if (Math.abs(actual - expected) > 1e-6) return false;
         }

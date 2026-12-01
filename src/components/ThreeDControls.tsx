@@ -42,6 +42,7 @@ import PrintSettingsCard from './PrintSettingsCard';
 import PrintInstructions from './PrintInstructions';
 import AutoPaintTab from './AutoPaintTab';
 import AutoPaintResults, { type ResultOpenSections } from './AutoPaintResults';
+import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
 import { resultPredictionBasis } from '../lib/autoPaintResultSummary';
 import type { CalibrationSurface } from './FilamentCalibrationDialog';
 import type { ImageDimensions } from '../hooks/useSwatches';
@@ -51,6 +52,7 @@ import {
     shouldApplyInitialProfileFilaments,
 } from '../lib/threeDWorkLifecycle';
 import type { DesktopFileRequest } from '../lib/desktopFileInbox';
+import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
 import { DesktopProfileImport } from './DesktopProfileImport';
 
 // Re-export types for backward compatibility
@@ -96,6 +98,8 @@ interface ThreeDControlsProps {
     onAutoPaintStatusChange?: (status: AutoPaintPaneStatus) => void;
     /** Incremented by the right pane's Rebuild action. */
     rebuildRequest?: number;
+    /** Switches the right pane to the Auto-paint Results report. */
+    onShowResults?: () => void;
 }
 
 /** Auto-paint state the right pane needs for its 3D model / Results switch. */
@@ -135,6 +139,7 @@ export default function ThreeDControls({
     resultsContainer = null,
     onAutoPaintStatusChange,
     rebuildRequest = 0,
+    onShowResults,
 }: ThreeDControlsProps) {
     const { t } = useTranslation('printing');
     // --- Filaments ---
@@ -612,8 +617,11 @@ export default function ThreeDControls({
     const instructionColorSliceHeights = builtState?.colorSliceHeights ?? colorSliceHeights;
     const instructionFiltered = builtState?.filteredSwatches ?? filtered;
     const instructionLayerHeight = builtState?.layerHeight ?? layerHeight;
-    const instructionSlicerFirstLayerHeight =
-        builtState?.slicerFirstLayerHeight ?? slicerFirstLayerHeight;
+    // The plan and instructions name the first layer the model is built on (#195).
+    const instructionSlicerFirstLayerHeight = printableFirstLayerHeight(
+        instructionLayerHeight,
+        builtState?.slicerFirstLayerHeight ?? slicerFirstLayerHeight
+    );
     const instructionFlatPaint = builtState ? builtFlatPaint : flatPaintActive;
     const instructionMultiHeadMode = builtState
         ? !!builtState.multiHeadMode && instructionPaintMode === 'autopaint'
@@ -919,16 +927,32 @@ export default function ThreeDControls({
     const [calibrationInitialSurface, setCalibrationInitialSurface] = useState<
         CalibrationSurface | undefined
     >(undefined);
+    // Filament preselected when a row's status menu asks to calibrate it.
+    const [calibrationInitialFilamentId, setCalibrationInitialFilamentId] = useState<
+        string | undefined
+    >(undefined);
     const handleCalibrationDialogOpenChange = useCallback(
         (open: boolean) => {
             // The sidebar's Calibrate button opens on the default tab.
-            if (open) setCalibrationInitialSurface(undefined);
+            if (open) {
+                setCalibrationInitialSurface(undefined);
+                setCalibrationInitialFilamentId(undefined);
+            }
             onCalibrationDialogOpenChange(open);
+        },
+        [onCalibrationDialogOpenChange]
+    );
+    const openFilamentCalibration = useCallback(
+        (filamentId: string) => {
+            setCalibrationInitialSurface(undefined);
+            setCalibrationInitialFilamentId(filamentId);
+            onCalibrationDialogOpenChange(true);
         },
         [onCalibrationDialogOpenChange]
     );
     const openPaletteProof = useCallback(() => {
         setCalibrationInitialSurface('palette-proof');
+        setCalibrationInitialFilamentId(undefined);
         onCalibrationDialogOpenChange(true);
     }, [onCalibrationDialogOpenChange]);
 
@@ -946,6 +970,22 @@ export default function ThreeDControls({
             regionStacks &&
             !(regionStacksNotice && regionStacksFallbackFor === currentResultFingerprint),
     });
+
+    // Auto-paint's separation summary links to the full breakdown under Results > Details.
+    const [separationDetailsRequest, setSeparationDetailsRequest] = useState(0);
+    const showSeparationDetails = useCallback(() => {
+        setResultsOpenSections((sections) =>
+            sections.details ? sections : { ...sections, details: true }
+        );
+        setSeparationDetailsRequest((n) => n + 1);
+        onShowResults?.();
+    }, [onShowResults]);
+    useEffect(() => {
+        if (separationDetailsRequest === 0) return;
+        const target = document.getElementById(RESULTS_SEPARATION_ID);
+        target?.scrollIntoView({ block: 'start' });
+        target?.focus({ preventScroll: true });
+    }, [separationDetailsRequest]);
 
     const resultsPortal =
         resultsContainer && paneStatus.available
@@ -1118,7 +1158,9 @@ export default function ThreeDControls({
                     onFilamentEditingChange={handleFilamentEditingChange}
                     calibrationDialogOpen={calibrationDialogOpen}
                     calibrationInitialSurface={calibrationInitialSurface}
+                    calibrationInitialFilamentId={calibrationInitialFilamentId}
                     onCalibrationDialogOpenChange={handleCalibrationDialogOpenChange}
+                    onCalibrateFilament={openFilamentCalibration}
                     filaments={filaments}
                     addFilament={addFilament}
                     removeFilament={removeFilament}
@@ -1213,6 +1255,7 @@ export default function ThreeDControls({
                     setMultiHeadSearchDepth={setMultiHeadSearchDepth}
                     multiHeadColorMode={multiHeadColorMode}
                     setMultiHeadColorMode={setMultiHeadColorMode}
+                    onShowSeparationDetails={onShowResults ? showSeparationDetails : undefined}
                     multiHeadNotice={
                         multiHeadNotice
                             ? t(multiHeadNotice.key, { heads: multiHeadNotice.heads })

@@ -20,6 +20,7 @@
         "benchmark:hotpaths": "node --no-warnings --experimental-strip-types tests/benchmark/performanceHotPaths.ts",
         "benchmark:multi-head": "node --no-warnings --experimental-strip-types tests/benchmark/multiHeadAppearance.ts",
         "benchmark:meshing": "node --no-warnings --experimental-strip-types tests/benchmark/smoothMeshing.ts",
+        "benchmark:mesh-budget": "node --no-warnings --experimental-strip-types tests/benchmark/meshTriangleBudget.ts",
         "profile:calibrated": "node scripts/profile-calibrated.mjs",
         "profile:compare": "node scripts/compare-calibrated-profiles.mjs",
         "test:e2e": "playwright test --grep @smoke",
