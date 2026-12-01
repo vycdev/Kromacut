@@ -30,9 +30,10 @@ Un rând de filament descrie o rolă reală, nu o culoare dorită a imaginii.
 | Mostră de culoare / Hex | Stabilește culoarea opacă nominală a filamentului | Schimbarea ei dezactivează calibrarea cu pană măsurată pentru vechea culoare. Schimbă și compatibilitatea cu datele de aspect salvate. |
 | Nume | Dă rolei o etichetă lizibilă | Schimbarea etichetei nu îi schimbă optica. Salvează editarea înainte de a urmări probe sau matrice. |
 | Câmp HD | Introduce distanța de acoperire frontală în mm, de la 0,01 la 2 | HD mai mare cere în general mai multă grosime pentru acoperirea substratului. Confirmarea unei valori manuale șterge calibrarea cu pană. |
-| Convertește din TD | Convertește TD convențional pentru retroiluminare/litofanie în HD folosind aproximativ TD × 0,1 | Introdu TD convențional aici, nu în câmpul HD. Valoarea convertită este o estimare și înlocuiește calibrarea cu pană. |
-| Baghetă | Estimează HD din culoarea mostrei | Utilă ca punct de pornire, nu ca măsurătoare. Înlocuiește orice calibrare cu pană existentă. |
-| Indicator de calibrare | Afișează Estimare sau eticheta de calitate a unei calibrări măsurate | Treci cursorul pentru a inspecta HD pe canale. Eticheta nu garantează că lucrarea finală va corespunde sursei. |
+| Cip de stare | Afișează „Estimare” sau eticheta de calitate a unei calibrări măsurate. Dă clic pe el pentru meniul HD al rândului | Treci cursorul pentru a inspecta HD pe canale. Eticheta nu garantează că lucrarea finală va corespunde sursei. |
+| Calibrează acest filament… | În meniul cipului de stare, deschide calibrarea cu acest filament deja selectat | Același flux ca **Calibrează**, pornind de la această rolă. |
+| Estimează HD din culoare | În meniul cipului de stare, estimează HD din culoarea mostrei | Utilă ca punct de pornire, nu ca măsurătoare. Înlocuiește orice calibrare cu pană existentă. |
+| Convertește din TD… | În meniul cipului de stare, convertește TD convențional pentru retroiluminare/litofanie în HD folosind aproximativ TD × 0,1 | Introdu TD convențional aici, nu în câmpul HD. Valoarea convertită este o estimare și înlocuiește calibrarea cu pană. |
 | Adaugă filament / coș | Adaugă sau elimină o rolă din setul de lucru | Culorile fizice disponibile și compatibilitatea datelor se pot schimba. |
 
 Folosește bara de profiluri de sub **Filamente** pentru a păstra un set denumit, nemodificat, înainte de a înregistra date de aspect:
@@ -154,7 +155,7 @@ Evaluările probelor pot modifica culorile prezise apropiate, clasamentele stive
 
 ### Planifică placa
 
-Salvează întâi un profil denumit nemodificat. Setează **Înălțimea stratului** și **Înălțimea primului strat** dorite în setările de imprimare 3D înainte de a selecta **Matrice nouă**. Câmpul de înălțime al penei Distanță de acoperire nu controlează matricele.
+Salvează întâi un profil denumit nemodificat. Setează **Înălțimea stratului** și **Primul strat** dorite în setările de imprimare 3D înainte de a selecta **Matrice nouă**. Câmpul de înălțime al penei Distanță de acoperire nu controlează matricele.
 
 | Comandă | Efect asupra plăcii |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -171,7 +172,7 @@ Plăcile noi folosesc **acoperire adaptivă**: o căutare limitată și repetabi
 
 Doar plăcile finalizate cu date compatibile de profil/material, suport, înălțimi de imprimare și aliniere foto acceptată ghidează placa următoare. Descărcarea unui plan neimprimat nu îi transformă culorile în măsurători. Păstrează plăcile finalizate: alegerea **Matrice nouă** ia automat în calcul măsurătorile eligibile. Schimbarea suportului sau a setărilor de imprimare poate începe un context separat de acoperire.
 
-Plăcile noi au o **fundație cu un strat**, determinată de **Înălțimea primului strat**, fără o placă suplimentară bazată pe opacitate. De exemplu, **primul strat de 0,10 mm + regiune colorată de 0,40 mm = înălțime totală de 0,50 mm**. La **straturi normale de 0,04 mm**, sunt **11 straturi de imprimare**: unul de fundație și zece ale regiunii colorate. Rezumatul înălțimii arată această defalcare înainte de descărcare și folosește fundația reală stocată la vizualizarea unei plăci mai vechi.
+Plăcile noi au o **fundație cu un strat**, determinată de **Primul strat**, fără o placă suplimentară bazată pe opacitate. De exemplu, **primul strat de 0,10 mm + regiune colorată de 0,40 mm = înălțime totală de 0,50 mm**. La **straturi normale de 0,04 mm**, sunt **11 straturi de imprimare**: unul de fundație și zece ale regiunii colorate. Rezumatul înălțimii arată această defalcare înainte de descărcare și folosește fundația reală stocată la vizualizarea unei plăci mai vechi.
 
 Toate mostrele se termină tot la o singură suprafață plană. O rețetă mai scurtă se sprijină pe straturi suplimentare din același filament de suport, sub straturile colorate, **în interiorul limitei grosimii de culoare**. Completarea nu adaugă la înălțimea totală afișată. Înregistrarea salvată păstrează atât rețeta utilă, cât și completarea suportului.
 
@@ -237,7 +238,7 @@ O altă înălțime a primului strat nu dezactivează automat fiecare matrice. M
 
 ## Interpretează încrederea fără a exagera precizia
 
-Indicatorul filamentului, **Încrederea rezultatului** și **Modelul de aspect / Încrederea predicției** descriu lucruri diferite:
+Cipul de stare al filamentului, **Încrederea rezultatului** și **Modelul de aspect / Încrederea predicției** descriu lucruri diferite:
 
 - **Încrederea filamentului** privește cât de bine a fost constrânsă măsurătoarea cu pană. Citirile de la marginea intervalului, dezacordul sau vechimea o reduc. Estimare înseamnă că nu există o măsurătoare activă cu pană.
 - **Încrederea rezultatului** combină Calibrare, Acoperire și Comprimare. Un scor general mare poate coexista cu rețete ale căror culori sunt simulate integral.

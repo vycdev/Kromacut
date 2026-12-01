@@ -37,11 +37,11 @@ Prueba en este orden:
 2. En Manual, revisa el número de colores. Muchos colores crean muchos grosores apilados, de modo que el modelo crece naturalmente.
 3. Reduce colores en **2D** si no necesitas cada uno como capa separada.
 4. En Manual, reduce uno o varios grosores de color.
-5. Confirma que **Altura de capa** y **Altura de primera capa** coinciden con el laminador.
+5. Confirma que **Altura de capa** y **Primera capa** coinciden con el laminador.
 
 ## El modelo es demasiado grande en X o Y
 
-Reduce **Tamaño de píxel (XY)** para hacerlo menor. Recorta antes si hay bordes o fondo sin usar.
+Reduce **Tamaño de píxel** para hacerlo menor. Recorta antes si hay bordes o fondo sin usar.
 
 ## La imagen tiene motas o islas diminutas
 

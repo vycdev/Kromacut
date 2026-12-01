@@ -27,13 +27,14 @@ Durante a pesquisa de filamentos, **Cancelar Auto-paint** termina o processo em 
 | **Amostra / Hex** | Escolha cor opaca ou hexadecimal. | Altera misturas e cor exportada. Introduza a cor real da bobina, não a desejada no resultado. |
 | **Nome** | Dê um nome útil. | Identifica a bobina. Vazio regressa a nome automático pela cor. |
 | **HD** | Distância frontal de ocultação, 0,01–2 mm. | HD menor oculta mais depressa. Maior precisa de espessura e transmite mais à mesma espessura. |
-| **Converter de TD** | Introduza TD convencional de litofania/retroiluminação e **Converta**. | Aproximadamente TD × 0,1, arredondado a 0,01 mm e limitado à gama HD. Não reconverta uma HD. |
-| **Varinha** | Estima HD pela cor. | Suposição inicial, não medição. |
-| **Indicador de estado** | Examine **Estimativa** ou confiança calibrada; passe o rato para canais RGB. | Descreve evidência HD da linha, não exatidão global. |
+| **Chip de estado** | Examine **Estimativa** ou a confiança calibrada; passe o rato para canais RGB. Clique para abrir o menu HD da linha. | Descreve evidência HD da linha, não exatidão global. |
+| **Calibrar este filamento…** | No menu do chip de estado, abra **Calibrar** com este filamento já selecionado. | Registe evidências físicas só desta bobina. |
+| **Estimar HD a partir da cor** | No menu do chip de estado, estime HD pela cor da amostra. | Suposição inicial, não medição. |
+| **Converter de TD…** | No menu do chip de estado, introduza TD convencional de litofania/retroiluminação e **Converta**. | Aproximadamente TD × 0,1, arredondado a 0,01 mm e limitado à gama HD. Não reconverta uma HD. |
 | **Lixo** | Remove a linha. | O filamento deixa de estar disponível. Perfis só mudam quando guardados. |
 | **Calibrar** | Abre HD, Prova de paleta ou Matriz. | Registe evidências físicas com [Fluxos de calibração](calibration-workflows). |
 
-Confirmar HD, converter TD ou usar a varinha apaga a calibração HD dessa linha. Mudar a cor calibrada desativa a calibração e usa uma estimativa pela cor. Regressar à cor medida pode reativar a calibração preservada, se não tiver sido apagada ou substituída. Mudar o nome não é medir.
+Confirmar HD, converter TD ou usar **Estimar HD a partir da cor** apaga a calibração HD dessa linha. Mudar a cor calibrada desativa a calibração e usa uma estimativa pela cor. Regressar à cor medida pode reativar a calibração preservada, se não tiver sido apagada ou substituída. Mudar o nome não é medir.
 
 O comportamento medido dos canais afeta cor e espessura de transição. Se mudar material ou processo, não assuma que a vista antiga continua validada.
 
@@ -78,7 +79,7 @@ A compressão pode eliminar cores intermédias úteis. Não é uma escala unifor
 
 ## Detalhe imprimível
 
-Defina [**Largura de linha efetiva** em **Definições de impressão 3D**](3d-mode#effective-line-width) para a extrusão prevista, não diâmetro do bico nem tamanho do píxel. Avisos e limpeza opcional usam essa definição; os controlos continuam aqui.
+Defina [**Largura de linha** em **Definições de impressão 3D**](3d-mode#effective-line-width) para a extrusão prevista, não diâmetro do bico nem tamanho do píxel. Avisos e limpeza opcional usam essa definição; os controlos continuam aqui.
 
 Imagine uma **faixa roxa de dois píxeis** sobre azul. A **0,10 mm/píxel**, mede **0,20 mm**. Se a extrusão prevista for **0,40 mm**, é mais estreita. O Kromacut pode assinalar **em risco**, mas mantém a faixa mesmo com limpeza. Uma região fina visível pode fazer parte de uma camada inferior muito mais larga, e trajetórias do laminador podem preservar detalhe assinalado por esta análise só da imagem.
 
@@ -147,7 +148,7 @@ _Mecanismo esquemático, não antes/depois garantido. Topos diferentes não sign
 
 Com o dithering ativado, a pintura automática procura uma altura intermédia entre a camada selecionada e uma camada imprimível adjacente quando a mistura melhora a correspondência prevista. As correspondências exatas e as dos alvos calibrados mantêm a altura selecionada; as regiões sem uma mistura vizinha útil permanecem inalteradas. Regenere o modelo depois de alterar a opção e compare a pré-visualização com o resultado no laminador. Desativar o dithering repõe a correspondência discreta habitual.
 
-O tamanho do ponto segue **Largura de linha efetiva** nas **Definições de impressão 3D** em relação ao **Tamanho do píxel**, arredondado a blocos inteiros. É aproximado, não garantia exata de largura mínima. Regiões de bordo evitam o mesmo tratamento para reduzir artefactos. Verifique ilhas pequenas e deslocações extra.
+O tamanho do ponto segue **Largura de linha** nas **Definições de impressão 3D** em relação ao **Tamanho do píxel**, arredondado a blocos inteiros. É aproximado, não garantia exata de largura mínima. Regiões de bordo evitam o mesmo tratamento para reduzir artefactos. Verifique ilhas pequenas e deslocações extra.
 
 Com erro fracionário, a redistribuição pode ajudar tons amplos mas tornar gráficos pequenos ruidosos e geometria pesada. Não acrescenta gama ausente nem valida calibração sem apoio. Muitas pequenas regiões tornam a combinação com Pintura plana especialmente dispendiosa porque partilham cada camada completa.
 

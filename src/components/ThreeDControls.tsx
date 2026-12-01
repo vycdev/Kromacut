@@ -910,16 +910,32 @@ export default function ThreeDControls({
     const [calibrationInitialSurface, setCalibrationInitialSurface] = useState<
         CalibrationSurface | undefined
     >(undefined);
+    // Filament preselected when a row's status menu asks to calibrate it.
+    const [calibrationInitialFilamentId, setCalibrationInitialFilamentId] = useState<
+        string | undefined
+    >(undefined);
     const handleCalibrationDialogOpenChange = useCallback(
         (open: boolean) => {
             // The sidebar's Calibrate button opens on the default tab.
-            if (open) setCalibrationInitialSurface(undefined);
+            if (open) {
+                setCalibrationInitialSurface(undefined);
+                setCalibrationInitialFilamentId(undefined);
+            }
             onCalibrationDialogOpenChange(open);
+        },
+        [onCalibrationDialogOpenChange]
+    );
+    const openFilamentCalibration = useCallback(
+        (filamentId: string) => {
+            setCalibrationInitialSurface(undefined);
+            setCalibrationInitialFilamentId(filamentId);
+            onCalibrationDialogOpenChange(true);
         },
         [onCalibrationDialogOpenChange]
     );
     const openPaletteProof = useCallback(() => {
         setCalibrationInitialSurface('palette-proof');
+        setCalibrationInitialFilamentId(undefined);
         onCalibrationDialogOpenChange(true);
     }, [onCalibrationDialogOpenChange]);
 
@@ -1125,7 +1141,9 @@ export default function ThreeDControls({
                     onFilamentEditingChange={handleFilamentEditingChange}
                     calibrationDialogOpen={calibrationDialogOpen}
                     calibrationInitialSurface={calibrationInitialSurface}
+                    calibrationInitialFilamentId={calibrationInitialFilamentId}
                     onCalibrationDialogOpenChange={handleCalibrationDialogOpenChange}
+                    onCalibrateFilament={openFilamentCalibration}
                     filaments={filaments}
                     addFilament={addFilament}
                     removeFilament={removeFilament}

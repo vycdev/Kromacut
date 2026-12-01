@@ -52,7 +52,7 @@ The **WebAssembly acceleration** switch in Settings runs **Dedither**, and the c
 
 ## Saved Print Settings
 
-Kromacut remembers print settings such as **Pixel Size (XY)**, **Layer Height**, **First Layer Height**, **Effective line width**, and **Smooth Meshing** in the browser.
+Kromacut remembers print settings such as **Pixel size**, **Layer height**, **First layer**, **Line width**, and **Smooth Meshing** in the browser.
 
 Use the reset button in **3D Print Settings** if you want to return to the section's defaults, including 0.42 mm for effective line width.
 
@@ -71,7 +71,7 @@ Auto-paint settings are preserved across sessions, including:
 - Preserve color separation, its unique-match ΔE limit, and whether every color requires a unique match.
 - Total repeat limit (shared extra filament appearances across the stack).
 - Transition detail and height dithering.
-- Effective line width (edited in **3D Print Settings**) for width warnings, isolated-speck cleanup, and height dithering, plus the saved **Omit isolated color specks** preference. The cleanup preference does not remove every width warning or control height dithering.
+- Line width (edited in **3D Print Settings**) for width warnings, isolated-speck cleanup, and height dithering, plus the saved **Omit isolated color specks** preference. The cleanup preference does not remove every width warning or control height dithering.
 - Flat Paint and its face-up, no-clear-layer preference.
 - Multi-head mode, head count, search depth, and color grouping.
 - Optimizer algorithm and seed.

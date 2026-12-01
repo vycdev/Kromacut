@@ -52,7 +52,7 @@ La opción **Aceleración WebAssembly** de Ajustes ejecuta **Eliminar tramado** 
 
 ## Ajustes de impresión guardados
 
-Kromacut recuerda en el navegador ajustes como **Tamaño de píxel (XY)**, **Altura de capa**, **Altura de primera capa**, **Ancho de línea efectivo** y **Malla suavizada**.
+Kromacut recuerda en el navegador ajustes como **Tamaño de píxel**, **Altura de capa**, **Primera capa**, **Ancho de línea** y **Malla suavizada**.
 
 Usa el restablecimiento de **Ajustes de impresión 3D** para volver a los valores predeterminados, incluidos 0,42 mm de ancho de línea efectivo.
 
@@ -71,7 +71,7 @@ Se conservan entre sesiones los siguientes ajustes:
 - Conservación de separación, su límite ΔE único y la exigencia de correspondencia única para cada color.
 - Límite total de repeticiones, compartido entre apariciones adicionales en todo el apilamiento.
 - Detalle de transición y tramado de altura.
-- Ancho de línea efectivo, editado en **Ajustes de impresión 3D**, para avisos, limpieza de motas y tramado de altura, junto con la preferencia **Omitir motas de color aisladas**. La limpieza no quita todos los avisos ni controla el tramado de altura.
+- Ancho de línea, editado en **Ajustes de impresión 3D**, para avisos, limpieza de motas y tramado de altura, junto con la preferencia **Omitir motas de color aisladas**. La limpieza no quita todos los avisos ni controla el tramado de altura.
 - Pintura plana y la preferencia boca arriba sin capa transparente.
 - Modo multicabezal, número de cabezales, profundidad de búsqueda y agrupación de colores.
 - Algoritmo y semilla del optimizador.

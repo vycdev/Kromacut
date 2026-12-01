@@ -27,13 +27,14 @@ Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de d
 | **Mostră de culoare / Hex** | Alege culoarea opacă a filamentului sau introdu codul hexazecimal. | Schimbă amestecurile și culoarea materialului exportat. Introdu culoarea rolei reale, nu culoarea rezultatului dorit. |
 | **Nume** | Dă rolei o etichetă utilă. | O identifică. Un nume gol revine la o etichetă automată bazată pe culoare. |
 | **HD** | Distanță de acoperire la iluminare frontală, 0,01–2 mm. | HD mai mic acoperă mai repede culorile inferioare. HD mai mare necesită mai multă grosime și transmite mai mult la aceeași grosime. |
-| **Convertește din TD** | Introdu Distanța de transmisie convențională pentru litofanie/retroiluminare și apasă **Convertește**. | Convertește aproximativ TD × 0,1, rotunjit la 0,01 mm și limitat la intervalul HD. Nu converti din nou o valoare HD. |
-| **Baghetă** | Estimează HD din culoare. | O presupunere inițială, nu o măsurătoare. |
-| **Indicator de stare** | Inspectează **Estimare** sau eticheta de încredere calibrată; treci cursorul pentru valorile canalelor RGB. | Descrie datele HD ale rândului, nu precizia întregii imagini. |
+| **Cip de stare** | Inspectează **Estimare** sau eticheta de încredere calibrată; treci cursorul pentru valorile canalelor RGB. Dă clic pe el pentru a deschide meniul HD al rândului. | Descrie datele HD ale rândului, nu precizia întregii imagini. |
+| **Calibrează acest filament…** | În meniul cipului de stare, deschide **Calibrează** cu acest filament deja selectat. | Înregistrează date fizice doar pentru această rolă. |
+| **Estimează HD din culoare** | În meniul cipului de stare, estimează HD din culoarea mostrei. | O presupunere inițială, nu o măsurătoare. |
+| **Convertește din TD…** | În meniul cipului de stare, introdu Distanța de transmisie convențională pentru litofanie/retroiluminare și apasă **Convertește**. | Convertește aproximativ TD × 0,1, rotunjit la 0,01 mm și limitat la intervalul HD. Nu converti din nou o valoare HD. |
 | **Coș** | Elimină rândul. | Filamentul nu mai este disponibil. Profilurile salvate rămân neschimbate până la salvare. |
 | **Calibrează** | Deschide Distanță de acoperire, Palette Proof sau Stack Matrix. | Înregistrează date fizice folosind [Fluxuri de calibrare](calibration-workflows). |
 
-Confirmarea unei valori HD, conversia TD sau folosirea baghetei șterge calibrarea HD stocată a acelui rând. Schimbarea culorii unui filament calibrat face calibrarea inactivă și folosește o estimare derivată din culoare. Revenirea la culoarea măsurată poate reactiva calibrarea păstrată, dacă nu a fost între timp ștearsă sau înlocuită. Schimbarea numelui nu este o măsurătoare.
+Confirmarea unei valori HD, conversia TD sau folosirea **Estimează HD din culoare** șterge calibrarea HD stocată a acelui rând. Schimbarea culorii unui filament calibrat face calibrarea inactivă și folosește o estimare derivată din culoare. Revenirea la culoarea măsurată poate reactiva calibrarea păstrată, dacă nu a fost între timp ștearsă sau înlocuită. Schimbarea numelui nu este o măsurătoare.
 
 Comportamentul măsurat al canalelor influențează atât culoarea prezisă, cât și grosimea tranziției. Dacă materialul sau procesul se schimbă, nu presupune că vechea previzualizare rămâne verificată.
 
@@ -78,7 +79,7 @@ Comprimarea poate elimina culori intermediare utile. Nu este o scalare uniformă
 
 ## Detalii imprimabile
 
-Setează [**Lățimea efectivă a liniei** în **Setări de imprimare 3D**](3d-mode#effective-line-width) la lățimea de extrudare dorită în slicer, nu la diametrul duzei sau dimensiunea pixelului. Previzualizarea avertismentelor de lățime și curățarea opțională a punctelor izolate din Auto-paint folosesc aceeași setare; comenzile lor rămân aici.
+Setează [**Lățimea liniei** în **Setări de imprimare 3D**](3d-mode#effective-line-width) la lățimea de extrudare dorită în slicer, nu la diametrul duzei sau dimensiunea pixelului. Previzualizarea avertismentelor de lățime și curățarea opțională a punctelor izolate din Auto-paint folosesc aceeași setare; comenzile lor rămân aici.
 
 Imaginează-ți o **dungă violet de doi pixeli** pe fundal albastru. La **0,10 mm/pixel**, dunga are **0,20 mm lățime**. Dacă linia de extrudare planificată are **0,40 mm lățime**, dunga este mai îngustă decât linia. Kromacut o poate marca **la risc**, dar păstrează dunga chiar cu curățarea activă. O regiune vizibilă îngustă poate face parte dintr-un strat de material mult mai lat de dedesubt, iar traseele slicerului pot păstra detalii semnalate de această verificare exclusiv a imaginii.
 
@@ -147,7 +148,7 @@ _Mecanism schematic, nu un rezultat înainte/după garantat. Înălțimi superio
 
 Cu ditheringul activat, Auto-paint caută o înălțime intermediară între stratul ales și un strat imprimabil vecin atunci când amestecul lor îmbunătățește potrivirea estimată. Potrivirile exacte de culoare și cele ale țintelor calibrate păstrează înălțimea aleasă; regiunile fără un amestec vecin util rămân neschimbate. Reconstruiește modelul după modificarea setării, apoi compară previzualizarea și rezultatul din slicer. Dezactivarea ditheringului restabilește potrivirea discretă obișnuită.
 
-Dimensiunea punctelor urmează **Lățimea efectivă a liniei** din **Setări de imprimare 3D** în raport cu **Dimensiunea pixelului**, rotunjită la un bloc de pixeli întregi. Este o aproximație, nu o garanție exactă a lățimii minime. Regiunile de margine evită același tratament de dithering pentru a reduce artefactele de contur. Verifică în slicer insulele minuscule și deplasările suplimentare.
+Dimensiunea punctelor urmează **Lățimea liniei** din **Setări de imprimare 3D** în raport cu **Dimensiunea pixelului**, rotunjită la un bloc de pixeli întregi. Este o aproximație, nu o garanție exactă a lățimii minime. Regiunile de margine evită același tratament de dithering pentru a reduce artefactele de contur. Verifică în slicer insulele minuscule și deplasările suplimentare.
 
 Unde există eroare de înălțime fracționară, redistribuirea poate ajuta tonurile întinse, dar poate face grafica mică zgomotoasă sau geometria mai complexă. Nu poate adăuga o gamă cromatică lipsă ori valida o calibrare neacoperită de date. Când creează multe regiuni mici, combinarea cu Flat Paint poate fi deosebit de costisitoare, deoarece acele regiuni împart fiecare strat cu amprentă completă.
 

@@ -67,7 +67,7 @@ Sí. Exporta paletas 2D personalizadas como `.kpal` y perfiles de filamentos de 
 
 ## ¿Un tamaño de píxel menor sustituye a una boquilla menor?
 
-No. El tamaño de píxel define las dimensiones físicas de los píxeles. Puede crear un trazo más estrecho que la trayectoria de extrusión que puede producir la boquilla. Ajusta **Ancho de línea efectivo** en **Ajustes de impresión 3D**, usa la vista de detalles imprimibles de pintura automática y revisa el resultado laminado. Consulta [Modo 3D](3d-mode).
+No. El tamaño de píxel define las dimensiones físicas de los píxeles. Puede crear un trazo más estrecho que la trayectoria de extrusión que puede producir la boquilla. Ajusta **Ancho de línea** en **Ajustes de impresión 3D**, usa la vista de detalles imprimibles de pintura automática y revisa el resultado laminado. Consulta [Modo 3D](3d-mode).
 
 ## ¿Mi calibración sigue siendo válida con otra altura de capa?
 

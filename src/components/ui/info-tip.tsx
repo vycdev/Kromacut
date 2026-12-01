@@ -19,6 +19,7 @@ export function InfoTip({ label, children }: InfoTipProps) {
     const [open, setOpen] = React.useState(false);
     const pinnedRef = React.useRef(false);
     const closeTimerRef = React.useRef<number | null>(null);
+    const textId = React.useId();
 
     const cancelClose = React.useCallback(() => {
         if (closeTimerRef.current === null) return;
@@ -56,6 +57,8 @@ export function InfoTip({ label, children }: InfoTipProps) {
                 <button
                     type="button"
                     aria-label={label}
+                    // Screen readers announce the text with the button while it is shown.
+                    aria-describedby={open ? textId : undefined}
                     className="inline-flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer"
                     onPointerEnter={handlePointerEnter}
                     onPointerLeave={handlePointerLeave}
@@ -74,12 +77,13 @@ export function InfoTip({ label, children }: InfoTipProps) {
             </PopoverTrigger>
             <PopoverContent
                 side="top"
+                aria-label={label}
                 className="w-64 p-3 text-xs leading-relaxed text-muted-foreground"
                 onOpenAutoFocus={(event) => event.preventDefault()}
                 onPointerEnter={handlePointerEnter}
                 onPointerLeave={handlePointerLeave}
             >
-                {children}
+                <div id={textId}>{children}</div>
             </PopoverContent>
         </Popover>
     );

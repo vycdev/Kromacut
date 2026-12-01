@@ -30,9 +30,10 @@ Una fila describe una bobina real, no un color deseado de imagen.
 | Muestra / Hex | Define el color opaco nominal | Cambiarlo desactiva la calibración de cuña del color antiguo y cambia compatibilidad con evidencia guardada. |
 | Nombre | Da una etiqueta legible | Cambiarla no altera la óptica. Guarda antes de registrar pruebas o matrices. |
 | Campo HD | Introduce HD frontal en mm, de 0,01 a 2 | Una HD mayor suele necesitar más grosor. Confirmar un valor manual borra la calibración de cuña. |
-| Convertir desde TD | Convierte TD convencional de retroiluminación/litofanía con aproximadamente TD × 0,1 | Introduce TD aquí, no en HD. La conversión es estimada y sustituye la calibración de cuña. |
-| Varita | Estima HD según la muestra | Punto de partida, no medición. Sustituye cualquier calibración de cuña existente. |
-| Insignia de calibración | Muestra Estimación o calidad de la medición | Pasa el puntero para HD por canal. No garantiza que la obra final coincida con el original. |
+| Chip de estado | Muestra Estimación o calidad de la medición. Haz clic para abrir el menú de HD de la fila | Pasa el puntero para HD por canal. No garantiza que la obra final coincida con el original. |
+| Calibrar este filamento… | En el menú del chip de estado, abre la calibración con este filamento ya seleccionado | Mismo flujo que **Calibrar**, empezando por esta bobina. |
+| Estimar HD a partir del color | En el menú del chip de estado, estima HD según la muestra | Punto de partida, no medición. Sustituye cualquier calibración de cuña existente. |
+| Convertir desde TD… | En el menú del chip de estado, convierte TD convencional de retroiluminación/litofanía con aproximadamente TD × 0,1 | Introduce TD aquí, no en HD. La conversión es estimada y sustituye la calibración de cuña. |
 | Añadir filamento / papelera | Añade o quita una bobina del conjunto | Pueden cambiar colores físicos disponibles y compatibilidad de evidencia. |
 
 Usa la barra de perfiles bajo **Filamentos** para mantener un conjunto nombrado sin cambios antes de registrar apariencia:
@@ -154,7 +155,7 @@ Las valoraciones pueden cambiar colores cercanos, clasificaciones y finalmente a
 
 ### Planificar la placa
 
-Guarda primero un perfil nombrado sin cambios. Define **Altura de capa** y **Altura de primera capa** en 3D antes de **Nueva matriz**. La altura de cuña HD no controla las matrices.
+Guarda primero un perfil nombrado sin cambios. Define **Altura de capa** y **Primera capa** en 3D antes de **Nueva matriz**. La altura de cuña HD no controla las matrices.
 
 | Control | Efecto en la placa |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -171,7 +172,7 @@ Las nuevas placas usan **cobertura adaptativa**: una búsqueda acotada y repetib
 
 Solo placas terminadas con perfil/materiales, respaldo, alturas y alineación aceptada compatibles guían la siguiente. Descargar un plan sin imprimir no mide sus colores. Conserva las terminadas: **Nueva matriz** considera automáticamente medidas aptas. Cambiar respaldo o ajustes puede iniciar otro contexto de cobertura.
 
-Las placas nuevas tienen **fundación de una capa**, determinada por **Altura de primera capa**, sin placa extra basada en opacidad. Por ejemplo, **0,10 mm inicial + 0,40 mm de color = 0,50 mm total**. Con **capas normales de 0,04 mm**, son **11 capas**: una de fundación y diez de color. El resumen muestra el desglose antes de descargar y la fundación realmente guardada para placas antiguas.
+Las placas nuevas tienen **fundación de una capa**, determinada por **Primera capa**, sin placa extra basada en opacidad. Por ejemplo, **0,10 mm inicial + 0,40 mm de color = 0,50 mm total**. Con **capas normales de 0,04 mm**, son **11 capas**: una de fundación y diez de color. El resumen muestra el desglose antes de descargar y la fundación realmente guardada para placas antiguas.
 
 Todas las casillas terminan a la misma superficie plana. Una receta corta reposa en capas extra del respaldo bajo el color, **dentro del límite de grosor**. Este relleno no añade altura total. El registro conserva receta útil y relleno por separado.
 
@@ -237,7 +238,7 @@ Otra primera capa no desactiva automáticamente todas las matrices. Conservan su
 
 ## Leer confianza sin exagerar exactitud
 
-La insignia de filamento, **Confianza del resultado** y **Modelo de apariencia / Confianza de predicción** describen cosas distintas:
+El chip de estado del filamento, **Confianza del resultado** y **Modelo de apariencia / Confianza de predicción** describen cosas distintas:
 
 - **Confianza del filamento** indica lo restringida que quedó la medida de cuña. Extremos, desacuerdo o envejecimiento la reducen. Estimación significa que no hay cuña activa.
 - **Confianza del resultado** combina Calibración, Cobertura y Compresión. Un total alto puede coexistir con recetas totalmente simuladas.

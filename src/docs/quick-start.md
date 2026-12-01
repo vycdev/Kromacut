@@ -46,9 +46,9 @@ Start with the default **Weight** and **Passes**, then click **Apply**. Increase
 
 Click **3D**. Set the print basics first:
 
-- **Pixel Size (XY)** controls the physical width and depth of each image pixel.
-- **Layer Height** should match the slicer layer height you plan to use.
-- **First Layer Height** should match your slicer first-layer setting.
+- **Pixel size** controls the physical width and depth of each image pixel.
+- **Layer height** should match the slicer layer height you plan to use.
+- **First layer** should match your slicer first-layer setting.
 - **Smooth Meshing** offers None, Minimal, Medium, and Aggressive strengths for model outlines; Medium preserves the original smoothing.
 
 ## Choose Auto-paint Or Manual
@@ -63,7 +63,7 @@ For a first Auto-paint run:
 
 1. Add the filaments you actually plan to print with. If the list is empty, you can load a supplier template from it instead, then remove the colors you don't own. See [Templates](auto-paint#templates).
 2. Set each filament color as accurately as you can.
-3. Set each filament's **HD**. The wand estimate is fine for experimenting, and you can convert a conventional TD value (≈10× the HD); calibrated hiding distances usually give the best results.
+3. Set each filament's **HD**. Click the filament's status chip: **Estimate HD from color** is fine for experimenting, and **Convert from TD…** converts a conventional TD value (≈10× the HD); calibrated hiding distances usually give the best results.
 4. Leave **Max Height** on **Auto** at first.
 5. Enable **Enhanced color matching** if the first result misses important colors or you want the optimizer to search for a better filament order.
 

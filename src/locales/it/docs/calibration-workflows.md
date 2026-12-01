@@ -30,9 +30,10 @@ Una riga di filamento descrive una bobina reale, non un colore desiderato dell�
 | Campione colore / Hex | Imposta il colore opaco nominale del filamento | Modificarlo disattiva una calibrazione a cuneo misurata per il vecchio colore. Cambia anche la compatibilità con i dati di aspetto salvati. |
 | Nome | Assegna alla bobina un’etichetta leggibile | Cambiare l’etichetta non ne modifica le proprietà ottiche. Salva la modifica prima di registrare prove o matrici. |
 | Campo HD | Inserisce la distanza di copertura con luce frontale in mm, da 0,01 a 2 | Un HD maggiore richiede generalmente più spessore per nascondere il substrato. Confermare un valore manuale cancella la calibrazione a cuneo. |
-| Converti da TD | Converte un TD convenzionale per retroilluminazione/litofanie in HD usando circa TD × 0,1 | Inserisci qui un TD convenzionale, non nel campo HD. Il valore convertito è una stima e sostituisce la calibrazione a cuneo. |
-| Bacchetta | Stima l’HD dal colore del campione | Utile come punto di partenza, non è una misura. Sostituisce qualsiasi calibrazione a cuneo esistente. |
-| Indicatore di calibrazione | Mostra Stima oppure l’etichetta di qualità di una calibrazione misurata | Passaci sopra per esaminare i valori HD dei canali. L’etichetta non garantisce che un’opera finita corrisponda alla sua origine. |
+| Chip di stato | Mostra Stima oppure l’etichetta di qualità di una calibrazione misurata. Fai clic per aprire il menu HD della riga | Passaci sopra per esaminare i valori HD dei canali. L’etichetta non garantisce che un’opera finita corrisponda alla sua origine. |
+| Calibra questo filamento… | Nel menu del chip di stato, apre la calibrazione con questo filamento già selezionato | Stesso flusso di **Calibra**, partendo da questa bobina. |
+| Stima HD dal colore | Nel menu del chip di stato, stima l’HD dal colore del campione | Utile come punto di partenza, non è una misura. Sostituisce qualsiasi calibrazione a cuneo esistente. |
+| Converti da TD… | Nel menu del chip di stato, converte un TD convenzionale per retroilluminazione/litofanie in HD usando circa TD × 0,1 | Inserisci qui un TD convenzionale, non nel campo HD. Il valore convertito è una stima e sostituisce la calibrazione a cuneo. |
 | Aggiungi filamento / cestino | Aggiunge o rimuove una bobina dall’insieme di lavoro | Possono cambiare i colori fisici disponibili e la compatibilità dei dati. |
 
 Usa la barra dei profili sotto **Filamenti** per conservare un insieme con nome e senza modifiche prima di registrare dati sull’aspetto:
@@ -154,7 +155,7 @@ Le valutazioni delle prove possono modificare i colori previsti vicini, l’ordi
 
 ### Pianifica la tavola
 
-Salva prima un profilo con nome e senza modifiche. Imposta l’**Altezza strato** e l’**Altezza primo strato** previste nelle impostazioni di stampa 3D prima di selezionare **Nuova matrice**. Il campo dell’altezza di strato del cuneo Distanza di copertura non controlla le matrici.
+Salva prima un profilo con nome e senza modifiche. Imposta l’**Altezza strato** e il **Primo strato** previsti nelle impostazioni di stampa 3D prima di selezionare **Nuova matrice**. Il campo dell’altezza di strato del cuneo Distanza di copertura non controlla le matrici.
 
 | Controllo | Effetto sulla tavola |
 | --- | --- |
@@ -171,7 +172,7 @@ Le nuove tavole usano la **copertura adattiva**: una ricerca limitata e ripetibi
 
 Solo le tavole completate con dati di profilo/materiale, supporto, altezze di stampa compatibili e allineamento fotografico accettato guidano la tavola successiva. Scaricare un piano non stampato non rende misurati i suoi colori. Conserva le tavole completate: scegliendo **Nuova matrice**, le misure idonee vengono considerate automaticamente. Cambiare il supporto o le impostazioni di stampa può avviare un contesto di copertura separato.
 
-Le nuove tavole hanno una **base di un solo strato**, regolata dall’**Altezza primo strato**, senza una lastra aggiuntiva basata sull’opacità. Per esempio, **primo strato da 0,10 mm + regione colore da 0,40 mm = altezza totale di 0,50 mm**. Con **strati regolari da 0,04 mm**, sono **11 strati di stampa**: uno di base e dieci nella regione colore. Il riepilogo dell’altezza mostra questa suddivisione prima del download e usa la base effettivamente memorizzata quando visualizzi una tavola precedente.
+Le nuove tavole hanno una **base di un solo strato**, regolata dal **Primo strato**, senza una lastra aggiuntiva basata sull’opacità. Per esempio, **primo strato da 0,10 mm + regione colore da 0,40 mm = altezza totale di 0,50 mm**. Con **strati regolari da 0,04 mm**, sono **11 strati di stampa**: uno di base e dieci nella regione colore. Il riepilogo dell’altezza mostra questa suddivisione prima del download e usa la base effettivamente memorizzata quando visualizzi una tavola precedente.
 
 Tutte le tacche terminano comunque su un’unica superficie superiore piana. Una ricetta più corta poggia su strati aggiuntivi dello stesso filamento di supporto, sotto gli strati colore, **all’interno del limite di spessore colore**. Questo riempimento non aumenta l’altezza totale mostrata. La registrazione salvata conserva sia la ricetta utile sia il suo riempimento di supporto.
 
@@ -237,7 +238,7 @@ Un’altezza diversa del primo strato non disattiva automaticamente ogni matrice
 
 ## Interpreta l’affidabilità senza sopravvalutare l’accuratezza
 
-L’indicatore del filamento, l’**Affidabilità del risultato** e **Modello di aspetto / Affidabilità della previsione** descrivono aspetti diversi:
+Il chip di stato del filamento, l’**Affidabilità del risultato** e **Modello di aspetto / Affidabilità della previsione** descrivono aspetti diversi:
 
 - L’**affidabilità del filamento** riguarda quanto bene una misura a cuneo è vincolata. Letture agli estremi dell’intervallo, discordanza o invecchiamento la riducono. Stima significa che non esiste una misura a cuneo attiva.
 - L’**Affidabilità del risultato** combina Calibrazione, Copertura e Compressione. Un valore complessivo elevato può coesistere con colori delle ricette interamente simulati.

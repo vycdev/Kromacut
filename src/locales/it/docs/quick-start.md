@@ -46,9 +46,9 @@ Parti dai valori predefiniti di **Peso** e **Passaggi**, poi **Applica**. Aument
 
 Fai clic su **3D**. Imposta prima i parametri essenziali:
 
-- **Dimensione pixel (XY)** controlla larghezza e profondità fisiche di ogni pixel.
+- **Dimensione pixel** controlla larghezza e profondità fisiche di ogni pixel.
 - **Altezza strato** deve corrispondere allo slicer.
-- **Altezza primo strato** deve corrispondere alla relativa impostazione dello slicer.
+- **Primo strato** deve corrispondere alla relativa impostazione dello slicer.
 - **Mesh levigata** può ammorbidire confini collegati tra colori.
 
 ## Scegliere Auto-paint o Manuale
@@ -63,7 +63,7 @@ Per una prima prova:
 
 1. Aggiungi i filamenti che userai davvero. Se l’elenco è vuoto, puoi invece caricare da lì un modello del fornitore, poi rimuovere i colori che non possiedi. Vedi [Modelli](auto-paint#templates).
 2. Imposta ogni colore il più accuratamente possibile.
-3. Imposta **HD**. La bacchetta va bene per sperimentare e puoi convertire una TD convenzionale (≈10 volte HD); valori calibrati danno in genere i risultati migliori.
+3. Imposta **HD**. Fai clic sul chip di stato del filamento: **Stima HD dal colore** va bene per sperimentare e **Converti da TD…** converte una TD convenzionale (≈10 volte HD); valori calibrati danno in genere i risultati migliori.
 4. Lascia inizialmente **Altezza massima** su **Automatico**.
 5. Attiva **Corrispondenza colori avanzata** se mancano colori importanti o vuoi cercare un ordine migliore.
 

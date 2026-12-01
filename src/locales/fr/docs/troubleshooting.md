@@ -37,11 +37,11 @@ Essayez dans cet ordre :
 2. En mode Manuel, vérifiez le nombre de couleurs. De nombreuses couleurs créent de nombreuses tranches empilées, ce qui augmente naturellement la hauteur.
 3. Réduisez les couleurs en **2D** si chaque couleur n’a pas besoin d’une couche imprimée distincte.
 4. En mode Manuel, réduisez une ou plusieurs épaisseurs de couleur.
-5. Confirmez que **Hauteur de couche** et **Hauteur de première couche** correspondent aux réglages réels de votre logiciel de découpe.
+5. Confirmez que **Hauteur de couche** et **Première couche** correspondent aux réglages réels de votre logiciel de découpe.
 
 ## Le modèle est trop grand en X ou Y
 
-Diminuez la **Taille du pixel (XY)** pour réduire le modèle. Recadrez d’abord l’image s’il reste une bordure ou un fond inutile.
+Diminuez la **Taille des pixels** pour réduire le modèle. Recadrez d’abord l’image s’il reste une bordure ou un fond inutile.
 
 ## L’image contient des points ou de minuscules îlots
 

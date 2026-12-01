@@ -16,7 +16,7 @@ The export workflow starts after your 2D image and 3D controls are ready.
 Check these items:
 
 1. In 2D mode, reduce the image to a practical number of colors.
-2. In **3D Print Settings**, choose the physical dimensions with **Pixel Size (XY)**. Match **Layer Height** and **First Layer Height** to your slicer, and **Effective line width** to the planned extrusion width for Auto-paint's printable-detail checks and height dithering.
+2. In **3D Print Settings**, choose the physical dimensions with **Pixel size**. Match **Layer height** and **First layer** to your slicer, and **Line width** to the planned extrusion width for Auto-paint's printable-detail checks and height dithering.
 3. Choose **Manual** or **Auto-paint**.
 4. Click **Build 3D Model**.
 5. Inspect the model and the **Layer Preview**.
@@ -59,7 +59,7 @@ The **Print Instructions** panel gives you:
 - **Color Swap Plan** with layer numbers and approximate heights.
 - A **Copy** button for the full plain-text plan.
 
-Use the copied plan beside your slicer preview. The layer numbers depend on **Layer Height** and **First Layer Height**, so keep those values consistent.
+Use the copied plan beside your slicer preview. The layer numbers depend on **Layer height** and **First layer**, so keep those values consistent.
 
 ![A 0.10 mm first layer followed by 0.04 mm layers. A change before layer 4 sits at a 0.18 mm material boundary, while the new layer ends at 0.22 mm.](41_swap_layers.svg)
 
@@ -96,7 +96,7 @@ In the desktop app, **Open in Slicer** in the 3D download menu builds the same 3
 
 - Build the model after changing 3D settings.
 - Do not rely only on the visible layer preview trim; export includes the full model.
-- If the mesh is too heavy to build or slice, crop or downsample the source in 2D and reduce unnecessary color regions. Increasing **Pixel Size (XY)** enlarges the same pixels; it does not reduce their number or simplify the mesh.
+- If the mesh is too heavy to build or slice, crop or downsample the source in 2D and reduce unnecessary color regions. Increasing **Pixel size** enlarges the same pixels; it does not reduce their number or simplify the mesh.
 - If swap instructions are disabled because there are too many colors, return to [Reducing colors](reducing-colors#image-colors).
 
 Next: [Settings and controls](settings-and-controls).

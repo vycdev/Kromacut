@@ -27,13 +27,14 @@ Durante la búsqueda de filamentos, **Cancelar Auto-paint** detiene el proceso e
 | **Muestra / Hex** | Elige el color opaco o escribe hexadecimal. | Cambia mezclas y color exportado. Introduce el color real de la bobina, no el resultado deseado. |
 | **Nombre** | Da una etiqueta útil a la bobina. | La identifica. Vacío recupera una etiqueta automática basada en el color. |
 | **HD** | Distancia de ocultación frontal, de 0,01 a 2 mm. | Una HD menor oculta antes los colores inferiores. Una mayor requiere grosor y transmite más a igual espesor. |
-| **Convertir desde TD** | Introduce una distancia convencional de litofanía/retroiluminación y pulsa **Convertir**. | Convierte aproximadamente TD × 0,1, redondeada a 0,01 mm y limitada al intervalo HD. No conviertas otra vez una HD. |
-| **Varita** | Estima la HD a partir del color. | Suposición inicial, no medición. |
-| **Insignia de estado** | Revisa **Estimación** o la confianza calibrada; pasa el puntero para ver canales RGB. | Describe evidencia HD de esa fila, no precisión de toda la imagen. |
+| **Chip de estado** | Revisa **Estimación** o la confianza calibrada; pasa el puntero para ver canales RGB. Haz clic para abrir el menú de HD de la fila. | Describe evidencia HD de esa fila, no precisión de toda la imagen. |
+| **Calibrar este filamento…** | En el menú del chip de estado, abre **Calibrar** con este filamento ya seleccionado. | Registra evidencia física solo para esta bobina. |
+| **Estimar HD a partir del color** | En el menú del chip de estado, estima la HD a partir del color de la muestra. | Suposición inicial, no medición. |
+| **Convertir desde TD…** | En el menú del chip de estado, introduce una distancia convencional de litofanía/retroiluminación y pulsa **Convertir**. | Convierte aproximadamente TD × 0,1, redondeada a 0,01 mm y limitada al intervalo HD. No conviertas otra vez una HD. |
 | **Papelera** | Quita la fila. | El filamento deja de estar disponible. Los perfiles no cambian hasta guardarlos. |
 | **Calibrar** | Abre Distancia de ocultación, Prueba de paleta o Matriz de apilamientos. | Registra evidencia física con [Flujos de calibración](calibration-workflows). |
 
-Confirmar una HD, convertir TD o usar la varita borra la calibración HD de esa fila. Cambiar el color de un filamento calibrado desactiva su calibración y usa una estimación derivada del color. Volver al color medido puede reactivar la calibración conservada si no se borró o sustituyó entretanto. Cambiar un nombre no es medir.
+Confirmar una HD, convertir TD o usar **Estimar HD a partir del color** borra la calibración HD de esa fila. Cambiar el color de un filamento calibrado desactiva su calibración y usa una estimación derivada del color. Volver al color medido puede reactivar la calibración conservada si no se borró o sustituyó entretanto. Cambiar un nombre no es medir.
 
 El comportamiento medido por canal afecta tanto al color previsto como al grosor de transición. Si cambia material o proceso, no supongas que la vista anterior sigue verificada.
 
@@ -78,7 +79,7 @@ Comprimir puede quitar colores intermedios útiles. No es escalar uniformemente 
 
 ## Detalles imprimibles
 
-Define [**Ancho de línea efectivo** en **Ajustes de impresión 3D**](3d-mode#effective-line-width) al ancho previsto por el laminador, no diámetro de boquilla ni Tamaño de píxel. Los avisos y la limpieza opcional usan el mismo ajuste; sus controles siguen aquí.
+Define [**Ancho de línea** en **Ajustes de impresión 3D**](3d-mode#effective-line-width) al ancho previsto por el laminador, no diámetro de boquilla ni Tamaño de píxel. Los avisos y la limpieza opcional usan el mismo ajuste; sus controles siguen aquí.
 
 Piensa en una **franja morada de dos píxeles** sobre fondo azul. A **0,10 mm/píxel**, mide **0,20 mm**. Si la extrusión prevista mide **0,40 mm**, la franja es más estrecha. Kromacut puede marcarla **en riesgo**, pero la conserva incluso con limpieza. Una región visible fina puede pertenecer a una capa inferior mucho más ancha, y las trayectorias del laminador pueden conservar detalles señalados por este análisis solo de imagen.
 
@@ -147,7 +148,7 @@ _Mecanismo esquemático, no un antes/después garantizado. Distintos topes no si
 
 Con el tramado activado, Auto-paint busca una altura intermedia entre la capa seleccionada y una capa imprimible adyacente cuando su mezcla mejora la coincidencia prevista. Las coincidencias exactas y las de objetivos calibrados conservan la altura seleccionada; las regiones sin una mezcla vecina útil no cambian. Regenera el modelo después de modificar la opción y compara la vista previa con el resultado del laminador. Desactivar el tramado restaura la asignación discreta habitual.
 
-El tamaño del punto sigue el **Ancho de línea efectivo** de **Ajustes de impresión 3D** respecto al **Tamaño de píxel**, redondeado a un bloque entero. Es aproximado, no una garantía exacta de anchura mínima. Los bordes evitan el mismo tratamiento para reducir artefactos. Revisa islas diminutas y desplazamientos extra en el laminador.
+El tamaño del punto sigue el **Ancho de línea** de **Ajustes de impresión 3D** respecto al **Tamaño de píxel**, redondeado a un bloque entero. Es aproximado, no una garantía exacta de anchura mínima. Los bordes evitan el mismo tratamiento para reducir artefactos. Revisa islas diminutas y desplazamientos extra en el laminador.
 
 Cuando hay error fraccionario, redistribuirlo puede ayudar a tonos amplios y a la vez dar ruido a gráficos pequeños o hacer la geometría más pesada. No añade gama ausente ni valida calibración sin respaldo. Si crea muchas zonas pequeñas, combinarlo con Pintura plana puede ser especialmente costoso porque comparten cada capa de superficie completa.
 

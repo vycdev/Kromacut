@@ -30,9 +30,10 @@ Uma linha descreve uma bobina real, não uma cor desejada da imagem.
 | Amostra / Hex | Define cor opaca nominal | Mudar desativa calibração da cor antiga e altera compatibilidade de evidências guardadas. |
 | Nome | Dá nome legível | Não altera ótica. Guarde antes de acompanhar provas ou matrizes. |
 | HD | Introduz HD frontal em mm, 0,01–2 | Maior costuma exigir mais espessura. Confirmar manualmente apaga calibração de cunha. |
-| Converter de TD | Converte TD convencional por cerca de TD × 0,1 | Introduza aqui, não em HD. É estimativa e substitui calibração de cunha. |
-| Varinha | Estima HD pela amostra | Ponto de partida, não medida. Substitui calibração existente. |
-| Indicador de calibração | Mostra Estimativa ou qualidade medida | Passe o rato para HD por canal. Não garante correspondência da obra final. |
+| Chip de estado | Mostra Estimativa ou qualidade medida. Clique para abrir o menu HD da linha | Passe o rato para HD por canal. Não garante correspondência da obra final. |
+| Calibrar este filamento… | No menu do chip de estado, abre a calibração com este filamento já selecionado | Mesmo fluxo de **Calibrar**, a partir desta bobina. |
+| Estimar HD a partir da cor | No menu do chip de estado, estima HD pela amostra | Ponto de partida, não medida. Substitui calibração existente. |
+| Converter de TD… | No menu do chip de estado, converte TD convencional por cerca de TD × 0,1 | Introduza aqui, não em HD. É estimativa e substitui calibração de cunha. |
 | Adicionar filamento / lixo | Adiciona ou retira bobina | Cores disponíveis e compatibilidade podem mudar. |
 
 Use a barra de perfis em **Filamentos** para manter um conjunto nomeado e inalterado antes de registar aparência:
@@ -154,7 +155,7 @@ Avaliações podem alterar cores próximas, classificações e alturas futuras. 
 
 ### Planear a placa
 
-Guarde primeiro um perfil nomeado inalterado. Defina **Altura de camada** e **Altura da primeira camada** em 3D antes de **Nova matriz**. A altura da cunha não controla matrizes.
+Guarde primeiro um perfil nomeado inalterado. Defina **Altura de camada** e **Primeira camada** em 3D antes de **Nova matriz**. A altura da cunha não controla matrizes.
 
 | Controlo | Efeito na placa |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -171,7 +172,7 @@ Novas placas usam **cobertura adaptativa**: pesquisa limitada e repetível em to
 
 Só placas concluídas com perfil/materiais, suporte, alturas e alinhamento aceite compatíveis guiam a próxima. Transferir um plano não impresso não mede cores. Mantenha placas concluídas: **Nova matriz** considera medidas elegíveis automaticamente. Alterar suporte ou impressão pode iniciar outro contexto.
 
-Novas placas têm **fundação de uma camada**, definida por **Altura da primeira camada**, sem placa extra por opacidade. Por exemplo, **0,10 mm inicial + 0,40 mm de cor = 0,50 mm total**. A **0,04 mm normal**, são **11 camadas**: uma fundação e dez de cor. O resumo mostra a decomposição e usa a fundação real guardada em placas antigas.
+Novas placas têm **fundação de uma camada**, definida por **Primeira camada**, sem placa extra por opacidade. Por exemplo, **0,10 mm inicial + 0,40 mm de cor = 0,50 mm total**. A **0,04 mm normal**, são **11 camadas**: uma fundação e dez de cor. O resumo mostra a decomposição e usa a fundação real guardada em placas antigas.
 
 Todas as casas terminam num topo plano. Receita curta assenta em camadas extra do mesmo suporte sob a cor, **dentro do limite colorido**. Este preenchimento não acrescenta altura total. O registo preserva receita útil e preenchimento separados.
 
@@ -237,7 +238,7 @@ Outra primeira camada não desativa automaticamente todas as matrizes. Preservam
 
 ## Ler confiança sem exagerar exatidão
 
-O indicador de filamento, **Confiança do resultado** e **Modelo de aparência / Confiança de previsão** descrevem coisas diferentes:
+O chip de estado do filamento, **Confiança do resultado** e **Modelo de aparência / Confiança de previsão** descrevem coisas diferentes:
 
 - **Confiança do filamento** indica quão restrita ficou a medição de cunha. Extremos, desacordo ou idade reduzem-na. Estimativa significa ausência de cunha ativa.
 - **Confiança do resultado** combina Calibração, Cobertura e Compressão. Um total alto pode coexistir com receitas inteiramente simuladas.

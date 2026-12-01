@@ -47,7 +47,7 @@ Resize uses smoothing, so it can introduce blended edge colors and partial trans
 
 ### Physical size in 3D
 
-**Pixel Size (XY)** is millimeters per image pixel, not image resolution. A fully opaque 1000-pixel-wide image at 0.1 mm/pixel is 100 mm wide. Resizing to 500 pixels at the same setting gives 50 mm. Changing to 0.2 mm/pixel restores the 100 mm width, but not the discarded detail. Fully transparent outer margins are excluded from the model footprint.
+**Pixel size** is millimeters per image pixel, not image resolution. A fully opaque 1000-pixel-wide image at 0.1 mm/pixel is 100 mm wide. Resizing to 500 pixels at the same setting gives 50 mm. Changing to 0.2 mm/pixel restores the 100 mm width, but not the discarded detail. Fully transparent outer margins are excluded from the model footprint.
 
 Reducing pixel dimensions reduces processing and geometry workload. Changing Pixel Size alone does not remove pixels. See [3D mode](3d-mode) for physical-scale controls.
 

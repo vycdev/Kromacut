@@ -46,9 +46,9 @@ Comece com **Peso** e **Passagens** predefinidos e clique em **Aplicar**. Aument
 
 Clique em **3D**. Defina primeiro os parâmetros básicos:
 
-- **Tamanho do píxel (XY)** controla a largura e profundidade físicas de cada píxel.
+- **Tamanho do píxel** controla a largura e profundidade físicas de cada píxel.
 - **Altura de camada** deve corresponder à que pretende usar no laminador.
-- **Altura da primeira camada** deve corresponder à definição do laminador.
+- **Primeira camada** deve corresponder à definição do laminador.
 - **Malha suavizada** pode suavizar fronteiras ligadas de cor para uma geometria mais lisa.
 
 ## Escolher Pintura automática ou Manual
@@ -63,7 +63,7 @@ Numa primeira utilização:
 
 1. Adicione os filamentos que realmente pretende usar. Se a lista estiver vazia, pode antes carregar a partir dela um modelo de fornecedor e depois retirar as cores que não possui. Consulte [Modelos de perfil](auto-paint#templates).
 2. Defina a cor de cada um com a maior exatidão possível.
-3. Defina a **HD**. A estimativa da varinha serve para experimentar e pode converter uma TD convencional (≈10 vezes a HD); distâncias calibradas costumam dar melhores resultados.
+3. Defina a **HD**. Clique no chip de estado do filamento: **Estimar HD a partir da cor** serve para experimentar e **Converter de TD…** converte uma TD convencional (≈10 vezes a HD); distâncias calibradas costumam dar melhores resultados.
 4. Deixe inicialmente **Altura máxima** em **Auto**.
 5. Ative **Correspondência de cor melhorada** se o primeiro resultado falhar cores importantes ou quiser procurar uma ordem melhor de filamentos.
 

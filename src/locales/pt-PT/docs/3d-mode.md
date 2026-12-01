@@ -13,12 +13,14 @@ Use **Pintura automática** para prever misturas dos filamentos reais e encontra
 
 ## Definições de impressão 3D
 
+O cartão mostra **Tamanho do píxel** e **Largura de linha** e, a seguir, **Altura de camada** e **Primeira camada**, numa grelha de dois por dois com cada unidade dentro do respetivo campo. Numa barra lateral estreita, os campos ficam numa única coluna. Passe o rato ou toque no ⓘ junto de **Malha suavizada** para uma breve explicação do que faz.
+
 | Controlo | Efeito no modelo | O que verificar |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Tamanho do píxel (XY)** | Milímetros por píxel nas duas direções horizontais. | O indicador **Modelo** estima largura, altura e profundidade antes da geração. |
+| **Tamanho do píxel** | Milímetros por píxel nas duas direções horizontais. | A linha **Modelo** sob os campos estima largura, altura e profundidade antes da geração. |
 | **Altura de camada** | Passo vertical normal de alturas e trocas. | Corresponda ao laminador. Camadas menores dão alturas mais finas, não extrusões mais estreitas. |
-| **Altura da primeira camada** | Primeiro passo acima da placa. | Corresponda separadamente. A primeira cor deve ter pelo menos a maior das alturas normal e inicial. |
-| **Largura de linha efetiva** | Extrusão usada nas verificações de detalhe e pontilhamento de altura. | Corresponda à linha prevista no laminador, não ao bico nem ao píxel. Não muda o perfil da impressora. |
+| **Primeira camada** | Primeiro passo acima da placa. | Corresponda separadamente. A primeira cor deve ter pelo menos a maior das alturas normal e inicial. |
+| **Largura de linha** | Extrusão usada nas verificações de detalhe e pontilhamento de altura. | Corresponda à linha prevista no laminador, não ao bico nem ao píxel. Não muda o perfil da impressora. |
 | **Malha suavizada** | Transforma fronteiras em degraus em contornos ligados suaves. | Muda geometria exportada, não só luz. Não acrescenta detalhe nem passa a ferro a superfície. |
 | **Repor** | Repõe 0,1 mm/píxel, camadas de 0,12 mm, primeira de 0,2 mm, largura de 0,42 mm e suavização desligada. | Também repõe espessuras manuais mínimas, preservando a ordem. |
 
@@ -30,13 +32,13 @@ Uma imagem de 1000 píxeis de largura a **0,1 mm/píxel** produz cerca de **100 
 
 _Esquema. Tamanho XY, resolução e largura de extrusão são controlos separados._
 
-Para manter 100 mm com 2000 píxeis, use **0,05 mm/píxel**. Mais píxeis descrevem contornos mais finos, mas continua a existir limite de extrusão. Defina **Largura de linha efetiva** em **Definições de impressão 3D** e use a [vista de detalhe imprimível](auto-paint#printable-detail).
+Para manter 100 mm com 2000 píxeis, use **0,05 mm/píxel**. Mais píxeis descrevem contornos mais finos, mas continua a existir limite de extrusão. Defina **Largura de linha** em **Definições de impressão 3D** e use a [vista de detalhe imprimível](auto-paint#printable-detail).
 
 Aumentar o píxel não reduz a contagem nem torna a malha intrinsecamente mais barata. Para aligeirar, redimensione ou recorte em [2D](loading-images), ou simplifique a paleta.
 
 ### Largura de linha efetiva
 
-Copie a largura de extrusão prevista para **Largura de linha efetiva**. Aceita 0,1–2 mm. Repor **Definições de impressão 3D** recupera 0,42 mm e os restantes valores. Editar não muda o perfil da impressora.
+Copie a largura de extrusão prevista para **Largura de linha**. Aceita 0,1–2 mm. Repor **Definições de impressão 3D** recupera 0,42 mm e os restantes valores. Editar não muda o perfil da impressora.
 
 A pintura automática usa-a para avisos, limpeza opcional de pontos e blocos de pontilhamento. Os controlos de inspeção/omissão ficam em [Pintura automática](auto-paint#printable-detail). Avisos não significam que o detalhe será removido ou não possa imprimir.
 
@@ -44,9 +46,9 @@ A pintura automática usa-a para avisos, limpeza opcional de pontos e blocos de 
 
 Com **primeira camada de 0,20 mm** e **normais de 0,08 mm**, os topos ficam a 0,20, 0,28, 0,36 e 0,44 mm, não 0,08, 0,16, 0,24 e 0,32 mm. O Kromacut reconcilia espessuras com esta grelha.
 
-Se a **Altura da primeira camada** for mais fina do que a **Altura de camada**, o Kromacut usa em vez disso uma camada normal como primeira camada, e uma nota sob o campo indica-o. Com uma primeira camada de 0,10 mm e camadas normais de 0,30 mm, os topos das camadas ficam em 0,30, 0,60 e 0,90 mm. O modelo, as instruções de impressão e as definições do laminador no 3MF usam todos esta primeira camada, por isso cada mudança de cor começa numa camada do laminador. Num STL, defina a primeira camada do laminador para o mesmo valor.
+Se a **Primeira camada** for mais fina do que a **Altura de camada**, o Kromacut usa em vez disso uma camada normal como primeira camada, e uma nota sob os campos indica-o. Com uma primeira camada de 0,10 mm e camadas normais de 0,30 mm, os topos das camadas ficam em 0,30, 0,60 e 0,90 mm. O modelo, as instruções de impressão e as definições do laminador no 3MF usam todos esta primeira camada, por isso cada mudança de cor começa numa camada do laminador. Num STL, defina a primeira camada do laminador para o mesmo valor.
 
-Mudar **Altura de camada** repõe espessuras manuais no novo passo e aplica o mínimo da primeira cor. Mudar **Altura da primeira camada** repõe a primeira cor no novo mínimo. Defina antes de afinar e reveja o plano se mudar.
+Mudar **Altura de camada** repõe espessuras manuais no novo passo e aplica o mínimo da primeira cor. Mudar **Primeira camada** repõe a primeira cor no novo mínimo. Defina antes de afinar e reveja o plano se mudar.
 
 Os campos aceitam gamas amplas: 0,01–10 mm/píxel para tamanho, 0,01–10 mm para camada e 0–10 mm para primeira. São limites de entrada, não recomendações; a primeira cor respeita sempre o mínimo físico. Use valores suportados por bico, material e laminador. Uma altura mais fina muda receitas disponíveis, não torna a calibração antiga automaticamente compatível.
 
@@ -121,7 +123,7 @@ O limite encurta transições em fronteiras válidas, mas não remove a fundaç�
 
 ## Detalhe imprimível
 
-Defina **Largura de linha efetiva** nas **Definições de impressão 3D** e use **Pré-visualizar** para regiões finas. **Omitir pontos isolados de cor** substitui opcionalmente cores usadas só em pontos pequenos fechados, mantendo linhas e detalhes ligados. Avisos e contagens reais de omissão aparecem separados. Consulte [Detalhe imprimível](auto-paint#printable-detail).
+Defina **Largura de linha** nas **Definições de impressão 3D** e use **Pré-visualizar** para regiões finas. **Omitir pontos isolados de cor** substitui opcionalmente cores usadas só em pontos pequenos fechados, mantendo linhas e detalhes ligados. Avisos e contagens reais de omissão aparecem separados. Consulte [Detalhe imprimível](auto-paint#printable-detail).
 
 ## Correspondência de cor melhorada
 
