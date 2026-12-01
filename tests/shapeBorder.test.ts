@@ -157,9 +157,8 @@ function squarePaint(shape: Cell, isEdge: Cell, inner: number, outer: number): C
  * Round corners, spelled out with plain loops over a disk (a cell is within k when its distance
  * is below k + 0.5):
  * - round(set, core, r): the opening at radius r keeps the cells within r of core(r); each
- *   8-connected part it removes goes only if every cell is at most r steps (8-connected, through
- *   the part) from a kept cell; parts reaching further are tried again at half the radius, down
- *   to 2.
+ *   8-connected part it removes goes only if it looks like a corner cut-off (see below); other
+ *   parts are tried again at half the radius, down to 2.
  * - interior: the shape (unbordered holes filled) eroded by the inside part, rounded with cores
  *   eroded by inside part + r. Outer region: the shape rounded with cores eroded by r, grown by
  *   the outside part, then the open space around it rounded the same way.
@@ -196,49 +195,70 @@ function roundPaint(
         const close = near(edge, k, true);
         return filled.map((f, i) => f && !close[i]);
     };
+    const neighbors = (i: number) => {
+        const x = i % GW;
+        const y = (i - x) / GW;
+        const out: number[] = [];
+        for (let dy = -1; dy <= 1; dy++)
+            for (let dx = -1; dx <= 1; dx++)
+                if ((dx || dy) && x + dx >= 0 && y + dy >= 0 && x + dx < GW && y + dy < GH)
+                    out.push((y + dy) * GW + x + dx);
+        return out;
+    };
+    // The 8-connected parts of a cell list.
+    const partsOf = (cells: Set<number>) => {
+        const parts: number[][] = [];
+        const seen = new Set<number>();
+        for (const start of cells) {
+            if (seen.has(start)) continue;
+            const part = [start];
+            seen.add(start);
+            for (let k = 0; k < part.length; k++)
+                for (const j of neighbors(part[k]))
+                    if (cells.has(j) && !seen.has(j)) {
+                        seen.add(j);
+                        part.push(j);
+                    }
+            parts.push(part);
+        }
+        return parts;
+    };
+    /**
+     * A removed part goes (a corner cut-off) only if it touches the opened cells in exactly one
+     * place (one 8-connected group of touching cells) and every cell is within r / 2 + 1 steps
+     * of them through the part.
+     */
     const round = (set: boolean[], core: (r: number) => boolean[], radius: number) => {
         const keep = set.slice();
         let pending: boolean[] | null = null;
         for (let r = radius; r >= 2; r = Math.floor(r / 2)) {
             const opened = near(core(r), r, false);
-            const removed = set.map((s, i) => s && !opened[i] && (pending ? pending[i] : true));
-            const steps = new Map<number, number>();
-            const neighbors = (i: number) => {
-                const x = i % GW;
-                const y = (i - x) / GW;
-                const out: number[] = [];
-                for (let dy = -1; dy <= 1; dy++)
-                    for (let dx = -1; dx <= 1; dx++)
-                        if ((dx || dy) && x + dx >= 0 && y + dy >= 0 && x + dx < GW && y + dy < GH)
-                            out.push((y + dy) * GW + x + dx);
-                return out;
-            };
-            let frontier = removed
-                .map((rm, i) => (rm && neighbors(i).some((j) => opened[j]) ? i : -1))
-                .filter((i) => i >= 0);
-            for (let step = 1; step <= r && frontier.length; step++) {
-                for (const i of frontier) steps.set(i, step);
-                frontier = [
-                    ...new Set(
-                        frontier.flatMap((i) =>
-                            neighbors(i).filter((j) => removed[j] && !steps.has(j))
-                        )
-                    ),
-                ];
-            }
-            const far = removed.map((rm, i) => rm && !steps.has(i));
-            const stack = far.flatMap((f, i) => (f ? [i] : []));
-            while (stack.length) {
-                for (const j of neighbors(stack.pop()!)) {
-                    if (removed[j] && !far[j]) {
-                        far[j] = true;
-                        stack.push(j);
-                    }
+            const removed = new Set<number>();
+            set.forEach((s, i) => {
+                if (s && !opened[i] && (pending ? pending[i] : true)) removed.add(i);
+            });
+            const far = set.map(() => false);
+            for (const part of partsOf(removed)) {
+                const inPart = new Set(part);
+                const touching = new Set(part.filter((i) => neighbors(i).some((j) => opened[j])));
+                const steps = new Map<number, number>();
+                let frontier = [...touching];
+                for (let step = 1; step <= Math.floor(r / 2) + 1 && frontier.length; step++) {
+                    for (const i of frontier) steps.set(i, step);
+                    frontier = [
+                        ...new Set(
+                            frontier.flatMap((i) =>
+                                neighbors(i).filter((j) => inPart.has(j) && !steps.has(j))
+                            )
+                        ),
+                    ];
+                }
+                const corner = partsOf(touching).length === 1 && part.every((i) => steps.has(i));
+                for (const i of part) {
+                    if (corner) keep[i] = false;
+                    else far[i] = true;
                 }
             }
-            removed.forEach((rm, i) => {
-                if (rm && !far[i]) keep[i] = false;
-            });
             if (!far.some(Boolean)) break;
             pending = far;
         }
@@ -838,4 +858,98 @@ test('width 1 round matches square; width 2 round stays a closed, even band', ()
             ].some(([dx, dy]) => diagonal[y + dy]?.[x + dx] === '#');
             if (touches) assert.equal(d.rows[y + p.top][x + p.left], 'o', `${x},${y}`);
         }
+});
+
+test('round corners leave short tabs, bridges and narrow slots alone', () => {
+    const mask = (w: number, h: number, f: (x: number, y: number) => boolean) =>
+        Array.from({ length: h }, (_, y) =>
+            Array.from({ length: w }, (_, x) => (f(x, y) ? '#' : '.')).join('')
+        );
+    const fill = (rows: string[]) => rows.join('').split('#').length - 1;
+    // An H: 6 px stems and an 8 px crossbar. Outside keeps every crossbar pixel.
+    const h = mask(
+        30,
+        34,
+        (x, y) =>
+            y >= 2 && y < 32 && ((x >= 2 && x < 8) || (x >= 18 && x < 24) || (y >= 13 && y < 21))
+    );
+    const hr = border(h, { width: 4 });
+    for (let y = 13; y < 21; y++)
+        assert.equal(
+            hr.rows[y + hr.padding.top].slice(8 + hr.padding.left, 18 + hr.padding.left),
+            '#'.repeat(10),
+            `H row ${y}`
+        );
+    // Two short 6×8 prongs 10 px apart on a body: each keeps a band beyond its tip, and the
+    // 2 px slot left between their bands stays open.
+    const prongs = mask(
+        36,
+        30,
+        (x, y) =>
+            (y >= 12 && y < 28 && x >= 2 && x < 34) ||
+            (y >= 4 && y < 12 && ((x >= 8 && x < 14) || (x >= 24 && x < 30)))
+    );
+    const pr = border(prongs, { width: 4 });
+    assert.equal(pr.padding.top, 0);
+    const at = (x: number, y: number) => pr.rows[y + pr.padding.top][x + pr.padding.left];
+    for (const x of [10, 11, 26, 27]) assert.equal(at(x, 0), 'o', `prong tip band at ${x}`);
+    for (let y = 0; y < 8; y++) assert.equal(at(18, y) + at(19, y), '..', `slot row ${y}`);
+    for (let y = 5; y < 12; y++) {
+        assert.equal(at(9, y) + at(12, y), '##', `prong row ${y}`);
+        assert.equal(at(25, y) + at(28, y), '##', `prong row ${y}`);
+    }
+    // An 8×6 tab on a body reaches too far beyond the rounded body to be a corner cut-off: its
+    // middle keeps its color, and only its own corners round, with half the radius.
+    const tab = mask(
+        30,
+        24,
+        (x, y) => (y >= 6 && y < 22 && x >= 2 && x < 28) || (y >= 0 && y < 6 && x >= 11 && x < 19)
+    );
+    const tr = border(tab, { width: 4 });
+    for (let y = 0; y < 6; y++)
+        assert.equal(
+            tr.rows[y + tr.padding.top].slice(13 + tr.padding.left, 17 + tr.padding.left),
+            '####',
+            `tab row ${y}`
+        );
+    // A dumbbell: a 16×12 bar between two blocks keeps every pixel at width 8.
+    const bell = mask(
+        64,
+        32,
+        (x, y) =>
+            (y >= 2 && y < 30 && ((x >= 2 && x < 24) || (x >= 40 && x < 62))) ||
+            (x >= 24 && x < 40 && y >= 10 && y < 22)
+    );
+    const br = border(bell, { width: 8 });
+    for (let y = 10; y < 22; y++)
+        assert.equal(
+            br.rows[y + br.padding.top].slice(24 + br.padding.left, 40 + br.padding.left),
+            '#'.repeat(16),
+            `bar row ${y}`
+        );
+    // Outside only recolors the 8 block corners' cut-offs: the cells of the corner's 8×8 box
+    // outside a radius-8 arc, 16 each.
+    let cut = 0;
+    for (let a = 1; a <= 8; a++) for (let b = 1; b <= 8; b++) if (a * a + b * b > lim(8)) cut++;
+    assert.equal(cut, 16);
+    assert.equal(fill(br.rows), fill(bell) - 8 * cut);
+});
+
+test('round progress only goes up and ends at 1', () => {
+    const rows = Array.from({ length: 40 }, (_, y) =>
+        Array.from({ length: 40 }, (_, x) =>
+            (x + y) % 11 < 6 && x > 2 && y > 2 && x < 37 && y < 37 ? '#' : '.'
+        ).join('')
+    );
+    const { data, width, height } = image(rows);
+    for (const position of ['outside', 'inside', 'center'] as const) {
+        const seen: number[] = [];
+        addShapeBorder(data, width, height, opts({ width: 8, position }), (f) => seen.push(f));
+        assert.ok(seen.length > 3, position);
+        seen.forEach((f, k) => {
+            assert.ok(f >= 0 && f <= 1, `${position} ${f}`);
+            if (k > 0) assert.ok(f >= seen[k - 1], `${position} ${seen[k - 1]} -> ${f}`);
+        });
+        assert.equal(seen.at(-1), 1, position);
+    }
 });
