@@ -607,6 +607,12 @@ function roundConvexCorners(
         left = 0;
         report(0.75);
         if (count === 0) break;
+        if (cores === 0) {
+            // Nothing is kept, so every part touches nothing: all of them stay to decide.
+            for (let k = 0; k < count; k++) pending[list[k]] = 1;
+            left = count;
+            continue;
+        }
         const candidates = list.subarray(0, count);
         thinParts(candidates, depth, offset, r, w, h, scratch, queue, (f) =>
             report(0.75 + 0.25 * f)
@@ -652,6 +658,11 @@ const SEED_ROOT = 8;
 const PART_SEEN = 16;
 /** A part at least this share of the radius (plus a cell) in half-width is wide. */
 const WIDE = 0.45;
+/**
+ * A part of at least this many squared radii is wide too: a square tab as wide as the disk has
+ * about 0.85, a 70° corner's cut-off about 0.47.
+ */
+const BIG = 0.6;
 /** A part whose area over its width exceeds this many half-widths (plus one) is long. */
 const LONG = 1.7;
 
@@ -755,7 +766,7 @@ function thinParts(
         // Wide: half as wide as the disk or more. Long: clearly longer than wide, judged by its
         // area over its width. Neither depends on the radius or on how the part is turned.
         const halfWidth = Math.max(0.5, Math.sqrt(widest) - offset);
-        const wide = halfWidth >= WIDE * r + 1;
+        const wide = halfWidth >= WIDE * r + 1 || tail >= BIG * r * r + r;
         const long = tail / (2 * halfWidth) > LONG * halfWidth + 1;
         if (roots !== 1 || (far && (wide || long))) {
             for (let k = 0; k < tail; k++) pending[queue[k]] = 1;

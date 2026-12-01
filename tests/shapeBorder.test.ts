@@ -241,7 +241,8 @@ function roundPaint(
      * A removed part goes (a corner cut-off) only if it touches the opened cells in exactly one
      * place (one 8-connected group of touching cells) and is not thin: thin means some cell is
      * more than r / 2 + 1 steps from them through the part, and the part is wide (half-width,
-     * its largest distance to `outside` less `offset`, at least 0.45·r + 1) or long (cells over
+     * its largest distance to `outside` less `offset`, at least 0.45·r + 1, or at least 0.65·r²
+     * cells) or long (cells over
      * twice the half-width more than 1.7 half-widths plus one).
      */
     const round = (
@@ -281,7 +282,7 @@ function roundPaint(
                     ...part.map((i) => distanceSq(i, outside, beyond, offset + radius + 1))
                 );
                 const halfWidth = Math.max(0.5, Math.sqrt(widest) - offset);
-                const wide = halfWidth >= 0.45 * r + 1;
+                const wide = halfWidth >= 0.45 * r + 1 || part.length >= 0.6 * r * r + r;
                 const long = part.length / (2 * halfWidth) > 1.7 * halfWidth + 1;
                 const corner = partsOf(touching).length === 1 && !(reaching && (wide || long));
                 for (const i of part) {
@@ -799,6 +800,25 @@ test('square corners are unchanged (golden)', () => {
         assert.equal(goldenHash(shape, 'square'), expected[shape.name], shape.name);
 });
 
+test('round corners are pinned (golden), so refactors cannot change them unnoticed', () => {
+    const expected: Record<string, string> = {
+        'opaque square': 'c21ec77c428251e7',
+        'square in margin': 'e4a54aca3b62d1df',
+        'L shape': 'de571135a8d3221f',
+        'ring with hole': 'f0973a2195f37a48',
+        'thin strokes': '6a250c85312b9761',
+        'diagonal edge': '90ae219fef0cf02b',
+        'random 0': 'e6c4bf5ef0cdf91a',
+        'random 1': '60385af4be0c2a1a',
+        'random 2': '39b0969d81652eef',
+        'random 3': 'a19dff13008624b2',
+        'random 4': '45062e417fe38df7',
+        'random 5': 'd6356b784e3c890f',
+    };
+    for (const shape of goldenShapes())
+        assert.equal(goldenHash(shape, 'round'), expected[shape.name], shape.name);
+});
+
 test('round borders add no color but the border color and never clear a shape pixel', () => {
     for (const shape of goldenShapes())
         for (const position of ['outside', 'inside', 'center'] as const)
@@ -948,10 +968,12 @@ test('round corners leave short tabs, bridges and narrow slots alone', () => {
             '####',
             `tab row ${y}`
         );
-    // Deep tabs about 0.8 of the width across and a full width deep keep their color, apart
+    // Deep tabs 0.8 to 1.1 of the width across and a full width deep keep their color, apart
     // from their own small corners.
-    for (const width of [16, 32]) {
-        const tw = Math.round(0.8 * width);
+    for (const [width, share] of [8, 12, 16, 32].flatMap((w) =>
+        [0.8, 0.9, 1, 1.1].map((f) => [w, f])
+    )) {
+        const tw = Math.round(share * width);
         const x0 = 3 * width - Math.floor(tw / 2);
         const body = mask(
             6 * width,
@@ -965,7 +987,10 @@ test('round corners leave short tabs, bridges and narrow slots alone', () => {
         for (let y = width; y < 2 * width; y++)
             for (let x = x0; x < x0 + tw; x++)
                 if (r.rows[y + r.padding.top][x + r.padding.left] === '#') kept++;
-        assert.ok(kept >= 0.85 * tw * width, `tab at width ${width}: ${kept} of ${tw * width}`);
+        assert.ok(
+            kept >= 0.85 * tw * width,
+            `tab ${share} at width ${width}: ${kept} of ${tw * width}`
+        );
     }
     // A dumbbell: a 16×12 bar between two blocks keeps every pixel at width 8.
     const bell = mask(
