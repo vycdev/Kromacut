@@ -93,7 +93,7 @@ Quando uma borda Exterior ou Centrada chega à orla da imagem, a tela cresce des
 Borda trabalha sobre a imagem subjacente, não sobre ajustes por aplicar, e trata píxeis parcialmente transparentes como parte da forma. Aplique primeiro os ajustes se devem afetar os píxeis sob a borda.
 ## Arredondar as arestas
 
-**Arredondar arestas**, na barra de ferramentas da pré-visualização depois de **Borda**, arredonda os cantos e os degraus ao longo da aresta da forma: sempre que um píxel colorido toca num píxel totalmente transparente. A margem da imagem não faz parte dessa aresta, por isso uma forma que sai da imagem mantém aí o seu corte reto.
+**Arredondar arestas**, na barra de ferramentas da pré-visualização depois de **Borda**, arredonda os cantos e os degraus ao longo da aresta da forma: sempre que um píxel colorido toca num píxel totalmente transparente. Tudo o que fica fora da imagem conta como transparente, por isso uma imagem sem transparência fica com os quatro cantos arredondados, e uma forma que toca a margem da imagem é arredondada onde a encontra. A tela nunca cresce.
 
 Enquanto Arredondar arestas está aberto, a imagem pré-visualiza o resultado e nada muda ainda. O botão de confirmação aplica-o como um único passo de Anular e fecha a ferramenta; X ou **Escape** fecha-a sem alterações. Arredondar arestas, Borda, Recortar e as ferramentas de retoque usam-se uma de cada vez.
 
