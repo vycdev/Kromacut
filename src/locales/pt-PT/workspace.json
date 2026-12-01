@@ -361,6 +361,7 @@
     "nothing": "Nada a alterar.",
     "changes": "Remove {{removed}} px e preenche {{added}} px.",
     "previewFailed": "Não foi possível pré-visualizar o arredondamento.",
+    "applyFailed": "Não foi possível aplicar o arredondamento. Tente novamente.",
     "previewCaption": "Pré-visualização do arredondamento — aplique para manter",
     "cancel": "Cancelar (Esc)",
     "apply": "Aplicar arredondamento"

@@ -39,6 +39,7 @@ interface Params {
 
 interface PreviewResult {
     key: string;
+    snapshot: number;
     canvas: HTMLCanvasElement;
     removed: number;
     added: number;
@@ -82,6 +83,8 @@ export function useRoundEdgesTool({
     const [prefs, setPrefs] = useState<RoundEdgesPrefs>(loadRoundEdgesPrefs);
     const [preview, setPreview] = useState<PreviewResult | null>(null);
     const [failedKey, setFailedKey] = useState<string | null>(null);
+    // The preview whose Apply failed; Apply stays available to try again.
+    const [applyFailedKey, setApplyFailedKey] = useState<string | null>(null);
     const [applying, setApplying] = useState(false);
 
     const updatePrefs = useCallback((patch: Partial<RoundEdgesPrefs>) => {
@@ -98,6 +101,7 @@ export function useRoundEdgesTool({
         if (active) return;
         setPreview(null);
         setFailedKey(null);
+        setApplyFailedKey(null);
         cancel();
     }, [active, cancel]);
 
@@ -107,14 +111,15 @@ export function useRoundEdgesTool({
     const current = preview && preview.key === key ? preview : null;
     // While new settings compute, the canvas keeps the last preview of the same image instead
     // of flashing back to the original.
-    const shown = preview && preview.key.split('|')[0] === String(snapshot) ? preview : null;
     const failed = failedKey === key;
+    const shown = !failed && preview && preview.snapshot === snapshot ? preview : null;
 
     const runRound = useCallback(
         async (
             canvas: HTMLCanvasElement,
             settings: RoundEdgesPrefs,
-            resultKey: string
+            resultKey: string,
+            resultSnapshot: number
         ): Promise<PreviewResult | null> => {
             const { width, height } = canvas;
             const result = await run(
@@ -133,7 +138,13 @@ export function useRoundEdgesTool({
                 0,
                 0
             );
-            return { key: resultKey, canvas: out, removed: result.removed, added: result.added };
+            return {
+                key: resultKey,
+                snapshot: resultSnapshot,
+                canvas: out,
+                removed: result.removed,
+                added: result.added,
+            };
         },
         [run]
     );
@@ -144,8 +155,9 @@ export function useRoundEdgesTool({
         let cancelled = false;
         const settings = prefs;
         const resultKey = key;
+        const resultSnapshot = snapshot;
         const timer = setTimeout(() => {
-            runRound(imageCanvas, settings, resultKey)
+            runRound(imageCanvas, settings, resultKey, resultSnapshot)
                 .then((result) => {
                     if (!cancelled && result) setPreview(result);
                 })
@@ -160,7 +172,7 @@ export function useRoundEdgesTool({
             clearTimeout(timer);
             cancel();
         };
-    }, [wanted, current, failed, imageCanvas, prefs, key, runRound, cancel]);
+    }, [wanted, current, failed, imageCanvas, prefs, key, snapshot, runRound, cancel]);
 
     const changed = current ? current.removed + current.added : null;
     // Apply commits the preview on screen, so it waits until that preview is ready.
@@ -174,6 +186,7 @@ export function useRoundEdgesTool({
         const label = 'Rounding edges';
         const result = current;
         setApplying(true);
+        setApplyFailedKey(null);
         onWorkingChange(true, label);
         onProgress(0.01);
         try {
@@ -183,14 +196,15 @@ export function useRoundEdgesTool({
             const blob = await new Promise<Blob | null>((resolve) =>
                 result.canvas.toBlob(resolve, 'image/png')
             );
-            if (!blob || !isCurrent()) return;
+            if (!blob) throw new Error('PNG encoding failed');
+            if (!isCurrent()) return;
             onProgress(1);
             commitImage(createHistoryImageUrl(blob), result.canvas);
             onClose();
         } catch (err) {
             if (!isCurrent()) return;
             console.warn('Rounding edges failed', err);
-            setFailedKey(result.key);
+            setApplyFailedKey(result.key);
         } finally {
             setApplying(false);
             onWorkingChange(false, label);
@@ -243,11 +257,13 @@ export function useRoundEdgesTool({
         canvasPreview,
         status: failed
             ? ('failed' as const)
-            : !current
-              ? ('computing' as const)
-              : changed === 0
-                ? ('nothing' as const)
-                : ('ready' as const),
+            : applyFailedKey === key && current
+              ? ('applyFailed' as const)
+              : !current
+                ? ('computing' as const)
+                : changed === 0
+                  ? ('nothing' as const)
+                  : ('ready' as const),
         removed: current?.removed ?? 0,
         added: current?.added ?? 0,
         retry: () => setFailedKey(null),

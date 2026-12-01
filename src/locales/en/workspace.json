@@ -353,6 +353,7 @@
         "nothing": "Nothing to change.",
         "changes": "Removes {{removed}} px, fills {{added}} px.",
         "previewFailed": "Couldn't preview the rounded edges.",
+        "applyFailed": "Couldn't apply the rounded edges. Try Apply again.",
         "previewCaption": "Round edges preview — Apply to keep",
         "cancel": "Cancel (Esc)",
         "apply": "Apply round edges"

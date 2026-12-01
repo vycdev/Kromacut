@@ -233,7 +233,7 @@ test('a shape running off the canvas keeps its straight cut at the image border'
     assert.deepEqual(run(blank, { radius: 3 }).stats, { removed: 0, added: 0 });
 });
 
-test('no new colors appear and alpha stays binary for each pixel it had', () => {
+test('no new colors appear, and removed pixels are fully transparent', () => {
     // A two-color cross with a half-transparent stripe: the cross has four inner corners.
     const HALF = [200, 200, 40, 128];
     const img = image(34, 34, (x, y) => {
@@ -385,10 +385,12 @@ function components(data: Uint8ClampedArray, width: number, height: number, opaq
     return out;
 }
 
-test('smooth blobs get no new specks or pinholes', () => {
+/** Seeded smooth 64×64 blobs: bilinear noise over an 8×8 grid, thresholded. */
+function blobs(count: number) {
     let seed = 99;
     const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-    for (let t = 0; t < 40; t++) {
+    const out: ReturnType<typeof image>[] = [];
+    for (let t = 0; t < count; t++) {
         const g = 8;
         const grid = Array.from({ length: (g + 1) ** 2 }, random);
         const value = (x: number, y: number) => {
@@ -406,40 +408,155 @@ test('smooth blobs get no new specks or pinholes', () => {
                 at(ix + 1, iy + 1) * tx * ty
             );
         };
-        const img = image(64, 64, (x, y) => (value(x, y) > 0.5 ? GREEN : null));
-        for (const opaque of [true, false]) {
-            const before = new Set(
-                components(img.data, 64, 64, opaque).map((c) => c.pixels.join(','))
-            );
+        out.push(image(64, 64, (x, y) => (value(x, y) > 0.5 ? GREEN : null)));
+    }
+    return out;
+}
+
+test('smooth blobs get no new specks or pinholes, with any switches', () => {
+    const all = blobs(40);
+    const combos: RoundEdgesOptions[] = [];
+    for (const fillInner of [true, false])
+        for (const holes of [true, false])
+            for (const protectThin of [true, false])
+                combos.push({ radius: 0, fillInner, holes, protectThin });
+    all.forEach((img, t) => {
+        const before = [true, false].map(
+            (opaque) => new Set(components(img.data, 64, 64, opaque).map((c) => c.pixels.join(',')))
+        );
+        // The defaults on every blob; the other switch combinations on every fourth.
+        for (const options of t % 4 === 0 ? combos : [combos[0]]) {
             for (const radius of [2, 4, 8, 16]) {
-                const { data } = run(img, { radius });
-                for (const c of components(data, 64, 64, opaque)) {
-                    // A piece at the image border continues off the canvas; that is not a speck.
-                    if (c.border || c.pixels.length > 3 || before.has(c.pixels.join(','))) continue;
-                    assert.fail(`blob ${t}, radius ${radius}: new ${opaque ? 'speck' : 'pinhole'}`);
+                const { data } = run(img, { ...options, radius });
+                [true, false].forEach((opaque, i) => {
+                    for (const c of components(data, 64, 64, opaque)) {
+                        // A piece at the image border continues off the canvas: not a speck.
+                        if (c.border || c.pixels.length > 3 || before[i].has(c.pixels.join(',')))
+                            continue;
+                        assert.fail(
+                            `blob ${t}, radius ${radius}, ${JSON.stringify(options)}: new ${
+                                opaque ? 'speck' : 'pinhole'
+                            }`
+                        );
+                    }
+                });
+            }
+        }
+    });
+});
+
+test('protection keeps an irregular thin lobe instead of erasing it', () => {
+    // Blob 15 has a lacy region about 20 px wide, thinner than the 33 px disk of radius 16.
+    const img = blobs(16)[15];
+    const protectedRun = run(img, { radius: 16, fillInner: false });
+    const plain = run(img, { radius: 16, fillInner: false, protectThin: false });
+    assert.ok(
+        protectedRun.stats.removed < 0.2 * plain.stats.removed,
+        `${protectedRun.stats.removed} of ${plain.stats.removed}`
+    );
+});
+
+test('corners of 70° and more round fully at any turn; sharper spikes keep their points', () => {
+    /** A wedge with its tip near the middle, pointing along `turn` degrees, `length` long. */
+    const wedge = (degrees: number, turn: number, r: number) => {
+        const size = 8 * r + 20;
+        const c = size / 2 + 0.37;
+        const ux = Math.cos((turn * Math.PI) / 180);
+        const uy = Math.sin((turn * Math.PI) / 180);
+        const half = Math.cos(((degrees / 2) * Math.PI) / 180);
+        const img = image(size, size, (x, y) => {
+            const dx = c - (x + 0.5);
+            const dy = c - (y + 0.5);
+            const d = Math.hypot(dx, dy);
+            return d === 0 || (d <= 3.5 * r && (dx * ux + dy * uy) / d >= half) ? RED : null;
+        });
+        // Pixels removed near the tip only; the far end of the wedge rounds too.
+        const nearTip = (data: Uint8ClampedArray) => {
+            let k = 0;
+            for (let y = 0; y < size; y++)
+                for (let x = 0; x < size; x++) {
+                    const i = (y * size + x) * 4 + 3;
+                    if (Math.hypot(x + 0.5 - c, y + 0.5 - c) <= 2.2 * r && img.data[i] && !data[i])
+                        k++;
                 }
+            return k;
+        };
+        return { img, nearTip };
+    };
+    for (const r of [12, 32]) {
+        for (const degrees of [70, 90]) {
+            for (const turn of [0, 22.5, 45, 77]) {
+                const { img, nearTip } = wedge(degrees, turn, r);
+                const kept = nearTip(run(img, { radius: r, fillInner: false }).data);
+                const plain = nearTip(
+                    run(img, { radius: r, fillInner: false, protectThin: false }).data
+                );
+                assert.equal(kept, plain, `r=${r} ${degrees}° turned ${turn}°`);
+            }
+        }
+        const spike = wedge(50, 30, r);
+        assert.ok(
+            spike.nearTip(run(spike.img, { radius: r }).data) <
+                0.1 * spike.nearTip(run(spike.img, { radius: r, protectThin: false }).data),
+            `r=${r} 50° spike`
+        );
+    }
+});
+
+test('protection never cuts a short neck between two parts', () => {
+    for (const r of [4, 8, 16]) {
+        for (const [bar, gap] of [
+            [3, 4],
+            [3, r],
+            [r, r],
+            [1, 2],
+        ]) {
+            const s = 4 * r + 4;
+            const w = 2 * s + gap + 8;
+            const h = s + 8;
+            const y0 = 4 + Math.floor((s - bar) / 2);
+            const img = image(w, h, (x, y) =>
+                (y >= 4 &&
+                    y < 4 + s &&
+                    ((x >= 4 && x < 4 + s) || (x >= 4 + s + gap && x < 4 + 2 * s + gap))) ||
+                (x >= 4 + s && x < 4 + s + gap && y >= y0 && y < y0 + bar)
+                    ? RED
+                    : null
+            );
+            for (const fillInner of [true, false]) {
+                const { data } = run(img, { radius: r, fillInner });
+                assert.equal(components(data, w, h, true).length, 1, `r=${r} bar ${bar}×${gap}`);
             }
         }
     }
 });
 
-test('corners of 75° and more round fully; sharper spikes keep their points', () => {
-    const wedge = (degrees: number) => {
-        const t = Math.tan(((degrees / 2) * Math.PI) / 180);
-        return image(90, 81, (x, y) =>
-            x >= 6 && Math.abs(y - 40) <= (x - 6) * t + 1e-9 ? RED : null
-        );
-    };
-    for (const degrees of [75, 90, 120]) {
-        const img = wedge(degrees);
-        const plain = run(img, { radius: 12, protectThin: false, fillInner: false }).stats;
-        const protectedRun = run(img, { radius: 12, fillInner: false });
-        assert.equal(protectedRun.stats.removed, plain.removed, `${degrees}°`);
-        assert.equal(alpha(protectedRun.data, 90, 6, 40), 0, `${degrees}° apex`);
+test('protection keeps the narrow gaps of a dot grid open and a chunky tab whole', () => {
+    // 3×3 dots every 9 px: the 6 px gaps are narrower than the radius 4 disk.
+    const dots = image(51, 42, (x, y) =>
+        x >= 6 && y >= 6 && (x - 6) % 9 < 3 && (y - 6) % 9 < 3 && x < 45 && y < 36 ? RED : null
+    );
+    assert.equal(run(dots, { radius: 4 }).stats.added, 0);
+    // A tab 2r − 2 wide and r long on a body: protected, it keeps its body and rounds its end.
+    for (const r of [4, 8, 16]) {
+        const tabWidth = 2 * r - 2;
+        const h = 4 * r + 6;
+        const w = 4 * r + r + 6;
+        const y0 = Math.floor((h - tabWidth) / 2);
+        const isTab = (x: number, y: number) =>
+            x >= 3 + 4 * r && x < 3 + 4 * r + r && y >= y0 && y < y0 + tabWidth;
+        const img = image(w, h, (x, y) => (x < 3 + 4 * r || isTab(x, y) ? RED : null));
+        const { data } = run(img, { radius: r, fillInner: false });
+        let tab = 0;
+        let kept = 0;
+        for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++)
+                if (isTab(x, y)) {
+                    tab++;
+                    if (alpha(data, w, x, y)) kept++;
+                }
+        assert.ok(kept >= 0.8 * tab, `r=${r}: kept ${kept} of ${tab}`);
     }
-    const spike = wedge(40);
-    assert.equal(alpha(run(spike, { radius: 12 }).data, 90, 6, 40), 255);
-    assert.equal(alpha(run(spike, { radius: 12, protectThin: false }).data, 90, 6, 40), 0);
 });
 
 test('a 1-pixel spur at a corner is trimmed with the corner, not left as a speck', () => {

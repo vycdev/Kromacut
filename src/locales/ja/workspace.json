@@ -349,6 +349,7 @@
         "nothing": "変更はありません。",
         "changes": "{{removed}} px を削除、{{added}} px を塗りつぶし。",
         "previewFailed": "角丸めをプレビューできませんでした。",
+        "applyFailed": "角丸めを適用できませんでした。もう一度お試しください。",
         "previewCaption": "角丸めのプレビュー — 適用すると確定します",
         "cancel": "キャンセル (Esc)",
         "apply": "角丸めを適用"

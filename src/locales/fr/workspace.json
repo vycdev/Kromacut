@@ -361,6 +361,7 @@
     "nothing": "Rien à modifier.",
     "changes": "Retire {{removed}} px, remplit {{added}} px.",
     "previewFailed": "Impossible d'afficher l'aperçu de l'arrondi.",
+    "applyFailed": "Impossible d'appliquer l'arrondi. Réessayez.",
     "previewCaption": "Aperçu de l'arrondi — Appliquer pour le garder",
     "cancel": "Annuler (Échap)",
     "apply": "Appliquer l'arrondi"

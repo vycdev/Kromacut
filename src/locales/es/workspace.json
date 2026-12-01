@@ -361,6 +361,7 @@
     "nothing": "Nada que cambiar.",
     "changes": "Quita {{removed}} px y rellena {{added}} px.",
     "previewFailed": "No se pudo previsualizar el redondeo.",
+    "applyFailed": "No se pudo aplicar el redondeo. Vuelve a intentarlo.",
     "previewCaption": "Vista previa del redondeo: aplícalo para conservarlo",
     "cancel": "Cancelar (Esc)",
     "apply": "Aplicar redondeo"

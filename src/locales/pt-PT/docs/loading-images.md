@@ -85,7 +85,7 @@ Enquanto Arredondar arestas está aberto, a imagem pré-visualiza o resultado e 
 | Raio dos cantos | De 1 a 64 píxeis da imagem, predefinição 4. | A 0,1 mm/píxel, um raio de 4 píxeis mede 0,4 mm. |
 | Preencher cantos interiores | Ativo por predefinição: os cantos interiores são preenchidos enquanto os exteriores são aparados. Um píxel preenchido copia a cor mais próxima da forma. | Desative-o para apenas remover píxeis. |
 | Arredondar também os buracos | Ativo por predefinição. Desative-o para deixar intactos os contornos dos buracos. | Um buraco é uma área transparente que não chega à margem da imagem. |
-| Proteger partes finas | Ativo por predefinição. Linhas, pontos e intervalos mais finos do que o dobro do raio mantêm a largura, e as pontas arredondam-se à sua medida. As pontas mais agudas do que cerca de 60° contam como partes finas e mantêm o bico. | Desativado, o raio apaga as partes finas e fecha os intervalos estreitos. |
+| Proteger partes finas | Ativo por predefinição. Linhas, pontos e intervalos mais finos do que o dobro do raio mantêm a largura, e as extremidades arredondam-se à sua medida. Os cantos de cerca de 70° ou mais arredondam-se por completo; as pontas mais agudas contam como partes finas e mantêm o bico. | Desativado, o raio apaga as partes finas e fecha os intervalos estreitos. |
 
 Os píxeis removidos ficam totalmente transparentes e os preenchidos copiam um píxel próximo da forma, por isso não surgem cores misturadas. O raio e os interruptores são memorizados neste dispositivo. Arredondar arestas trabalha sobre a imagem subjacente, não sobre ajustes por aplicar, e conta os píxeis parcialmente transparentes como parte da forma.
 

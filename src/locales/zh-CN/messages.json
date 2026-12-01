@@ -24,7 +24,7 @@
         "collectSwatches": "正在收集最终色块",
         "encodeImage": "正在编码处理后的图像",
         "dedither": "正在去抖色",
-        "roundEdges": "正在圆角处理边缘",
+        "roundEdges": "正在圆化边缘",
         "deditherPass": "正在进行第 {{pass}} 次去抖色",
         "cleanEdges": "正在清理边缘",
         "mergeSmallColors": "正在合并小颜色",

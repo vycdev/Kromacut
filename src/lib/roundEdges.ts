@@ -14,9 +14,10 @@
  *   sliver between them.
  * - Thin parts (optional protection): a plain opening erases every part narrower than about
  *   twice the radius. Protected, such a part keeps its width and its ends round with its own
- *   half-width, like a CSS border radius that shrinks to fit a small box. Spikes sharper than
- *   about 60° count as thin parts and keep their points. The same protection keeps narrow gaps
- *   and small holes open when inner corners are filled.
+ *   half-width, like a CSS border radius that shrinks to fit a small box. Corners of about 70°
+ *   or more round fully; sharper spikes count as thin parts and keep their points (at small
+ *   radii the cutoff is less exact). Necks between parts are never cut, and the same protection
+ *   keeps narrow gaps and small holes open when inner corners are filled.
  * - Holes (optional): transparent areas that do not touch the image border. Left alone, they
  *   count as shape in both passes, so they neither change nor change anything around them.
  *
@@ -50,8 +51,14 @@ export interface RoundEdgesStats {
 export type RoundEdgesProgress = (fraction: number) => void;
 
 const INF = 1 << 30;
-/** Ridge pixels past the chip limit that make a removed region a thin part, not a corner. */
-const MIN_RIDGE = 4;
+/**
+ * A removed region whose half-width reaches this share of the radius (plus half a pixel) is a
+ * tab or lobe, not a corner chip. A corner of angle α leaves a chip of half-width at most
+ * r·(1 − sin α/2): 0.29·r at 90°, 0.43·r at 70°, 0.5·r at 60°.
+ */
+const WIDE = 0.45;
+/** Connected ridge pixels inside the opened shape that count as a channel's middle. */
+const RIDGE_RUN = 6;
 /** A kept piece this small beside a larger one in a region the opening misses is a speck. */
 const SPECK_SIZE = 3;
 
@@ -284,14 +291,17 @@ function forComponents(
  *
  * Without thin-part protection this is a plain opening: the pixels covered by a disk of radius r
  * that lies inside `solid`. With protection, the parts the opening would erase are told apart:
- * - A corner chip lies within about 0.41·r of the opened shape (√2·r − r at a square corner).
- *   A removed region is a chip unless it reaches deeper than r/2 + 1 and has a ridge of a few
- *   pixels (where the distance to the edge stops growing; a corner of 60° or more has only its
- *   tip pixel). Chips are trimmed with the full radius.
- * - Any other removed region is a thin part, and so is one apart from the opened shape (a dot,
- *   a lone line, a small hole). It keeps its pixels near the opened shape, so its joint is not
- *   notched, and elsewhere the pixels its own disks cover: a disk of radius D − ½ around each
- *   ridge pixel, D being its distance to the edge. Its ends round with its own half-width.
+ * - A corner chip lies within about 0.41·r of the opened shape (√2·r − r at a square corner)
+ *   and borders it along one arc. A removed region is a chip unless it is apart from the opened
+ *   shape (a dot, a lone line, a small hole), borders it along two or more separate arcs (a neck
+ *   or a pinch), or reaches deeper than r/2 + 1 and is either wide (half-width ≥ WIDE·r + ½: a
+ *   tab or lobe) or long (much longer than wide: a line or pole). Chips are trimmed with the
+ *   full radius; neither test depends on the radius's scale or on how the part is turned.
+ * - Every other removed region is a thin part. It keeps its pixels near the opened shape, so its
+ *   joint is not notched, and elsewhere the pixels its own disks cover: a disk of radius D − ½
+ *   around each ridge pixel (where the distance to the edge, D, stops growing). Its ends round
+ *   with its own half-width. Where the disks leave a gap in an irregular part, the whole part
+ *   stays as it is rather than being cut.
  * - Finally, leftover specks go: a kept piece that does not touch the opened shape although its
  *   region does, or a piece of a few pixels beside a larger one in a region the opening misses.
  */
@@ -386,21 +396,63 @@ function roundedKeep(
     const keep = opened.slice();
     const label = new Uint8Array(n);
     const stack = new Int32Array(n);
+    // The opened pixels a removed region borders. A corner chip borders one arc of them; a
+    // neck between two opened parts, or a pinch where one part nearly closes on itself, borders
+    // two or more separate arcs. Trimming those would cut the shape or close the gap.
+    const border = new Uint8Array(n);
+    const queue = new Int32Array(n);
+    const bridges = (members: Int32Array, count: number) => {
+        let found = 0;
+        for (let k = 0; k < count; k++) {
+            forNeighbors(members[k], w, n, conn8, (q) => {
+                if (opened[q] && !border[q]) {
+                    border[q] = 1;
+                    queue[found++] = q;
+                }
+            });
+        }
+        let arcs = 0;
+        for (let i = 0; i < found && arcs < 2; i++) {
+            const s = queue[i];
+            if (border[s] !== 1) continue;
+            arcs++;
+            const stackStart = found;
+            let top = stackStart;
+            queue[top++] = s;
+            border[s] = 2;
+            while (top > stackStart) {
+                const p = queue[--top];
+                forNeighbors(p, w, n, true, (q) => {
+                    if (border[q] === 1) {
+                        border[q] = 2;
+                        queue[top++] = q;
+                    }
+                });
+            }
+        }
+        for (let i = 0; i < found; i++) border[queue[i]] = 0;
+        return arcs >= 2;
+    };
     // Thin parts.
     const thin = new Uint8Array(n);
     forComponents(removedMask, w, n, conn8, label, stack, (members, count) => {
         // A part apart from the opened shape (a dot, a lone line) is thin whatever its form.
         // Otherwise it needs a ridge, not just the single ridge pixel at the tip of a wedge.
-        let ridges = 0;
         let joined = false;
         let deep = false;
+        let widest = 0;
         for (let k = 0; k < count; k++) {
             const p = members[k];
             if (depth[p] <= limit) joined = true;
             else deep = true;
-            ridges += ridge[p];
+            if (dist2[p] > widest) widest = dist2[p];
         }
-        if (joined && (!deep || ridges < MIN_RIDGE)) return;
+        // Wide: half as wide as the disk or more. Long: much longer than wide, judged by its
+        // area over its width. Neither depends on the radius or on how the part is turned.
+        const halfWidth = Math.sqrt(widest);
+        const wide = halfWidth >= WIDE * r + 0.5;
+        const long = count / (2 * halfWidth) > 2 * halfWidth + 1;
+        if (joined && !(deep && (wide || long)) && !bridges(members, count)) return;
         for (let k = 0; k < count; k++) {
             const p = members[k];
             thin[p] = 1;
@@ -408,21 +460,92 @@ function roundedKeep(
         }
     });
 
-    // Every pixel inside the disk of a ridge pixel of a thin part: min over those ridge pixels c
-    // of |p − c|² − ρ(c)² ≤ 0, one weighted distance transform instead of drawing each disk.
-    // Ridge pixels the opening keeps get no disk: near a corner they are discretization noise
-    // and would bring the trimmed corner back.
+    // Disks: around each ridge pixel of a thin part, and of a ridge run the opening keeps (the
+    // middle of a narrow channel, whose disks keep the channel's sides from being filled).
+    // Short ridge runs inside the opened shape are discretization noise near a corner, and
+    // would bring the trimmed corner back, so they get none.
+    const centered = new Uint8Array(n);
+    for (let p = 0; p < n; p++) if (ridge[p] && thin[p]) centered[p] = 1;
+    {
+        const openedRidge = new Uint8Array(n);
+        for (let p = 0; p < n; p++) openedRidge[p] = ridge[p] & opened[p];
+        forComponents(openedRidge, w, n, true, label, stack, (members, count) => {
+            if (count < RIDGE_RUN) return;
+            for (let k = 0; k < count; k++) centered[members[k]] = 1;
+        });
+    }
+    // Every pixel inside one of those disks: min over their centers c of |p − c|² − ρ(c)² ≤ 0,
+    // one weighted distance transform instead of drawing each disk.
     let any = false;
-    for (let p = 0; p < n && !any; p++) any = ridge[p] === 1 && thin[p] === 1;
+    for (let p = 0; p < n && !any; p++) any = centered[p] === 1;
     if (any) {
         const disk = new Float64Array(n).fill(Infinity);
         for (let p = 0; p < n; p++) {
-            if (!ridge[p] || !thin[p]) continue;
+            if (!centered[p]) continue;
             const rho = dist(p) - 0.5;
             disk[p] = -rho * rho;
         }
         const cover = lowerEnvelope2d(disk, w, h);
         for (let p = 0; p < n; p++) if (solid[p] && cover[p] <= 1e-9) keep[p] = 1;
+    }
+
+    // Repair thin parts whose disks left gaps. A piece of a few pixels cut off from the rest is
+    // a speck of a trimmed end and goes. If a larger piece is cut off (from the opened shape, or
+    // in a part apart from it, from the part's main piece), the disks missed a stretch of an
+    // irregular part: keep the whole part as it is rather than erase or split it.
+    {
+        const seen = new Uint8Array(n);
+        const touchesOpened = (p: number) => {
+            let touches = false;
+            forNeighbors(p, w, n, conn8, (q) => {
+                if (opened[q]) touches = true;
+            });
+            return touches;
+        };
+        forComponents(thin, w, n, conn8, label, stack, (members, count) => {
+            const pieces: { start: number; size: number; touches: boolean }[] = [];
+            const order = queue;
+            let filled = 0;
+            for (let k = 0; k < count; k++) {
+                const s = members[k];
+                if (!keep[s] || seen[s]) continue;
+                const start = filled;
+                let touches = false;
+                let read = filled;
+                order[filled++] = s;
+                seen[s] = 1;
+                while (read < filled) {
+                    const p = order[read++];
+                    if (!touches && touchesOpened(p)) touches = true;
+                    forNeighbors(p, w, n, conn8, (q) => {
+                        if (!seen[q] && thin[q] && keep[q]) {
+                            seen[q] = 1;
+                            order[filled++] = q;
+                        }
+                    });
+                }
+                pieces.push({ start, size: filled - start, touches });
+            }
+            for (let k = 0; k < count; k++) seen[members[k]] = 0;
+            const joined = pieces.some((piece) => piece.touches);
+            let largest = 0;
+            for (const piece of pieces) if (piece.size > largest) largest = piece.size;
+            let broken = false;
+            let mainSeen = false;
+            for (const piece of pieces) {
+                if (piece.touches) continue;
+                if (!joined && piece.size === largest && !mainSeen) {
+                    mainSeen = true;
+                    continue;
+                }
+                if (piece.size <= SPECK_SIZE) {
+                    for (let j = piece.start; j < piece.start + piece.size; j++) keep[order[j]] = 0;
+                } else {
+                    broken = true;
+                }
+            }
+            if (broken) for (let k = 0; k < count; k++) keep[members[k]] = 1;
+        });
     }
 
     // Leftover specks. In a region the opening reaches, a kept piece without an opened pixel is
@@ -607,7 +730,9 @@ export function roundEdges(
     }
 
     // The passes can leave a new pinhole (pixels only the outer pass cleared, enclosed by the
-    // shape) or a new island (pixels only the inner pass filled). Revert both.
+    // shape), a new island (pixels only the inner pass filled), or a speck of a few pixels cut
+    // off a larger piece of the shape (a sliver of a hole's wall). Revert the first two and
+    // clear the speck.
     {
         const now = new Uint8Array(n);
         const empty = new Uint8Array(n);
@@ -630,8 +755,27 @@ export function roundEdges(
                 data.set(source.subarray(i, i + 4), i);
             }
         });
+        // The size of the original piece of the shape each pixel belonged to.
+        const pieceSize = new Int32Array(n);
+        const before = new Uint8Array(n);
+        for (let p = 0; p < n; p++) before[p] = was(p) ? 1 : 0;
+        forComponents(before, w, n, true, label, stack, (members, count) => {
+            for (let k = 0; k < count; k++) pieceSize[members[k]] = count;
+        });
         forComponents(now, w, n, true, label, stack, (members, count) => {
-            for (let k = 0; k < count; k++) if (was(members[k])) return;
+            let filled = true;
+            let border = false;
+            let cutOff = count <= SPECK_SIZE;
+            for (let k = 0; k < count; k++) {
+                const p = members[k];
+                const x = p % w;
+                const y = (p - x) / w;
+                if (was(p)) filled = false;
+                if (!was(p) || pieceSize[p] <= count) cutOff = false;
+                if (x === 0 || y === 0 || x === w - 1 || y === h - 1) border = true;
+            }
+            // A piece at the image border continues off the canvas, so it is no speck.
+            if (!filled && (!cutOff || border)) return;
             for (let k = 0; k < count; k++) data.fill(0, members[k] * 4, members[k] * 4 + 4);
         });
     }

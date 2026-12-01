@@ -361,6 +361,7 @@
     "nothing": "Niente da cambiare.",
     "changes": "Rimuove {{removed}} px, riempie {{added}} px.",
     "previewFailed": "Impossibile mostrare l'anteprima dell'arrotondamento.",
+    "applyFailed": "Impossibile applicare l'arrotondamento. Riprova.",
     "previewCaption": "Anteprima dell'arrotondamento: applica per mantenerlo",
     "cancel": "Annulla (Esc)",
     "apply": "Applica arrotondamento"

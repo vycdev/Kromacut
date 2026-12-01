@@ -361,6 +361,7 @@
     "nothing": "Nimic de schimbat.",
     "changes": "Elimină {{removed}} px, umple {{added}} px.",
     "previewFailed": "Previzualizarea rotunjirii nu a reușit.",
+    "applyFailed": "Rotunjirea nu a putut fi aplicată. Încearcă din nou.",
     "previewCaption": "Previzualizare rotunjire — aplică pentru a o păstra",
     "cancel": "Anulează (Esc)",
     "apply": "Aplică rotunjirea"

@@ -23,14 +23,16 @@ export const RoundEdgesToolOptions: React.FC<Props> = ({ round, disabled, onCanc
     const status =
         round.status === 'failed'
             ? t('roundEdgesTool.previewFailed')
-            : round.status === 'computing'
-              ? t('roundEdgesTool.computing')
-              : round.status === 'nothing'
-                ? t('roundEdgesTool.nothing')
-                : t('roundEdgesTool.changes', {
-                      removed: number.format(round.removed),
-                      added: number.format(round.added),
-                  });
+            : round.status === 'applyFailed'
+              ? t('roundEdgesTool.applyFailed')
+              : round.status === 'computing'
+                ? t('roundEdgesTool.computing')
+                : round.status === 'nothing'
+                  ? t('roundEdgesTool.nothing')
+                  : t('roundEdgesTool.changes', {
+                        removed: number.format(round.removed),
+                        added: number.format(round.added),
+                    });
 
     const switches: Array<{
         id: string;
