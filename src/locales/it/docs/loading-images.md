@@ -91,6 +91,20 @@ Finché Contorno è aperto, l’immagine mostra l’anteprima del risultato e no
 Quando un contorno Esterno o Centrato raggiunge il limite dell’immagine, la tela cresce su quel lato, solo quanto serve al contorno. Il pannello mostra la nuova dimensione prima di applicare. Spessore, posizione, angoli e impostazione dei buchi vengono ricordati su questo dispositivo. Il colore non viene salvato tra le sessioni; parte dal più scuro dei colori più usati dell’immagine.
 
 Contorno lavora sull’immagine di base, non sulle regolazioni non applicate, e considera i pixel parzialmente trasparenti parte della forma. Applica prima le regolazioni se devono influire sui pixel sotto il contorno.
+## Arrotondare i bordi
+
+**Arrotonda i bordi**, nella barra degli strumenti dell'anteprima dopo **Contorno**, arrotonda gli angoli e i gradini lungo il bordo della forma: ovunque un pixel colorato incontra un pixel completamente trasparente. Il bordo dell'immagine non fa parte di quel bordo, quindi una forma che esce dall'immagine mantiene lì il suo taglio dritto.
+
+Mentre Arrotonda i bordi è aperto, l'immagine mostra l'anteprima del risultato e non cambia ancora nulla. Il pulsante di conferma lo applica come un solo passo di Annulla e chiude lo strumento; X o **Esc** lo chiude senza modifiche. Arrotonda i bordi, Contorno, Ritaglia e gli strumenti di ritocco si usano uno alla volta.
+
+| Impostazione | Come funziona | Effetto sulla stampa |
+| --- | --- | --- |
+| Raggio degli angoli | Da 1 a 64 pixel dell'immagine, predefinito 4. | A 0,1 mm/pixel, un raggio di 4 pixel misura 0,4 mm. |
+| Riempi gli angoli interni | Attivo per impostazione predefinita: gli angoli interni vengono riempiti mentre quelli esterni vengono smussati. Un pixel riempito copia il colore più vicino della forma. | Disattivalo per rimuovere soltanto pixel. |
+| Arrotonda anche i buchi | Attivo per impostazione predefinita. Disattivalo per lasciare invariati i contorni dei buchi; un buco proprio su un angolo smussato può comunque aprirsi. | Un buco è un'area trasparente che non raggiunge il bordo dell'immagine. |
+| Proteggi le parti sottili | Attivo per impostazione predefinita. Linee, punti e spazi più sottili del doppio del raggio mantengono la loro larghezza, e le loro estremità si arrotondano su misura. Gli angoli retti e più aperti si arrotondano del tutto; le punte acute contano come parti sottili e mantengono la punta. Un buco vicino a un angolo mantiene la sua parete, quindi quell'angolo si arrotonda meno. | Se disattivato, il raggio cancella le parti sottili e chiude gli spazi stretti. |
+
+I pixel rimossi diventano completamente trasparenti e quelli riempiti copiano un pixel vicino della forma, quindi non compaiono colori mescolati. Il raggio e gli interruttori vengono ricordati su questo dispositivo. Arrotonda i bordi lavora sull'immagine sottostante, non sulle regolazioni non applicate, e considera parte della forma i pixel parzialmente trasparenti.
 
 ## Rimuovere uno sfondo
 

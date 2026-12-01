@@ -209,6 +209,7 @@
         "undo": "撤销",
         "redo": "重做",
         "crop": "裁剪",
+        "roundEdges": "圆角边缘",
         "saveCrop": "保存裁剪",
         "cancelCrop": "取消裁剪",
         "downloadImage": "下载图像",
@@ -365,6 +366,21 @@
         "cleanEdgesNothing": "清理边缘：无需更改，边缘已经很干净。",
         "mergeCountFailed": "无法统计颜色。",
         "retry": "重试"
+    },
+    "roundEdgesTool": {
+        "title": "圆角边缘",
+        "radius": "圆角半径",
+        "innerCorners": "填充内角",
+        "holes": "同时圆化孔洞",
+        "protectThin": "保护细小部分",
+        "computing": "正在更新预览…",
+        "nothing": "没有需要更改的内容。",
+        "changes": "移除 {{removed}} px，填充 {{added}} px。",
+        "previewFailed": "无法预览圆角效果。",
+        "applyFailed": "无法应用圆角。请重试。",
+        "previewCaption": "圆角预览 — 应用后保留",
+        "cancel": "取消 (Esc)",
+        "apply": "应用圆角"
     },
     "project": {
         "title": "项目",

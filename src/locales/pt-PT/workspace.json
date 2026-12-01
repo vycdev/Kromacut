@@ -213,6 +213,7 @@
     "undo": "Anular",
     "redo": "Refazer",
     "crop": "Recortar",
+    "roundEdges": "Arredondar arestas",
     "saveCrop": "Guardar recorte",
     "cancelCrop": "Cancelar recorte",
     "downloadImage": "Transferir imagem",
@@ -377,6 +378,21 @@
     "cleanEdgesNothing": "Limpar contornos: nada a alterar, os contornos já estão limpos.",
     "mergeCountFailed": "Não foi possível contar as cores.",
     "retry": "Tentar novamente"
+  },
+  "roundEdgesTool": {
+    "title": "Arredondar arestas",
+    "radius": "Raio dos cantos",
+    "innerCorners": "Preencher cantos interiores",
+    "holes": "Arredondar também os buracos",
+    "protectThin": "Proteger partes finas",
+    "computing": "A atualizar a pré-visualização…",
+    "nothing": "Nada a alterar.",
+    "changes": "Remove {{removed}} px e preenche {{added}} px.",
+    "previewFailed": "Não foi possível pré-visualizar o arredondamento.",
+    "applyFailed": "Não foi possível aplicar o arredondamento. Tente novamente.",
+    "previewCaption": "Pré-visualização do arredondamento — aplique para manter",
+    "cancel": "Cancelar (Esc)",
+    "apply": "Aplicar arredondamento"
   },
   "project": {
     "title": "Projeto",

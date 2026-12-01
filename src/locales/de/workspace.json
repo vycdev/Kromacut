@@ -209,6 +209,7 @@
     "undo": "Rückgängig",
     "redo": "Wiederholen",
     "crop": "Zuschneiden",
+    "roundEdges": "Kanten abrunden",
     "saveCrop": "Zuschnitt speichern",
     "cancelCrop": "Zuschnitt abbrechen",
     "downloadImage": "Bild herunterladen",
@@ -369,6 +370,21 @@
     "cleanEdgesNothing": "Kanten bereinigen: nichts zu ändern, die Kanten sind schon sauber.",
     "mergeCountFailed": "Die Farben konnten nicht gezählt werden.",
     "retry": "Erneut versuchen"
+  },
+  "roundEdgesTool": {
+    "title": "Kanten abrunden",
+    "radius": "Eckenradius",
+    "innerCorners": "Innenecken füllen",
+    "holes": "Auch Löcher abrunden",
+    "protectThin": "Dünne Teile schützen",
+    "computing": "Vorschau wird aktualisiert…",
+    "nothing": "Nichts zu ändern.",
+    "changes": "Entfernt {{removed}} px, füllt {{added}} px.",
+    "previewFailed": "Die Vorschau der abgerundeten Kanten konnte nicht berechnet werden.",
+    "applyFailed": "Das Abrunden konnte nicht angewendet werden. Versuche es erneut.",
+    "previewCaption": "Vorschau abgerundeter Kanten – zum Behalten anwenden",
+    "cancel": "Abbrechen (Esc)",
+    "apply": "Abrunden anwenden"
   },
   "project": {
     "title": "Projekt",

@@ -32,6 +32,7 @@ import {
     PaintBucket,
     Palette,
     Pipette,
+    SquareRoundCorner,
     SquareSquare,
     Type,
 } from 'lucide-react';
@@ -238,6 +239,11 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             value: 'border',
             label: t('previewActions.border'),
             icon: <SquareSquare className="w-4 h-4" />,
+        },
+        {
+            value: 'round-edges',
+            label: t('previewActions.roundEdges'),
+            icon: <SquareRoundCorner className="w-4 h-4" />,
         },
     ];
     const touchUpColorRelevant =

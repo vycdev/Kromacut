@@ -25,8 +25,10 @@ import type { CanvasPreviewHandle } from './components/CanvasPreview';
 import { SwatchesPanel } from './components/SwatchesPanel';
 import { ColorCleanupActions } from './components/ColorCleanupActions';
 import { BorderToolOptions } from './components/BorderToolOptions';
+import { RoundEdgesToolOptions } from './components/RoundEdgesToolOptions';
 import { useColorCleanup } from './hooks/useColorCleanup';
 import { useBorderTool } from './hooks/useBorderTool';
+import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
 import AdjustmentsPanel from './components/AdjustmentsPanel';
 import DeditherPanel from './components/DeditherPanel';
 import ImageResizePanel from './components/ImageResizePanel';
@@ -435,7 +437,8 @@ function App(): React.ReactElement | null {
     const [touchUpColor, setTouchUpColor] = useState('#000000');
     const [touchUpBrushSize, setTouchUpBrushSize] = useState(4);
     const [touchUpTextSize, setTouchUpTextSize] = useState(24);
-    // The open shape-edge tool (Border); never together with crop or a touch-up tool.
+    // The open shape-edge tool (Border or Round edges); never together with crop or a touch-up
+    // tool.
     const [shapeEdgeTool, setShapeEdgeTool] = useState<ShapeEdgeTool | null>(null);
     const processing = useProcessingState();
     const {
@@ -906,6 +909,26 @@ function App(): React.ReactElement | null {
         },
         onClose: closeShapeEdgeTool,
     });
+    const roundEdgesTool = useRoundEdgesTool({
+        active: shapeEdgeTool === 'round-edges' && mode === '2d' && !!imageSrc,
+        imageSrc,
+        imageCanvas,
+        blocked: mode !== '2d' || isCropMode || imageEditBusy || imageCanvasLoading,
+        hasPendingTouchUps: () => !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
+        beginProcessingEdit: imageActions.beginProcessingEdit,
+        onWorkingChange: imageActions.onColorCleanupWorkingChange,
+        onProgress: (value) => {
+            setProcessingProgress(clampProgress(value));
+            setProcessingStep((step) => ({ ...step, stepProgress: clampProgress(value) }));
+        },
+        // The rounded canvas is the new snapshot, so the image never shows without the edit.
+        commitImage: (url, canvas) => {
+            invalidate();
+            prepareImageCanvas(url, canvas);
+            setImage(url, true);
+        },
+        onClose: closeShapeEdgeTool,
+    });
     useImageHistoryShortcuts({
         undo,
         redo,
@@ -1118,6 +1141,12 @@ function App(): React.ReactElement | null {
                 shapeEdgeTool === 'border' ? (
                     <BorderToolOptions
                         border={borderTool}
+                        disabled={imageEditBusy || imageCanvasLoading}
+                        onCancel={closeShapeEdgeTool}
+                    />
+                ) : shapeEdgeTool === 'round-edges' ? (
+                    <RoundEdgesToolOptions
+                        round={roundEdgesTool}
                         disabled={imageEditBusy || imageCanvasLoading}
                         onCancel={closeShapeEdgeTool}
                     />
@@ -1413,7 +1442,10 @@ function App(): React.ReactElement | null {
                                             swatchPick={
                                                 borderTool.canvasPick ?? swatchInspector.canvasPick
                                             }
-                                            toolPreview={borderTool.canvasPreview}
+                                            toolPreview={
+                                                borderTool.canvasPreview ??
+                                                roundEdgesTool.canvasPreview
+                                            }
                                             captionPlacement={shapeEdgeTool ? 'bottom' : 'top'}
                                         />
                                         {/* Hidden while a stored session is restored, so it never flashes. */}

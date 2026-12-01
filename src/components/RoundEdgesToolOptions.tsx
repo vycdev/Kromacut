@@ -1,0 +1,160 @@
+import { useTranslation } from 'react-i18next';
+import React from 'react';
+import { Check, Loader, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Slider } from '@/components/ui/slider';
+import { Switch } from '@/components/ui/switch';
+import { ROUND_EDGES_MAX_RADIUS, ROUND_EDGES_MIN_RADIUS } from '../lib/roundEdges';
+import type { RoundEdgesToolState } from '../hooks/useRoundEdgesTool';
+
+interface Props {
+    round: RoundEdgesToolState;
+    disabled: boolean;
+    onCancel: () => void;
+}
+
+/** The Round edges tool's options row under the 2D preview toolbar. */
+export const RoundEdgesToolOptions: React.FC<Props> = ({ round, disabled, onCancel }) => {
+    const { t, i18n } = useTranslation('workspace');
+    const { prefs } = round;
+    const number = new Intl.NumberFormat(i18n.resolvedLanguage);
+
+    const status =
+        round.status === 'failed'
+            ? t('roundEdgesTool.previewFailed')
+            : round.status === 'applyFailed'
+              ? t('roundEdgesTool.applyFailed')
+              : round.status === 'computing'
+                ? t('roundEdgesTool.computing')
+                : round.status === 'nothing'
+                  ? t('roundEdgesTool.nothing')
+                  : t('roundEdgesTool.changes', {
+                        removed: number.format(round.removed),
+                        added: number.format(round.added),
+                    });
+
+    const switches: Array<{
+        id: string;
+        label: string;
+        checked: boolean;
+        onChange: (value: boolean) => void;
+    }> = [
+        {
+            id: 'round-edges-inner',
+            label: t('roundEdgesTool.innerCorners'),
+            checked: prefs.fillInner,
+            onChange: round.setFillInner,
+        },
+        {
+            id: 'round-edges-holes',
+            label: t('roundEdgesTool.holes'),
+            checked: prefs.holes,
+            onChange: round.setHoles,
+        },
+        {
+            id: 'round-edges-thin',
+            label: t('roundEdgesTool.protectThin'),
+            checked: prefs.protectThin,
+            onChange: round.setProtectThin,
+        },
+    ];
+
+    return (
+        <div
+            className="flex w-[25rem] max-w-full flex-col gap-2.5 p-2.5 rounded-md border border-border/40 bg-card shadow-md text-left"
+            data-testid="round-edges-options"
+            role="group"
+            aria-label={t('roundEdgesTool.title')}
+        >
+            <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-foreground">
+                    {t('roundEdgesTool.title')}
+                </span>
+                <span className="flex-1" />
+                <Slider
+                    value={[prefs.radius]}
+                    min={ROUND_EDGES_MIN_RADIUS}
+                    max={ROUND_EDGES_MAX_RADIUS}
+                    step={1}
+                    onValueChange={([v]) => round.setRadius(v)}
+                    aria-label={t('roundEdgesTool.radius')}
+                    className="w-32 cursor-pointer"
+                    data-testid="round-edges-radius"
+                    disabled={disabled}
+                />
+                <div className="flex-shrink-0 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold whitespace-nowrap">
+                    {t('previewActions.pixelSize', { size: prefs.radius })}
+                </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+                {switches.map(({ id, label, checked, onChange }) => (
+                    <div key={id} className="flex items-center gap-2">
+                        <Switch
+                            id={id}
+                            checked={checked}
+                            onCheckedChange={onChange}
+                            disabled={disabled}
+                            data-testid={id}
+                        />
+                        <Label htmlFor={id} className="cursor-pointer text-xs font-normal">
+                            {label}
+                        </Label>
+                    </div>
+                ))}
+            </div>
+
+            <div className="flex items-center gap-2 border-t border-border/40 pt-2">
+                <p
+                    className="flex-1 text-[11px] leading-snug text-muted-foreground"
+                    aria-live="polite"
+                    data-testid="round-edges-status"
+                >
+                    {status}
+                    {round.status === 'failed' && (
+                        <>
+                            {' '}
+                            <button
+                                type="button"
+                                onClick={round.retry}
+                                className="font-medium text-primary hover:underline cursor-pointer"
+                            >
+                                {t('colorCleanup.retry')}
+                            </button>
+                        </>
+                    )}
+                </p>
+                <Button
+                    size="icon"
+                    title={t('roundEdgesTool.cancel')}
+                    aria-label={t('roundEdgesTool.cancel')}
+                    onClick={onCancel}
+                    disabled={round.applying}
+                    className="h-8 w-8 bg-destructive hover:bg-destructive/80 text-destructive-foreground"
+                    data-testid="round-edges-cancel"
+                >
+                    <X className="w-4 h-4" />
+                </Button>
+                <Button
+                    size="icon"
+                    title={t('roundEdgesTool.apply')}
+                    aria-label={t('roundEdgesTool.apply')}
+                    onClick={() => void round.apply()}
+                    disabled={disabled || !round.canApply}
+                    aria-busy={round.applying}
+                    className="h-8 w-8 bg-green-600 hover:bg-green-700 text-white disabled:opacity-50"
+                    data-testid="round-edges-apply"
+                >
+                    {round.applying ? (
+                        <Loader className="w-4 h-4 animate-spin" />
+                    ) : (
+                        <Check className="w-4 h-4" />
+                    )}
+                </Button>
+            </div>
+        </div>
+    );
+};
+
+export default RoundEdgesToolOptions;

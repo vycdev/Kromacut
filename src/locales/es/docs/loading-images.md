@@ -91,6 +91,20 @@ Mientras Contorno está abierto, la imagen muestra una vista previa del resultad
 Cuando un contorno Exterior o Centrado llega al límite de la imagen, el lienzo crece por ese lado, solo lo que el contorno necesita. El panel muestra el nuevo tamaño antes de aplicar. El grosor, la posición, las esquinas y el ajuste de huecos se recuerdan en este dispositivo. El color no se guarda entre sesiones; empieza con el más oscuro de los colores más usados de la imagen.
 
 Contorno trabaja sobre la imagen subyacente, no sobre ajustes sin aplicar, y trata los píxeles parcialmente transparentes como parte de la forma. Aplica antes los ajustes si deben afectar a los píxeles bajo el contorno.
+## Redondear los bordes
+
+**Redondear bordes**, en la barra de herramientas de la vista previa después de **Contorno**, redondea las esquinas y los escalones a lo largo del borde de la forma: allí donde un píxel de color toca uno totalmente transparente. El borde de la imagen no forma parte de ese borde, así que una forma que se sale de la imagen conserva allí su corte recto.
+
+Mientras Redondear bordes está abierto, la imagen muestra una vista previa del resultado y todavía no cambia nada. El botón de verificación lo aplica como un solo paso de Deshacer y cierra la herramienta; X o **Escape** la cierran sin cambios. Redondear bordes, Contorno, Recortar y las herramientas de retoque se usan de una en una.
+
+| Ajuste | Cómo funciona | Efecto en la impresión |
+| --- | --- | --- |
+| Radio de las esquinas | De 1 a 64 píxeles de imagen; 4 por defecto. | A 0,1 mm/píxel, un radio de 4 píxeles mide 0,4 mm. |
+| Rellenar esquinas interiores | Activado por defecto: las esquinas interiores se rellenan mientras se recortan las exteriores. Un píxel rellenado copia el color más cercano de la forma. | Desactívalo para solo quitar píxeles. |
+| Redondear también los huecos | Activado por defecto. Desactívalo para dejar intactos los contornos de los huecos; un hueco justo en una esquina recortada aún puede abrirse. | Un hueco es una zona transparente que no llega al borde de la imagen. |
+| Proteger partes finas | Activado por defecto. Las líneas, los puntos y las separaciones más finos que el doble del radio conservan su ancho, y sus extremos se redondean a su medida. Los ángulos rectos y más abiertos se redondean por completo; las puntas agudas cuentan como partes finas y conservan su punta. Un hueco cerca de una esquina conserva su pared, así que esa esquina se redondea menos. | Desactivado, el radio borra las partes finas y cierra las separaciones estrechas. |
+
+Los píxeles quitados quedan totalmente transparentes y los rellenados copian un píxel cercano de la forma, así que no aparecen colores mezclados. El radio y los interruptores se recuerdan en este dispositivo. Redondear bordes trabaja sobre la imagen subyacente, no sobre ajustes sin aplicar, y trata los píxeles parcialmente transparentes como parte de la forma.
 
 ## Quitar un fondo
 

@@ -91,6 +91,20 @@ Cât timp Contur este deschis, imaginea arată o previzualizare a rezultatului �
 Când un contur În exterior sau Centrat ajunge la marginea imaginii, pânza crește pe acea parte, exact cât are nevoie conturul. Panoul arată noua dimensiune înainte să aplici. Grosimea, poziția, colțurile și setarea pentru găuri sunt memorate pe acest dispozitiv. Culoarea nu se păstrează între sesiuni; pornește de la cea mai închisă dintre culorile cele mai folosite din imagine.
 
 Contur lucrează pe imaginea de bază, nu pe ajustările neaplicate, și consideră pixelii parțial transparenți parte din formă. Aplică mai întâi ajustările dacă trebuie să afecteze pixelii de sub contur.
+## Rotunjește marginile
+
+**Rotunjește marginile**, în bara de instrumente a previzualizării după **Contur**, rotunjește colțurile și treptele de-a lungul marginii formei: oriunde un pixel colorat întâlnește unul complet transparent. Marginea imaginii nu face parte din această margine, așa că o formă care iese din imagine își păstrează acolo tăietura dreaptă.
+
+Cât timp Rotunjește marginile este deschis, imaginea previzualizează rezultatul și încă nu se schimbă nimic. Butonul de bifă îl aplică drept un singur pas de Anulare și închide instrumentul; X sau **Escape** îl închide fără modificări. Rotunjește marginile, Contur, Decupează și instrumentele de retușare se folosesc pe rând.
+
+| Setare | Cum funcționează | Efect asupra printului |
+| --- | --- | --- |
+| Raza colțurilor | Între 1 și 64 de pixeli de imagine, implicit 4. | La 0,1 mm/pixel, o rază de 4 pixeli înseamnă 0,4 mm. |
+| Umple colțurile interioare | Activat implicit: colțurile interioare se umplu în timp ce cele exterioare se taie. Un pixel umplut preia cea mai apropiată culoare a formei. | Dezactivează-l ca să elimini doar pixeli. |
+| Rotunjește și găurile | Activat implicit. Dezactivează-l ca să lași neschimbat conturul găurilor; o gaură chiar la un colț tăiat se poate totuși deschide. | O gaură este o zonă transparentă care nu ajunge la marginea imaginii. |
+| Protejează părțile subțiri | Activat implicit. Liniile, punctele și spațiile mai subțiri decât dublul razei își păstrează lățimea, iar capetele lor se rotunjesc pe măsură. Unghiurile drepte și cele mai deschise se rotunjesc complet; vârfurile ascuțite contează ca părți subțiri și își păstrează vârful. O gaură aproape de un colț își păstrează peretele, așa că acel colț se rotunjește mai puțin. | Dezactivat, raza șterge părțile subțiri și închide spațiile înguste. |
+
+Pixelii eliminați devin complet transparenți, iar cei umpluți preiau un pixel apropiat al formei, deci nu apar culori amestecate. Raza și comutatoarele sunt memorate pe acest dispozitiv. Rotunjește marginile lucrează pe imaginea de bază, nu pe ajustările neaplicate, și consideră pixelii parțial transparenți parte din formă.
 
 ## Elimină un fundal
 

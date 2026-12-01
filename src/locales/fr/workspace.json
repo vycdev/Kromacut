@@ -213,6 +213,7 @@
     "undo": "Annuler",
     "redo": "Rétablir",
     "crop": "Recadrer",
+    "roundEdges": "Arrondir les bords",
     "saveCrop": "Enregistrer le recadrage",
     "cancelCrop": "Annuler le recadrage",
     "downloadImage": "Télécharger l’image",
@@ -377,6 +378,21 @@
     "cleanEdgesNothing": "Nettoyer les bords : rien à changer, les bords sont déjà nets.",
     "mergeCountFailed": "Impossible de compter les couleurs.",
     "retry": "Réessayer"
+  },
+  "roundEdgesTool": {
+    "title": "Arrondir les bords",
+    "radius": "Rayon des coins",
+    "innerCorners": "Remplir les coins intérieurs",
+    "holes": "Arrondir aussi les trous",
+    "protectThin": "Protéger les parties fines",
+    "computing": "Mise à jour de l'aperçu…",
+    "nothing": "Rien à modifier.",
+    "changes": "Retire {{removed}} px, remplit {{added}} px.",
+    "previewFailed": "Impossible d'afficher l'aperçu de l'arrondi.",
+    "applyFailed": "Impossible d'appliquer l'arrondi. Réessayez.",
+    "previewCaption": "Aperçu de l'arrondi — Appliquer pour le garder",
+    "cancel": "Annuler (Échap)",
+    "apply": "Appliquer l'arrondi"
   },
   "project": {
     "title": "Projet",

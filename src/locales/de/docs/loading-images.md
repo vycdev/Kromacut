@@ -91,6 +91,20 @@ Solange Umrandung geöffnet ist, zeigt das Bild eine Vorschau des Ergebnisses un
 Erreicht eine Umrandung mit Außen oder Mittig den Bildrand, wächst die Leinwand auf dieser Seite, nur so weit wie die Umrandung es braucht. Das Feld zeigt die neue Größe vor dem Anwenden. Breite, Position, Ecken und die Löcher-Einstellung werden auf diesem Gerät gespeichert. Die Farbe wird nicht über Sitzungen hinweg gespeichert; sie beginnt mit der dunkelsten der häufigsten Bildfarben.
 
 Umrandung arbeitet mit dem zugrunde liegenden Bild, nicht mit nicht angewendeten Anpassungen, und zählt teilweise transparente Pixel zur Form. Wende Anpassungen zuerst an, wenn sie die Pixel unter der Umrandung beeinflussen sollen.
+## Kanten abrunden
+
+**Kanten abrunden** in der Vorschau-Werkzeugleiste nach **Umrandung** rundet Ecken und Treppenstufen entlang der Kante der Form ab: überall dort, wo ein farbiges Pixel auf ein vollständig transparentes trifft. Der Bildrand gehört nicht zu dieser Kante, daher behält eine Form, die über das Bild hinausläuft, dort ihren geraden Schnitt.
+
+Solange Kanten abrunden geöffnet ist, zeigt das Bild eine Vorschau des Ergebnisses, und noch ändert sich nichts. Der Haken wendet es als einen Rückgängig-Schritt an und schließt das Werkzeug; X oder **Escape** schließt es ohne Änderungen. Kanten abrunden, Umrandung, Zuschneiden und die Retuschierwerkzeuge werden jeweils einzeln verwendet.
+
+| Einstellung | Funktionsweise | Auswirkung auf den Druck |
+| --- | --- | --- |
+| Eckenradius | 1 bis 64 Bildpixel, Standard 4. | Bei 0,1 mm/Pixel entspricht ein Radius von 4 Pixeln 0,4 mm. |
+| Innenecken füllen | Standardmäßig an: Innenecken werden gefüllt, während Außenecken beschnitten werden. Ein gefülltes Pixel übernimmt die nächstgelegene Farbe der Form. | Schalte es aus, um nur Pixel zu entfernen. |
+| Auch Löcher abrunden | Standardmäßig an. Schalte es aus, um die Umrisse von Löchern unverändert zu lassen; ein Loch direkt an einer beschnittenen Ecke kann sich trotzdem öffnen. | Ein Loch ist ein transparenter Bereich, der den Bildrand nicht erreicht. |
+| Dünne Teile schützen | Standardmäßig an. Linien, Punkte und Lücken, die dünner als der doppelte Radius sind, behalten ihre Breite, und ihre Enden werden passend abgerundet. Ecken mit rechtem oder stumpferem Winkel werden vollständig abgerundet; spitze Zacken zählen als dünne Teile und behalten ihre Spitze. Ein Loch nahe an einer Ecke behält seine Wand, daher wird diese Ecke weniger abgerundet. | Ausgeschaltet entfernt der Radius dünne Teile und schließt schmale Lücken. |
+
+Entfernte Pixel werden vollständig transparent, und gefüllte Pixel übernehmen ein nahes Pixel der Form, daher entstehen keine Mischfarben. Radius und Schalter werden auf diesem Gerät gespeichert. Kanten abrunden arbeitet auf dem zugrunde liegenden Bild, nicht auf nicht angewendeten Anpassungen, und zählt teilweise transparente Pixel zur Form.
 
 ## Einen Hintergrund entfernen
 

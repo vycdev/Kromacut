@@ -213,6 +213,7 @@
     "undo": "Annulla azione",
     "redo": "Ripeti",
     "crop": "Ritaglia",
+    "roundEdges": "Arrotonda i bordi",
     "saveCrop": "Salva ritaglio",
     "cancelCrop": "Annulla ritaglio",
     "downloadImage": "Scarica immagine",
@@ -377,6 +378,21 @@
     "cleanEdgesNothing": "Ripulisci i bordi: niente da cambiare, i bordi sono già puliti.",
     "mergeCountFailed": "Impossibile contare i colori.",
     "retry": "Riprova"
+  },
+  "roundEdgesTool": {
+    "title": "Arrotonda i bordi",
+    "radius": "Raggio degli angoli",
+    "innerCorners": "Riempi gli angoli interni",
+    "holes": "Arrotonda anche i buchi",
+    "protectThin": "Proteggi le parti sottili",
+    "computing": "Aggiornamento anteprima…",
+    "nothing": "Niente da cambiare.",
+    "changes": "Rimuove {{removed}} px, riempie {{added}} px.",
+    "previewFailed": "Impossibile mostrare l'anteprima dell'arrotondamento.",
+    "applyFailed": "Impossibile applicare l'arrotondamento. Riprova.",
+    "previewCaption": "Anteprima dell'arrotondamento: applica per mantenerlo",
+    "cancel": "Annulla (Esc)",
+    "apply": "Applica arrotondamento"
   },
   "project": {
     "title": "Progetto",

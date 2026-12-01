@@ -91,6 +91,20 @@ Tant que l’outil Bordure est ouvert, l’image affiche un aperçu du résultat
 Quand une bordure en position Extérieur ou Centré atteint le bord de l’image, le canevas s’agrandit de ce côté, juste autant que nécessaire. Le panneau affiche la nouvelle taille avant l’application. La largeur, la position, les coins et le réglage des trous sont mémorisés sur cet appareil. La couleur n’est pas conservée d’une session à l’autre ; elle commence par la plus foncée des couleurs les plus utilisées de l’image.
 
 Bordure travaille sur l’image sous-jacente, pas sur les réglages non appliqués, et compte les pixels partiellement transparents comme faisant partie de la forme. Appliquez d’abord les réglages s’ils doivent affecter les pixels sous la bordure.
+## Arrondir les bords
+
+**Arrondir les bords**, dans la barre d'outils de l'aperçu après **Bordure**, arrondit les coins et les marches le long du bord de la forme : partout où un pixel coloré touche un pixel entièrement transparent. Le bord de l'image ne fait pas partie de ce bord ; une forme qui sort de l'image y garde donc sa coupe droite.
+
+Tant qu'Arrondir les bords est ouvert, l'image affiche un aperçu du résultat et rien ne change encore. Le bouton de validation l'applique en une seule étape d'annulation et ferme l'outil ; X ou **Échap** le ferme sans modification. Arrondir les bords, Bordure, Recadrer et les outils de retouche s'utilisent un à la fois.
+
+| Réglage | Fonctionnement | Effet sur l'impression |
+| --- | --- | --- |
+| Rayon des coins | De 1 à 64 pixels d'image, 4 par défaut. | À 0,1 mm/pixel, un rayon de 4 pixels fait 0,4 mm. |
+| Remplir les coins intérieurs | Activé par défaut : les coins intérieurs sont remplis pendant que les coins extérieurs sont rognés. Un pixel rempli reprend la couleur la plus proche de la forme. | Désactivez-le pour seulement retirer des pixels. |
+| Arrondir aussi les trous | Activé par défaut. Désactivez-le pour laisser intacts les contours des trous ; un trou juste au niveau d'un coin rogné peut tout de même s'ouvrir. | Un trou est une zone transparente qui n'atteint pas le bord de l'image. |
+| Protéger les parties fines | Activé par défaut. Les lignes, points et interstices plus fins que deux fois le rayon gardent leur largeur, et leurs extrémités s'arrondissent à leur mesure. Les angles droits et plus ouverts s'arrondissent entièrement ; les pointes aiguës comptent comme des parties fines et gardent leur pointe. Un trou proche d'un coin garde sa paroi, ce coin s'arrondit donc moins. | Désactivé, le rayon efface les parties fines et ferme les interstices étroits. |
+
+Les pixels retirés deviennent entièrement transparents et les pixels remplis reprennent un pixel voisin de la forme : aucune couleur mélangée n'apparaît. Le rayon et les interrupteurs sont mémorisés sur cet appareil. Arrondir les bords agit sur l'image sous-jacente, pas sur les ajustements non appliqués, et compte les pixels partiellement transparents dans la forme.
 
 ## Retirer un arrière-plan
 

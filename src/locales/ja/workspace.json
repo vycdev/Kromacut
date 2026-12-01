@@ -209,6 +209,7 @@
         "undo": "元に戻す",
         "redo": "やり直す",
         "crop": "切り抜き",
+        "roundEdges": "角を丸める",
         "saveCrop": "切り抜きを保存",
         "cancelCrop": "切り抜きをキャンセル",
         "downloadImage": "画像をダウンロード",
@@ -365,6 +366,21 @@
         "cleanEdgesNothing": "輪郭を整える: 変更はありません。輪郭はすでに整っています。",
         "mergeCountFailed": "色を数えられませんでした。",
         "retry": "再試行"
+    },
+    "roundEdgesTool": {
+        "title": "角を丸める",
+        "radius": "角の半径",
+        "innerCorners": "内側の角を埋める",
+        "holes": "穴も丸める",
+        "protectThin": "細い部分を保護",
+        "computing": "プレビューを更新しています…",
+        "nothing": "変更はありません。",
+        "changes": "{{removed}} px を削除、{{added}} px を塗りつぶし。",
+        "previewFailed": "角丸めをプレビューできませんでした。",
+        "applyFailed": "角丸めを適用できませんでした。もう一度お試しください。",
+        "previewCaption": "角丸めのプレビュー — 適用すると確定します",
+        "cancel": "キャンセル (Esc)",
+        "apply": "角丸めを適用"
     },
     "project": {
         "title": "プロジェクト",

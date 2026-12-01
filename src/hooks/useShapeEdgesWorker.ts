@@ -1,5 +1,5 @@
 /**
- * Runs shape-edge jobs (Border) in a Web Worker.
+ * Runs shape-edge jobs (Border, Round edges) in a Web Worker.
  *
  * `run()` transfers the pixel buffer to a fresh worker and resolves with the job's result, or
  * null if it was cancelled. Calling it again or `cancel()` stops the run in flight.

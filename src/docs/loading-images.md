@@ -92,6 +92,21 @@ When an Outside or Centered border reaches the image edge, the canvas grows on t
 
 Border works on the underlying image, not on unbaked adjustments, and treats partly transparent pixels as part of the shape. Apply adjustments first if they should affect the pixels under the border.
 
+## Round The Edges
+
+**Round edges**, in the preview toolbar after **Border**, rounds the corners and jagged steps along the edge of the shape: wherever a colored pixel meets a fully transparent one. The image edge is not part of that edge, so a shape that runs off the image keeps its straight cut there.
+
+While Round edges is open, the image previews the result and nothing changes yet. The check button applies it as one Undo step and closes the tool; X or **Escape** closes it without changes. Round edges, Border, Crop, and the touch-up tools are used one at a time.
+
+| Setting            | How it works                                                                                                                                                                                                                                                                               | Effect on the print                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Corner radius      | 1 to 64 image pixels, default 4.                                                                                                                                                                                                                                                           | At 0.1 mm/pixel, a 4-pixel radius is 0.4 mm.                     |
+| Fill inner corners | On by default: inner corners are filled as outer corners are trimmed. A filled pixel copies the nearest color of the shape.                                                                                                                                                                | Turn it off to only remove pixels.                               |
+| Round holes too    | On by default. Turn it off to leave the outlines of holes alone; a hole right at a trimmed corner can still open up.                                                                                                                                                                       | A hole is a transparent area that does not reach the image edge. |
+| Protect thin parts | On by default. Lines, dots, and gaps thinner than twice the radius keep their width, and their ends round to fit. Right angles and wider corners round fully; sharp spikes count as thin parts and keep their points. A hole close to a corner keeps its wall, so that corner rounds less. | Turned off, the radius erases thin parts and closes narrow gaps. |
+
+Removed pixels become fully transparent, and filled pixels copy a nearby pixel of the shape, so no blended colors appear. The radius and switches are remembered on this device. Round edges works on the underlying image, not on unbaked adjustments, and treats partly transparent pixels as part of the shape.
+
 ## Remove A Background
 
 There is no automatic subject-selection or AI background-removal control. For a flat background, click its swatch in Image colors, choose **Recolor…**, make it fully transparent, and Apply. This removes every exact match, including matching subject pixels. Use Eraser for local removal and checkerboard to inspect the outline.

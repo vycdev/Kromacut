@@ -91,6 +91,20 @@ Enquanto Borda está aberta, a imagem pré-visualiza o resultado e ainda nada mu
 Quando uma borda Exterior ou Centrada chega à orla da imagem, a tela cresce desse lado, só o necessário para a borda. O painel mostra o novo tamanho antes de aplicar. A largura, a posição, os cantos e a definição de buracos ficam guardados neste dispositivo. A cor não é guardada entre sessões; começa pela mais escura das cores mais usadas da imagem.
 
 Borda trabalha sobre a imagem subjacente, não sobre ajustes por aplicar, e trata píxeis parcialmente transparentes como parte da forma. Aplique primeiro os ajustes se devem afetar os píxeis sob a borda.
+## Arredondar as arestas
+
+**Arredondar arestas**, na barra de ferramentas da pré-visualização depois de **Borda**, arredonda os cantos e os degraus ao longo da aresta da forma: sempre que um píxel colorido toca num píxel totalmente transparente. A margem da imagem não faz parte dessa aresta, por isso uma forma que sai da imagem mantém aí o seu corte reto.
+
+Enquanto Arredondar arestas está aberto, a imagem pré-visualiza o resultado e nada muda ainda. O botão de confirmação aplica-o como um único passo de Anular e fecha a ferramenta; X ou **Escape** fecha-a sem alterações. Arredondar arestas, Borda, Recortar e as ferramentas de retoque usam-se uma de cada vez.
+
+| Definição | Como funciona | Efeito na impressão |
+| --- | --- | --- |
+| Raio dos cantos | De 1 a 64 píxeis da imagem, predefinição 4. | A 0,1 mm/píxel, um raio de 4 píxeis mede 0,4 mm. |
+| Preencher cantos interiores | Ativo por predefinição: os cantos interiores são preenchidos enquanto os exteriores são aparados. Um píxel preenchido copia a cor mais próxima da forma. | Desative-o para apenas remover píxeis. |
+| Arredondar também os buracos | Ativo por predefinição. Desative-o para deixar intactos os contornos dos buracos; um buraco mesmo junto a um canto aparado ainda pode abrir-se. | Um buraco é uma área transparente que não chega à margem da imagem. |
+| Proteger partes finas | Ativo por predefinição. Linhas, pontos e intervalos mais finos do que o dobro do raio mantêm a largura, e as extremidades arredondam-se à sua medida. Os ângulos retos e mais abertos arredondam-se por completo; as pontas agudas contam como partes finas e mantêm o bico. Um buraco perto de um canto mantém a sua parede, por isso esse canto arredonda-se menos. | Desativado, o raio apaga as partes finas e fecha os intervalos estreitos. |
+
+Os píxeis removidos ficam totalmente transparentes e os preenchidos copiam um píxel próximo da forma, por isso não surgem cores misturadas. O raio e os interruptores são memorizados neste dispositivo. Arredondar arestas trabalha sobre a imagem subjacente, não sobre ajustes por aplicar, e conta os píxeis parcialmente transparentes como parte da forma.
 
 ## Remover um fundo
 

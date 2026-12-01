@@ -1,19 +1,22 @@
 /**
  * One shape-edge job, as the worker runs it: Border adds a colored border along the edge between
- * the image's shape and transparency.
+ * the image's shape and transparency, and Round edges rounds the corners of that edge.
  */
 
 import { addShapeBorder, type BorderPadding, type ShapeBorderOptions } from './shapeBorder.ts';
+import { roundEdges, type RoundEdgesOptions } from './roundEdges.ts';
 
-export type ShapeEdgesJobRequest = {
+interface JobBase {
     id: number;
-    kind: 'border';
     width: number;
     height: number;
     /** RGBA bytes, transferred. */
     pixels: ArrayBuffer;
-    options: ShapeBorderOptions;
-};
+}
+
+export type ShapeEdgesJobRequest =
+    | (JobBase & { kind: 'border'; options: ShapeBorderOptions })
+    | (JobBase & { kind: 'roundEdges'; options: RoundEdgesOptions });
 
 export type ShapeEdgesJobResponse =
     | { id: number; type: 'progress'; fraction: number }
@@ -25,6 +28,15 @@ export type ShapeEdgesJobResponse =
           height: number;
           padding: BorderPadding;
           changedPixels: number;
+      }
+    | {
+          id: number;
+          type: 'roundEdges';
+          pixels: ArrayBuffer;
+          width: number;
+          height: number;
+          removed: number;
+          added: number;
       }
     | { id: number; type: 'error'; error: string };
 
@@ -43,6 +55,22 @@ export function runShapeEdgesJob(
     };
     try {
         const data = new Uint8ClampedArray(pixels);
+        if (request.kind === 'roundEdges') {
+            const stats = roundEdges(data, width, height, request.options, onProgress);
+            post(
+                {
+                    id,
+                    type: 'roundEdges',
+                    pixels,
+                    width,
+                    height,
+                    removed: stats.removed,
+                    added: stats.added,
+                },
+                [pixels]
+            );
+            return;
+        }
         const result = addShapeBorder(data, width, height, request.options, onProgress);
         const out = result.pixels.buffer as ArrayBuffer;
         post(
