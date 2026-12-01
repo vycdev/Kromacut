@@ -298,7 +298,10 @@ export function useBorderTool({
                 (await runBorder(source, prefs, color, key, (f) => onProgress(0.01 + 0.89 * f)));
             if (!result || !isCurrent()) return;
             // A fresh result also becomes the preview, so its status shows if it can't apply.
-            if (result !== current) setPreview(result);
+            if (result !== current) {
+                setPreview(result);
+                setFailedKey(null);
+            }
             if (result.changedPixels === 0) return;
             const { width, height } = result.canvas;
             if (!fitsImageCanvasLimits(width, height, maxSide * maxSide)) return;
