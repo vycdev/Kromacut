@@ -13,14 +13,16 @@ Usa **Pintura automática** para predecir mezclas de filamentos reales y encontr
 
 ## Ajustes de impresión 3D
 
+La tarjeta muestra **Tamaño de píxel** y **Ancho de línea**, y debajo **Altura de capa** y **Primera capa**, en una cuadrícula de dos por dos con cada unidad dentro de su campo. En una barra lateral estrecha, los campos se apilan en una sola columna. Pasa el puntero o toca la ⓘ junto a **Malla suavizada** para ver una breve explicación de lo que hace.
+
 | Control | Efecto en el modelo | Qué comprobar |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Tamaño de píxel (XY)** | Milímetros por píxel en ambas direcciones horizontales. | La insignia **Modelo** estima anchura, altura y profundidad físicas antes de generar. |
+| **Tamaño de píxel** | Milímetros por píxel en ambas direcciones horizontales. | La línea **Modelo** bajo los campos estima anchura, altura y profundidad físicas antes de generar. |
 | **Altura de capa** | Paso vertical normal usado para alturas y cambios. | Debe coincidir con el laminador. Capas menores ofrecen alturas más finas, no líneas de extrusión más estrechas. |
-| **Altura de primera capa** | Primer paso sobre la placa. | Hazla coincidir por separado. El primer color debe tener al menos la mayor de las alturas normal y primera. |
-| **Ancho de línea efectivo** | Ancho de extrusión para comprobar detalles imprimibles y tramado de altura. | Usa el ancho previsto del laminador, no diámetro de boquilla ni Tamaño de píxel. No cambia el perfil de impresora. |
+| **Primera capa** | Primer paso sobre la placa. | Hazla coincidir por separado. El primer color debe tener al menos la mayor de las alturas normal y primera. |
+| **Ancho de línea** | Ancho de extrusión para comprobar detalles imprimibles y tramado de altura. | Usa el ancho previsto del laminador, no diámetro de boquilla ni Tamaño de píxel. No cambia el perfil de impresora. |
 | **Malla suavizada** | Cambia límites escalonados por contornos conectados suavizados. | Cambia geometría exportada, no solo iluminación. No añade detalle ni alisa físicamente la superficie. |
-| **Restablecer** | Recupera 0,1 mm/píxel, capas normales de 0,12 mm, primera de 0,2 mm, ancho efectivo de 0,42 mm y suavizado desactivado. | También devuelve grosores manuales al mínimo, manteniendo el orden actual. |
+| **Restablecer** | Recupera 0,1 mm/píxel, capas normales de 0,12 mm, primera de 0,2 mm, ancho de línea de 0,42 mm y suavizado desactivado. | También devuelve grosores manuales al mínimo, manteniendo el orden actual. |
 
 ### El tamaño de píxel no es el de la boquilla
 
@@ -30,13 +32,13 @@ Una imagen de 1000 píxeles de ancho a **0,1 mm/píxel** produce un modelo de un
 
 _Esquema. Tamaño XY, resolución y ancho de extrusión son controles independientes._
 
-Para conservar 100 mm con 2000 píxeles, usa **0,05 mm/píxel**. Más píxeles describen bordes más finos, pero la impresora sigue limitada por su ancho de extrusión. Define **Ancho de línea efectivo** en **Ajustes de impresión 3D** y usa la [vista de detalles imprimibles](auto-paint#printable-detail) para inspeccionar esa limitación.
+Para conservar 100 mm con 2000 píxeles, usa **0,05 mm/píxel**. Más píxeles describen bordes más finos, pero la impresora sigue limitada por su ancho de extrusión. Define **Ancho de línea** en **Ajustes de impresión 3D** y usa la [vista de detalles imprimibles](auto-paint#printable-detail) para inspeccionar esa limitación.
 
 Aumentar el tamaño de píxel no reduce su número ni abarata inherentemente la generación de malla. Para aligerarla, redimensiona o recorta en [2D](loading-images), o simplifica la paleta.
 
 ### Ancho de línea efectivo
 
-Copia el ancho previsto del laminador en **Ancho de línea efectivo**. Admite de 0,1 a 2 mm. Restablecer **Ajustes de impresión 3D** recupera 0,42 mm junto a los otros valores predeterminados. Editar este campo no cambia el perfil de impresora.
+Copia el ancho previsto del laminador en **Ancho de línea**. Admite de 0,1 a 2 mm. Restablecer **Ajustes de impresión 3D** recupera 0,42 mm junto a los otros valores predeterminados. Editar este campo no cambia el perfil de impresora.
 
 La pintura automática lo usa para avisos de anchura, limpieza opcional de motas y tamaño de bloques de tramado de altura. Los controles para revisar avisos u omitir motas siguen en [Pintura automática](auto-paint#printable-detail). Un aviso no significa que se vaya a quitar un detalle o que no pueda imprimirse.
 
@@ -44,9 +46,9 @@ La pintura automática lo usa para avisos de anchura, limpieza opcional de motas
 
 Con **primera capa de 0,20 mm** y **capas normales de 0,08 mm**, los topes de capa están a 0,20, 0,28, 0,36 y 0,44 mm, no a 0,08, 0,16, 0,24 y 0,32 mm. Kromacut ajusta los grosores de color a esta cuadrícula.
 
-Si la **Altura de primera capa** es más fina que la **Altura de capa**, Kromacut usa en su lugar una capa normal como primera capa, y una nota bajo el campo lo indica. Con una primera capa de 0,10 mm y capas normales de 0,30 mm, las caras superiores de las capas quedan en 0,30, 0,60 y 0,90 mm. El modelo, las instrucciones de impresión y los ajustes del laminador en el 3MF usan esta primera capa, así que cada cambio de color empieza en una capa del laminador. Con un STL, pon la primera capa del laminador en el mismo valor.
+Si la **Primera capa** es más fina que la **Altura de capa**, Kromacut usa en su lugar una capa normal como primera capa, y una nota bajo los campos lo indica. Con una primera capa de 0,10 mm y capas normales de 0,30 mm, las caras superiores de las capas quedan en 0,30, 0,60 y 0,90 mm. El modelo, las instrucciones de impresión y los ajustes del laminador en el 3MF usan esta primera capa, así que cada cambio de color empieza en una capa del laminador. Con un STL, pon la primera capa del laminador en el mismo valor.
 
-Cambiar **Altura de capa** restablece los grosores manuales al nuevo paso y aplica el mínimo del primer color. Cambiar **Altura de primera capa** devuelve el primer color a su nuevo mínimo. Defínelas antes de afinar deslizadores y revisa el plan si cambian.
+Cambiar **Altura de capa** restablece los grosores manuales al nuevo paso y aplica el mínimo del primer color. Cambiar **Primera capa** devuelve el primer color a su nuevo mínimo. Defínelas antes de afinar deslizadores y revisa el plan si cambian.
 
 Los campos aceptan intervalos amplios: 0,01–10 mm/píxel para Tamaño de píxel, 0,01–10 mm para Altura de capa y 0–10 mm para Primera capa. Son límites de entrada, no recomendaciones; el primer color sigue ajustándose a su mínimo físico. Usa valores compatibles con boquilla, material y laminador. Una altura menor cambia las recetas disponibles; no hace compatible automáticamente una calibración existente.
 
@@ -101,6 +103,8 @@ Malla suavizada también funciona con [Pintura plana](flat-paint). Ambas orienta
 
 Acepta colores reales y **Distancia de ocultación (HD)**, predice mezclas y asigna colores a alturas imprimibles. Lee [Controles de pintura automática](auto-paint) para todos los controles de filamento, correspondencia, detalle y confianza.
 
+La tarjeta agrupa sus ajustes en **Filamentos**, **Tamaño**, **Correspondencia de colores**, **Método de impresión** y **Optimizador**. Pasa el cursor por encima del ⓘ junto a un ajuste o tócalo para ver una breve explicación.
+
 ## Calibrar la distancia de ocultación del filamento
 
 **Calibrar**, bajo la lista, abre **Distancia de ocultación**, **Prueba de paleta** y **Matriz de apilamientos**. Sigue [Flujos de calibración](calibration-workflows) para imprimir y registrar resultados o [Teoría de calibración](calibration-theory) para el modelo óptico.
@@ -119,7 +123,7 @@ El límite acorta las transiciones en fronteras válidas, pero no puede quitar l
 
 ## Detalles imprimibles
 
-Define **Ancho de línea efectivo** en **Ajustes de impresión 3D** y usa **Abrir vista previa** para inspeccionar regiones finas. **Omitir motas de color aisladas** sustituye opcionalmente colores usados solo en motas diminutas encerradas, manteniendo líneas y conexiones. Los avisos y píxeles realmente omitidos aparecen por separado. Consulta [Detalles imprimibles](auto-paint#printable-detail).
+Define **Ancho de línea** en **Ajustes de impresión 3D** y usa **Vista previa** para inspeccionar regiones finas. **Omitir motas de color aisladas** sustituye opcionalmente colores usados solo en motas diminutas encerradas, manteniendo líneas y conexiones. Los avisos y píxeles realmente omitidos aparecen por separado. Consulta [Detalles imprimibles](auto-paint#printable-detail).
 
 ## Correspondencia de color mejorada
 

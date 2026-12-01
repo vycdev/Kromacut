@@ -142,6 +142,7 @@ test('@smoke the quantization reset arrow restores Auto, 16 colors and K-means',
     const algorithm = page.getByRole('combobox', { name: 'Algorithm', exact: true });
     await palette.click();
     await page.getByRole('option', { name: /Bambu Lab PLA Basic \(30\)/ }).click();
+    await page.keyboard.press('Escape');
     await expect(palette).toContainText('Bambu Lab PLA Basic');
     await expect(colors).toBeDisabled();
     await algorithm.click();
@@ -221,6 +222,7 @@ test('@smoke a fixed palette without dark tones shows a gap note, and Keep detai
         .getByRole('option', { name: /^4 colors/ })
         .nth(2)
         .click();
+    await page.keyboard.press('Escape');
     await page.getByRole('combobox', { name: 'Algorithm', exact: true }).click();
     await page.getByRole('option', { name: 'None (postprocess only)', exact: true }).click();
     await expect(keepDetail).not.toBeChecked();
@@ -246,18 +248,20 @@ test('@smoke a fixed palette without dark tones shows a gap note, and Keep detai
     // Keep detail: the lighter stripe moves to the next gray, so the stripes survive.
     expect(await lastStripes()).toEqual(['#333333', '#333333', '#666666']);
 
-    // Another palette hides the note; coming back to the same palette shows it again.
+    // Checking another palette as well hides the note; unchecking it shows the note again.
     await palette.click();
     await page
         .getByRole('option', { name: /^4 colors/ })
         .first()
         .click();
+    await page.keyboard.press('Escape');
     await expect(note).toHaveCount(0);
     await palette.click();
     await page
         .getByRole('option', { name: /^4 colors/ })
-        .nth(2)
+        .first()
         .click();
+    await page.keyboard.press('Escape');
     await expect(note).toBeVisible();
 
     // Reset turns Keep detail off with the other quantization settings.
@@ -267,5 +271,22 @@ test('@smoke a fixed palette without dark tones shows a gap note, and Keep detai
         .getByRole('option', { name: /^4 colors/ })
         .nth(2)
         .click();
+    await page.keyboard.press('Escape');
     await expect(keepDetail).not.toBeChecked();
+
+    // With a palette that has black checked as well, Apply maps to both palettes' colors:
+    // the black block keeps its black, and nothing is far from the combined colors. Undo first
+    // returns to the source image.
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await palette.click();
+    await page.getByRole('option', { name: /Bambu Lab PLA Basic \(30\)/ }).click();
+    await page.keyboard.press('Escape');
+    await expect(palette).toContainText('2 palettes');
+    await page.getByRole('combobox', { name: 'Algorithm', exact: true }).click();
+    await page.getByRole('option', { name: 'None (postprocess only)', exact: true }).click();
+    await apply.click();
+    // Black takes Bambu's black; the stripe grays still take the gray palette's darkest gray
+    // (Bambu alone would give #545454). The source capture has its own grays, so it never matches.
+    await expect.poll(lastStripes).toEqual(['#000000', '#333333', '#333333']);
+    await expect(note).toHaveCount(0);
 });

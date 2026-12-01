@@ -26,6 +26,8 @@
         "apply": "लागू करें",
         "colorCount_one": "{{count}} रंग",
         "colorCount_other": "{{count}} रंग",
+        "paletteCount_one": "{{count}} पैलेट",
+        "paletteCount_other": "{{count}} पैलेट",
         "keepDetail": "विवरण बनाए रखें",
         "keepDetailDescription": "जब पैलेट अनुमति दे, तो पास-पास के रंगों को अलग रखता है; रंग की सटीकता थोड़ी कम होती है।",
         "paletteGap": {

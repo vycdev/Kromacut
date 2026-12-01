@@ -20,9 +20,9 @@ El **Algoritmo** agrupa primero el original en una paleta intermedia cuyo tamañ
 | Campo o acción | Significado |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Paleta: Auto | Encuentra colores según la imagen y limita su número. |
-| Paleta: integrada, proveedor o personalizada | Asigna la imagen intermedia a los colores activados de la paleta. No tienen que aparecer todos los disponibles. |
+| Paleta: integrada, proveedor o personalizada | Asigna la imagen intermedia a los colores activados de todas las paletas marcadas. No tienen que aparecer todos los disponibles. |
 | Conservar detalles | Solo paletas fijas; desactivado por defecto. Mantiene separados los colores vecinos cuando la paleta lo permite, a costa de un poco de fidelidad de color. |
-| Número de colores | Límite final superior de Auto: 2 a 256, predeterminado 16. Desactivado para paletas fijas. |
+| Número de colores | Límite final superior de Auto: 2 a 256, predeterminado 16. Con paletas fijas se desactiva y muestra cuántos colores activados ofrecen. |
 | Algoritmo | Método de reducción inicial. Predeterminado: K-means. |
 | Aplicar | Procesa la imagen subyacente y crea un paso de Deshacer. Cambiar un ajuste no la recolorea por sí solo. |
 | Flecha de restablecimiento | Recupera Auto, 16 colores y K-means, y desactiva Conservar detalles. No restaura una imagen anterior. |
@@ -50,9 +50,11 @@ No existe un algoritmo universalmente mejor. Inspecciona el sujeto, letras peque
 
 Una paleta fija solo ofrece sus colores elegidos. Después de cualquier reducción inicial, cada píxel no transparente se asigna al color disponible más cercano en el espacio Lab. Es correspondencia de colores de imagen, no simulación óptica del filamento.
 
+Puedes marcar varias paletas en la lista **Paleta**, por ejemplo las paletas de proveedores de las bobinas que tienes más una paleta personalizada con colores extra. Aplicar asigna entonces la imagen a los colores activados de todas las paletas marcadas juntas; un color presente en varias de ellas cuenta una sola vez. El campo muestra cuántas paletas hay marcadas y cuántos colores suman. Marcar **Automático** desmarca las demás, y desmarcar la última paleta vuelve a Automático. Conservar detalles y la nota de colores sin cubrir descrita más abajo tienen en cuenta todas las paletas marcadas.
+
 Con **Conservar detalles** activado, Kromacut elige los colores de la paleta para todos los colores de origen a la vez en lugar de uno por uno. Sopesa lo cerca que queda cada color frente a los bordes entre colores que se tocan: cuando dos colores vecinos se fundirían en un solo color de la paleta, puede mover uno a otro color cercano para que el borde siga visible, y penaliza invertir qué lado es más claro. Así pueden sobrevivir pliegues y contornos que la asignación al color más cercano aplana, con una diferencia de color media algo mayor. En fotos recargadas puede añadir motas de un color cercano de la paleta y, junto a un tono que falta en la paleta, puede sombrear un borde al revés, así que compara el resultado con Deshacer. La misma imagen con los mismos ajustes siempre da el mismo resultado. El interruptor dura toda la sesión y se desactiva con la flecha de restablecimiento. Con el algoritmo Ninguno (solo posprocesado) en una foto, solo los 1024 colores más frecuentes se eligen así; el resto toma su color de paleta más cercano.
 
-Tras Aplicar con una paleta fija aparece una nota cuando al menos una cuarta parte de la imagen está a más de ΔE 20 de todos los colores activados de la paleta, por ejemplo: «El 32 % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos oscuros. Considera añadir un filamento oscuro.» Ninguna asignación puede recuperar tonos que faltan en la paleta; añadir o activar un color más cercano sí. La nota solo informa: no cambia nada y desaparece tras Deshacer, cualquier otra edición de la imagen o un cambio de paleta. El porcentaje solo cuenta los píxeles visibles, tal como quedan tras el paso Algoritmo.
+Tras Aplicar con una paleta fija aparece una nota cuando al menos una cuarta parte de la imagen está a más de ΔE 20 de todos los colores activados de la paleta, por ejemplo: «El 32 % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos oscuros. Considera añadir un filamento oscuro.» Ninguna asignación puede recuperar tonos que faltan en la paleta; añadir o activar un color más cercano sí. La nota solo informa: no cambia nada y desaparece tras Deshacer, cualquier otra edición de la imagen o un cambio en las paletas marcadas o en sus colores. El porcentaje solo cuenta los píxeles visibles, tal como quedan tras el paso Algoritmo.
 
 Las **Paletas de proveedores** son referencias no oficiales de nombres y colores hexadecimales de filamentos. Los valores hexadecimales proceden de las fuentes citadas aquí y pueden diferir de los colores de las páginas de los fabricantes. Las paletas no garantizan disponibilidad actual ni exactitud del color impreso. Por ejemplo, los colores de referencia Bambu usan la [tabla hexadecimal de filamentos de Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut no está afiliado ni respaldado por los fabricantes.
 
@@ -66,19 +68,19 @@ Las paletas integradas y de proveedores son de solo lectura. Clona una para pers
 
 | Control | Qué hacer |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Crear paleta | Ponle nombre y añade al menos un color válido activado. Queda seleccionada. |
+| Crear paleta | Ponle nombre y añade al menos un color válido activado. Queda como la única paleta marcada. |
 | Editar paleta seleccionada | Cambia una paleta personalizada, no los píxeles actuales. Aplica después la cuantización. |
 | Añadir color | Añade selector, campo hexadecimal y nombre opcional. Valores válidos: `#RGB` o `#RRGGBB`; las filas no válidas se omiten al guardar. |
 | Nombre opcional del color | Etiqueta un color, por ejemplo con el nombre de la bobina. No cambia la correspondencia. |
 | Icono de ojo | Desactiva un color guardado sin borrarlo. Debe quedar al menos uno válido activado. |
 | Quitar fila | Borra la fila; no puedes quitar la última. |
 | Clonar | Copia una paleta distinta de Auto a una personalizada editable, conservando nombres y estados desactivados. |
-| Importar | Lee un `.kpal` e informa de entradas importadas, sobrescritas, duplicadas o renombradas. Selecciona la primera importada cuando procede. |
+| Importar | Lee un `.kpal` e informa de entradas importadas, sobrescritas, duplicadas o renombradas. Marca solo la primera importada cuando procede. |
 | Exportar | Guarda la paleta personalizada seleccionada como `.kpal`, con nombres y colores desactivados. Clona las integradas antes de exportar una copia editable. |
-| Eliminar paleta seleccionada | Quita la paleta guardada y devuelve la selección a Auto. No borra píxeles. |
+| Eliminar paleta seleccionada | Quita la paleta guardada y la desmarca; si no queda otra marcada, Paleta vuelve a Auto. No borra píxeles. |
 | Guardar / Cancelar | Confirma o descarta el borrador del editor. |
 
-Una etiqueta como **Mis bobinas (5/8)** significa cinco colores activados de ocho guardados. Solo participan los activados. Las paletas y la selección se guardan localmente; exporta copias antes de borrar datos de la aplicación o navegador. Son independientes de los [perfiles de filamentos](settings-and-controls#filament-profile-files).
+Editar, Clonar, Exportar y Eliminar actúan sobre una sola paleta, así que están disponibles mientras haya exactamente una paleta marcada. Una etiqueta como **Mis bobinas (5/8)** significa cinco colores activados de ocho guardados. Solo participan los activados. Las paletas y cuáles están marcadas se guardan localmente; exporta copias antes de borrar datos de la aplicación o navegador. Son independientes de los [perfiles de filamentos](settings-and-controls#filament-profile-files).
 
 ## Colores de la imagen
 

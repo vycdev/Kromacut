@@ -47,7 +47,7 @@ Die Skalierung glättet das Bild und kann daher gemischte Kantenfarben und Teilt
 
 ### Physische Größe in 3D
 
-**Pixelgröße (XY)** bezeichnet Millimeter pro Bildpixel, nicht die Bildauflösung. Ein vollständig undurchsichtiges, 1000 Pixel breites Bild ist bei 0,1 mm/Pixel 100 mm breit. Nach Verkleinerung auf 500 Pixel sind es bei derselben Einstellung 50 mm. Mit 0,2 mm/Pixel wird die Breite wieder 100 mm, verlorene Details kehren aber nicht zurück. Vollständig transparente Außenränder zählen nicht zur Modellgrundfläche.
+**Pixelgröße** bezeichnet Millimeter pro Bildpixel, nicht die Bildauflösung. Ein vollständig undurchsichtiges, 1000 Pixel breites Bild ist bei 0,1 mm/Pixel 100 mm breit. Nach Verkleinerung auf 500 Pixel sind es bei derselben Einstellung 50 mm. Mit 0,2 mm/Pixel wird die Breite wieder 100 mm, verlorene Details kehren aber nicht zurück. Vollständig transparente Außenränder zählen nicht zur Modellgrundfläche.
 
 Weniger Pixel verringern Verarbeitungs- und Geometrieaufwand. Eine Änderung der Pixelgröße allein entfernt keine Pixel. Der [3D-Modus](3d-mode) erklärt die Steuerung des physischen Maßstabs.
 

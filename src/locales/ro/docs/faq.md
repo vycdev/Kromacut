@@ -67,7 +67,7 @@ Da. Exportă paletele 2D personalizate ca fișiere `.kpal` și profilurile de fi
 
 ## O dimensiune mai mică a pixelului înlocuiește o duză mai mică?
 
-Nu. Dimensiunea pixelului stabilește dimensiunea fizică a pixelilor imaginii. Poate face o linie mai îngustă decât traseul de extrudare pe care îl poate produce duza. Setează **Lățimea efectivă a liniei** în **Setări de imprimare 3D**, folosește previzualizarea detaliilor imprimabile din Auto-paint și inspectează rezultatul feliat. Consultă [Modul 3D](3d-mode).
+Nu. Dimensiunea pixelului stabilește dimensiunea fizică a pixelilor imaginii. Poate face o linie mai îngustă decât traseul de extrudare pe care îl poate produce duza. Setează **Lățimea liniei** în **Setări de imprimare 3D**, folosește previzualizarea detaliilor imprimabile din Auto-paint și inspectează rezultatul feliat. Consultă [Modul 3D](3d-mode).
 
 ## Calibrarea mea se aplică și la altă înălțime de strat?
 

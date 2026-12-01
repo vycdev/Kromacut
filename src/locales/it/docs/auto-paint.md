@@ -27,13 +27,14 @@ Durante la ricerca dei filamenti, **Annulla Auto-paint** interrompe il processo 
 | **Campione colore / Esadecimale** | Scegli il colore opaco del filamento o inserisci il codice esadecimale. | Modifica le miscele e il colore del materiale esportato. Inserisci il colore reale della bobina, non un colore finale desiderato. |
 | **Nome** | Assegna alla bobina un’etichetta utile. | La identifica. Un nome vuoto ripristina l’etichetta automatica basata sul colore. |
 | **HD** | Distanza di copertura con luce frontale, da 0,01 a 2 mm. | Una HD più corta nasconde prima i colori sottostanti. Una HD più lunga richiede più spessore e trasmette più luce a parità di spessore. |
-| **Converti da TD** | Inserisci una distanza di trasmissione convenzionale per litofanie/retroilluminazione e premi **Converti**. | Converte approssimativamente TD × 0,1, arrotonda a 0,01 mm e limita all’intervallo HD. Non convertire nuovamente un valore già espresso in HD. |
-| **Bacchetta** | Stima la HD dal colore. | È un’ipotesi iniziale, non una misura. |
-| **Indicatore di stato** | Esamina **Stima** o il livello di affidabilità calibrato; passa sopra per i valori dei canali RGB. | Descrive i dati HD di questa riga, non la precisione dell’intera immagine. |
+| **Chip di stato** | Esamina **Stima** o il livello di affidabilità calibrato; passa sopra per i valori dei canali RGB. Fai clic per aprire il menu HD della riga. | Descrive i dati HD di questa riga, non la precisione dell’intera immagine. |
+| **Calibra questo filamento…** | Nel menu del chip di stato, apri **Calibra** con questo filamento già selezionato. | Registra dati fisici solo per questa bobina. |
+| **Stima HD dal colore** | Nel menu del chip di stato, stima la HD dal colore del campione. | È un’ipotesi iniziale, non una misura. |
+| **Converti da TD…** | Nel menu del chip di stato, inserisci una distanza di trasmissione convenzionale per litofanie/retroilluminazione e premi **Converti**. | Converte approssimativamente TD × 0,1, arrotonda a 0,01 mm e limita all’intervallo HD. Non convertire nuovamente un valore già espresso in HD. |
 | **Cestino** | Rimuovi la riga. | Quel filamento non è più disponibile. I profili salvati restano invariati fino al salvataggio. |
 | **Calibra** | Apri Distanza di copertura, Palette Proof o Stack Matrix. | Registra dati fisici seguendo i [Flussi di calibrazione](calibration-workflows). |
 
-Confermare un valore HD, convertire TD o usare la bacchetta cancella la calibrazione HD memorizzata per quella riga. Cambiare il colore di un filamento calibrato rende inattiva la calibrazione e usa una stima ricavata dal colore. Tornare al colore misurato può riattivare la calibrazione conservata, purché nel frattempo non sia stata cancellata o sostituita. Cambiare il nome non costituisce una misura.
+Confermare un valore HD, convertire TD o usare **Stima HD dal colore** cancella la calibrazione HD memorizzata per quella riga. Cambiare il colore di un filamento calibrato rende inattiva la calibrazione e usa una stima ricavata dal colore. Tornare al colore misurato può riattivare la calibrazione conservata, purché nel frattempo non sia stata cancellata o sostituita. Cambiare il nome non costituisce una misura.
 
 Il comportamento misurato dei canali influenza sia il colore previsto sia lo spessore delle transizioni. Se cambiano materiale o processo, non dare per verificata la vecchia anteprima.
 
@@ -78,7 +79,7 @@ La compressione può eliminare colori intermedi utili. Non è un ridimensionamen
 
 ## Dettagli stampabili
 
-Imposta [**Larghezza effettiva della linea** nelle **Impostazioni di stampa 3D**](3d-mode#effective-line-width) sulla larghezza di estrusione prevista dallo slicer, non sul diametro dell’ugello o sulla dimensione pixel. L’anteprima degli avvisi di larghezza e la pulizia facoltativa dei puntini isolati di Auto-paint usano la stessa impostazione; i loro controlli restano qui.
+Imposta [**Larghezza linea** nelle **Impostazioni di stampa 3D**](3d-mode#effective-line-width) sulla larghezza di estrusione prevista dallo slicer, non sul diametro dell’ugello o sulla dimensione pixel. L’anteprima degli avvisi di larghezza e la pulizia facoltativa dei puntini isolati di Auto-paint usano la stessa impostazione; i loro controlli restano qui.
 
 Immagina una **striscia viola larga due pixel** su uno sfondo blu. A **0,10 mm/pixel**, la striscia è **larga 0,20 mm**. Se la linea di estrusione prevista è **larga 0,40 mm**, la striscia è più stretta della linea. Kromacut può segnalarla come **a rischio**, ma la mantiene anche con la pulizia attiva. Una regione sottile visibile nell’immagine può far parte di uno strato sottostante di materiale molto più ampio, e i percorsi dello slicer possono conservare dettagli segnalati da questo controllo basato solo sull’immagine.
 
@@ -93,7 +94,7 @@ _È una stima della larghezza, non un percorso esatto dello slicer. Le barre col
 
 Linee sottili, collegamenti diagonali, ramificazioni attaccate a regioni più ampie, dettagli sul bordo dell’immagine e puntini accanto alla trasparenza o a più colori vengono mantenuti. La pulizia non trasforma mai un pixel in un foro e non modifica l’immagine 2D originale. È deliberatamente prudente e può lasciare puntini indesiderati; usa la [pulizia 2D](dedithering-cleanup) per modifiche più estese all’immagine.
 
-Usa **Apri anteprima** per esaminare:
+Usa **Anteprima** per esaminare:
 
 - **A rischio:** l’ambra indica regioni sottili dei colori sorgente vicine a colori più ampi; il rosa indica regioni sottili senza un vicino più ampio. Gli altri pixel sono attenuati. Sono avvisi, non previsioni che il dettaglio non possa essere stampato.
 - **Risultato:** i pixel ricevuti da Auto-paint dopo la pulizia facoltativa. Non è un’anteprima dello slicer né una garanzia di stampabilità.
@@ -129,6 +130,8 @@ La corrispondenza ordinaria può associare colori diversi dell’immagine alla s
 
 **Richiedi una corrispondenza univoca per ogni colore** è attivo per impostazione predefinita. Le assegnazioni incomplete falliscono. Disattivalo per una **tavolozza parziale**: i colori senza corrispondenza perdono le proprie uscite distinte e si uniscono alle associazioni rimaste. L’immagine resta piena, ma perde distinzioni. Se nessun colore è idoneo, anche la modalità parziale fallisce, perché non resta nulla a cui unirli.
 
+Dopo un calcolo, una riga sotto queste impostazioni mostra quanti colori sono stati mantenuti e il ΔE peggiore tra quelli mantenuti. **Dettagli** apre il dettaglio completo nella vista **Risultati**.
+
 L’ottimizzatore massimizza prima i colori mantenuti e la copertura dell’immagine sorgente. Poi preferisce meno occorrenze ripetute, meno sequenze di materiale e meno strati fisici, prima di ridurre l’errore entro il limite. I limiti di ripetizione vengono esplorati progressivamente e la ricerca può terminare quando tutti i colori sono mantenuti. Un controllo finale di eliminazione rimuove singole sequenze che non migliorano queste priorità.
 
 In caso di errore nella modalità rigorosa, valuta meno colori 2D, più altezza o ripetizioni, un altro filamento adatto, un limite ΔE maggiore o un’unione parziale. Scegli il compromesso che desideri davvero, anziché alzare un limite solo per far sparire l’errore.
@@ -145,7 +148,7 @@ _Meccanismo schematico, non un risultato prima/dopo garantito. Altezze superiori
 
 Con il dithering attivo, Auto-paint cerca un’altezza intermedia tra lo strato selezionato e uno strato stampabile adiacente quando la loro miscela migliora la corrispondenza prevista. Le corrispondenze esatte e quelle dei target calibrati mantengono l’altezza selezionata; le regioni senza una miscela adiacente utile restano invariate. Rigenera il modello dopo aver cambiato l’opzione, quindi confronta anteprima e risultato nello slicer. Disattivando il dithering si ripristina la normale corrispondenza discreta.
 
-La dimensione dei puntini segue **Larghezza effettiva della linea** nelle **Impostazioni di stampa 3D** in rapporto a **Dimensione pixel**, arrotondata a blocchi di pixel interi. È un’approssimazione, non una garanzia esatta della larghezza minima. Le regioni di bordo evitano lo stesso trattamento di dithering per ridurre gli artefatti sui confini. Controlla nello slicer la presenza di minuscole isole e spostamenti aggiuntivi.
+La dimensione dei puntini segue **Larghezza linea** nelle **Impostazioni di stampa 3D** in rapporto a **Dimensione pixel**, arrotondata a blocchi di pixel interi. È un’approssimazione, non una garanzia esatta della larghezza minima. Le regioni di bordo evitano lo stesso trattamento di dithering per ridurre gli artefatti sui confini. Controlla nello slicer la presenza di minuscole isole e spostamenti aggiuntivi.
 
 Dove esiste un errore di altezza frazionaria, ridistribuirlo può aiutare i toni ampi, ma rendere rumorosa la grafica piccola o più pesante la geometria. Non può aggiungere colori fuori gamma né convalidare una calibrazione non supportata. Quando crea molte regioni piccole, combinarlo con Flat Paint può essere particolarmente costoso perché quelle regioni condividono ogni strato esteso sull’intera sagoma.
 
@@ -176,7 +179,7 @@ Dopo il calcolo di Auto-paint, il riquadro destro mostra un selettore **Modello 
 | **Passo successivo** | Cosa fare dopo: stampare una Palette Proof per i colori simulati più estesi, completare una prova di convalida o provare un altro filamento. Qui si trova anche **Suggerisci il prossimo filamento**. |
 | **Colori** | Ogni colore dell’immagine accanto al colore di stampa previsto, con il suo ΔE, l’origine della previsione e la sua quota dell’immagine. Il colore peggiore è contrassegnato. |
 | **Tipico** / **95° percentile** / **Peggiore** | **Tipico** è il ΔE mediano ponderato per area dell’immagine. Al massimo il 5% dell’area dell’immagine con una previsione è peggiore del **95° percentile**. **Peggiore** è il singolo colore peggiore. |
-| **Zone di transizione** e **Dettagli** | Comprimate per impostazione predefinita. Dettagli contiene i fattori dell’affidabilità del risultato, il modello di aspetto e le statistiche dell’ottimizzatore descritti sotto. |
+| **Zone di transizione** e **Dettagli** | Comprimate per impostazione predefinita. Dettagli contiene il dettaglio della separazione dei colori, i fattori dell’affidabilità del risultato, il modello di aspetto e le statistiche dell’ottimizzatore descritti sotto. |
 
 Il ΔE confronta un colore obiettivo con la previsione di Kromacut per quel colore. Un ΔE basso significa solo che la previsione è vicina; una previsione simulata può comunque differire dalla stampa reale. Con **Corrispondenza colori avanzata** disattivata, un modello standard imposta le altezze in base alla luminanza anziché a queste corrispondenze, quindi il report indica che i colori elencati sono solo le corrispondenze stampabili più vicine. Con **Modalità multi-testa** o **Pile per regione**, la stampa può usare pile diverse dalla sequenza condivisa, quindi il report contrassegna i colori elencati e i ΔE come stime.
 
@@ -231,6 +234,8 @@ Attiva **Pile per regione** per dare a ogni colore dell’immagine la propria pi
 ## Stampa multi-testa
 
 Attiva la modalità multi-testa in Auto-paint e scegli 2–8 teste e una profondità di ricerca. Durante la creazione, l’ordine dei filamenti viene analizzato in background e a ogni regione dell’immagine viene assegnato il proprio filamento per ciascuno strato. L’anteprima mostra la miscela simulata; i colori fisici mostrano il filamento reale. La modalità multi-testa e Flat Paint si escludono a vicenda.
+
+Attivare **Modalità multi-testa** disattiva **Flat Paint** e **Pile per regione**, e attivare una di queste due opzioni disattiva **Modalità multi-testa**. Una breve nota accanto all’interruttore indica quale modalità è stata disattivata.
 
 Dopo una creazione riuscita, segui il programma delle teste nelle istruzioni di stampa: carica i filamenti indicati prima di stampare, lascia inutilizzate le teste contrassegnate come VUOTA e ricarica solo quelle segnalate a ogni punto di controllo. Esporta in 3MF per conservare le assegnazioni fisiche delle teste, i colori dei filamenti e i marcatori di pausa M600 agli stessi strati di cambio. Usa una stampante multi-testa compatibile e verifica assegnazioni, altezze degli strati e pause nello slicer.
 

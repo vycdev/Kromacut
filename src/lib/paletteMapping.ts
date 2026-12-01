@@ -648,8 +648,9 @@ export function isNotablePaletteGap(gap: PaletteGap | null | undefined): gap is 
 
 /** The gap an Apply measured, with what it describes. */
 export interface AppliedPaletteGap {
-    paletteId: string;
-    /** The enabled palette colors the Apply mapped to. */
+    /** The palettes checked for the Apply. */
+    paletteIds: string[];
+    /** The enabled colors of those palettes, combined, that the Apply mapped to. */
     colors: string[];
     /** The image the Apply produced. */
     imageSrc: string;
@@ -658,14 +659,17 @@ export interface AppliedPaletteGap {
 
 /**
  * The gap note to show, if any: only while the image the Apply produced is current and the same
- * palette, with the same enabled colors, is selected, and only when the gap is notable.
+ * palettes, with the same enabled colors, are checked, and only when the gap is notable.
  */
 export function visiblePaletteGap(
     applied: AppliedPaletteGap | null,
-    current: { imageSrc: string | null; paletteId: string; colors: string[] | undefined }
+    current: { imageSrc: string | null; paletteIds: string[]; colors: string[] | undefined }
 ): PaletteGap | null {
     if (!applied || !isNotablePaletteGap(applied.gap)) return null;
-    if (applied.imageSrc !== current.imageSrc || applied.paletteId !== current.paletteId) {
+    if (applied.imageSrc !== current.imageSrc) return null;
+    const appliedIds = new Set(applied.paletteIds);
+    const currentIds = new Set(current.paletteIds);
+    if (appliedIds.size !== currentIds.size || [...appliedIds].some((id) => !currentIds.has(id))) {
         return null;
     }
     const colors = current.colors ?? [];

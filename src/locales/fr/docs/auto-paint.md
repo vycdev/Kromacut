@@ -27,13 +27,14 @@ Pendant la recherche de filaments, **Annuler Auto-paint** arrête le traitement 
 | **Échantillon / Hex** | Choisissez la couleur opaque du filament ou saisissez son code hexadécimal. | Change les mélanges et la couleur du matériau exporté. Saisissez la couleur réelle de la bobine, pas une couleur de résultat souhaitée. |
 | **Nom** | Donnez une étiquette utile à la bobine. | L’identifie. Un nom vide revient à une étiquette automatique fondée sur la couleur. |
 | **HD** | Distance de masquage en éclairage frontal, de 0,01 à 2 mm. | Une HD plus courte masque plus vite les couleurs inférieures. Une HD plus longue exige plus d’épaisseur et transmet davantage à épaisseur égale. |
-| **Convertir depuis TD** | Saisissez la distance de transmission conventionnelle pour lithophanie/rétroéclairage et appuyez sur **Convertir**. | Convertit approximativement TD × 0,1, arrondi à 0,01 mm et borné à la plage HD. Ne reconvertissez pas une valeur HD. |
-| **Baguette** | Estime la HD depuis la couleur. | Estimation de départ, pas une mesure. |
-| **Badge d’état** | Examinez **Estimation** ou le niveau de confiance étalonné ; survolez pour les valeurs par canal RVB. | Décrit les observations HD de cette ligne, pas l’exactitude de toute l’image. |
+| **Pastille d’état** | Examinez **Estimation** ou le niveau de confiance étalonné ; survolez pour les valeurs par canal RVB. Cliquez dessus pour ouvrir le menu HD de la ligne. | Décrit les observations HD de cette ligne, pas l’exactitude de toute l’image. |
+| **Étalonner ce filament…** | Dans le menu de la pastille d’état, ouvre **Étalonner** avec ce filament déjà sélectionné. | Enregistrez des observations physiques pour cette seule bobine. |
+| **Estimer la HD à partir de la couleur** | Dans le menu de la pastille d’état, estime la HD à partir de la couleur de l’échantillon. | Estimation de départ, pas une mesure. |
+| **Convertir depuis TD…** | Dans le menu de la pastille d’état, saisissez la distance de transmission conventionnelle pour lithophanie/rétroéclairage et appuyez sur **Convertir**. | Convertit approximativement TD × 0,1, arrondi à 0,01 mm et borné à la plage HD. Ne reconvertissez pas une valeur HD. |
 | **Corbeille** | Retire la ligne. | Le filament n’est plus disponible. Les profils enregistrés ne changent pas tant qu’ils ne sont pas sauvegardés. |
 | **Étalonner** | Ouvre Distance de masquage, Épreuve de palette ou Matrice d’empilements. | Enregistrez des observations physiques avec les [Méthodes d’étalonnage](calibration-workflows). |
 
-Valider une valeur HD, convertir une TD ou utiliser la baguette efface l’étalonnage HD enregistré de cette ligne. Changer la couleur d’un filament étalonné rend son étalonnage inactif et utilise une estimation dérivée de la couleur. Revenir à la couleur mesurée peut réactiver l’étalonnage conservé, sauf s’il a été effacé ou remplacé entre-temps. Changer un nom n’est pas une mesure.
+Valider une valeur HD, convertir une TD ou utiliser **Estimer la HD à partir de la couleur** efface l’étalonnage HD enregistré de cette ligne. Changer la couleur d’un filament étalonné rend son étalonnage inactif et utilise une estimation dérivée de la couleur. Revenir à la couleur mesurée peut réactiver l’étalonnage conservé, sauf s’il a été effacé ou remplacé entre-temps. Changer un nom n’est pas une mesure.
 
 Le comportement mesuré des canaux affecte à la fois la couleur prédite et l’épaisseur de transition. Si le matériau ou le procédé change, ne supposez pas que l’ancien aperçu reste validé.
 
@@ -78,7 +79,7 @@ La compression peut supprimer des couleurs intermédiaires utiles. Ce n’est pa
 
 ## Détails imprimables
 
-Définissez la [**Largeur de ligne effective** dans **Paramètres d’impression 3D**](3d-mode#effective-line-width) à la largeur d’extrusion prévue par le logiciel de découpe, pas au diamètre de buse ni à la taille du pixel. L’aperçu des avertissements de largeur et le nettoyage facultatif des points isolés utilisent ce même réglage ; leurs commandes restent ici.
+Définissez la [**Largeur de ligne** dans **Paramètres d’impression 3D**](3d-mode#effective-line-width) à la largeur d’extrusion prévue par le logiciel de découpe, pas au diamètre de buse ni à la taille du pixel. L’aperçu des avertissements de largeur et le nettoyage facultatif des points isolés utilisent ce même réglage ; leurs commandes restent ici.
 
 Imaginez une **bande violette de deux pixels** sur fond bleu. À **0,10 mm/pixel**, la bande mesure **0,20 mm de large**. Si votre ligne d’extrusion prévue mesure **0,40 mm**, cette bande est plus étroite que la ligne. Kromacut peut la signaler **à risque**, mais la conserve même lorsque le nettoyage est activé. Une zone visible étroite peut appartenir à une couche de matériau sous-jacente bien plus large, et les trajectoires de découpe peuvent préserver des détails signalés par ce contrôle limité à l’image.
 
@@ -93,7 +94,7 @@ _Il s’agit d’une estimation de largeur, pas d’une trajectoire exacte de d�
 
 Les lignes fines, connexions diagonales, branches reliées à des zones plus larges, détails au bord de l’image et points voisins de transparence ou de plusieurs couleurs sont conservés. Le nettoyage ne transforme jamais un pixel en trou et ne modifie pas l’image 2D originale. Il est volontairement prudent et peut laisser des points indésirables ; utilisez le [nettoyage 2D](dedithering-cleanup) pour des retouches plus larges.
 
-Utilisez **Ouvrir l’aperçu** pour examiner :
+Utilisez **Aperçu** pour examiner :
 
 - **À risque :** l’orange marque les zones étroites de couleur source proches de couleurs plus larges ; le rose marque les zones fines sans voisin plus large. Les autres pixels sont assombris. Ce sont des avertissements, pas la prédiction qu’un détail ne peut pas être imprimé.
 - **Résultat :** les pixels reçus par la peinture automatique après le nettoyage facultatif. Ce n’est ni un aperçu de découpe ni une garantie d’imprimabilité.
@@ -129,6 +130,8 @@ La **Limite de correspondance unique (ΔE)** est une différence maximale strict
 
 **Exiger une correspondance unique pour chaque couleur** est activé par défaut. Les affectations incomplètes échouent. Désactivez-le pour une **palette partielle** : les couleurs sans correspondance perdent leurs résultats distincts et fusionnent dans les associations restantes. L’image reste remplie mais perd des distinctions. Si aucune couleur n’est admissible, même le mode partiel échoue, car il ne reste rien avec quoi fusionner.
 
+Après un calcul, une ligne sous ces réglages indique combien de couleurs ont été conservées et le pire ΔE conservé. **Détails** ouvre le détail complet dans la vue **Résultats**.
+
 L’optimiseur maximise d’abord les couleurs préservées et la couverture de l’image source. Il préfère ensuite moins d’apparitions répétées, moins de séquences de matériaux et moins de couches physiques, avant de réduire l’erreur dans la limite. Les budgets de répétition sont explorés progressivement et la recherche peut s’arrêter lorsque chaque couleur est préservée. Un contrôle final de suppression retire les séquences individuelles qui n’améliorent pas ces priorités.
 
 En cas d’échec strict, envisagez moins de couleurs 2D, davantage de hauteur ou de répétitions, un autre filament adapté, une limite ΔE plus grande ou la fusion partielle. Choisissez le compromis réellement voulu plutôt que d’augmenter une limite uniquement pour faire disparaître l’erreur.
@@ -145,7 +148,7 @@ _Mécanisme schématique, pas un résultat avant/après garanti. Des hauteurs de
 
 Lorsque le tramage est activé, la peinture automatique cherche une hauteur intermédiaire entre la couche choisie et une couche imprimable voisine si leur mélange améliore la correspondance prédite. Les correspondances exactes et les cibles calibrées conservent leur hauteur ; les zones sans mélange voisin utile restent inchangées. Régénérez le modèle après avoir modifié l’option, puis comparez l’aperçu et le résultat dans le logiciel de découpe. Désactiver le tramage rétablit la correspondance discrète habituelle.
 
-La taille des points suit la **Largeur de ligne effective** des **Paramètres d’impression 3D** par rapport à la **Taille du pixel**, arrondie à un bloc de pixels entiers. C’est une approximation, pas une garantie exacte de largeur minimale. Les zones de bord évitent le même traitement de tramage pour réduire les artefacts de frontière. Vérifiez les petits îlots et déplacements supplémentaires dans le logiciel de découpe.
+La taille des points suit la **Largeur de ligne** des **Paramètres d’impression 3D** par rapport à la **Taille des pixels**, arrondie à un bloc de pixels entiers. C’est une approximation, pas une garantie exacte de largeur minimale. Les zones de bord évitent le même traitement de tramage pour réduire les artefacts de frontière. Vérifiez les petits îlots et déplacements supplémentaires dans le logiciel de découpe.
 
 Lorsqu’une erreur fractionnaire existe, sa redistribution peut aider les tons larges tout en rendant les petits graphismes bruités ou la géométrie plus lourde. Elle ne peut ni ajouter une gamme de couleurs manquante ni valider un étalonnage non étayé. Lorsqu’elle crée beaucoup de petites zones, l’association à la peinture à plat peut être particulièrement coûteuse puisque ces zones partagent chaque couche couvrant toute l’emprise.
 
@@ -176,7 +179,7 @@ Une fois la peinture automatique calculée, le volet de droite affiche un sélec
 | **Étape suivante** | Que faire ensuite : imprimer une épreuve de palette pour les plus grandes couleurs simulées, terminer une épreuve de validation ou essayer un autre filament. **Suggérer le prochain filament** se trouve aussi ici. |
 | **Couleurs** | Chaque couleur de l’image à côté de la couleur d’impression prédite, avec son ΔE, l’origine de la prédiction et sa part de l’image. La couleur la moins fidèle est signalée. |
 | **Typique** / **95e centile** / **Pire** | **Typique** est le ΔE médian pondéré par la surface de l’image. Au plus 5 % de la surface de l’image ayant une prédiction sont moins bons que le **95e centile**. **Pire** est la couleur la moins fidèle. |
-| **Zones de transition** et **Détails** | Repliées par défaut. Détails regroupe les facteurs de la confiance du résultat, le modèle d’apparence et les statistiques de l’optimiseur décrits ci-dessous. |
+| **Zones de transition** et **Détails** | Repliées par défaut. Détails regroupe le détail de la séparation des couleurs, les facteurs de la confiance du résultat, le modèle d’apparence et les statistiques de l’optimiseur décrits ci-dessous. |
 
 Le ΔE compare une couleur cible à la prédiction que Kromacut en fait. Un faible ΔE signifie seulement que la prédiction est proche ; une prédiction simulée peut tout de même différer de l’impression réelle. Lorsque **Correspondance des couleurs améliorée** est désactivée, une génération standard règle les hauteurs selon la luminance plutôt que selon ces correspondances : le rapport indique donc que les couleurs listées sont seulement les correspondances imprimables les plus proches. Avec **Mode multi-têtes** ou **Empilements par région**, l’impression peut utiliser d’autres empilements que la séquence commune : le rapport signale donc les couleurs listées et les ΔE comme des estimations.
 
@@ -231,6 +234,8 @@ Activez **Empilements par région** pour donner à chaque couleur de l’image s
 ## Impression multi-têtes
 
 Activez le mode multi-têtes dans Auto-paint, puis choisissez 2 à 8 têtes et une profondeur de recherche. La construction analyse les ordres de filaments en arrière-plan et attribue à chaque région de l’image son propre filament à chaque couche. L’aperçu montre le mélange simulé ; les couleurs physiques montrent le filament réel. Le mode multi-têtes et Flat Paint sont incompatibles.
+
+Activer **Mode multi-têtes** désactive **Peinture à plat** et **Empilements par région**, et activer l’une de ces deux options désactive **Mode multi-têtes**. Une courte note près de l’interrupteur indique quel mode a été désactivé.
 
 Après une construction réussie, suivez le planning des têtes dans les instructions d’impression : chargez les filaments indiqués avant d’imprimer, laissez les têtes marquées VIDE inutilisées et ne rechargez que les têtes signalées à chaque point de contrôle. Exportez en 3MF pour conserver les affectations physiques des têtes, les couleurs des filaments et les marqueurs de pause M600 aux mêmes couches de changement. Utilisez une imprimante multi-têtes compatible et vérifiez les affectations, les hauteurs de couche et les pauses dans votre trancheur.
 

@@ -67,7 +67,7 @@ Oui. Exportez les palettes 2D personnalisées au format `.kpal` et les profils d
 
 ## Une taille de pixel plus petite remplace-t-elle une buse plus fine ?
 
-Non. La taille du pixel définit les dimensions physiques des pixels de l’image. Elle peut rendre un trait plus fin que le cordon extrudé que votre buse peut produire. Réglez **Largeur de ligne effective** dans **Paramètres d’impression 3D**, utilisez l’aperçu des détails imprimables en peinture automatique et examinez le résultat découpé. Consultez [Mode 3D](3d-mode).
+Non. La taille du pixel définit les dimensions physiques des pixels de l’image. Elle peut rendre un trait plus fin que le cordon extrudé que votre buse peut produire. Réglez **Largeur de ligne** dans **Paramètres d’impression 3D**, utilisez l’aperçu des détails imprimables en peinture automatique et examinez le résultat découpé. Consultez [Mode 3D](3d-mode).
 
 ## Mon étalonnage reste-t-il valable avec une autre hauteur de couche ?
 

@@ -27,6 +27,9 @@
     "colorCount_one": "{{count}} colore",
     "colorCount_other": "{{count}} colori",
     "colorCount_many": "{{count}} colori",
+    "paletteCount_one": "{{count}} tavolozza",
+    "paletteCount_other": "{{count}} tavolozze",
+    "paletteCount_many": "{{count}} tavolozze",
     "keepDetail": "Mantieni i dettagli",
     "keepDetailDescription": "Mantiene distinti i colori vicini quando la tavolozza lo consente, con una lieve perdita di fedeltà cromatica.",
     "paletteGap": {

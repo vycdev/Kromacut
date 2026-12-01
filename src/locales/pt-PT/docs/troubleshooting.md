@@ -37,11 +37,11 @@ Experimente por esta ordem:
 2. Em Manual, verifique o número de cores. Muitas cores criam muitas fatias empilhadas e aumentam naturalmente a altura.
 3. Reduza cores em **2D** se não precisar de cada uma como camada separada.
 4. Em Manual, reduza uma ou mais espessuras de cor.
-5. Confirme que **Altura de camada** e **Altura da primeira camada** correspondem ao laminador.
+5. Confirme que **Altura de camada** e **Primeira camada** correspondem ao laminador.
 
 ## O modelo é demasiado grande em X ou Y
 
-Reduza **Tamanho do píxel (XY)**. Recorte primeiro margens ou fundo sem uso.
+Reduza **Tamanho do píxel**. Recorte primeiro margens ou fundo sem uso.
 
 ## A imagem tem pontos ou ilhas pequenas
 

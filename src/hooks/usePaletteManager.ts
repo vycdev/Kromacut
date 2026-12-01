@@ -13,11 +13,12 @@ import {
     parseCustomPaletteFile,
     exportCustomPaletteBlob,
     customPaletteFileName,
-    loadSelectedPalette,
-    saveSelectedPalette,
+    loadSelectedPaletteIds,
+    saveSelectedPaletteIds,
     enabledColors,
     clonePalette,
 } from '../lib/paletteManager';
+import { samePaletteSelection } from '../lib/paletteSelection';
 
 /**
  * Convert a CustomPalette to the built-in Palette shape for the dropdown.
@@ -61,15 +62,23 @@ export function usePaletteManager() {
     const [importFeedback, setImportFeedback] = useState<string | null>(null);
     const importInputRef = useRef<HTMLInputElement>(null);
 
-    // The initially selected palette from localStorage (or 'auto')
-    const [selectedPalette, setSelectedPaletteState] = useState<string>(
-        () => loadSelectedPalette() ?? 'auto'
-    );
+    // The checked palettes from localStorage; [] is Auto.
+    const [selectedPaletteIds, setSelectedPaletteIdsState] =
+        useState<string[]>(loadSelectedPaletteIds);
+    // The palette that Edit, Clone, Export and Delete act on: the only checked palette, or 'auto'
+    // when none or several are checked.
+    const selectedPalette = selectedPaletteIds.length === 1 ? selectedPaletteIds[0] : 'auto';
 
-    const setSelectedPalette = useCallback((id: string) => {
-        setSelectedPaletteState(id);
-        saveSelectedPalette(id);
+    const setSelectedPaletteIds = useCallback((ids: string[]) => {
+        setSelectedPaletteIdsState(ids);
+        saveSelectedPaletteIds(ids);
     }, []);
+
+    /** Check only this palette ('auto' clears the selection). */
+    const setSelectedPalette = useCallback(
+        (id: string) => setSelectedPaletteIds(id === 'auto' ? [] : [id]),
+        [setSelectedPaletteIds]
+    );
 
     // Merge built-in + custom palettes for the dropdown
     const allPalettes: MergedPalette[] = useMemo(() => {
@@ -170,11 +179,11 @@ export function usePaletteManager() {
             }
             setCustomPalettes(updated);
             setImportFeedback(null);
-            if (selectedPalette === id) {
-                setSelectedPalette('auto');
+            if (selectedPaletteIds.includes(id)) {
+                setSelectedPaletteIds(selectedPaletteIds.filter((selected) => selected !== id));
             }
         },
-        [customPalettes, selectedPalette, setCustomPalettes, setSelectedPalette]
+        [customPalettes, selectedPaletteIds, setCustomPalettes, setSelectedPaletteIds]
     );
 
     // ---- Import / Export ----
@@ -257,20 +266,21 @@ export function usePaletteManager() {
         return () => clearTimeout(timer);
     }, [importFeedback]);
 
-    // If the selected palette was deleted externally, fall back to auto
+    // Uncheck palettes that no longer exist, keeping the rest checked; none left is Auto.
     useEffect(() => {
-        if (selectedPalette === 'auto') return;
-        const exists = allPalettes.some((p) => p.id === selectedPalette);
-        if (!exists) {
-            setSelectedPalette('auto');
+        const available = selectedPaletteIds.filter((id) => allPalettes.some((p) => p.id === id));
+        if (!samePaletteSelection(available, selectedPaletteIds)) {
+            setSelectedPaletteIds(available);
         }
-    }, [allPalettes, selectedPalette, setSelectedPalette]);
+    }, [allPalettes, selectedPaletteIds, setSelectedPaletteIds]);
 
     return {
         customPalettes,
         allPalettes,
         selectedPalette,
         setSelectedPalette,
+        selectedPaletteIds,
+        setSelectedPaletteIds,
         findPalette,
         importFeedback,
         importInputRef,

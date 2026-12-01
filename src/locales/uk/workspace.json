@@ -28,6 +28,10 @@
     "colorCount_other": "{{count}} кольору",
     "colorCount_few": "{{count}} кольори",
     "colorCount_many": "{{count}} кольорів",
+    "paletteCount_one": "{{count}} палітра",
+    "paletteCount_other": "{{count}} палітри",
+    "paletteCount_few": "{{count}} палітри",
+    "paletteCount_many": "{{count}} палітр",
     "keepDetail": "Зберігати деталі",
     "keepDetailDescription": "Зберігає сусідні кольори різними, коли палітра це дозволяє, ціною невеликої втрати точності кольору.",
     "paletteGap": {

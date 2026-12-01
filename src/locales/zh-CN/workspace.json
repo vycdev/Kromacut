@@ -26,6 +26,8 @@
         "apply": "应用",
         "colorCount_one": "{{count}} 种颜色",
         "colorCount_other": "{{count}} 种颜色",
+        "paletteCount_one": "{{count}} 个调色板",
+        "paletteCount_other": "{{count}} 个调色板",
         "keepDetail": "保留细节",
         "keepDetailDescription": "在调色板允许时让相邻颜色保持区分，色彩准确度会略有下降。",
         "paletteGap": {

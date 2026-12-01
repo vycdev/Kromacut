@@ -26,6 +26,8 @@
         "apply": "প্রয়োগ করুন",
         "colorCount_one": "{{count}}টি রঙ",
         "colorCount_other": "{{count}}টি রঙ",
+        "paletteCount_one": "{{count}}টি প্যালেট",
+        "paletteCount_other": "{{count}}টি প্যালেট",
         "keepDetail": "বিস্তারিত বজায় রাখুন",
         "keepDetailDescription": "প্যালেটে সুযোগ থাকলে পাশাপাশি রঙগুলো আলাদা রাখে; রঙের নির্ভুলতা সামান্য কমে।",
         "paletteGap": {

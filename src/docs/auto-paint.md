@@ -21,19 +21,20 @@ During the filament search, **Cancel Auto-paint** stops the background worker. A
 
 ## Filament Inputs
 
-| Control                | What to enter or do                                                                  | Effect                                                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Add Filament**       | Create a new neutral-gray row.                                                       | Adds an available material, not a physical printer slot.                                                           |
-| **Color swatch / Hex** | Choose the filament's opaque color or enter hex.                                     | Changes blends and exported material color. Enter the actual spool color, not a desired output color.              |
-| **Name**               | Give the spool a useful label.                                                       | Identifies it. A blank name returns to an automatic color-based label.                                             |
-| **HD**                 | Frontlit hiding distance, 0.01 to 2 mm.                                              | Shorter HD hides lower colors faster. Longer HD needs more thickness and transmits more at the same thickness.     |
-| **Convert from TD**    | Enter conventional lithophane/backlit Transmission Distance and press **Convert**.   | Converts approximately TD × 0.1, rounded to 0.01 mm and bounded to the HD range. Do not convert an HD value again. |
-| **Wand**               | Estimate HD from color.                                                              | A starting guess, not a measurement.                                                                               |
-| **Status badge**       | Inspect **Estimate** or a calibrated confidence label; hover for RGB-channel values. | Describes HD evidence for this row, not whole-image accuracy.                                                      |
-| **Trash**              | Remove the row.                                                                      | That filament is no longer available. Saved profiles are unchanged until saved.                                    |
-| **Calibrate**          | Open Hiding Distance, Palette Proof, or Stack Matrix.                                | Record physical evidence using [Calibration workflows](calibration-workflows).                                     |
+| Control                      | What to enter or do                                                                                                      | Effect                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| **Add Filament**             | Create a new neutral-gray row.                                                                                           | Adds an available material, not a physical printer slot.                                                           |
+| **Color swatch / Hex**       | Choose the filament's opaque color or enter hex.                                                                         | Changes blends and exported material color. Enter the actual spool color, not a desired output color.              |
+| **Name**                     | Give the spool a useful label.                                                                                           | Identifies it. A blank name returns to an automatic color-based label.                                             |
+| **HD**                       | Frontlit hiding distance, 0.01 to 2 mm.                                                                                  | Shorter HD hides lower colors faster. Longer HD needs more thickness and transmits more at the same thickness.     |
+| **Status chip**              | Inspect **Estimate** or a calibrated confidence label; hover for RGB-channel values. Click it to open the row's HD menu. | Describes HD evidence for this row, not whole-image accuracy.                                                      |
+| **Calibrate this filament…** | In the status chip menu, open **Calibrate** with this filament already selected.                                         | Record physical evidence for just this spool.                                                                      |
+| **Estimate HD from color**   | In the status chip menu, estimate HD from the swatch color.                                                              | A starting guess, not a measurement.                                                                               |
+| **Convert from TD…**         | In the status chip menu, enter conventional lithophane/backlit Transmission Distance and press **Convert**.              | Converts approximately TD × 0.1, rounded to 0.01 mm and bounded to the HD range. Do not convert an HD value again. |
+| **Trash**                    | Remove the row.                                                                                                          | That filament is no longer available. Saved profiles are unchanged until saved.                                    |
+| **Calibrate**                | Open Hiding Distance, Palette Proof, or Stack Matrix.                                                                    | Record physical evidence using [Calibration workflows](calibration-workflows).                                     |
 
-Committing an HD value, converting TD, or using the wand clears that row's stored HD calibration. Changing a calibrated filament's color makes its calibration inactive and uses a color-derived estimate. Reverting to the measured color can reactivate preserved calibration unless it was cleared or replaced meanwhile. A name change is not a measurement.
+Committing an HD value, converting TD, or using **Estimate HD from color** clears that row's stored HD calibration. Changing a calibrated filament's color makes its calibration inactive and uses a color-derived estimate. Reverting to the measured color can reactivate preserved calibration unless it was cleared or replaced meanwhile. A name change is not a measurement.
 
 Measured channel behavior affects both predicted color and transition thickness. If material or process changes, do not assume the old preview remains verified.
 
@@ -78,7 +79,7 @@ Compression can remove useful intermediate colors. It is not uniform scaling of 
 
 ## Printable Detail
 
-Set [**Effective line width** in **3D Print Settings**](3d-mode#effective-line-width) to the slicer's intended extrusion width, not nozzle diameter or Pixel Size. Auto-paint's width-warning preview and optional isolated-speck cleanup use that same setting; their controls remain here.
+Set [**Line width** in **3D Print Settings**](3d-mode#effective-line-width) to the slicer's intended extrusion width, not nozzle diameter or Pixel size. Auto-paint's width-warning preview and optional isolated-speck cleanup use that same setting; their controls remain here.
 
 Think of a **two-pixel purple stripe** on a blue background. At **0.10 mm/pixel**, the stripe is **0.20 mm wide**. If your planned extrusion line is **0.40 mm wide**, that stripe is narrower than the line. Kromacut can flag it as **at risk**, but keeps the stripe even with cleanup on. A thin visible image region can be part of a much wider underlying material layer, and slicer toolpaths can preserve detail that this image-only check flags.
 
@@ -93,7 +94,7 @@ _This is a width estimate, not an exact slicer toolpath. The colored bars compar
 
 Thin lines, diagonal connections, branches attached to wider regions, image-edge detail, and specks beside transparency or multiple colors are kept. Cleanup never turns a pixel into a hole or edits your original 2D image. It is deliberately cautious and may leave unwanted speckles; use [2D cleanup](dedithering-cleanup) for broader image editing.
 
-Use **Open preview** to inspect:
+Use **Preview** to inspect:
 
 - **At risk:** amber marks thin source-color regions near wider colors; pink marks thin regions without a wider neighbor. Other pixels are dimmed. These are warnings, not a prediction that the detail cannot print.
 - **Result:** the pixels Auto-paint receives after the optional cleanup. This is not a slicer preview or a printability guarantee.
@@ -129,6 +130,8 @@ Ordinary matching may map different image colors to the same output. Enable **Pr
 
 **Require a unique match for every color** is enabled by default. Incomplete assignments fail. Turn it off for a **partial palette**: unmatched colors lose their distinct outputs and merge into surviving mappings. The image stays filled but loses distinctions. If no color is eligible, even partial mode fails because nothing survives to merge into.
 
+After a calculation, a one-line result under these settings shows how many colors were kept and the worst preserved ΔE. **Details** opens the full breakdown in the **Results** view.
+
 The optimizer first maximizes preserved colors and source-image coverage. Then it prefers fewer repeated appearances, fewer material runs, and fewer physical layers, before lower in-limit error. Repeat allowances are explored progressively and search can stop once every color is preserved. A final deletion check removes individual runs that do not improve those priorities.
 
 For strict failure, consider fewer 2D colors, more height or repeats, another suitable filament, a larger ΔE limit, or partial merging. Choose the tradeoff you actually want instead of raising a limit just to dismiss the error.
@@ -145,7 +148,7 @@ _Schematic mechanism, not a guaranteed before-and-after result. Different top he
 
 With dithering enabled, Auto-paint looks for an intermediate height between the selected layer and an adjacent printable layer when their blend improves the predicted match. Exact color matches and calibrated target matches stay at their selected heights; regions with no useful neighboring blend remain unchanged. Rebuild the model after changing the setting, then compare the preview and slicer output. Turning dithering off restores ordinary discrete matching.
 
-Dot size follows **Effective line width** in **3D Print Settings** relative to **Pixel Size**, rounded to a whole-pixel block size. This is approximate, not an exact minimum-width guarantee. Edge regions avoid the same dithering treatment to reduce boundary artifacts. Check the slicer for tiny islands and extra travel.
+Dot size follows **Line width** in **3D Print Settings** relative to **Pixel size**, rounded to a whole-pixel block size. This is approximate, not an exact minimum-width guarantee. Edge regions avoid the same dithering treatment to reduce boundary artifacts. Check the slicer for tiny islands and extra travel.
 
 Where fractional-height error is available, redistribution can help broad tones while making tiny graphics noisy or geometry heavier. It cannot add missing gamut or validate unsupported calibration. When it creates many small regions, combining it with Flat Paint can be especially expensive because those regions share each full-footprint layer.
 
@@ -176,7 +179,7 @@ After Auto-paint computes, the right pane shows a **3D model** / **Results** swi
 | **Next step**                                 | What to do next: print a Palette Proof for the largest simulated colors, complete a validation proof, or try another filament. **Suggest next filament** is here too.  |
 | **Colors**                                    | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged.                     |
 | **Typical** / **95th percentile** / **Worst** | **Typical** is the median ΔE by image area. At most 5% of the image area with a prediction is worse than the **95th percentile**. **Worst** is the single worst color. |
-| **Transition zones** and **Details**          | Collapsed by default. Details holds Result Confidence factors, the appearance model, and optimizer statistics described below.                                         |
+| **Transition zones** and **Details**          | Collapsed by default. Details holds the color separation breakdown, Result Confidence factors, the appearance model, and optimizer statistics described below.         |
 
 ΔE compares a target color with Kromacut's prediction for it. A small ΔE only means the prediction is close; a simulated prediction can still differ from the real print. With **Enhanced color matching** off, a standard build sets heights by brightness instead of by these matches, so the report says the listed colors are only the closest printable matches. With **Multi-head mode** or **Per-region stacks**, the print can use other stacks than the shared sequence, so the report marks the listed colors and ΔE as estimates.
 
@@ -231,6 +234,8 @@ Turn on **Per-region stacks** to give each image color its own filament stack. N
 ## Multi-head printing
 
 Enable Multi-head mode in Auto-paint and choose 2–8 heads and a search depth. Building analyzes filament orders in the background and assigns each image region its own filament on each layer. The preview shows the simulated blend; Physical colors shows the actual filament. Multi-head and Flat Paint are mutually exclusive.
+
+Turning on **Multi-head mode** turns **Flat Paint** and **Per-region stacks** off, and turning either of those on turns **Multi-head mode** off. A short note next to the switch says which mode was turned off.
 
 After a successful build, follow the Head Schedule in Print Instructions: load the listed filaments before printing, leave EMPTY heads unused, and replace only the flagged heads at each checkpoint. Export as 3MF to preserve physical head assignments, filament colors, and M600 pause markers at those same swap layers. Use a compatible multi-head printer and verify head mapping, layer heights, and pauses in your slicer.
 

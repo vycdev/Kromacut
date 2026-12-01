@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import React from 'react';
-import { Loader2, Maximize2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 import {
     AlertDialog,
@@ -11,7 +11,6 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
 import {
     PRINTABLE_FEATURE_NEIGHBOR_TAKEOVER,
     PRINTABLE_FEATURE_NO_SUPPORT,
@@ -21,6 +20,7 @@ import {
 interface PrintableFeaturePreviewProps {
     simulation?: PrintableFeatureSimulation;
     isComputing: boolean;
+    className?: string;
 }
 
 type PreviewMode = 'result' | 'risk';
@@ -28,6 +28,7 @@ type PreviewMode = 'result' | 'risk';
 export default function PrintableFeaturePreview({
     simulation,
     isComputing,
+    className = '',
 }: PrintableFeaturePreviewProps) {
     const { t } = useTranslation('printing');
     const [canvas, setCanvas] = React.useState<HTMLCanvasElement | null>(null);
@@ -79,7 +80,9 @@ export default function PrintableFeaturePreview({
 
     if (isComputing && !simulation) {
         return (
-            <div className="flex h-10 items-center gap-2 rounded-md border border-border/60 bg-background/40 px-3 text-[11px] text-muted-foreground">
+            <div
+                className={`flex min-h-7 items-center gap-2 text-[11px] text-muted-foreground ${className}`}
+            >
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 {t('printableFeaturePreview.checking')}
             </div>
@@ -96,33 +99,28 @@ export default function PrintableFeaturePreview({
 
     return (
         <AlertDialog open={open} onOpenChange={setOpen}>
-            <div
-                data-testid="printable-detail-summary"
-                className="flex items-center justify-between gap-3 rounded-md border border-border/60 bg-background/40 p-2.5"
-            >
-                <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-foreground">
-                        {t('printableFeaturePreview.printableDetail')}
-                    </p>
-                    <p className="truncate text-[10px] text-muted-foreground">
-                        {t('printableFeaturePreview.summary', {
-                            percentage: affectedPercent.toFixed(affectedPercent < 1 ? 1 : 0),
-                            cleanup: diagnostics.omitAtRiskPixels
-                                ? omittedSummary
-                                : t('printableFeaturePreview.cleanupOff'),
-                        })}
-                    </p>
-                </div>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setOpen(true)}
-                    className="h-7 shrink-0 gap-1.5 px-2 text-[10px]"
+            <div className={`flex min-h-7 items-center justify-between gap-3 ${className}`}>
+                <p
+                    data-testid="printable-detail-summary"
+                    className="min-w-0 truncate text-[11px] text-muted-foreground"
                 >
-                    <Maximize2 className="h-3 w-3" />
-                    {t('printableFeaturePreview.openPreview')}
-                </Button>
+                    <span className="sr-only">
+                        {t('printableFeaturePreview.printableDetail')}:{' '}
+                    </span>
+                    {t('printableFeaturePreview.flaggedSummary', {
+                        percentage: affectedPercent.toFixed(affectedPercent < 1 ? 1 : 0),
+                        omitted: diagnostics.omitAtRiskPixels
+                            ? omittedSummary
+                            : t('printableFeaturePreview.cleanupOff'),
+                    })}
+                </p>
+                <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    className="shrink-0 cursor-pointer rounded-sm text-[11px] text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                    {t('printableFeaturePreview.preview')}
+                </button>
             </div>
 
             <AlertDialogContent className="flex max-h-[92vh] w-[96vw] max-w-[1200px] flex-col gap-3 p-4 sm:rounded-lg">

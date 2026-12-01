@@ -20,9 +20,9 @@ L’**Algoritmo** raggruppa prima in una tavolozza intermedia di cui Kromacut sc
 | Campo o azione | Significato |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tavolozza: Automatico | Trova colori dipendenti dall’immagine, poi ne limita il numero. |
-| Tavolozza: integrata, fornitore o personalizzata | Mappa l’intermedio sui colori abilitati. Non tutti quelli disponibili devono apparire. |
+| Tavolozza: integrata, fornitore o personalizzata | Mappa l’intermedio sui colori abilitati di tutte le tavolozze spuntate. Non tutti quelli disponibili devono apparire. |
 | Mantieni i dettagli | Solo tavolozze fisse; disattivato per impostazione predefinita. Mantiene distinti i colori vicini quando la tavolozza lo consente, con una lieve perdita di fedeltà cromatica. |
-| Numero di colori | Limite finale Automatico: 2–256, predefinito 16. Disattivato per tavolozza fissa. |
+| Numero di colori | Limite finale Automatico: 2–256, predefinito 16. Con tavolozze fisse è disattivato e mostra quanti colori abilitati offrono. |
 | Algoritmo | Metodo della prima fase. Predefinito: K-means. |
 | Applica | Elabora l’immagine sottostante e crea un passo Annulla. Cambiare un’impostazione da solo non ricolora. |
 | Freccia di ripristino | Ripristina Automatico, 16 colori e K-means e disattiva Mantieni i dettagli. Non recupera un’immagine precedente. |
@@ -50,9 +50,11 @@ Non esiste un algoritmo universalmente migliore. Controlla soggetto, scritte pic
 
 Una tavolozza fissa offre solo i colori scelti. Dopo l’eventuale prima riduzione, ogni pixel non trasparente va al colore disponibile più vicino in Lab. È corrispondenza d’immagine, non simulazione ottica dei filamenti.
 
+Puoi spuntare più tavolozze nell’elenco **Tavolozza**, per esempio le tavolozze dei fornitori delle bobine che possiedi più una tavolozza personalizzata con colori extra. Applica mappa allora sui colori abilitati di tutte le tavolozze spuntate insieme; un colore presente in più di una conta una volta sola. Il campo mostra quante tavolozze sono spuntate e quanti colori contengono. Spuntare **Automatico** toglie la spunta alle altre, e togliere la spunta all’ultima tavolozza riporta ad Automatico. Mantieni i dettagli e la nota sui colori mancanti descritta sotto valgono per tutte le tavolozze spuntate.
+
 Con **Mantieni i dettagli** attivo, Kromacut sceglie i colori della tavolozza per tutti i colori di origine insieme invece che uno alla volta. Bilancia quanto ogni colore resta vicino con i bordi tra colori che si toccano: quando due colori vicini finirebbero sullo stesso colore della tavolozza, può spostarne uno su un altro colore vicino perché il bordo resti visibile, e penalizza l’inversione del lato più chiaro. Pieghe e contorni che la corrispondenza al colore più vicino appiattisce possono così sopravvivere, con una differenza cromatica media leggermente maggiore. Sulle foto molto dettagliate può aggiungere puntini di un colore vicino della tavolozza e, accanto a un tono che manca alla tavolozza, può ombreggiare un bordo al contrario: confronta quindi il risultato con Annulla. La stessa immagine con le stesse impostazioni dà sempre lo stesso risultato. L’interruttore vale per la sessione e si disattiva con la freccia di ripristino. Con l’algoritmo Nessuno (solo post-elaborazione) su una foto, solo i 1.024 colori più frequenti vengono scelti così; gli altri prendono il colore della tavolozza più vicino.
 
-Dopo Applica con una tavolozza fissa, compare una nota quando almeno un quarto dell’immagine dista più di ΔE 20 da ogni colore attivo della tavolozza, per esempio: «Il 32% dell’immagine non ha un colore vicino in questa tavolozza, soprattutto toni scuri. Valuta di aggiungere un filamento scuro.» Nessuna corrispondenza può recuperare toni che mancano alla tavolozza; aggiungere o attivare un colore più vicino sì. La nota è solo informativa: non cambia nulla e scompare dopo Annulla, qualsiasi altra modifica dell’immagine o una modifica della tavolozza. La percentuale conta solo i pixel visibili, così come sono dopo il passaggio Algoritmo.
+Dopo Applica con una tavolozza fissa, compare una nota quando almeno un quarto dell’immagine dista più di ΔE 20 da ogni colore attivo della tavolozza, per esempio: «Il 32% dell’immagine non ha un colore vicino in questa tavolozza, soprattutto toni scuri. Valuta di aggiungere un filamento scuro.» Nessuna corrispondenza può recuperare toni che mancano alla tavolozza; aggiungere o attivare un colore più vicino sì. La nota è solo informativa: non cambia nulla e scompare dopo Annulla, qualsiasi altra modifica dell’immagine o una modifica alle tavolozze spuntate o ai loro colori. La percentuale conta solo i pixel visibili, così come sono dopo il passaggio Algoritmo.
 
 Le **Tavolozze dei fornitori** sono riferimenti non ufficiali di nomi e colori esadecimali. I valori esadecimali provengono dalle fonti citate qui e possono differire dai colori sulle pagine dei produttori. Le tavolozze non garantiscono disponibilità attuale né colore stampato. Per esempio Bambu usa la [tabella esadecimale dei filamenti Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut non è affiliato né approvato dai produttori.
 
@@ -66,19 +68,19 @@ Le tavolozze integrate e dei fornitori sono di sola lettura. Clonale per persona
 
 | Controllo | Cosa fare |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Crea tavolozza | Assegna nome e almeno un colore valido abilitato. Viene selezionata. |
+| Crea tavolozza | Assegna nome e almeno un colore valido abilitato. Diventa l’unica tavolozza spuntata. |
 | Modifica tavolozza selezionata | Cambia la tavolozza, non i pixel correnti. Applica poi quantizzazione. |
 | Aggiungi colore | Aggiunge selettore, esadecimale e nome facoltativo. Validi `#RGB` o `#RRGGBB`; righe non valide escluse al salvataggio. |
 | Nome facoltativo | Etichetta il colore, per esempio con la bobina. Non cambia la corrispondenza. |
 | Occhio | Disabilita senza cancellare. Deve rimanere almeno un colore valido attivo. |
 | Rimuovi riga | Cancella la riga; non puoi rimuovere l’ultima. |
 | Clona | Copia una tavolozza diversa da Automatico in una modificabile, preservando nomi e disabilitazioni. |
-| Importa | Legge `.kpal` e segnala importati, sovrascritti, duplicati o rinominati. Seleziona la prima importata quando applicabile. |
+| Importa | Legge `.kpal` e segnala importati, sovrascritti, duplicati o rinominati. Spunta solo la prima importata quando applicabile. |
 | Esporta | Salva la personalizzata in `.kpal`, con nomi e disabilitati. Clona prima le integrate per una copia modificabile. |
-| Elimina tavolozza selezionata | Rimuove il salvataggio e torna a Automatico. Non cancella pixel. |
+| Elimina tavolozza selezionata | Rimuove il salvataggio e toglie la spunta; se nient’altro è spuntato, Tavolozza torna ad Automatico. Non cancella pixel. |
 | Salva / Annulla | Conferma o scarta la bozza. |
 
-**Le mie bobine (5/8)** significa cinque colori abilitati su otto. Partecipano solo gli abilitati. Tavolozze e selezione si salvano localmente: esporta copie prima di cancellare dati. Sono separate dai [profili filamenti](settings-and-controls#filament-profile-files).
+Modifica, Clona, Esporta ed Elimina agiscono su una sola tavolozza, quindi sono disponibili solo con esattamente una tavolozza spuntata. **Le mie bobine (5/8)** significa cinque colori abilitati su otto. Partecipano solo gli abilitati. Tavolozze e spunte si salvano localmente: esporta copie prima di cancellare dati. Sono separate dai [profili filamenti](settings-and-controls#filament-profile-files).
 
 ## Colori dell’immagine
 

@@ -67,7 +67,7 @@ Sì. Esporta tavolozze 2D in `.kpal` e profili Auto-paint in `.kfil`. I vecchi `
 
 ## Pixel più piccoli sostituiscono un ugello più piccolo?
 
-No. Dimensione pixel determina la dimensione fisica. Può creare tratti più stretti dell’estrusione. Imposta **Larghezza linea effettiva** nelle **Impostazioni stampa 3D**, usa il controllo dei dettagli e verifica lo slicing. Vedi [Modalità 3D](3d-mode).
+No. Dimensione pixel determina la dimensione fisica. Può creare tratti più stretti dell’estrusione. Imposta **Larghezza linea** nelle **Impostazioni stampa 3D**, usa il controllo dei dettagli e verifica lo slicing. Vedi [Modalità 3D](3d-mode).
 
 ## La calibrazione vale con un’altra altezza strato?
 

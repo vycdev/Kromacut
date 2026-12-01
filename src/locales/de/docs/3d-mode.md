@@ -13,14 +13,16 @@ Der 3D-Modus macht Bildfarben zu physischen Schichten. Bereite das Bild in 2D vo
 
 ## 3D-Druckeinstellungen
 
+Die Karte zeigt **Pixelgröße** und **Linienbreite**, darunter **Schichthöhe** und **Erste Schicht**, in einem Raster aus zwei mal zwei Feldern; die Einheit steht jeweils im Feld. In einer schmalen Seitenleiste stehen die Felder in einer Spalte untereinander. Fahre mit dem Mauszeiger über das ⓘ neben **Glatte Vernetzung** oder tippe darauf, um eine kurze Erklärung der Glättung zu sehen.
+
 | Steuerelement | Auswirkung auf das Modell | Was zu prüfen ist |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Pixelgröße (XY)** | Millimeter je Bildpixel in beiden horizontalen Richtungen. | Die Anzeige **Modell** schätzt physische Breite, Höhe und Tiefe vor dem Erstellen. |
+| **Pixelgröße** | Millimeter je Bildpixel in beiden horizontalen Richtungen. | Die Zeile **Modell** unter den Feldern schätzt physische Breite, Höhe und Tiefe vor dem Erstellen. |
 | **Schichthöhe** | Der reguläre vertikale Schritt für Höhen und Wechsel. | Mit dem Slicer abgleichen. Kleinere Schichten ermöglichen feinere Höhenabstufungen, keine schmaleren Extrusionslinien. |
-| **Höhe der ersten Schicht** | Der erste Schritt über der Druckplatte. | Getrennt abgleichen. Die erste Farbe muss mindestens so dick sein wie der größere Wert aus regulärer und erster Schichthöhe. |
-| **Effektive Linienbreite** | Extrusionsbreite für Auto-paints Prüfung druckbarer Details und Höhen-Dithering. | Die geplante Slicer-Linienbreite verwenden, nicht Düsendurchmesser oder Pixelgröße. Ändert das Druckerprofil nicht. |
+| **Erste Schicht** | Der erste Schritt über der Druckplatte. | Getrennt abgleichen. Die erste Farbe muss mindestens so dick sein wie der größere Wert aus regulärer und erster Schichthöhe. |
+| **Linienbreite** | Extrusionsbreite für Auto-paints Prüfung druckbarer Details und Höhen-Dithering. | Die geplante Slicer-Linienbreite verwenden, nicht Düsendurchmesser oder Pixelgröße. Ändert das Druckerprofil nicht. |
 | **Glatte Vernetzung** | Ersetzt pixelgestufte Grenzen durch geglättete, verbundene Konturen. | Ändert die Exportgeometrie, nicht nur die Beleuchtung. Fügt keine Bilddetails hinzu und bügelt die Oberfläche nicht. |
-| **Zurücksetzen** | Stellt 0,1 mm/Pixel, 0,12 mm reguläre Schichthöhe, 0,2 mm erste Schichthöhe und 0,42 mm effektive Linienbreite wieder her und deaktiviert die Glättung. | Setzt auch manuelle Dicken auf Mindestwerte zurück, erhält aber die aktuelle Farbreihenfolge. |
+| **Zurücksetzen** | Stellt 0,1 mm/Pixel, 0,12 mm reguläre Schichthöhe, 0,2 mm erste Schichthöhe und 0,42 mm Linienbreite wieder her und deaktiviert die Glättung. | Setzt auch manuelle Dicken auf Mindestwerte zurück, erhält aber die aktuelle Farbreihenfolge. |
 
 ### Pixelgröße ist nicht Düsengröße
 
@@ -30,13 +32,13 @@ Ein 1000 Pixel breites Bild erzeugt bei **0,1 mm/Pixel** ein etwa **100 mm** bre
 
 _Schematische Darstellung. XY-Größe, Bildauflösung und Extrusionsbreite sind getrennte Einstellungen._
 
-Um mit 2000 Bildpixeln eine Breite von 100 mm beizubehalten, verwende **0,05 mm/Pixel**. Mehr Pixel können feinere Kanten beschreiben, der Drucker hat aber weiterhin eine Grenze durch die Extrusionsbreite. Stelle **Effektive Linienbreite** unter **3D-Druckeinstellungen** ein und untersuche diese Begrenzung mit Auto-paints [Vorschau druckbarer Details](auto-paint#printable-detail).
+Um mit 2000 Bildpixeln eine Breite von 100 mm beizubehalten, verwende **0,05 mm/Pixel**. Mehr Pixel können feinere Kanten beschreiben, der Drucker hat aber weiterhin eine Grenze durch die Extrusionsbreite. Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein und untersuche diese Begrenzung mit Auto-paints [Vorschau druckbarer Details](auto-paint#printable-detail).
 
 Eine größere Pixelgröße reduziert nicht die Pixelanzahl und macht die Netzerzeugung nicht grundsätzlich günstiger. Für weniger Aufwand skaliere oder beschneide das Bild im [2D-Modus](loading-images) oder vereinfache seine Palette.
 
 ### Effektive Linienbreite
 
-Übertrage die geplante Extrusionsbreite des Slicers in **Effektive Linienbreite**. Erlaubt sind 0,1 bis 2 mm. Beim Zurücksetzen der **3D-Druckeinstellungen** wird sie zusammen mit den übrigen Standardwerten auf 0,42 mm gesetzt. Dieses Feld verändert das Druckerprofil nicht.
+Übertrage die geplante Extrusionsbreite des Slicers in **Linienbreite**. Erlaubt sind 0,1 bis 2 mm. Beim Zurücksetzen der **3D-Druckeinstellungen** wird sie zusammen mit den übrigen Standardwerten auf 0,42 mm gesetzt. Dieses Feld verändert das Druckerprofil nicht.
 
 Auto-paint verwendet die Breite für die Vorschau der Breitenwarnungen, die optionale Bereinigung isolierter Farbpunkte und die Blockgröße des Höhen-Ditherings. Die Funktionen zur Warnungsprüfung oder zum Auslassen isolierter Punkte bleiben in [Auto-paint](auto-paint#printable-detail). Eine Warnung bedeutet nicht, dass ein Detail entfernt wird oder nicht druckbar ist.
 
@@ -44,11 +46,11 @@ Auto-paint verwendet die Breite für die Vorschau der Breitenwarnungen, die opti
 
 Bei einer **ersten Schicht von 0,20 mm** und **regulären Schichten von 0,08 mm** liegen die Schichtoberseiten bei 0,20, 0,28, 0,36 und 0,44 mm. Sie liegen nicht bei 0,08, 0,16, 0,24 und 0,32 mm. Kromacut gleicht die Farbdicken an dieses Raster an.
 
-Ist die **Höhe der ersten Schicht** dünner als die **Schichthöhe**, verwendet Kromacut stattdessen eine reguläre Schicht als erste Schicht, und ein Hinweis unter dem Feld sagt das. Bei einer ersten Schicht von 0,10 mm und regulären Schichten von 0,30 mm liegen die Schichtoberseiten bei 0,30, 0,60 und 0,90 mm. Modell, Druckanweisungen und die Slicer-Einstellungen im 3MF verwenden alle diese erste Schicht, sodass jeder Farbwechsel auf einer Slicer-Schicht beginnt. Stelle bei einer STL die erste Schicht im Slicer auf denselben Wert.
+Ist **Erste Schicht** dünner als die **Schichthöhe**, verwendet Kromacut stattdessen eine reguläre Schicht als erste Schicht, und ein Hinweis unter den Feldern sagt das. Bei einer ersten Schicht von 0,10 mm und regulären Schichten von 0,30 mm liegen die Schichtoberseiten bei 0,30, 0,60 und 0,90 mm. Modell, Druckanweisungen und die Slicer-Einstellungen im 3MF verwenden alle diese erste Schicht, sodass jeder Farbwechsel auf einer Slicer-Schicht beginnt. Stelle bei einer STL die erste Schicht im Slicer auf denselben Wert.
 
-Eine Änderung der **Schichthöhe** setzt manuelle Dicken auf den neuen regulären Schritt zurück und wendet dann den Mindestwert der ersten Farbe an. Eine Änderung der **Höhe der ersten Schicht** setzt die erste Farbe auf ihren neuen Mindestwert. Lege diese Werte vor der Feinabstimmung der Regler fest und prüfe den Plan bei späteren Änderungen erneut.
+Eine Änderung der **Schichthöhe** setzt manuelle Dicken auf den neuen regulären Schritt zurück und wendet dann den Mindestwert der ersten Farbe an. Eine Änderung von **Erste Schicht** setzt die erste Farbe auf ihren neuen Mindestwert. Lege diese Werte vor der Feinabstimmung der Regler fest und prüfe den Plan bei späteren Änderungen erneut.
 
-Die Felder erlauben breite Anwendungsbereiche: 0,01–10 mm/Pixel für die Pixelgröße, 0,01–10 mm für die Schichthöhe und 0–10 mm für die Höhe der ersten Schicht. Das sind Eingabegrenzen, keine Druckempfehlungen. Die erste Farbe wird weiterhin an ihren physischen Mindestwert angepasst. Nutze Werte, die Düse, Material und Slicer unterstützen. Eine feinere Schichthöhe verändert die verfügbaren Auto-paint-Rezepte, macht eine vorhandene Kalibrierung aber nicht automatisch kompatibel.
+Die Felder erlauben breite Anwendungsbereiche: 0,01–10 mm/Pixel für die Pixelgröße, 0,01–10 mm für die Schichthöhe und 0–10 mm für die erste Schicht. Das sind Eingabegrenzen, keine Druckempfehlungen. Die erste Farbe wird weiterhin an ihren physischen Mindestwert angepasst. Nutze Werte, die Düse, Material und Slicer unterstützen. Eine feinere Schichthöhe verändert die verfügbaren Auto-paint-Rezepte, macht eine vorhandene Kalibrierung aber nicht automatisch kompatibel.
 
 ## Manueller Modus
 
@@ -101,6 +103,8 @@ Glatte Vernetzung funktioniert auch mit [Flat Paint](flat-paint). Beide Ausricht
 
 Auto-paint nimmt echte Filamentfarben und **Deckdistanzen (HD)** entgegen, sagt Mischfarben voraus und ordnet Bildfarben druckbaren Höhen zu. [Auto-paint-Steuerung](auto-paint) erklärt sämtliche Einstellungen für Filamente, Abstimmung, Details und Zuverlässigkeit.
 
+Die Karte gliedert ihre Einstellungen in **Filamente**, **Größe**, **Farbabstimmung**, **Druckmethode** und **Optimierung**. Fahre mit der Maus über das ⓘ neben einer Einstellung oder tippe darauf, um eine kurze Erklärung zu sehen.
+
 ## Filament-Deckdistanz kalibrieren
 
 **Kalibrieren** unter der Filamentliste öffnet **Deckdistanz**, **Palette Proof** und **Stack Matrix**. Die [Kalibrierabläufe](calibration-workflows) erklären Druck und Ergebniserfassung, die [Kalibrierungstheorie](calibration-theory) das optische Modell.
@@ -119,7 +123,7 @@ Die Grenze verkürzt Auto-paint-Übergänge entlang gültiger Schichtgrenzen, ka
 
 ## Druckbare Details
 
-Stelle **Effektive Linienbreite** unter **3D-Druckeinstellungen** ein und nutze anschließend **Vorschau öffnen** in Auto-paint, um schmale Quellfarbbereiche zu prüfen. **Isolierte Farbpunkte auslassen** ersetzt optional Farben, die nur in winzigen eingeschlossenen Punkten vorkommen, erhält dabei aber dünne Linien und verbundene Details. Warnungen und tatsächlich ausgelassene Pixel werden getrennt gezählt. Siehe [Druckbare Details](auto-paint#printable-detail).
+Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein und nutze anschließend **Vorschau** in Auto-paint, um schmale Quellfarbbereiche zu prüfen. **Isolierte Farbpunkte auslassen** ersetzt optional Farben, die nur in winzigen eingeschlossenen Punkten vorkommen, erhält dabei aber dünne Linien und verbundene Details. Warnungen und tatsächlich ausgelassene Pixel werden getrennt gezählt. Siehe [Druckbare Details](auto-paint#printable-detail).
 
 ## Verbesserte Farbabstimmung
 

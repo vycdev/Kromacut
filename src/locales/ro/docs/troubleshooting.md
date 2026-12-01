@@ -37,11 +37,11 @@ Setările 3D nu se aplică până când nu apeși **Generează modelul 3D**. Mod
 2. În modul Manual, verifică numărul culorilor imaginii. Multe culori creează multe secțiuni suprapuse, astfel că modelul devine în mod natural mai înalt.
 3. Redu culorile în **2D** dacă nu ai nevoie de fiecare culoare ca strat imprimat separat.
 4. În modul Manual, micșorează grosimea uneia sau mai multor secțiuni de culoare.
-5. Confirmă că **Înălțimea stratului** și **Înălțimea primului strat** coincid cu setările reale din slicer.
+5. Confirmă că **Înălțimea stratului** și **Primul strat** coincid cu setările reale din slicer.
 
 ## Modelul este prea mare pe X sau Y
 
-Micșorează **Dimensiunea pixelului (XY)** pentru a micșora modelul. Decupează întâi imaginea dacă are margini sau fundal nefolosit.
+Micșorează **Dimensiunea pixelului** pentru a micșora modelul. Decupează întâi imaginea dacă are margini sau fundal nefolosit.
 
 ## Imaginea are puncte sau insule minuscule
 

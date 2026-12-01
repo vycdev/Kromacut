@@ -27,6 +27,9 @@
     "colorCount_one": "{{count}} couleur",
     "colorCount_other": "{{count}} couleurs",
     "colorCount_many": "{{count}} couleurs",
+    "paletteCount_one": "{{count}} palette",
+    "paletteCount_other": "{{count}} palettes",
+    "paletteCount_many": "{{count}} palettes",
     "keepDetail": "Conserver les détails",
     "keepDetailDescription": "Garde distinctes les couleurs voisines quand la palette le permet, au prix d'une légère perte de fidélité des couleurs.",
     "paletteGap": {

@@ -46,9 +46,9 @@ Commencez avec les valeurs par défaut de **Poids** et de **Passes**, puis cliqu
 
 Cliquez sur **3D**. Définissez d’abord les paramètres d’impression essentiels :
 
-- **Taille du pixel (XY)** contrôle la largeur et la profondeur physiques de chaque pixel de l’image.
+- **Taille des pixels** contrôle la largeur et la profondeur physiques de chaque pixel de l’image.
 - **Hauteur de couche** doit correspondre à la hauteur prévue dans le logiciel de découpe.
-- **Hauteur de première couche** doit correspondre au réglage de première couche de votre logiciel de découpe.
+- **Première couche** doit correspondre au réglage de première couche de votre logiciel de découpe.
 - **Maillage lissé** peut adoucir les frontières de couleurs connectées pour obtenir une géométrie plus lisse.
 
 ## Choisir Peinture automatique ou Manuel
@@ -63,7 +63,7 @@ Pour un premier essai en peinture automatique :
 
 1. Ajoutez les filaments que vous comptez réellement utiliser. Si la liste est vide, vous pouvez plutôt y charger un modèle de fournisseur, puis retirer les couleurs que vous ne possédez pas. Voir [Modèles](auto-paint#templates).
 2. Définissez aussi précisément que possible la couleur de chaque filament.
-3. Renseignez sa **HD**. L’estimation par baguette convient pour expérimenter ; vous pouvez aussi convertir une valeur TD conventionnelle (≈10 fois la HD). Des distances de masquage étalonnées donnent généralement les meilleurs résultats.
+3. Renseignez sa **HD**. Cliquez sur la pastille d’état du filament : **Estimer la HD à partir de la couleur** convient pour expérimenter, et **Convertir depuis TD…** convertit une valeur TD conventionnelle (≈10 fois la HD). Des distances de masquage étalonnées donnent généralement les meilleurs résultats.
 4. Laissez d’abord **Hauteur maximale** sur **Auto**.
 5. Activez **Correspondance des couleurs améliorée** si le premier résultat restitue mal des couleurs importantes ou si vous souhaitez que l’optimiseur cherche un meilleur ordre de filaments.
 

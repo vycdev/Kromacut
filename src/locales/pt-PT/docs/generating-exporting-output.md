@@ -16,7 +16,7 @@ A exportação começa depois de preparar a imagem 2D e os controlos 3D.
 Verifique estes pontos:
 
 1. Em 2D, reduza a imagem a um número prático de cores.
-2. Em **Definições de impressão 3D**, escolha dimensões com **Tamanho do píxel (XY)**. Faça corresponder **Altura de camada** e **Altura da primeira camada** ao laminador, e **Largura de linha efetiva** à extrusão prevista para as verificações de detalhe e pontilhamento de altura.
+2. Em **Definições de impressão 3D**, escolha dimensões com **Tamanho do píxel**. Faça corresponder **Altura de camada** e **Primeira camada** ao laminador, e **Largura de linha** à extrusão prevista para as verificações de detalhe e pontilhamento de altura.
 3. Escolha **Manual** ou **Pintura automática**.
 4. Clique em **Gerar modelo 3D**.
 5. Examine o modelo e a **Pré-visualização de camadas**.
@@ -59,7 +59,7 @@ O painel **Instruções de impressão** fornece:
 - **Plano de trocas de cor** com camadas e alturas aproximadas.
 - Um botão **Copiar** para o plano completo em texto simples.
 
-Use o plano junto da vista do laminador. Os números dependem de **Altura de camada** e **Altura da primeira camada**; mantenha-os consistentes.
+Use o plano junto da vista do laminador. Os números dependem de **Altura de camada** e **Primeira camada**; mantenha-os consistentes.
 
 ![Primeira camada de 0,10 mm seguida por camadas de 0,04 mm. A troca antes da camada 4 está na fronteira de 0,18 mm, mas a nova camada termina a 0,22 mm.](41_swap_layers.svg)
 
@@ -96,7 +96,7 @@ Na aplicação de ambiente de trabalho, **Abrir no laminador** no menu de transf
 
 - Gere novamente após alterar definições 3D.
 - Não confie apenas no intervalo visível; a exportação inclui todo o modelo.
-- Se a malha for pesada, recorte ou reduza resolução em 2D e retire regiões desnecessárias. Aumentar **Tamanho do píxel (XY)** amplia os mesmos píxeis; não reduz o número nem simplifica a malha.
+- Se a malha for pesada, recorte ou reduza resolução em 2D e retire regiões desnecessárias. Aumentar **Tamanho do píxel** amplia os mesmos píxeis; não reduz o número nem simplifica a malha.
 - Se as instruções estiverem desativadas por demasiadas cores, volte a [Redução de cores](reducing-colors#image-colors).
 
 Seguinte: [Definições e controlos](settings-and-controls).

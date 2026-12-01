@@ -16,7 +16,7 @@ Fluxul de export începe după ce imaginea 2D și comenzile 3D sunt pregătite.
 Verifică următoarele:
 
 1. În modul 2D, redu imaginea la un număr practic de culori.
-2. În **Setări de imprimare 3D**, alege dimensiunile fizice cu **Dimensiunea pixelului (XY)**. Potrivește **Înălțimea stratului** și **Înălțimea primului strat** cu slicerul, iar **Lățimea efectivă a liniei** cu lățimea de extrudare planificată pentru verificările detaliilor imprimabile și ditheringul de înălțime din Auto-paint.
+2. În **Setări de imprimare 3D**, alege dimensiunile fizice cu **Dimensiunea pixelului**. Potrivește **Înălțimea stratului** și **Primul strat** cu slicerul, iar **Lățimea liniei** cu lățimea de extrudare planificată pentru verificările detaliilor imprimabile și ditheringul de înălțime din Auto-paint.
 3. Alege **Manual** sau **Auto-paint**.
 4. Apasă **Generează modelul 3D**.
 5. Inspectează modelul și **Previzualizarea straturilor**.
@@ -59,7 +59,7 @@ Panoul **Instrucțiuni de imprimare** oferă:
 - **Plan de schimbare a culorilor**, cu numere de strat și înălțimi aproximative.
 - Un buton **Copiază** pentru întregul plan în text simplu.
 
-Folosește planul copiat lângă previzualizarea slicerului. Numerele straturilor depind de **Înălțimea stratului** și **Înălțimea primului strat**, așa că păstrează aceste valori consecvente.
+Folosește planul copiat lângă previzualizarea slicerului. Numerele straturilor depind de **Înălțimea stratului** și **Primul strat**, așa că păstrează aceste valori consecvente.
 
 ![Un prim strat de 0,10 mm urmat de straturi de 0,04 mm. O schimbare înainte de stratul 4 se află la limita de material de 0,18 mm, iar stratul nou se termină la 0,22 mm.](41_swap_layers.svg)
 
@@ -96,7 +96,7 @@ Exporturile din aplicația desktop deschid un dialog **Salvează ca**. În brows
 
 - Generează modelul după schimbarea setărilor 3D.
 - Nu te baza doar pe intervalul vizibil din previzualizarea straturilor; exportul include modelul complet.
-- Dacă geometria este prea complexă pentru generare sau feliere, decupează sau micșorează rezoluția sursei în 2D și redu regiunile de culoare inutile. Mărirea **Dimensiunii pixelului (XY)** mărește aceiași pixeli; nu le reduce numărul și nu simplifică geometria.
+- Dacă geometria este prea complexă pentru generare sau feliere, decupează sau micșorează rezoluția sursei în 2D și redu regiunile de culoare inutile. Mărirea **Dimensiunii pixelului** mărește aceiași pixeli; nu le reduce numărul și nu simplifică geometria.
 - Dacă instrucțiunile de schimbare sunt dezactivate din cauza prea multor culori, revino la [Reducerea culorilor](reducing-colors#image-colors).
 
 În continuare: [Setări și comenzi](settings-and-controls).
