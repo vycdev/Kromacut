@@ -67,11 +67,11 @@ const RIDGE_RUN = 6;
 const SPECK_SIZE = 3;
 /**
  * Pinholes and specks of fewer pixels than this ((r/2)², at most 16) are too small to round:
- * the rounding passes look past them, and their own pixels stay as they are.
+ * the rounding passes look past them, and their own pixels stay as they are. Any larger hole
+ * or island counts as a real one, also for telling a pinch from a corner chip, so no size is
+ * both too large to look past and too small to protect.
  */
 const smallArea = (r: number) => Math.max(SPECK_SIZE + 1, Math.min((r * r) / 4, 16));
-/** Areas of the other side at least this large ((r/2)²) make a region between them a pinch. */
-const pinchArea = (r: number) => Math.max(SPECK_SIZE + 1, (r * r) / 4);
 
 /**
  * Exact squared Euclidean distance from every pixel to the nearest site, and with `withFeature`
@@ -435,7 +435,7 @@ function roundedKeep(
             id++;
         });
     }
-    const largeArea = pinchArea(r);
+    const largeArea = smallArea(r);
     const border = new Uint8Array(n);
     const queue = new Int32Array(n);
     const bridges = (members: Int32Array, count: number) => {
@@ -785,7 +785,7 @@ export function roundEdges(
         pad();
         // Specks too small to round count as transparent, so an inner corner fills past them
         // (the specks themselves stay, and no fill joins them to the shape). Pinholes still
-        // enclosed, and with holes left alone holes, count as shape; pinholes are never filled.
+        // enclosed count as shape; pinholes are never filled.
         const speck = smallPieces(shape, W, H, true, smallArea(r));
         const solid = new Uint8Array(N);
         // A pinhole the outer pass opened up is part of the outside now.
@@ -796,17 +796,26 @@ export function roundEdges(
             false,
             smallArea(r)
         );
+        // Likewise, with holes left alone, a hole the outer pass opened up no longer blocks the
+        // inner pass, though it is still never filled.
+        const holeNow = hole ? holeMask(shape, W, H, P) : null;
         for (let q = 0; q < N; q++)
             solid[q] =
-                (shape[q] && !speck[q]) || (pinhole[q] && enclosed[q]) || (hole && hole[q]) ? 0 : 1;
+                (shape[q] && !speck[q]) ||
+                (pinhole[q] && enclosed[q]) ||
+                (hole && hole[q] && holeNow![q])
+                    ? 0
+                    : 1;
         const edge = distanceTransform(
             solid.map((v) => 1 - v),
             W,
             H
         ).dist2;
-        // The nearest pixel of the shape inside the image, whose color a filled pixel copies.
+        // The nearest pixel of the shape inside the image, not a speck, whose color a filled
+        // pixel copies.
         const sites = new Uint8Array(N);
-        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) sites[at(x, y)] = shape[at(x, y)];
+        for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++) sites[at(x, y)] = shape[at(x, y)] & (1 - speck[at(x, y)]);
         const nearest = distanceTransform(sites, W, H, true).feature!;
         onProgress?.(0.6);
         const keep = roundedKeep(solid, edge, W, H, r, protectThin, false);
@@ -814,10 +823,15 @@ export function roundEdges(
         for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
                 const q = at(x, y);
-                if (!solid[q] || keep[q] || shape[q] || pinhole[q]) continue;
+                if (!solid[q] || keep[q] || shape[q] || pinhole[q] || (hole && hole[q])) continue;
+                // A pixel next to a speck stays transparent, so no fill joins the speck to the
+                // shape.
+                let besideSpeck = false;
+                forNeighbors(q, W, N, true, (o) => {
+                    if (speck[o]) besideSpeck = true;
+                });
+                if (besideSpeck) continue;
                 const f = nearest[q];
-                // Filling up to a speck would join it to the shape.
-                if (speck[f]) continue;
                 const fx = (f % W) - P;
                 const fy = (f - fx - P) / W - P;
                 const i = (y * w + x) * 4;

@@ -456,7 +456,7 @@ test('protection keeps an irregular thin lobe instead of erasing it', () => {
     );
 });
 
-test('corners of 80° and more round fully at any turn; 40° spikes keep their points', () => {
+test('corners of 80° and more round fully at any turn from radius 3; 40° spikes keep their points', () => {
     /** A wedge with its tip near the middle, pointing along `turn` degrees, `length` long. */
     const wedge = (degrees: number, turn: number, r: number) => {
         const size = 8 * r + 20;
@@ -483,8 +483,8 @@ test('corners of 80° and more round fully at any turn; 40° spikes keep their p
         };
         return { img, nearTip };
     };
-    for (const r of [5, 8, 12, 32]) {
-        for (const degrees of [80, 90]) {
+    for (const r of [3, 5, 8, 12, 32]) {
+        for (const degrees of [80, 90, 135]) {
             for (let turn = 0; turn < 90; turn += 7.5) {
                 const { img, nearTip } = wedge(degrees, turn, r);
                 const kept = nearTip(run(img, { radius: r, fillInner: false }).data);
@@ -672,4 +672,77 @@ test('a pinhole or speck near a corner does not stop it from rounding', () => {
     const result = run(specked, { radius: 16 });
     assert.ok(result.stats.added >= 0.9 * filled, `${result.stats.added} of ${filled}`);
     assert.equal(alpha(result.data, 140, 62, 78), 255);
+});
+
+test('holes and islands near a straight edge leave it straight and stay as they are', () => {
+    for (const [r, size] of [
+        [16, 4],
+        [16, 6],
+        [32, 10],
+    ]) {
+        const w = 8 * r;
+        const h = 4 * r;
+        const top = 4;
+        const x0 = Math.floor(w / 2) - Math.floor(size / 2);
+        for (const gap of [1, 6, 10]) {
+            // A hole `gap` px below the top edge of a wide bar.
+            const inHole = (x: number, y: number) =>
+                x >= x0 && x < x0 + size && y >= top + gap && y < top + gap + size;
+            const holed = image(w, h, (x, y) => (y >= top && !inHole(x, y) ? RED : null));
+            const a = run(holed, { radius: r });
+            for (let x = 2 * r; x < w - 2 * r; x++)
+                assert.equal(
+                    alpha(a.data, w, x, top),
+                    255,
+                    `r=${r} hole ${size} gap ${gap} x=${x}`
+                );
+            // The hole stays (its corners may round, as holes do).
+            const middle = Math.floor(size / 2);
+            assert.equal(alpha(a.data, w, x0 + middle, top + gap + middle), 0, 'the hole stays');
+            // An island `gap` px above the top edge.
+            const inIsland = (x: number, y: number) =>
+                x >= x0 && x < x0 + size && y >= 2 && y < 2 + size;
+            const islandTop = 2 + size + gap;
+            const island = image(w, h, (x, y) => (y >= islandTop || inIsland(x, y) ? RED : null));
+            assert.equal(
+                run(island, { radius: r }).stats.added,
+                0,
+                `r=${r} island ${size} gap ${gap}`
+            );
+        }
+    }
+    // A letter i: the dot stays apart from the stem.
+    const i = image(60, 80, (x, y) =>
+        (x >= 26 && x < 34 && y >= 30 && y < 70) || (x >= 26 && x < 34 && y >= 16 && y < 24)
+            ? RED
+            : null
+    );
+    const { data } = run(i, { radius: 24 });
+    for (let y = 24; y < 30; y++) assert.equal(alpha(data, 60, 30, y), 0, `gap row ${y}`);
+});
+
+test('a pinhole inside the trimmed corner, and the size cut-off for pinholes', () => {
+    for (const r of [16, 32]) {
+        const s = 4 * r + 10;
+        const square = (x: number, y: number) => x >= 5 && y >= 5 && x < s - 5 && y < s - 5;
+        const plain = run(
+            image(s, s, (x, y) => (square(x, y) ? RED : null)),
+            { radius: r }
+        ).data;
+        const holed = run(
+            image(s, s, (x, y) => (square(x, y) && !(x === 6 && y === 6) ? RED : null)),
+            { radius: r }
+        ).data;
+        // Every pixel the plain square trims stays trimmed.
+        for (let p = 3; p < plain.length; p += 4) if (!plain[p]) assert.equal(holed[p], 0);
+    }
+    // With protection off, a 15 px pinhole is looked past and stays; a 4×4 hole closes.
+    const bar = (hole: (x: number, y: number) => boolean) =>
+        image(120, 120, (x, y) =>
+            x >= 4 && y >= 4 && x < 116 && y < 116 && !hole(x, y) ? RED : null
+        );
+    const small = bar((x, y) => x >= 50 && x < 55 && y >= 50 && y < 53);
+    const big = bar((x, y) => x >= 50 && x < 54 && y >= 50 && y < 54);
+    assert.equal(alpha(run(small, { radius: 32, protectThin: false }).data, 120, 52, 51), 0);
+    assert.equal(alpha(run(big, { radius: 32, protectThin: false }).data, 120, 52, 51), 255);
 });
