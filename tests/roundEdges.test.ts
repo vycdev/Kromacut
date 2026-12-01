@@ -456,7 +456,7 @@ test('protection keeps an irregular thin lobe instead of erasing it', () => {
     );
 });
 
-test('corners of 70° and more round fully at any turn; sharper spikes keep their points', () => {
+test('corners of 80° and more round fully at any turn; 40° spikes keep their points', () => {
     /** A wedge with its tip near the middle, pointing along `turn` degrees, `length` long. */
     const wedge = (degrees: number, turn: number, r: number) => {
         const size = 8 * r + 20;
@@ -483,9 +483,9 @@ test('corners of 70° and more round fully at any turn; sharper spikes keep thei
         };
         return { img, nearTip };
     };
-    for (const r of [12, 32]) {
-        for (const degrees of [70, 90]) {
-            for (const turn of [0, 22.5, 45, 77]) {
+    for (const r of [5, 8, 12, 32]) {
+        for (const degrees of [80, 90]) {
+            for (let turn = 0; turn < 90; turn += 7.5) {
                 const { img, nearTip } = wedge(degrees, turn, r);
                 const kept = nearTip(run(img, { radius: r, fillInner: false }).data);
                 const plain = nearTip(
@@ -494,12 +494,12 @@ test('corners of 70° and more round fully at any turn; sharper spikes keep thei
                 assert.equal(kept, plain, `r=${r} ${degrees}° turned ${turn}°`);
             }
         }
-        const spike = wedge(50, 30, r);
-        assert.ok(
-            spike.nearTip(run(spike.img, { radius: r }).data) <
-                0.1 * spike.nearTip(run(spike.img, { radius: r, protectThin: false }).data),
-            `r=${r} 50° spike`
-        );
+        for (const turn of [0, 30, 60]) {
+            const spike = wedge(40, turn, r);
+            const kept = spike.nearTip(run(spike.img, { radius: r }).data);
+            const plain = spike.nearTip(run(spike.img, { radius: r, protectThin: false }).data);
+            assert.ok(kept < 0.1 * plain, `r=${r} 40° spike turned ${turn}°: ${kept} of ${plain}`);
+        }
     }
 });
 

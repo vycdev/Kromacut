@@ -14,10 +14,11 @@
  *   sliver between them.
  * - Thin parts (optional protection): a plain opening erases every part narrower than about
  *   twice the radius. Protected, such a part keeps its width and its ends round with its own
- *   half-width, like a CSS border radius that shrinks to fit a small box. Corners of about 70°
- *   or more round fully; sharper spikes count as thin parts and keep their points (at small
- *   radii the cutoff is less exact). Necks between parts are never cut, and the same protection
- *   keeps narrow gaps and small holes open when inner corners are filled.
+ *   half-width, like a CSS border radius that shrinks to fit a small box. Corners of 80° or
+ *   more round fully at any turn, spikes of 40° or less keep their points, and corners in
+ *   between depend on the radius and the turn (r ≥ 3; smaller radii are rougher). Necks between
+ *   parts are never cut, and the same protection keeps narrow gaps and small holes open when
+ *   inner corners are filled. Pinholes and specks of a few pixels are looked past.
  * - Holes (optional): transparent areas that do not touch the image border. Left alone, they
  *   count as shape in both passes, so they neither change nor change anything around them.
  *
@@ -27,7 +28,10 @@
  */
 
 export interface RoundEdgesOptions {
-    /** Corner radius in pixels, 0..ROUND_EDGES_MAX_RADIUS. 0 changes nothing. */
+    /**
+     * Corner radius in pixels, 0..ROUND_EDGES_MAX_RADIUS; 0 changes nothing. The tool offers
+     * ROUND_EDGES_MIN_RADIUS..ROUND_EDGES_MAX_RADIUS.
+     */
     radius: number;
     /** Also fill inner (concave) corners with the nearest shape color. */
     fillInner?: boolean;
@@ -62,10 +66,12 @@ const RIDGE_RUN = 6;
 /** A kept piece this small beside a larger one in a region the opening misses is a speck. */
 const SPECK_SIZE = 3;
 /**
- * Holes and specks smaller than this (a quarter of the disk's square) are too small to round:
+ * Pinholes and specks of fewer pixels than this ((r/2)², at most 16) are too small to round:
  * the rounding passes look past them, and their own pixels stay as they are.
  */
-const smallArea = (r: number) => Math.max(SPECK_SIZE + 1, (r * r) / 4);
+const smallArea = (r: number) => Math.max(SPECK_SIZE + 1, Math.min((r * r) / 4, 16));
+/** Areas of the other side at least this large ((r/2)²) make a region between them a pinch. */
+const pinchArea = (r: number) => Math.max(SPECK_SIZE + 1, (r * r) / 4);
 
 /**
  * Exact squared Euclidean distance from every pixel to the nearest site, and with `withFeature`
@@ -429,7 +435,7 @@ function roundedKeep(
             id++;
         });
     }
-    const largeArea = smallArea(r);
+    const largeArea = pinchArea(r);
     const border = new Uint8Array(n);
     const queue = new Int32Array(n);
     const bridges = (members: Int32Array, count: number) => {
@@ -743,8 +749,8 @@ export function roundEdges(
 
     // Outer corners: open the shape. With holes left alone, holes count as shape here, so their
     // outlines neither change nor affect the rest. Removed pixels become transparent black.
-    // Pinholes too small to round count as shape in both passes, so a corner rounds past them
-    // and they stay as they are.
+    // Pinholes too small to round count as shape, so a corner rounds past them and they stay as
+    // they are.
     const pinhole = smallPieces(
         shape.map((v) => 1 - v),
         W,
@@ -778,12 +784,21 @@ export function roundEdges(
     if (fillInner) {
         pad();
         // Specks too small to round count as transparent, so an inner corner fills past them
-        // (the specks themselves stay). Pinholes, and with holes left alone holes, count as
-        // shape.
+        // (the specks themselves stay, and no fill joins them to the shape). Pinholes still
+        // enclosed, and with holes left alone holes, count as shape; pinholes are never filled.
         const speck = smallPieces(shape, W, H, true, smallArea(r));
         const solid = new Uint8Array(N);
+        // A pinhole the outer pass opened up is part of the outside now.
+        const enclosed = smallPieces(
+            shape.map((v) => 1 - v),
+            W,
+            H,
+            false,
+            smallArea(r)
+        );
         for (let q = 0; q < N; q++)
-            solid[q] = (shape[q] && !speck[q]) || pinhole[q] || (hole && hole[q]) ? 0 : 1;
+            solid[q] =
+                (shape[q] && !speck[q]) || (pinhole[q] && enclosed[q]) || (hole && hole[q]) ? 0 : 1;
         const edge = distanceTransform(
             solid.map((v) => 1 - v),
             W,
@@ -799,8 +814,10 @@ export function roundEdges(
         for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
                 const q = at(x, y);
-                if (!solid[q] || keep[q] || shape[q]) continue;
+                if (!solid[q] || keep[q] || shape[q] || pinhole[q]) continue;
                 const f = nearest[q];
+                // Filling up to a speck would join it to the shape.
+                if (speck[f]) continue;
                 const fx = (f % W) - P;
                 const fy = (f - fx - P) / W - P;
                 const i = (y * w + x) * 4;

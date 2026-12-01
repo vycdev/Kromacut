@@ -91,7 +91,11 @@ export function useRoundEdgesTool({
         setPrefs((prev) => {
             const next = { ...prev, ...patch };
             next.radius = clampRoundEdgesRadius(next.radius);
-            return next;
+            // A slider reporting the same value again changes nothing.
+            const same = (Object.keys(next) as (keyof RoundEdgesPrefs)[]).every(
+                (name) => next[name] === prev[name]
+            );
+            return same ? prev : next;
         });
     }, []);
     useEffect(() => saveRoundEdgesPrefs(prefs), [prefs]);
