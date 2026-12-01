@@ -241,7 +241,8 @@ function roundPaint(
      * A removed part goes (a corner cut-off) only if it touches the opened cells in exactly one
      * place (one 8-connected group of touching cells) and is not thin: thin means some cell is
      * more than r / 2 + 1 steps from them through the part, and the part is wide (half-width,
-     * its largest distance to `outside` less `offset`, at least 0.45·r + 1, or at least 0.65·r²
+     * its largest distance to `outside` less `offset`, at least 0.45·r + 1, or from r = 8 at
+     * least 0.6·r² + r
      * cells) or long (cells over
      * twice the half-width more than 1.7 half-widths plus one).
      */
@@ -282,7 +283,8 @@ function roundPaint(
                     ...part.map((i) => distanceSq(i, outside, beyond, offset + radius + 1))
                 );
                 const halfWidth = Math.max(0.5, Math.sqrt(widest) - offset);
-                const wide = halfWidth >= 0.45 * r + 1 || part.length >= 0.6 * r * r + r;
+                const wide =
+                    halfWidth >= 0.45 * r + 1 || (r >= 8 && part.length >= 0.6 * r * r + r);
                 const long = part.length / (2 * halfWidth) > 1.7 * halfWidth + 1;
                 const corner = partsOf(touching).length === 1 && !(reaching && (wide || long));
                 for (const i of part) {
@@ -807,13 +809,13 @@ test('round corners are pinned (golden), so refactors cannot change them unnotic
         'L shape': 'de571135a8d3221f',
         'ring with hole': 'f0973a2195f37a48',
         'thin strokes': '6a250c85312b9761',
-        'diagonal edge': '90ae219fef0cf02b',
-        'random 0': 'e6c4bf5ef0cdf91a',
-        'random 1': '60385af4be0c2a1a',
+        'diagonal edge': 'e1f6e30b2ff745d4',
+        'random 0': '34bf568c7675f6c6',
+        'random 1': '6c9d832d7d534308',
         'random 2': '39b0969d81652eef',
-        'random 3': 'a19dff13008624b2',
+        'random 3': '60f48c197e774454',
         'random 4': '45062e417fe38df7',
-        'random 5': 'd6356b784e3c890f',
+        'random 5': 'b143f4d13f449a3d',
     };
     for (const shape of goldenShapes())
         assert.equal(goldenHash(shape, 'round'), expected[shape.name], shape.name);
@@ -1034,7 +1036,7 @@ test('round progress only goes up and ends at 1', () => {
     }
 });
 
-test('round corners round sharp corners from about 70° up at any width', () => {
+test('round corners round sharp corners from about 70° up from width 8', () => {
     for (const angle of [70, 75, 80]) {
         const s = Math.sin((angle * Math.PI) / 360);
         const t = Math.tan((angle * Math.PI) / 360);

@@ -541,12 +541,13 @@ function roundBorderPaint(
  * the set it was measured from) is above roundLimit(offset + r); `offset` is how far the set lies
  * inside that one. A part the opening would remove is a corner cut-off when it touches what the
  * opening keeps in exactly one place and is not a thin part. A thin part reaches farther than
- * r / 2 + 1 steps from what is kept and is either wide (half as wide as the disk or more: a tab
- * or lobe) or long (clearly longer than wide: a stroke, a gap or a deep knob). This is the test
- * Round edges uses, with a stricter "long". A corner of angle α leaves a cut-off about
- * r·(1 − sin α/2) wide, 0.29·r at 90° and 0.43·r at 70°, so from a width of about 8, corners
- * from about 70° up round fully in any direction; bumps less than about r / 2 deep are rounded
- * away. Thin parts, parts touching what is kept in two or more places (a bridge between two
+ * r / 2 + 1 steps from what is kept and is either wide (half as wide as the disk or more, or
+ * from a radius of 8 up, at least 0.6·r² + r cells: a tab or lobe) or long (clearly longer than
+ * wide: a stroke, a gap or a deep knob). This is the test Round edges uses, with a stricter
+ * "long" and the added area test. A corner of angle α leaves a cut-off about r·(1 − sin α/2)
+ * wide, 0.29·r at 90° and 0.43·r at 70°, so from a width of about 8, corners from about 70° up
+ * round fully in any direction. Bumps and short stubs up to about r deep can be rounded away,
+ * most of all at small radii. Thin parts, parts touching what is kept in two or more places (a bridge between two
  * parts) and parts touching nothing (a dot, a small hole) keep their cells and are tried again
  * at half the radius, down to 2. Returns the kept cells.
  */
@@ -659,8 +660,9 @@ const PART_SEEN = 16;
 /** A part at least this share of the radius (plus a cell) in half-width is wide. */
 const WIDE = 0.45;
 /**
- * A part of at least this many squared radii is wide too: a square tab as wide as the disk has
- * about 0.85, a 70° corner's cut-off about 0.47.
+ * From a radius of 8 up, a part of at least this many squared radii (plus r) is wide too: a
+ * square tab as wide as the disk has about 0.85 r², a 70° corner's cut-off about 0.47 r² in
+ * theory and up to about 0.55 r² + r in pixels.
  */
 const BIG = 0.6;
 /** A part whose area over its width exceeds this many half-widths (plus one) is long. */
@@ -764,9 +766,10 @@ function thinParts(
             });
         }
         // Wide: half as wide as the disk or more. Long: clearly longer than wide, judged by its
-        // area over its width. Neither depends on the radius or on how the part is turned.
+        // area over its width. Both scale with the radius and don't depend on how the part is
+        // turned.
         const halfWidth = Math.max(0.5, Math.sqrt(widest) - offset);
-        const wide = halfWidth >= WIDE * r + 1 || tail >= BIG * r * r + r;
+        const wide = halfWidth >= WIDE * r + 1 || (r >= 8 && tail >= BIG * r * r + r);
         const long = tail / (2 * halfWidth) > LONG * halfWidth + 1;
         if (roots !== 1 || (far && (wide || long))) {
             for (let k = 0; k < tail; k++) pending[queue[k]] = 1;
