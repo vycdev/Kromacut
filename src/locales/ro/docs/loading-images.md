@@ -74,6 +74,21 @@ Apasă butonul de confirmare sau **Ctrl+Enter** (**Command+Enter** pe macOS) pen
 
 Fiecare trasare, umplere sau plasare de text care schimbă imaginea este un pas în istoricul imaginii. O linie de 1 pixel la 0,1 mm/pixel are doar 0,1 mm lățime, oricât de mare pare la zoom. Inspectează literele înguste în slicer.
 
+## Rotunjește marginile
+
+**Rotunjește marginile**, în bara de instrumente a previzualizării după **Decupează**, rotunjește colțurile și treptele de-a lungul marginii formei: oriunde un pixel colorat întâlnește unul complet transparent. Marginea imaginii nu face parte din această margine, așa că o formă care iese din imagine își păstrează acolo tăietura dreaptă.
+
+Cât timp Rotunjește marginile este deschis, imaginea previzualizează rezultatul și încă nu se schimbă nimic. Butonul de bifă îl aplică drept un singur pas de Anulare și închide instrumentul; X sau **Escape** îl închide fără modificări. Rotunjește marginile, Decupează și instrumentele de retușare se folosesc pe rând.
+
+| Setare | Cum funcționează | Efect asupra printului |
+| --- | --- | --- |
+| Raza colțurilor | Între 1 și 64 de pixeli de imagine, implicit 4. | La 0,1 mm/pixel, o rază de 4 pixeli înseamnă 0,4 mm. |
+| Umple colțurile interioare | Activat implicit: colțurile interioare se umplu în timp ce cele exterioare se taie. Un pixel umplut preia cea mai apropiată culoare a formei. | Dezactivează-l ca să elimini doar pixeli. |
+| Rotunjește și găurile | Activat implicit. Dezactivează-l ca să lași neschimbat conturul găurilor. | O gaură este o zonă transparentă care nu ajunge la marginea imaginii. |
+| Protejează părțile subțiri | Activat implicit. Liniile, punctele și spațiile mai subțiri decât dublul razei își păstrează lățimea, iar capetele lor se rotunjesc pe măsură. | Dezactivat, raza șterge părțile subțiri și închide spațiile înguste. |
+
+Pixelii rămân complet opaci sau complet transparenți, deci nu apar culori amestecate. Raza și comutatoarele sunt memorate pe acest dispozitiv. Rotunjește marginile lucrează pe imaginea de bază, nu pe ajustările neaplicate, și consideră pixelii parțial transparenți parte din formă.
+
 ## Elimină un fundal
 
 Nu există selecție automată a subiectului sau comandă AI de eliminare a fundalului. Pentru un fundal uniform, apasă mostra sa din Culorile imaginii, alege **Recolorează…**, fă-o complet transparentă și aplică. Se elimină fiecare potrivire exactă, inclusiv pixelii similari ai subiectului. Folosește Radiera pentru eliminare locală și tabla de șah pentru inspectarea conturului.

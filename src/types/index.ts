@@ -45,6 +45,24 @@ export type PreviewColorMode = 'simulated' | 'physical';
 export type TouchUpTool = 'brush' | 'eraser' | 'fill' | 'text' | 'picker';
 
 /**
+ * 2D shape-edge tools in the preview toolbar: they work on the edge between the image's shape
+ * (alpha > 0) and transparency. One at a time, and never together with crop or a touch-up tool.
+ */
+export type ShapeEdgeTool = 'border' | 'round-edges';
+
+/**
+ * A shape-edge tool's result, shown on the 2D canvas in place of the image until it is applied
+ * or cancelled. The result may be larger than the image; the image sits at (offsetX, offsetY).
+ */
+export interface CanvasToolPreview {
+    canvas: HTMLCanvasElement;
+    offsetX: number;
+    offsetY: number;
+    /** Short note shown over the canvas, such as "Border preview — Apply to keep". */
+    caption: string;
+}
+
+/**
  * What the 2D canvas shows for the Image colors panel, drawn from the unadjusted pixels like the
  * swatches themselves: every other color dimmed around one color, or a merge previewed before it
  * is applied. Display only; the image is not changed.

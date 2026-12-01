@@ -74,6 +74,21 @@ Klicke zum Übernehmen auf den Haken oder drücke **Strg+Enter** (**Command+Ente
 
 Jeder verändernde Pinselstrich, jede Füllung und jede Textplatzierung ist ein Schritt im Bildverlauf. Ein ein Pixel breiter Strich bei 0,1 mm/Pixel ist nur 0,1 mm breit, unabhängig davon, wie groß er beim Hineinzoomen wirkt. Prüfe schmale Schrift im Slicer.
 
+## Kanten abrunden
+
+**Kanten abrunden** in der Vorschau-Werkzeugleiste nach **Zuschneiden** rundet Ecken und Treppenstufen entlang der Kante der Form ab: überall dort, wo ein farbiges Pixel auf ein vollständig transparentes trifft. Der Bildrand gehört nicht zu dieser Kante, daher behält eine Form, die über das Bild hinausläuft, dort ihren geraden Schnitt.
+
+Solange Kanten abrunden geöffnet ist, zeigt das Bild eine Vorschau des Ergebnisses, und noch ändert sich nichts. Der Haken wendet es als einen Rückgängig-Schritt an und schließt das Werkzeug; X oder **Escape** schließt es ohne Änderungen. Kanten abrunden, Zuschneiden und die Retusche-Werkzeuge werden nacheinander verwendet.
+
+| Einstellung | Funktionsweise | Auswirkung auf den Druck |
+| --- | --- | --- |
+| Eckenradius | 1 bis 64 Bildpixel, Standard 4. | Bei 0,1 mm/Pixel entspricht ein Radius von 4 Pixeln 0,4 mm. |
+| Innenecken füllen | Standardmäßig an: Innenecken werden gefüllt, während Außenecken beschnitten werden. Ein gefülltes Pixel übernimmt die nächstgelegene Farbe der Form. | Schalte es aus, um nur Pixel zu entfernen. |
+| Auch Löcher abrunden | Standardmäßig an. Schalte es aus, um die Umrisse von Löchern unverändert zu lassen. | Ein Loch ist ein transparenter Bereich, der den Bildrand nicht erreicht. |
+| Dünne Teile schützen | Standardmäßig an. Linien, Punkte und Lücken, die dünner als der doppelte Radius sind, behalten ihre Breite, und ihre Enden werden passend abgerundet. | Ausgeschaltet entfernt der Radius dünne Teile und schließt schmale Lücken. |
+
+Pixel bleiben vollständig deckend oder vollständig transparent, daher entstehen keine Mischfarben. Radius und Schalter werden auf diesem Gerät gespeichert. Kanten abrunden arbeitet auf dem zugrunde liegenden Bild, nicht auf nicht angewendeten Anpassungen, und zählt teilweise transparente Pixel zur Form.
+
 ## Einen Hintergrund entfernen
 
 Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Klicke bei einem einfarbigen Hintergrund unter Bildfarben auf dessen Farbfeld, wähle **Umfärben…**, mache es vollständig transparent und klicke auf Anwenden. Das entfernt jede exakte Übereinstimmung, einschließlich gleichfarbiger Motivpixel. Verwende den Radierer für lokale Entfernungen und das Schachbrett zur Konturprüfung.

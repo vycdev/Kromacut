@@ -213,6 +213,7 @@
     "undo": "Deshacer",
     "redo": "Rehacer",
     "crop": "Recortar",
+    "roundEdges": "Redondear bordes",
     "saveCrop": "Guardar recorte",
     "cancelCrop": "Cancelar recorte",
     "downloadImage": "Descargar imagen",
@@ -349,6 +350,20 @@
     "cleanEdgesNothing": "Limpiar bordes: nada que cambiar, los bordes ya están limpios.",
     "mergeCountFailed": "No se pudieron contar los colores.",
     "retry": "Reintentar"
+  },
+  "roundEdgesTool": {
+    "title": "Redondear bordes",
+    "radius": "Radio de las esquinas",
+    "innerCorners": "Rellenar esquinas interiores",
+    "holes": "Redondear también los huecos",
+    "protectThin": "Proteger partes finas",
+    "computing": "Actualizando la vista previa…",
+    "nothing": "Nada que cambiar.",
+    "changes": "Quita {{removed}} px y rellena {{added}} px.",
+    "previewFailed": "No se pudo previsualizar el redondeo.",
+    "previewCaption": "Vista previa del redondeo: aplícalo para conservarlo",
+    "cancel": "Cancelar (Esc)",
+    "apply": "Aplicar redondeo"
   },
   "project": {
     "title": "Proyecto",

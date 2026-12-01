@@ -24,6 +24,7 @@
     "collectSwatches": "A recolher as amostras finais",
     "encodeImage": "A codificar a imagem processada",
     "dedither": "A remover pontilhamento",
+    "roundEdges": "A arredondar arestas",
     "deditherPass": "Passagem {{pass}} de remoção de pontilhamento",
     "cleanEdges": "A limpar contornos",
     "mergeSmallColors": "A juntar cores pequenas",

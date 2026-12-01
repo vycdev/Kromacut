@@ -213,6 +213,7 @@
     "undo": "Anulează acțiunea",
     "redo": "Refă",
     "crop": "Decupează",
+    "roundEdges": "Rotunjește marginile",
     "saveCrop": "Salvează decupajul",
     "cancelCrop": "Anulează decuparea",
     "downloadImage": "Descarcă imaginea",
@@ -349,6 +350,20 @@
     "cleanEdgesNothing": "Curăță marginile: nimic de schimbat, marginile sunt deja curate.",
     "mergeCountFailed": "Culorile nu au putut fi numărate.",
     "retry": "Încearcă din nou"
+  },
+  "roundEdgesTool": {
+    "title": "Rotunjește marginile",
+    "radius": "Raza colțurilor",
+    "innerCorners": "Umple colțurile interioare",
+    "holes": "Rotunjește și găurile",
+    "protectThin": "Protejează părțile subțiri",
+    "computing": "Se actualizează previzualizarea…",
+    "nothing": "Nimic de schimbat.",
+    "changes": "Elimină {{removed}} px, umple {{added}} px.",
+    "previewFailed": "Previzualizarea rotunjirii nu a reușit.",
+    "previewCaption": "Previzualizare rotunjire — aplică pentru a o păstra",
+    "cancel": "Anulează (Esc)",
+    "apply": "Aplică rotunjirea"
   },
   "project": {
     "title": "Proiect",

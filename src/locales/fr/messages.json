@@ -24,6 +24,7 @@
     "collectSwatches": "Collecte des échantillons finaux",
     "encodeImage": "Encodage de l’image traitée",
     "dedither": "Détramage",
+    "roundEdges": "Arrondi des bords",
     "deditherPass": "Passe de détramage {{pass}}",
     "cleanEdges": "Nettoyage des bords",
     "mergeSmallColors": "Fusion des petites couleurs",

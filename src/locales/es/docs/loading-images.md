@@ -74,6 +74,21 @@ Pulsa la marca de verificación o **Ctrl+Intro** (**Comando+Intro** en macOS) pa
 
 Cada trazo modificado, relleno o colocación de texto constituye un paso del historial. Un trazo de un píxel a 0,1 mm/píxel solo tiene 0,1 mm de ancho, por grande que parezca ampliado. Inspecciona las letras finas en el laminador.
 
+## Redondear los bordes
+
+**Redondear bordes**, en la barra de herramientas de la vista previa después de **Recortar**, redondea las esquinas y los escalones a lo largo del borde de la forma: allí donde un píxel de color toca uno totalmente transparente. El borde de la imagen no forma parte de ese borde, así que una forma que se sale de la imagen conserva allí su corte recto.
+
+Mientras Redondear bordes está abierto, la imagen muestra una vista previa del resultado y todavía no cambia nada. El botón de verificación lo aplica como un solo paso de Deshacer y cierra la herramienta; X o **Escape** la cierran sin cambios. Redondear bordes, Recortar y las herramientas de retoque se usan de una en una.
+
+| Ajuste | Cómo funciona | Efecto en la impresión |
+| --- | --- | --- |
+| Radio de las esquinas | De 1 a 64 píxeles de imagen; 4 por defecto. | A 0,1 mm/píxel, un radio de 4 píxeles mide 0,4 mm. |
+| Rellenar esquinas interiores | Activado por defecto: las esquinas interiores se rellenan mientras se recortan las exteriores. Un píxel rellenado copia el color más cercano de la forma. | Desactívalo para solo quitar píxeles. |
+| Redondear también los huecos | Activado por defecto. Desactívalo para dejar intactos los contornos de los huecos. | Un hueco es una zona transparente que no llega al borde de la imagen. |
+| Proteger partes finas | Activado por defecto. Las líneas, los puntos y los huecos más finos que el doble del radio conservan su ancho, y sus extremos se redondean a su medida. | Desactivado, el radio borra las partes finas y cierra los huecos estrechos. |
+
+Los píxeles quedan totalmente opacos o totalmente transparentes, así que no aparecen colores mezclados. El radio y los interruptores se recuerdan en este dispositivo. Redondear bordes trabaja sobre la imagen subyacente, no sobre ajustes sin aplicar, y trata los píxeles parcialmente transparentes como parte de la forma.
+
 ## Quitar un fondo
 
 No hay selección automática de sujeto ni eliminación de fondo por IA. Para un fondo liso, haz clic en su muestra en Colores de la imagen, elige **Recolorear…**, hazla totalmente transparente y aplica. Esto elimina todas las coincidencias exactas, incluidos píxeles del sujeto. Usa Goma para una eliminación local y el cuadriculado para revisar el contorno.

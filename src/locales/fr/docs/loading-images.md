@@ -74,6 +74,21 @@ Cliquez sur la coche ou appuyez sur **Ctrl+Entrée** (**Commande+Entrée** sur m
 
 Chaque trait modifié, remplissage ou placement de texte constitue une étape de l’historique. Un trait d’un pixel à 0,1 mm/pixel ne mesure que 0,1 mm de large, même s’il paraît grand à fort zoom. Examinez les lettres fines dans le logiciel de découpe.
 
+## Arrondir les bords
+
+**Arrondir les bords**, dans la barre d'outils de l'aperçu après **Recadrer**, arrondit les coins et les marches le long du bord de la forme : partout où un pixel coloré touche un pixel entièrement transparent. Le bord de l'image ne fait pas partie de ce bord ; une forme qui sort de l'image y garde donc sa coupe droite.
+
+Tant qu'Arrondir les bords est ouvert, l'image affiche un aperçu du résultat et rien ne change encore. Le bouton de validation l'applique en une seule étape d'annulation et ferme l'outil ; X ou **Échap** le ferme sans modification. Arrondir les bords, Recadrer et les outils de retouche s'utilisent un à la fois.
+
+| Réglage | Fonctionnement | Effet sur l'impression |
+| --- | --- | --- |
+| Rayon des coins | De 1 à 64 pixels d'image, 4 par défaut. | À 0,1 mm/pixel, un rayon de 4 pixels fait 0,4 mm. |
+| Remplir les coins intérieurs | Activé par défaut : les coins intérieurs sont remplis pendant que les coins extérieurs sont rognés. Un pixel rempli reprend la couleur la plus proche de la forme. | Désactivez-le pour seulement retirer des pixels. |
+| Arrondir aussi les trous | Activé par défaut. Désactivez-le pour laisser intacts les contours des trous. | Un trou est une zone transparente qui n'atteint pas le bord de l'image. |
+| Protéger les parties fines | Activé par défaut. Les lignes, points et interstices plus fins que deux fois le rayon gardent leur largeur, et leurs extrémités s'arrondissent à leur mesure. | Désactivé, le rayon efface les parties fines et ferme les interstices étroits. |
+
+Les pixels restent entièrement opaques ou entièrement transparents : aucune couleur mélangée n'apparaît. Le rayon et les interrupteurs sont mémorisés sur cet appareil. Arrondir les bords agit sur l'image sous-jacente, pas sur les ajustements non appliqués, et compte les pixels partiellement transparents dans la forme.
+
 ## Retirer un arrière-plan
 
 Il n’existe pas de sélection automatique du sujet ni de suppression d’arrière-plan par IA. Pour un fond uni, cliquez sur son échantillon dans Couleurs de l’image, choisissez **Recolorer…**, rendez-le entièrement transparent et appliquez. Cela supprime toutes les correspondances exactes, y compris dans le sujet. Utilisez la gomme pour une suppression locale et le damier pour examiner le contour.

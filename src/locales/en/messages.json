@@ -24,6 +24,7 @@
         "collectSwatches": "Collecting final swatches",
         "encodeImage": "Encoding processed image",
         "dedither": "Dedithering",
+        "roundEdges": "Rounding edges",
         "deditherPass": "Dedithering pass {{pass}}",
         "cleanEdges": "Cleaning edges",
         "mergeSmallColors": "Merging small colors",

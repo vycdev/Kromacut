@@ -24,6 +24,7 @@
     "collectSwatches": "Se colectează mostrele finale de culoare",
     "encodeImage": "Se codifică imaginea procesată",
     "dedither": "Eliminare dithering",
+    "roundEdges": "Se rotunjesc marginile",
     "deditherPass": "Trecerea {{pass}} de eliminare dithering",
     "cleanEdges": "Se curăță marginile",
     "mergeSmallColors": "Se unesc culorile mici",

@@ -209,6 +209,7 @@
         "undo": "Undo",
         "redo": "Redo",
         "crop": "Crop",
+        "roundEdges": "Round edges",
         "saveCrop": "Save crop",
         "cancelCrop": "Cancel crop",
         "downloadImage": "Download image",
@@ -341,6 +342,20 @@
         "cleanEdgesNothing": "Clean edges: nothing to change, the edges are already clean.",
         "mergeCountFailed": "Couldn't count the colors.",
         "retry": "Retry"
+    },
+    "roundEdgesTool": {
+        "title": "Round edges",
+        "radius": "Corner radius",
+        "innerCorners": "Fill inner corners",
+        "holes": "Round holes too",
+        "protectThin": "Protect thin parts",
+        "computing": "Updating preview…",
+        "nothing": "Nothing to change.",
+        "changes": "Removes {{removed}} px, fills {{added}} px.",
+        "previewFailed": "Couldn't preview the rounded edges.",
+        "previewCaption": "Round edges preview — Apply to keep",
+        "cancel": "Cancel (Esc)",
+        "apply": "Apply round edges"
     },
     "project": {
         "title": "Project",

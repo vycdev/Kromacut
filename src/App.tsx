@@ -12,6 +12,7 @@ import {
     type AutoPaintTransitionOpacity,
     type PreviewColorMode,
     type PreviewRenderMode,
+    type ShapeEdgeTool,
     type ThreeDControlsStateShape,
     type TouchUpTool,
 } from './types';
@@ -23,7 +24,9 @@ import CanvasPreview from './components/CanvasPreview';
 import type { CanvasPreviewHandle } from './components/CanvasPreview';
 import { SwatchesPanel } from './components/SwatchesPanel';
 import { ColorCleanupActions } from './components/ColorCleanupActions';
+import { RoundEdgesToolOptions } from './components/RoundEdgesToolOptions';
 import { useColorCleanup } from './hooks/useColorCleanup';
+import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
 import AdjustmentsPanel from './components/AdjustmentsPanel';
 import DeditherPanel from './components/DeditherPanel';
 import ImageResizePanel from './components/ImageResizePanel';
@@ -432,6 +435,8 @@ function App(): React.ReactElement | null {
     const [touchUpColor, setTouchUpColor] = useState('#000000');
     const [touchUpBrushSize, setTouchUpBrushSize] = useState(4);
     const [touchUpTextSize, setTouchUpTextSize] = useState(24);
+    // The open shape-edge tool (Round edges); never together with crop or a touch-up tool.
+    const [shapeEdgeTool, setShapeEdgeTool] = useState<ShapeEdgeTool | null>(null);
     const processing = useProcessingState();
     const {
         isQuantizing,
@@ -485,6 +490,7 @@ function App(): React.ReactElement | null {
     const handleModeChange = useCallback(
         (nextMode: '2d' | '3d') => {
             setMode(nextMode);
+            if (nextMode === '3d') setShapeEdgeTool(null);
             if (nextMode !== '3d') {
                 cancelThreeDMountRef.current?.();
                 cancelThreeDMountRef.current = null;
@@ -770,7 +776,10 @@ function App(): React.ReactElement | null {
         invalidate,
         setImage,
         clearCurrent,
-        resetTouchUp: () => setTouchUpTool(null),
+        resetTouchUp: () => {
+            setTouchUpTool(null);
+            setShapeEdgeTool(null);
+        },
         setAdjustments,
         resetAdjustmentsPanel: () => setAdjustmentsEpoch((epoch) => epoch + 1),
         exitCrop: () => setIsCropMode(false),
@@ -844,6 +853,7 @@ function App(): React.ReactElement | null {
             setAdjustments(settings.adjustments);
             setAdjustmentsEpoch((epoch) => epoch + 1);
             setTouchUpTool(null);
+            setShapeEdgeTool(null);
             setIsCropMode(false);
             setHasValidCropSelection(false);
             handleModeChange('2d');
@@ -873,6 +883,25 @@ function App(): React.ReactElement | null {
             invalidate();
             setImage(url, true);
         },
+    });
+    const closeShapeEdgeTool = useCallback(() => setShapeEdgeTool(null), []);
+    const roundEdgesTool = useRoundEdgesTool({
+        active: shapeEdgeTool === 'round-edges' && mode === '2d' && !!imageSrc,
+        imageSrc,
+        imageCanvas,
+        blocked: mode !== '2d' || isCropMode || imageEditBusy || imageCanvasLoading,
+        hasPendingTouchUps: () => !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
+        beginProcessingEdit: imageActions.beginProcessingEdit,
+        onWorkingChange: imageActions.onColorCleanupWorkingChange,
+        onProgress: (value) => {
+            setProcessingProgress(clampProgress(value));
+            setProcessingStep((step) => ({ ...step, stepProgress: clampProgress(value) }));
+        },
+        commitImage: (url) => {
+            invalidate();
+            setImage(url, true);
+        },
+        onClose: closeShapeEdgeTool,
     });
     useImageHistoryShortcuts({
         undo,
@@ -935,14 +964,29 @@ function App(): React.ReactElement | null {
     const swatchInspectorBusy = swatchInspector.pickActive || !!swatchInspector.selected;
     const resetSwatchInspector = swatchInspector.reset;
     // Touch-up tools and Image colors picking both take left clicks on the canvas: one at a time.
+    // So do the shape-edge tools, which also show their own preview on the canvas.
     useEffect(() => {
-        if (swatchInspectorBusy) setTouchUpTool(null);
+        if (!swatchInspectorBusy) return;
+        setTouchUpTool(null);
+        setShapeEdgeTool(null);
     }, [swatchInspectorBusy]);
 
     const handleTouchUpToolChange = (nextTool: TouchUpTool | null) => {
         if (!imageSrc || !imageActions.beginEdit()) return;
-        if (nextTool) resetSwatchInspector();
+        if (nextTool) {
+            resetSwatchInspector();
+            setShapeEdgeTool(null);
+        }
         setTouchUpTool(nextTool);
+    };
+
+    const handleShapeEdgeToolChange = (nextTool: ShapeEdgeTool | null) => {
+        if (nextTool && (!imageSrc || !imageActions.beginEdit())) return;
+        if (nextTool) {
+            resetSwatchInspector();
+            setTouchUpTool(null);
+        }
+        setShapeEdgeTool(nextTool);
     };
 
     // Quantize and dedither commit their result through image history, which cancels a
@@ -1017,6 +1061,7 @@ function App(): React.ReactElement | null {
             onEnterCrop={() => {
                 if (!imageSrc || !imageActions.beginEdit()) return;
                 setTouchUpTool(null);
+                setShapeEdgeTool(null);
                 setIsCropMode(true);
             }}
             onSaveCrop={imageActions.saveCrop}
@@ -1064,6 +1109,17 @@ function App(): React.ReactElement | null {
             touchUpTextSize={touchUpTextSize}
             onTouchUpTextSizeChange={setTouchUpTextSize}
             paletteColors={touchUpPaletteColors}
+            shapeEdgeTool={shapeEdgeTool}
+            onShapeEdgeToolChange={handleShapeEdgeToolChange}
+            shapeEdgeOptions={
+                shapeEdgeTool === 'round-edges' ? (
+                    <RoundEdgesToolOptions
+                        round={roundEdgesTool}
+                        disabled={imageEditBusy || imageCanvasLoading}
+                        onCancel={closeShapeEdgeTool}
+                    />
+                ) : null
+            }
             onToggleCamera={() =>
                 setIsOrtho((v) => {
                     const next = !v;
@@ -1347,9 +1403,12 @@ function App(): React.ReactElement | null {
                                             onTouchUpExit={() => setTouchUpTool(null)}
                                             // Touch-up strokes draw on the live image, not a highlight.
                                             swatchView={
-                                                touchUpTool ? null : swatchInspector.canvasView
+                                                touchUpTool || shapeEdgeTool
+                                                    ? null
+                                                    : swatchInspector.canvasView
                                             }
                                             swatchPick={swatchInspector.canvasPick}
+                                            toolPreview={roundEdgesTool.canvasPreview}
                                         />
                                         {/* Hidden while a stored session is restored, so it never flashes. */}
                                         {!imageSrc && !recoveringImage && (

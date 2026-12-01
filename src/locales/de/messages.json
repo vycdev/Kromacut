@@ -24,6 +24,7 @@
     "collectSwatches": "Endgültige Farbmuster werden erfasst",
     "encodeImage": "Verarbeitetes Bild wird kodiert",
     "dedither": "Rasterglättung",
+    "roundEdges": "Kanten werden abgerundet",
     "deditherPass": "Rasterglättung, Durchlauf {{pass}}",
     "cleanEdges": "Kanten werden bereinigt",
     "mergeSmallColors": "Kleine Farben werden zusammengeführt",

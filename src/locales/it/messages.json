@@ -24,6 +24,7 @@
     "collectSwatches": "Raccolta dei campioni colore finali",
     "encodeImage": "Codifica dell’immagine elaborata",
     "dedither": "Rimozione dithering",
+    "roundEdges": "Arrotondamento dei bordi",
     "deditherPass": "Passaggio di rimozione dithering {{pass}}",
     "cleanEdges": "Pulizia dei bordi",
     "mergeSmallColors": "Unione dei colori piccoli",

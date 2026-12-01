@@ -74,6 +74,21 @@ Fai clic sulla spunta o **Ctrl+Invio** (**Command+Invio** su macOS) per applicar
 
 Ogni tratto modificato, riempimento o testo è un passo nello storico. Un tratto di un pixel a 0,1 mm/pixel è largo solo 0,1 mm, anche se ingrandito sembra enorme. Controlla lettere strette nello slicer.
 
+## Arrotondare i bordi
+
+**Arrotonda i bordi**, nella barra degli strumenti dell'anteprima dopo **Ritaglia**, arrotonda gli angoli e i gradini lungo il bordo della forma: ovunque un pixel colorato incontra un pixel completamente trasparente. Il bordo dell'immagine non fa parte di quel bordo, quindi una forma che esce dall'immagine mantiene lì il suo taglio dritto.
+
+Mentre Arrotonda i bordi è aperto, l'immagine mostra l'anteprima del risultato e non cambia ancora nulla. Il pulsante di conferma lo applica come un solo passo di Annulla e chiude lo strumento; X o **Esc** lo chiude senza modifiche. Arrotonda i bordi, Ritaglia e gli strumenti di ritocco si usano uno alla volta.
+
+| Impostazione | Come funziona | Effetto sulla stampa |
+| --- | --- | --- |
+| Raggio degli angoli | Da 1 a 64 pixel dell'immagine, predefinito 4. | A 0,1 mm/pixel, un raggio di 4 pixel misura 0,4 mm. |
+| Riempi gli angoli interni | Attivo per impostazione predefinita: gli angoli interni vengono riempiti mentre quelli esterni vengono smussati. Un pixel riempito copia il colore più vicino della forma. | Disattivalo per rimuovere soltanto pixel. |
+| Arrotonda anche i buchi | Attivo per impostazione predefinita. Disattivalo per lasciare invariati i contorni dei buchi. | Un buco è un'area trasparente che non raggiunge il bordo dell'immagine. |
+| Proteggi le parti sottili | Attivo per impostazione predefinita. Linee, punti e spazi più sottili del doppio del raggio mantengono la loro larghezza, e le loro estremità si arrotondano su misura. | Se disattivato, il raggio cancella le parti sottili e chiude gli spazi stretti. |
+
+I pixel restano completamente opachi o completamente trasparenti, quindi non compaiono colori sfumati. Il raggio e gli interruttori vengono ricordati su questo dispositivo. Arrotonda i bordi lavora sull'immagine sottostante, non sulle regolazioni non applicate, e considera parte della forma i pixel parzialmente trasparenti.
+
 ## Rimuovere uno sfondo
 
 Non c’è selezione automatica del soggetto o rimozione AI. Per sfondo uniforme, fai clic sul campione nei Colori dell’immagine, scegli **Ricolora…**, rendilo trasparente e Applica. Rimuove tutte le corrispondenze esatte, anche nel soggetto. Usa Gomma localmente e scacchiera per verificare il contorno.
