@@ -26,6 +26,7 @@ import { getConfidenceLabel } from '../lib/calibration';
 import { translateRuntimeMessage } from '../lib/runtimeMessages';
 import { formatColorSeparationStatus } from '../lib/colorSeparationStatus';
 import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
+import { scrollToTopWithin } from '../lib/scrollWithin';
 import { useNextBestColorWorker } from '../hooks/useNextBestColorWorker';
 import type { AppearancePredictionMethod } from '../types/appearance';
 import type { Filament } from '../types';
@@ -875,7 +876,8 @@ export default function AutoPaintResults({
             onOpenSectionsChange({ ...openSections, zones: true });
         if (id === SECTION_IDS.details && !openSections.details)
             onOpenSectionsChange({ ...openSections, details: true });
-        document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        const target = document.getElementById(id);
+        if (target) scrollToTopWithin(target, 'smooth');
     };
     const nav: Array<[string, string]> = [
         [SECTION_IDS.summary, t('autoPaintResults.sectionSummary')],
