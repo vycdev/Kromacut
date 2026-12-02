@@ -166,7 +166,7 @@ test('@smoke Auto-paint help sits behind ⓘ and conflict notes appear only when
                 document.addEventListener('scroll', restart, true);
             })
     );
-    expect(await landedAtTop('autopaint-results-details')).toBe(true);
+    await expect.poll(() => landedAtTop('autopaint-results-details')).toBe(true);
     expect(await scrolledOutsidePane()).toEqual([]);
 
     // Switching back to the model leaves the layout where it was.

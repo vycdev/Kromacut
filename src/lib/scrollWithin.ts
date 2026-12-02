@@ -1,4 +1,7 @@
-/** The nearest ancestor of `element` that scrolls vertically, if any. */
+/**
+ * The nearest ancestor of `element` that scrolls vertically, if any. An ancestor with only
+ * `overflow-x: auto` or `hidden` also counts, because its `overflow-y` then computes to `auto`.
+ */
 function nearestScrollContainer(element: Element): HTMLElement | null {
     for (let node = element.parentElement; node; node = node.parentElement) {
         const overflowY = getComputedStyle(node).overflowY;
