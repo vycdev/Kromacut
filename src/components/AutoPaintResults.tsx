@@ -876,8 +876,11 @@ export default function AutoPaintResults({
             onOpenSectionsChange({ ...openSections, zones: true });
         if (id === SECTION_IDS.details && !openSections.details)
             onOpenSectionsChange({ ...openSections, details: true });
-        const target = document.getElementById(id);
-        if (target) scrollToTopWithin(target, 'smooth');
+        // Measure on the next frame, once a section opened here has expanded.
+        requestAnimationFrame(() => {
+            const target = document.getElementById(id);
+            if (target) scrollToTopWithin(target, 'smooth');
+        });
     };
     const nav: Array<[string, string]> = [
         [SECTION_IDS.summary, t('autoPaintResults.sectionSummary')],

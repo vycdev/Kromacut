@@ -95,6 +95,19 @@ test('@smoke Auto-paint help sits behind ⓘ and conflict notes appear only when
             }
             return moved;
         });
+    // The target sits at the pane's top (less its scroll margin), or as close as the pane can get.
+    const landedAtTop = (testId: string) =>
+        page.evaluate((id) => {
+            const pane = document.querySelector('[data-testid="autopaint-results-pane"]');
+            const target = document.querySelector(`[data-testid="${id}"]`);
+            if (!pane || !target) return false;
+            const offset =
+                target.getBoundingClientRect().top -
+                pane.getBoundingClientRect().top -
+                parseFloat(getComputedStyle(target).scrollMarginTop);
+            const atEnd = pane.scrollTop >= pane.scrollHeight - pane.clientHeight - 1;
+            return Math.abs(offset) <= 1 || (atEnd && offset > 0 && offset < pane.clientHeight);
+        }, testId);
     const showDetails = async () => {
         await page.getByTestId('autopaint-color-separation-details').click();
         await expect(page.getByTestId('preview-view-results')).toHaveAttribute(
@@ -105,6 +118,7 @@ test('@smoke Auto-paint help sits behind ⓘ and conflict notes appear only when
         await expect(breakdown).toBeVisible();
         await expect(breakdown).toBeInViewport();
         await expect(breakdown).toBeFocused();
+        expect(await landedAtTop('autopaint-results-color-separation')).toBe(true);
         expect(await scrolledOutsidePane()).toEqual([]);
     };
     await page.getByTestId('preview-view-model').click();
@@ -124,13 +138,18 @@ test('@smoke Auto-paint help sits behind ⓘ and conflict notes appear only when
     await expect(breakdown).not.toBeInViewport();
     await showDetails();
 
-    // The report's own section links scroll only the pane, too.
+    // The report's own section links scroll only the pane, too, and open a folded section first.
+    const detailsSection = page.getByTestId('autopaint-results-details');
+    await detailsSection.getByRole('button', { name: /^Details/ }).click();
+    await expect(breakdown).toBeHidden();
     await resultsPane.evaluate((pane) => pane.scrollTo({ top: 0 }));
+    await expect(detailsSection).not.toBeInViewport();
     await page
         .getByRole('navigation', { name: 'On this page' })
         .getByRole('button', { name: 'Details', exact: true })
         .click();
-    await expect(page.locator('#autopaint-results-details')).toBeInViewport();
+    await expect(breakdown).toBeVisible();
+    await expect(detailsSection).toBeInViewport();
     // Let the smooth scroll finish before checking where everything ended up.
     await page.evaluate(
         () =>
@@ -147,6 +166,7 @@ test('@smoke Auto-paint help sits behind ⓘ and conflict notes appear only when
                 document.addEventListener('scroll', restart, true);
             })
     );
+    expect(await landedAtTop('autopaint-results-details')).toBe(true);
     expect(await scrolledOutsidePane()).toEqual([]);
 
     // Switching back to the model leaves the layout where it was.

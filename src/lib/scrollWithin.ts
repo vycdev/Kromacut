@@ -1,5 +1,5 @@
 /** The nearest ancestor of `element` that scrolls vertically, if any. */
-export function nearestScrollContainer(element: Element): HTMLElement | null {
+function nearestScrollContainer(element: Element): HTMLElement | null {
     for (let node = element.parentElement; node; node = node.parentElement) {
         const overflowY = getComputedStyle(node).overflowY;
         if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') return node;
