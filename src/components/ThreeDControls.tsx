@@ -43,6 +43,7 @@ import PrintInstructions from './PrintInstructions';
 import AutoPaintTab from './AutoPaintTab';
 import AutoPaintResults, { type ResultOpenSections } from './AutoPaintResults';
 import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
+import { scrollToTopWithin } from '../lib/scrollWithin';
 import { resultPredictionBasis } from '../lib/autoPaintResultSummary';
 import type { CalibrationSurface } from './FilamentCalibrationDialog';
 import type { ImageDimensions } from '../hooks/useSwatches';
@@ -983,8 +984,10 @@ export default function ThreeDControls({
     useEffect(() => {
         if (separationDetailsRequest === 0) return;
         const target = document.getElementById(RESULTS_SEPARATION_ID);
-        target?.scrollIntoView({ block: 'start' });
-        target?.focus({ preventScroll: true });
+        if (!target) return;
+        // Only the Results pane may scroll; scrollIntoView would also shift the app layout.
+        scrollToTopWithin(target);
+        target.focus({ preventScroll: true });
     }, [separationDetailsRequest]);
 
     const resultsPortal =
