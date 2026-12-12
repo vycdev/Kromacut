@@ -26,6 +26,10 @@ La boîte des paramètres contient des liens vers la documentation, Discord, Red
 
 Dans l’application de bureau, les paramètres comportent aussi une ligne **Ouvrir dans le logiciel de découpe** qui indique le logiciel utilisé par **Ouvrir dans le logiciel de découpe** : **Toujours demander**, **Application par défaut du système**, ou le nom et l’emplacement du logiciel enregistré. **Modifier** ouvre le sélecteur de logiciel de découpe et enregistre celui que vous choisissez, sans ouvrir de fichier. **Oublier** apparaît lorsqu’un choix est enregistré et oblige Kromacut à poser de nouveau la question. Consultez [Enregistrer et annuler](generating-exporting-output#saving-and-cancelling).
 
+Sur le Web et sur ordinateur, l’éditeur consulte GitHub à l’ouverture puis toutes les 15 minutes tant qu’il est visible. Cette option est activée par défaut. GitHub reçoit les données de connexion habituelles. Les identifiants des annonces déjà affichées restent sur votre appareil. Désactivez **Annonces dans l’application** dans les paramètres pour arrêter ces requêtes.
+
+Chaque annonce apparaît une seule fois dans ce profil de navigateur ou cette application de bureau et disparaît à son expiration. Fermez-la avec ×. Désactiver les annonces ne modifie pas la recherche de mises à jour de l’application.
+
 ## Modes de l’espace de travail
 
 Utilisez les boutons **2D** et **3D** pour passer de la préparation d’image à la génération du modèle.

@@ -2,7 +2,7 @@
     "title": "Privacy & local data",
     "seoTitle": "Privacy & local data | Kromacut",
     "description": "How Kromacut handles local files, saved settings, hosting and email data, retention, and your privacy rights.",
-    "updated": "13 September 2026",
+    "updated": "12 December 2026",
     "intro": "Your images are processed on your device. Kromacut does not upload them to an image-processing server.",
     "sections": [
         {
@@ -28,6 +28,7 @@
             "id": "network-requests",
             "title": "Website hosting and connections",
             "paragraphs": [
+                "The web and desktop editors check GitHub for announcements on opening and every 15 minutes while visible. This is on by default. GitHub receives normal connection information. The IDs of announcements already shown stay on your device. Turn off In-app announcements in Settings to stop these requests.",
                 "The website is hosted on GitHub Pages. Visiting the site sends normal connection and request information to the hosting service. GitHub states that Pages records visitor IP addresses for security, including when visitors are not signed in to GitHub.",
                 "Fonts are bundled with Kromacut and served from the website or desktop installation. Opening the app does not contact Google Fonts. Kromacut does not include advertising or an analytics SDK.",
                 "Delivering the site and public update information serves the legitimate interest of making Kromacut available and maintaining its security (GDPR Article 6(1)(f)). GitHub also determines its own security and service-processing purposes, as explained in its privacy statement."

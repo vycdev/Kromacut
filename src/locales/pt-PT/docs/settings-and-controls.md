@@ -26,6 +26,10 @@ O diálogo contém ligações para documentação, Discord, Reddit, GitHub e Pat
 
 Na aplicação de ambiente de trabalho, as Definições têm também uma linha **Abrir no laminador** que mostra o laminador usado por **Abrir no laminador**: **Perguntar sempre**, **Predefinição do sistema** ou o nome e a localização do laminador guardado. **Alterar** abre o seletor de laminador e guarda o laminador que escolher sem abrir nenhum ficheiro. **Esquecer** aparece quando existe uma escolha guardada e faz com que o Kromacut volte a perguntar. Consulte [Guardar e cancelar](generating-exporting-output#saving-and-cancelling).
 
+O editor Web e o de computador procuram avisos no GitHub ao abrir e a cada 15 minutos enquanto estão visíveis. A opção está ativa por predefinição. O GitHub recebe os dados de ligação habituais. Os identificadores dos avisos já apresentados ficam no dispositivo. Desative **Avisos na aplicação** nas definições para parar estes pedidos.
+
+Cada anúncio aparece uma única vez neste perfil do navegador ou na aplicação para computador e desaparece quando expira. Feche-o com ×. Desativar os anúncios não altera a verificação de atualizações da aplicação.
+
 ## Modos da área de trabalho
 
 Use **2D** e **3D** para alternar preparação da imagem e geração do modelo.

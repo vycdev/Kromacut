@@ -26,6 +26,10 @@ El diálogo incluye enlaces a documentación, Discord, Reddit, GitHub y Patreon,
 
 En la aplicación de escritorio, Ajustes también tiene una fila **Abrir en el laminador** que muestra el laminador que usa **Abrir en el laminador**: **Preguntar siempre**, **Predeterminada del sistema** o el nombre y la ubicación del laminador guardado. **Cambiar** abre el selector de laminador y guarda el laminador que elijas sin abrir ningún archivo. **Olvidar** aparece cuando hay una elección guardada y hace que Kromacut vuelva a preguntar. Consulta [Guardar y cancelar](generating-exporting-output#saving-and-cancelling).
 
+El editor web y el de escritorio buscan avisos en GitHub al abrirse y cada 15 minutos mientras están visibles. Esta opción está activada de forma predeterminada. GitHub recibe los datos de conexión habituales. Los identificadores de los avisos ya mostrados se guardan en tu dispositivo. Desactiva **Avisos en la aplicación** en los ajustes para detener estas solicitudes.
+
+Cada anuncio aparece una sola vez en este perfil del navegador o en la aplicación de escritorio y desaparece al caducar. Ciérralo con ×. Desactivar los anuncios no afecta a la búsqueda de actualizaciones de escritorio.
+
 ## Modos del espacio de trabajo
 
 Usa **2D** y **3D** para alternar entre preparación de imagen y generación del modelo.

@@ -2,7 +2,7 @@
   "title": "Datenschutz und lokale Daten",
   "seoTitle": "Datenschutz und lokale Daten | Kromacut",
   "description": "Wie Kromacut mit lokalen Dateien, gespeicherten Einstellungen, Hosting- und E-Mail-Daten, Aufbewahrung und Ihren Datenschutzrechten umgeht.",
-  "updated": "13. September 2026",
+  "updated": "12. Dezember 2026",
   "intro": "Ihre Bilder werden auf Ihrem Gerät verarbeitet. Kromacut lädt sie nicht auf einen Bildverarbeitungsserver hoch.",
   "sections": [
     {
@@ -28,6 +28,7 @@
       "id": "network-requests",
       "title": "Website-Hosting und Verbindungen",
       "paragraphs": [
+        "Der Web- und der Desktop-Editor suchen beim Öffnen und bei sichtbarem Fenster alle 15 Minuten auf GitHub nach Mitteilungen. Die Funktion ist standardmäßig aktiviert. GitHub erhält die üblichen Verbindungsdaten. Kennungen bereits angezeigter Mitteilungen bleiben auf dem Gerät. Deaktivieren Sie Mitteilungen in der App in den Einstellungen, um diese Anfragen zu beenden.",
         "Die Website wird auf GitHub Pages gehostet. Beim Besuch werden übliche Verbindungs- und Anfragedaten an den Hostingdienst übertragen. Laut GitHub protokolliert Pages IP-Adressen von Besuchern zu Sicherheitszwecken, auch wenn sie nicht bei GitHub angemeldet sind.",
         "Schriftarten sind in Kromacut enthalten und werden von der Website oder Desktop-Installation bereitgestellt. Beim Öffnen der App wird Google Fonts nicht kontaktiert. Kromacut enthält weder Werbung noch ein Analyse-SDK.",
         "Die Bereitstellung der Website und öffentlicher Updateinformationen dient dem berechtigten Interesse, Kromacut verfügbar und sicher zu halten (DSGVO Artikel 6 Absatz 1 Buchstabe f). GitHub legt außerdem eigene Sicherheits- und Dienstverarbeitungszwecke fest, wie in seiner Datenschutzerklärung erläutert."

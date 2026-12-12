@@ -26,6 +26,10 @@ Le impostazioni includono documentazione, Discord, Reddit, GitHub, Patreon e ver
 
 Nell’app desktop, le Impostazioni contengono anche una riga **Apri nello slicer** che mostra lo slicer usato da **Apri nello slicer**: **Chiedi ogni volta**, **Predefinita di sistema** oppure nome e percorso dello slicer salvato. **Cambia** apre il selettore dello slicer e salva quello che scegli senza aprire file. **Dimentica** compare quando una scelta è salvata e fa sì che Kromacut chieda di nuovo. Vedi [Salvare e annullare](generating-exporting-output#saving-and-cancelling).
 
+L’editor web e quello desktop cercano avvisi su GitHub all’apertura e ogni 15 minuti mentre sono visibili. L’opzione è attiva per impostazione predefinita. GitHub riceve i normali dati di connessione. Gli identificativi degli avvisi già mostrati restano sul dispositivo. Disattiva **Avvisi nell’app** nelle impostazioni per interrompere queste richieste.
+
+Ogni annuncio appare una sola volta in questo profilo del browser o nell’app desktop e scompare alla scadenza. Chiudilo con ×. Disattivare gli annunci non modifica la verifica degli aggiornamenti dell’app desktop.
+
 ## Modalità dell’area di lavoro
 
 Usa **2D** e **3D** per passare da preparazione a generazione.
