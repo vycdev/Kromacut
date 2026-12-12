@@ -9,7 +9,9 @@ description: Datele filamentelor, detalii imprimabile, potrivire, limite de în�
 
 Auto-paint prezice aspectul straturilor subțiri de filament suprapuse și alege înălțimi imprimabile pentru imaginea pregătită. Mai multe culori vizibile pot proveni din grosimi diferite ale aceluiași filament fizic. Douăzeci de culori ale imaginii nu necesită deci neapărat douăzeci de role.
 
-Setează [dimensiunea fizică, înălțimile straturilor și lățimea efectivă a liniei](3d-mode#3d-print-settings), adaugă filamente pe care le poți încărca efectiv, așteaptă calculul, apoi **Generează modelul 3D**. Datele de intrare se recalculează automat; geometria afișată se actualizează doar la generare.
+Auto-paint este prima filă din 3D, iar utilizatorii noi încep cu ea. Kromacut reține dacă ai folosit ultima dată **Auto-paint** sau **Manual**. Setează [dimensiunea fizică, înălțimile straturilor și lățimea efectivă a liniei](3d-mode#3d-print-settings), adaugă filamente pe care le poți încărca efectiv, așteaptă calculul, apoi **Generează modelul 3D**. Datele de intrare se recalculează automat; geometria afișată se actualizează doar la generare.
+
+Cât timp nu ai încă filamente, lista goală oferă [șabloanele](#templates) furnizorilor ca punct de plecare. Încărcarea unuia completează lista; elimină culorile pe care nu le ai și calibrează înainte de imprimare.
 
 ## Palete mari și anulare
 
@@ -25,13 +27,14 @@ Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de d
 | **Mostră de culoare / Hex** | Alege culoarea opacă a filamentului sau introdu codul hexazecimal. | Schimbă amestecurile și culoarea materialului exportat. Introdu culoarea rolei reale, nu culoarea rezultatului dorit. |
 | **Nume** | Dă rolei o etichetă utilă. | O identifică. Un nume gol revine la o etichetă automată bazată pe culoare. |
 | **HD** | Distanță de acoperire la iluminare frontală, 0,01–2 mm. | HD mai mic acoperă mai repede culorile inferioare. HD mai mare necesită mai multă grosime și transmite mai mult la aceeași grosime. |
-| **Convertește din TD** | Introdu Distanța de transmisie convențională pentru litofanie/retroiluminare și apasă **Convertește**. | Convertește aproximativ TD × 0,1, rotunjit la 0,01 mm și limitat la intervalul HD. Nu converti din nou o valoare HD. |
-| **Baghetă** | Estimează HD din culoare. | O presupunere inițială, nu o măsurătoare. |
-| **Indicator de stare** | Inspectează **Estimare** sau eticheta de încredere calibrată; treci cursorul pentru valorile canalelor RGB. | Descrie datele HD ale rândului, nu precizia întregii imagini. |
+| **Cip de stare** | Inspectează **Estimare** sau eticheta de încredere calibrată; treci cursorul pentru valorile canalelor RGB. Dă clic pe el pentru a deschide meniul HD al rândului. | Descrie datele HD ale rândului, nu precizia întregii imagini. |
+| **Calibrează acest filament…** | În meniul cipului de stare, deschide **Calibrează** cu acest filament deja selectat. | Înregistrează date fizice doar pentru această rolă. |
+| **Estimează HD din culoare** | În meniul cipului de stare, estimează HD din culoarea mostrei. | O presupunere inițială, nu o măsurătoare. |
+| **Convertește din TD…** | În meniul cipului de stare, introdu Distanța de transmisie convențională pentru litofanie/retroiluminare și apasă **Convertește**. | Convertește aproximativ TD × 0,1, rotunjit la 0,01 mm și limitat la intervalul HD. Nu converti din nou o valoare HD. |
 | **Coș** | Elimină rândul. | Filamentul nu mai este disponibil. Profilurile salvate rămân neschimbate până la salvare. |
 | **Calibrează** | Deschide Distanță de acoperire, Palette Proof sau Stack Matrix. | Înregistrează date fizice folosind [Fluxuri de calibrare](calibration-workflows). |
 
-Confirmarea unei valori HD, conversia TD sau folosirea baghetei șterge calibrarea HD stocată a acelui rând. Schimbarea culorii unui filament calibrat face calibrarea inactivă și folosește o estimare derivată din culoare. Revenirea la culoarea măsurată poate reactiva calibrarea păstrată, dacă nu a fost între timp ștearsă sau înlocuită. Schimbarea numelui nu este o măsurătoare.
+Confirmarea unei valori HD, conversia TD sau folosirea **Estimează HD din culoare** șterge calibrarea HD stocată a acelui rând. Schimbarea culorii unui filament calibrat face calibrarea inactivă și folosește o estimare derivată din culoare. Revenirea la culoarea măsurată poate reactiva calibrarea păstrată, dacă nu a fost între timp ștearsă sau înlocuită. Schimbarea numelui nu este o măsurătoare.
 
 Comportamentul măsurat al canalelor influențează atât culoarea prezisă, cât și grosimea tranziției. Dacă materialul sau procesul se schimbă, nu presupune că vechea previzualizare rămâne verificată.
 
@@ -52,7 +55,9 @@ Datele de aspect aparțin unei configurații exacte de filamente. Cât timp prof
 
 ### Șabloane
 
-Șabloanele furnizorilor oferă culori publicate, nume, mărci și valori HD estimate. Sunt doar pentru citire. Elimină culorile pe care nu le ai, calibrează, apoi **Salvează ca profil nou**. Culorile de referință ale furnizorilor nu garantează aspectul unui lot sau într-o anumită lumină. Șabloanele sunt neoficiale, nu recomandări din partea furnizorilor.
+**Bambu Lab PLA Basic** — Șabloanele furnizorilor oferă culori publicate, nume, mărci și valori HD estimate. Sunt doar pentru citire. Elimină culorile pe care nu le ai, calibrează, apoi **Salvează ca profil nou**. Culorile de referință ale furnizorilor nu garantează aspectul unui lot sau într-o anumită lumină. Șabloanele sunt neoficiale, nu recomandări din partea furnizorilor.
+
+**Snapmaker U1 · SnapSpeed PLA** — Cele patru matrice au fost măsurate pe un U1 cu PLA SnapSpeed alb, negru, galben și roșu, cu straturi de 0,08 mm și primul strat de 0,2 mm. Alege **Folosește 0,08 mm** pentru a aplica această calibrare. Salvează sau exportă șablonul nemodificat pentru a păstra toate cele 4.096 de măsurători. Verifică nuanțele cu rolele tale.
 
 ## Potrivirea standard
 
@@ -76,7 +81,7 @@ Comprimarea poate elimina culori intermediare utile. Nu este o scalare uniformă
 
 ## Detalii imprimabile
 
-Setează [**Lățimea efectivă a liniei** în **Setări de imprimare 3D**](3d-mode#effective-line-width) la lățimea de extrudare dorită în slicer, nu la diametrul duzei sau dimensiunea pixelului. Previzualizarea avertismentelor de lățime și curățarea opțională a punctelor izolate din Auto-paint folosesc aceeași setare; comenzile lor rămân aici.
+Setează [**Lățimea liniei** în **Setări de imprimare 3D**](3d-mode#effective-line-width) la lățimea de extrudare dorită în slicer, nu la diametrul duzei sau dimensiunea pixelului. Previzualizarea avertismentelor de lățime și curățarea opțională a punctelor izolate din Auto-paint folosesc aceeași setare; comenzile lor rămân aici.
 
 Imaginează-ți o **dungă violet de doi pixeli** pe fundal albastru. La **0,10 mm/pixel**, dunga are **0,20 mm lățime**. Dacă linia de extrudare planificată are **0,40 mm lățime**, dunga este mai îngustă decât linia. Kromacut o poate marca **la risc**, dar păstrează dunga chiar cu curățarea activă. O regiune vizibilă îngustă poate face parte dintr-un strat de material mult mai lat de dedesubt, iar traseele slicerului pot păstra detalii semnalate de această verificare exclusiv a imaginii.
 
@@ -91,7 +96,7 @@ _Este o estimare de lățime, nu un traseu exact de slicer. Barele colorate comp
 
 Liniile subțiri, conexiunile diagonale, ramurile atașate unor regiuni mai late, detaliile de la marginea imaginii și punctele lângă transparență sau mai multe culori sunt păstrate. Curățarea nu transformă niciodată un pixel într-o gaură și nu editează imaginea 2D originală. Este intenționat prudentă și poate lăsa puncte nedorite; folosește [curățarea 2D](dedithering-cleanup) pentru editare mai amplă.
 
-Folosește **Deschide previzualizarea** pentru a inspecta:
+Folosește **Previzualizare** pentru a inspecta:
 
 - **La risc:** chihlimbariul marchează regiuni înguste de culoare sursă lângă culori mai late; rozul marchează regiuni înguste fără vecin mai lat. Ceilalți pixeli sunt estompați. Sunt avertismente, nu predicții că detaliul nu se poate imprima.
 - **Rezultat:** pixelii primiți de Auto-paint după curățarea opțională. Nu este o previzualizare de slicer sau o garanție a imprimabilității.
@@ -127,6 +132,8 @@ Potrivirea obișnuită poate mapa culori diferite ale imaginii la același rezul
 
 **Cere o potrivire unică pentru fiecare culoare** este activat implicit. Atribuirile incomplete eșuează. Dezactivează-l pentru o **paletă parțială**: culorile fără potrivire își pierd rezultatele distincte și se unesc cu mapările rămase. Imaginea rămâne umplută, dar pierde distincții. Dacă nicio culoare nu este eligibilă, chiar și modul parțial eșuează, deoarece nu rămâne nimic cu care să se unească.
 
+După un calcul, un rând sub aceste setări arată câte culori au fost păstrate și cel mai mare ΔE păstrat. **Detalii** deschide detalierea completă în vizualizarea **Rezultate**.
+
 Optimizatorul maximizează mai întâi culorile păstrate și acoperirea imaginii sursă. Apoi preferă mai puține apariții repetate, mai puține secvențe de material și mai puține straturi fizice, înaintea unei erori mai mici în limite. Bugetele de repetare sunt explorate progresiv, iar căutarea se poate opri când fiecare culoare este păstrată. O verificare finală de eliminare scoate secvențele individuale care nu îmbunătățesc aceste priorități.
 
 La eșecul modului strict, ia în considerare mai puține culori 2D, mai multă înălțime sau repetări, alt filament potrivit, o limită ΔE mai mare ori unirea parțială. Alege compromisul pe care îl dorești cu adevărat, nu mări o limită doar ca să închizi eroarea.
@@ -143,7 +150,7 @@ _Mecanism schematic, nu un rezultat înainte/după garantat. Înălțimi superio
 
 Cu ditheringul activat, Auto-paint caută o înălțime intermediară între stratul ales și un strat imprimabil vecin atunci când amestecul lor îmbunătățește potrivirea estimată. Potrivirile exacte de culoare și cele ale țintelor calibrate păstrează înălțimea aleasă; regiunile fără un amestec vecin util rămân neschimbate. Reconstruiește modelul după modificarea setării, apoi compară previzualizarea și rezultatul din slicer. Dezactivarea ditheringului restabilește potrivirea discretă obișnuită.
 
-Dimensiunea punctelor urmează **Lățimea efectivă a liniei** din **Setări de imprimare 3D** în raport cu **Dimensiunea pixelului**, rotunjită la un bloc de pixeli întregi. Este o aproximație, nu o garanție exactă a lățimii minime. Regiunile de margine evită același tratament de dithering pentru a reduce artefactele de contur. Verifică în slicer insulele minuscule și deplasările suplimentare.
+Dimensiunea punctelor urmează **Lățimea liniei** din **Setări de imprimare 3D** în raport cu **Dimensiunea pixelului**, rotunjită la un bloc de pixeli întregi. Este o aproximație, nu o garanție exactă a lățimii minime. Regiunile de margine evită același tratament de dithering pentru a reduce artefactele de contur. Verifică în slicer insulele minuscule și deplasările suplimentare.
 
 Unde există eroare de înălțime fracționară, redistribuirea poate ajuta tonurile întinse, dar poate face grafica mică zgomotoasă sau geometria mai complexă. Nu poate adăuga o gamă cromatică lipsă ori valida o calibrare neacoperită de date. Când creează multe regiuni mici, combinarea cu Flat Paint poate fi deosebit de costisitoare, deoarece acele regiuni împart fiecare strat cu amprentă completă.
 
@@ -164,7 +171,25 @@ Detalierea tranzițiilor afectează tranzițiile materialelor superioare, nu cer
 
 Pentru aceeași sămânță, nivelurile euristice mai înalte păstrează cel mai bun rezultat al nivelului inferior. Rămâne tot o optimizare a predicțiilor. Ordinea de bază exactă verifică 109.600 de ordine nevide cu opt filamente și 986.409 cu nouă. Repetările folosesc o rafinare separată, nu o demonstrație exhaustivă pentru fiecare stivă repetată.
 
+## Vizualizarea rezultatelor
+
+După ce Auto-paint termină calculul, panoul din dreapta afișează un comutator **Model 3D** / **Rezultate**. **Rezultate** se deschide prima dată când apar rezultatele, iar fiecare **Generează modelul 3D** revine la **Model 3D**. Recalcularea păstrează vizualizarea aleasă.
+
+| Secțiune | Ce afișează |
+| -------- | ----------- |
+| **Rezumat** | Un rând despre **Încrederea în rezultat** și cât de sigur este Kromacut pe culori, plus ΔE mediu, certitudinea și înălțimea stivei. |
+| **Pasul următor** | Ce urmează: imprimă un Palette Proof pentru cele mai mari culori simulate, finalizează o probă de validare sau încearcă alt filament. **Sugerează următorul filament** se află tot aici. |
+| **Culori** | Fiecare culoare a imaginii lângă culoarea de imprimare prezisă, ΔE-ul ei, sursa predicției și ponderea ei în imagine. Cea mai slabă culoare este marcată. |
+| **Tipic** / **Percentila 95** / **Cel mai slab** | **Tipic** este mediana ΔE după suprafața imaginii. Cel mult 5% din suprafața imaginii cu predicție iese mai rău decât **Percentila 95**. **Cel mai slab** este cea mai slabă culoare individuală. |
+| **Zone de tranziție** și **Detalii** | Restrânse implicit. Detalii conține detalierea separării culorilor, factorii Încrederii rezultatului, modelul de aspect și statisticile optimizatorului descrise mai jos. |
+
+ΔE compară o culoare țintă cu predicția Kromacut pentru ea. Un ΔE mic înseamnă doar că predicția este apropiată; o predicție simulată poate totuși să difere de imprimarea reală. Cu **Potrivire îmbunătățită a culorilor** dezactivată, un model standard stabilește înălțimile după luminanță, nu după aceste potriviri, așa că raportul arată că culorile listate sunt doar cele mai apropiate potriviri imprimabile. Cu **Mod cu mai multe capete** sau **Stive pe regiune**, imprimarea poate folosi alte stive decât secvența comună, așa că raportul marchează culorile listate și ΔE ca estimări.
+
+Când modelul generat este mai vechi decât rezultatele curente, fila **Model 3D** afișează un punct, iar vizualizarea 3D afișează o mică etichetă **Învechit**. Modelul vechi rămâne vizibil și îl poți în continuare roti, mări și exporta. Apasă **Regenerează** în etichetă sau **Generează modelul 3D** când vrei ca modelul să corespundă rezultatelor.
+
 ## Zonele de tranziție și încrederea
+
+Acești indicatori se află în vizualizarea rezultatelor: zonele la **Zone de tranziție**, restul la **Detalii**.
 
 | Indicator | Interpretare |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -186,7 +211,7 @@ După schimbarea procesului sau a înălțimii stratului, inspectează acest rez
 
 ## Sugerează următorul filament
 
-**Sugerează următorul filament** apare după ce există un rezultat. Caută o culoare ipotetică ce ar putea îmbunătăți acoperirea acestei imagini. Nu este o listă de produse sau o rolă deja încărcată în imprimantă.
+**Sugerează următorul filament** se află în secțiunea **Pasul următor** din vizualizarea rezultatelor. Caută o culoare ipotetică ce ar putea îmbunătăți acoperirea acestei imagini. Nu este o listă de produse sau o rolă deja încărcată în imprimantă.
 
 | Câmp sau acțiune | Semnificație |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -199,9 +224,20 @@ După schimbarea procesului sau a înălțimii stratului, inspectează acest rez
 
 Găsește o rolă reală dacă sugestia este utilă, apoi introdu culoarea și calibrarea sa reale. Nu imprima presupunând că rândul ipotetic este deja disponibil. Sugestiile se resetează când se schimbă culorile imaginii sau setul de filamente. Un rezultat fără candidat arată că setul curent acoperă deja bine imaginea în cadrul acestui test aproximativ.
 
+## Stive pe regiune
+
+Activează **Stive pe regiune** ca fiecare culoare din imagine să primească propria stivă de filamente. În mod normal, fiecare culoare tipărește primele straturi ale unei singure secvențe comune de filamente, așa că o culoare care are nevoie de o stivă neobișnuită obligă toate culorile de deasupra să tipărească și acele straturi. Cu această opțiune, fiecare culoare pornește de la fundația comună și continuă cu propria stivă scurtă, din orice filamente încărcate. O culoare se schimbă doar când propria stivă este estimată să arate la fel sau mai bine. Adesea este doar partea de sus vizibilă a vechii stive, pentru că, la câteva straturi adâncime, straturile de dedesubt nu mai schimbă culoarea.
+
+- Mai multe filamente împart același strat tipărit, deci este nevoie de o imprimantă multimaterial (AMS, CFS sau schimbător de scule). Exportă ca 3MF și atribuie fiecare obiect de filament în slicer.
+- **Număr maxim de filamente pe strat** (2–16, implicit 4) limitează câte filamente poate conține un strat. În Flat Paint toate culorile se termină pe același strat de față, așa că limita nu coboară niciodată sub ce are deja nevoie Flat Paint obișnuit.
+- Tipăririle în relief au nevoie de mai multe schimbări de sculă decât secvența comună. Plăcile Flat Paint sunt de obicei mai subțiri, cu aproximativ același număr de schimbări de sculă.
+- Dithering-ul de înălțime nu se aplică, iar stivele pe regiune nu pot fi combinate cu modul cu mai multe capete. Cu păstrarea separării culorilor activă, culorile pe care le ține separate rămân separate și pe propriile stive, în limita setată. Sunt planificate cel mult 128 de culori din imagine, mai puține pentru imaginile foarte mari; peste această limită modelul folosește secvența comună, așa că reduce mai întâi paletele mari în 2D.
+
 ## Imprimarea cu mai multe capete
 
 Activează modul cu mai multe capete în Auto-paint și alege 2–8 capete și o profunzime de căutare. Construirea analizează ordinea filamentelor în fundal și atribuie fiecărei regiuni a imaginii propriul filament pe fiecare strat. Previzualizarea arată amestecul simulat; culorile fizice arată filamentul real. Modul cu mai multe capete și Flat Paint se exclud reciproc.
+
+Când activezi **Mod cu mai multe capete**, se dezactivează **Flat Paint** și **Stive pe regiune**, iar activarea oricăreia dintre acestea dezactivează **Mod cu mai multe capete**. O notă scurtă lângă comutator spune ce mod a fost dezactivat.
 
 După o construire reușită, urmează programul capetelor din instrucțiunile de imprimare: încarcă filamentele indicate înainte de imprimare, lasă nefolosite capetele marcate GOL și schimbă filamentul doar în capetele semnalate la fiecare punct de control. Exportă în 3MF pentru a păstra atribuirile fizice ale capetelor, culorile filamentelor și marcajele de pauză M600 la aceleași straturi de schimbare. Folosește o imprimantă compatibilă cu mai multe capete și verifică atribuirile, înălțimile straturilor și pauzele în slicer.
 

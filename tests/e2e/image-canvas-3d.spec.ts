@@ -204,7 +204,7 @@ test('@smoke Auto-paint analysis and Palette Proof read the shared profiled pixe
             fileURLToPath(new URL('../assets/filament-profiles/2_Colors.kapp', import.meta.url))
         );
     await expect(page.getByTestId('build-3d-model')).toBeEnabled({ timeout: 60_000 });
-    await page.getByRole('button', { name: 'Open preview', exact: true }).click();
+    await page.getByRole('button', { name: 'Preview', exact: true }).click();
     const preview = page.getByRole('alertdialog');
     await preview.getByRole('button', { name: 'Result', exact: true }).click();
     const pixels = await preview

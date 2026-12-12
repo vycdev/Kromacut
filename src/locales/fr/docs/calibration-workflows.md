@@ -30,12 +30,13 @@ Une ligne de filament décrit une vraie bobine, pas une couleur d’image souhai
 | Échantillon / Hex | Définit la couleur opaque nominale du filament | La modifier désactive l’étalonnage d’éprouvette mesuré pour l’ancienne couleur et change la compatibilité avec les observations d’apparence enregistrées. |
 | Nom | Donne une étiquette lisible à la bobine | Changer l’étiquette ne change pas l’optique. Enregistrez avant de suivre des épreuves ou matrices. |
 | Champ HD | Saisit la distance de masquage frontale en mm, de 0,01 à 2 | Une HD plus grande nécessite généralement davantage d’épaisseur pour masquer le substrat. Valider une valeur manuelle efface l’étalonnage d’éprouvette. |
-| Convertir depuis TD | Convertit une TD conventionnelle de rétroéclairage/lithophanie en HD avec environ TD × 0,1 | Saisissez la TD ici, pas dans le champ HD. La valeur convertie est une estimation et remplace l’étalonnage d’éprouvette. |
-| Baguette | Estime la HD depuis la couleur d’échantillon | Utile comme point de départ, pas comme mesure. Remplace tout étalonnage d’éprouvette existant. |
-| Badge d’étalonnage | Affiche Estimation ou la qualité d’un étalonnage mesuré | Survolez pour examiner les HD par canal. Le libellé ne garantit pas qu’une œuvre terminée corresponde à sa source. |
+| Pastille d’état | Affiche Estimation ou la qualité d’un étalonnage mesuré. Cliquez dessus pour ouvrir le menu HD de la ligne | Survolez pour examiner les HD par canal. Le libellé ne garantit pas qu’une œuvre terminée corresponde à sa source. |
+| Étalonner ce filament… | Dans le menu de la pastille d’état, ouvre l’étalonnage avec ce filament déjà sélectionné | Même méthode que **Étalonner**, en partant de cette bobine. |
+| Estimer la HD à partir de la couleur | Dans le menu de la pastille d’état, estime la HD depuis la couleur d’échantillon | Utile comme point de départ, pas comme mesure. Remplace tout étalonnage d’éprouvette existant. |
+| Convertir depuis TD… | Dans le menu de la pastille d’état, convertit une TD conventionnelle de rétroéclairage/lithophanie en HD avec environ TD × 0,1 | Saisissez la TD ici, pas dans le champ HD. La valeur convertie est une estimation et remplace l’étalonnage d’éprouvette. |
 | Ajouter un filament / corbeille | Ajoute ou retire une bobine du jeu de travail | Les couleurs physiques disponibles et la compatibilité des observations peuvent changer. |
 
-Utilisez la barre **Profils** pour conserver un jeu nommé et inchangé avant d’enregistrer des observations d’apparence :
+Utilisez la barre des profils sous **Filaments** pour conserver un jeu nommé et inchangé avant d’enregistrer des observations d’apparence :
 
 - **Liste des profils :** charge un jeu enregistré dans les filaments de travail. Charger un autre jeu remplace la liste actuelle ; sauvegardez d’abord les modifications à conserver.
 - **Enregistrer le profil sélectionné :** remplace sa liste de filaments par les valeurs de travail. Les épreuves et matrices existantes sont conservées, mais les enregistrements incompatibles ne s’appliquent plus au jeu modifié.
@@ -44,7 +45,7 @@ Utilisez la barre **Profils** pour conserver un jeu nommé et inchangé avant d�
 - **Importer :** charge des fichiers de filaments. **Exporter** sauvegarde en `.kfil` un profil nommé sans modifications en attente, y compris ses évaluations d’épreuve et mesures de matrice. Sur ordinateur, ouvre Enregistrer sous ; sur le web, suit le téléchargement du navigateur.
 - **Supprimer le profil sélectionné :** retire le profil enregistré et ses observations. Exportez une sauvegarde d’abord si vous pourriez en avoir besoin.
 
-L’indicateur **modifications non enregistrées** signifie que le jeu de travail diffère du profil sélectionné. Enregistrez ou remplacez-le avant de créer une matrice ou de consigner des résultats d’épreuve. Exporter dans cet état crée un profil « modifications non enregistrées » sans l’ancien historique d’apparence ; ce n’est pas une sauvegarde complète de cet historique. Les modèles sont des jeux initiaux en lecture seule avec HD estimées : enregistrez votre propre copie avant l’étalonnage. Consultez [Formats des profils et gestion des imports](settings-and-controls#filament-profile-files).
+L’indicateur **modifications non enregistrées** signifie que le jeu de travail diffère du profil sélectionné. Enregistrez ou remplacez-le avant de créer une matrice ou de consigner des résultats d’épreuve. Exporter dans cet état crée un profil « modifications non enregistrées » sans l’ancien historique d’apparence ; ce n’est pas une sauvegarde complète de cet historique. Les modèles sont des jeux initiaux en lecture seule. Enregistrez votre propre copie avant l’étalonnage. Consultez [Formats des profils et gestion des imports](settings-and-controls#filament-profile-files).
 
 ## Distance de masquage : lire une éprouvette
 
@@ -154,7 +155,7 @@ Les évaluations peuvent modifier les couleurs prédites proches, le classement 
 
 ### Planifier la planche
 
-Enregistrez d’abord un profil nommé inchangé. Réglez **Hauteur de couche** et **Hauteur de première couche** dans les paramètres 3D avant de choisir **Nouvelle matrice**. Le champ de hauteur de l’éprouvette HD ne contrôle pas les matrices.
+Enregistrez d’abord un profil nommé inchangé. Réglez **Hauteur de couche** et **Première couche** dans les paramètres 3D avant de choisir **Nouvelle matrice**. Le champ de hauteur de l’éprouvette HD ne contrôle pas les matrices.
 
 | Commande | Effet sur la planche |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -171,7 +172,7 @@ Les nouvelles planches utilisent une **couverture adaptative** : une recherche b
 
 Seules les planches terminées avec données de profil/matériaux, support, hauteurs et alignement photographique accepté compatibles guident la suivante. Télécharger un plan non imprimé ne transforme pas ses couleurs en mesures. Conservez les planches terminées : **Nouvelle matrice** prend automatiquement en compte les mesures admissibles. Changer le support ou les paramètres peut démarrer un contexte de couverture distinct.
 
-Les nouvelles planches ont une **fondation à une couche**, pilotée par la **Hauteur de première couche**, sans plaque supplémentaire fondée sur l’opacité. Par exemple, **0,10 mm de première couche + 0,40 mm de zone colorée = 0,50 mm au total**. Avec des **couches normales de 0,04 mm**, cela fait **11 couches imprimées** : une de fondation et dix de couleur. Le résumé indique cette décomposition avant téléchargement et utilise la fondation réellement enregistrée pour une ancienne planche.
+Les nouvelles planches ont une **fondation à une couche**, pilotée par la **Première couche**, sans plaque supplémentaire fondée sur l’opacité. Par exemple, **0,10 mm de première couche + 0,40 mm de zone colorée = 0,50 mm au total**. Avec des **couches normales de 0,04 mm**, cela fait **11 couches imprimées** : une de fondation et dix de couleur. Le résumé indique cette décomposition avant téléchargement et utilise la fondation réellement enregistrée pour une ancienne planche.
 
 Toutes les cases finissent sur une même surface plane. Une recette plus courte repose sur des couches supplémentaires du même filament de support, sous les couches colorées, **à l’intérieur de la limite d’épaisseur colorée**. Ce remplissage ne s’ajoute pas à la hauteur totale affichée. L’enregistrement conserve à la fois la recette utile et son remplissage de support.
 
@@ -237,7 +238,7 @@ Une autre hauteur de première couche ne désactive pas automatiquement toutes l
 
 ## Lire la confiance sans surestimer l’exactitude
 
-Le badge du filament, la **Confiance du résultat** et le **Modèle d’apparence / Confiance de prédiction** décrivent des choses différentes :
+La pastille d’état du filament, la **Confiance du résultat** et le **Modèle d’apparence / Confiance de prédiction** décrivent des choses différentes :
 
 - La **Confiance du filament** indique à quel point une mesure d’éprouvette est contrainte. Lectures aux limites, désaccord ou vieillissement la réduisent. Estimation signifie qu’aucune mesure d’éprouvette n’est active.
 - La **Confiance du résultat** combine Étalonnage, Couverture et Compression. Un total élevé peut coexister avec des couleurs de recette entièrement simulées.

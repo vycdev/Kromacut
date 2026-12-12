@@ -30,12 +30,13 @@ Eine Filamentzeile beschreibt eine echte Spule, keine gewünschte Bildfarbe.
 | Farbfeld / Hex | Legt die nominelle deckende Filamentfarbe fest | Eine Änderung deaktiviert eine für die alte Farbe gemessene Keilkalibrierung. Sie verändert auch die Kompatibilität mit gespeicherten Erscheinungsdaten. |
 | Name | Gibt der Spule eine lesbare Bezeichnung | Eine Bezeichnungsänderung verändert die Optik nicht. Speichere sie vor dem Erfassen von Proofs oder Matrizen. |
 | HD-Feld | Gibt die Deckdistanz unter Auflicht in mm von 0,01 bis 2 an | Größere HD benötigt im Allgemeinen mehr Dicke zum Verdecken des Untergrunds. Ein übernommener manueller Wert löscht die Keilkalibrierung. |
-| Aus TD umrechnen | Wandelt herkömmliche TD für Hinterleuchtung/Lithophanien mit ungefähr TD × 0,1 in HD um | Herkömmliche TD hier eingeben, nicht im HD-Feld. Der umgerechnete Wert ist eine Schätzung und ersetzt die Keilkalibrierung. |
-| Zauberstab | Schätzt HD aus der Farbfeldfarbe | Nützlich als Ausgangspunkt, keine Messung. Ersetzt jede vorhandene Keilkalibrierung. |
-| Kalibrierungsanzeige | Zeigt Schätzung oder die Qualitätsbezeichnung einer gemessenen Kalibrierung | Mit dem Mauszeiger die Kanal-HD-Werte prüfen. Die Bezeichnung garantiert nicht, dass ein fertiger Druck der Quelle entspricht. |
+| Status-Chip | Zeigt Schätzung oder die Qualitätsbezeichnung einer gemessenen Kalibrierung. Ein Klick öffnet das HD-Menü der Zeile | Mit dem Mauszeiger die Kanal-HD-Werte prüfen. Die Bezeichnung garantiert nicht, dass ein fertiger Druck der Quelle entspricht. |
+| Dieses Filament kalibrieren… | Öffnet im Menü des Status-Chips die Kalibrierung mit diesem Filament bereits ausgewählt | Derselbe Ablauf wie **Kalibrieren**, beginnend mit dieser Spule. |
+| HD aus Farbe schätzen | Schätzt im Menü des Status-Chips HD aus der Farbfeldfarbe | Nützlich als Ausgangspunkt, keine Messung. Ersetzt jede vorhandene Keilkalibrierung. |
+| Aus TD umrechnen… | Wandelt im Menü des Status-Chips herkömmliche TD für Hinterleuchtung/Lithophanien mit ungefähr TD × 0,1 in HD um | Herkömmliche TD hier eingeben, nicht im HD-Feld. Der umgerechnete Wert ist eine Schätzung und ersetzt die Keilkalibrierung. |
 | Filament hinzufügen / Papierkorb | Fügt dem Arbeitsset eine Spule hinzu oder entfernt sie | Verfügbare physische Farben und Datenkompatibilität können sich ändern. |
 
-Halte mit der Werkzeugleiste **Profile** ein benanntes, unverändertes Set bereit, bevor du Erscheinungsdaten erfasst:
+Halte mit der Profil-Werkzeugleiste unter **Filamente** ein benanntes, unverändertes Set bereit, bevor du Erscheinungsdaten erfasst:
 
 - **Profilauswahl:** Lädt ein gespeichertes Set in die Arbeitsfilamente. Ein anderes Set ersetzt die aktuelle Arbeitsliste; speichere gewünschte Änderungen deshalb vorher.
 - **Ausgewähltes Profil speichern:** Überschreibt dessen Filamentliste mit den Arbeitswerten. Vorhandene Proof- und Matrixaufzeichnungen bleiben erhalten, inkompatible Aufzeichnungen gelten aber nicht mehr für das geänderte Set.
@@ -44,7 +45,7 @@ Halte mit der Werkzeugleiste **Profile** ein benanntes, unverändertes Set berei
 - **Importieren:** Lädt Filamentdateien. **Exportieren** sichert ein unverändertes benanntes Profil einschließlich Proof-Bewertungen und Matrixmessungen als `.kfil`. Desktop öffnet Speichern unter; im Web gilt das Downloadverhalten des Browsers.
 - **Ausgewähltes Profil löschen:** Entfernt das gespeicherte Profil und seine Daten. Exportiere vorher eine Sicherung, wenn du es später benötigen könntest.
 
-**Ungespeicherte Änderungen** zeigt an, dass das Arbeitsset vom ausgewählten Profil abweicht. Speichere oder überschreibe es, bevor du eine Matrix erstellst oder Proof-Ergebnisse erfasst. Ein Export bei ungespeicherten Änderungen erzeugt ein Profil „ungespeicherte Änderungen“ ohne den alten Erscheinungsverlauf; er ist keine vollständige Sicherung dieses Verlaufs. Vorlagen sind schreibgeschützte Ausgangssets mit geschätzter HD. Speichere daher vor dem Kalibrieren eine eigene Kopie. Siehe [Profildateiformate und Importverhalten](settings-and-controls#filament-profile-files).
+**Ungespeicherte Änderungen** zeigt an, dass das Arbeitsset vom ausgewählten Profil abweicht. Speichere oder überschreibe es, bevor du eine Matrix erstellst oder Proof-Ergebnisse erfasst. Ein Export bei ungespeicherten Änderungen erzeugt ein Profil „ungespeicherte Änderungen“ ohne den alten Erscheinungsverlauf; er ist keine vollständige Sicherung dieses Verlaufs. Vorlagen sind schreibgeschützte Ausgangssets. Speichere daher vor dem Kalibrieren eine eigene Kopie. Siehe [Profildateiformate und Importverhalten](settings-and-controls#filament-profile-files).
 
 ## Deckdistanz: Einen Keil ablesen
 
@@ -154,7 +155,7 @@ Proof-Bewertungen können benachbarte Farbvorhersagen, Stapelrangfolgen und schl
 
 ### Die Tafel planen
 
-Speichere zuerst ein unverändertes benanntes Profil. Stelle vor **Neue Matrix** die gewünschte **Schichthöhe** und **Höhe der ersten Schicht** in den 3D-Druckeinstellungen ein. Das Schichthöhenfeld des Deckdistanzkeils steuert Matrizen nicht.
+Speichere zuerst ein unverändertes benanntes Profil. Stelle vor **Neue Matrix** die gewünschte **Schichthöhe** und **Erste Schicht** in den 3D-Druckeinstellungen ein. Das Schichthöhenfeld des Deckdistanzkeils steuert Matrizen nicht.
 
 | Steuerelement | Auswirkung auf die Tafel |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -171,7 +172,7 @@ Neue Tafeln verwenden **adaptive Abdeckung**: Eine begrenzte, wiederholbare Such
 
 Nur abgeschlossene Tafeln mit kompatiblen Profil-/Materialdaten, Untergrund, Druckhöhen und bestätigter Fotoausrichtung leiten die nächste Tafel an. Der Download eines ungedruckten Plans macht dessen Farben nicht zu Messungen. Behalte abgeschlossene Tafeln: **Neue Matrix** berücksichtigt geeignete Messungen automatisch. Eine Änderung von Untergrund oder Druckeinstellungen kann einen getrennten Abdeckungskontext beginnen.
 
-Neue Tafeln haben eine **einschichtige Grundlage**, bestimmt durch **Höhe der ersten Schicht**, ohne zusätzliche deckkraftbasierte Platte. Beispielsweise ergibt **0,10 mm erste Schicht + 0,40 mm Farbbereich = 0,50 mm Gesamthöhe**. Bei **0,04 mm regulärer Schichthöhe** sind das **11 Druckschichten**: eine Grundlagenschicht und zehn Farbbereichsschichten. Die Höhenzusammenfassung zeigt diese Aufteilung vor dem Download und verwendet beim Betrachten älterer Tafeln deren tatsächlich gespeicherte Grundlage.
+Neue Tafeln haben eine **einschichtige Grundlage**, bestimmt durch **Erste Schicht**, ohne zusätzliche deckkraftbasierte Platte. Beispielsweise ergibt **0,10 mm erste Schicht + 0,40 mm Farbbereich = 0,50 mm Gesamthöhe**. Bei **0,04 mm regulärer Schichthöhe** sind das **11 Druckschichten**: eine Grundlagenschicht und zehn Farbbereichsschichten. Die Höhenzusammenfassung zeigt diese Aufteilung vor dem Download und verwendet beim Betrachten älterer Tafeln deren tatsächlich gespeicherte Grundlage.
 
 Alle Felder enden weiterhin an einer flachen Oberseite. Ein kürzeres Rezept liegt unter seinen Farbschichten auf zusätzlichen Schichten desselben Grundfilaments **innerhalb der Farbdickengrenze**. Diese Unterfütterung erhöht die angezeigte Gesamthöhe nicht. Die gespeicherte Aufzeichnung erhält sowohl das eigentliche Rezept als auch seine Unterfütterung.
 
@@ -237,7 +238,7 @@ Eine andere erste Schichthöhe deaktiviert nicht automatisch jede Matrix. Matriz
 
 ## Zuverlässigkeit lesen, ohne Genauigkeit zu übertreiben
 
-Filamentanzeige, **Ergebniszuverlässigkeit** und **Erscheinungsmodell / Vorhersagezuverlässigkeit** beschreiben unterschiedliche Dinge:
+Der Status-Chip des Filaments, **Ergebniszuverlässigkeit** und **Erscheinungsmodell / Vorhersagezuverlässigkeit** beschreiben unterschiedliche Dinge:
 
 - **Filamentzuverlässigkeit** betrifft die Eingrenzung einer Keilmessung. Randablesungen, Widersprüche oder Alterung verringern sie. Schätzung bedeutet, dass keine aktive Keilmessung vorliegt.
 - **Ergebniszuverlässigkeit** kombiniert Kalibrierung, Abdeckung und Stauchung. Ein hoher Gesamtwert kann zugleich mit vollständig simulierten Rezeptfarben auftreten.

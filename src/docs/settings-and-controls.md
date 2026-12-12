@@ -26,6 +26,12 @@ The settings dialog includes links to the documentation, Discord, Reddit, GitHub
 
 In the desktop app, Settings also has an **Open in Slicer** row showing the slicer that **Open in Slicer** uses: **Ask every time**, **System default**, or the saved slicer's name and location. **Change** opens the slicer chooser and saves the slicer you pick without opening a file. **Forget** appears when a choice is saved and makes Kromacut ask again. See [Saving and cancelling](generating-exporting-output#saving-and-cancelling).
 
+The web and desktop editors check GitHub for announcements on opening and every 15 minutes while visible. This is on by default. GitHub receives normal connection information. The IDs of announcements already shown stay on your device. Turn off **In-app announcements** in Settings to stop these requests.
+
+Each announcement appears once in this browser profile or desktop app and disappears when it expires. Dismiss it with the × button. Turning off announcements leaves desktop update checks unchanged.
+
+Announcements can include formatted text, links and images. Loading an image shares normal connection information with the image host. Links open in a new tab or in your system browser.
+
 ## Workspace Modes
 
 Use the **2D** and **3D** buttons to switch between image preparation and model generation.
@@ -40,19 +46,25 @@ Most sidebar sections can be collapsed by their headings. Collapsing hides contr
 
 **Undo / Redo** shares the image-editing history between 2D and 3D. It is not an undo stack for filament edits, calibration, layer heights or optimizer settings. Use each panel's own reset control where available, and rebuild after restoring an image state.
 
-In 2D, **Ctrl+Z** (**Cmd+Z** on macOS) undoes and **Ctrl+Shift+Z** (**Cmd+Shift+Z**) redoes an image edit. The shortcuts are ignored in editable fields, dialogs, popovers, menus and open lists, while cropping, during processing, and in 3D. See [2D History Shortcuts](image-adjustments#2d-history-shortcuts).
+In 2D, **Ctrl+Z** (**Cmd+Z** on macOS) undoes and **Ctrl+Shift+Z** (**Cmd+Shift+Z**) redoes an image edit. On Windows and Linux, **Ctrl+Y** also redoes. The shortcuts are ignored in editable fields, dialogs, popovers, menus and open lists, while cropping, during processing, and in 3D. See [2D History Shortcuts](image-adjustments#2d-history-shortcuts).
 
 ## Experimental Multi-plate Mode
 
 The **Multi-plate mode** switch in Settings is an unfinished workflow. It remembers the preference and can play a preview animation, but currently does not split the image, create tiles, distribute objects across plates, or change exported geometry. Leave it off for normal printing. Do not use it as a way to fit an oversized model on your bed.
 
+## Experimental WebAssembly Acceleration
+
+The **WebAssembly acceleration** switch in Settings runs **Dedither**, and the color reduction behind **Apply** in **Quantization Settings**, with faster WebAssembly versions of the same steps. Color reduction gains the most on large photos. The switch is off by default. The result is identical pixel for pixel, so you can switch it on or off at any time. If the WebAssembly version cannot load or run, the standard version takes over and the step still finishes. Other tools are not affected yet.
+
 ## Saved Print Settings
 
-Kromacut remembers print settings such as **Pixel Size (XY)**, **Layer Height**, **First Layer Height**, **Effective line width**, and **Smooth Meshing** in the browser.
+Kromacut remembers print settings such as **Pixel size**, **Layer height**, **First layer**, **Line width**, and **Smooth Meshing** in the browser.
 
 Use the reset button in **3D Print Settings** if you want to return to the section's defaults, including 0.42 mm for effective line width.
 
 Remembered settings are local to the current browser/site or desktop app. They are not a backup of the artwork or a complete saved project, and separate browsers or the desktop app need not share them. Export important palettes and filament profiles before clearing app/browser data. Loading a profile restores its filaments and evidence, not an image or a ready-built mesh.
+
+Filament profiles, with their calibration and appearance evidence, are kept in the browser's larger IndexedDB storage rather than the few megabytes of ordinary site storage. Profiles saved by earlier versions move there automatically the first time this version opens, unchanged. If IndexedDB is unavailable, as in some private windows, profiles stay in ordinary site storage, where very large calibration sets can fail to save. The recovery copy of the working image is kept in IndexedDB too; see [Undo, Download, And Clear](loading-images#undo-download-and-clear).
 
 ## Saved Auto-paint State
 
@@ -65,7 +77,7 @@ Auto-paint settings are preserved across sessions, including:
 - Preserve color separation, its unique-match ΔE limit, and whether every color requires a unique match.
 - Total repeat limit (shared extra filament appearances across the stack).
 - Transition detail and height dithering.
-- Effective line width (edited in **3D Print Settings**) for width warnings, isolated-speck cleanup, and height dithering, plus the saved **Omit isolated color specks** preference. The cleanup preference does not remove every width warning or control height dithering.
+- Line width (edited in **3D Print Settings**) for width warnings, isolated-speck cleanup, and height dithering, plus the saved **Omit isolated color specks** preference. The cleanup preference does not remove every width warning or control height dithering.
 - Flat Paint and its face-up, no-clear-layer preference.
 - Multi-head mode, head count, search depth, and color grouping.
 - Optimizer algorithm and seed.

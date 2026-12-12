@@ -11,9 +11,9 @@ In **2D** mode, you prepare the image that the 3D model will use. Color changes 
 
 ## Choose A Source
 
-Click **Choose file** in the preview toolbar, or drag an image file into the 2D preview. Only the first file in a drop is loaded. Use an image format your browser or desktop webview can decode; PNG is useful when transparency matters. Develop camera RAW files and export an ordinary image format first. If a file cannot be read as an image, for example because it is damaged or only partly downloaded, Kromacut shows an error and keeps the current image. Kromacut uses a conservative import budget of 268 million pixels (16384×16384) and 65535 pixels per side. On iPhone and iPad, including desktop browsing mode, the pixel budget is 16 million (4096×4096) for compatibility with older Safari versions. The browser may impose a lower dimension limit. If an image is refused, the current image is kept; resize the file in an image editor using the size suggested in the error, then try again.
+With no image loaded, the 2D preview shows a drop zone: drag an image onto it, or click **Choose image**. Once an image is loaded, click **Choose file** in the preview toolbar or drag another image into the 2D preview. Only the first file in a drop is loaded. Use an image format your browser or desktop webview can decode; PNG is useful when transparency matters. Develop camera RAW files and export an ordinary image format first. If a file cannot be read as an image, for example because it is damaged or only partly downloaded, Kromacut shows an error and keeps the current image. Kromacut uses a conservative import budget of 268 million pixels (16384×16384) and 65535 pixels per side. On iPhone and iPad, including desktop browsing mode, the pixel budget is 16 million (4096×4096) for compatibility with older Safari versions. The browser may impose a lower dimension limit. If an image is refused, the current image is kept; resize the file in an image editor using the size suggested in the error, then try again.
 
-Kromacut starts with its logo as an example. Loading another image replaces the current working image. It does not publish the image or download a source from a pasted web link.
+Kromacut starts without an image, and image tools appear once one is loaded. **Try a sample** loads the Kromacut logo to experiment with. The sample itself is never saved, so a reload with the unedited sample shows the drop zone again; once you edit it, the edited image is saved like any other. After a crash or reload, Kromacut reopens your previous image when its saved copy can still be read, and otherwise shows the drop zone. Loading another image replaces the current working image. It does not publish the image or download a source from a pasted web link.
 
 ## Inspect Without Changing The Image
 
@@ -47,7 +47,7 @@ Resize uses smoothing, so it can introduce blended edge colors and partial trans
 
 ### Physical size in 3D
 
-**Pixel Size (XY)** is millimeters per image pixel, not image resolution. A fully opaque 1000-pixel-wide image at 0.1 mm/pixel is 100 mm wide. Resizing to 500 pixels at the same setting gives 50 mm. Changing to 0.2 mm/pixel restores the 100 mm width, but not the discarded detail. Fully transparent outer margins are excluded from the model footprint.
+**Pixel size** is millimeters per image pixel, not image resolution. A fully opaque 1000-pixel-wide image at 0.1 mm/pixel is 100 mm wide. Resizing to 500 pixels at the same setting gives 50 mm. Changing to 0.2 mm/pixel restores the 100 mm width, but not the discarded detail. Fully transparent outer margins are excluded from the model footprint.
 
 Reducing pixel dimensions reduces processing and geometry workload. Changing Pixel Size alone does not remove pixels. See [3D mode](3d-mode) for physical-scale controls.
 
@@ -74,18 +74,57 @@ Click the check button or press **Ctrl+Enter** (**Command+Enter** on macOS) to a
 
 Each changed stroke, fill, or text placement is one image-history step. A 1-pixel stroke at 0.1 mm/pixel is only 0.1 mm wide, however large it looks when zoomed in. Inspect narrow lettering in the slicer.
 
+## Add A Border
+
+**Border**, next to **Crop** in the preview toolbar, draws a one-color border along the edge of the shape: wherever a colored pixel meets a fully transparent one. It follows irregular outlines and the outlines of holes. Everything beyond the image counts as transparent, so an image without transparency gets a frame.
+
+While Border is open, the image previews the result and nothing changes yet. The check button applies the border as one Undo step and closes the tool; X or **Escape** closes it without changes. Border, Crop, and the touch-up tools are used one at a time.
+
+| Setting          | How it works                                                                                                                                                                                                                                                                                                                                                                                   | Effect on the print                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Width            | 1 to 64 image pixels, default 4.                                                                                                                                                                                                                                                                                                                                                               | At 0.1 mm/pixel, the default border is 0.4 mm wide, about one extrusion line. Check thinner borders in the slicer. |
+| Color            | Starts with the darkest of the most used image colors. Choose a color chip, pick from the image with the eyedropper, or use **Other color**.                                                                                                                                                                                                                                                   | An image color adds no new color to the palette. A color not yet in the image shows a note, because it adds one.   |
+| Position         | **Outside** grows into the transparent area, **Inside** covers the shape's own edge pixels, and **Centered** splits the width, with the extra pixel of an odd width outside.                                                                                                                                                                                                                   | Outside makes the shape bigger. Inside keeps its size but covers edge detail.                                      |
+| Corners          | **Round** rounds every corner of the border, inside and out, like a rounded frame: the inner edge curves with a radius equal to the width, and the outer edge curves around it. With **Inside**, the shape's own outline keeps its corners. Parts too thin for that curve, such as thin lines, short bridges, small holes, and sharp spikes, keep their shape. **Square** keeps sharp corners. | Round covers the image's pixels at corners and on small bumps with the border color, even with **Outside**.        |
+| Border holes too | On by default. Turn it off to leave the outlines of holes alone.                                                                                                                                                                                                                                                                                                                               | A hole is a transparent area that does not reach the image edge.                                                   |
+
+When an Outside or Centered border reaches the image edge, the canvas grows on that side, only as much as the border needs. The panel shows the new size before you apply. The width, position, corner, and hole settings are remembered on this device. The color is not saved between sessions; it starts as the darkest of the image's most used colors.
+
+Border works on the underlying image, not on unbaked adjustments, and treats partly transparent pixels as part of the shape. Apply adjustments first if they should affect the pixels under the border.
+
+## Round The Edges
+
+**Round edges**, in the preview toolbar after **Border**, rounds the corners and jagged steps along the edge of the shape: wherever a colored pixel meets a fully transparent one. Everything beyond the image counts as transparent, so an image without transparency gets its four corners rounded, and a shape that touches the image edge rounds where it meets it. The canvas never grows.
+
+While Round edges is open, the image previews the result and nothing changes yet. The check button applies it as one Undo step and closes the tool; X or **Escape** closes it without changes. Round edges, Border, Crop, and the touch-up tools are used one at a time.
+
+| Setting            | How it works                                                                                                                                                                                                                                                                               | Effect on the print                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Corner radius      | 1 to 64 image pixels, default 4.                                                                                                                                                                                                                                                           | At 0.1 mm/pixel, a 4-pixel radius is 0.4 mm.                     |
+| Fill inner corners | On by default: inner corners are filled as outer corners are trimmed. A filled pixel copies the nearest color of the shape.                                                                                                                                                                | Turn it off to only remove pixels.                               |
+| Round holes too    | On by default. Turn it off to leave the outlines of holes alone; a hole right at a trimmed corner can still open up.                                                                                                                                                                       | A hole is a transparent area that does not reach the image edge. |
+| Protect thin parts | On by default. Lines, dots, and gaps thinner than twice the radius keep their width, and their ends round to fit. Right angles and wider corners round fully; sharp spikes count as thin parts and keep their points. A hole close to a corner keeps its wall, so that corner rounds less. | Turned off, the radius erases thin parts and closes narrow gaps. |
+
+Removed pixels become fully transparent, and filled pixels copy a nearby pixel of the shape, so no blended colors appear. The radius and switches are remembered on this device. Round edges works on the underlying image, not on unbaked adjustments, and treats partly transparent pixels as part of the shape.
+
 ## Remove A Background
 
-There is no automatic subject-selection or AI background-removal control. For a flat background, open its swatch in Image colors, make it fully transparent, and Apply. This removes every exact match, including matching subject pixels. Use Eraser for local removal and checkerboard to inspect the outline.
+There is no automatic subject-selection or AI background-removal control. For a flat background, click its swatch in Image colors, choose **Recolor…**, make it fully transparent, and Apply. This removes every exact match, including matching subject pixels. Use Eraser for local removal and checkerboard to inspect the outline.
 
-Do not use swatch **Delete** for this: it remaps colors instead of making pixels transparent. See [Image colors](reducing-colors#image-colors).
+**Merge into…** moves the pixels to another color instead of making them transparent, unless you merge into transparent pixels already in the image. See [Image colors](reducing-colors#image-colors).
 
 ## Undo, Download, And Clear
 
-**Undo** and **Redo** step through committed image changes such as loading, cropping, resizing, baking adjustments, quantization, dedithering, swatch edits, and touch-ups. They are not a history of every setting or slider movement. A new image edit clears the redo path. History belongs to the current app session, so save the image if you need it later.
+**Undo** and **Redo** step through committed image changes such as loading, cropping, resizing, baking adjustments, quantization, dedithering, swatch edits, and touch-ups. They are not a history of every setting or slider movement. A new image edit clears the redo path. Kromacut also keeps a recovery copy of the working image and up to its latest 30 Undo and 30 Redo steps on this device, so they come back after a crash or reload. Very large images keep fewer steps, and private windows keep only the current image. The copy is not a backup and is lost when app or browser data is cleared; download the image if you need to keep it.
 
 **Download image** saves the underlying working image as PNG at image-pixel resolution. It excludes zoom, checkerboard, crop handles, and text drafts. Apply text and **Apply adjustments** first to include them. Desktop uses a file-save dialog; browser placement follows browser download settings.
 
-**Remove image** clears the workspace, not the settings. Do not rely on it as a reversible edit: it does not add the cleared image as a new Undo step. Download a copy first if you need to preserve it.
+**Remove image** clears the workspace, not the settings, and shows the drop zone again. Do not rely on it as a reversible edit: it does not add the cleared image as a new Undo step. Download a copy first if you need to preserve it. Removing the image also deletes the recovery copy, so it does not reappear when Kromacut opens again.
+
+## Save and Open Projects
+
+Use **Save project** to pack the current image, adjustments, quantization settings, checked palettes, print settings, and working filaments into a `.kproj` file. Choose **Open project** and confirm to replace the current workspace. If a required custom palette is missing, the app adds a copy to your library. Built-in palettes are referenced by ID, and existing palettes and saved print defaults keep their values.
+
+Opening starts a fresh undo history. Rebuild the 3D model after opening. The first project format stores the current image and working settings. Undo history, per-color slice edits, and generated models are outside this format. Project images are capped at 16 megapixels and archives at 128 MiB. While a project is open, its print settings and working filaments don't replace your saved defaults. When you load another image or remove the image, the settings in use become your defaults again.
 
 Next: [Image adjustments](image-adjustments).

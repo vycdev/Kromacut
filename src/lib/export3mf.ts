@@ -1,8 +1,16 @@
-import JSZip from 'jszip';
 import * as THREE from 'three';
 import { MINIMAL_PROJECT_SETTINGS, KROMACUT_CONFIG } from './slicerDefaults';
-import { clampProgress, exportMeshProgress, exportZipProgress, progressInSpan } from './progress';
+import {
+    clampProgress,
+    exportBuildProgress,
+    exportBuildSpan,
+    exportMeshProgress,
+    exportZipProgress,
+    progressInSpan,
+} from './progress';
 import { normalizeHexColor } from './colorUtils';
+import { escapeXmlAttribute } from './xml';
+import { StreamingZipWriter } from './zipWriter';
 import type { SmoothMeshingStrength } from '../types';
 
 export interface Export3MFOptions {
@@ -47,52 +55,31 @@ type ExportGeometrySource = {
     itemSize?: number;
 };
 
-function utf8ByteLength(value: string): number {
-    let length = 0;
-    for (let index = 0; index < value.length; index++) {
-        const code = value.charCodeAt(index);
-        if (code < 0x80) {
-            length += 1;
-        } else if (code < 0x800) {
-            length += 2;
-        } else if (
-            code >= 0xd800 &&
-            code <= 0xdbff &&
-            index + 1 < value.length &&
-            value.charCodeAt(index + 1) >= 0xdc00 &&
-            value.charCodeAt(index + 1) <= 0xdfff
-        ) {
-            length += 4;
-            index++;
-        } else {
-            // This also matches TextEncoder's replacement behavior for an
-            // unpaired UTF-16 surrogate.
-            length += 3;
-        }
-    }
-    return length;
-}
+/**
+ * Root `userData` key for a function that returns the meshes to export in
+ * place of the root's own preview meshes, in the root's local coordinates.
+ * Slab layouts preview one part per color class but export merged slabs.
+ * The function reports how far it has got, from 0 to 1.
+ */
+export const KROMACUT_BUILD_EXPORT_MESHES = 'kromacutBuildExportMeshes';
+export type BuildExportMeshes = (onProgress?: (fraction: number) => void) => Promise<THREE.Mesh[]>;
 
 /**
- * Encodes XML chunks straight into one JSZip-supported byte buffer. This
- * avoids both Blob/FileReader reads in desktop WebViews and Array.join's
- * string-size limit without making temporary copies of every XML chunk.
+ * Mesh `userData` key for a function that makes the mesh's export geometry
+ * when its object is written, reporting progress from 0 to 1. The geometry is
+ * dropped once written, so only one such mesh is in memory at a time. These
+ * meshes need `kromacutFilamentHex`.
  */
-function encodeXmlChunks(chunks: string[]): Uint8Array {
-    const byteLength = chunks.reduce((total, chunk) => total + utf8ByteLength(chunk), 0);
-    const output = new Uint8Array(byteLength);
-    const encoder = new TextEncoder();
-    let offset = 0;
+export const KROMACUT_LOAD_EXPORT_GEOMETRY = 'kromacutLoadExportGeometry';
+export type LoadExportGeometry = (
+    onProgress?: (fraction: number) => void
+) => Promise<{ positions: ArrayLike<number>; indices: ArrayLike<number> }>;
 
-    for (const chunk of chunks) {
-        const { read, written } = encoder.encodeInto(chunk, output.subarray(offset));
-        if (read !== chunk.length) {
-            throw new Error('Could not encode complete 3MF model XML');
-        }
-        offset += written;
-    }
-
-    return output;
+function exportGeometryLoader(mesh: THREE.Mesh): LoadExportGeometry | undefined {
+    const load = (mesh.userData as Record<string, unknown> | undefined)?.[
+        KROMACUT_LOAD_EXPORT_GEOMETRY
+    ];
+    return typeof load === 'function' ? (load as LoadExportGeometry) : undefined;
 }
 
 /**
@@ -134,7 +121,6 @@ export async function exportObjectTo3MFBlob(
     root: THREE.Object3D,
     options?: Export3MFOptions
 ): Promise<Blob> {
-    const zip = new JSZip();
     const metadataFiles = options?.metadataFiles ?? [];
     const metadataNames = new Set<string>();
     for (const file of metadataFiles) {
@@ -169,7 +155,10 @@ export async function exportObjectTo3MFBlob(
  <Default Extension="config" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
  <Default Extension="xml" ContentType="application/xml"/>
 ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
-    zip.file('[Content_Types].xml', contentTypes);
+    // Each part is compressed as it is written, so the model XML never has to
+    // exist whole in memory, and Zip64 keeps a model over 4 GB readable.
+    const zip = new StreamingZipWriter({ level: 1 });
+    zip.addFile('[Content_Types].xml', contentTypes);
 
     // _rels/.rels
     const rels = `<?xml version="1.0" encoding="UTF-8"?>
@@ -177,27 +166,45 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
  <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
  <Relationship Target="/Metadata/model_settings.config" Id="rel1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
 </Relationships>`;
-    zip.folder('_rels')?.file('.rels', rels);
-
-    // Collect generated meshes. Preview range controls may hide layers in the scene,
-    // but exports must still include every generated physical layer.
-    const meshes: THREE.Mesh[] = [];
-    root.updateMatrixWorld(true);
-    root.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-            const m = obj as THREE.Mesh;
-            if (m.geometry) {
-                meshes.push(m);
-            }
-        }
-    });
-
-    if (meshes.length === 0) throw new Error('No meshes to export');
+    zip.addDirectory('_rels/');
+    zip.addFile('_rels/.rels', rels);
 
     const onProgress = options?.onProgress;
     const reportProgress = (value: number) => {
         onProgress?.(clampProgress(value));
     };
+
+    // Collect generated meshes. Preview range controls may hide layers in the scene,
+    // but exports must still include every generated physical layer.
+    const meshes: THREE.Mesh[] = [];
+    root.updateMatrixWorld(true);
+    const buildExportMeshes = (root.userData as Record<string, unknown> | undefined)?.[
+        KROMACUT_BUILD_EXPORT_MESHES
+    ];
+    const buildsExportMeshes = typeof buildExportMeshes === 'function';
+    if (buildsExportMeshes) {
+        // The model supplies its own export geometry, placed like its preview.
+        const holder = new THREE.Group();
+        holder.matrixAutoUpdate = false;
+        holder.matrix.copy(root.matrixWorld);
+        const built = await (buildExportMeshes as BuildExportMeshes)((fraction) =>
+            reportProgress(exportBuildProgress(fraction))
+        );
+        for (const mesh of built) holder.add(mesh);
+        holder.updateMatrixWorld(true);
+        meshes.push(...(holder.children as THREE.Mesh[]));
+    } else {
+        root.traverse((obj) => {
+            if ((obj as THREE.Mesh).isMesh) {
+                const m = obj as THREE.Mesh;
+                if (m.geometry) {
+                    meshes.push(m);
+                }
+            }
+        });
+    }
+
+    if (meshes.length === 0) throw new Error('No meshes to export');
 
     // Group meshes into exported objects (see ExportMeshGroup).
     const groups: ExportMeshGroup[] = [];
@@ -442,15 +449,18 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
         );
     }
 
-    // Build object resources using a chunked writer to avoid OOM with massive arrays
-    const xmlParts: string[] = [];
+    // Build object resources in chunks: each chunk is encoded and compressed
+    // into the package as soon as it fills, then dropped.
+    zip.addDirectory('3D/');
+    const modelXml = zip.beginFile('3D/3dmodel.model');
+    const xmlEncoder = new TextEncoder();
     let currentChunkParts: string[] = [];
     let currentChunkLength = 0;
     const XML_CHUNK_SIZE = 8 * 1024 * 1024;
 
     const flushXmlChunk = () => {
         if (currentChunkLength === 0) return;
-        xmlParts.push(currentChunkParts.join(''));
+        modelXml.write(xmlEncoder.encode(currentChunkParts.join('')));
         currentChunkParts = [];
         currentChunkLength = 0;
     };
@@ -520,10 +530,12 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
 
     // Progress tracking
     const totalGroups = groups.length;
-    // Mesh serialization owns the first 80%; ZIP owns the final 20%.
+    // Mesh serialization and its compression own the first 80%, after any
+    // export solids the model built; finishing the package owns the last 20%.
+    const meshProgressStart = buildsExportMeshes ? exportBuildSpan() : 0;
     const reportMeshProgress = (groupIdx: number, meshFrac: number) => {
         if (!onProgress) return;
-        reportProgress(exportMeshProgress(groupIdx, totalGroups, meshFrac));
+        reportProgress(exportMeshProgress(groupIdx, totalGroups, meshFrac, meshProgressStart));
     };
 
     for (let i = 0; i < groups.length; i++) {
@@ -562,21 +574,36 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
             progressStart: number,
             progressSpan: number
         ) => {
-            write(`<object id="${meshObjectId}" p:UUID="${generateUUID()}" pid="${baseMatId}" pindex="${matIdx}" type="model" name="${meshName}">
+            write(`<object id="${meshObjectId}" p:UUID="${generateUUID()}" pid="${baseMatId}" pindex="${matIdx}" type="model" name="${escapeXmlAttribute(meshName)}">
 `);
             write(` <mesh>
 `);
             const phaseProgress = (value: number) =>
                 progressInSpan(progressStart, progressSpan, value);
+            // Geometry made at export takes about as long as writing it.
+            const LOAD_SHARE = groupMeshes.some((mesh) => exportGeometryLoader(mesh)) ? 0.5 : 0;
+            const writePhase = (value: number) =>
+                phaseProgress(LOAD_SHARE + (1 - LOAD_SHARE) * value);
             const COLLECT_START = phaseProgress(0);
-            const COLLECT_END = phaseProgress(0.42);
-            const VERTEX_WRITE_END = phaseProgress(0.68);
-            const TRIANGLE_WRITE_END = phaseProgress(1);
+            const COLLECT_END = writePhase(0.42);
+            const VERTEX_WRITE_END = writePhase(0.68);
+            const TRIANGLE_WRITE_END = writePhase(1);
 
             // Shared output buffers for the whole object. Vertex welding is
             // reset per member mesh so each member stays an independent
             // closed shell inside the exported object.
-            const exportVertexCoords: number[] = [];
+            let exportVertexCoords = new Float64Array(3 * 1024);
+            let exportVertexLength = 0;
+            const pushExportVertex = (x: number, y: number, z: number) => {
+                if (exportVertexLength + 3 > exportVertexCoords.length) {
+                    const grown = new Float64Array(exportVertexCoords.length * 2);
+                    grown.set(exportVertexCoords);
+                    exportVertexCoords = grown;
+                }
+                exportVertexCoords[exportVertexLength++] = x;
+                exportVertexCoords[exportVertexLength++] = y;
+                exportVertexCoords[exportVertexLength++] = z;
+            };
             const triangleChunks: TriangleIndexChunk[] = [];
             const TRIANGLE_CHUNK_INDICES = 300000;
             let currentTriangleChunk = new Uint32Array(TRIANGLE_CHUNK_INDICES);
@@ -637,15 +664,32 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
                 const geom = mesh.geometry;
                 const pos = geom.getAttribute('position');
                 const index = geom.getIndex();
-                const source = getKromacutExportGeometry(geom);
-                const memberCollectStart = COLLECT_START + (collectSpan * memberIdx) / memberCount;
-                const memberCollectSpan = collectSpan / memberCount;
+                const memberStart = COLLECT_START + (collectSpan * memberIdx) / memberCount;
+                // A member made at export loads in the first part of its span.
+                const load = exportGeometryLoader(mesh);
+                const memberLoadSpan = load ? (LOAD_SHARE * progressSpan) / memberCount : 0;
+                const memberCollectStart = memberStart + memberLoadSpan;
+                const memberCollectSpan = collectSpan / memberCount - memberLoadSpan;
                 const reportCollect = (fraction: number) => {
                     reportMeshProgress(
                         i,
                         progressInSpan(memberCollectStart, memberCollectSpan, fraction)
                     );
                 };
+                const source: ExportGeometrySource | null = load
+                    ? {
+                          ...(await load((fraction) =>
+                              reportMeshProgress(
+                                  i,
+                                  progressInSpan(memberStart, memberLoadSpan, fraction)
+                              )
+                          )),
+                          itemSize: 3,
+                      }
+                    : getKromacutExportGeometry(geom);
+                if (load && !source?.indices) {
+                    throw new Error('Export geometry loader returned no indices');
+                }
 
                 // Per-member welding map. Voxel surfaces retain their indexed fans
                 // even when separate sheets touch at identical coordinates.
@@ -654,14 +698,18 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
                 const addCoordVertex = (
                     coordX: number, coordY: number, coordZ: number, sourceIndex?: number
                 ) => {
-                    const key = sourceIndex === undefined
-                        ? `${coordX},${coordY},${coordZ}` : `source:${sourceIndex}`;
+                    // A source index is seen once: its caller caches the result.
+                    if (sourceIndex !== undefined) {
+                        pushExportVertex(coordX, coordY, coordZ);
+                        return exportVertexLength / 3 - 1;
+                    }
+                    const key = `${coordX},${coordY},${coordZ}`;
                     let exportIndex = exportVertexMap.get(key);
 
                     if (exportIndex === undefined) {
-                        exportIndex = exportVertexCoords.length / 3;
+                        exportIndex = exportVertexLength / 3;
                         exportVertexMap.set(key, exportIndex);
-                        exportVertexCoords.push(coordX, coordY, coordZ);
+                        pushExportVertex(coordX, coordY, coordZ);
                     }
 
                     return exportIndex;
@@ -670,9 +718,11 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
                 if (source?.indices) {
                     const positions = source.positions;
                     const indices = source.indices;
-                    // Keep the multi-head mesher's vertex indexing instead of
-                    // re-welding by coordinate.
-                    const preserveVertexIndices = typeof mesh.userData.nozzleIndex === 'number';
+                    // Keep the multi-head and merged slab meshers' vertex
+                    // indexing instead of re-welding by coordinate.
+                    const preserveVertexIndices =
+                        typeof mesh.userData.nozzleIndex === 'number' ||
+                        mesh.userData.kromacutPreserveVertexIndices === true;
                     const itemSize = source.itemSize ?? 3;
                     const matrixElements = mesh.matrixWorld.elements;
                     const sourceVertexCount = Math.floor(positions.length / itemSize);
@@ -803,8 +853,8 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
             write(`  <vertices>
 `);
 
-            const exportVertexCount = exportVertexCoords.length / 3;
-            for (let j = 0; j < exportVertexCoords.length; j += 3) {
+            const exportVertexCount = exportVertexLength / 3;
+            for (let j = 0; j < exportVertexLength; j += 3) {
                 const vertexIndex = j / 3;
                 write(`   <vertex x="${formatCoord(exportVertexCoords[j])}" y="${formatCoord(exportVertexCoords[j + 1])}" z="${formatCoord(exportVertexCoords[j + 2])}" />
 `);
@@ -858,7 +908,8 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
 `);
             write(`</object>
 `);
-            exportVertexCoords.length = 0;
+            exportVertexCoords = new Float64Array(0);
+            exportVertexLength = 0;
             triangleChunks.length = 0;
             currentTriangleChunk = new Uint32Array(0);
         };
@@ -894,12 +945,9 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
     write(`</model>`);
 
     flushXmlChunk();
-
-    // JSZip accepts Uint8Array directly. Encoding into it chunk-by-chunk
-    // avoids both the Tauri WebView FileReader failure for Blobs and
-    // Array.join's string-size limit for large models.
-    const modelXmlBytes = encodeXmlChunks(xmlParts.splice(0));
-    zip.folder('3D')?.file('3dmodel.model', modelXmlBytes, { binary: true });
+    modelXml.close();
+    reportProgress(exportZipProgress(0));
+    options?.onZipProgress?.({ percent: 0, currentFile: null });
 
     // Generate Metadata/model_settings.config
     // This is required for Bambu Studio / Orca Slicer / Creality Print to correctly identify
@@ -912,11 +960,7 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
   <metadata key="extruder" value="1"/>
 `;
     for (const comp of componentMeta) {
-        const safeName = comp.name
-            .replace(/&/g, '&amp;')
-            .replace(/"/g, '&quot;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;');
+        const safeName = escapeXmlAttribute(comp.name);
         modelSettings += `  <part id="${comp.id}" subtype="normal_part">
    <metadata key="name" value="${safeName}"/>
    <metadata key="extruder" value="${comp.colorIdx}"/>
@@ -938,16 +982,14 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
  </assemble>
 </config>`;
 
-    zip.folder('Metadata')?.file('model_settings.config', modelSettings);
+    zip.addDirectory('Metadata/');
+    zip.addFile('Metadata/model_settings.config', modelSettings);
 
-    zip.folder('Metadata')?.file('kromacut.config', KROMACUT_CONFIG);
-    zip.folder('Metadata')?.file(
-        'project_settings.config',
-        JSON.stringify(projectSettings, null, 4)
-    );
+    zip.addFile('Metadata/kromacut.config', KROMACUT_CONFIG);
+    zip.addFile('Metadata/project_settings.config', JSON.stringify(projectSettings, null, 4));
 
     for (const file of metadataFiles) {
-        zip.folder('Metadata')?.file(file.name, file.content);
+        zip.addFile(`Metadata/${file.name}`, file.content);
     }
 
     // Manual head-swap pauses (multi-head Head Schedule). Each swap layer becomes a
@@ -977,30 +1019,11 @@ ${layerLines}
 </plate>
 </custom_gcodes_per_layer>
 `;
-        zip.folder('Metadata')?.file('custom_gcode_per_layer.xml', customGcodeXml);
+        zip.addFile('Metadata/custom_gcode_per_layer.xml', customGcodeXml);
     }
 
-    reportProgress(exportZipProgress(0));
-
-    const blob = await zip.generateAsync(
-        {
-            type: 'blob',
-            compression: 'DEFLATE',
-            compressionOptions: {
-                level: 1,
-            },
-        },
-        onProgress
-            ? (meta) => {
-                  options?.onZipProgress?.({
-                      percent: meta.percent,
-                      currentFile: meta.currentFile ?? null,
-                  });
-                  // zip progress goes from 80% to 100%
-                  reportProgress(exportZipProgress(meta.percent / 100));
-              }
-            : undefined
-    );
+    const blob = zip.finish();
+    options?.onZipProgress?.({ percent: 100, currentFile: null });
     reportProgress(exportZipProgress(1));
     return blob;
 }

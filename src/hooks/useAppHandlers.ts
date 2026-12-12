@@ -1,16 +1,22 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { translate } from '../lib/i18n';
 import type { RefObject } from 'react';
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
 import type { SwatchEntry } from './useSwatches';
 import { clampProgress } from '../lib/progress';
-import { decodeImage } from '../lib/decodeImage';
 import { saveBlobToFile } from './saveBlobToFile';
 import { openModelInSlicer, type SlicerApp } from '../lib/desktopSlicer';
 import type * as THREE from 'three';
+import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
 
 export interface UseAppHandlersParams {
-    beginEdit: () => (() => boolean) | null;
+    /**
+     * Take the shared image-edit lock, as Quantize and Dedither do, so no other edit can land
+     * while a swatch remap encodes. Returns null when another edit holds it.
+     */
+    beginExclusiveEdit: () => (() => boolean) | null;
+    endExclusiveEdit: () => void;
     canvasPreviewRef: RefObject<CanvasPreviewHandle | null>;
     imageSrc?: string | null;
     invalidate: () => void;
@@ -32,11 +38,10 @@ export interface UseAppHandlersParams {
         onProgress?: (p: number) => void,
         onZipProgress?: (progress: { percent: number; currentFile?: string | null }) => void
     ) => Promise<Blob>;
-    applyQuantize: (
-        canvasRef: RefObject<CanvasPreviewHandle | null>,
-        options?: { overridePalette?: string[]; overrideFinalColors?: number }
-    ) => Promise<void>;
-    swatches: SwatchEntry[];
+    /** Called after a model export reaches its destination (not when a save is cancelled). */
+    onModelExported?: () => void;
+    /** A swatch merge or recolor is being encoded; another must wait until it lands. */
+    onSwatchRemapBusyChange?: (busy: boolean) => void;
 }
 
 export interface ExportProgressStep {
@@ -98,7 +103,8 @@ function compressionStepLabel(percent: number) {
 /** Where a finished 3MF goes: a saved file, or the desktop's default 3MF app. */
 interface ThreeMFDestination {
     stepLabel: string;
-    deliver: (blob: Blob, fileName: string) => Promise<unknown>;
+    /** Resolves to null when the user cancels, such as closing the desktop save dialog. */
+    deliver: (blob: Blob, fileName: string) => Promise<string | null>;
     failureMessage: string;
 }
 
@@ -109,7 +115,8 @@ function exportFileName(extension: string) {
 
 export function useAppHandlers(params: UseAppHandlersParams) {
     const {
-        beginEdit,
+        beginExclusiveEdit,
+        endExclusiveEdit,
         canvasPreviewRef,
         imageSrc,
         invalidate,
@@ -122,9 +129,29 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         stlUnavailable = false,
         exportObjectToStlBlob,
         exportObjectTo3MFBlob,
-        applyQuantize,
-        swatches,
+        onModelExported,
+        onSwatchRemapBusyChange,
     } = params;
+
+    const exportResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const remapBusyRef = useRef(false);
+
+    const cancelExportReset = useCallback(() => {
+        if (exportResetTimerRef.current === null) return;
+        clearTimeout(exportResetTimerRef.current);
+        exportResetTimerRef.current = null;
+    }, []);
+
+    const scheduleExportReset = useCallback(() => {
+        cancelExportReset();
+        exportResetTimerRef.current = setTimeout(() => {
+            exportResetTimerRef.current = null;
+            setExportProgress(0);
+            setExportStep?.(DEFAULT_EXPORT_STEP);
+        }, 300);
+    }, [cancelExportReset, setExportProgress, setExportStep]);
+
+    useEffect(() => cancelExportReset, [cancelExportReset]);
 
     const onExportImage = useCallback(async () => {
         if (!canvasPreviewRef.current) return;
@@ -160,6 +187,8 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             alert(translate('messages:files.modelNotReady'));
             return;
         }
+        // A previous export's reset must not overwrite this export's progress.
+        cancelExportReset();
         setExportingSTL(true);
         setExportStep?.({
             title: 'Exporting STL',
@@ -170,6 +199,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         });
         setExportProgress(0);
         const overlayStartedAt = performance.now();
+        let exported = false;
         try {
             await waitForOverlayPaint();
             // A build may have replaced the mesh while the overlay painted.
@@ -197,30 +227,32 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 stepProgress: 1,
             });
             setExportProgress(1);
-            await saveBlobToFile(blob, {
+            const savedPath = await saveBlobToFile(blob, {
                 defaultFileName: exportFileName('stl'),
                 extension: 'stl',
                 filterName: 'STL model',
             });
+            exported = savedPath !== null;
         } catch (err) {
             console.warn('STL export failed', err);
             alert(translate('messages:files.stlFailed'));
         } finally {
             await keepOverlayVisibleSince(overlayStartedAt);
             setExportingSTL(false);
-            setTimeout(() => {
-                setExportProgress(0);
-                setExportStep?.(DEFAULT_EXPORT_STEP);
-            }, 300);
+            scheduleExportReset();
         }
+        if (exported) onModelExported?.();
     }, [
         exportingSTL,
         threeDBuildBusy,
         stlUnavailable,
         exportObjectToStlBlob,
+        cancelExportReset,
+        scheduleExportReset,
         setExportingSTL,
         setExportProgress,
         setExportStep,
+        onModelExported,
     ]);
 
     const export3MF = useCallback(
@@ -235,6 +267,8 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 alert(translate('messages:files.modelNotReady'));
                 return;
             }
+            // A previous export's reset must not overwrite this export's progress.
+            cancelExportReset();
             setExportingSTL(true);
             setExportStep?.({
                 title: 'Exporting 3MF',
@@ -246,6 +280,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             setExportProgress(0);
             const overlayStartedAt = performance.now();
             let delivering = false;
+            let exported = false;
             try {
                 await waitForOverlayPaint();
                 let phase: 'geometry' | 'zip' = 'geometry';
@@ -319,7 +354,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 });
                 setExportProgress(1);
                 delivering = true;
-                await destination.deliver(blob, exportFileName('3mf'));
+                exported = (await destination.deliver(blob, exportFileName('3mf'))) !== null;
             } catch (err) {
                 console.warn(
                     delivering ? `${destination.stepLabel} failed` : '3MF export failed',
@@ -333,19 +368,20 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             } finally {
                 await keepOverlayVisibleSince(overlayStartedAt);
                 setExportingSTL(false);
-                setTimeout(() => {
-                    setExportProgress(0);
-                    setExportStep?.(DEFAULT_EXPORT_STEP);
-                }, 300);
+                scheduleExportReset();
             }
+            if (exported) onModelExported?.();
         },
         [
             exportingSTL,
             threeDBuildBusy,
             exportObjectTo3MFBlob,
+            cancelExportReset,
+            scheduleExportReset,
             setExportingSTL,
             setExportProgress,
             setExportStep,
+            onModelExported,
         ]
     );
 
@@ -374,118 +410,83 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         [export3MF]
     );
 
-    const onSwatchDelete = useCallback(
-        async (deleted: SwatchEntry) => {
-            // Build override palette from current swatches excluding the deleted one
-            const remaining = swatches.filter((s) => !(s.hex === deleted.hex && s.a === deleted.a));
-            const palette = remaining.filter((s) => s.a !== 0).map((s) => s.hex);
-            // target is number of image colors - 1 (clamped to at least 2)
-            const target = Math.max(2, palette.length);
-            // applyQuantize with override palette and override final colors
-            try {
-                await applyQuantize(canvasPreviewRef, {
-                    overridePalette: palette,
-                    overrideFinalColors: target,
-                });
-            } catch (err) {
-                console.warn('applyQuantize failed for swatch delete', err);
+    /**
+     * Move every pixel of one swatch color to another, as exact RGBA, as one Undo step. Only that
+     * color's pixels change; nothing is requantized, and other pixels keep their alpha.
+     */
+    const remapSwatchColor = useCallback(
+        (from: Rgba, to: Rgba): boolean => {
+            const preview = canvasPreviewRef.current;
+            // One remap at a time, and never while a touch-up is still being saved: taking the
+            // lock then would refuse that stroke's own Undo step. The caller keeps its popover
+            // open; the stroke landing changes the image, which closes it.
+            if (remapBusyRef.current || !preview || !imageSrc || preview.hasPendingTouchUps?.()) {
+                return false;
             }
+            // The lock is taken now, on the image the selection belongs to.
+            const current = beginExclusiveEdit();
+            if (!current) return false;
+            let data: ImageData | null = null;
+            try {
+                data = preview.readImageData();
+            } catch (err) {
+                console.warn('swatch remap readback failed', err);
+            }
+            if (!data) {
+                endExclusiveEdit();
+                return false;
+            }
+            remapBusyRef.current = true;
+            onSwatchRemapBusyChange?.(true);
+            void (async () => {
+                try {
+                    if (mergeColor(data.data, from, to).length === 0) return;
+                    const c = document.createElement('canvas');
+                    c.width = data.width;
+                    c.height = data.height;
+                    const ctx = c.getContext('2d');
+                    if (!ctx) return;
+                    ctx.putImageData(data, 0, 0);
+                    const outBlob = await new Promise<Blob | null>((res) =>
+                        c.toBlob((b) => res(b), 'image/png')
+                    );
+                    if (!outBlob || !current()) return;
+                    const url = createHistoryImageUrl(outBlob);
+                    invalidate();
+                    setImage(url, true);
+                } catch (err) {
+                    if (current()) console.warn('swatch remap failed', err);
+                } finally {
+                    endExclusiveEdit();
+                    remapBusyRef.current = false;
+                    onSwatchRemapBusyChange?.(false);
+                }
+            })();
+            return true;
         },
-        [swatches, applyQuantize, canvasPreviewRef]
+        [
+            beginExclusiveEdit,
+            endExclusiveEdit,
+            canvasPreviewRef,
+            imageSrc,
+            invalidate,
+            setImage,
+            onSwatchRemapBusyChange,
+        ]
     );
 
+    /** Merge one image color into another color already in the image. */
+    const onSwatchMerge = useCallback(
+        (from: SwatchEntry, to: SwatchEntry) =>
+            remapSwatchColor(swatchRgba(from.hex, from.a), swatchRgba(to.hex, to.a)),
+        [remapSwatchColor]
+    );
+
+    /** Recolor: replace one image color with any RGBA color ("#rrggbb" or "#rrggbbaa"). */
     const onSwatchApply = useCallback(
-        async (original: SwatchEntry, newHex: string) => {
-            const current = beginEdit();
-            // Perform literal pixel replacement on the full-size image
-            if (!current || !canvasPreviewRef.current || !imageSrc) return;
-            let sourceUrl: string | null = null;
-            try {
-                const blob = await canvasPreviewRef.current.exportImageBlob();
-                if (!blob || !current()) return;
-                sourceUrl = URL.createObjectURL(blob);
-                const img = await decodeImage(sourceUrl);
-                if (!img || !current()) return;
-                const w = img.naturalWidth;
-                const h = img.naturalHeight;
-                const c = document.createElement('canvas');
-                c.width = w;
-                c.height = h;
-                const ctx = c.getContext('2d');
-                if (!ctx) return;
-                ctx.drawImage(img, 0, 0, w, h);
-                const data = ctx.getImageData(0, 0, w, h);
-                const dd = data.data;
-                const parseHex = (s: string) => {
-                    const raw = s.replace(/^#/, '');
-                    const r = Number.parseInt(raw.slice(0, 2), 16);
-                    const g = Number.parseInt(raw.slice(2, 4), 16);
-                    const b = Number.parseInt(raw.slice(4, 6), 16);
-                    const a = raw.length >= 8 ? Number.parseInt(raw.slice(6, 8), 16) : 255;
-                    return [
-                        Number.isNaN(r) ? 0 : r,
-                        Number.isNaN(g) ? 0 : g,
-                        Number.isNaN(b) ? 0 : b,
-                        Number.isNaN(a) ? 255 : a,
-                    ] as [number, number, number, number];
-                };
-                const [r1, g1, b1] = parseHex(original.hex);
-                const [r2, g2, b2, newA] = parseHex(newHex);
-                // Apply the new alpha when replacing pixels. If newHex had no alpha, newA === 255.
-                if (original.a === 0) {
-                    // Replace fully transparent pixels.
-                    for (let i = 0; i < dd.length; i += 4) {
-                        if (dd[i + 3] === 0) {
-                            if (newA === 0) {
-                                // canonical transparent representation: black + alpha 0
-                                dd[i] = 0;
-                                dd[i + 1] = 0;
-                                dd[i + 2] = 0;
-                                dd[i + 3] = 0;
-                            } else {
-                                dd[i] = r2;
-                                dd[i + 1] = g2;
-                                dd[i + 2] = b2;
-                                dd[i + 3] = newA;
-                            }
-                        }
-                    }
-                } else {
-                    // Replace pixels that match the original RGB and original alpha exactly
-                    const origA = original.a;
-                    for (let i = 0; i < dd.length; i += 4) {
-                        if (dd[i + 3] !== origA) continue;
-                        if (dd[i] === r1 && dd[i + 1] === g1 && dd[i + 2] === b1) {
-                            if (newA === 0) {
-                                // set canonical transparent black
-                                dd[i] = 0;
-                                dd[i + 1] = 0;
-                                dd[i + 2] = 0;
-                                dd[i + 3] = 0;
-                            } else {
-                                dd[i] = r2;
-                                dd[i + 1] = g2;
-                                dd[i + 2] = b2;
-                                dd[i + 3] = newA;
-                            }
-                        }
-                    }
-                }
-                ctx.putImageData(data, 0, 0);
-                const outBlob = await new Promise<Blob | null>((res) =>
-                    c.toBlob((b) => res(b), 'image/png')
-                );
-                if (!outBlob || !current()) return;
-                const url = URL.createObjectURL(outBlob);
-                invalidate();
-                setImage(url, true);
-            } catch (err) {
-                if (current()) console.warn('literal replace failed', err);
-            } finally {
-                if (sourceUrl) URL.revokeObjectURL(sourceUrl);
-            }
-        },
-        [beginEdit, canvasPreviewRef, imageSrc, invalidate, setImage]
+        (original: SwatchEntry, newHex: string) =>
+            remapSwatchColor(swatchRgba(original.hex, original.a), parseRgbaHex(newHex)),
+        [remapSwatchColor]
     );
 
     return {
@@ -493,7 +494,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         onExportStl,
         onExport3MF,
         onOpenInSlicer,
-        onSwatchDelete,
+        onSwatchMerge,
         onSwatchApply,
     } as const;
 }

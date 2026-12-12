@@ -37,11 +37,11 @@ Setările 3D nu se aplică până când nu apeși **Generează modelul 3D**. Mod
 2. În modul Manual, verifică numărul culorilor imaginii. Multe culori creează multe secțiuni suprapuse, astfel că modelul devine în mod natural mai înalt.
 3. Redu culorile în **2D** dacă nu ai nevoie de fiecare culoare ca strat imprimat separat.
 4. În modul Manual, micșorează grosimea uneia sau mai multor secțiuni de culoare.
-5. Confirmă că **Înălțimea stratului** și **Înălțimea primului strat** coincid cu setările reale din slicer.
+5. Confirmă că **Înălțimea stratului** și **Primul strat** coincid cu setările reale din slicer.
 
 ## Modelul este prea mare pe X sau Y
 
-Micșorează **Dimensiunea pixelului (XY)** pentru a micșora modelul. Decupează întâi imaginea dacă are margini sau fundal nefolosit.
+Micșorează **Dimensiunea pixelului** pentru a micșora modelul. Decupează întâi imaginea dacă are margini sau fundal nefolosit.
 
 ## Imaginea are puncte sau insule minuscule
 
@@ -57,7 +57,7 @@ Cauze frecvente:
 - Optimizatorul are nevoie de **Potrivire îmbunătățită a culorilor** activată.
 - Subiectul important se află în centru sau la margini, dar **Prioritatea regiunii** este **Uniformă**.
 
-Calibrează filamentele și verifică **Încrederea rezultatului** pentru indicii.
+Calibrează filamentele și deschide **Rezultate** pentru indicii: lista **Culori** arată ce culori nu se potrivesc, iar **Pasul următor** spune ce să imprimi sau să adaugi.
 
 Verifică separat rândul **Model de aspect**. Un scor general ridicat nu garantează precizia fizică. **Doar estimare** sau zero rețete active din matrice înseamnă că rezultatul curent nu are măsurători de matrice aplicabile. Salvarea unui profil calibrat nu face datele sale compatibile cu orice înălțime de strat sau set modificat de filamente. Consultă [Fluxuri de calibrare](calibration-workflows).
 
@@ -73,9 +73,9 @@ Verifică separat rândul **Model de aspect**. Un scor general ridicat nu garant
 
 Apasă **Aplică** în Ajustări pentru a integra aspectul live în imaginea sursă înainte de cuantizare, generare sau descărcare. Previzualizarea ajustărilor și sursa sunt separate. Consultă [Ajustările imaginii](image-adjustments).
 
-## Ștergerea unei mostre nu i-a eliminat pixelii
+## Îmbinarea unei culori nu i-a eliminat pixelii
 
-**Șterge** elimină o opțiune din paletă și remapează imaginea la culorile rămase. Nu este o radieră. Folosește instrumentul Radieră sau setează transparența acelei mostre la zero pentru un decupaj. Cuantizarea poate face opaci pixelii parțial transparenți, așa că inspectează din nou silueta după aceea.
+**Îmbină cu…** mută pixelii unei culori la altă culoare. Nu este o radieră decât dacă ținta este mostra transparentă. Pentru un decupaj, îmbină cu mostra transparentă, setează transparența culorii la zero cu **Recolorează…** sau folosește instrumentul Radieră. Cuantizarea poate face opaci pixelii parțial transparenți, așa că inspectează din nou silueta după aceea.
 
 ## Colectează o înregistrare de diagnostic Auto-paint
 
@@ -112,5 +112,9 @@ Un mesaj care spune că s-a generat un model normal cu un singur cap înseamnă 
 ## Decuparea sau editările imaginii au mers prea departe
 
 Folosește **Anulează**. Refacerea este disponibilă dacă anulezi prea mult.
+
+## Aplicația s-a blocat sau s-a reîncărcat
+
+Deschide din nou Kromacut în același browser sau în aceeași aplicație desktop. Ultima imagine de lucru revine cu până la 30 de pași de anulare și 30 de refacere. Ajustările neaplicate, selecțiile de decupare, textele nefinalizate și modelele 3D construite nu revin, așa că reconstruiește modelul. Nu se restaurează nimic după **Elimină imaginea**, într-o fereastră privată care renunță la datele site-ului sau după ștergerea datelor aplicației ori ale browserului. Vezi [Anulare, descărcare și golire](loading-images#undo-download-and-clear).
 
 În continuare: [Întrebări frecvente](faq).

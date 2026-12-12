@@ -37,6 +37,9 @@
     "dark": "Întunecată",
     "light": "Luminoasă",
     "resources": "Resurse și comunitate",
+    "notifications": "Anunțuri în aplicație",
+    "notificationsDescription": "Verifică pe GitHub dacă sunt mesaje scurte de la Kromacut.",
+    "dismissAnnouncement": "Închide anunțul",
     "resourcesDescription": "Ghiduri, versiuni și locuri în care îți poți împărtăși creațiile.",
     "openLinkFailed": "Pagina nu a putut fi deschisă. Încearcă din nou.",
     "docs": "Documentație",
@@ -51,7 +54,10 @@
     "experimental": "Experimental",
     "multiPlate": "Mod cu mai multe plăci",
     "multiPlateDescription": "Flux de lucru neterminat pentru mai multe plăci. Nu are încă efect; se poate modifica sau poate funcționa incorect.",
-    "multiPlateEnable": "Activează modul experimental cu mai multe plăci"
+    "multiPlateEnable": "Activează modul experimental cu mai multe plăci",
+    "wasm": "Accelerare WebAssembly",
+    "wasmDescription": "Rulează eliminarea dithering-ului și reducerea culorilor (Aplică din Setări de cuantizare) cu nuclee WebAssembly mai rapide. Rezultatele sunt identice; dacă nu se pot încărca, rulează versiunea standard.",
+    "wasmEnable": "Activează accelerarea experimentală WebAssembly"
   },
   "diagnostics": {
     "title": "Diagnosticare",
@@ -80,8 +86,16 @@
     "checkFailed": "Actualizările nu au putut fi verificate. Încearcă din nou mai târziu.",
     "downloadFailed": "Pagina de descărcare nu a putut fi deschisă."
   },
+  "starPrompt": {
+    "title": "Îți place Kromacut?",
+    "description": "Kromacut este gratuit și open source. O stea pe GitHub îi ajută și pe alți makeri să-l descopere.",
+    "star": "Dă o stea pe GitHub",
+    "later": "Nu acum",
+    "dismiss": "Închide cererea de stea pe GitHub"
+  },
   "app": {
     "checkingImage": "Se verifică imaginea…",
+    "restoringImage": "Se restaurează ultima imagine…",
     "uploadImage": "Încarcă un fișier imagine",
     "resizeFailed": "Redimensionarea imaginii a eșuat. Consultă consola pentru detalii.",
     "imageImportFailed": "Imaginea nu a putut fi deschisă",

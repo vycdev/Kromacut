@@ -9,6 +9,11 @@ import { FRONTLIT_TD_SCALE, sanitizeFrontlitCalibration } from './calibration.ts
 import { normalizeHexColor } from './colorUtils.ts';
 import { deduplicateName } from './nameUtils.ts';
 import { isTemplateProfileId } from './reservedIds.ts';
+import {
+    readStoredProfiles,
+    setStoredProfileNormalizer,
+    writeStoredProfiles,
+} from './profileStorage.ts';
 
 export interface AutoPaintProfile {
     id: string;
@@ -35,7 +40,6 @@ export const CURRENT_PROFILE_VERSION = 3;
  *  CURRENT_PROFILE_VERSION, or a future bump would re-scale v2 profiles. */
 export const TD_MIGRATION_VERSION = 2;
 
-const PROFILES_STORAGE_KEY = 'kromacut.autopaint.profiles';
 const LAST_PROFILE_KEY = 'kromacut.autopaint.lastProfileId';
 
 let cachedProfilesRaw: string | null | undefined;
@@ -177,9 +181,12 @@ function sanitizeProfile(value: unknown): AutoPaintProfile | null {
     return profile;
 }
 
+// Cross-tab saves compare stored profiles in the form loading gives them.
+setStoredProfileNormalizer(sanitizeProfile);
+
 export function loadProfiles(): AutoPaintProfile[] {
     try {
-        const raw = localStorage.getItem(PROFILES_STORAGE_KEY);
+        const raw = readStoredProfiles();
         if (raw === cachedProfilesRaw && cachedProfiles) return cachedProfiles;
         if (!raw) return rememberProfiles(raw, []);
         const parsed = JSON.parse(raw) as AutoPaintProfile[];
@@ -264,11 +271,15 @@ export function saveLastProfileId(id: string | null) {
     }
 }
 
+/**
+ * Returns false when the list is refused or storage rejects it. With IndexedDB
+ * the write finishes after this returns; profileStorage reports a late failure.
+ */
 export function saveProfilesToStorage(profiles: AutoPaintProfile[]): boolean {
     try {
         if (profiles.some((profile) => hasDuplicateFilamentIds(profile.filaments))) return false;
         const raw = JSON.stringify(profiles);
-        localStorage.setItem(PROFILES_STORAGE_KEY, raw);
+        writeStoredProfiles(raw);
         rememberProfiles(raw, profiles);
         return true;
     } catch {
@@ -276,13 +287,22 @@ export function saveProfilesToStorage(profiles: AutoPaintProfile[]): boolean {
     }
 }
 
-export function createProfile(name: string, filaments: Filament[]): AutoPaintProfile {
+export function createProfile(
+    name: string,
+    filaments: Filament[],
+    template?: AutoPaintProfile
+): AutoPaintProfile {
     const now = Date.now();
+    const copyEvidence =
+        template?.appearance &&
+        isTemplateProfileId(template.id) &&
+        profileFilamentsEqual(template.filaments, filaments);
     return {
         id: crypto.randomUUID(),
         name: name.trim(),
         version: CURRENT_PROFILE_VERSION,
         filaments: repairDuplicateFilamentIds(filaments).map((f) => ({ ...f })),
+        ...(copyEvidence ? { appearance: structuredClone(template.appearance) } : {}),
         createdAt: now,
         updatedAt: now,
     };
@@ -305,10 +325,7 @@ export function buildProfileExportSnapshot(
         active && !isTemplateProfileId(active.id) && isDirty
             ? `${active.name} (unsaved edits)`
             : (active?.name ?? 'Exported Profile');
-    return createProfile(
-        name,
-        filaments.map((filament) => ({ ...filament }))
-    );
+    return createProfile(name, [...filaments], isDirty ? undefined : active);
 }
 
 export function overwriteProfile(

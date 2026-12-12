@@ -2,6 +2,7 @@ import { expect, test, type CDPSession, type Page, type TestInfo } from '@playwr
 import { mkdir, open as openFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { NOTIFICATIONS_URL } from '../../src/lib/notifications';
 
 type ImageCase = {
     name: string;
@@ -148,6 +149,9 @@ test.describe('Kromacut browser export flow', () => {
                 }, testInfo) => {
                     testInfo.setTimeout(image.large ? 90 * 60 * 1000 : 30 * 60 * 1000);
 
+                    await page.route(NOTIFICATIONS_URL, (route) =>
+                        route.fulfill({ json: { notifications: [] } })
+                    );
                     const browserErrors = installBrowserErrorCollector(page);
                     const memory = await createMemorySampler(page);
                     const metrics: FlowMetrics = {
@@ -222,7 +226,7 @@ async function runFlow(
         'quantize-defaults',
         async () => {
             await expect(page.locator('#final-colors')).toHaveValue('16');
-            await expect(page.locator('#weight')).toHaveValue('128');
+            await expect(page.locator('#weight')).toHaveCount(0);
             const applyButton = page.getByTestId('quantize-apply');
             await applyButton.click();
             await expect(applyButton)

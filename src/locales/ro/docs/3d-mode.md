@@ -9,18 +9,20 @@ description: Dimensiuni fizice, succesiuni manuale de culori, geometrie și come
 
 Modul 3D transformă culorile imaginii în straturi fizice. Pregătește imaginea în 2D, alege dimensiunile și metoda de imprimare, apoi apasă **Generează modelul 3D**. Schimbarea unei setări nu regenerează automat modelul afișat.
 
-Folosește **Manual** pentru a alege singur ordinea culorilor și grosimea. Folosește **Auto-paint** pentru a prezice amestecurile filamentelor reale și a găsi o stivă pentru imagine. Niciuna dintre metode nu comandă imprimanta: exportă modelul și verifică-l în slicer.
+Folosește **Auto-paint** pentru a prezice amestecurile filamentelor reale și a găsi o stivă pentru imagine. Folosește **Manual** pentru a alege singur ordinea culorilor și grosimea. La o pornire de la zero, 3D se deschide pe **Auto-paint**; după aceea, Kromacut reține ce ai folosit ultima dată. Niciuna dintre metode nu comandă imprimanta: exportă modelul și verifică-l în slicer.
 
 ## Setări de imprimare 3D
 
+Cardul afișează **Dimensiunea pixelului** și **Lățimea liniei**, apoi **Înălțimea stratului** și **Primul strat**, într-o grilă de două pe două, cu unitatea fiecărui câmp afișată în interiorul lui. Într-o bară laterală îngustă, câmpurile se așază pe o singură coloană. Treci cursorul peste sau atinge ⓘ de lângă **Geometrie netezită** pentru o scurtă explicație a efectului său.
+
 | Comandă | Efect asupra modelului | Ce verifici |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Dimensiunea pixelului (XY)** | Milimetri pe pixel al imaginii în ambele direcții orizontale. | Indicatorul **Model** estimează lățimea, înălțimea și adâncimea fizică înainte de generare. |
+| **Dimensiunea pixelului** | Milimetri pe pixel al imaginii în ambele direcții orizontale. | Rândul **Model** de sub câmpuri estimează lățimea, înălțimea și adâncimea fizică înainte de generare. |
 | **Înălțimea stratului** | Pasul vertical normal folosit pentru înălțimi și schimbări. | Potrivește-l cu slicerul. Straturile mai mici oferă înălțimi mai fine, nu linii de extrudare mai înguste. |
-| **Înălțimea primului strat** | Primul pas deasupra plăcii. | Potrivește-l separat. Prima culoare trebuie să aibă cel puțin valoarea mai mare dintre înălțimea normală și cea a primului strat. |
-| **Lățimea efectivă a liniei** | Lățimea de extrudare folosită pentru verificările detaliilor imprimabile și ditheringul de înălțime din Auto-paint. | Potrivește-o cu lățimea de linie dorită în slicer, nu cu diametrul duzei sau dimensiunea pixelului. Nu schimbă profilul imprimantei. |
+| **Primul strat** | Primul pas deasupra plăcii. | Potrivește-l separat. Prima culoare trebuie să aibă cel puțin valoarea mai mare dintre înălțimea normală și cea a primului strat. |
+| **Lățimea liniei** | Lățimea de extrudare folosită pentru verificările detaliilor imprimabile și ditheringul de înălțime din Auto-paint. | Potrivește-o cu lățimea de linie dorită în slicer, nu cu diametrul duzei sau dimensiunea pixelului. Nu schimbă profilul imprimantei. |
 | **Geometrie netezită** | Transformă limitele în trepte de pixeli în contururi conectate netezite. | Schimbă geometria exportată, nu doar iluminarea. Nu adaugă detalii imaginii și nu calcă suprafața. |
-| **Resetează** | Restabilește 0,1 mm/pixel, straturi normale de 0,12 mm, primul strat de 0,2 mm, lățimea efectivă a liniei de 0,42 mm și netezirea dezactivată. | Resetează și grosimile manuale la minime, păstrând ordinea curentă a culorilor. |
+| **Resetează** | Restabilește 0,1 mm/pixel, straturi normale de 0,12 mm, primul strat de 0,2 mm, lățimea liniei de 0,42 mm și netezirea dezactivată. | Resetează și grosimile manuale la minime, păstrând ordinea curentă a culorilor. |
 
 ### Dimensiunea pixelului nu este dimensiunea duzei
 
@@ -30,13 +32,13 @@ O imagine lată de 1000 de pixeli la **0,1 mm/pixel** produce un model lat de ap
 
 _Schemă. Dimensiunea XY, rezoluția imaginii și lățimea de extrudare sunt comenzi separate._
 
-Pentru a păstra lățimea de 100 mm cu 2000 de pixeli, folosește **0,05 mm/pixel**. Mai mulți pixeli pot descrie margini mai fine, dar imprimanta are în continuare o limită de lățime a extrudării. Setează **Lățimea efectivă a liniei** în **Setări de imprimare 3D**, apoi folosește [previzualizarea detaliilor imprimabile](auto-paint#printable-detail) din Auto-paint pentru a inspecta această limitare.
+Pentru a păstra lățimea de 100 mm cu 2000 de pixeli, folosește **0,05 mm/pixel**. Mai mulți pixeli pot descrie margini mai fine, dar imprimanta are în continuare o limită de lățime a extrudării. Setează **Lățimea liniei** în **Setări de imprimare 3D**, apoi folosește [previzualizarea detaliilor imprimabile](auto-paint#printable-detail) din Auto-paint pentru a inspecta această limitare.
 
 Mărirea dimensiunii pixelului nu reduce numărul de pixeli și nu face geometria în mod inerent mai ușor de generat. Pentru o generare mai ușoară, redimensionează sau decupează în [modul 2D](loading-images) ori simplifică paleta.
 
 ### Lățimea efectivă a liniei
 
-Copiază lățimea de extrudare dorită din slicer în **Lățimea efectivă a liniei**. Acceptă 0,1–2 mm. Resetarea **Setărilor de imprimare 3D** o readuce la 0,42 mm, împreună cu celelalte valori implicite ale secțiunii. Editarea acestui câmp nu schimbă profilul imprimantei.
+Copiază lățimea de extrudare dorită din slicer în **Lățimea liniei**. Acceptă 0,1–2 mm. Resetarea **Setărilor de imprimare 3D** o readuce la 0,42 mm, împreună cu celelalte valori implicite ale secțiunii. Editarea acestui câmp nu schimbă profilul imprimantei.
 
 Auto-paint folosește lățimea pentru previzualizarea avertismentelor, curățarea opțională a punctelor de culoare izolate și dimensiunea blocurilor de dithering de înălțime. Comenzile de inspectare a avertismentelor sau de omitere a punctelor izolate rămân în [Auto-paint](auto-paint#printable-detail). Avertismentele nu înseamnă că un element va fi eliminat sau că nu poate fi imprimat.
 
@@ -44,9 +46,11 @@ Auto-paint folosește lățimea pentru previzualizarea avertismentelor, curăța
 
 Cu **primul strat de 0,20 mm** și **straturi normale de 0,08 mm**, suprafețele straturilor se află la 0,20, 0,28, 0,36 și 0,44 mm. Nu la 0,08, 0,16, 0,24 și 0,32 mm. Kromacut reconciliază grosimile culorilor cu această grilă.
 
-Schimbarea **Înălțimii stratului** resetează grosimile manuale la noul pas normal, apoi aplică minimul primei culori. Schimbarea **Înălțimii primului strat** resetează prima culoare la noul minim. Stabilește-le înainte de reglarea glisoarelor și verifică din nou planul dacă se schimbă.
+Dacă **Primul strat** este mai mic decât **Înălțimea stratului**, Kromacut folosește în schimb un strat normal ca prim strat, iar o notă sub câmpuri spune acest lucru. Cu un prim strat de 0,10 mm și straturi normale de 0,30 mm, vârfurile straturilor sunt la 0,30, 0,60 și 0,90 mm. Modelul, instrucțiunile de imprimare și setările slicerului din 3MF folosesc toate acest prim strat, așa că fiecare schimbare de culoare începe pe un strat al slicerului. Pentru un STL, setează primul strat din slicer la aceeași valoare.
 
-Câmpurile acceptă intervale largi ale aplicației: 0,01–10 mm/pixel pentru Dimensiunea pixelului, 0,01–10 mm pentru Înălțimea stratului și 0–10 mm pentru Înălțimea primului strat. Acestea sunt limite de intrare, nu setări recomandate de imprimare; prima culoare este în continuare reconciliată cu minimul său fizic. Folosește valori acceptate de duză, material și slicer. O înălțime mai fină schimbă rețetele disponibile în Auto-paint; nu face automat compatibilă calibrarea existentă.
+Schimbarea **Înălțimii stratului** resetează grosimile manuale la noul pas normal, apoi aplică minimul primei culori. Schimbarea valorii **Primul strat** resetează prima culoare la noul minim. Stabilește-le înainte de reglarea glisoarelor și verifică din nou planul dacă se schimbă.
+
+Câmpurile acceptă intervale largi ale aplicației: 0,01–10 mm/pixel pentru Dimensiunea pixelului, 0,01–10 mm pentru Înălțimea stratului și 0–10 mm pentru Primul strat. Acestea sunt limite de intrare, nu setări recomandate de imprimare; prima culoare este în continuare reconciliată cu minimul său fizic. Folosește valori acceptate de duză, material și slicer. O înălțime mai fină schimbă rețetele disponibile în Auto-paint; nu face automat compatibilă calibrarea existentă.
 
 ## Modul Manual
 
@@ -99,6 +103,8 @@ Geometria netezită funcționează și cu [Flat Paint](flat-paint). Ambele orien
 
 Auto-paint primește culori reale de filament și **Distanța de acoperire (HD)**, prezice amestecuri și mapează culorile imaginii la înălțimi imprimabile. Citește [Comenzi Auto-paint](auto-paint) pentru toate comenzile de filament, potrivire, detaliu și încredere.
 
+Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea culorilor**, **Metodă de imprimare** și **Optimizare**. Treci cu mouse-ul peste ⓘ de lângă o setare sau atinge-l pentru o scurtă explicație.
+
 ## Calibrarea distanței de acoperire a filamentului
 
 **Calibrează**, sub lista de filamente, deschide **Distanță de acoperire**, **Palette Proof** și **Stack Matrix**. Urmează [Fluxuri de calibrare](calibration-workflows) pentru imprimarea și înregistrarea rezultatelor sau [Teoria calibrării](calibration-theory) pentru modelul optic.
@@ -109,7 +115,7 @@ Profilurile stochează seturi denumite de filamente și date compatibile. Edită
 
 ### Șabloane
 
-Șabloanele sunt seturi de referință ale furnizorilor, doar pentru citire, nu măsurători ale rolelor tale. Încarcă, ajustează, calibrează, apoi **Salvează ca profil nou**. Consultă [Șabloane](auto-paint#templates).
+Profiluri de filament neoficiale. Verifică nuanțele cu rolele tale. [Șabloane](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
 
 ## Înălțimea maximă
 
@@ -117,7 +123,7 @@ Limita scurtează tranzițiile Auto-paint pe limite valide de strat, dar nu poat
 
 ## Detalii imprimabile
 
-Setează **Lățimea efectivă a liniei** în **Setări de imprimare 3D**, apoi folosește **Deschide previzualizarea** în Auto-paint pentru a inspecta regiunile înguste de culoare sursă. **Omite punctele de culoare izolate** înlocuiește opțional culorile folosite doar în puncte minuscule închise, păstrând liniile subțiri și detaliile conectate. Avertismentele și numărul efectiv de pixeli omiși sunt afișate separat. Consultă [Detalii imprimabile](auto-paint#printable-detail).
+Setează **Lățimea liniei** în **Setări de imprimare 3D**, apoi folosește **Previzualizare** în Auto-paint pentru a inspecta regiunile înguste de culoare sursă. **Omite punctele de culoare izolate** înlocuiește opțional culorile folosite doar în puncte minuscule închise, păstrând liniile subțiri și detaliile conectate. Avertismentele și numărul efectiv de pixeli omiși sunt afișate separat. Consultă [Detalii imprimabile](auto-paint#printable-detail).
 
 ## Potrivire îmbunătățită a culorilor
 
@@ -133,7 +139,7 @@ Creează o placă multimaterial în locul reliefului în trepte, fie cu fața î
 
 ## Zonele de tranziție și încrederea
 
-Zonele descriu secvențe fizice; încrederea descrie datele și limitele modelării, nu precizia măsurată a imprimării. Consultă [Interpretarea rezultatului](auto-paint#transition-zones-and-confidence).
+După ce Auto-paint termină calculul, comută panoul din dreapta între **Model 3D** și **Rezultate**. O mică etichetă **Învechit** marchează un model generat înainte de cel mai recent rezultat; nu blochează niciodată modelul. Zonele descriu secvențe fizice; încrederea descrie datele și limitele modelării, nu precizia măsurată a imprimării. Consultă [Vizualizarea rezultatelor](auto-paint#results-view) și [Interpretarea rezultatului](auto-paint#transition-zones-and-confidence).
 
 ## Palette Proof
 

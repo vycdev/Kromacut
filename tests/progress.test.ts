@@ -3,6 +3,8 @@ import test from 'node:test';
 import {
     clampProgress,
     deditherRowProgress,
+    exportBuildProgress,
+    exportBuildSpan,
     exportMeshProgress,
     exportZipProgress,
     layeredBuildLayerProgress,
@@ -54,6 +56,28 @@ test('determinate progress bars render without lagging width transitions', () =>
     assert.equal(determinateClass.includes('duration-'), false);
     assert.equal(determinateClass.includes('animate-pulse'), false);
     assert.equal(indeterminateClass.includes('animate-pulse'), true);
+});
+
+test('export progress advances through build, mesh and zip stages', () => {
+    const samples: number[] = [];
+    const meshCount = 2;
+
+    for (const fraction of [0, 0.05, 0.5, 1]) {
+        samples.push(exportBuildProgress(fraction));
+    }
+    for (let mesh = 0; mesh < meshCount; mesh++) {
+        for (const fraction of [0, 0.42, 1]) {
+            samples.push(exportMeshProgress(mesh, meshCount, fraction, exportBuildSpan()));
+        }
+    }
+    for (const fraction of [0, 1]) {
+        samples.push(exportZipProgress(fraction));
+    }
+
+    assertNonDecreasingProgress(samples, 'export progress with built solids');
+    assert.equal(exportBuildProgress(1), exportBuildSpan());
+    assert.equal(exportMeshProgress(meshCount - 1, meshCount, 1, exportBuildSpan()), 0.8);
+    assert.equal(samples[samples.length - 1], 1);
 });
 
 test('export progress advances through mesh and zip stages', () => {

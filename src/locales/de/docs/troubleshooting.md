@@ -37,11 +37,11 @@ Probiere in dieser Reihenfolge:
 2. Prüfe im manuellen Modus die Anzahl der Bildfarben. Viele Farben erzeugen viele gestapelte Farbbereiche, wodurch das Modell von selbst höher wird.
 3. Reduziere Farben in **2D**, wenn nicht jede Farbe als eigener gedruckter Bereich benötigt wird.
 4. Verringere im manuellen Modus eine oder mehrere Farbhöhen.
-5. Prüfe, ob **Schichthöhe** und **Höhe der ersten Schicht** den tatsächlichen Slicer-Einstellungen entsprechen.
+5. Prüfe, ob **Schichthöhe** und **Erste Schicht** den tatsächlichen Slicer-Einstellungen entsprechen.
 
 ## Das Modell ist in X oder Y zu groß
 
-Verringere **Pixelgröße (XY)**, um das Modell zu verkleinern. Schneide das Bild zuerst zu, wenn es ungenutzte Ränder oder Hintergrund enthält.
+Verringere **Pixelgröße**, um das Modell zu verkleinern. Schneide das Bild zuerst zu, wenn es ungenutzte Ränder oder Hintergrund enthält.
 
 ## Das Bild hat Farbpunkte oder winzige Inseln
 
@@ -57,7 +57,7 @@ Häufige Ursachen:
 - Die Optimierung benötigt aktivierte **Verbesserte Farbabstimmung**.
 - Das wichtige Motiv liegt in der Mitte oder an den Rändern, aber **Bereichspriorität** steht auf **Gleichmäßig**.
 
-Kalibriere deine Filamente und prüfe **Ergebniszuverlässigkeit** auf Hinweise.
+Kalibriere deine Filamente und öffne **Ergebnisse**, um Hinweise zu finden: Die Liste **Farben** zeigt, welche Farben abweichen, und **Nächster Schritt** sagt, was du drucken oder hinzufügen solltest.
 
 Prüfe die Zeile **Erscheinungsmodell** gesondert. Ein hoher Gesamtwert garantiert keine physische Genauigkeit. **Nur geschätzt** oder null aktive Matrixrezepte bedeutet, dass das aktuelle Ergebnis keine anwendbaren Matrixmessungen nutzt. Das Speichern eines kalibrierten Profils macht dessen Daten nicht mit jeder Schichthöhe oder jedem geänderten Filamentset kompatibel. Siehe [Kalibrierabläufe](calibration-workflows).
 
@@ -73,9 +73,9 @@ Die **Grenze für eindeutige Zuordnung** ist eine feste Grenze des vorhergesagte
 
 Klicke bei den Bildanpassungen auf **Anwenden**, um das aktuelle Aussehen vor Quantisierung, Modellerstellung oder Download ins Quellbild zu übernehmen. Anpassungsvorschau und Quelle sind getrennt. Siehe [Bildanpassungen](image-adjustments).
 
-## Das Löschen eines Farbfelds hat dessen Pixel nicht entfernt
+## Das Zusammenführen einer Farbe hat deren Pixel nicht entfernt
 
-**Löschen** entfernt eine Palettenoption und ordnet das Bild den verbleibenden Farben zu. Es ist kein Radierer. Verwende für eine Aussparung den Radierer oder setze den Alphawert des Farbfelds auf null. Quantisierung kann teiltransparente Pixel undurchsichtig machen; prüfe die Silhouette danach erneut.
+**Zusammenführen mit…** verschiebt die Pixel einer Farbe in eine andere Farbe. Es ist kein Radierer, außer das Ziel ist das transparente Farbfeld. Führe für eine Aussparung mit dem transparenten Farbfeld zusammen, setze den Alphawert der Farbe mit **Umfärben…** auf null oder verwende den Radierer. Quantisierung kann teiltransparente Pixel undurchsichtig machen; prüfe die Silhouette danach erneut.
 
 ## Eine Auto-paint-Diagnoseaufzeichnung erstellen
 
@@ -112,5 +112,9 @@ Ein Hinweis, dass ein normales Einkopfmodell erstellt wurde, bedeutet: Die Mehrk
 ## Zuschnitt oder Bildbearbeitung gingen zu weit
 
 Nutze **Rückgängig**. Mit Wiederholen kannst du zu weit zurückgenommene Schritte wiederherstellen.
+
+## Die App ist abgestürzt oder wurde neu geladen
+
+Öffne Kromacut erneut im selben Browser oder in derselben Desktop-App. Das letzte Arbeitsbild kommt mit bis zu 30 Rückgängig- und 30 Wiederholen-Schritten zurück. Nicht angewendete Anpassungen, Zuschnittauswahlen, Textentwürfe und 3D-Modelle kommen nicht zurück; erstelle das Modell neu. Nach **Bild entfernen**, in einem privaten Fenster, das Websitedaten verwirft, oder nach dem Löschen von App- oder Browserdaten wird nichts wiederhergestellt. Siehe [Rückgängig, Herunterladen und Leeren](loading-images#undo-download-and-clear).
 
 Weiter: [Häufige Fragen](faq).

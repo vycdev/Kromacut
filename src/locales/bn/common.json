@@ -37,6 +37,9 @@
         "dark": "গাঢ়",
         "light": "হালকা",
         "resources": "সহায়িকা ও কমিউনিটি",
+        "notifications": "অ্যাপের ঘোষণা",
+        "notificationsDescription": "GitHub-এ Kromacut-এর ছোট বার্তা খুঁজুন।",
+        "dismissAnnouncement": "ঘোষণা বন্ধ করুন",
         "resourcesDescription": "নির্দেশিকা, নতুন সংস্করণ এবং নিজের কাজ শেয়ার করার জায়গা।",
         "openLinkFailed": "এই পৃষ্ঠাটি খোলা যায়নি। আবার চেষ্টা করুন।",
         "docs": "ডকুমেন্টেশন",
@@ -51,7 +54,10 @@
         "experimental": "পরীক্ষামূলক",
         "multiPlate": "মাল্টি-প্লেট মোড",
         "multiPlateDescription": "একাধিক প্লেটের কাজের ধারা এখনও অসম্পূর্ণ। এখন কোনো প্রভাব নেই; পরে বদলে যেতে বা কাজ না-ও করতে পারে।",
-        "multiPlateEnable": "পরীক্ষামূলক মাল্টি-প্লেট মোড চালু করুন"
+        "multiPlateEnable": "পরীক্ষামূলক মাল্টি-প্লেট মোড চালু করুন",
+        "wasm": "WebAssembly ত্বরণ",
+        "wasmDescription": "ডিথার সরান এবং রঙ কমানো (রঙ কমানোর সেটিংসে প্রয়োগ করুন) দ্রুততর WebAssembly কার্নেলে চালায়। ফল হুবহু একই; লোড না হলে সাধারণ সংস্করণ চলে।",
+        "wasmEnable": "পরীক্ষামূলক WebAssembly ত্বরণ চালু করুন"
     },
     "diagnostics": {
         "title": "সমস্যা নির্ণয়",
@@ -80,8 +86,16 @@
         "checkFailed": "আপডেট খোঁজা যায়নি। পরে আবার চেষ্টা করুন।",
         "downloadFailed": "ডাউনলোডের পাতা খোলা যায়নি।"
     },
+    "starPrompt": {
+        "title": "Kromacut ভালো লাগছে?",
+        "description": "Kromacut বিনামূল্যে ও ওপেন সোর্স। GitHub-এ একটি স্টার দিলে অন্য মেকাররা এটি খুঁজে পান।",
+        "star": "GitHub-এ স্টার দিন",
+        "later": "এখন নয়",
+        "dismiss": "GitHub স্টারের অনুরোধ বন্ধ করুন"
+    },
     "app": {
         "checkingImage": "ছবি পরীক্ষা করা হচ্ছে…",
+        "restoringImage": "আপনার শেষ ছবি ফিরিয়ে আনা হচ্ছে…",
         "uploadImage": "একটি ছবির ফাইল আপলোড করুন",
         "resizeFailed": "ছবির আকার বদলানো যায়নি। বিস্তারিত জানতে কনসোল দেখুন।",
         "imageImportFailed": "ছবি খোলা যায়নি",

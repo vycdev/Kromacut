@@ -9,7 +9,9 @@ description: Filamentos, detalles imprimibles, correspondencia de colores, lími
 
 La pintura automática predice capas finas de filamento superpuestas y elige alturas imprimibles para la imagen preparada. Varios colores visibles pueden proceder de distintos grosores de un mismo filamento físico. Veinte colores de imagen no necesitan necesariamente veinte bobinas.
 
-Define [tamaño físico, alturas de capa y ancho efectivo](3d-mode#3d-print-settings), añade filamentos que realmente puedas cargar, espera al cálculo y pulsa **Generar modelo 3D**. Las entradas recalculan automáticamente; la geometría mostrada solo cambia al generar.
+La pintura automática es la primera pestaña de 3D y es donde empiezan los usuarios nuevos. Kromacut recuerda si usaste por última vez **Pintura automática** o **Manual**. Define [tamaño físico, alturas de capa y ancho efectivo](3d-mode#3d-print-settings), añade filamentos que realmente puedas cargar, espera al cálculo y pulsa **Generar modelo 3D**. Las entradas recalculan automáticamente; la geometría mostrada solo cambia al generar.
+
+Si aún no tienes filamentos, la lista vacía ofrece las [plantillas](#templates) de proveedores como punto de partida. Al cargar una, se llena la lista; quita los colores que no tengas y calibra antes de imprimir.
 
 ## Paletas grandes y cancelación
 
@@ -25,13 +27,14 @@ Durante la búsqueda de filamentos, **Cancelar Auto-paint** detiene el proceso e
 | **Muestra / Hex** | Elige el color opaco o escribe hexadecimal. | Cambia mezclas y color exportado. Introduce el color real de la bobina, no el resultado deseado. |
 | **Nombre** | Da una etiqueta útil a la bobina. | La identifica. Vacío recupera una etiqueta automática basada en el color. |
 | **HD** | Distancia de ocultación frontal, de 0,01 a 2 mm. | Una HD menor oculta antes los colores inferiores. Una mayor requiere grosor y transmite más a igual espesor. |
-| **Convertir desde TD** | Introduce una distancia convencional de litofanía/retroiluminación y pulsa **Convertir**. | Convierte aproximadamente TD × 0,1, redondeada a 0,01 mm y limitada al intervalo HD. No conviertas otra vez una HD. |
-| **Varita** | Estima la HD a partir del color. | Suposición inicial, no medición. |
-| **Insignia de estado** | Revisa **Estimación** o la confianza calibrada; pasa el puntero para ver canales RGB. | Describe evidencia HD de esa fila, no precisión de toda la imagen. |
+| **Chip de estado** | Revisa **Estimación** o la confianza calibrada; pasa el puntero para ver canales RGB. Haz clic para abrir el menú de HD de la fila. | Describe evidencia HD de esa fila, no precisión de toda la imagen. |
+| **Calibrar este filamento…** | En el menú del chip de estado, abre **Calibrar** con este filamento ya seleccionado. | Registra evidencia física solo para esta bobina. |
+| **Estimar HD a partir del color** | En el menú del chip de estado, estima la HD a partir del color de la muestra. | Suposición inicial, no medición. |
+| **Convertir desde TD…** | En el menú del chip de estado, introduce una distancia convencional de litofanía/retroiluminación y pulsa **Convertir**. | Convierte aproximadamente TD × 0,1, redondeada a 0,01 mm y limitada al intervalo HD. No conviertas otra vez una HD. |
 | **Papelera** | Quita la fila. | El filamento deja de estar disponible. Los perfiles no cambian hasta guardarlos. |
 | **Calibrar** | Abre Distancia de ocultación, Prueba de paleta o Matriz de apilamientos. | Registra evidencia física con [Flujos de calibración](calibration-workflows). |
 
-Confirmar una HD, convertir TD o usar la varita borra la calibración HD de esa fila. Cambiar el color de un filamento calibrado desactiva su calibración y usa una estimación derivada del color. Volver al color medido puede reactivar la calibración conservada si no se borró o sustituyó entretanto. Cambiar un nombre no es medir.
+Confirmar una HD, convertir TD o usar **Estimar HD a partir del color** borra la calibración HD de esa fila. Cambiar el color de un filamento calibrado desactiva su calibración y usa una estimación derivada del color. Volver al color medido puede reactivar la calibración conservada si no se borró o sustituyó entretanto. Cambiar un nombre no es medir.
 
 El comportamiento medido por canal afecta tanto al color previsto como al grosor de transición. Si cambia material o proceso, no supongas que la vista anterior sigue verificada.
 
@@ -52,7 +55,9 @@ La evidencia de apariencia pertenece a una configuración exacta. Mientras el pe
 
 ### Plantillas
 
-Las plantillas de proveedores incluyen colores anunciados, nombres, marcas y HD estimadas. Son de solo lectura. Quita colores que no tengas, calibra y **Guarda como nuevo perfil**. Las referencias no garantizan un lote o condición de observación. Son plantillas no oficiales, no avales del proveedor.
+**Bambu Lab PLA Basic** — Las plantillas de proveedores incluyen colores anunciados, nombres, marcas y HD estimadas. Son de solo lectura. Quita colores que no tengas, calibra y **Guarda como nuevo perfil**. Las referencias no garantizan un lote o condición de observación. Son plantillas no oficiales, no avales del proveedor.
+
+**Snapmaker U1 · SnapSpeed PLA** — Se midieron cuatro matrices en una U1 con PLA SnapSpeed blanco, negro, amarillo y rojo, capas de 0,08 mm y una primera capa de 0,2 mm. Elige **Usar 0,08 mm** para aplicar la calibración. Guarda o exporta la plantilla sin modificar para conservar las 4096 mediciones. Comprueba los colores con tus bobinas.
 
 ## Correspondencia estándar
 
@@ -76,7 +81,7 @@ Comprimir puede quitar colores intermedios útiles. No es escalar uniformemente 
 
 ## Detalles imprimibles
 
-Define [**Ancho de línea efectivo** en **Ajustes de impresión 3D**](3d-mode#effective-line-width) al ancho previsto por el laminador, no diámetro de boquilla ni Tamaño de píxel. Los avisos y la limpieza opcional usan el mismo ajuste; sus controles siguen aquí.
+Define [**Ancho de línea** en **Ajustes de impresión 3D**](3d-mode#effective-line-width) al ancho previsto por el laminador, no diámetro de boquilla ni Tamaño de píxel. Los avisos y la limpieza opcional usan el mismo ajuste; sus controles siguen aquí.
 
 Piensa en una **franja morada de dos píxeles** sobre fondo azul. A **0,10 mm/píxel**, mide **0,20 mm**. Si la extrusión prevista mide **0,40 mm**, la franja es más estrecha. Kromacut puede marcarla **en riesgo**, pero la conserva incluso con limpieza. Una región visible fina puede pertenecer a una capa inferior mucho más ancha, y las trayectorias del laminador pueden conservar detalles señalados por este análisis solo de imagen.
 
@@ -91,7 +96,7 @@ _Es una estimación de anchura, no una trayectoria exacta. Las barras comparan a
 
 Se conservan líneas finas, conexiones diagonales, ramas unidas a regiones mayores, detalles del borde y motas junto a transparencia o varios colores. La limpieza nunca convierte un píxel en agujero ni edita la imagen 2D. Es deliberadamente prudente y puede dejar motas indeseadas; usa la [limpieza 2D](dedithering-cleanup) para ediciones más amplias.
 
-Usa **Abrir vista previa** para revisar:
+Usa **Vista previa** para revisar:
 
 - **En riesgo:** ámbar señala regiones finas junto a colores más amplios; rosa, regiones finas sin vecino mayor. Los demás píxeles se atenúan. Son avisos, no predicciones de imposibilidad de impresión.
 - **Resultado:** los píxeles que recibe pintura automática tras la limpieza opcional. No es vista del laminador ni garantía de imprimibilidad.
@@ -127,6 +132,8 @@ El **Límite de correspondencia única (ΔE)** es la diferencia máxima estricta
 
 **Exigir una correspondencia única para cada color** está activado por defecto. Las asignaciones incompletas fallan. Desactívalo para una **paleta parcial**: los colores sin coincidencia pierden su salida propia y se fusionan con las asignaciones supervivientes. La imagen sigue llena, pero pierde diferencias. Si ningún color es apto, incluso el modo parcial falla porque no queda nada con lo que fusionar.
 
+Tras un cálculo, una línea bajo estos ajustes muestra cuántos colores se conservaron y el peor ΔE conservado. **Detalles** abre el desglose completo en la vista **Resultados**.
+
 El optimizador maximiza primero colores conservados y cobertura de la imagen. Después prefiere menos repeticiones, menos secuencias y menos capas físicas, antes que menor error dentro del límite. Las repeticiones se exploran progresivamente y la búsqueda puede detenerse cuando todos los colores se conservan. Una comprobación final elimina secuencias individuales que no mejoran esas prioridades.
 
 Ante un fallo estricto, considera menos colores 2D, más altura o repeticiones, otro filamento adecuado, un límite ΔE mayor o fusión parcial. Elige el compromiso deseado en vez de subir un límite solo para descartar el error.
@@ -143,7 +150,7 @@ _Mecanismo esquemático, no un antes/después garantizado. Distintos topes no si
 
 Con el tramado activado, Auto-paint busca una altura intermedia entre la capa seleccionada y una capa imprimible adyacente cuando su mezcla mejora la coincidencia prevista. Las coincidencias exactas y las de objetivos calibrados conservan la altura seleccionada; las regiones sin una mezcla vecina útil no cambian. Regenera el modelo después de modificar la opción y compara la vista previa con el resultado del laminador. Desactivar el tramado restaura la asignación discreta habitual.
 
-El tamaño del punto sigue el **Ancho de línea efectivo** de **Ajustes de impresión 3D** respecto al **Tamaño de píxel**, redondeado a un bloque entero. Es aproximado, no una garantía exacta de anchura mínima. Los bordes evitan el mismo tratamiento para reducir artefactos. Revisa islas diminutas y desplazamientos extra en el laminador.
+El tamaño del punto sigue el **Ancho de línea** de **Ajustes de impresión 3D** respecto al **Tamaño de píxel**, redondeado a un bloque entero. Es aproximado, no una garantía exacta de anchura mínima. Los bordes evitan el mismo tratamiento para reducir artefactos. Revisa islas diminutas y desplazamientos extra en el laminador.
 
 Cuando hay error fraccionario, redistribuirlo puede ayudar a tonos amplios y a la vez dar ruido a gráficos pequeños o hacer la geometría más pesada. No añade gama ausente ni valida calibración sin respaldo. Si crea muchas zonas pequeñas, combinarlo con Pintura plana puede ser especialmente costoso porque comparten cada capa de superficie completa.
 
@@ -164,7 +171,25 @@ El detalle afecta a las transiciones superiores, no a la exigencia de fundación
 
 Con la misma semilla, los niveles heurísticos superiores conservan el mejor resultado del inferior. Sigue siendo optimización de predicciones. El orden base exacto comprueba 109 600 órdenes no vacíos con ocho filamentos y 986 409 con nueve. Las repeticiones usan refinamiento separado, no una demostración exhaustiva de todos los apilamientos repetidos.
 
+## Vista de resultados
+
+Cuando la Pintura automática termina el cálculo, el panel derecho muestra un selector **Modelo 3D** / **Resultados**. **Resultados** se abre la primera vez que aparecen resultados, y cada **Generar modelo 3D** vuelve a **Modelo 3D**. Volver a calcular mantiene la vista que elegiste.
+
+| Sección | Qué muestra |
+| ------- | ----------- |
+| **Resumen** | Una línea sobre la **Confianza del resultado** y la seguridad de Kromacut sobre los colores, además de ΔE medio, certeza y altura del apilamiento. |
+| **Siguiente paso** | Qué hacer a continuación: imprimir una Prueba de paleta para los colores simulados más grandes, completar una prueba de validación o probar otro filamento. **Sugerir el siguiente filamento** también está aquí. |
+| **Colores** | Cada color de la imagen junto a su color de impresión previsto, su ΔE, el origen de la predicción y su proporción de la imagen. El peor color va marcado. |
+| **Típico** / **Percentil 95** / **Peor** | **Típico** es la mediana de ΔE por área de imagen. Como mucho, el 5 % del área de la imagen con predicción está peor que el **Percentil 95**. **Peor** es el peor color individual. |
+| **Zonas de transición** y **Detalles** | Contraídos por defecto. Detalles contiene el desglose de la separación de colores, los factores de la Confianza del resultado, el modelo de apariencia y las estadísticas del optimizador descritas más abajo. |
+
+ΔE compara un color objetivo con la predicción de Kromacut para él. Un ΔE pequeño solo significa que la predicción está cerca; una predicción simulada aún puede diferir de la impresión real. Con **Correspondencia de colores mejorada** desactivada, un modelo estándar fija las alturas según la luminancia y no según estas coincidencias, así que el informe indica que los colores listados son solo las coincidencias imprimibles más cercanas. Con **Modo multicabezal** o **Pilas por región**, la impresión puede usar pilas distintas de la secuencia compartida, así que el informe marca los colores listados y el ΔE como estimaciones.
+
+Cuando el modelo generado es anterior a los resultados actuales, la pestaña **Modelo 3D** muestra un punto y la vista 3D muestra una pequeña etiqueta **Desactualizado**. El modelo anterior sigue visible y aún puedes girarlo, ampliarlo y exportarlo. Pulsa **Regenerar** en la etiqueta, o **Generar modelo 3D**, cuando quieras que el modelo coincida con los resultados.
+
 ## Zonas de transición y confianza
+
+Estos indicadores están en la vista de resultados: las zonas en **Zonas de transición** y el resto en **Detalles**.
 
 | Indicador | Interpretación |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -186,7 +211,7 @@ Tras cambiar proceso o altura de capa, revisa este resumen. Una puntuación gene
 
 ## Sugerir el siguiente filamento
 
-**Sugerir el siguiente filamento** aparece cuando hay un resultado. Busca un color hipotético que mejore la cobertura. No es un anuncio de producto ni una bobina ya cargada.
+**Sugerir el siguiente filamento** está en la sección **Siguiente paso** de la vista de resultados. Busca un color hipotético que mejore la cobertura. No es un anuncio de producto ni una bobina ya cargada.
 
 | Campo o acción | Significado |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -199,9 +224,20 @@ Tras cambiar proceso o altura de capa, revisa este resumen. Una puntuación gene
 
 Busca una bobina real si la sugerencia sirve y después introduce su color y calibración. No imprimas suponiendo que la fila hipotética ya está disponible. Las sugerencias se restablecen si cambian colores o filamentos. Si no hay candidato, el conjunto actual ya cubre bien la imagen según esta prueba aproximada.
 
+## Pilas por región
+
+Activa **Pilas por región** para que cada color de la imagen tenga su propia pila de filamentos. Normalmente cada color imprime las primeras capas de una única secuencia de filamentos compartida, así que un color que necesita una pila poco habitual obliga a todos los colores que están por encima a imprimir también esas capas. Con esta opción, cada color parte de la base compartida y continúa con su propia pila corta de cualquiera de los filamentos cargados. Un color solo cambia cuando se prevé que su propia pila se vea igual o mejor. A menudo es simplemente la parte superior visible de su pila anterior, porque unas pocas capas más abajo las capas profundas ya no cambian el color.
+
+- Varios filamentos comparten una misma capa impresa, por lo que se necesita una impresora multimaterial (AMS, CFS o cambiador de herramientas). Exporta en 3MF y asigna cada objeto de filamento en el laminador.
+- **Máx. filamentos por capa** (2–16, 4 por defecto) limita cuántos filamentos puede contener una capa. En pintura plana todos los colores terminan en la misma capa de la cara, así que el límite nunca baja de lo que ya necesita la pintura plana normal.
+- Las impresiones en relieve necesitan más cambios de herramienta que la secuencia compartida. Las placas de pintura plana suelen ser más delgadas, con aproximadamente el mismo número de cambios de herramienta.
+- El tramado de altura no se aplica, y las pilas por región no se pueden combinar con el modo multicabezal. Con la separación de colores activada, los colores que mantiene separados siguen separados también en sus propias pilas, dentro de su límite. Se planifican hasta 128 colores de la imagen, menos en imágenes muy grandes; con más, el modelo usa la secuencia compartida, así que reduce antes las paletas grandes en 2D.
+
 ## Impresión multicabezal
 
 Activa el modo multicabezal en Auto-paint y elige 2–8 cabezales y una profundidad de búsqueda. Al crear el modelo se analiza el orden de los filamentos en segundo plano y se asigna a cada región de la imagen su propio filamento en cada capa. La vista previa muestra la mezcla simulada; los colores físicos muestran el filamento real. El modo multicabezal y Flat Paint se excluyen mutuamente.
+
+Activar **Modo multicabezal** desactiva **Pintura plana** y **Pilas por región**, y activar cualquiera de estas dos opciones desactiva **Modo multicabezal**. Una nota breve junto al interruptor indica qué modo se desactivó.
 
 Tras crear el modelo correctamente, sigue el programa de cabezales en las instrucciones de impresión: carga los filamentos indicados antes de imprimir, deja sin usar los cabezales marcados como VACÍO y recarga solo los señalados en cada punto de control. Exporta como 3MF para conservar las asignaciones físicas de cabezales, los colores de los filamentos y los marcadores de pausa M600 en las mismas capas de cambio. Usa una impresora multicabezal compatible y comprueba las asignaciones, las alturas de capa y las pausas en tu laminador.
 

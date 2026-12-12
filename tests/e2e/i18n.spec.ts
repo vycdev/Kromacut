@@ -299,7 +299,8 @@ test('the language selector keeps keyboard focus and cannot reopen while loading
         await expect(language).toHaveAttribute('aria-busy', 'true');
         await expect(language).toHaveAttribute('aria-disabled', 'true');
         await expect(language).toBeFocused();
-        await expect(page.getByRole('status')).toBeVisible();
+        const loading = page.getByRole('dialog').getByRole('status');
+        await expect(loading).toBeVisible();
         await page.keyboard.press('Space');
         await expect(language).toHaveAttribute('aria-expanded', 'false');
         await expect(page.getByRole('listbox')).toHaveCount(0);
@@ -309,7 +310,7 @@ test('the language selector keeps keyboard focus and cannot reopen while loading
         await expect(language).toBeEnabled();
         await expect(language).toBeFocused();
         await expect(language).toHaveText(languageName('fr'));
-        await expect(page.getByRole('status')).toHaveCount(0);
+        await expect(loading).toHaveCount(0);
     } finally {
         releaseTranslation();
     }
@@ -469,7 +470,9 @@ test('color picker accessibility stays translated through keyboard changes and l
         mimeType: 'image/png',
         buffer: Buffer.from(png, 'base64'),
     });
+    // A swatch opens Merge into…; Recolor… opens the color picker.
     await page.getByTitle(/#808080\s+alpha:/i).click();
+    await page.getByRole('button', { name: 'Recolor…', exact: true }).click();
     const other = await context.newPage();
     await other.goto('/app');
     await other.getByRole('button', { name: 'Open settings' }).click();

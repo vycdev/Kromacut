@@ -11,7 +11,7 @@ Acest ghid parcurge un proiect obișnuit, de la încărcarea imaginii până la 
 
 ## Încarcă sau importă o imagine
 
-Folosește butonul de încărcare din bara de instrumente a previzualizării sau trage o imagine în previzualizarea 2D.
+Când nu este încărcată nicio imagine, previzualizarea 2D afișează o zonă de plasare. Trage o imagine pe ea sau apasă **Alege imaginea**. Ca să explorezi mai întâi, apasă **Încearcă un exemplu** pentru a încărca sigla Kromacut. Ulterior, butonul **Alege fișierul** din bara de instrumente a previzualizării înlocuiește imaginea curentă.
 
 După încărcare, folosește rotița mouse-ului pentru zoom și trage previzualizarea pentru deplasare. Dacă imaginea are transparență, butonul cu tablă de șah poate face zonele transparente mai ușor de văzut.
 
@@ -34,7 +34,7 @@ Dacă imaginea este mult mai mare decât detaliile pe care vrei să le imprimi, 
 3. Lasă **Algoritm** pe opțiunea implicită **K-means**. Este algoritmul recomandat pentru început la majoritatea imaginilor.
 4. Apasă **Aplică**.
 
-Folosește panoul **Culorile imaginii** pentru a inspecta rezultatul. Apasă o mostră pentru a o edita sau a o șterge din paletă. Ștergerea remapează pixelii la culorile rămase; folosește Radiera sau setează alfa la zero (complet transparent) pentru a elimina pixeli din siluetă.
+Folosește panoul **Culorile imaginii** pentru a inspecta rezultatul. Treci cursorul peste o mostră pentru a vedea unde este folosită culoarea ei sau apasă una pentru a o îmbina cu o culoare vecină sau similară, de exemplu un ton rătăcit de estompare cu conturul. **Recolorează…** o schimbă în orice culoare; folosește Radiera sau setează alfa la zero (complet transparent) pentru a elimina pixeli din siluetă.
 
 ## Elimină ditheringul sau curăță
 
@@ -46,22 +46,24 @@ Dacă reducerea culorilor lasă puncte izolate, folosește **Eliminare dithering
 
 Apasă **3D**. Stabilește întâi parametrii de bază ai imprimării:
 
-- **Dimensiunea pixelului (XY)** controlează lățimea și adâncimea fizică a fiecărui pixel al imaginii.
+- **Dimensiunea pixelului** controlează lățimea și adâncimea fizică a fiecărui pixel al imaginii.
 - **Înălțimea stratului** trebuie să coincidă cu înălțimea pe care intenționezi să o folosești în slicer.
-- **Înălțimea primului strat** trebuie să coincidă cu setarea primului strat din slicer.
+- **Primul strat** trebuie să coincidă cu setarea primului strat din slicer.
 - **Geometrie netezită** poate netezi limitele de culoare conectate pentru o geometrie mai lină.
 
-## Alege Manual sau Auto-paint
+## Alege Auto-paint sau Manual
 
-Folosește **Manual** când vrei control direct asupra culorilor imaginii reduse. Modul Manual folosește mostrele din **Culorile imaginii**: trage culorile în ordinea de imprimare dorită, apoi folosește glisorul fiecărui rând pentru a stabili contribuția acelei culori la înălțime. Este o primă alegere bună dacă știi deja ordinea straturilor sau lucrezi cu o paletă mică și simplă.
+La o pornire de la zero, 3D se deschide pe **Auto-paint**. Kromacut reține dacă ai folosit ultima dată **Auto-paint** sau **Manual**. Versiunile anterioare salvau **Manual** imediat ce se deschideau, așa că, dacă ai mai folosit Kromacut, 3D se poate deschide pe **Manual** până alegi o dată **Auto-paint**.
 
 Folosește **Auto-paint** când vrei ca Kromacut să planifice stiva fizică de filamente. Auto-paint pornește de la filamentele tale reale, nu de la mostrele imaginii reduse, apoi folosește culoarea și **Distanța de acoperire (HD)** a fiecărui filament — adâncimea la care acoperă ce se află dedesubt — pentru a estima aspectul straturilor suprapuse.
 
+Folosește **Manual** când vrei control direct asupra culorilor imaginii reduse. Modul Manual folosește mostrele din **Culorile imaginii**: trage culorile în ordinea de imprimare dorită, apoi folosește glisorul fiecărui rând pentru a stabili contribuția acelei culori la înălțime. Este o alegere bună dacă știi deja ordinea straturilor sau lucrezi cu o paletă mică și simplă.
+
 Pentru prima utilizare Auto-paint:
 
-1. Adaugă filamentele cu care intenționezi efectiv să imprimi.
+1. Adaugă filamentele cu care intenționezi efectiv să imprimi. Dacă lista este goală, poți încărca în schimb din ea un șablon de furnizor, apoi să elimini culorile pe care nu le ai. Vezi [Șabloane](auto-paint#templates).
 2. Setează cât mai precis culoarea fiecărui filament.
-3. Setează **HD** pentru fiecare filament. Estimarea cu bagheta este potrivită pentru experimente și poți converti o valoare TD convențională (≈10× HD); distanțele de acoperire calibrate dau de obicei cele mai bune rezultate.
+3. Setează **HD** pentru fiecare filament. Dă clic pe cipul de stare al filamentului: **Estimează HD din culoare** este potrivită pentru experimente, iar **Convertește din TD…** convertește o valoare TD convențională (≈10× HD); distanțele de acoperire calibrate dau de obicei cele mai bune rezultate.
 4. Lasă inițial **Înălțime maximă** pe **Auto**.
 5. Activează **Potrivire îmbunătățită a culorilor** dacă primul rezultat ratează culori importante sau dacă vrei ca optimizatorul să caute o ordine mai bună a filamentelor.
 

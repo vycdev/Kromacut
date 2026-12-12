@@ -1,4 +1,4 @@
-import { useRef, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
 import { ADJUSTMENT_DEFAULTS } from '../lib/applyAdjustments';
@@ -9,9 +9,11 @@ import type { useImageImport } from './useImageImport';
 import type { useImageCanvas } from './useImageCanvas';
 import type { useProcessingState } from './useProcessingState';
 import type { useQuantize } from './useQuantize';
+import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 
 interface Params {
     imageSrc: string | null;
+    workspaceLock?: { readonly current: boolean };
     imageCanvasLoading: boolean;
     canvasPreviewRef: RefObject<CanvasPreviewHandle | null>;
     inputRef: RefObject<HTMLInputElement | null>;
@@ -33,11 +35,14 @@ interface Params {
         stepProgress?: number;
     }) => void;
     quantize: ReturnType<typeof useQuantize>['applyQuantize'];
+    /** A new image, the sample, or Remove image replaces the workspace. */
+    onWorkspaceReplaced?: () => void;
 }
 
 /** Own the edit lifecycle without changing image history or the shared canvas cache. */
 export function useImageEditingActions({
     imageSrc,
+    workspaceLock,
     imageCanvasLoading,
     canvasPreviewRef,
     inputRef,
@@ -54,20 +59,27 @@ export function useImageEditingActions({
     processing,
     setProcessingStep,
     quantize,
+    onWorkspaceReplaced,
 }: Params) {
     const { t } = useTranslation('common');
-    const processingActive = processing.isQuantizing || processing.isDedithering;
+    const processingActive =
+        processing.isQuantizing || processing.isDedithering || processing.isCleaningColors;
     const beginGuardedEdit = useImageEditGuard(imageSrc, processingActive);
     const beginSourceEdit = useImageEditGuard(imageSrc, false);
     // Synchronous ownership closes the gap before React renders the processing flag.
     const operation = useRef({ busy: false, generation: 0 });
+    // Cancel Crop ends the crop session, so a crop still encoding cannot land afterwards.
+    const cropSession = useRef(0);
     const beginEdit = () => {
-        if (operation.current.busy) return null;
+        if (operation.current.busy || workspaceLock?.current) return null;
         const current = beginGuardedEdit();
         if (!current) return null;
         const generation = operation.current.generation;
         return () =>
-            current() && !operation.current.busy && generation === operation.current.generation;
+            current() &&
+            !workspaceLock?.current &&
+            !operation.current.busy &&
+            generation === operation.current.generation;
     };
     const beginProcessingEdit = () => {
         if (imageCanvasLoading || !beginEdit() || !imageSrc) return null;
@@ -83,7 +95,7 @@ export function useImageEditingActions({
         operation.current.generation++;
     };
     const commit = (blob: Blob) => {
-        const url = URL.createObjectURL(blob);
+        const url = createHistoryImageUrl(blob);
         invalidate();
         setImage(url, true);
         return url;
@@ -100,12 +112,22 @@ export function useImageEditingActions({
             invalidate();
             prepareImageCanvas(url, canvas, sourceFile);
             setImage(url, true);
+            onWorkspaceReplaced?.();
         });
+    };
+    /** Loads a bundled image, such as the start screen's sample, as a committed image change. */
+    const loadBundledImage = (src: string) => {
+        if (!beginEdit()) return;
+        resetTouchUp();
+        invalidate();
+        setImage(src, true);
+        onWorkspaceReplaced?.();
     };
     const clearImage = () => {
         if (!beginEdit()) return;
         resetTouchUp();
         clearCurrent();
+        onWorkspaceReplaced?.();
         if (inputRef.current) inputRef.current.value = '';
     };
     const resizeCurrentImage = async (percent: number) => {
@@ -145,25 +167,55 @@ export function useImageEditingActions({
             if (sourceUrl) URL.revokeObjectURL(sourceUrl);
         }
     };
+    // Apply renders in the background. Until it lands, the adjustment controls and touch-up
+    // input are paused and slider commits are ignored, so a change made meanwhile is not baked
+    // over and then reset with the panel. Touch-up saves already queued land first, as their
+    // own Undo steps, and Apply starts from the image they leave.
+    const [bakingAdjustments, setBakingAdjustments] = useState(false);
+    const baking = useRef(0);
     const bakeAdjustments = async (values: Record<string, number>) => {
-        const current = beginEdit();
-        if (!current || !canvasPreviewRef.current) return;
+        const preview = canvasPreviewRef.current;
+        if (!preview || operation.current.busy) return;
+        baking.current++;
+        setBakingAdjustments(true);
+        let current: (() => boolean) | null = null;
         try {
+            if (preview.hasPendingTouchUps?.()) {
+                await preview.settleTouchUps?.();
+                // Let React render the image those saves committed before taking the guard.
+                await new Promise<void>((resolve) =>
+                    requestAnimationFrame(() => setTimeout(resolve, 0))
+                );
+            }
+            current = beginEdit();
+            if (!current || !canvasPreviewRef.current) return;
             const blob = await canvasPreviewRef.current.exportAdjustedImageBlob?.(values);
             if (!blob || !current()) return;
             commit(blob);
             setAdjustments(ADJUSTMENT_DEFAULTS);
             resetAdjustmentsPanel();
         } catch (error) {
-            if (current()) console.warn('Bake adjustments failed', error);
+            if (current?.()) {
+                console.warn('Bake adjustments failed', error);
+                alert(t('workspace:adjustmentsPanel.applyRenderFailed'));
+            }
+        } finally {
+            if (--baking.current === 0) setBakingAdjustments(false);
         }
     };
+    /** True while an Apply is rendering; slider commits wait for it. */
+    const isBakingAdjustments = () => baking.current > 0;
     const saveCrop = async () => {
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current) return;
+        const session = cropSession.current;
         const blob = await canvasPreviewRef.current.exportCroppedImage();
-        if (!blob || !current()) return;
+        if (!blob || !current() || session !== cropSession.current) return;
         commit(blob);
+        exitCrop();
+    };
+    const cancelCrop = () => {
+        cropSession.current++;
         exitCrop();
     };
     // CanvasPreview already binds asynchronous strokes to their source and tool session.
@@ -177,7 +229,7 @@ export function useImageEditingActions({
             return;
         return commit(blob);
     };
-    const applyQuantize: Params['quantize'] = async (canvasRef, options) => {
+    const applyQuantize: Params['quantize'] = async (canvasRef) => {
         const current = beginProcessingEdit();
         if (!current) return;
         processing.setIsQuantizing(true);
@@ -192,7 +244,7 @@ export function useImageEditingActions({
         processing.setProcessingIndeterminate(false);
         try {
             await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-            if (current()) await quantize(canvasRef, options);
+            if (current()) await quantize(canvasRef);
         } finally {
             endProcessingEdit();
             processing.setIsQuantizing(false);
@@ -216,16 +268,34 @@ export function useImageEditingActions({
             endProcessingEdit();
         }
     };
+    /** Clean edges and Merge small colors own the edit lock like Dedither does. */
+    const onColorCleanupWorkingChange = (working: boolean, label: string) => {
+        processing.setIsCleaningColors(working);
+        if (working) {
+            processing.setProcessingLabel(label);
+            setProcessingStep({ stepIndex: 1, stepCount: 1, label, stepProgress: 0 });
+            processing.setProcessingProgress(0);
+            processing.setProcessingIndeterminate(false);
+        } else {
+            endProcessingEdit();
+        }
+    };
     return {
         beginEdit,
         beginProcessingEdit,
+        endProcessingEdit,
         handleFiles,
         clearImage,
+        loadBundledImage,
         resizeCurrentImage,
         bakeAdjustments,
+        bakingAdjustments,
+        isBakingAdjustments,
         saveCrop,
+        cancelCrop,
         commitTouchUp,
         applyQuantize,
         onDeditherWorkingChange,
+        onColorCleanupWorkingChange,
     };
 }

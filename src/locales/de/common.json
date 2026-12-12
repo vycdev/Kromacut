@@ -37,6 +37,9 @@
     "dark": "Dunkel",
     "light": "Hell",
     "resources": "Ressourcen und Community",
+    "notifications": "Mitteilungen in der App",
+    "notificationsDescription": "Auf GitHub nach kurzen Nachrichten von Kromacut suchen.",
+    "dismissAnnouncement": "Mitteilung schließen",
     "resourcesDescription": "Anleitungen, Veröffentlichungen und Orte zum Teilen deiner Werke.",
     "openLinkFailed": "Diese Seite konnte nicht geöffnet werden. Versuche es erneut.",
     "docs": "Dokumentation",
@@ -51,7 +54,10 @@
     "experimental": "Experimentell",
     "multiPlate": "Mehrplattenmodus",
     "multiPlateDescription": "Unfertiger Arbeitsablauf für mehrere Druckplatten. Noch ohne Wirkung; kann sich ändern oder fehlerhaft sein.",
-    "multiPlateEnable": "Experimentellen Mehrplattenmodus aktivieren"
+    "multiPlateEnable": "Experimentellen Mehrplattenmodus aktivieren",
+    "wasm": "WebAssembly-Beschleunigung",
+    "wasmDescription": "Führt „Raster glätten“ und die Farbreduktion („Anwenden“ in der Farbquantisierung) mit schnelleren WebAssembly-Kernen aus. Die Ergebnisse sind identisch; lassen sie sich nicht laden, läuft die Standardversion.",
+    "wasmEnable": "Experimentelle WebAssembly-Beschleunigung aktivieren"
   },
   "diagnostics": {
     "title": "Diagnose",
@@ -80,8 +86,16 @@
     "checkFailed": "Die Suche nach Updates ist fehlgeschlagen. Versuche es später erneut.",
     "downloadFailed": "Die Downloadseite konnte nicht geöffnet werden."
   },
+  "starPrompt": {
+    "title": "Gefällt Ihnen Kromacut?",
+    "description": "Kromacut ist kostenlos und Open Source. Ein Stern auf GitHub hilft anderen Makern, es zu finden.",
+    "star": "Auf GitHub mit Stern markieren",
+    "later": "Nicht jetzt",
+    "dismiss": "GitHub-Sternanfrage schließen"
+  },
   "app": {
     "checkingImage": "Bild wird geprüft…",
+    "restoringImage": "Dein letztes Bild wird wiederhergestellt…",
     "uploadImage": "Bitte lade eine Bilddatei hoch",
     "resizeFailed": "Die Bildskalierung ist fehlgeschlagen. Einzelheiten stehen in der Konsole.",
     "imageImportFailed": "Bild konnte nicht geöffnet werden",

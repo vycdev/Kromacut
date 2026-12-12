@@ -15,7 +15,7 @@ Use it on repeated-color dither patterns or a reduced image with isolated speckl
 
 ![Eight surrounding pixels vote by exact color. Weight sets the matching neighbors needed to keep the center; repeated passes use each preceding result.](36_dedither_neighbors.svg)
 
-Each pixel checks its eight immediate neighbors, including diagonals. If enough match its **exact RGB and alpha**, it stays. Otherwise, it adopts the most frequent different neighboring color. Ties are chosen randomly, so identical settings need not produce identical runs.
+Each pixel checks its eight immediate neighbors, including diagonals. If enough match its **exact RGB and alpha**, it stays. Otherwise, it adopts the most frequent different neighboring color. Ties are broken by a fixed pattern based on each pixel's position, so the same image and settings always produce the same result.
 
 Only existing neighboring colors, including transparent pixels, are used. They are not averaged into a new shade.
 
@@ -45,6 +45,17 @@ Per-field reset arrows restore Weight 4 or Passes 1. The panel reset restores bo
 4. Undo before comparing another setting on the same starting image.
 
 Repeated Apply clicks continue cleaning the already-cleaned image. They are not independent comparisons with the original.
+
+## Clean Up Colors
+
+The **Image colors** card has a **Clean up colors** row under the swatches. Both actions work on the current reduced image, so use them after **Quantization Settings** → **Apply**. They need 256 colors or fewer, and each one is a single **Undo** step. Unlike Dedither, they run after quantization.
+
+- **Clean edges** snaps blur and anti-aliasing tones to the region or line they belong to, so an outline becomes one continuous tone instead of a ramp of in-between colors. It only uses colors that are already in the image, and the same image always gives the same result. The note under the buttons shows how many colors are left, split into region colors and line colors.
+- **Merge small colors…** opens a helper that merges every color covering less than the chosen share of the image (default **0.5%**) into its closest remaining color. Before you merge, it shows how many colors are under the threshold and how many will be left. The share counts only opaque pixels; transparent areas don't count.
+
+With **Keep thin lines** on (the default), colors that form thin lines stay even when they are small, so outlines and strands survive. A small color with nothing similar in the image, such as a small eye or highlight, stays too. Turn Keep thin lines off to merge line tones as well.
+
+Check outlines at high zoom afterward. Clean edges moves each blended pixel to one side of its edge, so thick outlines can get slightly bolder and tiny details between two colors can change. Use Undo to compare.
 
 ## Effect On The Print
 

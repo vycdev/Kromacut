@@ -16,7 +16,7 @@ Der Exportablauf beginnt, sobald das 2D-Bild und die 3D-Einstellungen fertig vor
 Prüfe folgende Punkte:
 
 1. Reduziere das Bild im 2D-Modus auf eine praktikable Anzahl von Farben.
-2. Lege unter **3D-Druckeinstellungen** die physischen Abmessungen mit **Pixelgröße (XY)** fest. Gleiche **Schichthöhe** und **Höhe der ersten Schicht** mit deinem Slicer ab. Setze **Effektive Linienbreite** auf die geplante Extrusionsbreite für die Prüfung druckbarer Details und das Höhen-Dithering in Auto-paint.
+2. Lege unter **3D-Druckeinstellungen** die physischen Abmessungen mit **Pixelgröße** fest. Gleiche **Schichthöhe** und **Erste Schicht** mit deinem Slicer ab. Setze **Linienbreite** auf die geplante Extrusionsbreite für die Prüfung druckbarer Details und das Höhen-Dithering in Auto-paint.
 3. Wähle **Manuell** oder **Auto-paint**.
 4. Klicke auf **3D-Modell erstellen**.
 5. Prüfe das Modell und die **Schichtvorschau**.
@@ -59,7 +59,7 @@ Der Bereich **Druckanweisungen** enthält:
 - Einen **Farbwechselplan** mit Schichtnummern und ungefähren Höhen.
 - Eine Schaltfläche **Kopieren** für den vollständigen Plan als Klartext.
 
-Nutze den kopierten Plan neben der Slicer-Vorschau. Die Schichtnummern hängen von **Schichthöhe** und **Höhe der ersten Schicht** ab; halte diese Werte daher konsistent.
+Nutze den kopierten Plan neben der Slicer-Vorschau. Die Schichtnummern hängen von **Schichthöhe** und **Erste Schicht** ab; halte diese Werte daher konsistent.
 
 ![Eine erste Schicht von 0,10 mm, gefolgt von 0,04-mm-Schichten. Ein Wechsel vor Schicht 4 liegt an einer Materialgrenze von 0,18 mm, während die neue Schicht bei 0,22 mm endet.](41_swap_layers.svg)
 
@@ -96,7 +96,7 @@ In der Desktop-App erstellt **Im Slicer öffnen** im 3D-Downloadmenü dieselbe 3
 
 - Erstelle das Modell nach geänderten 3D-Einstellungen neu.
 - Verlasse dich nicht allein auf die Begrenzung der sichtbaren Schichtvorschau; der Export enthält das vollständige Modell.
-- Ist das Netz zum Erstellen oder Slicen zu aufwendig, schneide die Quelle in 2D zu oder verringere ihre Auflösung und reduziere unnötige Farbbereiche. Eine größere **Pixelgröße (XY)** vergrößert dieselben Pixel; sie verringert weder deren Anzahl noch vereinfacht sie das Netz.
+- Ist das Netz zum Erstellen oder Slicen zu aufwendig, schneide die Quelle in 2D zu oder verringere ihre Auflösung und reduziere unnötige Farbbereiche. Eine größere **Pixelgröße** vergrößert dieselben Pixel; sie verringert weder deren Anzahl noch vereinfacht sie das Netz.
 - Sind Wechselanweisungen wegen zu vieler Farben deaktiviert, gehe zurück zu [Farben reduzieren](reducing-colors#image-colors).
 
 Weiter: [Einstellungen und Steuerung](settings-and-controls).

@@ -11,7 +11,7 @@ Questa guida segue un progetto tipico dal caricamento all’esportazione.
 
 ## Caricare o importare un’immagine
 
-Usa il pulsante di caricamento nella barra dell’anteprima o trascina un’immagine nella vista 2D.
+Senza un’immagine caricata, la vista 2D mostra un’area di rilascio. Trascinaci un’immagine o fai clic su **Scegli immagine**. Per esplorare prima, fai clic su **Prova un esempio** per caricare il logo di Kromacut. In seguito, il pulsante **Scegli file** nella barra dell’anteprima sostituisce l’immagine attuale.
 
 Dopo il caricamento, usa la rotella per ingrandire e trascina per spostare la vista. Il pulsante della scacchiera rende più riconoscibili le aree trasparenti.
 
@@ -34,7 +34,7 @@ In **Impostazioni di quantizzazione**:
 3. Lascia **Algoritmo** sul predefinito **K-means**, consigliato come punto di partenza per molte immagini.
 4. Fai clic su **Applica**.
 
-Esamina **Colori dell’immagine**. Fai clic su un campione per modificarlo o eliminarlo. Eliminare riassegna i pixel ai colori rimasti; usa Gomma o alfa zero, completamente trasparente, per rimuovere pixel dalla sagoma.
+Esamina **Colori dell’immagine**. Passa sopra un campione per vedere dove è usato il suo colore, oppure fai clic per unirlo a un colore vicino o simile, come un tono di sfocatura isolato al contorno. **Ricolora…** lo cambia in qualsiasi colore; usa Gomma o alfa zero, completamente trasparente, per rimuovere pixel dalla sagoma.
 
 ## Rimuovere dithering o pulire
 
@@ -46,22 +46,24 @@ Parti dai valori predefiniti di **Peso** e **Passaggi**, poi **Applica**. Aument
 
 Fai clic su **3D**. Imposta prima i parametri essenziali:
 
-- **Dimensione pixel (XY)** controlla larghezza e profondità fisiche di ogni pixel.
+- **Dimensione pixel** controlla larghezza e profondità fisiche di ogni pixel.
 - **Altezza strato** deve corrispondere allo slicer.
-- **Altezza primo strato** deve corrispondere alla relativa impostazione dello slicer.
+- **Primo strato** deve corrispondere alla relativa impostazione dello slicer.
 - **Mesh levigata** può ammorbidire confini collegati tra colori.
 
-## Scegliere Manuale o Auto-paint
+## Scegliere Auto-paint o Manuale
 
-Usa **Manuale** per controllare direttamente i colori ridotti. Usa i campioni di **Colori dell’immagine**: trascinali nell’ordine di stampa e regola con ogni cursore lo spessore del colore. È una buona prima scelta se conosci l’ordine o usi una tavolozza piccola e semplice.
+A un avvio da zero, il 3D si apre su **Auto-paint**. Kromacut ricorda se hai usato per ultimo **Auto-paint** o **Manuale**. Le versioni precedenti salvavano **Manuale** appena aperte, quindi, se hai già usato Kromacut, il 3D potrebbe aprirsi su **Manuale** finché non scegli **Auto-paint** una volta.
 
 Usa **Auto-paint** per pianificare la pila fisica. Parte dai filamenti reali anziché dai campioni ridotti e usa colore e **Distanza di copertura (HD)** di ciascuno — la profondità alla quale nasconde ciò che sta sotto — per stimare l’aspetto sovrapposto.
 
+Usa **Manuale** per controllare direttamente i colori ridotti. Usa i campioni di **Colori dell’immagine**: trascinali nell’ordine di stampa e regola con ogni cursore lo spessore del colore. È una buona scelta se conosci l’ordine o usi una tavolozza piccola e semplice.
+
 Per una prima prova:
 
-1. Aggiungi i filamenti che userai davvero.
+1. Aggiungi i filamenti che userai davvero. Se l’elenco è vuoto, puoi invece caricare da lì un modello del fornitore, poi rimuovere i colori che non possiedi. Vedi [Modelli](auto-paint#templates).
 2. Imposta ogni colore il più accuratamente possibile.
-3. Imposta **HD**. La bacchetta va bene per sperimentare e puoi convertire una TD convenzionale (≈10 volte HD); valori calibrati danno in genere i risultati migliori.
+3. Imposta **HD**. Fai clic sul chip di stato del filamento: **Stima HD dal colore** va bene per sperimentare e **Converti da TD…** converte una TD convenzionale (≈10 volte HD); valori calibrati danno in genere i risultati migliori.
 4. Lascia inizialmente **Altezza massima** su **Automatico**.
 5. Attiva **Corrispondenza colori avanzata** se mancano colori importanti o vuoi cercare un ordine migliore.
 
@@ -69,7 +71,7 @@ Dopo il calcolo, verifica transizioni e affidabilità prima di esportare. Una ba
 
 ## Generare ed esportare
 
-Fai clic su **Genera modello 3D**. Quando appare, usa **Anteprima strati** per vedere la costruzione dal basso verso l’alto.
+Fai clic su **Crea modello 3D**. Quando appare, usa **Anteprima strati** per vedere la costruzione dal basso verso l’alto.
 
 Apri il menu di download e scegli **Scarica STL** o **Scarica 3MF**. Copia le **Istruzioni di stampa** per conservare colore iniziale, strati di cambio e impostazioni consigliate.
 

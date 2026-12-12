@@ -3,8 +3,9 @@ import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { NumberInput } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
-import { Check, Loader, RotateCcw } from 'lucide-react';
+import { Check, Info, Loader, RotateCcw } from 'lucide-react';
 import {
     Select,
     SelectContent,
@@ -12,25 +13,32 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { PALETTES } from '../data/palettes';
-import { SUPPLIER_PALETTES } from '../data/supplierFilaments';
 import type { MergedPalette } from '../hooks/usePaletteManager';
 import type { CustomPalette } from '../types';
 import { PaletteManager } from './PaletteManager';
+import { PalettePicker } from './PalettePicker';
+import { isNotablePaletteGap, type PaletteGap } from '../lib/paletteMapping';
 
 interface Props {
     finalColors: number;
     onFinalColorsChange: (n: number) => void;
-    weight: number;
-    onWeightChange: (n: number) => void;
     algorithm: string;
     setAlgorithm: (a: string) => void;
     onApply: () => Promise<void> | void;
     disabled: boolean;
-    weightDisabled?: boolean;
+    /** The palette Edit, Clone, Export and Delete act on: the only checked one, else 'auto'. */
     selectedPalette: string;
-    onPaletteSelect: (id: string, size: number) => void;
+    /** The checked palettes; [] is Auto. */
+    selectedPaletteIds: string[];
+    /** The enabled colors of the checked palettes, combined; [] is Auto. */
+    checkedPaletteColors: string[];
+    onPaletteSelectionChange: (ids: string[]) => void;
     applying?: boolean;
+    /** "Keep detail" for fixed palettes. */
+    keepDetail: boolean;
+    onKeepDetailChange: (on: boolean) => void;
+    /** Gap measured by the last Apply with the selected palette, while its image is shown. */
+    paletteGap: PaletteGap | null;
     onReset?: () => void;
     // Palette manager props
     allPalettes: MergedPalette[];
@@ -63,16 +71,18 @@ interface Props {
 export const ControlsPanel: React.FC<Props> = ({
     finalColors,
     onFinalColorsChange,
-    weight,
-    onWeightChange,
     algorithm,
     setAlgorithm,
     onApply,
     disabled,
-    weightDisabled = false,
     selectedPalette,
-    onPaletteSelect,
+    selectedPaletteIds,
+    checkedPaletteColors,
+    onPaletteSelectionChange,
     applying = false,
+    keepDetail,
+    onKeepDetailChange,
+    paletteGap,
     onReset,
     allPalettes,
     customPalettes,
@@ -90,25 +100,29 @@ export const ControlsPanel: React.FC<Props> = ({
     const { t } = useTranslation('workspace');
     // Local state for relaxed typing
     const [localColors, setLocalColors] = useState(finalColors);
-    const [localWeight, setLocalWeight] = useState(weight);
-
-    // Custom palettes as merged entries so counts reflect enabled colors only
-    const customEntries = allPalettes.filter((p) => p.custom);
 
     // Sync from parent props
     useEffect(() => {
         setLocalColors(finalColors);
     }, [finalColors]);
 
-    useEffect(() => {
-        setLocalWeight(weight);
-    }, [weight]);
-
-    const allDefault =
-        finalColors === 16 &&
-        weight === 128 &&
-        algorithm === 'kmeans' &&
-        selectedPalette === 'auto';
+    // Keep detail only shows (and only applies) with a fixed palette.
+    const fixedPalette = checkedPaletteColors.length > 0;
+    const allDefault = finalColors === 16 && algorithm === 'kmeans' && !fixedPalette;
+    const gapPercent = paletteGap ? Math.round(paletteGap.share * 100) : 0;
+    const gapMessages = {
+        dark: t('controlsPanel.paletteGap.dark', { percent: gapPercent }),
+        light: t('controlsPanel.paletteGap.light', { percent: gapPercent }),
+        gray: t('controlsPanel.paletteGap.gray', { percent: gapPercent }),
+        brown: t('controlsPanel.paletteGap.brown', { percent: gapPercent }),
+        red: t('controlsPanel.paletteGap.red', { percent: gapPercent }),
+        orange: t('controlsPanel.paletteGap.orange', { percent: gapPercent }),
+        yellow: t('controlsPanel.paletteGap.yellow', { percent: gapPercent }),
+        green: t('controlsPanel.paletteGap.green', { percent: gapPercent }),
+        blue: t('controlsPanel.paletteGap.blue', { percent: gapPercent }),
+        purple: t('controlsPanel.paletteGap.purple', { percent: gapPercent }),
+        pink: t('controlsPanel.paletteGap.pink', { percent: gapPercent }),
+    };
 
     return (
         <CollapsibleCard
@@ -146,151 +160,13 @@ export const ControlsPanel: React.FC<Props> = ({
                         <Label htmlFor="palette-select" className="font-medium">
                             {t('controlsPanel.palette')}
                         </Label>
-                        <Select
-                            value={selectedPalette}
-                            onValueChange={(paletteId) => {
-                                const palette = allPalettes.find((p) => p.id === paletteId);
-                                if (palette) {
-                                    onPaletteSelect(paletteId, palette.size);
-                                }
-                            }}
-                        >
-                            <SelectTrigger id="palette-select">
-                                <SelectValue placeholder={t('controlsPanel.selectAPalette')} />
-                            </SelectTrigger>
-                            <SelectContent className="max-h-48 w-[var(--radix-select-trigger-width)] overflow-y-auto">
-                                {PALETTES.map((p) => (
-                                    <SelectItem key={p.id} value={p.id}>
-                                        <div className="flex items-center gap-2">
-                                            <span>
-                                                {p.id === 'auto'
-                                                    ? t('controlsPanel.auto')
-                                                    : t('controlsPanel.colorCount', {
-                                                          count: p.size,
-                                                      })}
-                                            </span>
-                                            {p.id !== 'auto' && (
-                                                <div className="flex gap-1">
-                                                    {p.colors
-                                                        .slice(0, 5)
-                                                        .map((c: string, i: number) => (
-                                                            <div
-                                                                key={i}
-                                                                className="rounded border border-border/70 cursor-pointer hover:border-primary hover:shadow-md transition-all duration-200 hover:scale-110 select-none"
-                                                                style={{
-                                                                    background: c,
-                                                                    width: '15px',
-                                                                    height: '15px',
-                                                                    aspectRatio: '1',
-                                                                }}
-                                                            />
-                                                        ))}
-                                                    {p.colors.length > 5 && (
-                                                        <div className="text-xs text-muted-foreground">
-                                                            +{p.colors.length - 5}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </SelectItem>
-                                ))}
-                                {SUPPLIER_PALETTES.length > 0 && (
-                                    <>
-                                        <div className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider select-none border-t border-border/50 mt-1 pt-2">
-                                            {t('controlsPanel.supplierPalettes')}
-                                        </div>
-                                        <div className="px-2 pb-1.5 text-[9px] leading-snug whitespace-normal text-muted-foreground/70 select-none">
-                                            {t(
-                                                'controlsPanel.unofficialReferencePalettesOfFilamentColorNamesAndHex'
-                                            )}
-                                        </div>
-                                        {SUPPLIER_PALETTES.map((p) => (
-                                            <SelectItem key={p.id} value={p.id}>
-                                                <div className="flex min-w-0 items-center gap-2">
-                                                    <span className="truncate">
-                                                        {p.label} ({p.size})
-                                                    </span>
-                                                    <div className="flex shrink-0 gap-1">
-                                                        {p.colors
-                                                            .slice(0, 5)
-                                                            .map((c: string, i: number) => (
-                                                                <div
-                                                                    key={i}
-                                                                    title={
-                                                                        p.colorNames?.[i]
-                                                                            ? `${p.colorNames[i]} (${c})`
-                                                                            : c
-                                                                    }
-                                                                    className="rounded border border-border/70 select-none"
-                                                                    style={{
-                                                                        background: c,
-                                                                        width: '15px',
-                                                                        height: '15px',
-                                                                        aspectRatio: '1',
-                                                                    }}
-                                                                />
-                                                            ))}
-                                                        {p.colors.length > 5 && (
-                                                            <div className="text-xs text-muted-foreground">
-                                                                +{p.colors.length - 5}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </SelectItem>
-                                        ))}
-                                    </>
-                                )}
-                                {customEntries.length > 0 && (
-                                    <>
-                                        <div className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider select-none border-t border-border/50 mt-1 pt-2">
-                                            {t('controlsPanel.customPalettes')}
-                                        </div>
-                                        {customEntries.map((cp) => (
-                                            <SelectItem key={cp.id} value={cp.id}>
-                                                <div className="flex items-center gap-2">
-                                                    <span>
-                                                        {cp.label} (
-                                                        {cp.totalColors !== undefined &&
-                                                        cp.totalColors > cp.size
-                                                            ? `${cp.size}/${cp.totalColors}`
-                                                            : cp.size}
-                                                        )
-                                                    </span>
-                                                    <div className="flex gap-1">
-                                                        {cp.colors
-                                                            .slice(0, 5)
-                                                            .map((c: string, i: number) => (
-                                                                <div
-                                                                    key={i}
-                                                                    title={
-                                                                        cp.colorNames?.[i]
-                                                                            ? `${cp.colorNames[i]} (${c})`
-                                                                            : c
-                                                                    }
-                                                                    className="rounded border border-border/70 select-none"
-                                                                    style={{
-                                                                        background: c,
-                                                                        width: '15px',
-                                                                        height: '15px',
-                                                                        aspectRatio: '1',
-                                                                    }}
-                                                                />
-                                                            ))}
-                                                        {cp.colors.length > 5 && (
-                                                            <div className="text-xs text-muted-foreground">
-                                                                +{cp.colors.length - 5}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </SelectItem>
-                                        ))}
-                                    </>
-                                )}
-                            </SelectContent>
-                        </Select>
+                        <PalettePicker
+                            id="palette-select"
+                            allPalettes={allPalettes}
+                            selectedPaletteIds={selectedPaletteIds}
+                            checkedPaletteColors={checkedPaletteColors}
+                            onSelectionChange={onPaletteSelectionChange}
+                        />
                         <PaletteManager
                             customPalettes={customPalettes}
                             allPalettes={allPalettes}
@@ -307,6 +183,42 @@ export const ControlsPanel: React.FC<Props> = ({
                             onDialogOpenChange={onPaletteEditorOpenChange}
                         />
                     </div>
+                    {fixedPalette && (
+                        <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-3">
+                                <Label htmlFor="keep-detail" className="cursor-pointer font-medium">
+                                    {t('controlsPanel.keepDetail')}
+                                </Label>
+                                <Switch
+                                    id="keep-detail"
+                                    data-testid="quantize-keep-detail"
+                                    aria-describedby="keep-detail-description"
+                                    checked={keepDetail}
+                                    onCheckedChange={onKeepDetailChange}
+                                />
+                            </div>
+                            <p
+                                id="keep-detail-description"
+                                className="text-xs text-muted-foreground"
+                            >
+                                {t('controlsPanel.keepDetailDescription')}
+                            </p>
+                        </div>
+                    )}
+                    {fixedPalette && isNotablePaletteGap(paletteGap) && (
+                        <div
+                            role="status"
+                            data-testid="palette-gap-note"
+                            className="flex items-start gap-2 rounded-md border border-primary/40 bg-primary/10 p-2.5 text-xs text-foreground"
+                        >
+                            <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-primary" />
+                            <span>
+                                {paletteGap.tone
+                                    ? gapMessages[paletteGap.tone]
+                                    : t('controlsPanel.paletteGap.any', { percent: gapPercent })}
+                            </span>
+                        </div>
+                    )}
                     <div className="space-y-2">
                         <div className="flex justify-between items-center">
                             <Label htmlFor="final-colors" className="font-medium">
@@ -318,12 +230,12 @@ export const ControlsPanel: React.FC<Props> = ({
                             min={2}
                             max={256}
                             value={localColors}
-                            // With a named palette selected the palette determines the
+                            // With fixed palettes checked their colors determine the
                             // color count, so the input (and its min-2 clamp, which would
                             // fight one-color palettes) is disabled.
-                            disabled={selectedPalette !== 'auto'}
+                            disabled={fixedPalette}
                             title={
-                                selectedPalette !== 'auto'
+                                fixedPalette
                                     ? t('controlsPanel.determinedByTheSelectedPalette')
                                     : undefined
                             }
@@ -342,36 +254,11 @@ export const ControlsPanel: React.FC<Props> = ({
                         />
                     </div>
                     <div className="space-y-2">
-                        <div className="flex justify-between items-center">
-                            <Label htmlFor="weight" className="font-medium">
-                                {t('controlsPanel.algorithmWeight')}
-                            </Label>
-                        </div>
-                        <NumberInput
-                            id="weight"
-                            min={2}
-                            max={256}
-                            value={localWeight}
-                            disabled={weightDisabled}
-                            onChange={(e) => {
-                                const v = Number(e.target.value);
-                                if (!Number.isNaN(v)) {
-                                    setLocalWeight(v);
-                                }
-                            }}
-                            onBlur={() => {
-                                const clamped = Math.max(2, Math.min(256, localWeight));
-                                setLocalWeight(clamped);
-                                onWeightChange(clamped);
-                            }}
-                        />
-                    </div>
-                    <div className="space-y-2">
                         <Label htmlFor="algorithm" className="font-medium">
                             {t('controlsPanel.algorithm')}
                         </Label>
                         <Select value={algorithm} onValueChange={setAlgorithm}>
-                            <SelectTrigger>
+                            <SelectTrigger id="algorithm">
                                 <SelectValue placeholder={t('controlsPanel.selectAlgorithm')} />
                             </SelectTrigger>
                             <SelectContent>

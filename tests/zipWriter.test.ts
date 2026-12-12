@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { unzipSync } from 'fflate';
+import JSZip from 'jszip';
+import { StreamingZipWriter, crc32, endZip64, entryZip64 } from '../src/lib/zipWriter.ts';
+
+const DATE = new Date(Date.UTC(2026, 10, 28, 12, 30, 10));
+
+function patternBytes(length: number, seed: number) {
+    const bytes = new Uint8Array(length);
+    let state = seed;
+    for (let i = 0; i < length; i++) {
+        state = (state * 1103515245 + 12345) >>> 0;
+        // Mostly text-like so deflate has something to find.
+        bytes[i] = i % 7 === 0 ? state >>> 24 : 0x61 + (i % 23);
+    }
+    return bytes;
+}
+
+async function bytesOf(blob: Blob) {
+    return new Uint8Array(await blob.arrayBuffer());
+}
+
+function writeSample(zip: StreamingZipWriter, large: Uint8Array) {
+    zip.addFile('[Content_Types].xml', '<Types/>');
+    zip.addDirectory('_rels/');
+    zip.addFile('_rels/.rels', '<Relationships/>');
+    zip.addFile('empty.txt', '');
+    const entry = zip.beginFile('3D/3dmodel.model');
+    for (let offset = 0; offset < large.length; offset += 1_000_003) {
+        entry.write(large.subarray(offset, offset + 1_000_003));
+    }
+    entry.close();
+    zip.addFile('Metadata/naïve.config', 'ünïcode');
+}
+
+test('crc32 matches the standard check value and continues across chunks', () => {
+    const bytes = new TextEncoder().encode('123456789');
+    assert.equal(crc32(bytes), 0xcbf43926);
+    assert.equal(crc32(bytes.subarray(4), crc32(bytes.subarray(0, 4))), 0xcbf43926);
+    assert.equal(crc32(new Uint8Array(0)), 0);
+});
+
+for (const forceZip64 of [false, true]) {
+    test(`streamed ZIP${forceZip64 ? '64' : ''} archives read back in JSZip and fflate`, async () => {
+        const large = patternBytes(5_500_000, 7);
+        const zip = new StreamingZipWriter({ date: DATE, forceZip64 });
+        writeSample(zip, large);
+        const blob = zip.finish();
+        assert.equal(blob.type, 'application/zip');
+        const bytes = await bytesOf(blob);
+
+        const jszip = await JSZip.loadAsync(bytes, { checkCRC32: true });
+        assert.deepEqual(Object.keys(jszip.files), [
+            '[Content_Types].xml',
+            '_rels/',
+            '_rels/.rels',
+            'empty.txt',
+            '3D/3dmodel.model',
+            'Metadata/naïve.config',
+        ]);
+        assert.equal(jszip.files['_rels/'].dir, true);
+        assert.equal(await jszip.file('[Content_Types].xml')!.async('string'), '<Types/>');
+        assert.equal(await jszip.file('empty.txt')!.async('string'), '');
+        assert.equal(await jszip.file('Metadata/naïve.config')!.async('string'), 'ünïcode');
+        assert.deepEqual(await jszip.file('3D/3dmodel.model')!.async('uint8array'), large);
+        assert.equal(jszip.files['3D/3dmodel.model'].date.getTime(), DATE.getTime());
+
+        const files = unzipSync(bytes);
+        assert.deepEqual(files['3D/3dmodel.model'], large);
+        assert.equal(new TextDecoder().decode(files['_rels/.rels']), '<Relationships/>');
+
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const hasSignature = (signature: number) =>
+            bytes.some((_, i) => i + 4 <= bytes.length && view.getUint32(i, true) === signature);
+        assert.equal(hasSignature(0x06064b50), forceZip64, 'Zip64 end of central directory');
+        assert.equal(hasSignature(0x07064b50), forceZip64, 'Zip64 locator');
+        // Compression actually ran on the streamed entry.
+        assert.ok(bytes.length < large.length / 2);
+    });
+}
+
+test('the streaming ZIP writer rejects overlapping, duplicate and late entries', () => {
+    const zip = new StreamingZipWriter();
+    const entry = zip.beginFile('a.txt');
+    assert.throws(() => zip.addFile('b.txt', 'b'), /still open/);
+    assert.throws(() => zip.finish(), /still open/);
+    entry.write(new Uint8Array([1, 2, 3]));
+    entry.close();
+    assert.throws(() => entry.write(new Uint8Array([4])), /already closed/);
+    assert.throws(() => zip.addFile('a.txt', 'again'), /Duplicate/);
+    assert.throws(() => zip.addDirectory('folder'), /must end with/);
+    zip.finish();
+    assert.throws(() => zip.addFile('c.txt', 'c'), /already finished/);
+    assert.throws(() => zip.finish(), /already finished/);
+});
+
+test('Zip64 starts exactly where a 32-bit field would hold its 0xFFFFFFFF marker', () => {
+    const max = 0xffffffff;
+    assert.deepEqual(entryZip64(max - 1, max - 1, max - 1), { sizes: false, offset: false });
+    assert.deepEqual(entryZip64(max, 0, 0), { sizes: true, offset: false });
+    assert.deepEqual(entryZip64(0, max, 0), { sizes: true, offset: false });
+    assert.deepEqual(entryZip64(0, 0, max), { sizes: false, offset: true });
+    assert.equal(endZip64(0xfffe, max - 1, max - 1, false), false);
+    assert.equal(endZip64(0xffff, 0, 0, false), true);
+    assert.equal(endZip64(1, max, 0, false), true);
+    assert.equal(endZip64(1, 0, max, false), true);
+    // An entry over 4 GB that compresses small still needs the Zip64 end records.
+    assert.equal(endZip64(1, 100, 1000, true), true);
+});
+
+for (const count of [0xfffe, 0xffff]) {
+    test(`an archive of ${count} entries ${count < 0xffff ? 'stays plain' : 'uses Zip64'} and reads back`, async () => {
+        const zip = new StreamingZipWriter({ date: DATE });
+        for (let i = 0; i < count; i++) zip.addDirectory(`d${i}/`);
+        const bytes = await bytesOf(zip.finish());
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const end = bytes.length - 22;
+        assert.equal(view.getUint32(end, true), 0x06054b50);
+        assert.equal(view.getUint16(end + 10, true), count < 0xffff ? count : 0xffff);
+        // A Zip64 locator sits right before the classic end record.
+        assert.equal(view.getUint32(end - 20, true) === 0x07064b50, count === 0xffff);
+        const jszip = await JSZip.loadAsync(bytes);
+        assert.equal(Object.keys(jszip.files).length, count);
+        assert.ok(jszip.files[`d${count - 1}/`].dir);
+    });
+}
+
+test('an entry over 4 GB that compresses small gets the Zip64 end records', async () => {
+    const zip = new StreamingZipWriter({ date: DATE });
+    zip.addFile('big.bin', 'stand-in');
+    // Writing 4 GB takes too long here: give the recorded entry that size instead.
+    (zip as unknown as { records: { size: number }[] }).records[0].size = 2 ** 32 + 5;
+    const bytes = await bytesOf(zip.finish());
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const end = bytes.length - 22;
+    assert.equal(view.getUint32(end - 20, true), 0x07064b50, 'Zip64 locator');
+    const zip64End = Number(view.getBigUint64(end - 20 + 8, true));
+    assert.equal(view.getUint32(zip64End, true), 0x06064b50, 'Zip64 end record');
+    assert.equal(Number(view.getBigUint64(zip64End + 32, true)), 1, 'entry count');
+    assert.equal(view.getUint16(end + 10, true), 0xffff);
+});

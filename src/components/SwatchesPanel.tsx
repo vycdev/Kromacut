@@ -1,11 +1,29 @@
 import { useTranslation } from 'react-i18next';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { RgbaColorPicker } from '@/components/ui/localized-color-picker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { CollapsibleCard } from '@/components/CollapsibleCard';
-import { X } from 'lucide-react';
+import { Pipette, X } from 'lucide-react';
+import { Popover, PopoverAnchor } from '@/components/ui/popover';
+import { SwatchMergePopover } from '@/components/SwatchMergePopover';
+import type { SwatchInspector } from '@/hooks/useSwatchInspector';
+import {
+    formatShare,
+    loadSwatchViewPrefs,
+    orderSwatches,
+    saveSwatchViewPrefs,
+    swatchKey,
+    type SwatchViewPrefs,
+} from '@/lib/swatchView';
+import {
+    SwatchGrid,
+    SwatchList,
+    SwatchReadout,
+    SwatchViewControls,
+    type PanelSwatch,
+} from '@/components/ImageColorsView';
 
 interface SwatchEntry {
     hex: string;
@@ -17,19 +35,173 @@ interface Props {
     swatches: SwatchEntry[];
     loading: boolean;
     cap: number;
-    onSwatchDelete?: (sw: SwatchEntry) => Promise<void> | void;
-    onSwatchApply?: (original: SwatchEntry, newHex: string) => Promise<void> | void;
+    /** Pixels in the whole image (width × height), for shares of the nontransparent pixels. */
+    pixelCount?: number;
+    /** Highlight, merge target, and pick-from-image state shared with the canvas. */
+    inspector: SwatchInspector;
+    /** Starts a merge; false when it can't start yet (another edit is being saved). */
+    onSwatchMerge?: (from: SwatchEntry, to: SwatchEntry) => boolean;
+    /** Starts a recolor; false when it can't start yet. */
+    onSwatchApply?: (original: SwatchEntry, newHex: string) => boolean;
+    /** Actions row under the swatches (Clean up colors). */
+    children?: React.ReactNode;
 }
+
+/** Ends pick mode and closes the popover when the card collapses or the panel unmounts. */
+const ResetOnUnmount: React.FC<{ onUnmount: () => void }> = ({ onUnmount }) => {
+    useEffect(() => onUnmount, [onUnmount]);
+    return null;
+};
 
 export const SwatchesPanel: React.FC<Props> = ({
     swatches,
     loading,
     cap,
-    onSwatchDelete,
+    pixelCount,
+    inspector,
+    onSwatchMerge,
     onSwatchApply,
+    children,
 }) => {
-    const { t } = useTranslation('workspace');
+    const { t, i18n } = useTranslation('workspace');
+    const locale = i18n.resolvedLanguage;
     const [openSwatch, setOpenSwatch] = useState<SwatchEntry | null>(null);
+    // Display order and layout only: the shared swatches array and its indices stay untouched.
+    const [view, setView] = useState<SwatchViewPrefs>(loadSwatchViewPrefs);
+    // The readout follows whichever of hover and keyboard focus moved last.
+    const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+    const [focusedKey, setFocusedKey] = useState<string | null>(null);
+    const [lastPointer, setLastPointer] = useState<'hover' | 'focus'>('hover');
+    const onHover = useCallback((key: string | null) => {
+        setHoveredKey(key);
+        if (key) setLastPointer('hover');
+    }, []);
+    const onFocusSwatch = useCallback((key: string | null) => {
+        setFocusedKey(key);
+        if (key) setLastPointer('focus');
+    }, []);
+    const { select, setHighlightKey, reset: resetInspector } = inspector;
+    const selectedKey = inspector.selected ? swatchKey(inspector.selected) : null;
+    // Clicking the open swatch again closes its popover.
+    const onPick = useCallback(
+        (s: PanelSwatch) => select(swatchKey(s) === selectedKey ? null : s),
+        [select, selectedKey]
+    );
+    const updateView = useCallback(
+        (patch: Partial<SwatchViewPrefs>) => {
+            const next = { ...view, ...patch };
+            saveSwatchViewPrefs(next);
+            setView(next);
+            if (next.layout !== view.layout) {
+                // The other layout's swatches unmount without mouse or blur events.
+                setHoveredKey(null);
+                setFocusedKey(null);
+            }
+        },
+        [view]
+    );
+    const ordered = useMemo(() => {
+        const transparent = swatches.find((s) => s.isTransparent || s.a === 0)?.count ?? 0;
+        return orderSwatches(swatches, view.sort, {
+            cap,
+            nontransparentPixels: pixelCount ? Math.max(0, pixelCount - transparent) : undefined,
+        });
+    }, [swatches, view.sort, cap, pixelCount]);
+    // Derived, so a color that left with the last edit never shows in the readout.
+    const shown = useMemo(() => {
+        // Resolve each key on its own: a color removed by an edit falls back to the other.
+        const find = (key: string | null) =>
+            key ? (ordered.find((e) => swatchKey(e.swatch) === key) ?? null) : null;
+        const hovered = find(hoveredKey);
+        const focused = find(focusedKey);
+        return lastPointer === 'focus' ? (focused ?? hovered) : (hovered ?? focused);
+    }, [ordered, hoveredKey, focusedKey, lastPointer]);
+    // The hovered or focused color is highlighted on the canvas too.
+    const shownKey = shown ? swatchKey(shown.swatch) : null;
+    useEffect(() => setHighlightKey(shownKey), [shownKey, setHighlightKey]);
+    // A color picked on the canvas may be scrolled out of view in the panel.
+    const anchorRef = useRef<HTMLDivElement | null>(null);
+    const panelRef = useRef<HTMLDivElement | null>(null);
+    const lastSelectedKeyRef = useRef<string | null>(null);
+    if (selectedKey) lastSelectedKeyRef.current = selectedKey;
+    useEffect(() => {
+        if (!selectedKey) return;
+        anchorRef.current
+            ?.querySelector('[data-selected="true"]')
+            ?.scrollIntoView({ block: 'nearest' });
+    }, [selectedKey, view.layout]);
+    // A hovered or focused color that an edit removed must not come back highlighted after Undo.
+    useEffect(() => {
+        const listed = new Set(ordered.map((e) => swatchKey(e.swatch)));
+        setHoveredKey((key) => (key && !listed.has(key) ? null : key));
+        setFocusedKey((key) => (key && !listed.has(key) ? null : key));
+    }, [ordered]);
+    const focusSwatch = (key: string | null) => {
+        const button = key
+            ? Array.from(
+                  anchorRef.current?.querySelectorAll<HTMLElement>('[data-swatch-key]') ?? []
+              ).find((el) => el.dataset.swatchKey === key)
+            : null;
+        // A color picked on the image may be beyond the listed swatches, and a recolored one is
+        // recounted away: keep focus in the card.
+        (button ?? panelRef.current)?.focus();
+    };
+    // Recolor applies to the image it was opened on; a new image or edit closes it.
+    const openSwatchRef = useRef(openSwatch);
+    openSwatchRef.current = openSwatch;
+    useEffect(() => {
+        if (!openSwatchRef.current) return;
+        panelRef.current?.focus();
+        setOpenSwatch(null);
+    }, [swatches]);
+    // Merge and Recolor move on from the popover, so its close must not refocus the swatch.
+    const skipReturnFocusRef = useRef(false);
+    // A close that skipped its focus return (Merge, Recolor, a click elsewhere) must not leave the
+    // flag set for the next popover.
+    useEffect(() => {
+        if (selectedKey) skipReturnFocusRef.current = false;
+    }, [selectedKey]);
+    const dialogRef = useRef<HTMLDivElement | null>(null);
+    useEffect(() => {
+        if (openSwatch) dialogRef.current?.focus();
+    }, [openSwatch]);
+    const title = useCallback(
+        (s: PanelSwatch) =>
+            t(
+                s.a === 0
+                    ? 'swatchesPanel.transparentSwatchDetails'
+                    : 'swatchesPanel.swatchDetails',
+                {
+                    color: s.hex,
+                    alpha: s.a,
+                    count: s.count,
+                }
+            ),
+        [t]
+    );
+    const label = useCallback(
+        (s: PanelSwatch, share: number) =>
+            s.a === 0
+                ? t('swatchesPanel.transparentAccessibleName', {
+                      count: s.count.toLocaleString(locale),
+                  })
+                : t('swatchesPanel.swatchAccessibleName', {
+                      color: s.hex,
+                      alpha: s.a,
+                      share: formatShare(share, locale),
+                      count: s.count.toLocaleString(locale),
+                  }),
+        [t, locale]
+    );
+    const handlers = {
+        onPick,
+        onHover,
+        onFocusSwatch,
+        title,
+        label,
+        locale,
+        selectedKey,
+    };
     const [pickerColor, setPickerColor] = useState<string>('#000000');
     const [rgba, setRgba] = useState<{
         r: number;
@@ -57,7 +229,11 @@ export const SwatchesPanel: React.FC<Props> = ({
         }
     }, [openSwatch]);
 
-    const closeModal = () => setOpenSwatch(null);
+    const closeModal = () => {
+        // Back to the swatch the color picker was opened for.
+        if (openSwatch) focusSwatch(swatchKey(openSwatch));
+        setOpenSwatch(null);
+    };
 
     return (
         <CollapsibleCard
@@ -81,50 +257,95 @@ export const SwatchesPanel: React.FC<Props> = ({
                 </>
             }
         >
-            <div
-                className="grid gap-2 p-3 rounded-lg bg-muted/30"
-                style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(15px, 1fr))' }}
-                aria-live="polite"
-            >
+            {/* Kept outside the swatch list, which empties while an edited image is recounted. */}
+            <ResetOnUnmount onUnmount={resetInspector} />
+            {/* Stays mounted while an edited image is recounted, so focus has somewhere to stay. */}
+            <div ref={panelRef} tabIndex={-1} className="outline-none" data-testid="swatch-panel">
                 {swatches.length === 0 ? (
-                    <div className="col-span-full py-4 text-center text-sm text-muted-foreground">
+                    <div
+                        className="py-4 text-center text-sm text-muted-foreground rounded-lg bg-muted/30"
+                        aria-live="polite"
+                    >
                         {t('swatchesPanel.noSwatches')}
                     </div>
                 ) : (
-                    swatches.slice(0, cap).map((s) => {
-                        const swatchStyle: React.CSSProperties = {};
-                        if (s.a === 0) {
-                            swatchStyle.background = `repeating-conic-gradient(rgba(255,255,255,0.1) 0% 25%, rgba(0,0,0,0.1) 0% 50%) 50% / 4px 4px`;
-                        } else if (s.a < 255) {
-                            const r = parseInt(s.hex.slice(1, 3), 16) || 0;
-                            const g = parseInt(s.hex.slice(3, 5), 16) || 0;
-                            const b = parseInt(s.hex.slice(5, 7), 16) || 0;
-                            const alpha = (s.a / 255).toFixed(3);
-                            swatchStyle.background = `linear-gradient(rgba(${r}, ${g}, ${b}, ${alpha}), rgba(${r}, ${g}, ${b}, ${alpha})), repeating-conic-gradient(rgba(255,255,255,0.1) 0% 25%, rgba(0,0,0,0.1) 0% 50%) 50% / 4px 4px`;
-                        } else {
-                            swatchStyle.background = s.hex;
-                        }
-                        return (
-                            <button
-                                key={s.hex + '-' + s.a}
+                    <div className="space-y-2">
+                        <SwatchViewControls view={view} onChange={updateView}>
+                            <Button
                                 type="button"
-                                onClick={() => setOpenSwatch(s)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                        setOpenSwatch(s);
-                                    }
-                                }}
-                                title={t(
-                                    s.a === 0
-                                        ? 'swatchesPanel.transparentSwatchDetails'
-                                        : 'swatchesPanel.swatchDetails',
-                                    { color: s.hex, alpha: s.a, count: s.count }
-                                )}
-                                className="rounded border border-border/70 cursor-pointer hover:border-primary hover:shadow-md transition-all duration-200 hover:scale-110 select-none"
-                                style={{ aspectRatio: '1', ...swatchStyle }}
-                            />
-                        );
-                    })
+                                size="sm"
+                                variant={inspector.pickActive ? 'default' : 'outline'}
+                                className="h-7 text-xs"
+                                disabled={!inspector.enabled}
+                                aria-pressed={inspector.pickActive}
+                                data-testid="swatch-pick-from-image"
+                                onClick={() => inspector.setPickActive(!inspector.pickActive)}
+                            >
+                                <Pipette aria-hidden />
+                                {t('swatchesPanel.pickFromImage')}
+                            </Button>
+                        </SwatchViewControls>
+                        <Popover
+                            open={!!inspector.selected}
+                            onOpenChange={(open) => {
+                                if (!open) select(null);
+                            }}
+                            modal={false}
+                        >
+                            <PopoverAnchor asChild>
+                                <div
+                                    data-swatch-anchor
+                                    ref={anchorRef}
+                                    tabIndex={-1}
+                                    className="outline-none"
+                                >
+                                    {view.layout === 'grid' ? (
+                                        <SwatchGrid entries={ordered} {...handlers} />
+                                    ) : (
+                                        <SwatchList entries={ordered} {...handlers} />
+                                    )}
+                                </div>
+                            </PopoverAnchor>
+                            {inspector.selected ? (
+                                <SwatchMergePopover
+                                    swatch={inspector.selected}
+                                    share={inspector.selectedShare}
+                                    touching={inspector.touching}
+                                    closest={inspector.closest}
+                                    target={inspector.target}
+                                    onTarget={inspector.setTarget}
+                                    onRecolor={() => {
+                                        skipReturnFocusRef.current = true;
+                                        setOpenSwatch(inspector.selected);
+                                        select(null);
+                                    }}
+                                    onMerge={() => {
+                                        const from = inspector.selected;
+                                        const to = inspector.target;
+                                        // Not started (a touch-up is still being saved): stay open.
+                                        if (!from || !to || !onSwatchMerge?.(from, to)) return;
+                                        // The merged color's swatch goes away and the list is
+                                        // recounted; keep focus in the card.
+                                        skipReturnFocusRef.current = true;
+                                        panelRef.current?.focus();
+                                        select(null);
+                                    }}
+                                    onClose={() => select(null)}
+                                    onReturnFocus={() => {
+                                        // Back to the swatch it opened from, if that color still exists.
+                                        if (skipReturnFocusRef.current) {
+                                            skipReturnFocusRef.current = false;
+                                            return;
+                                        }
+                                        focusSwatch(lastSelectedKeyRef.current);
+                                    }}
+                                    locale={locale}
+                                />
+                            ) : null}
+                        </Popover>
+                        <SwatchReadout shown={shown} locale={locale} />
+                        {children}
+                    </div>
                 )}
             </div>
 
@@ -134,10 +355,12 @@ export const SwatchesPanel: React.FC<Props> = ({
                     role="dialog"
                     aria-modal="true"
                     aria-label={t('swatchesPanel.editSwatchColor')}
+                    ref={dialogRef}
+                    tabIndex={-1}
                     onKeyDown={(e) => {
                         if (e.key === 'Escape') closeModal();
                     }}
-                    className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+                    className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm outline-none"
                 >
                     <Card className="w-full max-w-sm border border-border/50 shadow-xl">
                         {/* Header */}
@@ -233,24 +456,14 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 <Button
                                     variant="outline"
                                     className="flex-1 transition-colors"
-                                    onClick={async () => {
-                                        if (!openSwatch) return;
-                                        try {
-                                            if (onSwatchDelete) {
-                                                await onSwatchDelete(openSwatch);
-                                            }
-                                        } catch (err) {
-                                            console.warn('swatch delete handler failed', err);
-                                        }
-                                        closeModal();
-                                    }}
+                                    onClick={closeModal}
                                 >
-                                    {t('swatchesPanel.delete')}
+                                    {t('swatchesPanel.cancel')}
                                 </Button>
 
                                 <Button
                                     className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
-                                    onClick={async () => {
+                                    onClick={() => {
                                         if (!openSwatch) return;
                                         let hex = pickerColor || '';
                                         const normFromRgba = () => {
@@ -278,14 +491,13 @@ export const SwatchesPanel: React.FC<Props> = ({
                                                 hex = hex + aHex;
                                             }
                                         }
-                                        try {
-                                            if (onSwatchApply) {
-                                                await onSwatchApply(openSwatch, hex);
-                                            }
-                                        } catch (err) {
-                                            console.warn('swatch apply handler failed', err);
-                                        }
-                                        closeModal();
+                                        // Not started yet (another edit is being saved): stay open.
+                                        if (onSwatchApply && !onSwatchApply(openSwatch, hex))
+                                            return;
+                                        // The recolored swatch is recounted away; keep focus in
+                                        // the card (Cancel and Escape go back to the swatch).
+                                        panelRef.current?.focus();
+                                        setOpenSwatch(null);
                                     }}
                                 >
                                     {t('swatchesPanel.apply')}

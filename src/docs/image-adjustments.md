@@ -49,6 +49,8 @@ Other than Exposure and Hue, sliders use integer steps. Alpha remains unchanged.
 
 **Apply** bakes the current appearance into the underlying image, resets sliders to zero, and creates an image-history step. It does not reduce colors, build the model, or change print settings.
 
+Adjustment previews and Apply run in the background where supported. While Apply runs, the adjustment controls wait for it. If a preview fails, **Retry preview** renders the current settings again. A failed Apply keeps the current image and slider values so you can retry.
+
 The distinction matters:
 
 - **Quantization, Resize Image, Download image, and 3D generation use the underlying working image**, not unbaked preview adjustments.
@@ -66,7 +68,7 @@ Repeated Apply operations work on the already-edited image, so clipping and lost
 
 ## 2D History Shortcuts
 
-Use **Ctrl+Z** (**Cmd+Z** on macOS) to undo an image edit, and **Ctrl+Shift+Z** (**Cmd+Shift+Z**) to redo it. These shortcuts work in 2D mode, outside text fields, number inputs, dialogs and open menus or lists. They are paused while cropping or processing; they do not change the image from the 3D tab.
+Use **Ctrl+Z** (**Cmd+Z** on macOS) to undo an image edit, and **Ctrl+Shift+Z** (**Cmd+Shift+Z**) to redo it. On Windows and Linux, **Ctrl+Y** also redoes. These shortcuts work in 2D mode, outside text fields, number inputs, dialogs and open menus or lists. They are paused while cropping or processing; they do not change the image from the 3D tab.
 
 Wait for quantize or dedither to finish before importing or editing another image. If an older edit finishes after its image has changed or another processing operation has started, its result is discarded.
 

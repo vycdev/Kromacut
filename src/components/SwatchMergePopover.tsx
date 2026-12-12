@@ -1,0 +1,201 @@
+import { useTranslation } from 'react-i18next';
+import React, { useRef } from 'react';
+import { Merge, Pipette, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { PopoverContent } from '@/components/ui/popover';
+import { formatShare, swatchKey } from '@/lib/swatchView';
+import { rgbaToHex, swatchRgba } from '@/lib/colorMerge';
+import { SwatchChip, type PanelSwatch } from '@/components/ImageColorsView';
+import type { MergeSuggestion } from '@/hooks/useSwatchInspector';
+
+interface Props {
+    swatch: PanelSwatch;
+    /** Share of the nontransparent pixels (0–1). */
+    share: number;
+    touching: MergeSuggestion[];
+    closest: MergeSuggestion[];
+    target: PanelSwatch | null;
+    onTarget: (swatch: PanelSwatch | null) => void;
+    onRecolor: () => void;
+    onMerge: () => void;
+    onClose: () => void;
+    /** Focus the swatch the popover belongs to after it closes. */
+    onReturnFocus: () => void;
+    locale?: string;
+}
+
+/** True for clicks the popover must survive: the canvas (it picks a target) and the swatches. */
+function keepsPopoverOpen(target: EventTarget | null) {
+    return (
+        target instanceof Element &&
+        !!target.closest('[data-testid="canvas-preview"], [data-swatch-anchor]')
+    );
+}
+
+/**
+ * "Merge into…" for one image color: suggested targets (colors touching it in the image and the
+ * closest colors by ΔE), or any color clicked on the image. The canvas previews the chosen
+ * target; Merge applies it as one Undo step. "Recolor…" opens the color picker.
+ */
+export const SwatchMergePopover: React.FC<Props> = ({
+    swatch,
+    share,
+    touching,
+    closest,
+    target,
+    onTarget,
+    onRecolor,
+    onMerge,
+    onClose,
+    onReturnFocus,
+    locale,
+}) => {
+    const { t } = useTranslation('workspace');
+    const dismissedOutside = useRef(false);
+    const closeRef = useRef<HTMLButtonElement | null>(null);
+    const name = (s: PanelSwatch) =>
+        s.a === 0 ? t('swatchesPanel.transparent') : rgbaToHex(swatchRgba(s.hex, s.a));
+    const targetKey = target ? swatchKey(target) : null;
+    const suggested = new Set([...touching, ...closest].map((s) => swatchKey(s.swatch)));
+    const chip = (s: PanelSwatch, deltaE?: number, testId?: string) => {
+        const key = swatchKey(s);
+        const chosen = key === targetKey;
+        return (
+            <button
+                key={key + (deltaE === undefined ? '' : '-closest')}
+                type="button"
+                aria-pressed={chosen}
+                data-testid={testId}
+                data-color={name(s)}
+                onClick={() => {
+                    onTarget(chosen ? null : s);
+                    // Clearing a picked target removes its chip; keep focus in the popover.
+                    if (chosen && !suggested.has(key)) closeRef.current?.focus();
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-md border px-1.5 py-1 font-mono text-xs cursor-pointer transition-colors ${
+                    chosen
+                        ? 'border-primary bg-primary/10 text-foreground'
+                        : 'border-border/70 hover:border-primary hover:bg-accent'
+                }`}
+            >
+                <SwatchChip swatch={s} className="h-3.5 w-3.5 rounded-sm border border-border/70" />
+                {name(s)}
+                {deltaE !== undefined ? (
+                    <span className="text-muted-foreground">
+                        {t('swatchesPanel.deltaE', {
+                            value: new Intl.NumberFormat(locale, {
+                                maximumFractionDigits: deltaE < 10 ? 1 : 0,
+                            }).format(deltaE),
+                        })}
+                    </span>
+                ) : null}
+            </button>
+        );
+    };
+    return (
+        <PopoverContent
+            side="bottom"
+            align="start"
+            sideOffset={6}
+            collisionPadding={8}
+            // A short window scrolls the popover instead of pushing Merge out of reach.
+            className="w-[var(--radix-popover-trigger-width)] min-w-64 max-w-[calc(100vw-2rem)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-3 space-y-3"
+            data-testid="swatch-merge-popover"
+            aria-label={t('swatchesPanel.mergeDialogLabel', { color: name(swatch) })}
+            onInteractOutside={(e) => {
+                if (keepsPopoverOpen(e.target)) e.preventDefault();
+                // Dismissed by a click or focus elsewhere: that control keeps the focus.
+                else dismissedOutside.current = true;
+            }}
+            onCloseAutoFocus={(e) => {
+                e.preventDefault();
+                if (!dismissedOutside.current) onReturnFocus();
+            }}
+        >
+            <div className="flex items-start gap-2">
+                <SwatchChip
+                    swatch={swatch}
+                    className="h-7 w-7 shrink-0 rounded border border-border/70"
+                />
+                <div className="min-w-0 flex-1">
+                    <div className="font-mono text-sm font-semibold">{name(swatch)}</div>
+                    <div className="text-xs text-muted-foreground">
+                        {swatch.a === 0
+                            ? t('swatchesPanel.transparentReadout', {
+                                  count: swatch.count.toLocaleString(locale),
+                              })
+                            : t('swatchesPanel.mergeSourceShare', {
+                                  share: formatShare(share, locale),
+                                  count: swatch.count.toLocaleString(locale),
+                              })}
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    ref={closeRef}
+                    aria-label={t('swatchesPanel.close')}
+                    onClick={onClose}
+                    className="h-6 w-6 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted/50 cursor-pointer"
+                >
+                    <X className="w-4 h-4" />
+                </button>
+            </div>
+            <div className="space-y-2">
+                <div className="text-sm font-semibold">{t('swatchesPanel.mergeInto')}</div>
+                {touching.length > 0 ? (
+                    <section className="space-y-1" aria-label={t('swatchesPanel.touchingColors')}>
+                        <div className="text-xs text-muted-foreground">
+                            {t('swatchesPanel.touchingColors')}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5" data-testid="merge-touching">
+                            {touching.map((s) => chip(s.swatch, undefined, 'merge-target'))}
+                        </div>
+                    </section>
+                ) : null}
+                {closest.length > 0 ? (
+                    <section className="space-y-1" aria-label={t('swatchesPanel.closestColors')}>
+                        <div className="text-xs text-muted-foreground">
+                            {t('swatchesPanel.closestColors')}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5" data-testid="merge-closest">
+                            {closest.map((s) => chip(s.swatch, s.deltaE, 'merge-target'))}
+                        </div>
+                    </section>
+                ) : null}
+                {target && !suggested.has(swatchKey(target)) ? (
+                    <section className="space-y-1" aria-label={t('swatchesPanel.pickedTarget')}>
+                        <div className="text-xs text-muted-foreground">
+                            {t('swatchesPanel.pickedTarget')}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                            {chip(target, undefined, 'merge-target')}
+                        </div>
+                    </section>
+                ) : null}
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Pipette className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                    {t('swatchesPanel.orClickImage')}
+                </p>
+            </div>
+            <div className="flex gap-2">
+                <Button type="button" variant="outline" className="shrink-0" onClick={onRecolor}>
+                    {t('swatchesPanel.recolor')}
+                </Button>
+                <Button
+                    type="button"
+                    className="flex-1 min-w-0"
+                    disabled={!target}
+                    onClick={onMerge}
+                    data-testid="merge-apply"
+                >
+                    <Merge aria-hidden />
+                    <span className="truncate">
+                        {target
+                            ? t('swatchesPanel.mergeIntoColor', { color: name(target) })
+                            : t('swatchesPanel.chooseTarget')}
+                    </span>
+                </Button>
+            </div>
+        </PopoverContent>
+    );
+};

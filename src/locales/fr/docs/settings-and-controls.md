@@ -26,6 +26,12 @@ La boîte des paramètres contient des liens vers la documentation, Discord, Red
 
 Dans l’application de bureau, les paramètres comportent aussi une ligne **Ouvrir dans le logiciel de découpe** qui indique le logiciel utilisé par **Ouvrir dans le logiciel de découpe** : **Toujours demander**, **Application par défaut du système**, ou le nom et l’emplacement du logiciel enregistré. **Modifier** ouvre le sélecteur de logiciel de découpe et enregistre celui que vous choisissez, sans ouvrir de fichier. **Oublier** apparaît lorsqu’un choix est enregistré et oblige Kromacut à poser de nouveau la question. Consultez [Enregistrer et annuler](generating-exporting-output#saving-and-cancelling).
 
+Sur le Web et sur ordinateur, l’éditeur consulte GitHub à l’ouverture puis toutes les 15 minutes tant qu’il est visible. Cette option est activée par défaut. GitHub reçoit les données de connexion habituelles. Les identifiants des annonces déjà affichées restent sur votre appareil. Désactivez **Annonces dans l’application** dans les paramètres pour arrêter ces requêtes.
+
+Chaque annonce apparaît une seule fois dans ce profil de navigateur ou cette application de bureau et disparaît à son expiration. Fermez-la avec ×. Désactiver les annonces ne modifie pas la recherche de mises à jour de l’application.
+
+Les annonces peuvent contenir du texte mis en forme, des liens et des images. Au chargement d’une image, son hébergeur reçoit les informations de connexion habituelles. Les liens s’ouvrent dans un nouvel onglet ou dans le navigateur par défaut.
+
 ## Modes de l’espace de travail
 
 Utilisez les boutons **2D** et **3D** pour passer de la préparation d’image à la génération du modèle.
@@ -40,19 +46,25 @@ La plupart des sections latérales peuvent être repliées par leur titre. Le re
 
 **Annuler / Rétablir** partage l’historique de retouche d’image entre la 2D et la 3D. Ce n’est pas un historique des modifications de filaments, de l’étalonnage, des hauteurs de couche ou des paramètres d’optimisation. Utilisez le bouton de réinitialisation propre à chaque panneau lorsqu’il existe, et régénérez après avoir restauré un état de l’image.
 
-En 2D, **Ctrl+Z** (**Cmd+Z** sous macOS) annule une modification de l’image et **Ctrl+Maj+Z** (**Cmd+Maj+Z**) la rétablit. Ces raccourcis sont ignorés dans les champs modifiables, les boîtes de dialogue, les fenêtres contextuelles, les menus et les listes ouvertes, pendant le recadrage ou le traitement, ainsi qu’en 3D. Consultez [Raccourcis de l’historique 2D](image-adjustments#2d-history-shortcuts).
+En 2D, **Ctrl+Z** (**Cmd+Z** sous macOS) annule une modification de l’image et **Ctrl+Maj+Z** (**Cmd+Maj+Z**) la rétablit. Sous Windows et Linux, **Ctrl+Y** la rétablit aussi. Ces raccourcis sont ignorés dans les champs modifiables, les boîtes de dialogue, les fenêtres contextuelles, les menus et les listes ouvertes, pendant le recadrage ou le traitement, ainsi qu’en 3D. Consultez [Raccourcis de l’historique 2D](image-adjustments#2d-history-shortcuts).
 
 ## Mode multiplateau expérimental
 
 L’option **Mode multiplateau** des paramètres est une fonctionnalité inachevée. Elle mémorise la préférence et peut jouer une animation d’aperçu, mais ne découpe pas encore l’image, ne crée pas de tuiles, ne répartit pas les objets sur des plateaux et ne change pas la géométrie exportée. Laissez-la désactivée pour l’impression normale. Ne l’utilisez pas pour faire tenir un modèle trop grand sur votre plateau.
 
+## Accélération WebAssembly expérimentale
+
+L’option **Accélération WebAssembly** des paramètres exécute le **Détramage**, ainsi que la réduction des couleurs derrière **Appliquer** dans les **Paramètres de quantification**, avec des versions WebAssembly plus rapides des mêmes étapes. C’est la réduction des couleurs qui gagne le plus sur les grandes photos. L’option est désactivée par défaut. Le résultat est identique pixel par pixel : vous pouvez donc l’activer ou la désactiver à tout moment. Si la version WebAssembly ne peut pas être chargée ou exécutée, la version standard prend le relais et l’étape se termine quand même. Les autres outils ne sont pas encore concernés.
+
 ## Paramètres d’impression enregistrés
 
-Kromacut mémorise dans le navigateur des paramètres comme **Taille du pixel (XY)**, **Hauteur de couche**, **Hauteur de première couche**, **Largeur de ligne effective** et **Maillage lissé**.
+Kromacut mémorise dans le navigateur des paramètres comme **Taille des pixels**, **Hauteur de couche**, **Première couche**, **Largeur de ligne** et **Maillage lissé**.
 
 Utilisez le bouton de réinitialisation de **Paramètres d’impression 3D** pour revenir aux valeurs par défaut de la section, dont 0,42 mm pour la largeur de ligne effective.
 
 Les paramètres mémorisés sont locaux au navigateur/site actuel ou à l’application de bureau. Ils ne constituent ni une sauvegarde de l’illustration ni un projet complet enregistré, et les navigateurs distincts ou l’application de bureau ne les partagent pas nécessairement. Exportez les palettes et profils importants avant d’effacer les données. Charger un profil restaure ses filaments et ses observations, pas une image ni un maillage déjà généré.
+
+Les profils de filament, avec leurs données de calibration et d’apparence, sont conservés dans le stockage IndexedDB du navigateur, bien plus grand que les quelques mégaoctets du stockage ordinaire du site. Les profils enregistrés par les versions précédentes y sont déplacés automatiquement, sans modification, à la première ouverture de cette version. Si IndexedDB n’est pas disponible, comme dans certaines fenêtres privées, les profils restent dans le stockage ordinaire du site, où de très grands jeux de calibration peuvent ne pas s’enregistrer. La copie de récupération de l’image de travail est aussi conservée dans IndexedDB ; voir [Annuler, télécharger et vider](loading-images#undo-download-and-clear).
 
 ## État de peinture automatique enregistré
 
@@ -65,7 +77,7 @@ Les paramètres de peinture automatique sont conservés entre sessions, notammen
 - La préservation de la séparation des couleurs, sa limite ΔE de correspondance unique et l’exigence éventuelle d’une correspondance unique pour chaque couleur.
 - La limite totale de répétitions, partagée entre les apparitions supplémentaires de filaments dans l’empilement.
 - Le détail des transitions et le tramage de hauteur.
-- La largeur de ligne effective, modifiée dans **Paramètres d’impression 3D**, pour les avertissements de largeur, le nettoyage des points isolés et le tramage de hauteur, ainsi que la préférence **Omettre les points de couleur isolés**. Cette préférence de nettoyage ne supprime pas tous les avertissements de largeur et ne contrôle pas le tramage de hauteur.
+- La largeur de ligne, modifiée dans **Paramètres d’impression 3D**, pour les avertissements de largeur, le nettoyage des points isolés et le tramage de hauteur, ainsi que la préférence **Omettre les points de couleur isolés**. Cette préférence de nettoyage ne supprime pas tous les avertissements de largeur et ne contrôle pas le tramage de hauteur.
 - La peinture à plat et sa préférence face vers le haut sans couche transparente.
 - Le mode multi-têtes, le nombre de têtes, la profondeur de recherche et le regroupement des couleurs.
 - L’algorithme d’optimisation et sa graine.

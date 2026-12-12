@@ -67,7 +67,7 @@ Ja. Exportiere eigene 2D-Paletten als `.kpal` und Auto-paint-Filamentprofile als
 
 ## Ersetzt eine kleinere Pixelgröße eine kleinere Düse?
 
-Nein. Die Pixelgröße bestimmt die physische Größe der Bildpixel. Dadurch kann ein Strich schmaler werden als die Extrusionsbahn, die deine Düse erzeugen kann. Stelle **Effektive Linienbreite** unter **3D-Druckeinstellungen** ein, nutze die Vorschau druckbarer Details in Auto-paint und prüfe das geslicte Ergebnis. Siehe [3D-Modus](3d-mode).
+Nein. Die Pixelgröße bestimmt die physische Größe der Bildpixel. Dadurch kann ein Strich schmaler werden als die Extrusionsbahn, die deine Düse erzeugen kann. Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein, nutze die Vorschau druckbarer Details in Auto-paint und prüfe das geslicte Ergebnis. Siehe [3D-Modus](3d-mode).
 
 ## Gilt meine Kalibrierung auch bei einer anderen Schichthöhe?
 

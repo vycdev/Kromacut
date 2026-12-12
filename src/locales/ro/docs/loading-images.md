@@ -11,9 +11,9 @@ description: Importă, decupează, redimensionează și retușează pixelii imag
 
 ## Alege o sursă
 
-Apasă **Alege fișierul** în bara de instrumente a previzualizării sau trage un fișier imagine în previzualizarea 2D. Se încarcă doar primul fișier dintr-o tragere. Folosește un format de imagine pe care browserul sau componenta web a aplicației desktop îl poate decoda; PNG este util când contează transparența. Developează mai întâi fișierele RAW ale camerei și exportă-le într-un format obișnuit de imagine. Dacă un fișier nu poate fi citit ca imagine, de exemplu pentru că este deteriorat sau descărcat doar parțial, Kromacut afișează o eroare și păstrează imaginea curentă. Kromacut folosește limite prudente de import: 268 de milioane de pixeli (16384×16384) în total și 65535 de pixeli pe latură. Pe iPhone și iPad, inclusiv în modul de navigare desktop, limita totală este de 16 milioane de pixeli (4096×4096), pentru compatibilitate cu versiunile mai vechi de Safari. Browserul poate impune o limită mai mică pentru lățime sau înălțime. Dacă imaginea este refuzată, cea curentă este păstrată; micșorează fișierul într-un editor de imagini la dimensiunea sugerată în eroare și încearcă din nou.
+Când nu este încărcată nicio imagine, previzualizarea 2D afișează o zonă de plasare: trage o imagine pe ea sau apasă **Alege imaginea**. După ce o imagine este încărcată, apasă **Alege fișierul** în bara de instrumente a previzualizării sau trage altă imagine în previzualizarea 2D. Se încarcă doar primul fișier dintr-o tragere. Folosește un format de imagine pe care browserul sau componenta web a aplicației desktop îl poate decoda; PNG este util când contează transparența. Developează mai întâi fișierele RAW ale camerei și exportă-le într-un format obișnuit de imagine. Dacă un fișier nu poate fi citit ca imagine, de exemplu pentru că este deteriorat sau descărcat doar parțial, Kromacut afișează o eroare și păstrează imaginea curentă. Kromacut folosește limite prudente de import: 268 de milioane de pixeli (16384×16384) în total și 65535 de pixeli pe latură. Pe iPhone și iPad, inclusiv în modul de navigare desktop, limita totală este de 16 milioane de pixeli (4096×4096), pentru compatibilitate cu versiunile mai vechi de Safari. Browserul poate impune o limită mai mică pentru lățime sau înălțime. Dacă imaginea este refuzată, cea curentă este păstrată; micșorează fișierul într-un editor de imagini la dimensiunea sugerată în eroare și încearcă din nou.
 
-Kromacut pornește cu sigla sa ca exemplu. Încărcarea altei imagini înlocuiește imaginea de lucru curentă. Nu publică imaginea și nu descarcă o sursă dintr-un link web lipit.
+Kromacut pornește fără imagine, iar instrumentele pentru imagine apar după ce încarci una. **Încearcă un exemplu** încarcă sigla Kromacut ca să experimentezi. Exemplul în sine nu este salvat niciodată, așa că o reîncărcare cu exemplul needitat afișează din nou zona de plasare; după ce îl editezi, imaginea editată se salvează ca oricare alta. După o blocare sau o reîncărcare, Kromacut redeschide imaginea anterioară dacă copia ei salvată poate fi încă citită, iar altfel afișează zona de plasare. Încărcarea altei imagini înlocuiește imaginea de lucru curentă. Nu publică imaginea și nu descarcă o sursă dintr-un link web lipit.
 
 ## Inspectează fără să schimbi imaginea
 
@@ -47,7 +47,7 @@ Redimensionarea folosește netezire, deci poate introduce culori amestecate pe m
 
 ### Dimensiunea fizică în 3D
 
-**Dimensiunea pixelului (XY)** reprezintă milimetri pe pixel al imaginii, nu rezoluția imaginii. O imagine complet opacă, lată de 1000 de pixeli, la 0,1 mm/pixel are lățimea de 100 mm. Redimensionarea la 500 de pixeli cu aceeași setare dă 50 mm. Schimbarea la 0,2 mm/pixel restaurează lățimea de 100 mm, dar nu detaliile eliminate. Marginile exterioare complet transparente nu intră în amprenta modelului.
+**Dimensiunea pixelului** reprezintă milimetri pe pixel al imaginii, nu rezoluția imaginii. O imagine complet opacă, lată de 1000 de pixeli, la 0,1 mm/pixel are lățimea de 100 mm. Redimensionarea la 500 de pixeli cu aceeași setare dă 50 mm. Schimbarea la 0,2 mm/pixel restaurează lățimea de 100 mm, dar nu detaliile eliminate. Marginile exterioare complet transparente nu intră în amprenta modelului.
 
 Reducerea dimensiunilor în pixeli reduce volumul de procesare și geometrie. Schimbarea exclusivă a dimensiunii pixelului nu elimină pixeli. Consultă [Modul 3D](3d-mode) pentru comenzile scării fizice.
 
@@ -74,18 +74,56 @@ Apasă butonul de confirmare sau **Ctrl+Enter** (**Command+Enter** pe macOS) pen
 
 Fiecare trasare, umplere sau plasare de text care schimbă imaginea este un pas în istoricul imaginii. O linie de 1 pixel la 0,1 mm/pixel are doar 0,1 mm lățime, oricât de mare pare la zoom. Inspectează literele înguste în slicer.
 
+## Adaugă un contur
+
+**Contur**, lângă **Decupează** în bara de instrumente a previzualizării, desenează un contur de o singură culoare de-a lungul marginii formei: oriunde un pixel colorat întâlnește unul complet transparent. Urmează contururi neregulate și contururile găurilor. Tot ce se află în afara imaginii contează ca transparent, așa că o imagine fără transparență primește o ramă.
+
+Cât timp Contur este deschis, imaginea arată o previzualizare a rezultatului și încă nu se schimbă nimic. Butonul cu bifă aplică conturul ca un singur pas de anulare și închide instrumentul; X sau **Escape** îl închide fără modificări. Contur, Decupează și instrumentele de retuș se folosesc pe rând.
+
+| Setare | Cum funcționează | Efect asupra printului |
+| --- | --- | --- |
+| Grosime | Între 1 și 64 de pixeli de imagine, implicit 4. | La 0,1 mm/pixel, conturul implicit are 0,4 mm, cam o linie de extrudare. Verifică în slicer contururile mai subțiri. |
+| Culoare | Pornește de la cea mai închisă dintre culorile cele mai folosite din imagine. Alege o mostră, ia o culoare din imagine cu pipeta sau folosește **Altă culoare**. | O culoare din imagine nu adaugă nicio culoare nouă în paletă. O culoare care nu e încă în imagine afișează o notă, pentru că adaugă una. |
+| Poziție | **În exterior** crește în zona transparentă, **În interior** acoperă pixelii de margine ai formei, iar **Centrat** împarte grosimea, cu un eventual pixel în plus în exterior. | În exterior mărește forma. În interior îi păstrează dimensiunea, dar acoperă detaliile de margine. |
+| Colțuri | **Rotunde** rotunjește toate colțurile conturului, pe interior și pe exterior, ca o ramă rotunjită: marginea interioară urmează o rază egală cu grosimea, iar cea exterioară o înconjoară. Cu poziția **În interior**, conturul propriu al formei își păstrează colțurile. Părțile prea subțiri pentru această curbă, cum ar fi liniile subțiri, punțile scurte, găurile mici și vârfurile ascuțite, își păstrează forma. **Pătrate** păstrează colțurile ascuțite. | Rotunde acoperă cu culoarea conturului pixelii imaginii din colțuri și de pe micile proeminențe, chiar și cu poziția **În exterior**. |
+| Contur și în jurul găurilor | Activat implicit. Dezactivează-l ca să lași neatinse contururile găurilor. | O gaură este o zonă transparentă care nu ajunge la marginea imaginii. |
+
+Când un contur În exterior sau Centrat ajunge la marginea imaginii, pânza crește pe acea parte, exact cât are nevoie conturul. Panoul arată noua dimensiune înainte să aplici. Grosimea, poziția, colțurile și setarea pentru găuri sunt memorate pe acest dispozitiv. Culoarea nu se păstrează între sesiuni; pornește de la cea mai închisă dintre culorile cele mai folosite din imagine.
+
+Contur lucrează pe imaginea de bază, nu pe ajustările neaplicate, și consideră pixelii parțial transparenți parte din formă. Aplică mai întâi ajustările dacă trebuie să afecteze pixelii de sub contur.
+## Rotunjește marginile
+
+**Rotunjește marginile**, în bara de instrumente a previzualizării după **Contur**, rotunjește colțurile și treptele de-a lungul marginii formei: oriunde un pixel colorat întâlnește unul complet transparent. Tot ce se află în afara imaginii contează ca transparent, așa că o imagine fără transparență își rotunjește cele patru colțuri, iar o formă care atinge marginea imaginii se rotunjește acolo unde o întâlnește. Pânza nu crește niciodată.
+
+Cât timp Rotunjește marginile este deschis, imaginea previzualizează rezultatul și încă nu se schimbă nimic. Butonul de bifă îl aplică drept un singur pas de Anulare și închide instrumentul; X sau **Escape** îl închide fără modificări. Rotunjește marginile, Contur, Decupează și instrumentele de retușare se folosesc pe rând.
+
+| Setare | Cum funcționează | Efect asupra printului |
+| --- | --- | --- |
+| Raza colțurilor | Între 1 și 64 de pixeli de imagine, implicit 4. | La 0,1 mm/pixel, o rază de 4 pixeli înseamnă 0,4 mm. |
+| Umple colțurile interioare | Activat implicit: colțurile interioare se umplu în timp ce cele exterioare se taie. Un pixel umplut preia cea mai apropiată culoare a formei. | Dezactivează-l ca să elimini doar pixeli. |
+| Rotunjește și găurile | Activat implicit. Dezactivează-l ca să lași neschimbat conturul găurilor; o gaură chiar la un colț tăiat se poate totuși deschide. | O gaură este o zonă transparentă care nu ajunge la marginea imaginii. |
+| Protejează părțile subțiri | Activat implicit. Liniile, punctele și spațiile mai subțiri decât dublul razei își păstrează lățimea, iar capetele lor se rotunjesc pe măsură. Unghiurile drepte și cele mai deschise se rotunjesc complet; vârfurile ascuțite contează ca părți subțiri și își păstrează vârful. O gaură aproape de un colț își păstrează peretele, așa că acel colț se rotunjește mai puțin. | Dezactivat, raza șterge părțile subțiri și închide spațiile înguste. |
+
+Pixelii eliminați devin complet transparenți, iar cei umpluți preiau un pixel apropiat al formei, deci nu apar culori amestecate. Raza și comutatoarele sunt memorate pe acest dispozitiv. Rotunjește marginile lucrează pe imaginea de bază, nu pe ajustările neaplicate, și consideră pixelii parțial transparenți parte din formă.
+
 ## Elimină un fundal
 
-Nu există selecție automată a subiectului sau comandă AI de eliminare a fundalului. Pentru un fundal uniform, deschide mostra sa din Culorile imaginii, fă-o complet transparentă și aplică. Se elimină fiecare potrivire exactă, inclusiv pixelii similari ai subiectului. Folosește Radiera pentru eliminare locală și tabla de șah pentru inspectarea conturului.
+Nu există selecție automată a subiectului sau comandă AI de eliminare a fundalului. Pentru un fundal uniform, apasă mostra sa din Culorile imaginii, alege **Recolorează…**, fă-o complet transparentă și aplică. Se elimină fiecare potrivire exactă, inclusiv pixelii similari ai subiectului. Folosește Radiera pentru eliminare locală și tabla de șah pentru inspectarea conturului.
 
-Nu folosi **Șterge** pe mostră în acest scop: remapează culorile, nu face pixelii transparenți. Consultă [Culorile imaginii](reducing-colors#image-colors).
+**Îmbină cu…** mută pixelii la altă culoare în loc să-i facă transparenți, cu excepția cazului în care îi îmbini cu pixeli transparenți deja existenți în imagine. Consultă [Culorile imaginii](reducing-colors#image-colors).
 
 ## Anulare, descărcare și golire
 
-**Anulează** și **Refă** parcurg modificările confirmate ale imaginii: încărcare, decupare, redimensionare, integrarea ajustărilor, cuantizare, eliminarea ditheringului, editarea mostrelor și retușuri. Nu reprezintă istoricul fiecărei setări sau mișcări de glisor. O editare nouă șterge calea de refacere. Istoricul aparține sesiunii curente a aplicației, deci salvează imaginea dacă ai nevoie de ea ulterior.
+**Anulează** și **Refă** parcurg modificările confirmate ale imaginii: încărcare, decupare, redimensionare, integrarea ajustărilor, cuantizare, eliminarea ditheringului, editarea mostrelor și retușuri. Nu reprezintă istoricul fiecărei setări sau mișcări de glisor. O editare nouă șterge calea de refacere. Kromacut păstrează și o copie de recuperare a imaginii de lucru și a până la ultimii 30 de pași de anulare și 30 de refacere pe acest dispozitiv, care revin după o blocare sau o reîncărcare. Imaginile foarte mari păstrează mai puțini pași, iar ferestrele private doar imaginea curentă. Copia nu este o copie de siguranță și se pierde când datele aplicației sau ale browserului sunt șterse; descarcă imaginea dacă vrei să o păstrezi.
 
 **Descarcă imaginea** salvează imaginea de lucru de bază ca PNG, la rezoluția pixelilor imaginii. Nu include zoomul, tabla de șah, mânerele de decupare sau ciornele de text. Aplică textul și folosește **Aplică ajustările** înainte, pentru a le include. Aplicația desktop folosește un dialog de salvare; în browser, locația urmează setările sale de descărcare.
 
-**Elimină imaginea** golește spațiul de lucru, nu setările. Nu te baza pe ea ca editare reversibilă: nu adaugă imaginea eliminată ca pas nou de anulare. Descarcă întâi o copie dacă trebuie să o păstrezi.
+**Elimină imaginea** golește spațiul de lucru, nu setările, și afișează din nou zona de plasare. Nu te baza pe ea ca editare reversibilă: nu adaugă imaginea eliminată ca pas nou de anulare. Descarcă întâi o copie dacă trebuie să o păstrezi. Eliminarea imaginii șterge și copia de recuperare, deci nu reapare la următoarea deschidere a Kromacut.
+
+## Salvarea și deschiderea proiectelor
+
+**Salvează proiectul** include imaginea, ajustările, cuantizarea, paletele bifate, setările de imprimare și filamentele de lucru într-un fișier `.kproj`. Confirmă **Deschide proiectul** pentru a înlocui sesiunea. O paletă personalizată absentă este copiată. Setările de imprimare salvate se păstrează.
+
+La deschidere începe un istoric nou. Reconstruiește modelul 3D când este necesar. Limita este de 16 megapixeli și 128 MiB. Cât timp un proiect este deschis, setările lui de imprimare și filamentele de lucru nu înlocuiesc valorile implicite salvate. Când încarci altă imagine sau elimini imaginea, setările folosite devin din nou valorile implicite.
 
 În continuare: [Ajustările imaginii](image-adjustments).

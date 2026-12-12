@@ -37,6 +37,9 @@
     "dark": "Scuro",
     "light": "Chiaro",
     "resources": "Risorse e community",
+    "notifications": "Avvisi nell’app",
+    "notificationsDescription": "Cerca su GitHub i messaggi brevi di Kromacut.",
+    "dismissAnnouncement": "Chiudi avviso",
     "resourcesDescription": "Guide, versioni e spazi in cui condividere le tue creazioni.",
     "openLinkFailed": "Impossibile aprire questa pagina. Riprova.",
     "docs": "Documentazione",
@@ -51,7 +54,10 @@
     "experimental": "Sperimentale",
     "multiPlate": "Modalità multipiatto",
     "multiPlateDescription": "Flusso di lavoro multipiatto incompleto. Non ha ancora effetto; può cambiare o non funzionare correttamente.",
-    "multiPlateEnable": "Abilita la modalità multipiatto sperimentale"
+    "multiPlateEnable": "Abilita la modalità multipiatto sperimentale",
+    "wasm": "Accelerazione WebAssembly",
+    "wasmDescription": "Esegue la rimozione del dithering e la riduzione dei colori (Applica nelle Impostazioni di quantizzazione) con kernel WebAssembly più veloci. I risultati sono identici; se non si caricano, viene usata la versione standard.",
+    "wasmEnable": "Abilita l’accelerazione WebAssembly sperimentale"
   },
   "diagnostics": {
     "title": "Diagnostica",
@@ -80,8 +86,16 @@
     "checkFailed": "Impossibile cercare aggiornamenti. Riprova più tardi.",
     "downloadFailed": "Impossibile aprire la pagina di download."
   },
+  "starPrompt": {
+    "title": "Kromacut ti è utile?",
+    "description": "Kromacut è gratuito e open source. Una stella su GitHub aiuta altri maker a scoprirlo.",
+    "star": "Metti una stella su GitHub",
+    "later": "Non ora",
+    "dismiss": "Chiudi la richiesta di stella su GitHub"
+  },
   "app": {
     "checkingImage": "Verifica dell’immagine…",
+    "restoringImage": "Ripristino dell’ultima immagine…",
     "uploadImage": "Carica un file immagine",
     "resizeFailed": "Ridimensionamento dell'immagine non riuscito. Consulta la console per i dettagli.",
     "imageImportFailed": "Impossibile aprire l’immagine",

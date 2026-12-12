@@ -37,6 +37,9 @@
     "dark": "Oscuro",
     "light": "Claro",
     "resources": "Recursos y comunidad",
+    "notifications": "Avisos en la aplicación",
+    "notificationsDescription": "Buscar mensajes breves de Kromacut en GitHub.",
+    "dismissAnnouncement": "Cerrar aviso",
     "resourcesDescription": "Guías, versiones y espacios para compartir tus creaciones.",
     "openLinkFailed": "No se pudo abrir esta página. Inténtalo de nuevo.",
     "docs": "Documentación",
@@ -51,7 +54,10 @@
     "experimental": "Experimental",
     "multiPlate": "Modo multiplaca",
     "multiPlateDescription": "Flujo de trabajo multiplaca sin terminar. Aún no tiene efecto; puede cambiar o dejar de funcionar.",
-    "multiPlateEnable": "Activar el modo multiplaca experimental"
+    "multiPlateEnable": "Activar el modo multiplaca experimental",
+    "wasm": "Aceleración WebAssembly",
+    "wasmDescription": "Ejecuta «Eliminar tramado» y la reducción de colores (Aplicar en Ajustes de cuantización) con núcleos WebAssembly más rápidos. Los resultados son idénticos; si no se pueden cargar, se usa la versión estándar.",
+    "wasmEnable": "Activar la aceleración WebAssembly experimental"
   },
   "diagnostics": {
     "title": "Diagnóstico",
@@ -80,8 +86,16 @@
     "checkFailed": "No se pudieron buscar actualizaciones. Inténtalo de nuevo más tarde.",
     "downloadFailed": "No se pudo abrir la página de descarga."
   },
+  "starPrompt": {
+    "title": "¿Te gusta Kromacut?",
+    "description": "Kromacut es gratuito y de código abierto. Una estrella en GitHub ayuda a otros makers a encontrarlo.",
+    "star": "Dar una estrella en GitHub",
+    "later": "Ahora no",
+    "dismiss": "Cerrar la solicitud de estrella en GitHub"
+  },
   "app": {
     "checkingImage": "Comprobando imagen…",
+    "restoringImage": "Recuperando tu última imagen…",
     "uploadImage": "Importa un archivo de imagen",
     "resizeFailed": "No se pudo cambiar el tamaño de la imagen. Consulta la consola para obtener más detalles.",
     "imageImportFailed": "No se pudo abrir la imagen",

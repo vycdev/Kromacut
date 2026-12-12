@@ -389,19 +389,19 @@
     "withoutApplyTheseStepsStillUseTheUnderlying": "Senza Applica, questi passaggi usano ancora l’immagine sottostante, non l’anteprima in tempo reale."
   },
   "34_quantization_pipeline": {
-    "title": "Due limiti, due compiti diversi",
-    "description": "Il peso dell’algoritmo imposta il budget di una tavolozza intermedia. Il numero di colori di Auto limita il risultato finale, oppure una tavolozza fissa fornisce i colori finali consentiti. Nessuno salta solo la prima fase.",
-    "twoLimitsTwoDifferentJobs": "Due limiti, due compiti diversi",
-    "exampleWeight128AutoTarget16TheResult": "Esempio: peso 128 → obiettivo Auto 16. Il risultato può contenere meno colori.",
+    "title": "Due fasi, un limite da scegliere",
+    "description": "La fase 1 raggruppa la sorgente in una tavolozza intermedia di cui Kromacut sceglie la dimensione in base all’algoritmo. Il numero di colori di Auto limita il risultato finale, oppure una tavolozza fissa fornisce i colori finali consentiti. Nessuno salta solo la prima fase.",
+    "twoStagesOneLimitYouSet": "Due fasi, un limite da scegliere",
+    "exampleKMeansAutoTarget16TheResult": "Esempio: K-means → obiettivo Auto 16. Il risultato può contenere meno colori.",
     "sourceImage": "Immagine sorgente",
     "manyColors": "Molti colori",
     "bakedAdjustments": "Regolazioni applicate",
     "stage1Algorithm": "Fase 1: Algoritmo",
-    "weightUpTo128Colors": "Peso: fino a 128 colori",
+    "intermediateSizeAutomatic": "Dimensione intermedia: automatica",
     "posterizeMedianCut": "Posterizzazione   ·   Median-cut",
     "kMeansWuOctree": "K-means   ·   Wu   ·   Octree",
     "noneSkipsThisStage": "Nessuno salta questa fase",
-    "weightIsNotAPercentage": "Il peso non è una percentuale",
+    "sameSettingsSameResult": "Stesse impostazioni, stesso risultato",
     "stage2Auto": "Fase 2: Auto",
     "numberOfColors16": "Numero di colori: 16",
     "finalResult16Colors": "Risultato finale ≤16 colori",
@@ -412,9 +412,9 @@
     "transparentPixelsStayTransparentPartiallyTransparentPixelsBecome": "I pixel trasparenti restano trasparenti; quelli parzialmente trasparenti diventano opachi."
   },
   "35_swatch_operations": {
-    "title": "Ricolorare, rimuovere o rimappare?",
-    "description": "Tre immagini schematiche confrontano l’applicazione di un nuovo colore, di alfa zero e l’eliminazione di un campione. Eliminare rimappa alla tavolozza rimasta invece di creare fori trasparenti.",
-    "recolorRemoveOrRemap": "Ricolorare, rimuovere o rimappare?",
+    "title": "Ricolorare, rimuovere o unire?",
+    "description": "Tre immagini schematiche confrontano l'applicazione di un nuovo colore, dell'alfa zero e l'unione di un campione a un altro colore. L'unione sposta solo i pixel di quel colore e non lascia buchi trasparenti.",
+    "recolorRemoveOrMerge": "Ricolorare, rimuovere o unire?",
     "startingImageAmberBackgroundAndTwoDisconnectedPink": "Immagine iniziale: sfondo ambra e due regioni rosa separate.",
     "applyANewColor": "Applica un nuovo colore",
     "allExactMatchesRecolored": "Tutte le corrispondenze esatte ricolorate",
@@ -422,11 +422,11 @@
     "applyAlpha0": "Applica alfa = 0",
     "matchingPixelsDisappear": "I pixel corrispondenti scompaiono",
     "checkerboardNoMaterial": "Scacchiera = nessun materiale",
-    "deleteTheSwatch": "Elimina il campione",
-    "mapToRemainingColors": "Rimappa ai colori rimasti",
+    "mergeIntoAnotherColor": "Unisci a un altro colore",
+    "pixelsTakeTheTargetColor": "I pixel prendono il colore scelto",
     "noTransparentHoles": "Nessun foro trasparente",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "Eliminare riesegue il quantizzatore selezionato, quindi possono cambiare anche altri colori dell’immagine.",
-    "chooseNoneForDirectRemappingUseEraserOr": "Scegli Nessuno per la rimappatura diretta; usa Gomma o alfa = 0 per rimuovere uno sfondo."
+    "mergeMovesOnlyThatColorsPixels": "L'unione sposta solo i pixel di quel colore, con qualsiasi numero di colori; un Annulla azione la ripristina.",
+    "toRemoveABackgroundUseEraserOrAlpha0": "Per rimuovere uno sfondo usa Gomma, alfa = 0 o unisci al campione trasparente."
   },
   "36_dedither_neighbors": {
     "title": "Supporto dei vicini, non raggio di sfocatura",
@@ -445,7 +445,7 @@
     "pass1NewImagePass2NewImage": "Passaggio 1 → nuova immagine → Passaggio 2 → nuova immagine. Più passaggi possono cancellare piccoli dettagli.",
     "weight19Default4": "Peso 1–9 (predefinito 4)",
     "passes110Default1": "Passaggi 1–10 (predefinito 1)",
-    "tiedChoicesCanVary": "Le scelte a pari merito possono variare."
+    "tiesFollowAFixedPattern": "I pareggi seguono uno schema fisso."
   },
   "40_build_export_snapshot": {
     "title": "La generazione fissa il modello che esporterai",

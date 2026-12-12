@@ -26,6 +26,12 @@ El diálogo incluye enlaces a documentación, Discord, Reddit, GitHub y Patreon,
 
 En la aplicación de escritorio, Ajustes también tiene una fila **Abrir en el laminador** que muestra el laminador que usa **Abrir en el laminador**: **Preguntar siempre**, **Predeterminada del sistema** o el nombre y la ubicación del laminador guardado. **Cambiar** abre el selector de laminador y guarda el laminador que elijas sin abrir ningún archivo. **Olvidar** aparece cuando hay una elección guardada y hace que Kromacut vuelva a preguntar. Consulta [Guardar y cancelar](generating-exporting-output#saving-and-cancelling).
 
+El editor web y el de escritorio buscan avisos en GitHub al abrirse y cada 15 minutos mientras están visibles. Esta opción está activada de forma predeterminada. GitHub recibe los datos de conexión habituales. Los identificadores de los avisos ya mostrados se guardan en tu dispositivo. Desactiva **Avisos en la aplicación** en los ajustes para detener estas solicitudes.
+
+Cada anuncio aparece una sola vez en este perfil del navegador o en la aplicación de escritorio y desaparece al caducar. Ciérralo con ×. Desactivar los anuncios no afecta a la búsqueda de actualizaciones de escritorio.
+
+Los avisos pueden incluir texto con formato, enlaces e imágenes. Al cargar una imagen, el servidor que la aloja recibe los datos de conexión habituales. Los enlaces se abren en una pestaña nueva o en el navegador predeterminado.
+
 ## Modos del espacio de trabajo
 
 Usa **2D** y **3D** para alternar entre preparación de imagen y generación del modelo.
@@ -40,19 +46,25 @@ La mayoría de las secciones laterales se pliegan desde sus títulos. Plegar ocu
 
 **Deshacer / Rehacer** comparte el historial de imagen entre 2D y 3D. No es un historial de cambios de filamentos, calibración, alturas u opciones del optimizador. Usa el restablecimiento propio de cada panel cuando exista y regenera después de restaurar una imagen.
 
-En 2D, **Ctrl+Z** (**Cmd+Z** en macOS) deshace y **Ctrl+Mayús+Z** (**Cmd+Mayús+Z**) rehace una edición de imagen. Los atajos se ignoran en campos editables, cuadros de diálogo, paneles emergentes, menús y listas abiertas, al recortar, durante el procesamiento y en 3D. Consulta [Atajos del historial 2D](image-adjustments#2d-history-shortcuts).
+En 2D, **Ctrl+Z** (**Cmd+Z** en macOS) deshace y **Ctrl+Mayús+Z** (**Cmd+Mayús+Z**) rehace una edición de imagen. En Windows y Linux, **Ctrl+Y** también rehace. Los atajos se ignoran en campos editables, cuadros de diálogo, paneles emergentes, menús y listas abiertas, al recortar, durante el procesamiento y en 3D. Consulta [Atajos del historial 2D](image-adjustments#2d-history-shortcuts).
 
 ## Modo multiplaca experimental
 
 La opción **Modo multiplaca** de Ajustes es un flujo sin terminar. Recuerda la preferencia y puede reproducir una animación, pero aún no divide la imagen, crea mosaicos, distribuye objetos entre placas ni cambia la geometría exportada. Déjala desactivada para impresión normal. No sirve para encajar un modelo demasiado grande en la cama.
 
+## Aceleración WebAssembly experimental
+
+La opción **Aceleración WebAssembly** de Ajustes ejecuta **Eliminar tramado** y la reducción de colores de **Aplicar** en **Ajustes de cuantización** con versiones WebAssembly más rápidas de los mismos pasos. La reducción de colores es la que más gana con fotos grandes. Está desactivada por defecto. El resultado es idéntico píxel a píxel, así que puedes activarla o desactivarla en cualquier momento. Si la versión WebAssembly no se puede cargar o ejecutar, la versión estándar toma el relevo y el paso termina igualmente. Las demás herramientas aún no cambian.
+
 ## Ajustes de impresión guardados
 
-Kromacut recuerda en el navegador ajustes como **Tamaño de píxel (XY)**, **Altura de capa**, **Altura de primera capa**, **Ancho de línea efectivo** y **Malla suavizada**.
+Kromacut recuerda en el navegador ajustes como **Tamaño de píxel**, **Altura de capa**, **Primera capa**, **Ancho de línea** y **Malla suavizada**.
 
 Usa el restablecimiento de **Ajustes de impresión 3D** para volver a los valores predeterminados, incluidos 0,42 mm de ancho de línea efectivo.
 
 Los ajustes recordados son locales al navegador/sitio o aplicación de escritorio actual. No son una copia de la ilustración ni un proyecto completo, y otros navegadores o el escritorio no tienen por qué compartirlos. Exporta paletas y perfiles importantes antes de borrar datos. Cargar un perfil restaura filamentos y evidencia, no una imagen ni una malla ya generada.
+
+Los perfiles de filamento, con sus datos de calibración y de apariencia, se guardan en el almacenamiento IndexedDB del navegador, mucho mayor que los pocos megabytes del almacenamiento normal del sitio. Los perfiles guardados por versiones anteriores se trasladan allí automáticamente, sin cambios, la primera vez que se abre esta versión. Si IndexedDB no está disponible, como en algunas ventanas privadas, los perfiles se quedan en el almacenamiento normal del sitio, donde los conjuntos de calibración muy grandes pueden no guardarse. La copia de recuperación de la imagen de trabajo también se guarda en IndexedDB; consulta [Deshacer, descargar y borrar](loading-images#undo-download-and-clear).
 
 ## Estado guardado de pintura automática
 
@@ -65,7 +77,7 @@ Se conservan entre sesiones los siguientes ajustes:
 - Conservación de separación, su límite ΔE único y la exigencia de correspondencia única para cada color.
 - Límite total de repeticiones, compartido entre apariciones adicionales en todo el apilamiento.
 - Detalle de transición y tramado de altura.
-- Ancho de línea efectivo, editado en **Ajustes de impresión 3D**, para avisos, limpieza de motas y tramado de altura, junto con la preferencia **Omitir motas de color aisladas**. La limpieza no quita todos los avisos ni controla el tramado de altura.
+- Ancho de línea, editado en **Ajustes de impresión 3D**, para avisos, limpieza de motas y tramado de altura, junto con la preferencia **Omitir motas de color aisladas**. La limpieza no quita todos los avisos ni controla el tramado de altura.
 - Pintura plana y la preferencia boca arriba sin capa transparente.
 - Modo multicabezal, número de cabezales, profundidad de búsqueda y agrupación de colores.
 - Algoritmo y semilla del optimizador.

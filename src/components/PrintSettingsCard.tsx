@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { translateRuntimeMessage } from '../lib/runtimeMessages';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import { Input, NumberInput } from '@/components/ui/input';
 import {
@@ -12,6 +12,8 @@ import {
 } from '@/components/ui/select';
 import type { SmoothMeshingStrength } from '../types';
 import { RotateCcw } from 'lucide-react';
+import { InfoTip } from '@/components/ui/info-tip';
+import { cn } from '@/lib/utils';
 
 interface PrintSettingsCardProps {
     layerHeight: number;
@@ -55,6 +57,48 @@ function parseDraftNumber(value: string) {
 function formatModelDimension(value: number) {
     if (!Number.isFinite(value)) return '0.0';
     return value.toFixed(1);
+}
+
+function fieldInputClass(error: string | undefined, paddingRight: string) {
+    return cn('h-9', paddingRight, error && 'border-red-500 focus-visible:ring-red-500');
+}
+
+/** Label above, unit as a muted suffix inside the field, error below. */
+function SettingField({
+    id,
+    label,
+    unit,
+    error,
+    children,
+}: {
+    id: string;
+    label: string;
+    unit: string;
+    error?: string;
+    children: ReactNode;
+}) {
+    return (
+        <div className="min-w-0 space-y-1.5">
+            <label htmlFor={id} className="block text-xs font-medium text-muted-foreground">
+                {label}
+                <span className="sr-only"> ({unit})</span>
+            </label>
+            <div className="relative">
+                {children}
+                <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
+                >
+                    {unit}
+                </span>
+            </div>
+            {error && (
+                <span id={`${id}-error`} className="block text-xs text-red-500">
+                    {translateRuntimeMessage(error)}
+                </span>
+            )}
+        </div>
+    );
 }
 
 function useDraftNumberInput(
@@ -123,6 +167,7 @@ export default function PrintSettingsCard({
     allDefault = false,
 }: PrintSettingsCardProps) {
     const { t } = useTranslation('printing');
+    const idPrefix = useId();
     const [lineWidthDraft, setLineWidthDraft] = useState(() => effectiveLineWidth.toString());
     useEffect(() => {
         setLineWidthDraft(effectiveLineWidth.toString());
@@ -144,6 +189,9 @@ export default function PrintSettingsCard({
             max: 10,
         }
     );
+
+    // Actionable: the build uses a thicker first layer than entered.
+    const firstLayerRaised = !firstLayerHeightInput.error && slicerFirstLayerHeight < layerHeight;
 
     return (
         <CollapsibleCard
@@ -168,136 +216,41 @@ export default function PrintSettingsCard({
                 </button>
             }
         >
-            <div className="space-y-4">
-                {/* Pixel size (XY scaling) */}
-                <div className="space-y-3">
-                    <label className="block space-y-3">
-                        <div className="flex justify-between items-center">
-                            <span className="font-semibold text-foreground">
-                                {t('printSettingsCard.pixelSizeXY')}
-                            </span>
-                            <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary font-medium">
-                                mm/pixel
-                            </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Input
-                                data-testid="print-pixel-size"
-                                type="text"
-                                inputMode="decimal"
-                                value={pixelSizeInput.value}
-                                className={`min-w-32 flex-1 ${
-                                    pixelSizeInput.error
-                                        ? 'border-red-500 focus-visible:ring-red-500'
-                                        : ''
-                                }`}
-                                onChange={(e) => pixelSizeInput.onChange(e.target.value)}
-                                onFocus={pixelSizeInput.onFocus}
-                                onBlur={pixelSizeInput.onBlur}
-                            />
-                            {modelSizeEstimate && (
-                                <span
-                                    className="inline-flex h-9 min-w-0 max-w-full flex-1 basis-44 items-center justify-start rounded-md border border-primary/20 bg-primary/10 px-3 text-xs font-semibold text-primary"
-                                    title={t('printSettingsCard.estimatedModelSizeBeforeBuilding')}
-                                >
-                                    <span className="truncate">
-                                        {t('printSettingsCard.modelDimensions', {
-                                            width: formatModelDimension(modelSizeEstimate.width),
-                                            height: formatModelDimension(modelSizeEstimate.height),
-                                            depth: formatModelDimension(modelSizeEstimate.depth),
-                                        })}
-                                    </span>
-                                </span>
-                            )}
-                        </div>
-                        {pixelSizeInput.error && (
-                            <span className="text-xs text-red-500">
-                                {translateRuntimeMessage(pixelSizeInput.error)}
-                            </span>
-                        )}
-                    </label>
-                </div>
-
-                {/* Layer height */}
-                <div className="space-y-3">
-                    <label className="block space-y-3">
-                        <div className="flex justify-between items-center">
-                            <span className="font-semibold text-foreground">
-                                {t('printSettingsCard.layerHeight')}
-                            </span>
-                            <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary font-medium">
-                                mm
-                            </span>
-                        </div>
+            <div className="@container space-y-3">
+                {/* Pixel size | Line width, then Layer height | First layer.
+                    One column when the sidebar is narrower than about 360px. */}
+                <div
+                    className="grid grid-cols-1 gap-x-3 gap-y-3 @min-[18rem]:grid-cols-2"
+                    data-testid="print-settings-grid"
+                >
+                    <SettingField
+                        id={`${idPrefix}-pixel-size`}
+                        label={t('printSettingsCard.pixelSize')}
+                        unit="mm/px"
+                        error={pixelSizeInput.error}
+                    >
                         <Input
-                            data-testid="print-layer-height"
+                            id={`${idPrefix}-pixel-size`}
+                            data-testid="print-pixel-size"
                             type="text"
                             inputMode="decimal"
-                            value={layerHeightInput.value}
-                            className={
-                                layerHeightInput.error
-                                    ? 'border-red-500 focus-visible:ring-red-500'
-                                    : ''
+                            value={pixelSizeInput.value}
+                            aria-invalid={pixelSizeInput.error ? true : undefined}
+                            aria-describedby={
+                                pixelSizeInput.error ? `${idPrefix}-pixel-size-error` : undefined
                             }
-                            onChange={(e) => layerHeightInput.onChange(e.target.value)}
-                            onFocus={layerHeightInput.onFocus}
-                            onBlur={layerHeightInput.onBlur}
+                            className={fieldInputClass(pixelSizeInput.error, 'pr-14')}
+                            onChange={(e) => pixelSizeInput.onChange(e.target.value)}
+                            onFocus={pixelSizeInput.onFocus}
+                            onBlur={pixelSizeInput.onBlur}
                         />
-                        {layerHeightInput.error && (
-                            <span className="text-xs text-red-500">
-                                {translateRuntimeMessage(layerHeightInput.error)}
-                            </span>
-                        )}
-                    </label>
-                </div>
+                    </SettingField>
 
-                {/* Slicer first layer height */}
-                <div className="space-y-3">
-                    <label className="block space-y-3">
-                        <div className="flex justify-between items-center">
-                            <span className="font-semibold text-foreground">
-                                {t('printSettingsCard.firstLayerHeight')}
-                            </span>
-                            <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary font-medium">
-                                mm
-                            </span>
-                        </div>
-                        <Input
-                            data-testid="print-first-layer-height"
-                            type="text"
-                            inputMode="decimal"
-                            value={firstLayerHeightInput.value}
-                            className={
-                                firstLayerHeightInput.error
-                                    ? 'border-red-500 focus-visible:ring-red-500'
-                                    : ''
-                            }
-                            onChange={(e) => firstLayerHeightInput.onChange(e.target.value)}
-                            onFocus={firstLayerHeightInput.onFocus}
-                            onBlur={firstLayerHeightInput.onBlur}
-                        />
-                        {firstLayerHeightInput.error && (
-                            <span className="text-xs text-red-500">
-                                {translateRuntimeMessage(firstLayerHeightInput.error)}
-                            </span>
-                        )}
-                    </label>
-                </div>
-
-                {/* Effective extrusion width */}
-                <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                        <label
-                            htmlFor="effective-line-width"
-                            className="font-semibold text-foreground"
-                        >
-                            {t('printSettingsCard.effectiveLineWidth')}
-                        </label>
-                        <span className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary font-medium">
-                            mm
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-2">
+                    <SettingField
+                        id="effective-line-width"
+                        label={t('printSettingsCard.lineWidth')}
+                        unit="mm"
+                    >
                         <NumberInput
                             id="effective-line-width"
                             data-testid="print-effective-line-width"
@@ -319,20 +272,101 @@ export default function PrintSettingsCard({
                             onKeyDown={(event) => {
                                 if (event.key === 'Enter') event.currentTarget.blur();
                             }}
-                            className="min-w-0 flex-1"
+                            className={fieldInputClass('', 'pr-10')}
                         />
-                    </div>
+                    </SettingField>
+
+                    <SettingField
+                        id={`${idPrefix}-layer-height`}
+                        label={t('printSettingsCard.layerHeight')}
+                        unit="mm"
+                        error={layerHeightInput.error}
+                    >
+                        <Input
+                            id={`${idPrefix}-layer-height`}
+                            data-testid="print-layer-height"
+                            type="text"
+                            inputMode="decimal"
+                            value={layerHeightInput.value}
+                            aria-invalid={layerHeightInput.error ? true : undefined}
+                            aria-describedby={
+                                layerHeightInput.error
+                                    ? `${idPrefix}-layer-height-error`
+                                    : undefined
+                            }
+                            className={fieldInputClass(layerHeightInput.error, 'pr-10')}
+                            onChange={(e) => layerHeightInput.onChange(e.target.value)}
+                            onFocus={layerHeightInput.onFocus}
+                            onBlur={layerHeightInput.onBlur}
+                        />
+                    </SettingField>
+
+                    <SettingField
+                        id={`${idPrefix}-first-layer`}
+                        label={t('printSettingsCard.firstLayer')}
+                        unit="mm"
+                        error={firstLayerHeightInput.error}
+                    >
+                        <Input
+                            id={`${idPrefix}-first-layer`}
+                            data-testid="print-first-layer-height"
+                            type="text"
+                            inputMode="decimal"
+                            value={firstLayerHeightInput.value}
+                            aria-invalid={firstLayerHeightInput.error ? true : undefined}
+                            aria-describedby={
+                                firstLayerHeightInput.error
+                                    ? `${idPrefix}-first-layer-error`
+                                    : firstLayerRaised
+                                      ? `${idPrefix}-first-layer-raised`
+                                      : undefined
+                            }
+                            className={fieldInputClass(firstLayerHeightInput.error, 'pr-10')}
+                            onChange={(e) => firstLayerHeightInput.onChange(e.target.value)}
+                            onFocus={firstLayerHeightInput.onFocus}
+                            onBlur={firstLayerHeightInput.onBlur}
+                        />
+                    </SettingField>
                 </div>
+
+                {firstLayerRaised && (
+                    <p
+                        id={`${idPrefix}-first-layer-raised`}
+                        className="text-xs text-muted-foreground"
+                        data-testid="print-first-layer-raised"
+                    >
+                        {t('printSettingsCard.firstLayerRaised', {
+                            height: formatDraftNumber(layerHeight),
+                        })}
+                    </p>
+                )}
+
+                {modelSizeEstimate && (
+                    <p
+                        className="text-xs text-muted-foreground"
+                        data-testid="print-model-size"
+                        title={t('printSettingsCard.estimatedModelSizeBeforeBuilding')}
+                    >
+                        {t('printSettingsCard.modelSize', {
+                            width: formatModelDimension(modelSizeEstimate.width),
+                            height: formatModelDimension(modelSizeEstimate.height),
+                            depth: formatModelDimension(modelSizeEstimate.depth),
+                        })}
+                    </p>
+                )}
 
                 {/* Smooth Meshing */}
                 <div className="flex items-center justify-between gap-2">
-                    <div>
-                        <span className="font-semibold text-foreground">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                        <label
+                            htmlFor="smooth-meshing"
+                            className="text-sm font-medium text-foreground"
+                        >
                             {t('printSettingsCard.smoothMeshing')}
-                        </span>
-                        <p className="text-xs text-muted-foreground">
+                        </label>
+                        <InfoTip label={t('printSettingsCard.aboutSmoothMeshing')}>
                             {t('printSettingsCard.smoothingHelp')}
-                        </p>
+                        </InfoTip>
                     </div>
                     <Select
                         value={smoothMeshingStrength}

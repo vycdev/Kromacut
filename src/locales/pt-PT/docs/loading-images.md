@@ -11,9 +11,9 @@ Em **2D**, prepara a imagem que o modelo 3D vai usar. As alterações de cor afe
 
 ## Escolher uma origem
 
-Clique em **Escolher ficheiro** na barra da pré-visualização ou arraste uma imagem para a vista 2D. Só é carregado o primeiro ficheiro largado. Use um formato que o navegador ou a vista web de ambiente de trabalho consiga descodificar; PNG é útil para transparência. Revele primeiro ficheiros RAW da câmara e exporte um formato normal. Se um ficheiro não puder ser lido como imagem, por exemplo por estar danificado ou só parcialmente transferido, o Kromacut mostra um erro e mantém a imagem atual. O Kromacut usa limites de importação conservadores de 268 milhões de píxeis (16384×16384) e 65535 píxeis por lado. No iPhone e iPad, incluindo no modo de navegação de computador, o limite é de 16 milhões de píxeis (4096×4096) para manter a compatibilidade com versões antigas do Safari. O navegador pode impor um limite de largura ou altura inferior. Se uma imagem for recusada, a imagem atual é mantida; reduza o ficheiro num editor de imagem para o tamanho sugerido no erro e tente novamente.
+Sem nenhuma imagem carregada, a vista 2D mostra uma zona para largar: arraste uma imagem para lá ou clique em **Escolher imagem**. Com uma imagem carregada, clique em **Escolher ficheiro** na barra da pré-visualização ou arraste outra imagem para a vista 2D. Só é carregado o primeiro ficheiro largado. Use um formato que o navegador ou a vista web de ambiente de trabalho consiga descodificar; PNG é útil para transparência. Revele primeiro ficheiros RAW da câmara e exporte um formato normal. Se um ficheiro não puder ser lido como imagem, por exemplo por estar danificado ou só parcialmente transferido, o Kromacut mostra um erro e mantém a imagem atual. O Kromacut usa limites de importação conservadores de 268 milhões de píxeis (16384×16384) e 65535 píxeis por lado. No iPhone e iPad, incluindo no modo de navegação de computador, o limite é de 16 milhões de píxeis (4096×4096) para manter a compatibilidade com versões antigas do Safari. O navegador pode impor um limite de largura ou altura inferior. Se uma imagem for recusada, a imagem atual é mantida; reduza o ficheiro num editor de imagem para o tamanho sugerido no erro e tente novamente.
 
-O Kromacut começa com o logótipo como exemplo. Carregar outra imagem substitui a imagem de trabalho. Não a publica nem transfere uma origem a partir de uma ligação web colada.
+O Kromacut começa sem imagem e as ferramentas de imagem aparecem depois de carregar uma. **Experimentar um exemplo** carrega o logótipo do Kromacut para fazer experiências. O exemplo em si nunca é guardado, pelo que recarregar com o exemplo sem edições volta a mostrar a zona para largar; assim que o editar, a imagem editada é guardada como qualquer outra. Após uma falha ou um recarregamento, o Kromacut volta a abrir a sua imagem anterior se a cópia guardada ainda puder ser lida e, caso contrário, mostra a zona para largar. Carregar outra imagem substitui a imagem de trabalho. Não a publica nem transfere uma origem a partir de uma ligação web colada.
 
 ## Examinar sem alterar a imagem
 
@@ -47,7 +47,7 @@ O redimensionamento usa suavização, podendo introduzir cores misturadas nos co
 
 ### Tamanho físico em 3D
 
-**Tamanho do píxel (XY)** é milímetros por píxel, não resolução. Uma imagem opaca de 1000 píxeis de largura a 0,1 mm/píxel mede 100 mm. Reduzir para 500 píxeis com a mesma definição dá 50 mm. Alterar para 0,2 mm/píxel repõe 100 mm, mas não o detalhe perdido. As margens exteriores totalmente transparentes não contam para a área do modelo.
+**Tamanho do píxel** é milímetros por píxel, não resolução. Uma imagem opaca de 1000 píxeis de largura a 0,1 mm/píxel mede 100 mm. Reduzir para 500 píxeis com a mesma definição dá 50 mm. Alterar para 0,2 mm/píxel repõe 100 mm, mas não o detalhe perdido. As margens exteriores totalmente transparentes não contam para a área do modelo.
 
 Reduzir dimensões em píxeis diminui processamento e geometria. Alterar apenas o tamanho do píxel não remove píxeis. Consulte [Modo 3D](3d-mode) para a escala física.
 
@@ -74,18 +74,56 @@ Clique na confirmação ou prima **Ctrl+Enter** (**Command+Enter** no macOS) par
 
 Cada traço alterado, preenchimento ou colocação de texto é um passo do histórico. Um traço de um píxel a 0,1 mm/píxel tem apenas 0,1 mm de largura, por grande que pareça ampliado. Examine letras estreitas no laminador.
 
+## Adicionar uma borda
+
+**Borda**, ao lado de **Recortar** na barra de ferramentas da pré-visualização, desenha uma borda de uma só cor ao longo da orla da forma: onde quer que um píxel com cor toque num píxel totalmente transparente. Segue contornos irregulares e os contornos de buracos. Tudo o que fica fora da imagem conta como transparente, por isso uma imagem sem transparência recebe uma moldura.
+
+Enquanto Borda está aberta, a imagem pré-visualiza o resultado e ainda nada muda. O botão de visto aplica a borda como um único passo de anular e fecha a ferramenta; X ou **Escape** fecha-a sem alterações. Borda, Recortar e as ferramentas de retoque usam-se uma de cada vez.
+
+| Definição | Como funciona | Efeito na impressão |
+| --- | --- | --- |
+| Largura | De 1 a 64 píxeis da imagem; 4 por predefinição. | A 0,1 mm/píxel, a borda predefinida tem 0,4 mm, cerca de uma linha de extrusão. Verifique bordas mais finas no slicer. |
+| Cor | Começa pela mais escura das cores mais usadas da imagem. Escolha uma amostra, recolha uma cor da imagem com o conta-gotas ou use **Outra cor**. | Uma cor da imagem não acrescenta cores à paleta. Uma cor que ainda não está na imagem mostra uma nota, porque acrescenta uma. |
+| Posição | **Exterior** cresce para a área transparente, **Interior** cobre os píxeis da orla da própria forma e **Centrada** divide a largura; se a largura for ímpar, o píxel a mais fica por fora. | Exterior aumenta a forma. Interior mantém o tamanho, mas cobre detalhes da orla. |
+| Cantos | **Redondos** arredonda todos os cantos da borda, por dentro e por fora, como uma moldura arredondada: a orla interior curva-se com um raio igual à largura e a exterior contorna-a. Com **Interior**, o contorno da própria forma mantém os cantos. As partes demasiado finas para essa curva, como linhas finas, pontes curtas, buracos pequenos e pontas agudas, mantêm a forma. **Quadrados** mantém cantos vivos. | Redondos cobre com a cor da borda os píxeis da imagem nos cantos e nas pequenas saliências, mesmo com **Exterior**. |
+| Borda também nos buracos | Ativo por predefinição. Desative-o para deixar intactos os contornos dos buracos. | Um buraco é uma área transparente que não chega à orla da imagem. |
+
+Quando uma borda Exterior ou Centrada chega à orla da imagem, a tela cresce desse lado, só o necessário para a borda. O painel mostra o novo tamanho antes de aplicar. A largura, a posição, os cantos e a definição de buracos ficam guardados neste dispositivo. A cor não é guardada entre sessões; começa pela mais escura das cores mais usadas da imagem.
+
+Borda trabalha sobre a imagem subjacente, não sobre ajustes por aplicar, e trata píxeis parcialmente transparentes como parte da forma. Aplique primeiro os ajustes se devem afetar os píxeis sob a borda.
+## Arredondar as arestas
+
+**Arredondar arestas**, na barra de ferramentas da pré-visualização depois de **Borda**, arredonda os cantos e os degraus ao longo da aresta da forma: sempre que um píxel colorido toca num píxel totalmente transparente. Tudo o que fica fora da imagem conta como transparente, por isso uma imagem sem transparência fica com os quatro cantos arredondados, e uma forma que toca a margem da imagem é arredondada onde a encontra. A tela nunca cresce.
+
+Enquanto Arredondar arestas está aberto, a imagem pré-visualiza o resultado e nada muda ainda. O botão de confirmação aplica-o como um único passo de Anular e fecha a ferramenta; X ou **Escape** fecha-a sem alterações. Arredondar arestas, Borda, Recortar e as ferramentas de retoque usam-se uma de cada vez.
+
+| Definição | Como funciona | Efeito na impressão |
+| --- | --- | --- |
+| Raio dos cantos | De 1 a 64 píxeis da imagem, predefinição 4. | A 0,1 mm/píxel, um raio de 4 píxeis mede 0,4 mm. |
+| Preencher cantos interiores | Ativo por predefinição: os cantos interiores são preenchidos enquanto os exteriores são aparados. Um píxel preenchido copia a cor mais próxima da forma. | Desative-o para apenas remover píxeis. |
+| Arredondar também os buracos | Ativo por predefinição. Desative-o para deixar intactos os contornos dos buracos; um buraco mesmo junto a um canto aparado ainda pode abrir-se. | Um buraco é uma área transparente que não chega à margem da imagem. |
+| Proteger partes finas | Ativo por predefinição. Linhas, pontos e intervalos mais finos do que o dobro do raio mantêm a largura, e as extremidades arredondam-se à sua medida. Os ângulos retos e mais abertos arredondam-se por completo; as pontas agudas contam como partes finas e mantêm o bico. Um buraco perto de um canto mantém a sua parede, por isso esse canto arredonda-se menos. | Desativado, o raio apaga as partes finas e fecha os intervalos estreitos. |
+
+Os píxeis removidos ficam totalmente transparentes e os preenchidos copiam um píxel próximo da forma, por isso não surgem cores misturadas. O raio e os interruptores são memorizados neste dispositivo. Arredondar arestas trabalha sobre a imagem subjacente, não sobre ajustes por aplicar, e conta os píxeis parcialmente transparentes como parte da forma.
+
 ## Remover um fundo
 
-Não há seleção automática do motivo nem remoção por IA. Para um fundo uniforme, abra a amostra em Cores da imagem, torne-a transparente e aplique. Isto remove todas as correspondências exatas, incluindo píxeis do motivo. Use Borracha para remoção local e xadrez para verificar o contorno.
+Não há seleção automática do motivo nem remoção por IA. Para um fundo uniforme, clique na amostra em Cores da imagem, escolha **Recolorir…**, torne-a transparente e aplique. Isto remove todas as correspondências exatas, incluindo píxeis do motivo. Use Borracha para remoção local e xadrez para verificar o contorno.
 
-Não use **Eliminar** na amostra: remapeia cores em vez de tornar píxeis transparentes. Consulte [Cores da imagem](reducing-colors#image-colors).
+**Fundir em…** move os píxeis para outra cor em vez de os tornar transparentes, a menos que os funda em píxeis transparentes já existentes na imagem. Consulte [Cores da imagem](reducing-colors#image-colors).
 
 ## Anular, transferir e limpar
 
-**Anular** e **Refazer** percorrem alterações confirmadas: carregamento, recorte, redimensionamento, incorporação de ajustes, quantização, limpeza, edições de amostras e retoques. Não são histórico de todas as definições ou movimentos de controlos. Uma nova edição elimina o caminho de refazer. O histórico pertence à sessão atual, por isso guarde a imagem se precisar dela depois.
+**Anular** e **Refazer** percorrem alterações confirmadas: carregamento, recorte, redimensionamento, incorporação de ajustes, quantização, limpeza, edições de amostras e retoques. Não são histórico de todas as definições ou movimentos de controlos. Uma nova edição elimina o caminho de refazer. O Kromacut também guarda neste dispositivo uma cópia de recuperação da imagem de trabalho e de até aos seus últimos 30 passos de Anular e 30 de Refazer, que voltam após uma falha ou um recarregamento. Imagens muito grandes guardam menos passos, e as janelas privadas só guardam a imagem atual. A cópia não é uma cópia de segurança e perde-se quando os dados da aplicação ou do navegador são apagados; transfira a imagem se a quiser manter.
 
 **Transferir imagem** guarda a imagem de trabalho subjacente como PNG à resolução dos píxeis. Exclui zoom, xadrez, pegas de recorte e rascunhos de texto. Confirme o texto e **Aplique os ajustes** primeiro para os incluir. No ambiente de trabalho abre uma janela de gravação; no navegador segue as definições de transferência.
 
-**Remover imagem** limpa a área, não as definições. Não conte com reversibilidade: não acrescenta a imagem removida como novo passo de Anular. Transfira uma cópia antes se a quiser preservar.
+**Remover imagem** limpa a área, não as definições, e volta a mostrar a zona para largar. Não conte com reversibilidade: não acrescenta a imagem removida como novo passo de Anular. Transfira uma cópia antes se a quiser preservar. Remover a imagem também apaga a cópia de recuperação, pelo que ela não volta a aparecer quando abrir o Kromacut novamente.
+
+## Guardar e abrir projetos
+
+**Guardar projeto** inclui a imagem, os ajustes, a quantização, as paletas marcadas, as definições de impressão e os filamentos de trabalho num ficheiro `.kproj`. Confirme **Abrir projeto** para substituir a sessão. Uma paleta personalizada em falta é copiada. As predefinições de impressão são preservadas.
+
+Ao abrir começa um novo histórico. Reconstrua o modelo 3D quando necessário. Limite de 16 megapíxeis e 128 MiB. Enquanto um projeto está aberto, as definições de impressão e os filamentos de trabalho dele não substituem as predefinições guardadas. Quando carrega outra imagem ou remove a imagem, as definições em uso voltam a ser guardadas como predefinições.
 
 Seguinte: [Ajustes de imagem](image-adjustments).

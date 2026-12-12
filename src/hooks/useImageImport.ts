@@ -6,7 +6,8 @@ import {
     MAX_SQUARE_IMAGE_SIDE,
 } from '../lib/imageFile';
 
-function importMaxSquareSide(): number {
+/** Longest square side this device imports: smaller on iPhone and iPad. */
+export function importMaxSquareSide(): number {
     const isIOS =
         /iPad|iPhone|iPod/.test(navigator.userAgent) ||
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -67,6 +68,10 @@ export function useImageImport() {
     // Each import takes a token and commits only if no newer image change has
     // happened while it was being checked.
     const requestRef = useRef(0);
+    // Crash recovery waits while the latest picked file is checked, and yields once one lands.
+    const callRef = useRef(0);
+    const pendingCallRef = useRef(0);
+    const committedRef = useRef(false);
     const busyTimerRef = useRef<number | null>(null);
     const [isImporting, setIsImporting] = useState(false);
     const [importError, setImportError] = useState<ImageImportError | null>(null);
@@ -87,6 +92,8 @@ export function useImageImport() {
 
     const cancelPendingImport = useCallback(() => {
         requestRef.current += 1;
+        // A cancelled import can no longer commit, so nothing waits for it any more.
+        pendingCallRef.current = 0;
         finishChecking();
         setImportError(null);
     }, [finishChecking]);
@@ -99,7 +106,7 @@ export function useImageImport() {
      * the encoded file while the URL is in history. Unreadable or
      * oversized files leave the image, undo stack, and swatches intact.
      */
-    const importFile = useCallback(
+    const checkAndImport = useCallback(
         async (
             file: File,
             hasImage: boolean,
@@ -165,5 +172,32 @@ export function useImageImport() {
         [finishChecking]
     );
 
-    return { importFile, importError, isImporting, dismissImportError, cancelPendingImport };
+    const importFile = useCallback(
+        async (...[file, hasImage, commit]: Parameters<typeof checkAndImport>) => {
+            // A newer pick supersedes this one, which then can never commit.
+            const call = ++callRef.current;
+            pendingCallRef.current = call;
+            try {
+                await checkAndImport(file, hasImage, (...committed) => {
+                    committedRef.current = true;
+                    commit(...committed);
+                });
+            } finally {
+                if (pendingCallRef.current === call) pendingCallRef.current = 0;
+            }
+        },
+        [checkAndImport]
+    );
+    const importPending = useCallback(() => pendingCallRef.current !== 0, []);
+    const importCommitted = useCallback(() => committedRef.current, []);
+
+    return {
+        importFile,
+        importError,
+        isImporting,
+        dismissImportError,
+        cancelPendingImport,
+        importPending,
+        importCommitted,
+    };
 }

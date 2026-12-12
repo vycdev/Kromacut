@@ -389,19 +389,19 @@
     "withoutApplyTheseStepsStillUseTheUnderlying": "適用しない場合、これらの工程はライブプレビューではなく元の作業画像を使います。"
   },
   "34_quantization_pipeline": {
-    "title": "2つの上限、2つの異なる役割",
-    "description": "アルゴリズムの重みは中間パレットの色数上限を設定します。自動の「色数」は最終結果を制限し、固定パレットを使う場合は許可する最終色を指定します。「なし」が省略するのは第1段階だけです。",
-    "twoLimitsTwoDifferentJobs": "2つの上限、2つの異なる役割",
-    "exampleWeight128AutoTarget16TheResult": "例：重み128 → 自動の目標16。結果の色数はそれより少ない場合があります。",
+    "title": "2つの段階、設定する上限は1つ",
+    "description": "第1段階は元画像を中間パレットにまとめ、その大きさはKromacutがアルゴリズムに合わせて選びます。自動の「色数」は最終結果を制限し、固定パレットを使う場合は許可する最終色を指定します。「なし」が省略するのは第1段階だけです。",
+    "twoStagesOneLimitYouSet": "2つの段階、設定する上限は1つ",
+    "exampleKMeansAutoTarget16TheResult": "例：K平均法 → 自動の目標16。結果の色数はそれより少ない場合があります。",
     "sourceImage": "元の画像",
     "manyColors": "多数の色",
     "bakedAdjustments": "適用済みの調整",
     "stage1Algorithm": "第1段階：アルゴリズム",
-    "weightUpTo128Colors": "重み：最大128色",
+    "intermediateSizeAutomatic": "中間の大きさ：自動",
     "posterizeMedianCut": "ポスタライズ · メディアンカット",
     "kMeansWuOctree": "K平均法 · Wu · オクトリー",
     "noneSkipsThisStage": "「なし」はこの段階を省略",
-    "weightIsNotAPercentage": "重みはパーセントではありません",
+    "sameSettingsSameResult": "同じ設定なら同じ結果",
     "stage2Auto": "第2段階：自動",
     "numberOfColors16": "色数：16",
     "finalResult16Colors": "最終結果 ≤16色",
@@ -412,9 +412,9 @@
     "transparentPixelsStayTransparentPartiallyTransparentPixelsBecome": "透明ピクセルは透明のままで、半透明ピクセルは不透明になります。"
   },
   "35_swatch_operations": {
-    "title": "色を変更、透明化、再割り当て？",
-    "description": "3つの模式画像で、新しい色の適用、アルファ0の適用、色見本の削除を比較します。削除は透明な穴を作らず、残りのパレットに色を割り当てます。",
-    "recolorRemoveOrRemap": "色を変更、透明化、再割り当て？",
+    "title": "色を変更、透明化、統合？",
+    "description": "3つの模式画像で、新しい色の適用、アルファ0の適用、色見本を別の色へ統合する操作を比較します。統合はその色のピクセルだけを移し、透明な穴を作りません。",
+    "recolorRemoveOrMerge": "色を変更、透明化、統合？",
     "startingImageAmberBackgroundAndTwoDisconnectedPink": "開始画像：琥珀色の背景と、離れた2つのピンク領域。",
     "applyANewColor": "新しい色を適用",
     "allExactMatchesRecolored": "完全一致する全色を変更",
@@ -422,11 +422,11 @@
     "applyAlpha0": "アルファ = 0を適用",
     "matchingPixelsDisappear": "一致するピクセルが消える",
     "checkerboardNoMaterial": "市松模様 = 材料なし",
-    "deleteTheSwatch": "色見本を削除",
-    "mapToRemainingColors": "残りの色に割り当て",
+    "mergeIntoAnotherColor": "別の色に統合",
+    "pixelsTakeTheTargetColor": "ピクセルが統合先の色になる",
     "noTransparentHoles": "透明な穴はできない",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "削除は選択した減色処理を再実行するので、画像の他の色も変わる場合があります。",
-    "chooseNoneForDirectRemappingUseEraserOr": "直接再割り当てするには「なし」を選び、背景を除去するには消しゴムかアルファ = 0を使います。"
+    "mergeMovesOnlyThatColorsPixels": "統合は色数にかかわらずその色のピクセルだけを移し、1回の元に戻すで戻せます。",
+    "toRemoveABackgroundUseEraserOrAlpha0": "背景を除去するには、消しゴム、アルファ = 0、または透明の色見本への統合を使います。"
   },
   "36_dedither_neighbors": {
     "title": "ぼかし半径ではなく、近傍の同色数",
@@ -445,7 +445,7 @@
     "pass1NewImagePass2NewImage": "1回目 → 新しい画像 → 2回目 → 新しい画像。回数が多いと小さな形状が消える場合があります。",
     "weight19Default4": "重み1〜9（既定4）",
     "passes110Default1": "回数1〜10（既定1）",
-    "tiedChoicesCanVary": "同数の場合、選択が変わることがあります。"
+    "tiesFollowAFixedPattern": "同数の場合は固定のパターンで選びます。"
   },
   "40_build_export_snapshot": {
     "title": "作成時のモデルが書き出し対象になります",

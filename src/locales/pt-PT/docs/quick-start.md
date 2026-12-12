@@ -11,7 +11,7 @@ Este guia percorre um projeto habitual, do carregamento da imagem à exportaçã
 
 ## Carregar ou importar uma imagem
 
-Use o botão de carregamento na barra da pré-visualização ou arraste uma imagem para a vista 2D.
+Sem nenhuma imagem carregada, a vista 2D mostra uma zona para largar. Arraste uma imagem para lá ou clique em **Escolher imagem**. Para explorar primeiro, clique em **Experimentar um exemplo** para carregar o logótipo do Kromacut. Mais tarde, o botão **Escolher ficheiro** na barra da pré-visualização substitui a imagem atual.
 
 Depois, use a roda do rato para ampliar e arraste a pré-visualização para a deslocar. Se houver transparência, o botão de xadrez ajuda a distinguir as zonas transparentes.
 
@@ -34,7 +34,7 @@ Em **Definições de quantização**:
 3. Deixe **Algoritmo** na opção predefinida **K-means**. É o ponto de partida recomendado para a maioria das imagens.
 4. Clique em **Aplicar**.
 
-Examine o resultado em **Cores da imagem**. Clique numa amostra para editar ou eliminar da paleta. Eliminar remapeia os píxeis para cores restantes; use Borracha ou alfa zero (totalmente transparente) para retirar píxeis da silhueta.
+Examine o resultado em **Cores da imagem**. Passe o ponteiro sobre uma amostra para ver onde a sua cor é usada, ou clique numa para a fundir numa cor vizinha ou semelhante, como um tom de desfocagem solto no contorno. **Recolorir…** muda-a para qualquer cor; use Borracha ou alfa zero (totalmente transparente) para retirar píxeis da silhueta.
 
 ## Remover pontilhamento ou limpar
 
@@ -46,22 +46,24 @@ Comece com **Peso** e **Passagens** predefinidos e clique em **Aplicar**. Aument
 
 Clique em **3D**. Defina primeiro os parâmetros básicos:
 
-- **Tamanho do píxel (XY)** controla a largura e profundidade físicas de cada píxel.
+- **Tamanho do píxel** controla a largura e profundidade físicas de cada píxel.
 - **Altura de camada** deve corresponder à que pretende usar no laminador.
-- **Altura da primeira camada** deve corresponder à definição do laminador.
+- **Primeira camada** deve corresponder à definição do laminador.
 - **Malha suavizada** pode suavizar fronteiras ligadas de cor para uma geometria mais lisa.
 
-## Escolher Manual ou Pintura automática
+## Escolher Pintura automática ou Manual
 
-Use **Manual** para controlar diretamente as cores reduzidas. Este modo usa as amostras de **Cores da imagem**: arraste-as para a ordem de impressão desejada e use cada controlo deslizante para decidir a espessura contribuída. É uma boa primeira opção se já souber a ordem ou trabalhar com uma paleta pequena e simples.
+Num início de raiz, o 3D abre em **Pintura automática**. O Kromacut memoriza se usou por último **Pintura automática** ou **Manual**. As versões anteriores guardavam **Manual** assim que abriam, por isso, se já usou o Kromacut, o 3D pode abrir em **Manual** até escolher **Pintura automática** uma vez.
 
 Use **Pintura automática** para o Kromacut planear o empilhamento físico. Parte dos filamentos reais em vez das amostras reduzidas e usa a cor e a **Distância de ocultação (HD)** de cada um — a profundidade a que oculta o que está por baixo — para estimar o aspeto das camadas empilhadas.
 
+Use **Manual** para controlar diretamente as cores reduzidas. Este modo usa as amostras de **Cores da imagem**: arraste-as para a ordem de impressão desejada e use cada controlo deslizante para decidir a espessura contribuída. É uma boa opção se já souber a ordem ou trabalhar com uma paleta pequena e simples.
+
 Numa primeira utilização:
 
-1. Adicione os filamentos que realmente pretende usar.
+1. Adicione os filamentos que realmente pretende usar. Se a lista estiver vazia, pode antes carregar a partir dela um modelo de fornecedor e depois retirar as cores que não possui. Consulte [Modelos de perfil](auto-paint#templates).
 2. Defina a cor de cada um com a maior exatidão possível.
-3. Defina a **HD**. A estimativa da varinha serve para experimentar e pode converter uma TD convencional (≈10 vezes a HD); distâncias calibradas costumam dar melhores resultados.
+3. Defina a **HD**. Clique no chip de estado do filamento: **Estimar HD a partir da cor** serve para experimentar e **Converter de TD…** converte uma TD convencional (≈10 vezes a HD); distâncias calibradas costumam dar melhores resultados.
 4. Deixe inicialmente **Altura máxima** em **Auto**.
 5. Ative **Correspondência de cor melhorada** se o primeiro resultado falhar cores importantes ou quiser procurar uma ordem melhor de filamentos.
 

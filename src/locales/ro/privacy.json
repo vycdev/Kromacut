@@ -2,7 +2,7 @@
   "title": "Confidențialitate și date locale",
   "seoTitle": "Confidențialitate și date locale | Kromacut",
   "description": "Cum gestionează Kromacut fișierele locale, setările salvate, datele de găzduire și email, păstrarea datelor și drepturile tale de confidențialitate.",
-  "updated": "13 septembrie 2026",
+  "updated": "12 decembrie 2026",
   "intro": "Imaginile tale sunt procesate pe dispozitivul tău. Kromacut nu le încarcă pe un server de procesare a imaginilor.",
   "sections": [
     {
@@ -28,6 +28,7 @@
       "id": "network-requests",
       "title": "Găzduirea site-ului și conexiuni",
       "paragraphs": [
+        "Editorul web și cel desktop caută anunțuri pe GitHub la deschidere și la fiecare 15 minute cât timp sunt vizibile. Opțiunea este activată implicit. GitHub primește datele obișnuite de conectare. Identificatorii anunțurilor deja afișate rămân pe dispozitiv. Dezactivează Anunțuri în aplicație din Setări pentru a opri aceste cereri. Anunțurile pot include text formatat, linkuri și imagini. La încărcarea unei imagini, serverul care o găzduiește primește datele obișnuite de conectare. Linkurile se deschid într-o filă nouă sau în browserul implicit.",
         "Site-ul este găzduit pe GitHub Pages. Vizitarea lui trimite serviciului de găzduire informații obișnuite despre conexiune și cerere. GitHub precizează că Pages înregistrează adresele IP ale vizitatorilor în scopuri de securitate, inclusiv când aceștia nu sunt autentificați în GitHub.",
         "Fonturile sunt incluse în Kromacut și servite de site sau de instalarea desktop. Deschiderea aplicației nu contactează Google Fonts. Kromacut nu include publicitate sau un SDK de analiză.",
         "Furnizarea site-ului și a informațiilor publice despre actualizări servește interesului legitim de a face Kromacut disponibil și de a-i menține securitatea (articolul 6 alineatul (1) litera (f) din GDPR). GitHub stabilește și propriile scopuri de securitate și de prelucrare pentru servicii, conform declarației sale de confidențialitate."

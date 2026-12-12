@@ -26,6 +26,12 @@ Der Einstellungsdialog enthält Links zur Dokumentation, zu Discord, Reddit, Git
 
 In der Desktop-App enthalten die Einstellungen außerdem eine Zeile **Im Slicer öffnen**. Sie zeigt, welchen Slicer **Im Slicer öffnen** verwendet: **Jedes Mal fragen**, **Systemstandard** oder Name und Speicherort des gespeicherten Slicers. **Ändern** öffnet die Slicer-Auswahl und speichert den gewählten Slicer, ohne eine Datei zu öffnen. **Vergessen** erscheint, wenn eine Auswahl gespeichert ist, und sorgt dafür, dass Kromacut wieder fragt. Siehe [Speichern und Abbrechen](generating-exporting-output#saving-and-cancelling).
 
+Der Web- und der Desktop-Editor suchen beim Öffnen und bei sichtbarem Fenster alle 15 Minuten auf GitHub nach Mitteilungen. Die Funktion ist standardmäßig aktiviert. GitHub erhält die üblichen Verbindungsdaten. Kennungen bereits angezeigter Mitteilungen bleiben auf dem Gerät. Deaktivieren Sie **Mitteilungen in der App** in den Einstellungen, um diese Anfragen zu beenden.
+
+Jede Mitteilung erscheint einmal pro Browserprofil oder Desktop-App und verschwindet nach Ablauf. Mit × kannst du sie schließen. Das Deaktivieren der Mitteilungen hat keine Auswirkung auf die Suche nach Desktop-Updates.
+
+Mitteilungen können formatierten Text, Links und Bilder enthalten. Beim Laden eines Bildes erhält der Bildanbieter die üblichen Verbindungsdaten. Links öffnen sich in einem neuen Tab oder im Standardbrowser.
+
 ## Arbeitsbereichsmodi
 
 Mit **2D** und **3D** wechselst du zwischen Bildvorbereitung und Modellerzeugung.
@@ -40,19 +46,25 @@ Die meisten Seitenleistenbereiche lassen sich über ihre Überschrift einklappen
 
 **Rückgängig / Wiederholen** teilt den Bildbearbeitungsverlauf zwischen 2D und 3D. Es ist kein Rückgängig-Verlauf für Filamentänderungen, Kalibrierung, Schichthöhen oder Optimierungseinstellungen. Verwende dafür, sofern vorhanden, die Rücksetzfunktion des jeweiligen Bereichs und erstelle nach dem Wiederherstellen eines Bildstands das Modell neu.
 
-Im 2D-Modus macht **Strg+Z** (**Cmd+Z** unter macOS) eine Bildbearbeitung rückgängig, und **Strg+Umschalt+Z** (**Cmd+Umschalt+Z**) stellt sie wieder her. In bearbeitbaren Feldern, Dialogen, Popovers, Menüs und geöffneten Listen, beim Zuschneiden, während der Verarbeitung und im 3D-Modus werden die Kürzel ignoriert. Siehe [Tastenkürzel für den 2D-Verlauf](image-adjustments#2d-history-shortcuts).
+Im 2D-Modus macht **Strg+Z** (**Cmd+Z** unter macOS) eine Bildbearbeitung rückgängig, und **Strg+Umschalt+Z** (**Cmd+Umschalt+Z**) stellt sie wieder her. Unter Windows und Linux stellt auch **Strg+Y** sie wieder her. In bearbeitbaren Feldern, Dialogen, Popovers, Menüs und geöffneten Listen, beim Zuschneiden, während der Verarbeitung und im 3D-Modus werden die Kürzel ignoriert. Siehe [Tastenkürzel für den 2D-Verlauf](image-adjustments#2d-history-shortcuts).
 
 ## Experimenteller Mehrplattenmodus
 
 Der Schalter **Mehrplattenmodus** in den Einstellungen gehört zu einem unfertigen Ablauf. Er merkt sich die Auswahl und kann eine Vorschauanimation abspielen, teilt das Bild derzeit aber nicht auf, erstellt keine Kacheln, verteilt keine Objekte auf Druckplatten und verändert keine Exportgeometrie. Lass ihn für normale Drucke ausgeschaltet. Er ist keine Möglichkeit, ein zu großes Modell auf das Druckbett zu bringen.
 
+## Experimentelle WebAssembly-Beschleunigung
+
+Der Schalter **WebAssembly-Beschleunigung** in den Einstellungen führt **Raster glätten** und die Farbreduktion hinter **Anwenden** in der **Farbquantisierung** mit schnelleren WebAssembly-Versionen derselben Schritte aus. Die Farbreduktion gewinnt bei großen Fotos am meisten. Der Schalter ist standardmäßig aus. Das Ergebnis ist Pixel für Pixel identisch, du kannst ihn also jederzeit ein- oder ausschalten. Lässt sich die WebAssembly-Version nicht laden oder ausführen, übernimmt die Standardversion und der Schritt wird trotzdem fertig. Andere Werkzeuge sind noch nicht betroffen.
+
 ## Gespeicherte Druckeinstellungen
 
-Kromacut merkt sich im Browser Druckeinstellungen wie **Pixelgröße (XY)**, **Schichthöhe**, **Höhe der ersten Schicht**, **Effektive Linienbreite** und **Glatte Vernetzung**.
+Kromacut merkt sich im Browser Druckeinstellungen wie **Pixelgröße**, **Schichthöhe**, **Erste Schicht**, **Linienbreite** und **Glatte Vernetzung**.
 
 Verwende die Rücksetz-Schaltfläche unter **3D-Druckeinstellungen**, um zu den Standardwerten dieses Bereichs zurückzukehren, einschließlich 0,42 mm effektiver Linienbreite.
 
 Gespeicherte Einstellungen gehören lokal zum aktuellen Browser und zur Website beziehungsweise zur Desktop-App. Sie sind weder eine Sicherung des Motivs noch ein vollständig gespeichertes Projekt. Verschiedene Browser und die Desktop-App müssen sie nicht teilen. Exportiere wichtige Paletten und Filamentprofile, bevor du App- oder Browserdaten löschst. Das Laden eines Profils stellt dessen Filamente und Daten wieder her, kein Bild und kein fertig erstelltes Netz.
+
+Filamentprofile mit ihren Kalibrierungs- und Erscheinungsdaten liegen im größeren IndexedDB-Speicher des Browsers statt in den wenigen Megabyte des gewöhnlichen Website-Speichers. Profile aus früheren Versionen werden beim ersten Öffnen dieser Version automatisch und unverändert dorthin verschoben. Ist IndexedDB nicht verfügbar, etwa in manchen privaten Fenstern, bleiben Profile im gewöhnlichen Website-Speicher, wo sehr große Kalibrierungssätze möglicherweise nicht gespeichert werden können. Auch die Wiederherstellungskopie des Arbeitsbilds liegt in IndexedDB; siehe [Rückgängig, Herunterladen und Leeren](loading-images#undo-download-and-clear).
 
 ## Gespeicherter Auto-paint-Zustand
 
@@ -65,7 +77,7 @@ Auto-paint-Einstellungen bleiben sitzungsübergreifend erhalten, darunter:
 - Farbtrennung erhalten, deren ΔE-Grenze für eindeutige Zuordnung und die Vorgabe, ob jede Farbe eindeutig zugeordnet werden muss.
 - Gesamtlimit für Wiederholungen, also die gemeinsam genutzten zusätzlichen Filamentvorkommen im Stapel.
 - Übergangsdetail und Höhen-Dithering.
-- Effektive Linienbreite, bearbeitet unter **3D-Druckeinstellungen**, für Breitenwarnungen, die Bereinigung isolierter Punkte und Höhen-Dithering sowie die gespeicherte Auswahl **Isolierte Farbpunkte auslassen**. Diese Bereinigungsoption entfernt nicht jede Breitenwarnung und steuert nicht das Höhen-Dithering.
+- Linienbreite, bearbeitet unter **3D-Druckeinstellungen**, für Breitenwarnungen, die Bereinigung isolierter Punkte und Höhen-Dithering sowie die gespeicherte Auswahl **Isolierte Farbpunkte auslassen**. Diese Bereinigungsoption entfernt nicht jede Breitenwarnung und steuert nicht das Höhen-Dithering.
 - Flat Paint und dessen Auswahl für Bildseite oben ohne transparente Schicht.
 - Mehrkopfmodus, Druckkopfzahl, Suchtiefe und Farbgruppierung.
 - Optimierungsalgorithmus und Startwert.

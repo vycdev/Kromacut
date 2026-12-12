@@ -37,11 +37,11 @@ Prova nell’ordine:
 2. In Manuale verifica i colori. Molti colori creano molti spessori sovrapposti e quindi altezza.
 3. Riduci in **2D** se non serve ogni colore come strato distinto.
 4. In Manuale riduci uno o più spessori.
-5. Conferma che **Altezza strato** e **Altezza primo strato** coincidano con lo slicer.
+5. Conferma che **Altezza strato** e **Primo strato** coincidano con lo slicer.
 
 ## Il modello è troppo grande in X o Y
 
-Riduci **Dimensione pixel (XY)**. Ritaglia prima bordi o sfondo inutilizzati.
+Riduci **Dimensione pixel**. Ritaglia prima bordi o sfondo inutilizzati.
 
 ## L’immagine ha puntini o isole minuscole
 
@@ -57,7 +57,7 @@ Cause comuni:
 - Serve **Corrispondenza colori avanzata**.
 - Il soggetto importante è al centro o ai bordi, ma **Priorità regione** è **Uniforme**.
 
-Calibra e controlla **Affidabilità del risultato** per indizi.
+Calibra e apri **Risultati** per trovare indizi: l’elenco **Colori** mostra quali colori non corrispondono e **Passo successivo** indica cosa stampare o aggiungere.
 
 Verifica separatamente **Modello di aspetto**. Un punteggio alto non garantisce accuratezza fisica. **Solo stime** o zero ricette Matrix attive significa assenza di misure applicabili. Salvare un profilo calibrato non rende evidenze valide con qualsiasi altezza o set modificato. Vedi [Flussi di calibrazione](calibration-workflows).
 
@@ -73,9 +73,9 @@ Il **Limite corrispondenza unica** è un limite rigido di errore previsto. Con *
 
 Fai **Applica** in Regolazioni per incorporare l’aspetto prima di quantizzare, generare o scaricare. Anteprima e sorgente sono separate. Vedi [Regolazioni dell’immagine](image-adjustments).
 
-## Eliminare un campione non ha rimosso i pixel
+## Unire un colore non ha rimosso i pixel
 
-**Elimina** rimuove un’opzione e rimappa sui colori rimasti. Non è una gomma. Usa Gomma o alfa zero per ritagliare. La quantizzazione può rendere opachi pixel semitrasparenti: ricontrolla la sagoma.
+**Unisci a…** sposta i pixel di un colore in un altro colore. Non è una gomma, a meno che la destinazione sia il campione trasparente. Per ritagliare, unisci al campione trasparente, imposta alfa zero con **Ricolora…** o usa Gomma. La quantizzazione può rendere opachi pixel semitrasparenti: ricontrolla la sagoma.
 
 ## Raccogliere una traccia diagnostica Auto-paint
 
@@ -112,5 +112,9 @@ Un avviso che indica la creazione di un normale modello a testa singola signific
 ## Ritaglio o modifiche eccessive
 
 Usa **Annulla**. Ripeti è disponibile se annulli troppo.
+
+## L’app si è chiusa per errore o è stata ricaricata
+
+Riapri Kromacut nello stesso browser o nella stessa app desktop. L’ultima immagine di lavoro torna con fino a 30 passi di Annulla e 30 di Ripeti. Le regolazioni non applicate, le selezioni di ritaglio, le bozze di testo e i modelli 3D costruiti non tornano: ricostruisci il modello. Non viene ripristinato nulla dopo **Rimuovi immagine**, in una finestra privata che scarta i dati del sito o dopo aver cancellato i dati dell’app o del browser. Vedi [Annullare, scaricare e svuotare](loading-images#undo-download-and-clear).
 
 Successivo: [Domande frequenti](faq).

@@ -63,7 +63,7 @@ async function openFixture(page: Page, speck: boolean) {
 }
 
 async function resultPixels(page: Page) {
-    await page.getByRole('button', { name: 'Open preview', exact: true }).click();
+    await page.getByRole('button', { name: 'Preview', exact: true }).click();
     const dialog = page.getByRole('alertdialog');
     await dialog.getByRole('button', { name: 'Result', exact: true }).click();
     const canvas = dialog.getByTestId('printable-detail-canvas');

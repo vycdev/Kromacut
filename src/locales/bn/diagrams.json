@@ -389,19 +389,19 @@
     "withoutApplyTheseStepsStillUseTheUnderlying": "প্রয়োগ না করলে এই ধাপগুলো সরাসরি প্রিভিউ নয়, নিচের ছবি ব্যবহার করে।"
   },
   "34_quantization_pipeline": {
-    "title": "দুটি সীমা, দুটি আলাদা কাজ",
-    "description": "অ্যালগরিদমের ভার মধ্যবর্তী প্যালেটের সীমা ঠিক করে। স্বয়ংক্রিয়ের রঙের সংখ্যা চূড়ান্ত ফল সীমিত করে, অথবা নির্দিষ্ট প্যালেট অনুমোদিত চূড়ান্ত রং দেয়। কিছুই নয় শুধু প্রথম ধাপ বাদ দেয়।",
-    "twoLimitsTwoDifferentJobs": "দুটি সীমা, দুটি আলাদা কাজ",
-    "exampleWeight128AutoTarget16TheResult": "উদাহরণ: ভার 128 → স্বয়ংক্রিয় লক্ষ্য 16। ফলে কম রং থাকতে পারে।",
+    "title": "দুটি ধাপ, একটি সীমা আপনি ঠিক করেন",
+    "description": "ধাপ 1 উৎসকে একটি মধ্যবর্তী প্যালেটে ভাগ করে, যার আকার Kromacut অ্যালগরিদম অনুযায়ী বেছে নেয়। স্বয়ংক্রিয়ের রঙের সংখ্যা চূড়ান্ত ফল সীমিত করে, অথবা নির্দিষ্ট প্যালেট অনুমোদিত চূড়ান্ত রং দেয়। কিছুই নয় শুধু প্রথম ধাপ বাদ দেয়।",
+    "twoStagesOneLimitYouSet": "দুটি ধাপ, একটি সীমা আপনি ঠিক করেন",
+    "exampleKMeansAutoTarget16TheResult": "উদাহরণ: কে-মিনস → স্বয়ংক্রিয় লক্ষ্য 16। ফলে কম রং থাকতে পারে।",
     "sourceImage": "মূল ছবি",
     "manyColors": "অনেক রং",
     "bakedAdjustments": "প্রয়োগ করা সমন্বয়",
     "stage1Algorithm": "ধাপ 1: অ্যালগরিদম",
-    "weightUpTo128Colors": "ভার: সর্বোচ্চ 128 রং",
+    "intermediateSizeAutomatic": "মধ্যবর্তী আকার: স্বয়ংক্রিয়",
     "posterizeMedianCut": "পোস্টারাইজ · মিডিয়ান-কাট",
     "kMeansWuOctree": "K-মিনস · Wu · অক্ট্রি",
     "noneSkipsThisStage": "কিছুই নয় এই ধাপ বাদ দেয়",
-    "weightIsNotAPercentage": "ভার শতাংশ নয়",
+    "sameSettingsSameResult": "একই সেটিং, একই ফল",
     "stage2Auto": "ধাপ 2: স্বয়ংক্রিয়",
     "numberOfColors16": "রঙের সংখ্যা: 16",
     "finalResult16Colors": "চূড়ান্ত ফল ≤16 রং",
@@ -412,9 +412,9 @@
     "transparentPixelsStayTransparentPartiallyTransparentPixelsBecome": "স্বচ্ছ পিক্সেল স্বচ্ছ থাকে; আংশিক স্বচ্ছ পিক্সেল অস্বচ্ছ হয়।"
   },
   "35_swatch_operations": {
-    "title": "রং বদল, সরানো নাকি পুনর্ম্যাপ?",
-    "description": "তিনটি সাংকেতিক ছবি নতুন রং প্রয়োগ, শূন্য আলফা প্রয়োগ এবং রঙের নমুনা মুছে ফেলার তুলনা করে। মুছে ফেলা স্বচ্ছ গর্ত বানায় না, বাকি প্যালেটে ম্যাপ করে।",
-    "recolorRemoveOrRemap": "রং বদল, সরানো নাকি পুনর্ম্যাপ?",
+    "title": "রঙ বদলাবেন, সরাবেন, না মেশাবেন?",
+    "description": "তিনটি নকশাচিত্র নতুন রঙ প্রয়োগ, শূন্য আলফা প্রয়োগ এবং একটি রঙের নমুনাকে অন্য রঙে মেশানোর তুলনা করে। মেশানো শুধু সেই রঙের পিক্সেল সরায় এবং কোনো স্বচ্ছ ফাঁক রাখে না।",
+    "recolorRemoveOrMerge": "রঙ বদলাবেন, সরাবেন, না মেশাবেন?",
     "startingImageAmberBackgroundAndTwoDisconnectedPink": "শুরুর ছবি: অ্যাম্বার পটভূমি ও দুটি বিচ্ছিন্ন গোলাপি অঞ্চল।",
     "applyANewColor": "নতুন রং প্রয়োগ",
     "allExactMatchesRecolored": "সব হুবহু মেলা পিক্সেলের রং বদল",
@@ -422,11 +422,11 @@
     "applyAlpha0": "আলফা = 0 প্রয়োগ",
     "matchingPixelsDisappear": "মেলা পিক্সেল অদৃশ্য হয়",
     "checkerboardNoMaterial": "চেকারবোর্ড = উপকরণ নেই",
-    "deleteTheSwatch": "রঙের নমুনা মুছুন",
-    "mapToRemainingColors": "বাকি রঙে ম্যাপ করুন",
+    "mergeIntoAnotherColor": "অন্য রঙে মেশান",
+    "pixelsTakeTheTargetColor": "পিক্সেল লক্ষ্য রঙ নেয়",
     "noTransparentHoles": "স্বচ্ছ গর্ত হয় না",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "মুছে ফেলা নির্বাচিত রং-কমানোর পদ্ধতি আবার চালায়, তাই ছবির অন্য রংও বদলাতে পারে।",
-    "chooseNoneForDirectRemappingUseEraserOr": "সরাসরি পুনর্ম্যাপের জন্য কিছুই নয় বাছুন; পটভূমি সরাতে ইরেজার বা আলফা = 0 ব্যবহার করুন।"
+    "mergeMovesOnlyThatColorsPixels": "রঙের সংখ্যা যা-ই হোক, মেশানো শুধু সেই রঙের পিক্সেল সরায়; একবার পূর্বাবস্থায় ফেরান চাপলেই ফিরে আসে।",
+    "toRemoveABackgroundUseEraserOrAlpha0": "পটভূমি সরাতে রাবার, আলফা = 0 বা স্বচ্ছ রঙের নমুনায় মেশানো ব্যবহার করুন।"
   },
   "36_dedither_neighbors": {
     "title": "প্রতিবেশীর সমর্থন, ঝাপসার ব্যাসার্ধ নয়",
@@ -445,7 +445,7 @@
     "pass1NewImagePass2NewImage": "পাস 1 → নতুন ছবি → পাস 2 → নতুন ছবি। বেশি পাস ছোট বৈশিষ্ট্য মুছে দিতে পারে।",
     "weight19Default4": "ভার 1–9 (ডিফল্ট 4)",
     "passes110Default1": "পাস 1–10 (ডিফল্ট 1)",
-    "tiedChoicesCanVary": "সমান সংখ্যার পছন্দ বদলাতে পারে।"
+    "tiesFollowAFixedPattern": "সমান ভোটে নির্দিষ্ট নিয়মে বাছাই হয়।"
   },
   "40_build_export_snapshot": {
     "title": "নির্মাণ এক্সপোর্টের মডেল ধরে রাখে",

@@ -166,6 +166,15 @@ export const OPACITY_JND = 2.0;
  */
 export const FRONTLIT_TD_SCALE = 0.1;
 
+/**
+ * Smallest hiding distance a user can type. Uncalibrated filaments are simulated
+ * with the typed value, so this is also the floor for their channel HDs.
+ */
+export const MIN_HIDING_DISTANCE = 0.01;
+/**
+ * Calibration fit bound, kept for wedge fits and stored calibrations, which
+ * stay at or above it. Typed values are not raised to it.
+ */
 const FRONTLIT_TD_MIN = 0.05;
 const FRONTLIT_TD_MAX = 12.0;
 const JND_FIT_MIN = 1.0;
@@ -794,15 +803,21 @@ export function predictOpacityLayersForTds(
 export function deriveChannelTds(
     filamentColor: string,
     tdSingle: number,
-    selectivityStrength = 1
+    selectivityStrength = 1,
+    minHd = FRONTLIT_TD_MIN
 ): CalibrationRgb {
     const rgb = hexToRgb(filamentColor) ?? [128, 128, 128];
     const raw = rgb.map((c) => 1 + (c / 255) * 5.8) as CalibrationRgb;
     const anchor = Math.max(raw[0], raw[1], raw[2]);
     const strength = Math.max(0, selectivityStrength);
     return raw.map((value) =>
-        clamp(tdSingle * Math.pow(value / anchor, strength), FRONTLIT_TD_MIN, FRONTLIT_TD_MAX)
+        clamp(tdSingle * Math.pow(value / anchor, strength), minHd, FRONTLIT_TD_MAX)
     ) as CalibrationRgb;
+}
+
+/** Channel HDs for an uncalibrated filament: the typed HD, floored only at the input minimum. */
+export function typedChannelHds(filament: { color: string; td: number }): CalibrationRgb {
+    return deriveChannelTds(filament.color, filament.td, 1, MIN_HIDING_DISTANCE);
 }
 
 function resolveCalibrationChannelHds(
@@ -867,7 +882,7 @@ export function channelHds(filament: {
     const calibration = activeFrontlitCalibration(filament);
     return calibration
         ? resolveCalibrationChannelHds(calibration, filament.color)
-        : deriveChannelTds(filament.color, filament.td);
+        : typedChannelHds(filament);
 }
 
 /** Conservative channel prior used when stronger substrate evidence is unavailable. */
@@ -879,7 +894,7 @@ export function quickFrontlitChannelHds(filament: {
     const calibration = activeFrontlitCalibration(filament);
     return calibration
         ? quickCalibrationChannelHds(calibration, filament.color)
-        : deriveChannelTds(filament.color, filament.td);
+        : typedChannelHds(filament);
 }
 
 /**
@@ -895,7 +910,7 @@ export function channelHdsForSubstrate(
 ): CalibrationRgb {
     const calibration = activeFrontlitCalibration(filament);
     if (!calibration) {
-        return deriveChannelTds(filament.color, filament.td);
+        return typedChannelHds(filament);
     }
     const reads = calibration.reads ?? [
         { baseColor: calibration.baseColor, opacityLayers: calibration.opacityLayers },
@@ -933,7 +948,7 @@ export function frontlitCalibrationDiagnostics(filament: {
 }): FrontlitCalibrationDiagnostics {
     const calibration = activeFrontlitCalibration(filament);
     if (!calibration) {
-        const td = deriveChannelTds(filament.color, filament.td);
+        const td = typedChannelHds(filament);
         return {
             active: false,
             channelSource: 'none',

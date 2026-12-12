@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 export interface UseDropzone {
     dragOver: boolean;
     onDragOver: (e: React.DragEvent) => void;
-    onDragLeave: () => void;
+    onDragLeave: (e: React.DragEvent) => void;
     onDrop: (e: React.DragEvent) => void;
 }
 
@@ -18,13 +18,17 @@ export function useDropzone(options: {
     const onDragOver = useCallback(
         (e: React.DragEvent) => {
             e.preventDefault();
-            if (!enabled) return;
+            // Only files can be dropped; dragged text or links do not light up the zone.
+            if (!enabled || !Array.from(e.dataTransfer.types).includes('Files')) return;
             setDragOver(true);
         },
         [enabled]
     );
 
-    const onDragLeave = useCallback(() => {
+    const onDragLeave = useCallback((e: React.DragEvent) => {
+        // Moving onto a child also fires dragleave on the zone; only leaving it counts.
+        const next = e.relatedTarget;
+        if (next instanceof Node && e.currentTarget.contains(next)) return;
         setDragOver(false);
     }, []);
 

@@ -4,6 +4,56 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
+## v4.4.0 - 2026-12-12
+
+Save a design as a project, clean up its colors and outlines in 2D, and give each color its own filament stack in Auto-paint. Kromacut also uses less memory when exporting large 3MF files.
+
+### Upgrade notes
+
+- **Set layer heights before tuning individual colors.** Changing **Layer height** resets manual color thicknesses. Changing **First layer** resets the first color to its minimum. If the first layer is thinner than a regular layer, the model, swap plan, instructions and 3MF all use one regular layer for the first layer. Match that value in your slicer when using STL. Check the layer preview and color changes before printing (#179, #180, #182, #195).
+- **Recheck older designs when rebuilding.** Reducing the same source image can now produce different colors. Auto-paint also honors uncalibrated Hiding Distances down to 0.01 mm, so a stack using an opaque filament can be shorter. Calibrated filaments keep their existing fit limits.
+- **Filament profiles migrate automatically.** Kromacut copies saved profiles and calibration data to IndexedDB to make room for larger collections. It verifies the copy before removing the old one and falls back to localStorage if needed. The `.kapp` and `.kfil` formats are unchanged (#228).
+
+### Added
+
+- **Project files (#25).** Use **Save project** to keep an image, adjustments, quantization settings, selected palettes, working filaments and print settings in one portable `.kproj` file. **Open project** checks the file before replacing your workspace and adds missing custom palettes. Rebuild the 3D model after opening. Undo history, individual color slice edits and generated models stay out of the file. The limits are 16 megapixels per image and 128 MiB per archive.
+- **In-app announcements.** The web and desktop editors show each scheduled Kromacut announcement once per browser profile or desktop installation. Messages support Markdown links, images, bold, italics, lists and line breaks. Expired notices disappear automatically. Turn off **In-app announcements** in Settings to stop checking for them.
+- **Local recovery (#228).** After a reload, closed tab or crash, Kromacut can restore the working image and up to 30 Undo and 30 Redo steps on the same device. The 256 MB history budget and available storage can limit recovery. Unapplied changes and 3D builds are excluded. **Remove image** clears the recovery copy.
+- **Border and Round edges (#267, #268).** Outline an irregular shape or frame a photo, then round the corners. Both tools treat everything outside the image as transparent, preview changes live and apply in one Undo step. Border supports inside, outside and centered placement, rounded or square corners and optional borders around holes. Only Border can grow the canvas. Round edges can fill inner corners, round holes and protect thin details.
+- **Combine palettes (#166, #167, #218).** Check multiple built-in, supplier or custom palettes to use their colors together. New reference palettes cover Polymaker Panchroma Basic PLA, Prusament PLA and PETG, SUNLU PLA Classic and ELEGOO PLA. The color reduction guide includes sources and credits. These swatches are reference colors for 2D work.
+- **Keep detail.** When matching a fixed palette, try to preserve edges between similar colors. This can trade some color accuracy for detail. A notice identifies missing tones when a large part of the image has no close match.
+- **Find and merge colors.** Image colors lists the most used colors first, with a choice of grid or list view. Hover over a swatch to find its pixels, or pick a pixel to find its swatch. **Merge into…** previews a replacement using a touching color, a close match or a color picked from the image. **Recolor…** still opens the color picker.
+- **Clean up colors.** On images with up to 256 colors, **Clean edges** removes stray shades along outlines. **Merge small colors** combines little-used shades with nearby colors and can protect thin lines. Undo either action in one step.
+- **Per-region stacks (#151).** Auto-paint can give each image color a separate stack in relief or either Flat Paint orientation. Set **Max filaments per layer** to suit your printer. This option needs multi-material printing, exports 3MF only and turns off Multi-head. The instructions explain how to assign each filament. If the planner needs to fall back to a shared sequence, the app tells you.
+- **Snapmaker U1 · SnapSpeed PLA.** Select this Auto-paint template to load white, black, yellow and red PLA with 4,096 stack measurements. Use a 0.08 mm layer height to apply the measurements. The four boards were printed with a 0.2 mm first layer. Saving or exporting the unchanged template preserves the calibration.
+- **Experimental WebAssembly acceleration (#68).** An optional switch in Settings speeds up Dedither and the pixel counting and recoloring steps of color reduction. It defaults to off and falls back to JavaScript when needed.
+- **Ctrl+Y on Windows and Linux (#192).** Redo a 2D edit with Ctrl+Y or Ctrl+Shift+Z.
+- **One-time GitHub star invitation.** After your first successful export or Open in Slicer, you can star the project or dismiss the card permanently.
+
+### Changed
+
+- **Getting started.** Drop an image, choose a file or try a sample. A recovered session opens directly. New users start 3D in Auto-paint and can load a supplier template. Returning users keep their last paint mode.
+- **Auto-paint results (#122).** Switch between the 3D model and a full results pane with predicted colors, confidence, color differences and a suggested next step. **Details** takes you to the color breakdown without shifting the app. A visible reminder tells you when to rebuild.
+- **3D controls.** Help is available from the info buttons. Open a filament's status menu to calibrate it, estimate HD or convert from TD. The four print settings now share a compact grid.
+- **More responsive editing (#165).** Large image adjustments render in tiles in the background. Dedither also runs in a worker and now resolves ties consistently. On a 3888×2916 test photo in Chromium, one pass took about 1.5 seconds, down from 5.3 seconds.
+- **Color reduction.** Kromacut chooses Algorithm Weight automatically. K-means gives repeatable results. Auto considers both color distance and pixel count when merging shades, helping outlines and large areas stay distinct. Results vary by image and algorithm.
+- **Smaller Standard exports.** Simpler flat faces preserve the layer outlines in the preview, 3MF and Greedy STL. On the logo and photo fixtures, Greedy 3MF files were 11–21% smaller and Smooth 3MF files were 11–15% smaller. Complex regions can still use the previous mesher.
+- **Faster Multi-head builds (#191).** Meshing visits each region's own pixels, which reduces work on photos with many colors. The resulting mesh stays the same.
+
+### Fixed
+
+- **Workspace scrolling.** Scrolling a long sidebar or Auto-paint report keeps the app header in place and no longer reveals empty space below the workspace.
+- **Large 3MF files (#228).** Exports compress the model as it is written, show progress while building solids and use Zip64 for very large entries. On a 736×1313, 30-color per-region relief, peak page memory in headless Chromium fell from 7.6 GB to 3.3 GB. Large models can still need several gigabytes.
+- **Flat Paint and per-region seams.** Adjacent regions using the same filament at the same height now share one solid, removing internal walls that slicers could trace through a single color.
+- **Smoothed relief STL (#111).** Multilayer reliefs now export as one closed stepped solid without internal layer caps. Smoothed edges and diagonal bridges can differ slightly from the preview, and the STL can be larger. A fallback also handles thin regions that previously failed during smoothed cap triangulation.
+- **Multi-head 3MF names (#201).** Part names now match the print layer, head and filament in the Head Schedule, making assignments easier to check in a slicer.
+- **Color heights (#181).** Heights at the 10 mm limit now stop on the last printable layer boundary at or below the limit.
+- **2D edits (#190, #199).** Wu color reduction no longer collapses photos to one color. Cancelling a crop during a save discards it. Editing after Undo releases unused images from memory.
+- **Desktop saves and slicers (#194, #196, #230).** Rapid saves no longer reuse temporary names. The chooser drops expired Browse entries. Windows and Linux report a slicer that fails immediately after launch.
+- **Export feedback (#193).** Keyboard focus returns after export, and starting another export immediately keeps its progress visible.
+
+Thanks to JohnSt99 and Asish Kumar for their contributions. See the [detailed development notes and test results](https://github.com/vycdev/Kromacut/blob/06d3331bad6bddd33b1de39a42a8c53cc345f9a9/CHANGELOG.md#unreleased) for the full measurements, limitations and regression coverage.
+
 ## v4.3.0 - 2026-11-22
 
 ### Upgrade notes

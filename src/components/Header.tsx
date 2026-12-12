@@ -46,8 +46,11 @@ import {
 } from '@/lib/updatePreferences';
 import {
     getMultiPlateEnabled,
+    getWasmEnabled,
     saveMultiPlateEnabled,
+    saveWasmEnabled,
     subscribeToMultiPlateEnabled,
+    subscribeToWasmEnabled,
 } from '@/lib/experimentalFeatures';
 import logo from '../assets/logo.png';
 import redditIcon from '../assets/reddit.svg';
@@ -71,6 +74,7 @@ interface SlicerSetting {
 }
 
 interface Props {
+    notifications: { enabled: boolean; change: (enabled: boolean) => void };
     docsOpen: boolean;
     onBackToApp: () => void;
     onOpenDocs: () => void;
@@ -86,12 +90,19 @@ const legalLinks = [
     { path: '/awards', labelKey: 'public:navigation.awards' },
 ] as const;
 
-export const Header: React.FC<Props> = ({ docsOpen, onBackToApp, onOpenDocs, slicer }) => {
+export const Header: React.FC<Props> = ({
+    docsOpen,
+    onBackToApp,
+    onOpenDocs,
+    slicer,
+    notifications,
+}) => {
     const { t, i18n } = useTranslation('common');
     const [themeMode, setThemeMode] = React.useState<ThemeMode>(() => getStoredThemeMode());
     const [settingsOpen, setSettingsOpen] = React.useState(false);
     const [checkOnStartup, setCheckOnStartup] = React.useState(() => getUpdateCheckOnStartup());
     const [multiPlateEnabled, setMultiPlateEnabled] = React.useState(() => getMultiPlateEnabled());
+    const [wasmEnabled, setWasmEnabled] = React.useState(() => getWasmEnabled());
     const [diagnosticsEnabled, setDiagnosticsEnabled] = React.useState(() =>
         getAutoPaintDiagnosticsEnabled()
     );
@@ -104,8 +115,10 @@ export const Header: React.FC<Props> = ({ docsOpen, onBackToApp, onOpenDocs, sli
         : null;
     const [updateError, setUpdateError] = React.useState('');
     const settingsTitleId = React.useId();
+    const notificationSwitchId = React.useId();
     const updateStartupSwitchId = React.useId();
     const multiPlateSwitchId = React.useId();
+    const wasmSwitchId = React.useId();
     const slicerTitleId = React.useId();
     const slicerCurrentId = React.useId();
     const diagnosticsSwitchId = React.useId();
@@ -191,6 +204,10 @@ export const Header: React.FC<Props> = ({ docsOpen, onBackToApp, onOpenDocs, sli
 
     React.useEffect(() => {
         return subscribeToMultiPlateEnabled(setMultiPlateEnabled);
+    }, []);
+
+    React.useEffect(() => {
+        return subscribeToWasmEnabled(setWasmEnabled);
     }, []);
 
     React.useEffect(() => {
@@ -538,6 +555,26 @@ export const Header: React.FC<Props> = ({ docsOpen, onBackToApp, onOpenDocs, sli
                             </div>
                         </section>
 
+                        <div className="mt-5 flex items-center justify-between gap-4 border-t border-border pt-5">
+                            <label
+                                htmlFor={notificationSwitchId}
+                                className="min-w-0 cursor-pointer"
+                            >
+                                <span className="block text-sm font-medium">
+                                    {t('settings.notifications')}
+                                </span>
+                                <span className="mt-1 block text-xs text-muted-foreground">
+                                    {t('settings.notificationsDescription')}
+                                </span>
+                            </label>
+                            <Switch
+                                id={notificationSwitchId}
+                                checked={notifications.enabled}
+                                onCheckedChange={notifications.change}
+                                aria-label={t('settings.notifications')}
+                            />
+                        </div>
+
                         {slicer && (
                             <section
                                 className="mt-5 space-y-3 border-t border-border pt-5"
@@ -799,6 +836,31 @@ export const Header: React.FC<Props> = ({ docsOpen, onBackToApp, onOpenDocs, sli
                                         checked={multiPlateEnabled}
                                         onCheckedChange={setMultiPlate}
                                         aria-label={t('settings.multiPlateEnable')}
+                                    />
+                                </div>
+                            </div>
+                            <div className="rounded-md border border-border bg-background p-3">
+                                <div className="flex items-center justify-between gap-4">
+                                    <label
+                                        htmlFor={wasmSwitchId}
+                                        className="min-w-0 cursor-pointer"
+                                    >
+                                        <div className="text-sm font-medium text-foreground">
+                                            {t('settings.wasm')}
+                                        </div>
+                                        <div className="mt-1 text-xs text-muted-foreground">
+                                            {t('settings.wasmDescription')}
+                                        </div>
+                                    </label>
+                                    <Switch
+                                        id={wasmSwitchId}
+                                        checked={wasmEnabled}
+                                        onCheckedChange={(enabled) => {
+                                            saveWasmEnabled(enabled);
+                                            setWasmEnabled(enabled);
+                                        }}
+                                        aria-label={t('settings.wasmEnable')}
+                                        data-testid="settings-wasm-switch"
                                     />
                                 </div>
                             </div>

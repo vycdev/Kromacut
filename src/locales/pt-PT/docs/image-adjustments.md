@@ -49,6 +49,8 @@ Exceto Exposição e Matiz, os controlos usam passos inteiros. O alfa não muda.
 
 **Aplicar** incorpora o aspeto na imagem subjacente, repõe os controlos a zero e cria um passo no histórico. Não reduz cores, gera o modelo nem muda definições de impressão.
 
+A pré-visualização e Aplicar são executadas em segundo plano quando possível. Enquanto Aplicar decorre, os controlos de ajuste aguardam. Se uma pré-visualização falhar, **Repetir pré-visualização** volta a calcular as definições atuais. Se Aplicar falhar, a imagem atual e os valores dos controlos mantêm-se para que possa tentar novamente.
+
 A distinção importa:
 
 - **Quantização, Redimensionar imagem, Transferir imagem e geração 3D usam a imagem de trabalho subjacente**, não ajustes por aplicar.
@@ -66,7 +68,7 @@ Aplicações repetidas atuam na imagem já editada, acumulando corte e perda de 
 
 ## Atalhos do histórico 2D
 
-Usa **Ctrl+Z** (**Cmd+Z** no macOS) para anular uma edição e **Ctrl+Shift+Z** (**Cmd+Shift+Z**) para a refazer. Estes atalhos funcionam no modo 2D, fora dos campos de texto, campos numéricos, caixas de diálogo e menus ou listas abertos. Ficam desativados durante o recorte ou processamento e não alteram a imagem no separador 3D.
+Usa **Ctrl+Z** (**Cmd+Z** no macOS) para anular uma edição e **Ctrl+Shift+Z** (**Cmd+Shift+Z**) para a refazer. No Windows e no Linux, **Ctrl+Y** também refaz. Estes atalhos funcionam no modo 2D, fora dos campos de texto, campos numéricos, caixas de diálogo e menus ou listas abertos. Ficam desativados durante o recorte ou processamento e não alteram a imagem no separador 3D.
 
 Espera que a quantização ou a remoção de dithering termine antes de importar ou editar outra imagem. Os resultados de edições anteriores são descartados se a imagem tiver mudado ou se tiver começado outro processamento.
 

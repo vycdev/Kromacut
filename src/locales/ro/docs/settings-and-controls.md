@@ -26,6 +26,12 @@ Dialogul de setări include legături către documentație, Discord, Reddit, Git
 
 În aplicația desktop, Setările au și un rând **Deschide în slicer**, care arată slicerul folosit de **Deschide în slicer**: **Întreabă de fiecare dată**, **Implicit în sistem** sau numele și locația slicerului salvat. **Schimbă** deschide selectorul de slicer și salvează slicerul ales, fără să deschidă vreun fișier. **Uită** apare când este salvată o alegere și face ca Kromacut să întrebe din nou. Consultă [Salvare și anulare](generating-exporting-output#saving-and-cancelling).
 
+Editorul web și cel desktop caută anunțuri pe GitHub la deschidere și la fiecare 15 minute cât timp sunt vizibile. Opțiunea este activată implicit. GitHub primește datele obișnuite de conectare. Identificatorii anunțurilor deja afișate rămân pe dispozitiv. Dezactivează **Anunțuri în aplicație** din Setări pentru a opri aceste cereri.
+
+Fiecare anunț apare o singură dată în acest profil de browser sau în aplicația desktop și dispare când expiră. Îl poți închide cu ×. Dezactivarea anunțurilor nu schimbă verificarea actualizărilor aplicației desktop.
+
+Anunțurile pot include text formatat, linkuri și imagini. La încărcarea unei imagini, serverul care o găzduiește primește datele obișnuite de conectare. Linkurile se deschid într-o filă nouă sau în browserul implicit.
+
 ## Modurile spațiului de lucru
 
 Folosește butoanele **2D** și **3D** pentru a comuta între pregătirea imaginii și generarea modelului.
@@ -40,19 +46,25 @@ Majoritatea secțiunilor laterale pot fi restrânse apăsând titlul. Restrânge
 
 **Anulează / Refă** folosește același istoric al editării imaginii în 2D și 3D. Nu este un istoric de anulare pentru editările filamentelor, calibrare, înălțimi de strat sau setările optimizatorului. Folosește resetarea proprie fiecărui panou, unde există, și regenerează după restaurarea unei stări a imaginii.
 
-În 2D, **Ctrl+Z** (**Cmd+Z** pe macOS) anulează o editare a imaginii, iar **Ctrl+Shift+Z** (**Cmd+Shift+Z**) o reface. Comenzile rapide sunt ignorate în câmpurile editabile, în dialoguri, ferestre pop-up, meniuri și liste deschise, în timpul decupării sau al procesării și în 3D. Consultă [Comenzi rapide pentru istoricul 2D](image-adjustments#2d-history-shortcuts).
+În 2D, **Ctrl+Z** (**Cmd+Z** pe macOS) anulează o editare a imaginii, iar **Ctrl+Shift+Z** (**Cmd+Shift+Z**) o reface. Pe Windows și Linux, o reface și **Ctrl+Y**. Comenzile rapide sunt ignorate în câmpurile editabile, în dialoguri, ferestre pop-up, meniuri și liste deschise, în timpul decupării sau al procesării și în 3D. Consultă [Comenzi rapide pentru istoricul 2D](image-adjustments#2d-history-shortcuts).
 
 ## Modul experimental multiplacă
 
 Comutatorul **Mod multiplacă** din Setări este un flux neterminat. Memorează preferința și poate reda o animație de previzualizare, dar momentan nu împarte imaginea, nu creează dale, nu distribuie obiecte pe plăci și nu schimbă geometria exportată. Lasă-l dezactivat pentru imprimarea obișnuită. Nu îl folosi pentru a încadra un model prea mare pe patul imprimantei.
 
+## Accelerare WebAssembly experimentală
+
+Comutatorul **Accelerare WebAssembly** din Setări rulează **Eliminare dithering** și reducerea culorilor din spatele butonului **Aplică** din **Setări de cuantizare** cu versiuni WebAssembly mai rapide ale acelorași pași. Reducerea culorilor câștigă cel mai mult la fotografiile mari. Este dezactivat implicit. Rezultatul este identic pixel cu pixel, deci îl poți porni sau opri oricând. Dacă versiunea WebAssembly nu se poate încărca sau rula, preia versiunea standard și pasul se încheie oricum. Celelalte instrumente nu sunt încă afectate.
+
 ## Setările de imprimare salvate
 
-Kromacut memorează în browser setări precum **Dimensiunea pixelului (XY)**, **Înălțimea stratului**, **Înălțimea primului strat**, **Lățimea efectivă a liniei** și **Geometrie netezită**.
+Kromacut memorează în browser setări precum **Dimensiunea pixelului**, **Înălțimea stratului**, **Primul strat**, **Lățimea liniei** și **Geometrie netezită**.
 
 Folosește butonul de resetare din **Setări de imprimare 3D** pentru a reveni la valorile implicite ale secțiunii, inclusiv 0,42 mm pentru lățimea efectivă a liniei.
 
 Setările memorate sunt locale browserului/site-ului sau aplicației desktop curente. Nu sunt o copie de siguranță a imaginii ori un proiect complet salvat, iar browserele separate și aplicația desktop nu trebuie să le partajeze. Exportă paletele și profilurile importante înainte de a șterge datele aplicației/browserului. Încărcarea unui profil restaurează filamentele și datele sale, nu o imagine sau o geometrie deja generată.
+
+Profilurile de filament, cu datele lor de calibrare și de aspect, sunt păstrate în spațiul IndexedDB al browserului, mult mai mare decât cei câțiva megaocteți ai spațiului obișnuit al site-ului. Profilurile salvate de versiunile anterioare sunt mutate acolo automat, nemodificate, la prima deschidere a acestei versiuni. Dacă IndexedDB nu este disponibil, ca în unele ferestre private, profilurile rămân în spațiul obișnuit al site-ului, unde seturile de calibrare foarte mari pot să nu se salveze. Copia de recuperare a imaginii de lucru este păstrată tot în IndexedDB; vezi [Anulare, descărcare și golire](loading-images#undo-download-and-clear).
 
 ## Starea Auto-paint salvată
 
@@ -65,7 +77,7 @@ Setările Auto-paint sunt păstrate între sesiuni, inclusiv:
 - Păstrarea separării culorilor, limita sa ΔE pentru potrivire unică și dacă fiecare culoare necesită o potrivire unică.
 - Limita totală de repetări (apariții suplimentare ale filamentelor, împărțite în întreaga stivă).
 - Detalierea tranzițiilor și ditheringul de înălțime.
-- Lățimea efectivă a liniei (editată în **Setări de imprimare 3D**) pentru avertismente de lățime, curățarea punctelor izolate și dithering de înălțime, plus preferința salvată **Omite punctele de culoare izolate**. Preferința de curățare nu elimină toate avertismentele de lățime și nu controlează ditheringul de înălțime.
+- Lățimea liniei (editată în **Setări de imprimare 3D**) pentru avertismente de lățime, curățarea punctelor izolate și dithering de înălțime, plus preferința salvată **Omite punctele de culoare izolate**. Preferința de curățare nu elimină toate avertismentele de lățime și nu controlează ditheringul de înălțime.
 - Flat Paint și preferința sa pentru fața în sus, fără strat transparent.
 - Modul cu mai multe capete, numărul de capete, profunzimea căutării și gruparea culorilor.
 - Algoritmul optimizatorului și sămânța aleatorie.

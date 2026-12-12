@@ -389,19 +389,19 @@
     "withoutApplyTheseStepsStillUseTheUnderlying": "लागू किए बिना ये चरण तुरंत पूर्वावलोकन नहीं, नीचे के चित्र का इस्तेमाल करते हैं।"
   },
   "34_quantization_pipeline": {
-    "title": "दो सीमाएँ, दो अलग काम",
-    "description": "एल्गोरिदम भार मध्यवर्ती पैलेट की सीमा तय करता है। स्वचालित की रंग संख्या अंतिम परिणाम सीमित करती है, या तय पैलेट अनुमत अंतिम रंग देता है। कोई नहीं केवल पहला चरण छोड़ता है।",
-    "twoLimitsTwoDifferentJobs": "दो सीमाएँ, दो अलग काम",
-    "exampleWeight128AutoTarget16TheResult": "उदाहरण: भार 128 → स्वचालित लक्ष्य 16। परिणाम में कम रंग हो सकते हैं।",
+    "title": "दो चरण, एक सीमा जो आप तय करते हैं",
+    "description": "चरण 1 स्रोत को एक मध्यवर्ती पैलेट में समूहित करता है, जिसका आकार Kromacut एल्गोरिदम के अनुसार चुनता है। स्वचालित की रंग संख्या अंतिम परिणाम सीमित करती है, या तय पैलेट अनुमत अंतिम रंग देता है। कोई नहीं केवल पहला चरण छोड़ता है।",
+    "twoStagesOneLimitYouSet": "दो चरण, एक सीमा जो आप तय करते हैं",
+    "exampleKMeansAutoTarget16TheResult": "उदाहरण: K-मीन्स → स्वचालित लक्ष्य 16। परिणाम में कम रंग हो सकते हैं।",
     "sourceImage": "स्रोत चित्र",
     "manyColors": "कई रंग",
     "bakedAdjustments": "लागू समायोजन",
     "stage1Algorithm": "चरण 1: एल्गोरिदम",
-    "weightUpTo128Colors": "भार: अधिकतम 128 रंग",
+    "intermediateSizeAutomatic": "मध्यवर्ती आकार: स्वचालित",
     "posterizeMedianCut": "पोस्टराइज़ · मीडियन-कट",
     "kMeansWuOctree": "K-मीन्स · Wu · ऑक्ट्री",
     "noneSkipsThisStage": "कोई नहीं यह चरण छोड़ता है",
-    "weightIsNotAPercentage": "भार प्रतिशत नहीं है",
+    "sameSettingsSameResult": "वही सेटिंग, वही परिणाम",
     "stage2Auto": "चरण 2: स्वचालित",
     "numberOfColors16": "रंग संख्या: 16",
     "finalResult16Colors": "अंतिम परिणाम ≤16 रंग",
@@ -412,9 +412,9 @@
     "transparentPixelsStayTransparentPartiallyTransparentPixelsBecome": "पारदर्शी पिक्सेल पारदर्शी रहते हैं; आंशिक पारदर्शी पिक्सेल अपारदर्शी होते हैं।"
   },
   "35_swatch_operations": {
-    "title": "रंग बदलें, हटाएँ या फिर मैप करें?",
-    "description": "तीन सांकेतिक चित्र नया रंग लागू करने, शून्य अल्फ़ा लागू करने और रंग नमूना मिटाने की तुलना करते हैं। मिटाना पारदर्शी छेद बनाने के बजाय बचे पैलेट में मैप करता है।",
-    "recolorRemoveOrRemap": "रंग बदलें, हटाएँ या फिर मैप करें?",
+    "title": "रंग बदलें, हटाएँ या मिलाएँ?",
+    "description": "तीन योजनाबद्ध चित्र नया रंग लागू करने, शून्य अल्फ़ा लागू करने और किसी रंग नमूने को दूसरे रंग में मिलाने की तुलना करते हैं। मिलाना केवल उस रंग के पिक्सेल बदलता है और पारदर्शी छेद नहीं छोड़ता।",
+    "recolorRemoveOrMerge": "रंग बदलें, हटाएँ या मिलाएँ?",
     "startingImageAmberBackgroundAndTwoDisconnectedPink": "शुरुआती चित्र: अंबर पृष्ठभूमि और दो अलग गुलाबी क्षेत्र।",
     "applyANewColor": "नया रंग लागू करें",
     "allExactMatchesRecolored": "सभी सटीक मिलानों का रंग बदलता है",
@@ -422,11 +422,11 @@
     "applyAlpha0": "अल्फ़ा = 0 लागू करें",
     "matchingPixelsDisappear": "मेल खाते पिक्सेल गायब",
     "checkerboardNoMaterial": "चौखाना = सामग्री नहीं",
-    "deleteTheSwatch": "रंग नमूना मिटाएँ",
-    "mapToRemainingColors": "बचे रंगों में मैप करें",
+    "mergeIntoAnotherColor": "दूसरे रंग में मिलाएँ",
+    "pixelsTakeTheTargetColor": "पिक्सेल लक्ष्य रंग ले लेते हैं",
     "noTransparentHoles": "पारदर्शी छेद नहीं",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "मिटाना चुना रंग-कटौती एल्गोरिदम फिर चलाता है, इसलिए चित्र के दूसरे रंग भी बदल सकते हैं।",
-    "chooseNoneForDirectRemappingUseEraserOr": "सीधी रीमैपिंग के लिए कोई नहीं चुनें; पृष्ठभूमि हटाने के लिए इरेज़र या अल्फ़ा = 0 इस्तेमाल करें।"
+    "mergeMovesOnlyThatColorsPixels": "रंगों की संख्या कुछ भी हो, मिलाना केवल उसी रंग के पिक्सेल बदलता है; एक बार पूर्ववत करें से यह वापस होता है।",
+    "toRemoveABackgroundUseEraserOrAlpha0": "पृष्ठभूमि हटाने के लिए रबर, अल्फ़ा = 0 या पारदर्शी रंग नमूने में मिलाना इस्तेमाल करें।"
   },
   "36_dedither_neighbors": {
     "title": "पड़ोसी समर्थन, धुंधलाने की त्रिज्या नहीं",
@@ -445,7 +445,7 @@
     "pass1NewImagePass2NewImage": "पास 1 → नया चित्र → पास 2 → नया चित्र। अधिक पास छोटी आकृतियाँ मिटा सकते हैं।",
     "weight19Default4": "भार 1–9 (डिफ़ॉल्ट 4)",
     "passes110Default1": "पास 1–10 (डिफ़ॉल्ट 1)",
-    "tiedChoicesCanVary": "बराबरी वाले विकल्प बदल सकते हैं।"
+    "tiesFollowAFixedPattern": "बराबरी पर तय पैटर्न से चुनाव होता है।"
   },
   "40_build_export_snapshot": {
     "title": "निर्माण निर्यात होने वाले मॉडल को दर्ज करता है",

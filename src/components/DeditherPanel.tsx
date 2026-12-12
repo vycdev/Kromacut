@@ -8,6 +8,8 @@ import { RotateCcw, Check, Loader } from 'lucide-react';
 import type { CanvasPreviewHandle } from './CanvasPreview';
 import { deditherRowProgress } from '../lib/progress';
 import { decodeImage } from '../lib/decodeImage';
+import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import { useDeditherWorker } from '../hooks/useDeditherWorker';
 
 interface Props {
     beginEdit: () => (() => boolean) | null;
@@ -35,6 +37,7 @@ export const DeditherPanel: React.FC<Props> = ({
     const [weight, setWeight] = useState<number>(4);
     const [passes, setPasses] = useState<number>(1);
     const [working, setWorking] = useState(false);
+    const { run: runDedither, cancel: cancelDedither } = useDeditherWorker();
     const DEFAULT_WEIGHT = 4;
     const DEFAULT_PASSES = 1;
 
@@ -73,130 +76,34 @@ export const DeditherPanel: React.FC<Props> = ({
             if (!ctx) return;
             ctx.drawImage(img, 0, 0, w, h);
             const data = ctx.getImageData(0, 0, w, h);
-            let current = new Uint8ClampedArray(data.data);
             onProgress?.(0.1);
 
-            // neighbor offsets for 3x3 window excluding center
-            const neigh: Array<[number, number]> = [
-                [-1, -1],
-                [0, -1],
-                [1, -1],
-                [-1, 0],
-                /* center */ [1, 0],
-                [-1, 1],
-                [0, 1],
-                [1, 1],
-            ];
-
-            const YIELD_MS = 12;
-            let lastYield = performance.now();
             const totalRows = Math.max(1, totalPasses * h);
-            let processedRows = 0;
-
-            for (let pass = 0; pass < totalPasses; pass++) {
+            const reportPass = (pass: number, stepProgress: number) =>
                 onStepChange?.({
                     stepIndex: pass + 1,
                     stepCount: totalPasses,
                     label: `Dedithering pass ${pass + 1}`,
-                    stepProgress: 0,
+                    stepProgress,
                 });
-                const out = new Uint8ClampedArray(current);
-                // iterate pixels
-                for (let y = 0; y < h; y++) {
-                    for (let x = 0; x < w; x++) {
-                        const idx = (y * w + x) * 4;
-                        const r = current[idx],
-                            g = current[idx + 1],
-                            b = current[idx + 2],
-                            a = current[idx + 3];
-
-                        // count same-color neighbors
-                        let sameCount = 0;
-                        const counts = new Map<number, number>();
-                        for (const [dx, dy] of neigh) {
-                            const nx = x + dx;
-                            const ny = y + dy;
-                            if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
-                            const nidx = (ny * w + nx) * 4;
-                            const nr = current[nidx],
-                                ng = current[nidx + 1],
-                                nb = current[nidx + 2],
-                                na = current[nidx + 3];
-                            if (nr === r && ng === g && nb === b && na === a) {
-                                sameCount++;
-                            } else {
-                                // candidate color key (pack rgba into 32-bit int)
-                                const key =
-                                    ((nr & 0xff) << 24) |
-                                    ((ng & 0xff) << 16) |
-                                    ((nb & 0xff) << 8) |
-                                    (na & 0xff);
-                                counts.set(key, (counts.get(key) || 0) + 1);
-                            }
-                        }
-
-                        if (sameCount >= weight) {
-                            // keep original
-                            continue;
-                        }
-
-                        // pick most frequent candidate color (excluding same as itself)
-                        if (counts.size === 0) {
-                            // nothing to choose
-                            continue;
-                        }
-                        // find max count
-                        let max = 0;
-                        const top: number[] = [];
-                        counts.forEach((v, k) => {
-                            if (v > max) {
-                                max = v;
-                                top.length = 0;
-                                top.push(k);
-                            } else if (v === max) {
-                                top.push(k);
-                            }
-                        });
-                        // pick random among top
-                        const pick = top[Math.floor(Math.random() * top.length)];
-                        const nr = (pick >>> 24) & 0xff;
-                        const ng = (pick >>> 16) & 0xff;
-                        const nb = (pick >>> 8) & 0xff;
-                        const na = pick & 0xff;
-                        out[idx] = nr;
-                        out[idx + 1] = ng;
-                        out[idx + 2] = nb;
-                        out[idx + 3] = na;
+            // The worker reports after each row chunk; stop it once this edit is superseded.
+            const current = await runDedither(
+                data.data,
+                w,
+                h,
+                { weight, passes: totalPasses },
+                ({ pass, row, processedRows }) => {
+                    if (!isCurrent()) {
+                        cancelDedither();
+                        return;
                     }
-                    if (performance.now() - lastYield > YIELD_MS) {
-                        await new Promise((r) => requestAnimationFrame(r));
-                        if (!isCurrent()) return;
-                        lastYield = performance.now();
-                    }
-                    processedRows++;
-                    if (y % 16 === 0) {
-                        onStepChange?.({
-                            stepIndex: pass + 1,
-                            stepCount: totalPasses,
-                            label: `Dedithering pass ${pass + 1}`,
-                            stepProgress: (y + 1) / Math.max(1, h),
-                        });
-                        onProgress?.(deditherRowProgress(processedRows, totalRows));
-                    }
+                    reportPass(pass, row / Math.max(1, h));
+                    onProgress?.(deditherRowProgress(processedRows, totalRows));
                 }
-                current = out;
-                if (performance.now() - lastYield > YIELD_MS) {
-                    await new Promise((r) => requestAnimationFrame(r));
-                    lastYield = performance.now();
-                }
-                onStepChange?.({
-                    stepIndex: pass + 1,
-                    stepCount: totalPasses,
-                    label: `Dedithering pass ${pass + 1}`,
-                    stepProgress: 1,
-                });
-                onProgress?.(deditherRowProgress(processedRows, totalRows));
-            }
+            );
+            if (!current || !isCurrent()) return;
+            reportPass(totalPasses - 1, 1);
+            onProgress?.(deditherRowProgress(totalRows, totalRows));
 
             const outData = new ImageData(current, w, h);
             ctx.putImageData(outData, 0, 0);
@@ -206,7 +113,7 @@ export const DeditherPanel: React.FC<Props> = ({
             );
             if (!outBlob || !isCurrent()) return;
             onProgress?.(1);
-            const url = URL.createObjectURL(outBlob);
+            const url = createHistoryImageUrl(outBlob);
             onApplyResult(url);
         } catch (err) {
             if (isCurrent()) console.warn('Dedither failed', err);
@@ -224,6 +131,8 @@ export const DeditherPanel: React.FC<Props> = ({
         onWorkingChange,
         onProgress,
         onStepChange,
+        runDedither,
+        cancelDedither,
     ]);
 
     const allDefault = weight === DEFAULT_WEIGHT && passes === DEFAULT_PASSES;

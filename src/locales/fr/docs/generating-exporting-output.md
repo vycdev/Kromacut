@@ -16,7 +16,7 @@ Le parcours d’export commence lorsque votre image 2D et vos commandes 3D sont 
 Vérifiez les éléments suivants :
 
 1. En mode 2D, réduisez l’image à un nombre de couleurs pratique.
-2. Dans **Paramètres d’impression 3D**, choisissez les dimensions physiques avec **Taille du pixel (XY)**. Faites correspondre **Hauteur de couche** et **Hauteur de première couche** à votre logiciel de découpe, et **Largeur de ligne effective** à la largeur d’extrusion prévue pour les contrôles de détails imprimables et le tramage de hauteur en peinture automatique.
+2. Dans **Paramètres d’impression 3D**, choisissez les dimensions physiques avec **Taille des pixels**. Faites correspondre **Hauteur de couche** et **Première couche** à votre logiciel de découpe, et **Largeur de ligne** à la largeur d’extrusion prévue pour les contrôles de détails imprimables et le tramage de hauteur en peinture automatique.
 3. Choisissez **Manuel** ou **Peinture automatique**.
 4. Cliquez sur **Générer le modèle 3D**.
 5. Examinez le modèle et l’**Aperçu des couches**.
@@ -59,7 +59,7 @@ Le panneau **Instructions d’impression** fournit :
 - Le **Plan de changements de couleur**, avec numéros de couche et hauteurs approximatives.
 - Un bouton **Copier** pour le plan complet en texte brut.
 
-Consultez le plan copié à côté de l’aperçu du logiciel de découpe. Les numéros de couche dépendent de **Hauteur de couche** et de **Hauteur de première couche** : gardez ces valeurs cohérentes.
+Consultez le plan copié à côté de l’aperçu du logiciel de découpe. Les numéros de couche dépendent de **Hauteur de couche** et de **Première couche** : gardez ces valeurs cohérentes.
 
 ![Une première couche de 0,10 mm suivie de couches de 0,04 mm. Un changement avant la couche 4 se situe à la frontière de matériau de 0,18 mm, tandis que la nouvelle couche se termine à 0,22 mm.](41_swap_layers.svg)
 
@@ -96,7 +96,7 @@ Dans l’application de bureau, **Ouvrir dans le logiciel de découpe** du menu 
 
 - Régénérez le modèle après avoir modifié les paramètres 3D.
 - Ne vous fiez pas uniquement à la plage visible de l’aperçu des couches : l’export contient le modèle complet.
-- Si le maillage est trop lourd à générer ou découper, recadrez ou réduisez la résolution de la source en 2D et supprimez les zones colorées inutiles. Augmenter la **Taille du pixel (XY)** agrandit les mêmes pixels ; cela n’en réduit pas le nombre et ne simplifie pas le maillage.
+- Si le maillage est trop lourd à générer ou découper, recadrez ou réduisez la résolution de la source en 2D et supprimez les zones colorées inutiles. Augmenter la **Taille des pixels** agrandit les mêmes pixels ; cela n’en réduit pas le nombre et ne simplifie pas le maillage.
 - Si les instructions de changement sont désactivées à cause d’un trop grand nombre de couleurs, revenez à [Réduction des couleurs](reducing-colors#image-colors).
 
 Suite : [Paramètres et commandes](settings-and-controls).

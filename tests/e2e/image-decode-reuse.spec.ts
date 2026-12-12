@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { waitForClicksAfterDrag } from './helpers/dragEnd';
+import { chooseManualPaint } from './helpers/paintMode';
 
 // A Display P3 PNG exported from a color-managed canvas. Its four pixels use
 // P3 (0.8, 0.25, 0.6) with alpha 1, 0.75, 0.5, and 0.25. A fixed tagged fixture
@@ -259,6 +261,7 @@ for (const bits of [8, 16]) {
             await paint();
             await page.mouse.up();
             await expect.poll(rows).toEqual([blueHex, '#000000']);
+            await waitForClicksAfterDrag(page);
             await page.getByRole('button', { name: '2D', exact: true }).click();
             await importFile(2);
             await expect.poll(rows).toEqual([blueHex, '#000000']);
@@ -599,6 +602,8 @@ test('@smoke baking during a pending undo cannot commit the previous image pixel
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
     expect(await encodes()).toBe(before);
     await page.getByRole('button', { name: '3D', exact: true }).click();
+    // Manual has no filament requirement, so only the pending image keeps Build disabled.
+    await chooseManualPaint(page);
     await expect(page.getByTestId('build-3d-model')).toBeDisabled();
     await page.getByRole('button', { name: '2D', exact: true }).click();
     await page.evaluate(() => {

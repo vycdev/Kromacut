@@ -58,6 +58,9 @@ async function mockDesktop(page: Page, initial: DesktopOpenedFile[], entryPath =
     await fakeDesktopBeforeLoad(
         page,
         (desktop, files) => {
+            // Storage-full cases below need saves that fail synchronously, which only the
+            // localStorage fallback has; IndexedDB saves report failures later.
+            Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
             localStorage.clear();
             const host = window as unknown as MockDesktop;
             host.fileOpenTest = { pending: files };
@@ -375,7 +378,7 @@ for (const field of ['name', 'hiding distance'] as const) {
                 filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
             }),
         };
-        const row = page.getByPlaceholder('Name', { exact: true }).first().locator('..');
+        const row = page.getByTestId('filament-row').first();
         const draft =
             field === 'name'
                 ? row.getByPlaceholder('Name', { exact: true })
@@ -449,7 +452,7 @@ for (const outcome of ['unchanged focus', 'row removal'] as const) {
             }),
         };
         const name = page.getByPlaceholder('Name', { exact: true }).first();
-        const row = name.locator('..');
+        const row = page.getByTestId('filament-row').first();
         if (outcome === 'row removal') await name.fill('Draft spool');
         else await name.click();
         await openFiles(page, [replacement]);
@@ -499,10 +502,8 @@ for (const outcome of ['convert', 'dismiss'] as const) {
                 filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
             }),
         };
-        await page
-            .getByTitle('Convert from TD (lithophane/backlit value)', { exact: true })
-            .first()
-            .click();
+        await page.getByTestId('filament-status-chip').first().click();
+        await page.getByRole('menuitem', { name: 'Convert from TD…', exact: true }).click();
         const draft = page.getByPlaceholder('e.g. 4.0', { exact: true });
         await draft.fill('7.3');
         await openFiles(page, [replacement]);

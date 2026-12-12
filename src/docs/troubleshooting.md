@@ -37,11 +37,11 @@ Try these in order:
 2. In Manual mode, check the image color count. Many colors create many stacked slices, so the model naturally becomes taller.
 3. Reduce colors in **2D** if you do not need every color as a separate printed layer.
 4. In Manual mode, reduce one or more color slice heights.
-5. Confirm **Layer Height** and **First Layer Height** match your actual slicer settings.
+5. Confirm **Layer height** and **First layer** match your actual slicer settings.
 
 ## The Model Is Too Large In X Or Y
 
-Lower **Pixel Size (XY)** to make the model smaller. Crop the image first if there is unused border or background.
+Lower **Pixel size** to make the model smaller. Crop the image first if there is unused border or background.
 
 ## The Image Has Speckles Or Tiny Islands
 
@@ -57,7 +57,7 @@ Common causes:
 - The optimizer needs **Enhanced color matching** enabled.
 - The important subject is in the center or edges but **Region priority** is set to **Uniform**.
 
-Calibrate your filaments and check **Result Confidence** for clues.
+Calibrate your filaments and open **Results** for clues: the **Colors** list shows which colors miss, and **Next step** says what to print or add.
 
 Check the **Appearance model** row separately. A high summary score does not guarantee physical accuracy. **Estimated only** or zero active matrix recipes means the current result has no applicable matrix measurements. Saving a calibrated profile does not make its evidence compatible with every layer height or changed filament set. See [Calibration workflows](calibration-workflows).
 
@@ -73,9 +73,9 @@ The **Unique-match limit** is a hard predicted color-error limit. With **Require
 
 Click **Apply** in Adjustments to bake the live look into the source image before quantizing, building or downloading. The adjustment preview and the source are separate. See [Image adjustments](image-adjustments).
 
-## Deleting A Swatch Did Not Remove Its Pixels
+## Merging A Color Did Not Remove Its Pixels
 
-**Delete** removes a palette option and remaps the image to remaining colors. It is not an eraser. Use the Eraser tool or set that swatch's transparency to zero for a cutout. Quantizing can make partly transparent pixels opaque, so inspect the silhouette again afterward.
+**Merge into…** moves a color's pixels to another color. It is not an eraser unless the target is the transparent swatch. For a cutout, merge into the transparent swatch, set the color's transparency to zero with **Recolor…**, or use the Eraser tool. Quantizing can make partly transparent pixels opaque, so inspect the silhouette again afterward.
 
 ## Collect An Auto-paint Diagnostic Trace
 
@@ -103,7 +103,7 @@ Auto-paint's Simulated view shows estimated blends; slicers normally show physic
 
 **Open in Slicer** is only available in the desktop app. In a browser, use **Download 3MF** and open the file in your slicer.
 
-If Kromacut reports that it could not open the 3MF, use **Download 3MF** to save the file and open it from your slicer. If the file opens in a 3D viewer or another app, it was probably opened with **System default**. Use **Change** in **Settings** to select your slicer itself; once a choice is saved, **Choose Slicer** in the download menu can change it too. If a saved slicer was moved or uninstalled, Kromacut asks you to choose again. See [Saving and cancelling](generating-exporting-output#saving-and-cancelling).
+If Kromacut reports that it could not open the 3MF, use **Download 3MF** to save the file and open it from your slicer. On Linux and Windows, the same error appears when a chosen slicer closes with an error right after starting, for example a Flatpak slicer that cannot start; start the slicer on its own to see why. If the file opens in a 3D viewer or another app, it was probably opened with **System default**. Use **Change** in **Settings** to select your slicer itself; once a choice is saved, **Choose Slicer** in the download menu can change it too. If a saved slicer was moved or uninstalled, Kromacut asks you to choose again. See [Saving and cancelling](generating-exporting-output#saving-and-cancelling).
 
 ## Multi-head Built A Single-head Model
 
@@ -112,5 +112,9 @@ A notice saying that a normal single-head model was built means that multi-head 
 ## Crop Or Image Edits Went Too Far
 
 Use **Undo**. Redo is available if you undo too far.
+
+## The App Crashed Or Reloaded
+
+Open Kromacut again in the same browser or desktop app. The last working image comes back with up to 30 Undo and 30 Redo steps. Adjustments that were not applied, crop selections, text drafts and 3D builds do not come back, so build the model again. Nothing is restored after **Remove image**, in a private window that discards site data, or after clearing app or browser data. See [Undo, Download, And Clear](loading-images#undo-download-and-clear).
 
 Next: [FAQ](faq).

@@ -37,6 +37,9 @@
         "dark": "Dark",
         "light": "Light",
         "resources": "Resources & community",
+        "notifications": "In-app announcements",
+        "notificationsDescription": "Check GitHub for short messages from Kromacut.",
+        "dismissAnnouncement": "Dismiss announcement",
         "resourcesDescription": "Guides, releases, and places to share what you make.",
         "openLinkFailed": "Could not open this page. Try again.",
         "docs": "Docs",
@@ -51,7 +54,10 @@
         "experimental": "Experimental",
         "multiPlate": "Multi-plate mode",
         "multiPlateDescription": "Unfinished multi-plate workflow. No effect yet; may change or break.",
-        "multiPlateEnable": "Enable experimental multi-plate mode"
+        "multiPlateEnable": "Enable experimental multi-plate mode",
+        "wasm": "WebAssembly acceleration",
+        "wasmDescription": "Runs Dedither and color reduction (Apply in Quantization Settings) with faster WebAssembly kernels. Results are identical; if they cannot load, the standard version runs.",
+        "wasmEnable": "Enable experimental WebAssembly acceleration"
     },
     "diagnostics": {
         "title": "Diagnostics",
@@ -80,8 +86,16 @@
         "checkFailed": "Could not check for updates. Try again later.",
         "downloadFailed": "Could not open the download page."
     },
+    "starPrompt": {
+        "title": "Enjoying Kromacut?",
+        "description": "Kromacut is free and open source. A star on GitHub helps other makers find it.",
+        "star": "Star on GitHub",
+        "later": "Not now",
+        "dismiss": "Dismiss GitHub star request"
+    },
     "app": {
         "checkingImage": "Checking image…",
+        "restoringImage": "Restoring your last image…",
         "uploadImage": "Please upload an image file",
         "resizeFailed": "Image resize failed. See console for details.",
         "imageImportFailed": "Couldn't open image",

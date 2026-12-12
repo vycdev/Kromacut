@@ -37,6 +37,9 @@
     "dark": "Escuro",
     "light": "Claro",
     "resources": "Recursos e comunidade",
+    "notifications": "Avisos na aplicação",
+    "notificationsDescription": "Procurar mensagens breves do Kromacut no GitHub.",
+    "dismissAnnouncement": "Fechar aviso",
     "resourcesDescription": "Guias, versões e espaços para partilhar as suas criações.",
     "openLinkFailed": "Não foi possível abrir esta página. Tente novamente.",
     "docs": "Documentação",
@@ -51,7 +54,10 @@
     "experimental": "Experimental",
     "multiPlate": "Modo de múltiplas mesas",
     "multiPlateDescription": "Fluxo de trabalho com múltiplas mesas ainda incompleto. Por enquanto, não tem efeito; pode mudar ou deixar de funcionar.",
-    "multiPlateEnable": "Ativar o modo experimental de múltiplas mesas"
+    "multiPlateEnable": "Ativar o modo experimental de múltiplas mesas",
+    "wasm": "Aceleração WebAssembly",
+    "wasmDescription": "Executa «Remover pontilhamento» e a redução de cores (Aplicar nas Definições de quantização) com núcleos WebAssembly mais rápidos. Os resultados são idênticos; se não for possível carregá-los, é usada a versão normal.",
+    "wasmEnable": "Ativar a aceleração WebAssembly experimental"
   },
   "diagnostics": {
     "title": "Diagnóstico",
@@ -80,8 +86,16 @@
     "checkFailed": "Não foi possível procurar atualizações. Tente novamente mais tarde.",
     "downloadFailed": "Não foi possível abrir a página de transferência."
   },
+  "starPrompt": {
+    "title": "Está a gostar do Kromacut?",
+    "description": "O Kromacut é gratuito e de código aberto. Uma estrela no GitHub ajuda outros makers a encontrá-lo.",
+    "star": "Dar uma estrela no GitHub",
+    "later": "Agora não",
+    "dismiss": "Fechar o pedido de estrela no GitHub"
+  },
   "app": {
     "checkingImage": "A verificar a imagem…",
+    "restoringImage": "A restaurar a sua última imagem…",
     "uploadImage": "Importe um ficheiro de imagem",
     "resizeFailed": "Não foi possível redimensionar a imagem. Consulte a consola para obter mais informações.",
     "imageImportFailed": "Não foi possível abrir a imagem",

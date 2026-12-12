@@ -11,7 +11,7 @@ Ce guide présente un projet courant, du chargement de l’image à l’export.
 
 ## Charger ou importer une image
 
-Utilisez le bouton de chargement dans la barre d’outils de l’aperçu ou faites glisser une image dans l’aperçu 2D.
+Sans image chargée, l’aperçu 2D affiche une zone de dépôt. Faites-y glisser une image ou cliquez sur **Choisir une image**. Pour explorer d’abord, cliquez sur **Essayer un exemple** afin de charger le logo de Kromacut. Par la suite, le bouton **Choisir un fichier** de la barre d’outils de l’aperçu remplace l’image actuelle.
 
 Après le chargement, utilisez la molette pour zoomer et faites glisser l’aperçu pour le déplacer. Si l’image contient de la transparence, le bouton de damier permet de mieux distinguer les zones transparentes.
 
@@ -34,7 +34,7 @@ Dans **Paramètres de quantification** :
 3. Laissez **Algorithme** sur l’option par défaut **K-means**. C’est le point de départ recommandé pour la plupart des images.
 4. Cliquez sur **Appliquer**.
 
-Examinez le résultat dans le panneau **Couleurs de l’image**. Cliquez sur un échantillon pour le modifier ou le supprimer de la palette. La suppression réassocie les pixels aux couleurs restantes ; utilisez la gomme ou un alpha nul (entièrement transparent) pour retirer des pixels de la silhouette.
+Examinez le résultat dans le panneau **Couleurs de l’image**. Survolez un échantillon pour voir où sa couleur est utilisée, ou cliquez dessus pour le fusionner avec une couleur voisine ou similaire, par exemple une teinte de flou isolée avec le contour. **Recolorer…** le change en n’importe quelle couleur ; utilisez la gomme ou un alpha nul (entièrement transparent) pour retirer des pixels de la silhouette.
 
 ## Détramer ou nettoyer
 
@@ -46,22 +46,24 @@ Commencez avec les valeurs par défaut de **Poids** et de **Passes**, puis cliqu
 
 Cliquez sur **3D**. Définissez d’abord les paramètres d’impression essentiels :
 
-- **Taille du pixel (XY)** contrôle la largeur et la profondeur physiques de chaque pixel de l’image.
+- **Taille des pixels** contrôle la largeur et la profondeur physiques de chaque pixel de l’image.
 - **Hauteur de couche** doit correspondre à la hauteur prévue dans le logiciel de découpe.
-- **Hauteur de première couche** doit correspondre au réglage de première couche de votre logiciel de découpe.
+- **Première couche** doit correspondre au réglage de première couche de votre logiciel de découpe.
 - **Maillage lissé** peut adoucir les frontières de couleurs connectées pour obtenir une géométrie plus lisse.
 
-## Choisir Manuel ou Peinture automatique
+## Choisir Peinture automatique ou Manuel
 
-Utilisez **Manuel** pour contrôler directement les couleurs de l’image réduite. Le mode Manuel reprend les échantillons de **Couleurs de l’image** : faites glisser les couleurs dans l’ordre d’impression souhaité, puis utilisez le curseur de chaque ligne pour définir l’épaisseur apportée par cette couleur. C’est un bon premier choix si vous connaissez déjà l’ordre souhaité ou si votre palette est petite et simple.
+Lors d’un démarrage à neuf, le mode 3D s’ouvre sur **Peinture automatique**. Kromacut retient si vous avez utilisé en dernier **Peinture automatique** ou **Manuel**. Les versions précédentes enregistraient **Manuel** dès leur ouverture ; si vous avez déjà utilisé Kromacut, le mode 3D peut donc s’ouvrir sur **Manuel** jusqu’à ce que vous choisissiez une fois **Peinture automatique**.
 
 Utilisez **Peinture automatique** pour laisser Kromacut préparer l’empilement physique des filaments. La peinture automatique part de vos filaments réels plutôt que des échantillons de l’image réduite, puis utilise la couleur et la **Distance de masquage (HD)** de chaque filament — la profondeur à laquelle il masque ce qui se trouve dessous — pour estimer l’apparence des couches empilées.
 
+Utilisez **Manuel** pour contrôler directement les couleurs de l’image réduite. Le mode Manuel reprend les échantillons de **Couleurs de l’image** : faites glisser les couleurs dans l’ordre d’impression souhaité, puis utilisez le curseur de chaque ligne pour définir l’épaisseur apportée par cette couleur. C’est un bon choix si vous connaissez déjà l’ordre souhaité ou si votre palette est petite et simple.
+
 Pour un premier essai en peinture automatique :
 
-1. Ajoutez les filaments que vous comptez réellement utiliser.
+1. Ajoutez les filaments que vous comptez réellement utiliser. Si la liste est vide, vous pouvez plutôt y charger un modèle de fournisseur, puis retirer les couleurs que vous ne possédez pas. Voir [Modèles](auto-paint#templates).
 2. Définissez aussi précisément que possible la couleur de chaque filament.
-3. Renseignez sa **HD**. L’estimation par baguette convient pour expérimenter ; vous pouvez aussi convertir une valeur TD conventionnelle (≈10 fois la HD). Des distances de masquage étalonnées donnent généralement les meilleurs résultats.
+3. Renseignez sa **HD**. Cliquez sur la pastille d’état du filament : **Estimer la HD à partir de la couleur** convient pour expérimenter, et **Convertir depuis TD…** convertit une valeur TD conventionnelle (≈10 fois la HD). Des distances de masquage étalonnées donnent généralement les meilleurs résultats.
 4. Laissez d’abord **Hauteur maximale** sur **Auto**.
 5. Activez **Correspondance des couleurs améliorée** si le premier résultat restitue mal des couleurs importantes ou si vous souhaitez que l’optimiseur cherche un meilleur ordre de filaments.
 

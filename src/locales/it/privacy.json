@@ -2,7 +2,7 @@
   "title": "Privacy e dati locali",
   "seoTitle": "Privacy e dati locali | Kromacut",
   "description": "Come Kromacut gestisce file locali, impostazioni salvate, dati di hosting ed email, conservazione e diritti sulla privacy.",
-  "updated": "13 settembre 2026",
+  "updated": "12 dicembre 2026",
   "intro": "Le tue immagini vengono elaborate sul tuo dispositivo. Kromacut non le carica su un server di elaborazione immagini.",
   "sections": [
     {
@@ -28,6 +28,7 @@
       "id": "network-requests",
       "title": "Hosting del sito e connessioni",
       "paragraphs": [
+        "L’editor web e quello desktop cercano avvisi su GitHub all’apertura e ogni 15 minuti mentre sono visibili. L’opzione è attiva per impostazione predefinita. GitHub riceve i normali dati di connessione. Gli identificativi degli avvisi già mostrati restano sul dispositivo. Disattiva Avvisi nell’app nelle impostazioni per interrompere queste richieste. Gli avvisi possono includere testo formattato, link e immagini. Quando viene caricata un’immagine, il server che la ospita riceve i normali dati di connessione. I link si aprono in una nuova scheda o nel browser predefinito.",
         "Il sito è ospitato su GitHub Pages. Visitandolo, vengono inviate al servizio di hosting le normali informazioni di connessione e richiesta. GitHub dichiara che Pages registra gli indirizzi IP dei visitatori per motivi di sicurezza, anche quando non hanno effettuato l’accesso a GitHub.",
         "I caratteri sono inclusi in Kromacut e forniti dal sito o dall’installazione desktop. L’apertura dell’app non contatta Google Fonts. Kromacut non include pubblicità né SDK di analisi.",
         "La fornitura del sito e delle informazioni pubbliche sugli aggiornamenti risponde al legittimo interesse di rendere Kromacut disponibile e mantenerne la sicurezza (articolo 6, paragrafo 1, lettera f del GDPR). GitHub determina anche proprie finalità di sicurezza e trattamento del servizio, come spiegato nella sua informativa privacy."

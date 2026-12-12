@@ -26,6 +26,12 @@ Le impostazioni includono documentazione, Discord, Reddit, GitHub, Patreon e ver
 
 Nell’app desktop, le Impostazioni contengono anche una riga **Apri nello slicer** che mostra lo slicer usato da **Apri nello slicer**: **Chiedi ogni volta**, **Predefinita di sistema** oppure nome e percorso dello slicer salvato. **Cambia** apre il selettore dello slicer e salva quello che scegli senza aprire file. **Dimentica** compare quando una scelta è salvata e fa sì che Kromacut chieda di nuovo. Vedi [Salvare e annullare](generating-exporting-output#saving-and-cancelling).
 
+L’editor web e quello desktop cercano avvisi su GitHub all’apertura e ogni 15 minuti mentre sono visibili. L’opzione è attiva per impostazione predefinita. GitHub riceve i normali dati di connessione. Gli identificativi degli avvisi già mostrati restano sul dispositivo. Disattiva **Avvisi nell’app** nelle impostazioni per interrompere queste richieste.
+
+Ogni annuncio appare una sola volta in questo profilo del browser o nell’app desktop e scompare alla scadenza. Chiudilo con ×. Disattivare gli annunci non modifica la verifica degli aggiornamenti dell’app desktop.
+
+Gli avvisi possono includere testo formattato, link e immagini. Quando viene caricata un’immagine, il server che la ospita riceve i normali dati di connessione. I link si aprono in una nuova scheda o nel browser predefinito.
+
 ## Modalità dell’area di lavoro
 
 Usa **2D** e **3D** per passare da preparazione a generazione.
@@ -40,19 +46,25 @@ Molte sezioni laterali si comprimono dal titolo. Nascondere controlli non disatt
 
 **Annulla / Ripeti** condivide lo storico immagine tra 2D e 3D. Non registra filamenti, calibrazione, altezze o ottimizzatore. Usa ripristini dei pannelli quando disponibili e rigenera dopo aver restaurato un’immagine.
 
-In 2D, **Ctrl+Z** (**Cmd+Z** su macOS) annulla una modifica all’immagine e **Ctrl+Maiusc+Z** (**Cmd+Maiusc+Z**) la ripristina. Le scorciatoie vengono ignorate nei campi modificabili, nelle finestre di dialogo, nei popover, nei menu e negli elenchi aperti, durante il ritaglio o l’elaborazione e in 3D. Vedi [Scorciatoie della cronologia 2D](image-adjustments#2d-history-shortcuts).
+In 2D, **Ctrl+Z** (**Cmd+Z** su macOS) annulla una modifica all’immagine e **Ctrl+Maiusc+Z** (**Cmd+Maiusc+Z**) la ripristina. Su Windows e Linux anche **Ctrl+Y** la ripristina. Le scorciatoie vengono ignorate nei campi modificabili, nelle finestre di dialogo, nei popover, nei menu e negli elenchi aperti, durante il ritaglio o l’elaborazione e in 3D. Vedi [Scorciatoie della cronologia 2D](image-adjustments#2d-history-shortcuts).
 
 ## Modalità multipiatto sperimentale
 
 **Modalità multipiatto** è incompleta. Ricorda la preferenza e può mostrare un’animazione, ma non divide immagini, crea tasselli, distribuisce oggetti o cambia export. Lasciala spenta per uso normale. Non serve a far entrare un modello troppo grande sul piano.
 
+## Accelerazione WebAssembly sperimentale
+
+L’interruttore **Accelerazione WebAssembly** nelle Impostazioni esegue la **Rimozione dithering** e la riduzione dei colori di **Applica** nelle **Impostazioni di quantizzazione** con versioni WebAssembly più veloci degli stessi passaggi. La riduzione dei colori guadagna di più sulle foto grandi. È spento per impostazione predefinita. Il risultato è identico pixel per pixel, quindi puoi attivarlo o disattivarlo in qualsiasi momento. Se la versione WebAssembly non si carica o non funziona, subentra la versione standard e il passaggio termina comunque. Gli altri strumenti non cambiano ancora.
+
 ## Impostazioni di stampa salvate
 
-Kromacut ricorda nel browser **Dimensione pixel (XY)**, **Altezza strato**, **Altezza primo strato**, **Larghezza linea effettiva** e **Mesh levigata**.
+Kromacut ricorda nel browser **Dimensione pixel**, **Altezza strato**, **Primo strato**, **Larghezza linea** e **Mesh levigata**.
 
 Usa ripristino nelle **Impostazioni stampa 3D** per i valori predefiniti, inclusi 0,42 mm di larghezza effettiva.
 
 Le impostazioni sono locali al browser/sito o all’app. Non sono backup dell’immagine o progetto completo e ambienti diversi non necessariamente le condividono. Esporta tavolozze e profili importanti prima di cancellare dati. Un profilo ripristina filamenti ed evidenze, non immagine o mesh pronta.
+
+I profili filamento, con i dati di calibrazione e di aspetto, sono conservati nello spazio IndexedDB del browser, molto più ampio dei pochi megabyte dello spazio ordinario del sito. I profili salvati da versioni precedenti vi vengono spostati automaticamente, senza modifiche, alla prima apertura di questa versione. Se IndexedDB non è disponibile, come in alcune finestre private, i profili restano nello spazio ordinario del sito, dove set di calibrazione molto grandi potrebbero non essere salvati. Anche la copia di recupero dell’immagine di lavoro è in IndexedDB; vedi [Annullare, scaricare e svuotare](loading-images#undo-download-and-clear).
 
 ## Stato Auto-paint salvato
 
@@ -65,7 +77,7 @@ Tra le impostazioni conservate:
 - Separazione colori, limite ΔE unico e requisito di unicità per tutti.
 - Limite totale di ripetizioni condiviso per apparizioni extra.
 - Dettaglio transizioni e dithering dell’altezza.
-- Larghezza effettiva dalle **Impostazioni stampa 3D**, per avvisi, pulizia e dithering, più **Escludi puntini di colore isolati**. La pulizia non rimuove tutti gli avvisi né controlla dithering.
+- Larghezza linea dalle **Impostazioni stampa 3D**, per avvisi, pulizia e dithering, più **Escludi puntini di colore isolati**. La pulizia non rimuove tutti gli avvisi né controlla dithering.
 - Flat Paint e preferenza a faccia in su senza trasparente.
 - Modalità multi-testa, numero di teste, profondità di ricerca e raggruppamento dei colori.
 - Algoritmo e seme dell’ottimizzatore.

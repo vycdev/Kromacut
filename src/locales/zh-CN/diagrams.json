@@ -389,19 +389,19 @@
     "withoutApplyTheseStepsStillUseTheUnderlying": "未应用时，这些步骤仍使用底层图像，而非实时预览。"
   },
   "34_quantization_pipeline": {
-    "title": "两个限制，两种不同任务",
-    "description": "算法权重设置中间调色板额度。自动模式的颜色数量限制最终结果；固定调色板则提供允许的最终颜色。“无”仅跳过第一阶段。",
-    "twoLimitsTwoDifferentJobs": "两个限制，两种不同任务",
-    "exampleWeight128AutoTarget16TheResult": "示例：权重128 → 自动目标16。结果可能包含更少颜色。",
+    "title": "两个阶段，一个由你设置的上限",
+    "description": "第一阶段将源图分组为中间调色板，其大小由Kromacut按算法选择。自动模式的颜色数量限制最终结果；固定调色板则提供允许的最终颜色。“无”仅跳过第一阶段。",
+    "twoStagesOneLimitYouSet": "两个阶段，一个由你设置的上限",
+    "exampleKMeansAutoTarget16TheResult": "示例：K均值 → 自动目标16。结果可能包含更少颜色。",
     "sourceImage": "源图像",
     "manyColors": "多种颜色",
     "bakedAdjustments": "已应用的调整",
     "stage1Algorithm": "阶段1：算法",
-    "weightUpTo128Colors": "权重：最多128色",
+    "intermediateSizeAutomatic": "中间大小：自动",
     "posterizeMedianCut": "色调分离 · 中位切分",
     "kMeansWuOctree": "K均值 · Wu · 八叉树",
     "noneSkipsThisStage": "“无”跳过此阶段",
-    "weightIsNotAPercentage": "权重不是百分比",
+    "sameSettingsSameResult": "相同设置，相同结果",
     "stage2Auto": "阶段2：自动",
     "numberOfColors16": "颜色数量：16",
     "finalResult16Colors": "最终结果 ≤16色",
@@ -412,9 +412,9 @@
     "transparentPixelsStayTransparentPartiallyTransparentPixelsBecome": "透明像素保持透明；半透明像素变为不透明。"
   },
   "35_swatch_operations": {
-    "title": "重新着色、移除还是重映射？",
-    "description": "三个示意图比较应用新颜色、应用零Alpha及删除色样。删除会映射至剩余调色板，而非创建透明孔洞。",
-    "recolorRemoveOrRemap": "重新着色、移除还是重映射？",
+    "title": "重新着色、移除还是合并？",
+    "description": "三张示意图比较应用新颜色、应用零 Alpha，以及把一个色样合并到另一种颜色。合并只移动该颜色的像素，不会留下透明空洞。",
+    "recolorRemoveOrMerge": "重新着色、移除还是合并？",
     "startingImageAmberBackgroundAndTwoDisconnectedPink": "起始图像：琥珀色背景及两个不相连的粉色区域。",
     "applyANewColor": "应用新颜色",
     "allExactMatchesRecolored": "为所有精确匹配像素重新着色",
@@ -422,11 +422,11 @@
     "applyAlpha0": "应用Alpha = 0",
     "matchingPixelsDisappear": "匹配像素消失",
     "checkerboardNoMaterial": "棋盘格 = 无材料",
-    "deleteTheSwatch": "删除色样",
-    "mapToRemainingColors": "映射到剩余颜色",
+    "mergeIntoAnotherColor": "合并到另一种颜色",
+    "pixelsTakeTheTargetColor": "像素变为目标颜色",
     "noTransparentHoles": "没有透明孔洞",
-    "deleteRerunsTheSelectedQuantizerSoOtherImage": "删除会重新运行所选量化器，因此图像的其他颜色也可能改变。",
-    "chooseNoneForDirectRemappingUseEraserOr": "选择“无”可直接重映射；使用橡皮擦或Alpha = 0移除背景。"
+    "mergeMovesOnlyThatColorsPixels": "无论颜色数量多少，合并只移动该颜色的像素；撤销一次即可还原。",
+    "toRemoveABackgroundUseEraserOrAlpha0": "要移除背景，请使用橡皮擦、Alpha = 0，或合并到透明色样。"
   },
   "36_dedither_neighbors": {
     "title": "邻域支持数，而非模糊半径",
@@ -445,7 +445,7 @@
     "pass1NewImagePass2NewImage": "第1遍 → 新图像 → 第2遍 → 新图像。更多遍数可能擦除小特征。",
     "weight19Default4": "权重1–9（默认4）",
     "passes110Default1": "遍数1–10（默认1）",
-    "tiedChoicesCanVary": "并列时的选择可能不同。"
+    "tiesFollowAFixedPattern": "并列时按固定规则选择。"
   },
   "40_build_export_snapshot": {
     "title": "构建确定将导出的模型",

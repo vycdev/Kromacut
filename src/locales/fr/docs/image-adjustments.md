@@ -49,6 +49,8 @@ Hautes lumières/Ombres couvrent des plages plus larges que Blancs/Noirs. Les pl
 
 **Appliquer** incorpore l’apparence actuelle à l’image sous-jacente, réinitialise les curseurs à zéro et crée une étape dans l’historique. Cela ne réduit pas les couleurs, ne génère pas le modèle et ne modifie pas les paramètres d’impression.
 
+L’aperçu et Appliquer s’exécutent en arrière-plan lorsque c’est possible. Pendant qu’Appliquer s’exécute, les réglages attendent. Si un aperçu échoue, **Réessayer l’aperçu** recalcule les réglages actuels. Si Appliquer échoue, l’image actuelle et les valeurs des curseurs sont conservées pour que vous puissiez réessayer.
+
 La distinction est importante :
 
 - **La quantification, Redimensionner l’image, Télécharger l’image et la génération 3D utilisent l’image de travail sous-jacente**, pas les réglages d’aperçu non appliqués.
@@ -66,7 +68,7 @@ Des applications répétées travaillent sur l’image déjà modifiée ; l’é
 
 ## Raccourcis de l’historique 2D
 
-Utilisez **Ctrl+Z** (**Cmd+Z** sous macOS) pour annuler une modification, et **Ctrl+Maj+Z** (**Cmd+Maj+Z**) pour la rétablir. Ces raccourcis fonctionnent en mode 2D, hors des champs de texte, des champs numériques, des boîtes de dialogue et des menus ou listes ouverts. Ils sont désactivés pendant le recadrage ou le traitement et ne modifient pas l’image depuis l’onglet 3D.
+Utilisez **Ctrl+Z** (**Cmd+Z** sous macOS) pour annuler une modification, et **Ctrl+Maj+Z** (**Cmd+Maj+Z**) pour la rétablir. Sous Windows et Linux, **Ctrl+Y** la rétablit aussi. Ces raccourcis fonctionnent en mode 2D, hors des champs de texte, des champs numériques, des boîtes de dialogue et des menus ou listes ouverts. Ils sont désactivés pendant le recadrage ou le traitement et ne modifient pas l’image depuis l’onglet 3D.
 
 Attendez la fin de la quantification ou du détramage avant d’importer ou de modifier une autre image. Le résultat d’une ancienne modification est ignoré si l’image a changé ou si un autre traitement a commencé.
 

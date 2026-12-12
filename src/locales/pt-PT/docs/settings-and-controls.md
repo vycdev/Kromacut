@@ -26,6 +26,12 @@ O diálogo contém ligações para documentação, Discord, Reddit, GitHub e Pat
 
 Na aplicação de ambiente de trabalho, as Definições têm também uma linha **Abrir no laminador** que mostra o laminador usado por **Abrir no laminador**: **Perguntar sempre**, **Predefinição do sistema** ou o nome e a localização do laminador guardado. **Alterar** abre o seletor de laminador e guarda o laminador que escolher sem abrir nenhum ficheiro. **Esquecer** aparece quando existe uma escolha guardada e faz com que o Kromacut volte a perguntar. Consulte [Guardar e cancelar](generating-exporting-output#saving-and-cancelling).
 
+O editor Web e o de computador procuram avisos no GitHub ao abrir e a cada 15 minutos enquanto estão visíveis. A opção está ativa por predefinição. O GitHub recebe os dados de ligação habituais. Os identificadores dos avisos já apresentados ficam no dispositivo. Desative **Avisos na aplicação** nas definições para parar estes pedidos.
+
+Cada anúncio aparece uma única vez neste perfil do navegador ou na aplicação para computador e desaparece quando expira. Feche-o com ×. Desativar os anúncios não altera a verificação de atualizações da aplicação.
+
+Os avisos podem incluir texto formatado, ligações e imagens. Ao carregar uma imagem, o servidor que a aloja recebe os dados de ligação habituais. As ligações abrem num novo separador ou no navegador predefinido.
+
 ## Modos da área de trabalho
 
 Use **2D** e **3D** para alternar preparação da imagem e geração do modelo.
@@ -40,19 +46,25 @@ A maioria das secções laterais pode recolher-se pelo título. Recolher esconde
 
 **Anular / Refazer** partilha o histórico da imagem entre 2D e 3D. Não é histórico de filamentos, calibração, alturas nem otimizador. Use reposições de cada painel quando existirem e regenere após restaurar a imagem.
 
-Em 2D, **Ctrl+Z** (**Cmd+Z** no macOS) anula e **Ctrl+Shift+Z** (**Cmd+Shift+Z**) refaz uma edição da imagem. Os atalhos são ignorados em campos editáveis, caixas de diálogo, painéis emergentes, menus e listas abertas, durante o recorte ou o processamento e em 3D. Consulte [Atalhos do histórico 2D](image-adjustments#2d-history-shortcuts).
+Em 2D, **Ctrl+Z** (**Cmd+Z** no macOS) anula e **Ctrl+Shift+Z** (**Cmd+Shift+Z**) refaz uma edição da imagem. No Windows e no Linux, **Ctrl+Y** também refaz. Os atalhos são ignorados em campos editáveis, caixas de diálogo, painéis emergentes, menus e listas abertas, durante o recorte ou o processamento e em 3D. Consulte [Atalhos do histórico 2D](image-adjustments#2d-history-shortcuts).
 
 ## Modo multiplaca experimental
 
 **Modo multiplaca** nas Definições é um fluxo inacabado. Guarda a preferência e pode mostrar uma animação, mas ainda não divide imagem, cria mosaicos, distribui objetos nem muda geometria exportada. Deixe desligado para imprimir normalmente. Não serve para caber um modelo demasiado grande na base.
 
+## Aceleração WebAssembly experimental
+
+O interruptor **Aceleração WebAssembly** nas Definições executa **Remover pontilhamento** e a redução de cores de **Aplicar** nas **Definições de quantização** com versões WebAssembly mais rápidas dos mesmos passos. A redução de cores é a que mais ganha em fotografias grandes. Está desligado por predefinição. O resultado é idêntico píxel a píxel, por isso pode ligá-lo ou desligá-lo a qualquer momento. Se a versão WebAssembly não carregar ou não funcionar, a versão normal assume e o passo termina na mesma. As outras ferramentas ainda não são afetadas.
+
 ## Definições de impressão guardadas
 
-O Kromacut recorda no navegador **Tamanho do píxel (XY)**, **Altura de camada**, **Altura da primeira camada**, **Largura de linha efetiva** e **Malha suavizada**.
+O Kromacut recorda no navegador **Tamanho do píxel**, **Altura de camada**, **Primeira camada**, **Largura de linha** e **Malha suavizada**.
 
 Use Repor em **Definições de impressão 3D** para voltar aos valores predefinidos, incluindo 0,42 mm de largura efetiva.
 
 As definições são locais ao navegador/site ou aplicação atual. Não são cópia da imagem nem projeto completo; outros navegadores e a aplicação não têm de as partilhar. Exporte paletas e perfis importantes antes de limpar dados. Carregar um perfil restaura filamentos e evidências, não imagem nem malha pronta.
+
+Os perfis de filamento, com os dados de calibração e de aparência, são guardados no armazenamento IndexedDB do navegador, muito maior do que os poucos megabytes do armazenamento normal do site. Os perfis guardados por versões anteriores passam para lá automaticamente, sem alterações, na primeira abertura desta versão. Se o IndexedDB não estiver disponível, como em algumas janelas privadas, os perfis ficam no armazenamento normal do site, onde conjuntos de calibração muito grandes podem não ser guardados. A cópia de recuperação da imagem de trabalho também fica no IndexedDB; consulte [Anular, transferir e limpar](loading-images#undo-download-and-clear).
 
 ## Estado guardado de pintura automática
 
@@ -65,7 +77,7 @@ As definições preservadas entre sessões incluem:
 - Separação de cores, limite ΔE único e exigência de correspondência para todas.
 - Limite total de repetições, partilhado entre aparições extra no empilhamento.
 - Detalhe de transição e pontilhamento de altura.
-- Largura efetiva, editada em **Definições de impressão 3D**, para avisos, limpeza de pontos e pontilhamento, mais a preferência **Omitir pontos isolados de cor**. A limpeza não remove todos os avisos nem controla o pontilhamento de altura.
+- Largura de linha, editada em **Definições de impressão 3D**, para avisos, limpeza de pontos e pontilhamento, mais a preferência **Omitir pontos isolados de cor**. A limpeza não remove todos os avisos nem controla o pontilhamento de altura.
 - Pintura plana e preferência de face para cima sem transparente.
 - Modo multicabeças, número de cabeças, profundidade da pesquisa e agrupamento de cores.
 - Algoritmo e semente do otimizador.

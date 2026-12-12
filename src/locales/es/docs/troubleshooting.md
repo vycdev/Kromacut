@@ -37,11 +37,11 @@ Prueba en este orden:
 2. En Manual, revisa el número de colores. Muchos colores crean muchos grosores apilados, de modo que el modelo crece naturalmente.
 3. Reduce colores en **2D** si no necesitas cada uno como capa separada.
 4. En Manual, reduce uno o varios grosores de color.
-5. Confirma que **Altura de capa** y **Altura de primera capa** coinciden con el laminador.
+5. Confirma que **Altura de capa** y **Primera capa** coinciden con el laminador.
 
 ## El modelo es demasiado grande en X o Y
 
-Reduce **Tamaño de píxel (XY)** para hacerlo menor. Recorta antes si hay bordes o fondo sin usar.
+Reduce **Tamaño de píxel** para hacerlo menor. Recorta antes si hay bordes o fondo sin usar.
 
 ## La imagen tiene motas o islas diminutas
 
@@ -57,7 +57,7 @@ Causas habituales:
 - El optimizador necesita **Correspondencia de color mejorada**.
 - El sujeto importante está en el centro o los bordes, pero **Prioridad regional** está en **Uniforme**.
 
-Calibra los filamentos y consulta **Confianza del resultado** para obtener pistas.
+Calibra los filamentos y abre **Resultados** para obtener pistas: la lista **Colores** muestra qué colores fallan y **Siguiente paso** indica qué imprimir o añadir.
 
 Comprueba por separado **Modelo de apariencia**. Una puntuación global alta no garantiza exactitud física. **Solo estimaciones** o cero recetas de matriz activas significa que no hay mediciones de matriz aplicables. Guardar un perfil calibrado no hace compatible su evidencia con cualquier altura de capa o conjunto modificado. Consulta [Flujos de calibración](calibration-workflows).
 
@@ -73,9 +73,9 @@ El **Límite de correspondencia única** es un máximo estricto de error de colo
 
 Pulsa **Aplicar** en Ajustes para incorporar el aspecto en directo a la imagen original antes de cuantizar, generar o descargar. La vista ajustada y el original son distintos. Consulta [Ajustes de imagen](image-adjustments).
 
-## Eliminar una muestra no ha quitado sus píxeles
+## Fusionar un color no ha quitado sus píxeles
 
-**Eliminar** retira una opción de paleta y reasigna la imagen a los colores restantes. No es una goma. Usa Goma o pon el alfa de la muestra a cero para un recorte. Cuantizar puede volver opacos los píxeles parcialmente transparentes, así que revisa la silueta después.
+**Fusionar con…** mueve los píxeles de un color a otro color. No es una goma, salvo que el destino sea la muestra transparente. Para un recorte, fusiona con la muestra transparente, pon el alfa del color a cero con **Recolorear…** o usa Goma. Cuantizar puede volver opacos los píxeles parcialmente transparentes, así que revisa la silueta después.
 
 ## Recopilar una traza de diagnóstico de pintura automática
 
@@ -112,5 +112,9 @@ Un aviso de que se ha creado un modelo normal de un solo cabezal significa que e
 ## El recorte o las ediciones han ido demasiado lejos
 
 Usa **Deshacer**. Rehacer está disponible si deshaces demasiado.
+
+## La aplicación se ha cerrado inesperadamente o se ha recargado
+
+Vuelve a abrir Kromacut en el mismo navegador o en la misma aplicación de escritorio. La última imagen de trabajo vuelve con hasta 30 pasos de Deshacer y 30 de Rehacer. Los ajustes sin aplicar, las selecciones de recorte, los borradores de texto y los modelos 3D generados no vuelven, así que genera el modelo de nuevo. No se restaura nada después de **Quitar imagen**, en una ventana privada que descarta los datos del sitio ni después de borrar los datos de la aplicación o del navegador. Consulta [Deshacer, descargar y borrar](loading-images#undo-download-and-clear).
 
 Siguiente: [Preguntas frecuentes](faq).

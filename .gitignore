@@ -34,6 +34,14 @@ src-tauri/target/
 src-tauri/gen/
 src-tauri/WixTools/
 
+# WebAssembly kernels: cargo output and the generated package (npm run build:wasm)
+wasm/target/
+src/wasm/pkg/
+
 # Agent workspace files
 .agents/
 .profiles/
+
+# Git refs unpacked by the mesh benchmarks; left behind if a run is killed.
+tests/benchmark/.budget-baseline-*
+tests/benchmark/.smooth-baseline-*

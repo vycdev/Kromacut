@@ -5,10 +5,8 @@ import type { Swatch, Filament, MultiHeadRangeAssignment, SmoothMeshingStrength 
 import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
 import type { WindowResult } from '../lib/multiHeadAnalysis';
 import { buildMultiHeadSchedule } from '../lib/multiHeadSchedule';
-import type {
-    MultiHeadNozzleEntry,
-    MultiHeadScheduleEvent,
-} from '../lib/multiHeadSchedule';
+import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
+import type { MultiHeadNozzleEntry, MultiHeadScheduleEvent } from '../lib/multiHeadSchedule';
 
 export type { MultiHeadNozzleEntry, MultiHeadScheduleEvent };
 
@@ -39,6 +37,8 @@ export interface UseSwapPlanOptions {
     flatPaint?: boolean;
     /** Flat Paint is printed face-up without a transparent carrier. */
     flatPaintFaceUp?: boolean;
+    /** Per-region stacks put several filaments on a layer, so there is no manual swap sequence. */
+    regionStacks?: boolean;
     smoothMeshingStrength?: SmoothMeshingStrength;
 }
 
@@ -59,11 +59,14 @@ export function useSwapPlan({
     multiHeadMode = false,
     flatPaint = false,
     flatPaintFaceUp = false,
+    regionStacks = false,
     smoothMeshingStrength = 'none',
 }: UseSwapPlanOptions) {
     const { t } = useTranslation('printing');
+    // Swap layers count from the printable first layer, the one the 3MF gives the slicer (#195).
+    const firstLayerHeight = printableFirstLayerHeight(layerHeight, slicerFirstLayerHeight || 0);
     const swapPlan = useMemo(() => {
-        if (flatPaint) {
+        if (flatPaint || regionStacks) {
             return [] as SwapEntry[];
         }
 
@@ -75,21 +78,17 @@ export function useSwapPlan({
         if (paintMode === 'autopaint' && effectiveLayers && effectiveLayers.length > 0) {
             const plan: SwapEntry[] = [];
             effectiveLayers.forEach(
-                (
-                    layer: { filamentColor: string; startHeight: number },
-                    idx: number
-                ) => {
+                (layer: { filamentColor: string; startHeight: number }, idx: number) => {
                     const sw: Swatch = { hex: layer.filamentColor, a: 255 };
                     if (idx === 0) {
                         plan.push({ type: 'start', swatch: sw });
                     } else {
                         const heightAt = layer.startHeight;
-                        const effFirst = Math.max(0, slicerFirstLayerHeight || 0);
-                        let layerNum = 1;
-                        if (layerHeight > 0) {
-                            const delta = Math.max(0, heightAt - effFirst);
-                            layerNum = 2 + Math.round(delta / layerHeight);
-                        }
+                        const layerNum = printLayerStartingAt(
+                            heightAt,
+                            layerHeight,
+                            firstLayerHeight
+                        );
                         plan.push({
                             type: 'swap',
                             swatch: sw,
@@ -111,7 +110,7 @@ export function useSwapPlan({
         for (let pos = 0; pos < colorOrder.length; pos++) {
             const fi = colorOrder[pos];
             const h = Number(colorSliceHeights[fi] ?? 0) || 0;
-            const eff = pos === 0 ? Math.max(h, slicerFirstLayerHeight || 0) : h;
+            const eff = pos === 0 ? Math.max(h, firstLayerHeight) : h;
             run += eff;
             cumulativeHeights[pos] = run;
         }
@@ -127,14 +126,9 @@ export function useSwapPlan({
             }
             const prevCum = cumulativeHeights[pos - 1] ?? 0;
             const heightAt = Math.max(0, prevCum);
-            const effFirst = Math.max(0, slicerFirstLayerHeight || 0);
-            let layerNum = 1;
-            let displayHeight = heightAt;
-            if (layerHeight > 0) {
-                const delta = Math.max(0, heightAt - effFirst);
-                layerNum = 2 + Math.round(delta / layerHeight);
-                displayHeight = effFirst + (layerNum - 1) * layerHeight;
-            }
+            const layerNum = printLayerStartingAt(heightAt, layerHeight, firstLayerHeight);
+            const displayHeight =
+                layerHeight > 0 ? firstLayerHeight + (layerNum - 1) * layerHeight : heightAt;
             plan.push({
                 type: 'swap',
                 swatch: sw,
@@ -148,11 +142,12 @@ export function useSwapPlan({
         colorSliceHeights,
         filtered,
         layerHeight,
-        slicerFirstLayerHeight,
+        firstLayerHeight,
         paintMode,
         autoPaintResult,
         patchedTransitionZones,
         flatPaint,
+        regionStacks,
     ]);
 
     // Per-checkpoint head schedule for multi-head mode, ordered by layer number.
@@ -182,7 +177,7 @@ export function useSwapPlan({
         lines.push('3D Print Instructions');
         lines.push('---------------------');
         lines.push(`Layer height: ${layerHeight.toFixed(3)} mm`);
-        lines.push(`First layer height: ${slicerFirstLayerHeight.toFixed(3)} mm`);
+        lines.push(`First layer height: ${firstLayerHeight.toFixed(3)} mm`);
         const strength = smoothMeshingStrength;
         const strengthKeys = {
             none: 'printSettingsCard.smoothingNone',
@@ -221,9 +216,20 @@ export function useSwapPlan({
             return lines.map(translateRuntimeMessage).join('\n');
         }
 
+        if (regionStacks) {
+            lines.push(`${t('printInstructions.regionStacksMultiMaterialPrint')}:`);
+            lines.push('- Export as 3MF: the model contains one object per filament.');
+            lines.push(
+                '- Assign each object to its filament in the slicer (multi-material printer required).'
+            );
+            lines.push('- Print as-is and face-up. Do not mirror the model in the slicer.');
+            appendFooter();
+            return lines.map(translateRuntimeMessage).join('\n');
+        }
+
         if (multiHeadPlan) {
             lines.push(t('multiHead.schedule'));
-            for (const evt of multiHeadPlan.filter(e => e.isPrePrint || e.swapCount > 0)) {
+            for (const evt of multiHeadPlan.filter((e) => e.isPrePrint || e.swapCount > 0)) {
                 const label = evt.isPrePrint
                     ? t('multiHead.beforePrintText')
                     : t('multiHead.swapCheckpointText', {

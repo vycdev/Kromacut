@@ -11,7 +11,7 @@ Diese Anleitung führt durch ein typisches Projekt vom Laden des Bildes bis zum 
 
 ## Ein Bild laden oder importieren
 
-Verwende die Hochladen-Schaltfläche in der Vorschau-Werkzeugleiste oder ziehe ein Bild in die 2D-Vorschau.
+Ist kein Bild geladen, zeigt die 2D-Vorschau einen Ablagebereich. Ziehe ein Bild darauf oder klicke auf **Bild auswählen**. Wenn du dich zuerst umsehen möchtest, klicke auf **Beispiel ausprobieren**, um das Kromacut-Logo zu laden. Später ersetzt die Schaltfläche **Datei auswählen** in der Vorschau-Werkzeugleiste das aktuelle Bild.
 
 Nach dem Laden kannst du mit dem Mausrad zoomen und durch Ziehen den Ausschnitt verschieben. Bei transparenten Bildern macht die Schachbrett-Schaltfläche durchsichtige Bereiche leichter erkennbar.
 
@@ -34,7 +34,7 @@ Im Bereich **Farbquantisierung**:
 3. Lass **Algorithmus** auf dem Standard **K-Means**. Er ist für die meisten Bilder der empfohlene Einstieg.
 4. Klicke auf **Anwenden**.
 
-Prüfe das Ergebnis unter **Bildfarben**. Klicke auf ein Farbfeld, um es zu bearbeiten oder aus der Palette zu löschen. Beim Löschen werden Pixel den verbleibenden Farben zugeordnet. Verwende den Radierer oder setze Alpha auf null (vollständig transparent), um Pixel aus der Silhouette zu entfernen.
+Prüfe das Ergebnis unter **Bildfarben**. Fahre über ein Farbfeld, um zu sehen, wo seine Farbe verwendet wird, oder klicke darauf, um es mit einer benachbarten oder ähnlichen Farbe zusammenzuführen, etwa einen verirrten Unschärfeton mit der Kontur. **Umfärben…** ändert es in eine beliebige Farbe; verwende den Radierer oder setze Alpha auf null (vollständig transparent), um Pixel aus der Silhouette zu entfernen.
 
 ## Raster glätten oder bereinigen
 
@@ -46,22 +46,24 @@ Beginne mit den Standardwerten für **Stärke** und **Durchläufe** und klicke a
 
 Klicke auf **3D**. Lege zuerst die grundlegenden Druckeinstellungen fest:
 
-- **Pixelgröße (XY)** bestimmt die physische Breite und Tiefe jedes Bildpixels.
+- **Pixelgröße** bestimmt die physische Breite und Tiefe jedes Bildpixels.
 - **Schichthöhe** sollte der geplanten Schichthöhe im Slicer entsprechen.
-- **Höhe der ersten Schicht** sollte mit der entsprechenden Slicer-Einstellung übereinstimmen.
+- **Erste Schicht** sollte mit der entsprechenden Slicer-Einstellung übereinstimmen.
 - **Glatte Vernetzung** kann zusammenhängende Farbgrenzen für eine glattere Geometrie abrunden.
 
-## Manuell oder Auto-paint wählen
+## Auto-paint oder Manuell wählen
 
-Nutze **Manuell**, wenn du die reduzierten Bildfarben direkt steuern möchtest. Dieser Modus verwendet die Farbfelder unter **Bildfarben**: Ziehe die Farben in die gewünschte Druckreihenfolge und lege mit dem Regler jeder Zeile fest, wie viel Höhe diese Farbe beiträgt. Das ist ein guter Einstieg, wenn die gewünschte Schichtreihenfolge bereits feststeht oder du eine kleine, einfache Palette abstimmst.
+Bei einem frischen Start öffnet sich 3D mit **Auto-paint**. Kromacut merkt sich, ob du zuletzt **Auto-paint** oder **Manuell** verwendet hast. Frühere Versionen haben **Manuell** schon beim Öffnen gespeichert; wenn du Kromacut bereits benutzt hast, öffnet sich 3D deshalb womöglich mit **Manuell**, bis du einmal **Auto-paint** wählst.
 
 Nutze **Auto-paint**, wenn Kromacut den physischen Filamentstapel planen soll. Auto-paint beginnt bei deinen tatsächlichen Filamenten statt bei den reduzierten Bildfarbfeldern. Farbe und **Deckdistanz (HD)** jedes Filaments – die Dicke, bei der es den Untergrund verdeckt – dienen zur Abschätzung des Aussehens übereinanderliegender Schichten.
 
+Nutze **Manuell**, wenn du die reduzierten Bildfarben direkt steuern möchtest. Dieser Modus verwendet die Farbfelder unter **Bildfarben**: Ziehe die Farben in die gewünschte Druckreihenfolge und lege mit dem Regler jeder Zeile fest, wie viel Höhe diese Farbe beiträgt. Das ist eine gute Wahl, wenn die gewünschte Schichtreihenfolge bereits feststeht oder du eine kleine, einfache Palette abstimmst.
+
 Für den ersten Auto-paint-Durchlauf:
 
-1. Füge die Filamente hinzu, mit denen du tatsächlich drucken möchtest.
+1. Füge die Filamente hinzu, mit denen du tatsächlich drucken möchtest. Ist die Liste leer, kannst du stattdessen direkt dort eine Herstellervorlage laden und anschließend die Farben entfernen, die du nicht besitzt. Siehe [Vorlagen](auto-paint#templates).
 2. Stelle jede Filamentfarbe möglichst genau ein.
-3. Gib die **HD** jedes Filaments an. Die Zauberstab-Schätzung reicht zum Experimentieren; auch ein herkömmlicher TD-Wert lässt sich umrechnen (ungefähr das Zehnfache der HD). Kalibrierte Deckdistanzen liefern meist die besten Ergebnisse.
+3. Gib die **HD** jedes Filaments an. Klicke auf den Status-Chip des Filaments: **HD aus Farbe schätzen** reicht zum Experimentieren, und **Aus TD umrechnen…** rechnet einen herkömmlichen TD-Wert um (ungefähr das Zehnfache der HD). Kalibrierte Deckdistanzen liefern meist die besten Ergebnisse.
 4. Lass **Maximale Höhe** zunächst auf **Automatisch**.
 5. Aktiviere **Verbesserte Farbabstimmung**, wenn wichtige Farben im ersten Ergebnis fehlen oder die Optimierung eine bessere Filamentreihenfolge suchen soll.
 

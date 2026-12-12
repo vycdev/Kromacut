@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openWithSample, SAMPLE_IMAGE_PATH } from './helpers/sampleImage';
 
 interface HeldEncoding {
     holdNextEncoding: boolean;
@@ -41,6 +42,18 @@ async function releaseEncoding(page: Page) {
 async function blur(page: Page) {
     await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
 }
+// Reloads and loads the 1024x1024 sample with `navigator.platform` reporting `platform`.
+async function reloadAs(page: Page, platform: string) {
+    await page.addInitScript(
+        (value) => Object.defineProperty(Navigator.prototype, 'platform', { get: () => value }),
+        platform
+    );
+    await page.reload();
+    // Whatever the reload restored, continue on the 1024×1024 sample.
+    await page.getByTestId('image-file-input').setInputFiles(SAMPLE_IMAGE_PATH);
+    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(resizeApply(page)).toBeEnabled();
+}
 
 test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -56,7 +69,7 @@ test.beforeEach(async ({ page }) => {
             };
         };
     });
-    await page.goto('/app');
+    await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 64));
     await expect(currentSize(page)).toContainText('64x64');
@@ -121,6 +134,78 @@ for (const modifier of ['Control', 'Meta']) {
         await expect(currentSize(page)).toContainText('64x64');
     });
 }
+
+test('@smoke Ctrl+Y redoes in 2D, respects fields and follows the physical Y key', async ({
+    page,
+}) => {
+    // Pin a Windows platform so the test does not depend on the host OS.
+    await reloadAs(page, 'Win32');
+    const redo = page.locator('button[aria-label="Redo"]');
+    await resizeApply(page).click();
+    await expect(currentSize(page)).toContainText('512x512');
+    await blur(page);
+    await page.keyboard.press('Control+z');
+    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(redo).toBeEnabled();
+
+    // A text field keeps its own redo shortcut. History updates within the key event,
+    // unlike the decoded image size, so read the Redo button once after each press.
+    await page.evaluate(() => {
+        const input = document.createElement('input');
+        input.id = 'shortcut-focus';
+        document.body.append(input);
+        input.focus();
+    });
+    await page.keyboard.press('Control+y');
+    expect(await redo.isEnabled()).toBe(true);
+    await page.locator('#shortcut-focus').evaluate((el) => el.remove());
+
+    // Only plain Ctrl+Y is redo: Meta+Y and Ctrl+Shift+Y are not.
+    await blur(page);
+    await page.keyboard.press('Meta+y');
+    expect(await redo.isEnabled()).toBe(true);
+    await page.keyboard.press('Control+Shift+y');
+    expect(await redo.isEnabled()).toBe(true);
+    await expect(currentSize(page)).toContainText('1024x1024');
+
+    await page.keyboard.press('Control+y');
+    await expect(currentSize(page)).toContainText('512x512');
+    await expect(redo).toBeDisabled();
+
+    // A Ukrainian layout reports `н` for the physical Y key.
+    await page.keyboard.press('Control+z');
+    await expect(currentSize(page)).toContainText('1024x1024');
+    await page.evaluate(() =>
+        window.dispatchEvent(
+            new KeyboardEvent('keydown', {
+                key: 'н',
+                code: 'KeyY',
+                ctrlKey: true,
+                bubbles: true,
+                cancelable: true,
+            })
+        )
+    );
+    await expect(currentSize(page)).toContainText('512x512');
+    await expect(redo).toBeDisabled();
+});
+
+test('@smoke Ctrl+Y does not redo on macOS', async ({ page }) => {
+    await reloadAs(page, 'MacIntel');
+    const redo = page.locator('button[aria-label="Redo"]');
+    await resizeApply(page).click();
+    await expect(currentSize(page)).toContainText('512x512');
+    await blur(page);
+    await page.keyboard.press('Meta+z');
+    await expect(currentSize(page)).toContainText('1024x1024');
+    await page.keyboard.press('Control+y');
+    expect(await redo.isEnabled()).toBe(true);
+    await page.keyboard.press('Meta+y');
+    expect(await redo.isEnabled()).toBe(true);
+    await expect(currentSize(page)).toContainText('1024x1024');
+    await page.keyboard.press('Meta+Shift+z');
+    await expect(currentSize(page)).toContainText('512x512');
+});
 
 for (const operation of ['quantize', 'dedither']) {
     test(`@smoke ${operation} refuses imports, competing edits and history shortcuts`, async ({
@@ -203,6 +288,34 @@ for (const replacement of ['import', 'quantize', 'dedither']) {
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
         await expect(currentSize(page)).toContainText('1024x1024');
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+    });
+}
+
+for (const reenter of [false, true]) {
+    test(`@smoke Cancel Crop discards a crop still saving${reenter ? ' after crop is reopened' : ''}`, async ({
+        page,
+    }) => {
+        const undo = page.getByRole('button', { name: 'Undo', exact: true });
+        const redo = page.locator('button[aria-label="Redo"]');
+        await page.getByRole('button', { name: 'Crop', exact: true }).click();
+        await holdNextEncoding(page);
+        await page.getByRole('button', { name: 'Save crop', exact: true }).click();
+        await waitForEncoding(page);
+        await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
+        // An older save must not land in a later crop session either.
+        if (reenter) await page.getByRole('button', { name: 'Crop', exact: true }).click();
+        await releaseEncoding(page);
+        await page.waitForTimeout(300);
+        await expect(page.getByRole('button', { name: 'Cancel crop', exact: true })).toHaveCount(
+            reenter ? 1 : 0
+        );
+        await expect(currentSize(page)).toContainText('64x64');
+        await expect(redo).toBeDisabled();
+        if (reenter) await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
+        // History still holds only the import.
+        await undo.click();
+        await expect(currentSize(page)).toContainText('1024x1024');
+        await expect(undo).toBeDisabled();
     });
 }
 
@@ -319,31 +432,56 @@ async function failProcessingEncodes(page: Page, fail: boolean) {
         if (w.failPatched) return;
         w.failPatched = true;
         w.processingInputs = [];
+
+        // Detect the clean 64x64 black/white fixture before quantize or
+        // dedither edits it. Both rendering paths are exercised elsewhere.
+        const recordInput = (canvas: HTMLCanvasElement) => {
+            if (canvas.width !== 64 || canvas.height !== 64) return;
+            const data = canvas.getContext('2d')!.getImageData(0, 0, 64, 64).data;
+            w.processingInputs.push(
+                data.every((value, i) => {
+                    if (i % 4 === 3) return value === 255;
+                    return value === (Math.floor(i / 4) % 64 < 32 ? 0 : 255);
+                })
+            );
+        };
         const toBlob = HTMLCanvasElement.prototype.toBlob;
         HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
             if (w.failProcessingEncode) {
-                // Record whether processing read the committed 64x64 fixture: black left
-                // half, white right half, no touch-up pixels.
-                const data =
-                    this.width === 64 && this.height === 64
-                        ? this.getContext('2d')?.getImageData(0, 0, 64, 64).data
-                        : undefined;
-                if (data) {
-                    let clean = true;
-                    for (let i = 0; i < 64 * 64 && clean; i++) {
-                        const v = i % 64 < 32 ? 0 : 255;
-                        clean =
-                            data[i * 4] === v &&
-                            data[i * 4 + 1] === v &&
-                            data[i * 4 + 2] === v &&
-                            data[i * 4 + 3] === 255;
-                    }
-                    w.processingInputs.push(clean);
-                }
+                recordInput(this);
                 queueMicrotask(() => callback(null));
                 return;
             }
             toBlob.call(this, callback, type, quality);
+        };
+        const NativeWorker = Worker;
+        window.Worker = class extends NativeWorker {
+            constructor(url: URL | string, options?: WorkerOptions) {
+                super(url, options);
+                if (!String(url).includes('imageEditing.worker')) return;
+                this.addEventListener('message', (event) => {
+                    const { id, kind, image } = event.data;
+                    if (!w.failProcessingEncode || kind !== 'result' || !(image instanceof Blob))
+                        return;
+                    event.stopImmediatePropagation();
+                    void createImageBitmap(image).then((bitmap) => {
+                        try {
+                            const canvas = document.createElement('canvas');
+                            canvas.width = bitmap.width;
+                            canvas.height = bitmap.height;
+                            canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
+                            recordInput(canvas);
+                        } finally {
+                            bitmap.close();
+                            this.dispatchEvent(
+                                new MessageEvent('message', {
+                                    data: { id, kind: 'error', message: 'Test encode failure' },
+                                })
+                            );
+                        }
+                    });
+                });
+            }
         };
     }, fail);
 }

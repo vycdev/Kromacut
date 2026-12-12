@@ -11,7 +11,7 @@ Esta guía recorre un proyecto habitual desde la carga de la imagen hasta su exp
 
 ## Cargar o importar una imagen
 
-Usa el botón de carga de la barra de herramientas de la vista previa o arrastra una imagen a la vista 2D.
+Sin ninguna imagen cargada, la vista 2D muestra una zona para soltar. Arrastra una imagen sobre ella o haz clic en **Elegir imagen**. Para explorar primero, haz clic en **Probar un ejemplo** y se cargará el logotipo de Kromacut. Más adelante, el botón **Elegir archivo** de la barra de herramientas de la vista previa sustituye la imagen actual.
 
 Después de cargarla, usa la rueda del ratón para ampliar y arrastra la vista para desplazarla. Si la imagen tiene transparencia, el botón del cuadriculado ayuda a distinguir las zonas transparentes.
 
@@ -34,7 +34,7 @@ En **Ajustes de cuantización**:
 3. Deja **Algoritmo** en la opción predeterminada **K-means**. Es el punto de partida recomendado para la mayoría de las imágenes.
 4. Haz clic en **Aplicar**.
 
-Usa el panel **Colores de la imagen** para revisar el resultado. Haz clic en una muestra para editarla o eliminarla de la paleta. Eliminar reasigna los píxeles a los colores restantes; usa la goma o pon el alfa a cero (totalmente transparente) para quitar píxeles de la silueta.
+Usa el panel **Colores de la imagen** para revisar el resultado. Pasa el puntero sobre una muestra para ver dónde se usa su color, o haz clic en una para fusionarla con un color vecino o parecido, como un tono suelto de desenfoque con el contorno. **Recolorear…** la cambia a cualquier color; usa la goma o pon el alfa a cero (totalmente transparente) para quitar píxeles de la silueta.
 
 ## Eliminar tramado o limpiar
 
@@ -46,22 +46,24 @@ Empieza con el **Peso** y las **Pasadas** predeterminados y haz clic en **Aplica
 
 Haz clic en **3D**. Ajusta primero los parámetros básicos:
 
-- **Tamaño de píxel (XY)** controla la anchura y profundidad físicas de cada píxel.
+- **Tamaño de píxel** controla la anchura y profundidad físicas de cada píxel.
 - **Altura de capa** debe coincidir con la que vayas a usar en el laminador.
-- **Altura de primera capa** debe coincidir con ese ajuste del laminador.
+- **Primera capa** debe coincidir con ese ajuste del laminador.
 - **Malla suavizada** puede suavizar los límites conectados entre colores para obtener una geometría más lisa.
 
-## Elegir Manual o Pintura automática
+## Elegir Pintura automática o Manual
 
-Usa **Manual** para controlar directamente los colores de la imagen reducida. El modo Manual usa las muestras de **Colores de la imagen**: arrástralas al orden de impresión deseado y usa el deslizador de cada fila para decidir cuánto grosor aporta ese color. Es una buena primera opción si ya conoces el orden de capas o trabajas con una paleta pequeña y sencilla.
+Al empezar desde cero, 3D se abre en **Pintura automática**. Kromacut recuerda si usaste por última vez **Pintura automática** o **Manual**. Las versiones anteriores guardaban **Manual** nada más abrirse, así que, si ya has usado Kromacut, 3D puede abrirse en **Manual** hasta que elijas **Pintura automática** una vez.
 
 Usa **Pintura automática** para que Kromacut planifique el apilamiento físico. Parte de tus filamentos reales en vez de las muestras de la imagen reducida y utiliza el color y la **Distancia de ocultación (HD)** de cada filamento —la profundidad a la que oculta lo que hay debajo— para estimar cómo se verán las capas apiladas.
 
+Usa **Manual** para controlar directamente los colores de la imagen reducida. El modo Manual usa las muestras de **Colores de la imagen**: arrástralas al orden de impresión deseado y usa el deslizador de cada fila para decidir cuánto grosor aporta ese color. Es una buena opción si ya conoces el orden de capas o trabajas con una paleta pequeña y sencilla.
+
 Para una primera prueba de pintura automática:
 
-1. Añade los filamentos que realmente vayas a usar.
+1. Añade los filamentos que realmente vayas a usar. Si la lista está vacía, puedes cargar desde ella una plantilla de proveedor y luego quitar los colores que no tengas. Consulta [Plantillas](auto-paint#templates).
 2. Define cada color de filamento con la mayor precisión posible.
-3. Define su **HD**. La estimación de la varita sirve para experimentar, y puedes convertir un valor TD convencional (≈10 veces la HD); las distancias calibradas suelen dar los mejores resultados.
+3. Define su **HD**. Haz clic en el chip de estado del filamento: **Estimar HD a partir del color** sirve para experimentar, y **Convertir desde TD…** convierte un valor TD convencional (≈10 veces la HD); las distancias calibradas suelen dar los mejores resultados.
 4. Deja **Altura máxima** en **Auto** al principio.
 5. Activa **Correspondencia de color mejorada** si el primer resultado no reproduce colores importantes o quieres que el optimizador busque un orden mejor.
 

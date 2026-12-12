@@ -58,6 +58,12 @@ jobs:
                   KROMACUT_RELEASE_REF: ${{ github.ref }}
               run: node scripts/check-release-notes.mjs
 
+            # Before Rust stable, so stable stays the default toolchain for the app itself.
+            - name: Set up the WebAssembly build
+              uses: ./.github/actions/setup-wasm
+              with:
+                  cache: 'false'
+
             - name: Install Rust stable
               uses: dtolnay/rust-toolchain@stable
               with:

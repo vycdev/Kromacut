@@ -124,6 +124,10 @@ export async function* generateMultiHeadMeshes(
         onYield,
     });
     if (!isCurrent()) return;
+    // One mask, set and cleared per region, and each region visits only its
+    // own pixels: a photo with thousands of color regions, near together or
+    // scattered, no longer allocates and scans the whole image per region (#191).
+    const mask = new Uint8Array(labels.length);
     for (let layerIndex = 0; layerIndex < heights.length; layerIndex++) {
         const baseZ = layerIndex === 0 ? 0 : heights[layerIndex - 1];
         const topZ = heights[layerIndex];
@@ -141,13 +145,28 @@ export async function* generateMultiHeadMeshes(
                     : resolveNozzleIndex(plan, filamentIndex, layerIndex);
             if (!filament || !previewHex || nozzleIndex === undefined) throw invalidPlan();
             if (!region.geometry) {
-                const mask = new Uint8Array(labels.length);
                 for (let i = 0; i < region.pixels.length; i++) {
                     mask[region.pixels[i]] = 1;
                     if (i % 4096 === 0) await maybeYield();
                 }
                 if (!isCurrent()) return;
+                // Pixels were collected a source row at a time, top-down, and
+                // the mask counts rows bottom-up: reverse the row runs to list
+                // the cells in ascending order, without a sort.
+                const cells = new Int32Array(region.pixels.length);
+                let listed = 0;
+                for (let end = region.pixels.length; end > 0; ) {
+                    const row = Math.floor(region.pixels[end - 1] / width);
+                    let start = end - 1;
+                    while (start > 0 && Math.floor(region.pixels[start - 1] / width) === row)
+                        start--;
+                    for (let i = start; i < end; i++) cells[listed++] = region.pixels[i];
+                    end = start;
+                    await maybeYield();
+                }
+                if (!isCurrent()) return;
                 region.geometry = await meshMask(mask, {
+                    cells,
                     yieldIntervalMs: options.yieldIntervalMs,
                     onYield,
                     onProgress: (progress) =>
@@ -157,6 +176,7 @@ export async function* generateMultiHeadMeshes(
                                 (regionIndex + progress.progress * 0.9) / activeRegions.length,
                         }),
                 });
+                for (let i = 0; i < region.pixels.length; i++) mask[region.pixels[i]] = 0;
             }
             if (!isCurrent()) return;
             const { positions: unitPositions, indices, metrics } = region.geometry;
@@ -188,6 +208,11 @@ export async function* generateMultiHeadMeshes(
             mesh.userData.kromacutFilamentHex = filament.color;
             mesh.userData.kromacutPreviewVirtualHex = previewHex;
             mesh.userData.kromacutPreviewFilamentHex = filament.color;
+            // Name the 3MF part like its Head Schedule entry: 1-based print
+            // layer, head, and the filament name (hex when it has none).
+            mesh.userData.kromacutPartName = `Layer ${layerIndex + 1} · Head ${nozzleIndex} · ${
+                filament.name || filament.color
+            }`;
             yield { mesh, layerIndex, activePixelCount: region.pixels.length, metrics };
             options.onLayerProgress?.(layerIndex, {
                 phase: 'walls',

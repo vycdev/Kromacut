@@ -49,6 +49,8 @@ Außer Belichtung und Farbton verwenden die Regler ganzzahlige Schritte. Alpha b
 
 **Anwenden** übernimmt das aktuelle Aussehen fest in das zugrunde liegende Bild, setzt die Regler auf null und erzeugt einen Schritt im Bildverlauf. Dabei werden keine Farben reduziert, kein Modell erstellt und keine Druckeinstellungen verändert.
 
+Vorschau und Anwenden laufen, wo möglich, im Hintergrund. Während Anwenden läuft, warten die Anpassungsregler darauf. Schlägt eine Vorschau fehl, berechnet **Vorschau erneut versuchen** die aktuellen Einstellungen neu. Schlägt Anwenden fehl, bleiben das aktuelle Bild und die Reglerwerte erhalten, sodass du es erneut versuchen kannst.
+
 Die Unterscheidung ist wichtig:
 
 - **Farbquantisierung, Bild skalieren, Bild herunterladen und 3D-Erzeugung verwenden das zugrunde liegende Arbeitsbild**, nicht die noch nicht übernommenen Vorschauanpassungen.
@@ -66,7 +68,7 @@ Wiederholtes Anwenden wirkt auf das bereits bearbeitete Bild. Dadurch können si
 
 ## Tastenkürzel für den 2D-Verlauf
 
-Mit **Strg+Z** (**Cmd+Z** unter macOS) machen Sie eine Bildbearbeitung rückgängig; **Strg+Umschalt+Z** (**Cmd+Umschalt+Z**) stellt sie wieder her. Die Kürzel gelten im 2D-Modus außerhalb von Textfeldern, Zahlenfeldern, Dialogen und geöffneten Menüs oder Listen. Beim Zuschneiden und Verarbeiten sind sie deaktiviert; im 3D-Reiter verändern sie das Bild nicht.
+Mit **Strg+Z** (**Cmd+Z** unter macOS) machen Sie eine Bildbearbeitung rückgängig; **Strg+Umschalt+Z** (**Cmd+Umschalt+Z**) stellt sie wieder her. Unter Windows und Linux stellt auch **Strg+Y** sie wieder her. Die Kürzel gelten im 2D-Modus außerhalb von Textfeldern, Zahlenfeldern, Dialogen und geöffneten Menüs oder Listen. Beim Zuschneiden und Verarbeiten sind sie deaktiviert; im 3D-Reiter verändern sie das Bild nicht.
 
 Warten Sie, bis Quantisierung oder Dedithering abgeschlossen sind, bevor Sie ein anderes Bild importieren oder bearbeiten. Ergebnisse älterer Bearbeitungen werden verworfen, wenn sich das Bild inzwischen geändert hat oder eine weitere Verarbeitung gestartet wurde.
 

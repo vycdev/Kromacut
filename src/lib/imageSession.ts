@@ -1,0 +1,507 @@
+/**
+ * Recovery copy of the working image and its undo/redo history, so a crash,
+ * reload, or dev hot reload does not lose unsaved edits.
+ *
+ * Each history image is stored once as an encoded Blob (imports keep their
+ * original File, so they decode exactly as they did on import). A small
+ * session record lists which snapshots form the current history. Every save
+ * replaces the record and deletes snapshots it no longer lists in the same
+ * transaction, so storage never holds images that left the undo stack.
+ */
+import {
+    IMAGE_BLOB_STORE,
+    IMAGE_SESSION_STORE,
+    openKromacutDb,
+    requestResult,
+    transactionDone,
+} from './kromacutDb.ts';
+
+export const IMAGE_SESSION_VERSION = 1;
+const SESSION_KEY = 'current';
+/** History id for the bundled starter image, whose URL changes between builds. */
+export const STARTER_IMAGE_ID = 'starter';
+/** Undo and redo steps kept per side; older steps are not recovered. */
+export const MAX_RECOVERED_HISTORY = 30;
+/**
+ * Stored bytes across all steps. About 60 steps of a 736×1313 photo fit;
+ * 4096-pixel images keep fewer, nearest steps first. The current image is
+ * always kept, even when it alone is larger.
+ */
+export const MAX_RECOVERED_BYTES = 256 * 1024 * 1024;
+
+export type ImageEntryKind = 'import' | 'edit';
+
+export interface StoredImageEntry {
+    kind: ImageEntryKind;
+    blob: Blob;
+}
+
+export interface StoredImageSession {
+    version: typeof IMAGE_SESSION_VERSION;
+    current: string;
+    past: string[];
+    future: string[];
+    savedAt: number;
+}
+
+export interface RecoveredImageEntry {
+    id: string;
+    /** Null for the starter image. */
+    entry: StoredImageEntry | null;
+}
+
+export interface RecoveredImageSession {
+    current: RecoveredImageEntry;
+    past: RecoveredImageEntry[];
+    future: RecoveredImageEntry[];
+    /** The stored record as read, so a later discard can check it is unchanged. */
+    record?: unknown;
+}
+
+export interface ImageHistorySnapshot {
+    current: string;
+    past: string[];
+    future: string[];
+}
+
+/**
+ * The part of the history worth recovering, or null when there is nothing to
+ * recover: no image (the user cleared it) or the starter image. Redo pops from
+ * the end of `future`, so both sides keep their entries nearest the current image.
+ */
+export function planImageSessionSnapshot(
+    imageSrc: string | null,
+    past: readonly string[],
+    future: readonly string[],
+    starterSrc: string,
+    maxHistory = MAX_RECOVERED_HISTORY
+): ImageHistorySnapshot | null {
+    if (!imageSrc || imageSrc === starterSrc) return null;
+    const keep = (list: readonly string[]) => (maxHistory > 0 ? list.slice(-maxHistory) : []);
+    return { current: imageSrc, past: keep(past), future: keep(future) };
+}
+
+function isIdList(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every((id) => typeof id === 'string' && id.length > 0);
+}
+
+export function parseImageSessionRecord(value: unknown): StoredImageSession | null {
+    if (!value || typeof value !== 'object') return null;
+    const record = value as Record<string, unknown>;
+    if (
+        record.version !== IMAGE_SESSION_VERSION ||
+        typeof record.current !== 'string' ||
+        !record.current ||
+        !isIdList(record.past) ||
+        !isIdList(record.future)
+    ) {
+        return null;
+    }
+    return {
+        version: IMAGE_SESSION_VERSION,
+        current: record.current,
+        past: record.past,
+        future: record.future,
+        savedAt: typeof record.savedAt === 'number' ? record.savedAt : 0,
+    };
+}
+
+/**
+ * How a snapshot is stored. Blobs stay on disk until read, but WebKit refuses
+ * them in ephemeral sessions (Safari private windows, some embedded views), so
+ * there the encoded bytes are stored instead.
+ */
+type StoredImageRecord =
+    | StoredImageEntry
+    | {
+          kind: ImageEntryKind;
+          bytes: ArrayBuffer;
+          type: string;
+          name?: string;
+          lastModified?: number;
+      };
+
+export function parseStoredImageEntry(value: unknown): StoredImageEntry | null {
+    if (!value || typeof value !== 'object' || typeof Blob === 'undefined') return null;
+    const entry = value as Record<string, unknown>;
+    if (entry.kind !== 'import' && entry.kind !== 'edit') return null;
+    if (entry.bytes instanceof ArrayBuffer && entry.bytes.byteLength > 0) {
+        const type = typeof entry.type === 'string' ? entry.type : '';
+        const blob =
+            typeof entry.name === 'string'
+                ? new File([entry.bytes], entry.name, {
+                      type,
+                      lastModified:
+                          typeof entry.lastModified === 'number' ? entry.lastModified : undefined,
+                  })
+                : new Blob([entry.bytes], { type });
+        return { kind: entry.kind, blob };
+    }
+    if (!(entry.blob instanceof Blob) || entry.blob.size === 0) return null;
+    return { kind: entry.kind, blob: entry.blob };
+}
+
+let blobStorageProbe: Promise<boolean> | null = null;
+
+/** Whether this database accepts Blob values; probed once with a tiny Blob. */
+function canStoreBlobs(db: IDBDatabase): Promise<boolean> {
+    if (!blobStorageProbe) {
+        blobStorageProbe = new Promise<boolean>((resolve) => {
+            try {
+                const transaction = db.transaction(IMAGE_BLOB_STORE, 'readwrite');
+                const store = transaction.objectStore(IMAGE_BLOB_STORE);
+                const probe = store.put(new Blob([new Uint8Array(1)]), '__blob-probe');
+                probe.onerror = (event) => event.preventDefault();
+                store.delete('__blob-probe');
+                transaction.oncomplete = () => resolve(probe.error === null);
+                transaction.onerror = () => resolve(false);
+                transaction.onabort = () => resolve(false);
+            } catch {
+                resolve(false);
+            }
+        });
+    }
+    return blobStorageProbe;
+}
+
+async function toStoredRecord(
+    entry: StoredImageEntry,
+    asBytes: boolean
+): Promise<StoredImageRecord> {
+    if (!asBytes) return entry;
+    const file = entry.blob instanceof File ? entry.blob : null;
+    return {
+        kind: entry.kind,
+        bytes: await entry.blob.arrayBuffer(),
+        type: entry.blob.type,
+        ...(file ? { name: file.name, lastModified: file.lastModified } : {}),
+    };
+}
+
+/**
+ * Resolves the record's ids to stored snapshots. A missing or unreadable
+ * current image makes the whole record unusable; missing history steps are
+ * dropped so the rest of the undo stack still works.
+ */
+export function resolveImageSession(
+    record: StoredImageSession,
+    entries: ReadonlyMap<string, unknown>
+): RecoveredImageSession | null {
+    const resolve = (id: string): RecoveredImageEntry | null => {
+        if (id === STARTER_IMAGE_ID) return { id, entry: null };
+        const entry = parseStoredImageEntry(entries.get(id));
+        return entry ? { id, entry } : null;
+    };
+    const current = resolve(record.current);
+    if (!current || current.entry === null) return null;
+    const list = (ids: string[]) =>
+        ids.map(resolve).filter((entry): entry is RecoveredImageEntry => entry !== null);
+    return { current, past: list(record.past), future: list(record.future) };
+}
+
+async function readStoredSession(): Promise<RecoveredImageSession | null> {
+    const db = await openKromacutDb();
+    if (!db) return null;
+    const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readonly');
+    const done = transactionDone(transaction);
+    // A failed request also fails the transaction; that rejection is reported once, below.
+    done.catch(() => {});
+    const rawRecord = await requestResult(
+        transaction.objectStore(IMAGE_SESSION_STORE).get(SESSION_KEY)
+    );
+    if (rawRecord === undefined) {
+        await done;
+        // Snapshots stored by a save that never wrote its record (a crash). The
+        // clean-up is not awaited, so it never holds up startup.
+        void clearImageSessionIfRecordIs(undefined).catch(() => {});
+        return null;
+    }
+    const record = parseImageSessionRecord(rawRecord);
+    const entries = new Map<string, unknown>();
+    if (record) {
+        const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
+        const ids = [...new Set([record.current, ...record.past, ...record.future])].filter(
+            (id) => id !== STARTER_IMAGE_ID
+        );
+        await Promise.all(
+            ids.map(async (id) => entries.set(id, await requestResult(blobs.get(id))))
+        );
+    }
+    await done;
+    const session = record ? resolveImageSession(record, entries) : null;
+    if (!session) {
+        console.warn('Discarding an unreadable recovered image session');
+        await clearImageSessionIfRecordIs(rawRecord);
+        return null;
+    }
+    return { ...session, record: rawRecord };
+}
+
+let inUse: () => Iterable<string> = () => [];
+
+/**
+ * Registers which stored snapshots the open workspace still shows. Every clear
+ * and prune keeps them: a Blob read from IndexedDB may depend on its record.
+ */
+export function setImageSnapshotsInUse(provider: () => Iterable<string>): void {
+    inUse = provider;
+}
+
+let prefetched: Promise<RecoveredImageSession | null> | null = null;
+let prefetchedHasSession: boolean | undefined;
+
+/**
+ * Reads the stored session once per page load. Startup calls this before the
+ * app renders, so the first render already knows whether to wait for it.
+ */
+export function prefetchImageSession(): Promise<RecoveredImageSession | null> {
+    if (!prefetched) {
+        prefetched = readStoredSession().then(
+            (session) => {
+                prefetchedHasSession = session !== null;
+                return session;
+            },
+            (error) => {
+                console.warn('Recovered image session could not be read', error);
+                prefetchedHasSession = false;
+                return null;
+            }
+        );
+    }
+    return prefetched;
+}
+
+/** True or false once the prefetch finished; undefined while it is still running. */
+export function hasPrefetchedImageSession(): boolean | undefined {
+    return prefetchedHasSession;
+}
+
+/** Drops the startup copy once history owns the recovered snapshots. */
+export function releasePrefetchedImageSession(): void {
+    if (prefetched) prefetched = Promise.resolve(null);
+}
+
+/** True where snapshots are stored as bytes, which an ephemeral store keeps in memory. */
+export async function imageSessionStoresBytes(): Promise<boolean> {
+    const db = await openKromacutDb();
+    return db !== null && !(await canStoreBlobs(db));
+}
+
+/** False when IndexedDB cannot be used, so the image is simply not kept. */
+export async function canStoreImageSession(): Promise<boolean> {
+    return (await openKromacutDb()) !== null;
+}
+
+/** Stores one snapshot in its own transaction, so only one copy is in flight at a time. */
+export async function storeImageEntry(id: string, entry: StoredImageEntry): Promise<void> {
+    const db = await openKromacutDb();
+    if (!db) throw new Error('IndexedDB is unavailable');
+    const record = await toStoredRecord(entry, !(await canStoreBlobs(db)));
+    const transaction = db.transaction(IMAGE_BLOB_STORE, 'readwrite');
+    const done = transactionDone(transaction);
+    transaction.objectStore(IMAGE_BLOB_STORE).put(record, id);
+    await done;
+}
+
+/**
+ * Replaces the session record and deletes every snapshot it does not list,
+ * in one transaction. If a listed snapshot is missing (another tab's save
+ * pruned it), nothing changes and this rejects, so the caller stores it again.
+ */
+export class MissingImageSnapshotError extends Error {
+    constructor() {
+        super('A stored image snapshot was removed before the session could list it');
+        this.name = 'MissingImageSnapshotError';
+    }
+}
+
+export class SupersededImageSaveError extends Error {
+    constructor() {
+        super('Image history changed while its recovery copy was being saved');
+        this.name = 'SupersededImageSaveError';
+    }
+}
+
+export async function writeImageSession(
+    snapshot: ImageHistorySnapshot,
+    stillCurrent: () => boolean = () => true
+): Promise<void> {
+    const db = await openKromacutDb();
+    if (!db) throw new Error('IndexedDB is unavailable');
+    const pinned = await pinnedSnapshots(db);
+    const referenced = new Set(
+        [snapshot.current, ...snapshot.past, ...snapshot.future].filter(
+            (id) => id !== STARTER_IMAGE_ID
+        )
+    );
+    const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
+    const done = transactionDone(transaction);
+    const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
+    let missing = false;
+    let superseded = false;
+    const keysRequest = blobs.getAllKeys();
+    keysRequest.onsuccess = () => {
+        // Checked inside the transaction: a Remove image made while it waited wins.
+        if (!stillCurrent()) {
+            superseded = true;
+            transaction.abort();
+            return;
+        }
+        const keys = new Set(keysRequest.result);
+        if ([...referenced].some((id) => !keys.has(id))) {
+            missing = true;
+            transaction.abort();
+            return;
+        }
+        const kept = new Set([...referenced, ...pinned]);
+        for (const key of keys) {
+            if (typeof key !== 'string' || !kept.has(key)) blobs.delete(key);
+        }
+        const record: StoredImageSession = {
+            version: IMAGE_SESSION_VERSION,
+            ...snapshot,
+            savedAt: Date.now(),
+        };
+        transaction.objectStore(IMAGE_SESSION_STORE).put(record, SESSION_KEY);
+    };
+    try {
+        await done;
+    } catch (error) {
+        if (superseded) throw new SupersededImageSaveError();
+        throw missing ? new MissingImageSnapshotError() : error;
+    }
+}
+
+/**
+ * Trims a plan to the steps `tryKeep` accepts, in `historyStepsByPriority`
+ * order. The current image is always offered with `force`. Returns the plan
+ * that was kept.
+ */
+export async function keepHistoryWithinBudget(
+    plan: ImageHistorySnapshot,
+    tryKeep: (src: string, force: boolean) => Promise<boolean>
+): Promise<ImageHistorySnapshot> {
+    await tryKeep(plan.current, true);
+    const length = { past: 0, future: 0 };
+    const closed = { past: false, future: false };
+    for (const step of historyStepsByPriority(plan)) {
+        if (closed[step.side]) continue;
+        if (await tryKeep(step.src, false)) length[step.side]++;
+        else closed[step.side] = true;
+    }
+    return {
+        current: plan.current,
+        past: plan.past.slice(plan.past.length - length.past),
+        future: plan.future.slice(plan.future.length - length.future),
+    };
+}
+
+/**
+ * The order history steps are kept in when space runs short: the current
+ * image, then alternately the nearest undo and redo steps. Each side is a
+ * stack, so once a step is left out, every step beyond it is left out too.
+ */
+export function historyStepsByPriority(
+    snapshot: ImageHistorySnapshot
+): { side: 'past' | 'future'; src: string }[] {
+    const order: { side: 'past' | 'future'; src: string }[] = [];
+    const past = [...snapshot.past].reverse();
+    const future = [...snapshot.future].reverse();
+    for (let i = 0; i < Math.max(past.length, future.length); i++) {
+        if (i < past.length) order.push({ side: 'past', src: past[i] });
+        if (i < future.length) order.push({ side: 'future', src: future[i] });
+    }
+    return order;
+}
+
+/**
+ * Forgets the stored session and every stored snapshot except those still
+ * shown in history (see `setImageSnapshotsInUse`).
+ */
+export async function clearImageSession(): Promise<void> {
+    await clearWhere(() => true);
+}
+
+/**
+ * Clears only if the record is still the one this tab saw (undefined: none),
+ * so startup cleanup cannot delete a record another tab has just written.
+ */
+async function clearImageSessionIfRecordIs(expected: unknown): Promise<void> {
+    const seen = JSON.stringify(expected ?? null);
+    await clearWhere((record) => JSON.stringify(record ?? null) === seen);
+}
+
+/** Discards a recovered session that turned out unusable, unless another tab replaced it. */
+export async function discardRecoveredImageSession(session: RecoveredImageSession): Promise<void> {
+    await clearImageSessionIfRecordIs(session.record);
+}
+
+/**
+ * Frees space for a profile save: deletes every snapshot the open workspace
+ * does not use, and the record only if that left it pointing at a deleted
+ * one. When everything is in use, nothing changes, so recovery is not lost
+ * for no gain.
+ */
+export async function relieveImageStorage(): Promise<void> {
+    const db = await openKromacutDb();
+    if (!db) return;
+    const pinned = new Set(await pinnedSnapshots(db));
+    const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
+    const done = transactionDone(transaction);
+    const sessions = transaction.objectStore(IMAGE_SESSION_STORE);
+    const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
+    const keys = blobs.getAllKeys();
+    keys.onsuccess = () => {
+        const deleted = new Set<string>();
+        for (const key of keys.result) {
+            if (typeof key === 'string' && pinned.has(key)) continue;
+            blobs.delete(key);
+            deleted.add(String(key));
+        }
+        if (deleted.size === 0) return;
+        const current = sessions.get(SESSION_KEY);
+        current.onsuccess = () => {
+            const record = parseImageSessionRecord(current.result);
+            const ids = record ? [record.current, ...record.past, ...record.future] : [];
+            if (!record || ids.some((id) => deleted.has(id))) sessions.delete(SESSION_KEY);
+        };
+    };
+    await done;
+}
+
+/**
+ * Snapshots whose stored records must outlive a clear: those the open
+ * workspace still shows, read from IndexedDB. Byte-stored snapshots were
+ * copied into memory when read, so they need nothing kept.
+ */
+async function pinnedSnapshots(db: IDBDatabase): Promise<string[]> {
+    if (!(await canStoreBlobs(db))) return [];
+    return [...inUse()];
+}
+
+async function clearWhere(shouldClear: (record: unknown) => boolean): Promise<void> {
+    const db = await openKromacutDb();
+    if (!db) return;
+    const kept = new Set(await pinnedSnapshots(db));
+    const transaction = db.transaction([IMAGE_SESSION_STORE, IMAGE_BLOB_STORE], 'readwrite');
+    const done = transactionDone(transaction);
+    const sessions = transaction.objectStore(IMAGE_SESSION_STORE);
+    const blobs = transaction.objectStore(IMAGE_BLOB_STORE);
+    const current = sessions.get(SESSION_KEY);
+    current.onsuccess = () => {
+        if (!shouldClear(current.result)) return;
+        sessions.clear();
+        if (kept.size === 0) {
+            blobs.clear();
+            return;
+        }
+        // Without a record these are never restored; they go with the next save.
+        const keys = blobs.getAllKeys();
+        keys.onsuccess = () => {
+            for (const key of keys.result) {
+                if (typeof key !== 'string' || !kept.has(key)) blobs.delete(key);
+            }
+        };
+    };
+    await done;
+}

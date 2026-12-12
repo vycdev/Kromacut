@@ -37,11 +37,11 @@ Essayez dans cet ordre :
 2. En mode Manuel, vérifiez le nombre de couleurs. De nombreuses couleurs créent de nombreuses tranches empilées, ce qui augmente naturellement la hauteur.
 3. Réduisez les couleurs en **2D** si chaque couleur n’a pas besoin d’une couche imprimée distincte.
 4. En mode Manuel, réduisez une ou plusieurs épaisseurs de couleur.
-5. Confirmez que **Hauteur de couche** et **Hauteur de première couche** correspondent aux réglages réels de votre logiciel de découpe.
+5. Confirmez que **Hauteur de couche** et **Première couche** correspondent aux réglages réels de votre logiciel de découpe.
 
 ## Le modèle est trop grand en X ou Y
 
-Diminuez la **Taille du pixel (XY)** pour réduire le modèle. Recadrez d’abord l’image s’il reste une bordure ou un fond inutile.
+Diminuez la **Taille des pixels** pour réduire le modèle. Recadrez d’abord l’image s’il reste une bordure ou un fond inutile.
 
 ## L’image contient des points ou de minuscules îlots
 
@@ -57,7 +57,7 @@ Causes courantes :
 - L’optimiseur a besoin de la **Correspondance des couleurs améliorée**.
 - Le sujet important se situe au centre ou sur les bords, mais la **Priorité régionale** est **Uniforme**.
 
-Étalonnez vos filaments et consultez la **Confiance du résultat** pour trouver des indices.
+Étalonnez vos filaments et ouvrez **Résultats** pour trouver des indices : la liste **Couleurs** montre les couleurs mal reproduites, et **Étape suivante** indique quoi imprimer ou ajouter.
 
 Vérifiez séparément la ligne **Modèle d’apparence**. Un score global élevé ne garantit pas l’exactitude physique. **Estimations seules** ou aucune recette de matrice active signifie qu’aucune mesure de matrice applicable n’est utilisée par le résultat actuel. Enregistrer un profil étalonné ne rend pas ses observations compatibles avec toutes les hauteurs de couche ou tous les jeux de filaments modifiés. Consultez [Méthodes d’étalonnage](calibration-workflows).
 
@@ -73,9 +73,9 @@ La **Limite de correspondance unique** est une limite stricte d’erreur de coul
 
 Cliquez sur **Appliquer** dans Réglages pour incorporer l’apparence en direct à l’image source avant de quantifier, générer ou télécharger. L’aperçu des réglages et la source sont distincts. Consultez [Réglages d’image](image-adjustments).
 
-## Supprimer un échantillon n’a pas effacé ses pixels
+## Fusionner une couleur n’a pas effacé ses pixels
 
-**Supprimer** retire une option de palette et réassocie l’image aux couleurs restantes. Ce n’est pas une gomme. Utilisez la gomme ou réglez l’alpha de cet échantillon à zéro pour créer une découpe. La quantification peut rendre opaques les pixels partiellement transparents : examinez à nouveau la silhouette après.
+**Fusionner avec…** déplace les pixels d’une couleur vers une autre couleur. Ce n’est pas une gomme, sauf si la cible est l’échantillon transparent. Pour créer une découpe, fusionnez avec l’échantillon transparent, réglez l’alpha de la couleur à zéro avec **Recolorer…** ou utilisez la gomme. La quantification peut rendre opaques les pixels partiellement transparents : examinez à nouveau la silhouette après.
 
 ## Recueillir une trace de diagnostic de peinture automatique
 
@@ -112,5 +112,9 @@ Un message indiquant qu’un modèle normal à une seule tête a été généré
 ## Le recadrage ou les retouches sont allés trop loin
 
 Utilisez **Annuler**. Rétablir est disponible si vous annulez trop loin.
+
+## L’application a planté ou s’est rechargée
+
+Rouvrez Kromacut dans le même navigateur ou la même application de bureau. La dernière image de travail revient avec jusqu’à 30 étapes d’annulation et 30 de rétablissement. Les ajustements non appliqués, les sélections de recadrage, les brouillons de texte et les modèles 3D construits ne reviennent pas : reconstruisez le modèle. Rien n’est restauré après **Retirer l’image**, dans une fenêtre privée qui efface les données du site, ni après l’effacement des données de l’application ou du navigateur. Voir [Annuler, télécharger et vider](loading-images#undo-download-and-clear).
 
 Suite : [FAQ](faq).

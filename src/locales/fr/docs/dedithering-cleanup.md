@@ -15,7 +15,7 @@ Utilisez-le sur des motifs tramés à couleurs répétées ou sur une image réd
 
 ![Les huit pixels voisins votent par couleur exacte. Le poids fixe le nombre de voisins identiques nécessaire pour conserver le centre ; chaque passe reprend le résultat précédent.](36_dedither_neighbors.svg)
 
-Chaque pixel examine ses huit voisins immédiats, diagonales incluses. Si un nombre suffisant possède exactement les mêmes **valeurs RVB et alpha**, il reste inchangé. Sinon, il adopte la couleur différente la plus fréquente parmi ses voisins. Les ex æquo sont départagés aléatoirement : des réglages identiques peuvent donc produire des résultats différents.
+Chaque pixel examine ses huit voisins immédiats, diagonales incluses. Si un nombre suffisant possède exactement les mêmes **valeurs RVB et alpha**, il reste inchangé. Sinon, il adopte la couleur différente la plus fréquente parmi ses voisins. Les ex æquo sont départagés selon un motif fixe qui dépend de la position de chaque pixel : la même image avec les mêmes réglages donne donc toujours le même résultat.
 
 Seules les couleurs voisines existantes, y compris les pixels transparents, sont utilisées. Elles ne sont pas moyennées pour créer une nouvelle nuance.
 
@@ -45,6 +45,17 @@ Les flèches de réinitialisation rétablissent le poids à 4 ou les passes à 1
 4. Annulez avant de comparer un autre réglage sur la même image de départ.
 
 Des clics répétés sur Appliquer poursuivent le nettoyage de l’image déjà nettoyée. Ce ne sont pas des comparaisons indépendantes avec l’original.
+
+## Nettoyer les couleurs
+
+La carte **Couleurs de l’image** contient une rangée **Nettoyer les couleurs** sous les pastilles. Les deux actions agissent sur l’image réduite actuelle : utilisez-les après **Paramètres de quantification** → **Appliquer**. Elles demandent 256 couleurs au plus, et chacune correspond à une seule étape **Annuler**. Contrairement au détramage, elles s’exécutent après la quantification.
+
+- **Nettoyer les bords** rattache les tons de flou et d’anticrénelage à la zone ou à la ligne dont ils font partie, si bien qu’un contour devient un ton continu au lieu d’un dégradé de couleurs intermédiaires. L’action n’utilise que des couleurs déjà présentes dans l’image, et la même image donne toujours le même résultat. La note sous les boutons indique combien de couleurs restent, réparties en couleurs de zone et couleurs de ligne.
+- **Fusionner les petites couleurs…** ouvre un assistant qui fusionne chaque couleur couvrant moins que la part choisie de l’image (par défaut **0,5 %**) avec la couleur restante la plus proche. Avant la fusion, il indique combien de couleurs sont sous le seuil et combien il en restera. La part ne compte que les pixels opaques ; les zones transparentes ne comptent pas.
+
+Avec **Garder les lignes fines** activé (par défaut), les couleurs qui forment des lignes fines restent même lorsqu’elles sont petites, ce qui préserve les contours et les mèches. Une petite couleur sans couleur proche dans l’image, comme un petit œil ou un reflet, reste aussi. Désactivez Garder les lignes fines pour fusionner aussi les tons de ligne.
+
+Vérifiez ensuite les contours avec un fort zoom. Nettoyer les bords place chaque pixel mélangé d’un côté de son bord : les contours épais peuvent donc s’épaissir légèrement, et de minuscules détails entre deux couleurs peuvent changer. Utilisez Annuler pour comparer.
 
 ## Effet sur l’impression
 

@@ -11,9 +11,9 @@ En mode **2D**, vous préparez l’image que le modèle 3D utilisera. Les change
 
 ## Choisir une source
 
-Cliquez sur **Choisir un fichier** dans la barre d’outils de l’aperçu, ou faites glisser un fichier image dans l’aperçu 2D. Seul le premier fichier déposé est chargé. Utilisez un format que votre navigateur ou la vue web de l’application peut décoder ; le PNG est utile lorsque la transparence importe. Développez d’abord les fichiers RAW de votre appareil photo et exportez-les dans un format d’image courant. Si un fichier ne peut pas être lu comme une image, par exemple parce qu’il est endommagé ou incomplètement téléchargé, Kromacut affiche une erreur et conserve l’image actuelle. Kromacut applique des limites d’importation prudentes de 268 millions de pixels (16384×16384) et de 65535 pixels par côté. Sur iPhone et iPad, y compris en mode de navigation pour ordinateur, la limite est de 16 millions de pixels (4096×4096) pour rester compatible avec les anciennes versions de Safari. Le navigateur peut imposer une limite de largeur ou de hauteur inférieure. Si une image est refusée, l’image actuelle est conservée ; redimensionnez le fichier dans un éditeur d’images selon la taille proposée dans l’erreur, puis réessayez.
+Sans image chargée, l’aperçu 2D affiche une zone de dépôt : faites-y glisser une image ou cliquez sur **Choisir une image**. Une fois une image chargée, cliquez sur **Choisir un fichier** dans la barre d’outils de l’aperçu ou faites glisser une autre image dans l’aperçu 2D. Seul le premier fichier déposé est chargé. Utilisez un format que votre navigateur ou la vue web de l’application peut décoder ; le PNG est utile lorsque la transparence importe. Développez d’abord les fichiers RAW de votre appareil photo et exportez-les dans un format d’image courant. Si un fichier ne peut pas être lu comme une image, par exemple parce qu’il est endommagé ou incomplètement téléchargé, Kromacut affiche une erreur et conserve l’image actuelle. Kromacut applique des limites d’importation prudentes de 268 millions de pixels (16384×16384) et de 65535 pixels par côté. Sur iPhone et iPad, y compris en mode de navigation pour ordinateur, la limite est de 16 millions de pixels (4096×4096) pour rester compatible avec les anciennes versions de Safari. Le navigateur peut imposer une limite de largeur ou de hauteur inférieure. Si une image est refusée, l’image actuelle est conservée ; redimensionnez le fichier dans un éditeur d’images selon la taille proposée dans l’erreur, puis réessayez.
 
-Kromacut démarre avec son logo comme exemple. Charger une autre image remplace l’image de travail actuelle. Cela ne publie pas l’image et ne télécharge pas de source à partir d’un lien web collé.
+Kromacut démarre sans image, et les outils d’image apparaissent une fois qu’une image est chargée. **Essayer un exemple** charge le logo de Kromacut pour faire des essais. L’exemple lui-même n’est jamais enregistré : si vous rechargez sans l’avoir modifié, la zone de dépôt réapparaît ; dès que vous le modifiez, l’image modifiée est enregistrée comme toute autre image. Après un plantage ou un rechargement, Kromacut rouvre votre image précédente si sa copie enregistrée peut encore être lue, et affiche sinon la zone de dépôt. Charger une autre image remplace l’image de travail actuelle. Cela ne publie pas l’image et ne télécharge pas de source à partir d’un lien web collé.
 
 ## Examiner sans modifier l’image
 
@@ -47,7 +47,7 @@ Le redimensionnement utilise un lissage : il peut introduire des couleurs mélan
 
 ### Dimensions physiques en 3D
 
-La **Taille du pixel (XY)** est exprimée en millimètres par pixel de l’image, pas en résolution. Une image entièrement opaque de 1 000 pixels de large à 0,1 mm/pixel mesure 100 mm. Réduite à 500 pixels au même réglage, elle mesure 50 mm. Passer à 0,2 mm/pixel rétablit les 100 mm, mais pas les détails supprimés. Les marges extérieures entièrement transparentes sont exclues de l’emprise du modèle.
+La **Taille des pixels** est exprimée en millimètres par pixel de l’image, pas en résolution. Une image entièrement opaque de 1 000 pixels de large à 0,1 mm/pixel mesure 100 mm. Réduite à 500 pixels au même réglage, elle mesure 50 mm. Passer à 0,2 mm/pixel rétablit les 100 mm, mais pas les détails supprimés. Les marges extérieures entièrement transparentes sont exclues de l’emprise du modèle.
 
 Réduire les dimensions en pixels allège les calculs et la géométrie. Modifier seulement la taille du pixel ne supprime aucun pixel. Consultez [Mode 3D](3d-mode) pour les commandes d’échelle physique.
 
@@ -74,18 +74,56 @@ Cliquez sur la coche ou appuyez sur **Ctrl+Entrée** (**Commande+Entrée** sur m
 
 Chaque trait modifié, remplissage ou placement de texte constitue une étape de l’historique. Un trait d’un pixel à 0,1 mm/pixel ne mesure que 0,1 mm de large, même s’il paraît grand à fort zoom. Examinez les lettres fines dans le logiciel de découpe.
 
+## Ajouter une bordure
+
+**Bordure**, à côté de **Recadrer** dans la barre d’outils de l’aperçu, trace une bordure d’une seule couleur le long du bord de la forme : partout où un pixel coloré touche un pixel entièrement transparent. Elle suit les contours irréguliers et les contours des trous. Tout ce qui est hors de l’image compte comme transparent : une image sans transparence reçoit donc un cadre.
+
+Tant que l’outil Bordure est ouvert, l’image affiche un aperçu du résultat et rien ne change encore. Le bouton coche applique la bordure en une seule étape d’annulation et ferme l’outil ; X ou **Échap** le ferme sans modification. Bordure, Recadrer et les outils de retouche s’utilisent un à la fois.
+
+| Réglage | Fonctionnement | Effet sur l’impression |
+| --- | --- | --- |
+| Largeur | 1 à 64 pixels d’image, 4 par défaut. | À 0,1 mm/pixel, la bordure par défaut mesure 0,4 mm, environ une ligne d’extrusion. Vérifiez les bordures plus fines dans le slicer. |
+| Couleur | Commence par la plus foncée des couleurs les plus utilisées de l’image. Choisissez une pastille, prélevez une couleur dans l’image avec la pipette ou utilisez **Autre couleur**. | Une couleur de l’image n’ajoute aucune couleur à la palette. Une couleur absente de l’image affiche une note, car elle en ajoute une. |
+| Position | **Extérieur** s’étend dans la zone transparente, **Intérieur** recouvre les pixels de bord de la forme et **Centré** partage la largeur, le pixel en trop allant à l’extérieur si la largeur est impaire. | Extérieur agrandit la forme. Intérieur garde sa taille mais recouvre les détails du bord. |
+| Coins | **Arrondis** arrondit tous les coins de la bordure, à l’intérieur et à l’extérieur, comme un cadre arrondi : le bord intérieur suit un rayon égal à la largeur et le bord extérieur l’entoure. Avec **Intérieur**, le contour propre de la forme garde ses coins. Les parties trop fines pour cet arrondi, comme les traits fins, les ponts courts, les petits trous et les pointes aiguës, gardent leur forme. **Carrés** garde des coins nets. | Arrondis recouvre de la couleur de la bordure les pixels de l’image aux coins et sur les petites bosses, même avec **Extérieur**. |
+| Border aussi les trous | Activé par défaut. Désactivez-le pour laisser les contours des trous intacts. | Un trou est une zone transparente qui n’atteint pas le bord de l’image. |
+
+Quand une bordure en position Extérieur ou Centré atteint le bord de l’image, le canevas s’agrandit de ce côté, juste autant que nécessaire. Le panneau affiche la nouvelle taille avant l’application. La largeur, la position, les coins et le réglage des trous sont mémorisés sur cet appareil. La couleur n’est pas conservée d’une session à l’autre ; elle commence par la plus foncée des couleurs les plus utilisées de l’image.
+
+Bordure travaille sur l’image sous-jacente, pas sur les réglages non appliqués, et compte les pixels partiellement transparents comme faisant partie de la forme. Appliquez d’abord les réglages s’ils doivent affecter les pixels sous la bordure.
+## Arrondir les bords
+
+**Arrondir les bords**, dans la barre d'outils de l'aperçu après **Bordure**, arrondit les coins et les marches le long du bord de la forme : partout où un pixel coloré touche un pixel entièrement transparent. Tout ce qui est hors de l'image compte comme transparent : une image sans transparence voit donc ses quatre coins arrondis, et une forme qui touche le bord de l'image s'arrondit là où elle le rencontre. Le canevas ne s'agrandit jamais.
+
+Tant qu'Arrondir les bords est ouvert, l'image affiche un aperçu du résultat et rien ne change encore. Le bouton de validation l'applique en une seule étape d'annulation et ferme l'outil ; X ou **Échap** le ferme sans modification. Arrondir les bords, Bordure, Recadrer et les outils de retouche s'utilisent un à la fois.
+
+| Réglage | Fonctionnement | Effet sur l'impression |
+| --- | --- | --- |
+| Rayon des coins | De 1 à 64 pixels d'image, 4 par défaut. | À 0,1 mm/pixel, un rayon de 4 pixels fait 0,4 mm. |
+| Remplir les coins intérieurs | Activé par défaut : les coins intérieurs sont remplis pendant que les coins extérieurs sont rognés. Un pixel rempli reprend la couleur la plus proche de la forme. | Désactivez-le pour seulement retirer des pixels. |
+| Arrondir aussi les trous | Activé par défaut. Désactivez-le pour laisser intacts les contours des trous ; un trou juste au niveau d'un coin rogné peut tout de même s'ouvrir. | Un trou est une zone transparente qui n'atteint pas le bord de l'image. |
+| Protéger les parties fines | Activé par défaut. Les lignes, points et interstices plus fins que deux fois le rayon gardent leur largeur, et leurs extrémités s'arrondissent à leur mesure. Les angles droits et plus ouverts s'arrondissent entièrement ; les pointes aiguës comptent comme des parties fines et gardent leur pointe. Un trou proche d'un coin garde sa paroi, ce coin s'arrondit donc moins. | Désactivé, le rayon efface les parties fines et ferme les interstices étroits. |
+
+Les pixels retirés deviennent entièrement transparents et les pixels remplis reprennent un pixel voisin de la forme : aucune couleur mélangée n'apparaît. Le rayon et les interrupteurs sont mémorisés sur cet appareil. Arrondir les bords agit sur l'image sous-jacente, pas sur les ajustements non appliqués, et compte les pixels partiellement transparents dans la forme.
+
 ## Retirer un arrière-plan
 
-Il n’existe pas de sélection automatique du sujet ni de suppression d’arrière-plan par IA. Pour un fond uni, ouvrez son échantillon dans Couleurs de l’image, rendez-le entièrement transparent et appliquez. Cela supprime toutes les correspondances exactes, y compris dans le sujet. Utilisez la gomme pour une suppression locale et le damier pour examiner le contour.
+Il n’existe pas de sélection automatique du sujet ni de suppression d’arrière-plan par IA. Pour un fond uni, cliquez sur son échantillon dans Couleurs de l’image, choisissez **Recolorer…**, rendez-le entièrement transparent et appliquez. Cela supprime toutes les correspondances exactes, y compris dans le sujet. Utilisez la gomme pour une suppression locale et le damier pour examiner le contour.
 
-N’utilisez pas **Supprimer** sur un échantillon dans ce but : cela réassocie les couleurs au lieu de rendre les pixels transparents. Consultez [Couleurs de l’image](reducing-colors#image-colors).
+**Fusionner avec…** déplace les pixels vers une autre couleur au lieu de les rendre transparents, sauf si vous fusionnez avec des pixels transparents déjà présents dans l’image. Consultez [Couleurs de l’image](reducing-colors#image-colors).
 
 ## Annuler, télécharger et vider
 
-**Annuler** et **Rétablir** parcourent les modifications validées de l’image : chargement, recadrage, redimensionnement, application des réglages, quantification, détramage, modifications d’échantillons et retouches. Ils ne conservent pas l’historique de chaque réglage ou mouvement de curseur. Une nouvelle modification efface la branche de rétablissement. L’historique appartient à la session actuelle : enregistrez l’image si vous en aurez besoin plus tard.
+**Annuler** et **Rétablir** parcourent les modifications validées de l’image : chargement, recadrage, redimensionnement, application des réglages, quantification, détramage, modifications d’échantillons et retouches. Ils ne conservent pas l’historique de chaque réglage ou mouvement de curseur. Une nouvelle modification efface la branche de rétablissement. Kromacut garde aussi sur cet appareil une copie de récupération de l’image de travail et de jusqu’à ses 30 dernières étapes d’annulation et de rétablissement, qui reviennent après un plantage ou un rechargement. Les très grandes images gardent moins d’étapes, et les fenêtres privées ne gardent que l’image actuelle. Cette copie n’est pas une sauvegarde et disparaît si les données de l’application ou du navigateur sont effacées ; téléchargez l’image si vous voulez la conserver.
 
 **Télécharger l’image** enregistre l’image de travail sous-jacente en PNG à sa résolution en pixels. Le zoom, le damier, les poignées de recadrage et les brouillons de texte sont exclus. Validez le texte et **Appliquez les réglages** d’abord pour les inclure. Sur ordinateur, une boîte d’enregistrement s’ouvre ; dans le navigateur, l’emplacement dépend des paramètres de téléchargement.
 
-**Retirer l’image** vide l’espace de travail, pas les réglages. Ne considérez pas cette action comme réversible : elle n’ajoute pas l’image retirée à une nouvelle étape d’annulation. Téléchargez d’abord une copie si vous souhaitez la conserver.
+**Retirer l’image** vide l’espace de travail, pas les réglages, et affiche de nouveau la zone de dépôt. Ne considérez pas cette action comme réversible : elle n’ajoute pas l’image retirée à une nouvelle étape d’annulation. Téléchargez d’abord une copie si vous souhaitez la conserver. Retirer l’image supprime aussi la copie de récupération : elle ne réapparaît pas à la prochaine ouverture de Kromacut.
+
+## Enregistrer et ouvrir des projets
+
+**Enregistrer le projet** regroupe l’image, les réglages, la quantification, les palettes cochées, les paramètres d’impression et les filaments de travail dans un fichier `.kproj`. Confirmez **Ouvrir un projet** pour remplacer la session. Une palette personnalisée manquante est copiée dans la bibliothèque. Les paramètres d’impression par défaut sont conservés.
+
+L’historique repart de zéro à l’ouverture. Reconstruisez le modèle 3D si nécessaire. L’image est limitée à 16 mégapixels et le fichier à 128 Mio. Tant qu’un projet est ouvert, ses paramètres d’impression et ses filaments de travail ne remplacent pas vos valeurs par défaut enregistrées. Lorsque vous chargez une autre image ou supprimez l’image, les réglages en cours redeviennent vos valeurs par défaut.
 
 Suite : [Réglages d’image](image-adjustments).

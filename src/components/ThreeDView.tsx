@@ -1,8 +1,9 @@
-import type { SmoothMeshingStrength } from '../types';
+import type { RegionStackPlan, SmoothMeshingStrength } from '../types';
+import { buildRegionStackLayout, regionStackLabels } from '../lib/regionStacks';
 import { useTranslation } from 'react-i18next';
 import { translateRuntimeMessage } from '../lib/runtimeMessages';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import * as THREE from 'three';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import useThreeScene from '../hooks/useThreeScene';
@@ -14,7 +15,7 @@ import {
     type MeshProgress,
 } from '../lib/meshing';
 import { LAYER_ACTIVATION_EPSILON } from '../lib/layerActivation';
-import { createFlatPaintMesher } from '../lib/flatPaintMeshing';
+import { createFlatPaintMesher, createFlatPaintSolidMesher } from '../lib/flatPaintMeshing';
 import {
     createMultiHeadTargetHeightCache,
     generateMultiHeadMeshes,
@@ -26,8 +27,15 @@ import {
     buildFlatPaintLayout,
     heightMapToFlatPaintLayerCounts,
     heightMapToLayerCounts,
+    layoutFilamentColumns,
     orientFlatPaintLayerCounts,
 } from '../lib/flatPaint';
+import {
+    KROMACUT_BUILD_EXPORT_MESHES,
+    KROMACUT_LOAD_EXPORT_GEOMETRY,
+    type BuildExportMeshes,
+    type LoadExportGeometry,
+} from '../lib/export3mf';
 import {
     createFinalStackTargetHeightCache,
     mapTargetsToPrintablePalette,
@@ -51,6 +59,7 @@ import type {
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
 import { Layers } from 'lucide-react';
 import ProgressOverlay from './ProgressOverlay';
+import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
 
 interface ThreeDViewProps {
     imageSrc?: string | null;
@@ -83,6 +92,8 @@ interface ThreeDViewProps {
     isOrtho?: boolean;
     flatPaint?: boolean; // Build a uniform Flat Paint slab (auto-paint only)
     flatPaintFaceUp?: boolean; // Expose the artwork on top without a transparent carrier
+    /** Per-region filament stacks; every region prints its own stack instead of a shared prefix. */
+    regionStackPlan?: RegionStackPlan;
     previewRenderMode?: PreviewRenderMode;
     /** Auto-paint 3D preview color source: simulated blend vs. physical filament colors. */
     previewColorMode?: PreviewColorMode;
@@ -92,6 +103,8 @@ interface ThreeDViewProps {
     onBuildingChange?: (building: boolean) => void;
     /** Pauses continuous preview rendering while the retained 3D workspace is hidden. */
     active?: boolean;
+    /** Small status shown beside the model size in the top-left corner; must not cover the model. */
+    topLeftAccessory?: ReactNode;
 }
 
 // Convert hex color to RGB tuple
@@ -141,7 +154,11 @@ interface KromacutExportLayerData {
     height: number;
     pixelSize: number;
     topZ: number;
+    /** Layer bottom in output units, for the smoothed relief STL solid. */
+    baseZ?: number;
     compactHeightfield?: boolean;
+    /** Smoothed relief layers export to STL as one solid (#111). */
+    smoothReliefStrength?: SmoothMeshingStrength;
 }
 
 interface LayerPreviewSegment {
@@ -185,17 +202,6 @@ function sliderSpanPercentCss(startPercent: number, endPercent: number) {
 
 function normalizeHexColor(hex: string | undefined) {
     return normalizeHexColorValue(hex, '#3b82f6');
-}
-
-function layerNumberForTransition(
-    height: number,
-    layerHeight: number,
-    slicerFirstLayerHeight: number
-) {
-    if (height <= 0 || layerHeight <= 0) return 1;
-    const effFirst = Math.max(0, slicerFirstLayerHeight || 0);
-    const delta = Math.max(0, height - effFirst);
-    return 2 + Math.round(delta / layerHeight);
 }
 
 function getBuildOverlayStep(progress: number, layerCount: number, autoPaintEnabled: boolean) {
@@ -310,6 +316,7 @@ interface E2EBuildMetrics {
         heightDithering: boolean;
         flatPaint?: boolean;
         flatPaintFaceUp?: boolean;
+        regionStacks?: boolean;
     };
 }
 
@@ -345,7 +352,9 @@ function updateE2EBuild(metrics: E2EBuildMetrics) {
     }
 }
 
-function clearLastMeshRef() {
+function clearLastMeshRef(modelGroup: THREE.Object3D) {
+    // Export geometry belongs to the cleared build.
+    delete modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES];
     if (typeof window === 'undefined') return;
     (window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D }).__KROMACUT_LAST_MESH =
         undefined;
@@ -378,7 +387,7 @@ export default function ThreeDView({
     imageCanvas,
     baseSliceHeight,
     layerHeight,
-    slicerFirstLayerHeight = 0,
+    slicerFirstLayerHeight: requestedFirstLayerHeight = 0,
     colorSliceHeights,
     colorOrder,
     swatches,
@@ -403,16 +412,27 @@ export default function ThreeDView({
     isOrtho = false,
     flatPaint = false,
     flatPaintFaceUp = false,
+    regionStackPlan,
     previewRenderMode = 'shaded',
     previewColorMode = 'simulated',
     onBuildStarted,
     onBuildingChange,
     active = true,
+    topLeftAccessory,
 }: ThreeDViewProps) {
+    // Build on the printable first layer, so geometry, the layer slider and the
+    // transition list share the grid that the exported 3MF gives the slicer (#195).
+    const slicerFirstLayerHeight = printableFirstLayerHeight(
+        layerHeight,
+        requestedFirstLayerHeight
+    );
     const { t } = useTranslation('printing');
     const mountRef = useRef<HTMLDivElement | null>(null);
     const [isBuilding, setIsBuilding] = useState(false);
     const [buildError, setBuildError] = useState<string | null>(null);
+    // Flat Paint and per-region stacks build multi-layer slabs with several
+    // filaments per layer, so Layer Preview steps by physical layer.
+    const slabLayout = flatPaint || !!regionStackPlan;
     const [activeBuildSmoothMeshingStrength, setActiveBuildSmoothMeshingStrength] =
         useState(smoothMeshingStrength);
     const [buildProgress, setBuildProgress] = useState(0);
@@ -653,7 +673,7 @@ export default function ThreeDView({
         if (maxModelHeight <= 0 || colorOrder.length === 0) return [];
         // Spatial material plans contain several filaments side by side, so a
         // single global color sequence cannot describe them — show a plain track.
-        if (flatPaint || multiHeadPlan) return [];
+        if (slabLayout || multiHeadPlan) return [];
 
         const segments: LayerPreviewSegment[] = [];
         let running = 0;
@@ -685,7 +705,7 @@ export default function ThreeDView({
                 color,
                 startHeight: clampedStart,
                 endHeight: clampedEnd,
-                transitionLayer: layerNumberForTransition(
+                transitionLayer: printLayerStartingAt(
                     clampedStart,
                     layerHeight,
                     slicerFirstLayerHeight
@@ -703,7 +723,7 @@ export default function ThreeDView({
         filamentSwatches,
         swatches,
         layerHeight,
-        flatPaint,
+        slabLayout,
         multiHeadPlan,
     ]);
 
@@ -724,10 +744,10 @@ export default function ThreeDView({
     };
 
     const handlePreviewRangeChange = (value: number[]) => {
-        const low = flatPaint
+        const low = slabLayout
             ? (flatPreviewHeights[value[0]] ?? 0)
             : snapPreviewHeight(value[0] ?? 0);
-        const high = flatPaint
+        const high = slabLayout
             ? (flatPreviewHeights[value[1]] ?? maxModelHeight)
             : snapPreviewHeight(value[1] ?? maxModelHeight);
         setPreviewMinHeight(Math.min(low, high));
@@ -737,8 +757,8 @@ export default function ThreeDView({
     const handleReliefPreviewKeyDown = (event: KeyboardEvent<HTMLSpanElement>, upper: boolean) => {
         // Pointer positions remain proportional to height. Keyboard movement must
         // use printable boundaries: a 0.01 mm increment otherwise snaps back to
-        // the same layer. Flat Paint already uses integer boundary indices.
-        if (flatPaint) return;
+        // the same layer. Slab layouts already use integer boundary indices.
+        if (slabLayout) return;
         const decreasing = ['ArrowLeft', 'ArrowDown', 'PageDown'].includes(event.key);
         const increasing = ['ArrowRight', 'ArrowUp', 'PageUp'].includes(event.key);
         if (!decreasing && !increasing && event.key !== 'Home' && event.key !== 'End') return;
@@ -795,7 +815,7 @@ export default function ThreeDView({
             }
             clearWireframeOverlay();
             modelGroup.clear();
-            clearLastMeshRef();
+            clearLastMeshRef(modelGroup);
             setIsBuilding(false);
             setModelDimensions(null);
             setMaxModelHeight(0);
@@ -815,7 +835,7 @@ export default function ThreeDView({
             }
             clearWireframeOverlay();
             modelGroup.clear();
-            clearLastMeshRef();
+            clearLastMeshRef(modelGroup);
             setIsBuilding(false);
             setModelDimensions(null);
             setMaxModelHeight(0);
@@ -837,7 +857,7 @@ export default function ThreeDView({
             }
             clearWireframeOverlay();
             modelGroup.clear();
-            clearLastMeshRef();
+            clearLastMeshRef(modelGroup);
             setIsBuilding(false);
             onBuildStarted?.();
             return;
@@ -879,6 +899,7 @@ export default function ThreeDView({
                     heightDithering,
                     flatPaint,
                     flatPaintFaceUp,
+                    regionStacks: !!regionStackPlan,
                 },
             });
 
@@ -907,7 +928,7 @@ export default function ThreeDView({
                 // Clear current model
                 clearWireframeOverlay();
                 modelGroup.clear();
-                clearLastMeshRef();
+                clearLastMeshRef(modelGroup);
 
                 const YIELD_MS = 12;
                 let lastYield = performance.now();
@@ -974,7 +995,10 @@ export default function ThreeDView({
                         cumulativeHeights[0] ??
                         0;
 
-                    if (multiHeadPlan && autoPaintFinalStack) {
+                    if (regionStackPlan) {
+                        // Per-region stacks label pixels by target color below;
+                        // each region's own stack sets its height.
+                    } else if (multiHeadPlan && autoPaintFinalStack) {
                         // Analysis uses the final printable target assignments,
                         // including when enhanced matching is off. Preserve those
                         // surface heights while changing each pixel's filament path.
@@ -1414,44 +1438,72 @@ export default function ThreeDView({
                         }
                     }
 
-                    if (flatPaint) {
-                        // === FLAT_PAINT: uniform multi-material slab ===
-                        // Face-down reverses and mirrors each color stack under
-                        // a clear carrier. Face-up keeps the normal stack order,
+                    if (flatPaint || regionStackPlan) {
+                        // === SLAB LAYOUTS: several filaments side by side per layer ===
+                        // Flat Paint face-down reverses and mirrors each color stack
+                        // under a clear carrier. Face-up keeps the normal stack order,
                         // does not mirror it, and fills beneath shorter columns.
+                        // Per-region stacks give each target color its own stack,
+                        // in relief or in either Flat Paint orientation.
                         const flatPaintOrientation = flatPaintFaceUp ? 'face-up' : 'face-down';
-                        const rawCounts = flatPaintFaceUp
-                            ? heightMapToLayerCounts(pixelHeightMap, cumulativeHeights)
-                            : heightMapToFlatPaintLayerCounts(
-                                  pixelHeightMap,
-                                  cumulativeHeights,
-                                  layerHeight
-                              );
-                        const orientedCounts = orientFlatPaintLayerCounts(
-                            rawCounts,
-                            boxW,
-                            boxH,
-                            flatPaintOrientation
-                        );
-
-                        const layout = buildFlatPaintLayout({
-                            layerCounts: orientedCounts,
-                            width: boxW,
-                            height: boxH,
-                            layerCount: colorOrder.length,
-                            layerHeight,
-                            carrierThickness: Math.max(slicerFirstLayerHeight, layerHeight),
-                            orientation: flatPaintOrientation,
-                            firstLayerThickness: Math.max(slicerFirstLayerHeight, layerHeight),
-                            layerVirtualHexes: colorOrder.map(
-                                (swatchIdx) => swatches[swatchIdx]?.hex ?? '#888888'
-                            ),
-                            layerFilamentHexes: colorOrder.map(
-                                (swatchIdx) =>
-                                    (filamentSwatches?.[swatchIdx] ?? swatches[swatchIdx])?.hex ??
-                                    '#888888'
-                            ),
-                        });
+                        const carrierThickness = Math.max(slicerFirstLayerHeight, layerHeight);
+                        let labelGrid: Uint16Array;
+                        let layout: ReturnType<typeof buildFlatPaintLayout>;
+                        if (regionStackPlan) {
+                            const orientation = flatPaint ? flatPaintOrientation : 'relief';
+                            labelGrid = orientFlatPaintLayerCounts(
+                                regionStackLabels({
+                                    plan: regionStackPlan,
+                                    data,
+                                    imageWidth: fullW,
+                                    minX,
+                                    minY,
+                                    width: boxW,
+                                    height: boxH,
+                                }),
+                                boxW,
+                                boxH,
+                                orientation === 'face-down' ? 'face-down' : 'face-up'
+                            );
+                            layout = buildRegionStackLayout({
+                                plan: regionStackPlan,
+                                labels: labelGrid,
+                                orientation,
+                                carrierThickness,
+                            });
+                        } else {
+                            const rawCounts = flatPaintFaceUp
+                                ? heightMapToLayerCounts(pixelHeightMap, cumulativeHeights)
+                                : heightMapToFlatPaintLayerCounts(
+                                      pixelHeightMap,
+                                      cumulativeHeights,
+                                      layerHeight
+                                  );
+                            labelGrid = orientFlatPaintLayerCounts(
+                                rawCounts,
+                                boxW,
+                                boxH,
+                                flatPaintOrientation
+                            );
+                            layout = buildFlatPaintLayout({
+                                layerCounts: labelGrid,
+                                width: boxW,
+                                height: boxH,
+                                layerCount: colorOrder.length,
+                                layerHeight,
+                                carrierThickness,
+                                orientation: flatPaintOrientation,
+                                firstLayerThickness: carrierThickness,
+                                layerVirtualHexes: colorOrder.map(
+                                    (swatchIdx) => swatches[swatchIdx]?.hex ?? '#888888'
+                                ),
+                                layerFilamentHexes: colorOrder.map(
+                                    (swatchIdx) =>
+                                        (filamentSwatches?.[swatchIdx] ?? swatches[swatchIdx])
+                                            ?.hex ?? '#888888'
+                                ),
+                            });
+                        }
 
                         const partCount = Math.max(1, layout.parts.length);
                         flatModelHeight = layout.totalHeight;
@@ -1463,7 +1515,7 @@ export default function ThreeDView({
                         ) => {
                             const stepProgress = clampProgress(progress);
                             pushBuildOverlayStep({
-                                stepLabel: `Flat Paint mesh part ${partIndex + 1} of ${partCount}: ${label}`,
+                                stepLabel: `${regionStackPlan ? 'Region stack' : 'Flat Paint'} mesh part ${partIndex + 1} of ${partCount}: ${label}`,
                                 stepIndex: Math.min(partCount + 1, partIndex + 2),
                                 stepCount: partCount + 1,
                                 stepProgress,
@@ -1478,7 +1530,7 @@ export default function ThreeDView({
                         };
 
                         const meshFlatMask = await createFlatPaintMesher(
-                            orientedCounts,
+                            labelGrid,
                             boxW,
                             boxH,
                             pixelSize,
@@ -1572,6 +1624,75 @@ export default function ThreeDView({
                                 lastYield = performance.now();
                             }
                         }
+
+                        // The preview keeps one part per class for its colors.
+                        // Export meshes each filament as one stepped solid:
+                        // touching shells make slicers trace walls.
+                        const exportParts = layout.parts;
+                        const exportGrid = labelGrid;
+                        const exportStrength = buildSmoothMeshingStrength;
+                        const exportHeightScale = heightScale;
+                        // Timers keep yielding while the window is hidden. Each
+                        // yield can wait for a preview frame, so yield rarely.
+                        const exportYield = {
+                            yieldIntervalMs: 100,
+                            onYield: () => new Promise<void>((r) => setTimeout(r, 0)),
+                        };
+                        const buildExportMeshes: BuildExportMeshes = async (onProgress) => {
+                            const meshSolid = await createFlatPaintSolidMesher(
+                                exportGrid,
+                                boxW,
+                                boxH,
+                                pixelSize,
+                                exportStrength,
+                                exportYield
+                            );
+                            const columns = layoutFilamentColumns(exportParts, boxW * boxH);
+                            const levels = columns.heights.map(
+                                (height) => height * exportHeightScale
+                            );
+                            onProgress?.(1);
+                            // Each solid is made as the export writes its object
+                            // and dropped after, so one is in memory at a time.
+                            // The last one also lets the tessellation and columns go.
+                            let shared:
+                                | {
+                                      meshSolid: typeof meshSolid;
+                                      profiles: Int32Array;
+                                      levels: number[];
+                                  }
+                                | undefined = { meshSolid, profiles: columns.profiles, levels };
+                            let unmade = columns.filaments.length;
+                            return columns.filaments.map((filament) => {
+                                const exportMesh = new THREE.Mesh();
+                                exportMesh.userData.kromacutExportGroup = filament.exportGroup;
+                                exportMesh.userData.kromacutFilamentHex = filament.filamentHex;
+                                exportMesh.userData.kromacutMaterialKey = filament.exportGroup;
+                                exportMesh.userData.kromacutPartName = filament.partName;
+                                // Self-contacts keep a vertex per side.
+                                exportMesh.userData.kromacutPreserveVertexIndices = true;
+                                const loadGeometry: LoadExportGeometry = async (onMeshProgress) => {
+                                    if (!shared) throw new Error('Export solids already made');
+                                    const data = await shared.meshSolid(
+                                        {
+                                            levels: shared.levels,
+                                            profiles: shared.profiles,
+                                            runs: filament.runs,
+                                        },
+                                        {
+                                            ...exportYield,
+                                            onProgress: (progress) =>
+                                                onMeshProgress?.(progress.progress),
+                                        }
+                                    );
+                                    if (--unmade === 0) shared = undefined;
+                                    return data;
+                                };
+                                exportMesh.userData[KROMACUT_LOAD_EXPORT_GEOMETRY] = loadGeometry;
+                                return exportMesh;
+                            });
+                        };
+                        modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES] = buildExportMeshes;
                     } else if (multiHeadPlan) {
                         for await (const part of generateMultiHeadMeshes({
                             plan: multiHeadPlan,
@@ -1700,7 +1821,11 @@ export default function ThreeDView({
                                     height: boxH,
                                     pixelSize,
                                     topZ: (baseZ + thickness) * heightScale,
+                                    baseZ: baseZ * heightScale,
                                     compactHeightfield: !buildSmoothMeshing,
+                                    smoothReliefStrength: buildSmoothMeshing
+                                        ? buildSmoothMeshingStrength
+                                        : undefined,
                                 }
                             );
                             pushLayerDetail(buildLayerIndex, 'Preparing preview geometry', 0.96);
@@ -1877,7 +2002,11 @@ export default function ThreeDView({
                                 height: boxH,
                                 pixelSize,
                                 topZ: (baseZ + thickness) * heightScale,
+                                baseZ: baseZ * heightScale,
                                 compactHeightfield: !buildSmoothMeshing,
+                                smoothReliefStrength: buildSmoothMeshing
+                                    ? buildSmoothMeshingStrength
+                                    : undefined,
                             }
                         );
                         pushLayerDetail(buildLayerIndex, 'Preparing preview geometry', 0.96);
@@ -1950,7 +2079,8 @@ export default function ThreeDView({
 
                 // The STL export checks the mesh itself, because a newer build
                 // snapshot can be committed before this one is replaced.
-                modelGroup.userData.kromacutStlUnavailable = flatPaint || !!multiHeadPlan;
+                modelGroup.userData.kromacutStlUnavailable =
+                    flatPaint || !!multiHeadPlan || !!regionStackPlan;
                 try {
                     (
                         window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D }
@@ -1997,6 +2127,7 @@ export default function ThreeDView({
                         heightDithering,
                         flatPaint,
                         flatPaintFaceUp,
+                        regionStacks: !!regionStackPlan,
                     },
                 });
 
@@ -2089,7 +2220,7 @@ export default function ThreeDView({
                     materials.forEach((material) => material.dispose());
                 });
                 modelGroup.clear();
-                clearLastMeshRef();
+                clearLastMeshRef(modelGroup);
                 setModelDimensions(null);
                 setMaxModelHeight(0);
                 setPreviewMinHeight(0);
@@ -2134,6 +2265,7 @@ export default function ThreeDView({
         smoothMeshingStrength,
         flatPaint,
         flatPaintFaceUp,
+        regionStackPlan,
         frameModel,
         materialRef,
         modelGroupRef,
@@ -2150,10 +2282,10 @@ export default function ThreeDView({
         previewHeight !== null && previewMinHeight > 0.0001
             ? `${previewMinHeight.toFixed(2)} - ${previewHeight.toFixed(2)} mm`
             : `${(previewHeight ?? 0).toFixed(2)} mm`;
-    const previewMinPercent = flatPaint
+    const previewMinPercent = slabLayout
         ? heightToPercent(flatPreviewIndex(previewMinHeight), flatPreviewHeights.length - 1)
         : heightToPercent(previewMinHeight, maxModelHeight);
-    const previewMaxPercent = flatPaint
+    const previewMaxPercent = slabLayout
         ? heightToPercent(
               flatPreviewIndex(previewHeight ?? maxModelHeight),
               flatPreviewHeights.length - 1
@@ -2193,18 +2325,25 @@ export default function ThreeDView({
                     progress={buildProgress}
                 />
             )}
-            {modelDimensions && (
-                <div
-                    className="absolute top-2 left-2 px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold z-10"
-                    aria-hidden
-                >
-                    {t('threeDView.modelDimensions', {
-                        width: modelDimensions.width.toFixed(1),
-                        height: modelDimensions.height.toFixed(1),
-                        depth: modelDimensions.depth.toFixed(1),
-                    })}
-                    {flatPaint &&
-                        ` ${t('autoPaintTab.physicalLayers', { count: flatPreviewHeights.length - 1 })}`}
+            {(modelDimensions || topLeftAccessory) && (
+                <div className="pointer-events-none absolute top-2 left-2 right-2 z-10 flex flex-wrap items-center gap-2">
+                    {modelDimensions && (
+                        <div
+                            className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold"
+                            aria-hidden
+                        >
+                            {t('threeDView.modelDimensions', {
+                                width: modelDimensions.width.toFixed(1),
+                                height: modelDimensions.height.toFixed(1),
+                                depth: modelDimensions.depth.toFixed(1),
+                            })}
+                            {slabLayout &&
+                                ` ${t('autoPaintTab.physicalLayers', { count: flatPreviewHeights.length - 1 })}`}
+                        </div>
+                    )}
+                    {topLeftAccessory && (
+                        <div className="pointer-events-auto">{topLeftAccessory}</div>
+                    )}
                 </div>
             )}
             {/* Layer Preview Slider */}
@@ -2255,7 +2394,7 @@ export default function ThreeDView({
                                 )}
                                 <SliderPrimitive.Root
                                     value={
-                                        flatPaint
+                                        slabLayout
                                             ? [
                                                   flatPreviewIndex(previewMinHeight),
                                                   flatPreviewIndex(previewHeight),
@@ -2264,8 +2403,8 @@ export default function ThreeDView({
                                     }
                                     onValueChange={handlePreviewRangeChange}
                                     min={0}
-                                    max={flatPaint ? flatPreviewHeights.length - 1 : maxModelHeight}
-                                    step={flatPaint ? 1 : 0.01}
+                                    max={slabLayout ? flatPreviewHeights.length - 1 : maxModelHeight}
+                                    step={slabLayout ? 1 : 0.01}
                                     minStepsBetweenThumbs={0}
                                     className="relative flex h-4 w-full touch-none select-none items-center"
                                     data-testid="layer-preview-range"

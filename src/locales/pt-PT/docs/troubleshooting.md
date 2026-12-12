@@ -37,11 +37,11 @@ Experimente por esta ordem:
 2. Em Manual, verifique o número de cores. Muitas cores criam muitas fatias empilhadas e aumentam naturalmente a altura.
 3. Reduza cores em **2D** se não precisar de cada uma como camada separada.
 4. Em Manual, reduza uma ou mais espessuras de cor.
-5. Confirme que **Altura de camada** e **Altura da primeira camada** correspondem ao laminador.
+5. Confirme que **Altura de camada** e **Primeira camada** correspondem ao laminador.
 
 ## O modelo é demasiado grande em X ou Y
 
-Reduza **Tamanho do píxel (XY)**. Recorte primeiro margens ou fundo sem uso.
+Reduza **Tamanho do píxel**. Recorte primeiro margens ou fundo sem uso.
 
 ## A imagem tem pontos ou ilhas pequenas
 
@@ -57,7 +57,7 @@ Causas comuns:
 - O otimizador precisa de **Correspondência de cor melhorada**.
 - O motivo importante está no centro ou margens, mas **Prioridade regional** está em **Uniforme**.
 
-Calibre os filamentos e consulte **Confiança do resultado**.
+Calibre os filamentos e abra **Resultados** para obter pistas: a lista **Cores** mostra que cores falham e **Próximo passo** indica o que imprimir ou adicionar.
 
 Verifique separadamente **Modelo de aparência**. Uma pontuação global alta não garante exatidão física. **Apenas estimativas** ou zero receitas de matriz ativas significa ausência de medidas aplicáveis. Guardar um perfil calibrado não torna evidências compatíveis com todas as alturas ou conjuntos alterados. Consulte [Fluxos de calibração](calibration-workflows).
 
@@ -73,9 +73,9 @@ O **Limite de correspondência única** é um limite estrito de erro previsto. C
 
 Clique em **Aplicar** nos Ajustes para incorporar o aspeto na origem antes de quantizar, gerar ou transferir. A pré-visualização e a origem são distintas. Consulte [Ajustes de imagem](image-adjustments).
 
-## Eliminar uma amostra não removeu os píxeis
+## Fundir uma cor não removeu os píxeis
 
-**Eliminar** retira uma opção de paleta e remapeia para as restantes. Não é uma borracha. Use Borracha ou alfa zero para um recorte. Quantizar pode tornar opacos píxeis parcialmente transparentes; examine novamente a silhueta.
+**Fundir em…** move os píxeis de uma cor para outra cor. Não é uma borracha, a menos que o destino seja a amostra transparente. Para um recorte, funda na amostra transparente, defina o alfa da cor como zero com **Recolorir…** ou use Borracha. Quantizar pode tornar opacos píxeis parcialmente transparentes; examine novamente a silhueta.
 
 ## Recolher um registo de diagnóstico de pintura automática
 
@@ -112,5 +112,9 @@ Um aviso a indicar que foi criado um modelo normal de uma só cabeça significa 
 ## O recorte ou as edições foram longe de mais
 
 Use **Anular**. Refazer está disponível se anular demasiado.
+
+## A aplicação falhou ou foi recarregada
+
+Abra novamente o Kromacut no mesmo navegador ou na mesma aplicação de ambiente de trabalho. A última imagem de trabalho volta com até 30 passos de Anular e 30 de Refazer. Ajustes não aplicados, seleções de recorte, rascunhos de texto e modelos 3D construídos não voltam, por isso construa o modelo novamente. Nada é restaurado depois de **Remover imagem**, numa janela privada que descarta os dados do site ou depois de apagar os dados da aplicação ou do navegador. Consulte [Anular, transferir e limpar](loading-images#undo-download-and-clear).
 
 Seguinte: [Perguntas frequentes](faq).

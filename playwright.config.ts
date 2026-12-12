@@ -35,7 +35,12 @@ export default defineConfig({
                 ...devices['Desktop Chrome'],
                 viewport: { width: 1440, height: 1000 },
                 launchOptions: {
-                    args: ['--enable-precise-memory-info', '--js-flags=--expose-gc'],
+                    args: [
+                        '--enable-precise-memory-info',
+                        '--js-flags=--expose-gc',
+                        // Keep live announcements out of the editor tests. Feed tests route the URL.
+                        '--host-resolver-rules=MAP raw.githubusercontent.com ~NOTFOUND',
+                    ],
                 },
             },
         },

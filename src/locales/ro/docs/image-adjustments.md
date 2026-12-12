@@ -49,6 +49,8 @@ Zone luminoase/Umbre acoperă intervale mai largi decât Alburi/Negruri. Interva
 
 **Aplică** integrează aspectul curent în imaginea de bază, resetează glisoarele la zero și creează un pas în istoricul imaginii. Nu reduce culorile, nu generează modelul și nu schimbă setările de imprimare.
 
+Previzualizarea și Aplică rulează în fundal acolo unde este posibil. Cât timp rulează Aplică, controalele de ajustare așteaptă. Dacă o previzualizare eșuează, **Reîncearcă previzualizarea** recalculează setările curente. Dacă Aplică eșuează, imaginea curentă și valorile glisoarelor rămân neschimbate, ca să poți încerca din nou.
+
 Distincția este importantă:
 
 - **Cuantizarea, Redimensionează imaginea, Descarcă imaginea și generarea 3D folosesc imaginea de lucru de bază**, nu ajustările de previzualizare neaplicate.
@@ -66,7 +68,7 @@ Operațiile Aplică repetate lucrează pe imaginea deja editată, astfel că lim
 
 ## Comenzi rapide pentru istoricul 2D
 
-Folosește **Ctrl+Z** (**Cmd+Z** pe macOS) pentru a anula o editare și **Ctrl+Shift+Z** (**Cmd+Shift+Z**) pentru a o reface. Comenzile funcționează în modul 2D, în afara câmpurilor de text, a câmpurilor numerice, a dialogurilor și a meniurilor sau listelor deschise. Sunt dezactivate în timpul decupării sau procesării și nu modifică imaginea din fila 3D.
+Folosește **Ctrl+Z** (**Cmd+Z** pe macOS) pentru a anula o editare și **Ctrl+Shift+Z** (**Cmd+Shift+Z**) pentru a o reface. Pe Windows și Linux, o reface și **Ctrl+Y**. Comenzile funcționează în modul 2D, în afara câmpurilor de text, a câmpurilor numerice, a dialogurilor și a meniurilor sau listelor deschise. Sunt dezactivate în timpul decupării sau procesării și nu modifică imaginea din fila 3D.
 
 Așteaptă finalizarea cuantizării sau a eliminării ditheringului înainte de a importa ori edita altă imagine. Rezultatele editărilor mai vechi sunt ignorate dacă imaginea s-a schimbat sau a început o altă procesare.
 

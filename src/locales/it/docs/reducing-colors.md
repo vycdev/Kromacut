@@ -13,19 +13,19 @@ Ritaglia e ridimensiona prima. Se hai cambiato le [regolazioni dell’immagine](
 
 ## Il processo in due fasi
 
-![Peso algoritmo limita la tavolozza intermedia; Numero di colori o una tavolozza fissa controlla la seconda fase.](34_quantization_pipeline.svg)
+![La prima fase riduce a una tavolozza intermedia dimensionata per l’algoritmo; Numero di colori o una tavolozza fissa controlla la seconda fase.](34_quantization_pipeline.svg)
 
-**Peso algoritmo** e **Numero di colori** hanno ruoli diversi. K-means con peso 128 raggruppa prima in un massimo di 128 colori. Automatico con numero 16 fonde poi fino a 16. Peso non è percentuale, opacità né numero di filamenti.
+L’**Algoritmo** raggruppa prima in una tavolozza intermedia di cui Kromacut sceglie la dimensione: K-means, Wu e Octree partono dal quadruplo di **Numero di colori** ma almeno da 64, Median-cut dal quadruplo ma almeno da 128 (tutti fino a 256), Posterizza da almeno 128 e una tavolozza fissa da 64 (128 con Posterizza). Automatico fonde poi fino a Numero di colori, oppure una tavolozza fissa mappa sui suoi colori. Automatico fonde per primi i colori che costa meno unire, valutando sia quanto due colori si somigliano sia quanti pixel coprono: i toni intermedi rari, come l’anti-aliasing lungo un bordo, si uniscono prima a un vicino, mentre le aree grandi e i colori ben diversi restano separati. Un gruppo fuso mantiene il colore della parte più grande, quindi Automatico non aggiunge nuovi colori mediati.
 
 | Campo o azione | Significato |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tavolozza: Automatico | Trova colori dipendenti dall’immagine, poi ne limita il numero. |
-| Tavolozza: integrata, fornitore o personalizzata | Mappa l’intermedio sui colori abilitati. Non tutti quelli disponibili devono apparire. |
-| Numero di colori | Limite finale Automatico: 2–256, predefinito 16. Disattivato per tavolozza fissa. |
-| Peso algoritmo | Budget intermedio: 2–256, predefinito 128. Più alto conserva in genere più dettaglio intermedio, non necessariamente migliore corrispondenza finale. |
+| Tavolozza: integrata, fornitore o personalizzata | Mappa l’intermedio sui colori abilitati di tutte le tavolozze spuntate. Non tutti quelli disponibili devono apparire. |
+| Mantieni i dettagli | Solo tavolozze fisse; disattivato per impostazione predefinita. Mantiene distinti i colori vicini quando la tavolozza lo consente, con una lieve perdita di fedeltà cromatica. |
+| Numero di colori | Limite finale Automatico: 2–256, predefinito 16. Con tavolozze fisse è disattivato e mostra quanti colori abilitati offrono. |
 | Algoritmo | Metodo della prima fase. Predefinito: K-means. |
 | Applica | Elabora l’immagine sottostante e crea un passo Annulla. Cambiare un’impostazione da solo non ricolora. |
-| Freccia di ripristino | Ripristina Automatico, 16 colori, peso 128 e K-means. Non recupera un’immagine precedente. |
+| Freccia di ripristino | Ripristina Automatico, 16 colori e K-means e disattiva Mantieni i dettagli. Non recupera un’immagine precedente. |
 
 Il risultato può avere meno colori del richiesto. Aumentare il numero dopo la riduzione non recupera quelli scartati: **Annulla** prima di confrontare alternative dalla stessa sorgente.
 
@@ -37,10 +37,10 @@ Questi metodi raggruppano colori. Nessuno aggiunge dithering spaziale né garant
 
 | Algoritmo | Cosa cambia | Confronto utile |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Nessuno (solo post-elaborazione) | Salta il quantizzatore iniziale; Peso disattivato. Riduzione finale o mappatura fissa avvengono comunque. | Mappare direttamente grafica pulita su tavolozza nota. Non è un’opzione universale per lasciare tutto invariato. |
-| Posterizza | Divide i canali RGB in livelli discreti, poi applica Peso. | Grafica volutamente a gradini; i livelli disponibili cambiano per salti. |
+| Nessuno (solo post-elaborazione) | Salta il quantizzatore iniziale. Riduzione finale o mappatura fissa avvengono comunque. | Mappare direttamente grafica pulita su tavolozza nota. Non è un’opzione universale per lasciare tutto invariato. |
+| Posterizza | Divide i canali RGB in livelli discreti, poi riduce il risultato all’obiettivo. | Grafica volutamente a gradini; i livelli disponibili cambiano per salti. |
 | Median-cut | Divide la distribuzione in gruppi rappresentati da medie. | Confrontare quando un altro metodo perde un gruppo tonale importante. |
-| K-means | Trova gruppi pesati per numero di pixel con inizializzazione casuale. | Partenza per foto e grafica mista. Esecuzioni uguali possono differire leggermente. |
+| K-means | Trova gruppi pesati per numero di pixel da un punto di partenza fisso. | Partenza per foto e grafica mista. Stessa sorgente e stesse impostazioni danno sempre lo stesso risultato. |
 | Wu | Usa statistiche cromatiche per divisioni con minore variazione interna. | Confrontare su gradienti e fotografie. |
 | Octree | Raggruppa tramite suddivisioni RGB e unisce per rispettare il budget. | Confrontare su grafica con molte regioni distinte. |
 
@@ -50,7 +50,17 @@ Non esiste un algoritmo universalmente migliore. Controlla soggetto, scritte pic
 
 Una tavolozza fissa offre solo i colori scelti. Dopo l’eventuale prima riduzione, ogni pixel non trasparente va al colore disponibile più vicino in Lab. È corrispondenza d’immagine, non simulazione ottica dei filamenti.
 
-Le **Tavolozze dei fornitori** sono riferimenti non ufficiali di nomi e colori esadecimali dichiarati. Non garantiscono disponibilità attuale né colore stampato. Per esempio Bambu usa la [tabella esadecimale dei filamenti Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut non è affiliato né approvato dai produttori.
+Puoi spuntare più tavolozze nell’elenco **Tavolozza**, per esempio le tavolozze dei fornitori delle bobine che possiedi più una tavolozza personalizzata con colori extra. Applica mappa allora sui colori abilitati di tutte le tavolozze spuntate insieme; un colore presente in più di una conta una volta sola. Il campo mostra quante tavolozze sono spuntate e quanti colori contengono. Spuntare **Automatico** toglie la spunta alle altre, e togliere la spunta all’ultima tavolozza riporta ad Automatico. Mantieni i dettagli e la nota sui colori mancanti descritta sotto valgono per tutte le tavolozze spuntate.
+
+Con **Mantieni i dettagli** attivo, Kromacut sceglie i colori della tavolozza per tutti i colori di origine insieme invece che uno alla volta. Bilancia quanto ogni colore resta vicino con i bordi tra colori che si toccano: quando due colori vicini finirebbero sullo stesso colore della tavolozza, può spostarne uno su un altro colore vicino perché il bordo resti visibile, e penalizza l’inversione del lato più chiaro. Pieghe e contorni che la corrispondenza al colore più vicino appiattisce possono così sopravvivere, con una differenza cromatica media leggermente maggiore. Sulle foto molto dettagliate può aggiungere puntini di un colore vicino della tavolozza e, accanto a un tono che manca alla tavolozza, può ombreggiare un bordo al contrario: confronta quindi il risultato con Annulla. La stessa immagine con le stesse impostazioni dà sempre lo stesso risultato. L’interruttore vale per la sessione e si disattiva con la freccia di ripristino. Con l’algoritmo Nessuno (solo post-elaborazione) su una foto, solo i 1.024 colori più frequenti vengono scelti così; gli altri prendono il colore della tavolozza più vicino.
+
+Dopo Applica con una tavolozza fissa, compare una nota quando almeno un quarto dell’immagine dista più di ΔE 20 da ogni colore attivo della tavolozza, per esempio: «Il 32% dell’immagine non ha un colore vicino in questa tavolozza, soprattutto toni scuri. Valuta di aggiungere un filamento scuro.» Nessuna corrispondenza può recuperare toni che mancano alla tavolozza; aggiungere o attivare un colore più vicino sì. La nota è solo informativa: non cambia nulla e scompare dopo Annulla, qualsiasi altra modifica dell’immagine o una modifica alle tavolozze spuntate o ai loro colori. La percentuale conta solo i pixel visibili, così come sono dopo il passaggio Algoritmo.
+
+Le **Tavolozze dei fornitori** sono riferimenti non ufficiali di nomi e colori esadecimali. I valori esadecimali provengono dalle fonti citate qui e possono differire dai colori sulle pagine dei produttori. Le tavolozze non garantiscono disponibilità attuale né colore stampato. Per esempio Bambu usa la [tabella esadecimale dei filamenti Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut non è affiliato né approvato dai produttori.
+
+Consulta le schede prodotto dei produttori. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
+
+I valori di colore delle palette Polymaker, Prusament e SUNLU provengono dall'[Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). I valori di ELEGOO PLA (RFID) provengono da [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Entrambe le fonti sono sotto licenza MIT.
 
 Le tavolozze integrate e dei fornitori sono di sola lettura. Clonale per personalizzare. Usa separatamente la [calibrazione dei filamenti](calibration-theory) per il comportamento reale di bobine e strati.
 
@@ -58,37 +68,43 @@ Le tavolozze integrate e dei fornitori sono di sola lettura. Clonale per persona
 
 | Controllo | Cosa fare |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Crea tavolozza | Assegna nome e almeno un colore valido abilitato. Viene selezionata. |
+| Crea tavolozza | Assegna nome e almeno un colore valido abilitato. Diventa l’unica tavolozza spuntata. |
 | Modifica tavolozza selezionata | Cambia la tavolozza, non i pixel correnti. Applica poi quantizzazione. |
 | Aggiungi colore | Aggiunge selettore, esadecimale e nome facoltativo. Validi `#RGB` o `#RRGGBB`; righe non valide escluse al salvataggio. |
 | Nome facoltativo | Etichetta il colore, per esempio con la bobina. Non cambia la corrispondenza. |
 | Occhio | Disabilita senza cancellare. Deve rimanere almeno un colore valido attivo. |
 | Rimuovi riga | Cancella la riga; non puoi rimuovere l’ultima. |
 | Clona | Copia una tavolozza diversa da Automatico in una modificabile, preservando nomi e disabilitazioni. |
-| Importa | Legge `.kpal` e segnala importati, sovrascritti, duplicati o rinominati. Seleziona la prima importata quando applicabile. |
+| Importa | Legge `.kpal` e segnala importati, sovrascritti, duplicati o rinominati. Spunta solo la prima importata quando applicabile. |
 | Esporta | Salva la personalizzata in `.kpal`, con nomi e disabilitati. Clona prima le integrate per una copia modificabile. |
-| Elimina tavolozza selezionata | Rimuove il salvataggio e torna a Automatico. Non cancella pixel. |
+| Elimina tavolozza selezionata | Rimuove il salvataggio e toglie la spunta; se nient’altro è spuntato, Tavolozza torna ad Automatico. Non cancella pixel. |
 | Salva / Annulla | Conferma o scarta la bozza. |
 
-**Le mie bobine (5/8)** significa cinque colori abilitati su otto. Partecipano solo gli abilitati. Tavolozze e selezione si salvano localmente: esporta copie prima di cancellare dati. Sono separate dai [profili filamenti](settings-and-controls#filament-profile-files).
+Modifica, Clona, Esporta ed Elimina agiscono su una sola tavolozza, quindi sono disponibili solo con esattamente una tavolozza spuntata. **Le mie bobine (5/8)** significa cinque colori abilitati su otto. Partecipano solo gli abilitati. Tavolozze e spunte si salvano localmente: esporta copie prima di cancellare dati. Sono separate dai [profili filamenti](settings-and-controls#filament-profile-files).
 
 ## Colori dell’immagine
 
 Descrive la sorgente, non regolazioni live non incorporate. Il contatore esclude trasparenza completa. Le descrizioni mostrano esadecimale, alfa e pixel. Alfa diversi possono creare voci separate con stesso RGB. Immagini molto colorate hanno una lista limitata, non ogni colore fotografico.
 
-Fai clic su un campione per **Modifica colore**. Usa RGBA o esadecimale, poi Applica. Sei cifre cambiano RGB mantenendo l’alfa corrente; otto includono alfa esplicito. Usa il controllo trasparenza o un suffisso alfa quando l’opacità conta.
+I colori sono elencati dai **Più usati**. La barra sotto ogni campione confronta il suo numero di pixel con il colore più usato su scala a radice quadrata, così i colori poco usati restano visibili. Passando sopra o mettendo a fuoco un campione compaiono sotto i colori il suo esadecimale, la sua percentuale dei pixel non trasparenti e il suo numero di pixel. **Tonalità** raggruppa invece i colori per tonalità. Il pulsante elenco mostra un elenco compatto con esadecimale, barra e percentuale di ogni colore. Entrambe le scelte vengono ricordate.
 
-![Sostituzione opaca ricolora ogni corrispondenza esatta, alfa zero rimuove pixel ed Elimina rimappa anziché tagliare fori.](35_swatch_operations.svg)
+Passare sopra, mettere a fuoco o aprire un campione attenua tutti gli altri colori nell’immagine, così vedi dove è usato quel colore. **Scegli dall'immagine** trasforma il puntatore in un contagocce: fai clic su un pixel per aprirne il colore. Premi Esc per smettere di scegliere.
+
+Fai clic su un campione per aprire **Unisci a…** per quel colore, con quota e numero di pixel. Suggerisce dove potrebbero andare i pixel: **Confinanti nell'immagine** elenca i colori che condividono un bordo con esso (per un tono di sfocatura, le regioni tra cui si trova) e **Colori più vicini** elenca i colori più vicini per ΔE (CIEDE2000, più l’eventuale differenza di alfa). Puoi anche fare clic sull’immagine per scegliere qualsiasi colore come destinazione. Mentre è scelta una destinazione, l’immagine mostra l’anteprima dell’unione, con un piccolo ingrandimento prima/dopo; nulla cambia finché non fai clic su **Unisci a #…**, che è un solo passo Annulla. Esc o il pulsante di chiusura la scartano.
+
+**Ricolora…** apre **Modifica colore** per qualsiasi nuovo colore. Usa RGBA o esadecimale, poi Applica. Sei cifre cambiano RGB mantenendo l’alfa corrente; otto includono alfa esplicito. Usa il controllo trasparenza o un suffisso alfa quando l’opacità conta.
+
+![Sostituzione opaca ricolora ogni corrispondenza esatta, alfa zero rimuove pixel e un’unione sposta i pixel di un colore in un altro senza tagliare fori.](35_swatch_operations.svg)
 
 | Azione | Cosa cambia |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Applica colore opaco | Sostituisce tutte le corrispondenze RGB/alfa esatte, incluse regioni scollegate. |
 | Applica alfa trasparente | Rimuove corrispondenze dall’immagine e sagoma. Scompaiono anche pixel uguali nel soggetto. |
 | Applica al campione trasparente | Sostituisce tutti i pixel trasparenti, potendo creare sfondo o riempire fori. |
-| Elimina | Riquantizza con tavolozza restante. **Non** cancella pixel. L’algoritmo iniziale continua, quindi altri colori possono cambiare. |
+| Unisci a un altro colore | Sposta solo i pixel di quel colore al colore e all’alfa esatti della destinazione. Nulla viene riquantizzato, con qualsiasi numero di colori: gli altri colori, anche semitrasparenti, restano esattamente com’erano. Unire al campione trasparente rimuove i pixel. |
 | Chiudi / Esc | Scarta la modifica non confermata. |
 
-Scegli **Nessuno (solo post-elaborazione)** prima di Elimina per mappatura diretta. Usa [Riempimento o Gomma](loading-images#touch-up-pixels) per modifiche locali. Annulla se cambia più del previsto.
+Ricolorare e unire cambiano ogni corrispondenza esatta nell’intera immagine. Usa [Riempimento o Gomma](loading-images#touch-up-pixels) per modifiche locali.
 
 Le istruzioni manuali sono disattivate oltre 64 colori non trasparenti. Una tavolozza minore semplifica anche sotto tale limite, ma meno obiettivi non significa automaticamente meno cambi Auto-paint.
 

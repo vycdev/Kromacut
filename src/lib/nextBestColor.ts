@@ -1,5 +1,5 @@
 import type { Filament } from '../types/index.ts';
-import { channelHds, deriveChannelTds, type CalibrationRgb } from './calibration.ts';
+import { channelHds, typedChannelHds, type CalibrationRgb } from './calibration.ts';
 
 // ---------------------------------------------------------------------------
 // Minimal color math — inlined to avoid pulling in autoPaint's optimizer dep.
@@ -391,7 +391,7 @@ export function nextBestColor(
         // The candidate is a hypothetical uncalibrated filament, so model it the
         // way auto-paint would once added: channel HDs derived from its color
         // around the borrowed scalar HD.
-        const candidateHds = deriveChannelTds(hex, estimatedTd);
+        const candidateHds = typedChannelHds({ color: hex, td: estimatedTd });
 
         // Pre-compute candidate↔filament blend curves once, then check all swatches against them.
         const candCurves: Lab[][] = [];
@@ -442,7 +442,7 @@ export function nextBestColor(
 
     // Pixel capture: swatches whose blend-aware reachable error improves with the winner.
     const winnerRgb = hexToRgb(winner.hex);
-    const winnerHds = deriveChannelTds(winner.hex, winner.estimatedTd);
+    const winnerHds = typedChannelHds({ color: winner.hex, td: winner.estimatedTd });
     const winnerCurves: Lab[][] = [];
     for (let fi = 0; fi < filamentRgbs.length; fi++) {
         winnerCurves.push(buildBlendCurve(filamentRgbs[fi], winnerRgb, winnerHds));

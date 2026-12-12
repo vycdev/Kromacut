@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useTranslation } from 'react-i18next';
 import { translateRuntimeMessage } from './lib/runtimeMessages';
-import ThreeDControls from './components/ThreeDControls';
+import ThreeDControls, { type AutoPaintPaneStatus } from './components/ThreeDControls';
+import ModelOutdatedChip from './components/ModelOutdatedChip';
+import PreviewPaneSwitch from './components/PreviewPaneSwitch';
+import { PREVIEW_PANE_IDS, PREVIEW_TAB_IDS, type PreviewPaneView } from './lib/previewPane';
 import {
     AUTO_PAINT_REPEAT_LIMITS,
     AUTO_PAINT_TRANSITION_OPACITIES,
@@ -9,27 +12,48 @@ import {
     type AutoPaintTransitionOpacity,
     type PreviewColorMode,
     type PreviewRenderMode,
+    type ShapeEdgeTool,
     type ThreeDControlsStateShape,
     type TouchUpTool,
 } from './types';
 import ThreeDView from './components/ThreeDView';
-import logo from './assets/logo.png';
+import ImageStartScreen from './components/ImageStartScreen';
+// The Kromacut logo doubles as the start screen's sample image; sessions refer to it but never store its bytes.
+import sampleImage from './assets/logo.png';
 import CanvasPreview from './components/CanvasPreview';
 import type { CanvasPreviewHandle } from './components/CanvasPreview';
 import { SwatchesPanel } from './components/SwatchesPanel';
+import { ColorCleanupActions } from './components/ColorCleanupActions';
+import { BorderToolOptions } from './components/BorderToolOptions';
+import { RoundEdgesToolOptions } from './components/RoundEdgesToolOptions';
+import { useColorCleanup } from './hooks/useColorCleanup';
+import { useBorderTool } from './hooks/useBorderTool';
+import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
 import AdjustmentsPanel from './components/AdjustmentsPanel';
 import DeditherPanel from './components/DeditherPanel';
 import ImageResizePanel from './components/ImageResizePanel';
 import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
-import SLIDER_DEFS from './components/sliderDefs';
+import SLIDER_DEFS from './lib/sliderDefs';
+import ProjectControls from './components/ProjectControls';
+import { useProjectWorkspace } from './hooks/useProjectWorkspace';
+import {
+    DEFAULT_PRINT_SETTINGS,
+    loadPrintSettingsFromStorage,
+    savePrintSettingsToStorage,
+    type PrintSettings,
+} from './lib/printSettingsStorage';
 import { useSwatches } from './hooks/useSwatches';
+import { useSwatchInspector } from './hooks/useSwatchInspector';
 import type { SwatchEntry } from './hooks/useSwatches';
 import { useImageHistory } from './hooks/useImageHistory';
 import { useImageEditingActions } from './hooks/useImageEditingActions';
 import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
 import { useImageCanvas } from './hooks/useImageCanvas';
+import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
 import { useImageImport, type ImageImportError } from './hooks/useImageImport';
 import { useQuantize } from './hooks/useQuantize';
+import { visiblePaletteGap, type AppliedPaletteGap } from './lib/paletteMapping';
+import { selectedPaletteColors } from './lib/paletteSelection';
 import Header from './components/Header';
 import ModeTabs from './components/ModeTabs';
 import PreviewActions from './components/PreviewActions';
@@ -37,6 +61,7 @@ import { useDropzone } from './hooks/useDropzone';
 import { exportObjectToStlBlob } from './lib/exportStl';
 import { exportObjectTo3MFBlob } from './lib/export3mf';
 import { getMultiHeadRoutingPlan, multiHeadExportOptions } from './lib/multiHeadBuild';
+import { normalizeMaxFilamentsPerLayer } from './lib/regionStacks';
 import { useAppHandlers, type ExportProgressStep } from './hooks/useAppHandlers';
 import { useProcessingState } from './hooks/useProcessingState';
 import { useBuildWarning } from './hooks/useBuildWarning';
@@ -52,9 +77,14 @@ import { ControlsPanel } from './components/ControlsPanel';
 import { usePaletteManager } from './hooks/usePaletteManager';
 import { useDesktopFileOpen } from './hooks/useDesktopFileOpen';
 import { useSlicerChoice } from './hooks/useSlicerChoice';
+import { useExportFocus } from './hooks/useExportFocus';
 import { DesktopFileDialog } from './components/DesktopFileDialog';
 import { SlicerChooserDialog } from './components/SlicerChooserDialog';
 import { UpdateChecker } from './components/UpdateChecker';
+import { StarPrompt } from './components/StarPrompt';
+import { AppNotificationCard } from './components/AppNotificationCard';
+import { useNotificationPreference } from './hooks/useAppNotifications';
+import { claimStarPrompt } from './lib/starPrompt';
 import ProgressOverlay from './components/ProgressOverlay';
 import DocsPage from './components/docs/DocsPage';
 import { defaultDocSlug } from './docs';
@@ -77,6 +107,7 @@ import {
 } from './lib/profileManager';
 import PrintUnlockEffect from './components/PrintUnlockEffect';
 import { getMultiPlateEnabled, subscribeToMultiPlateEnabled } from './lib/experimentalFeatures';
+import { printableFirstLayerHeight } from './lib/colorSliceHeight';
 import {
     AlertDialog,
     AlertDialogContent,
@@ -132,6 +163,8 @@ type AutoPaintPersisted = Pick<
     | 'omitAtRiskPixels'
     | 'flatPaint'
     | 'flatPaintFaceUp'
+    | 'regionStacks'
+    | 'regionStacksMaxFilaments'
     | 'multiHeadMode'
     | 'multiHeadCount'
     | 'multiHeadSearchDepth'
@@ -177,13 +210,14 @@ const loadAutoPaintPersisted = (): AutoPaintPersisted | null => {
                 ? sanitized
                 : sanitized.map(migrateLegacyFilamentTd);
         const filaments = repairDuplicateFilamentIds(migratedFilaments);
-        // Migrate legacy `autoPaintEnabled` boolean → `paintMode`
+        // A saved choice wins, including the legacy `autoPaintEnabled` boolean; Auto-paint is
+        // the default only when nothing was saved.
         const paintMode: 'manual' | 'autopaint' =
             parsed.paintMode === 'autopaint' || parsed.paintMode === 'manual'
                 ? parsed.paintMode
-                : parsed.autoPaintEnabled
-                  ? 'autopaint'
-                  : 'manual';
+                : parsed.autoPaintEnabled === false
+                  ? 'manual'
+                  : 'autopaint';
         return {
             filaments,
             paintMode,
@@ -216,6 +250,10 @@ const loadAutoPaintPersisted = (): AutoPaintPersisted | null => {
             omitAtRiskPixels: parsed.omitAtRiskPixels === true,
             flatPaint: parsed.flatPaint ?? false,
             flatPaintFaceUp: parsed.flatPaintFaceUp === true,
+            regionStacks: parsed.regionStacks === true,
+            regionStacksMaxFilaments: normalizeMaxFilamentsPerLayer(
+                parsed.regionStacksMaxFilaments
+            ),
             multiHeadMode: parsed.multiHeadMode ?? false,
             multiHeadCount: parsed.multiHeadCount ?? 4,
             multiHeadSearchDepth: parsed.multiHeadSearchDepth ?? 'balanced',
@@ -251,6 +289,11 @@ function App(): React.ReactElement | null {
     // replay the flourish, so App only reacts to off→on transitions.
     const multiPlateEnabledRef = useRef(getMultiPlateEnabled());
     const [printing, setPrinting] = useState(false);
+    const [starPromptOpen, setStarPromptOpen] = useState(false);
+    const notifications = useNotificationPreference();
+    const handleModelExported = useCallback(() => {
+        if (claimStarPrompt()) setStarPromptOpen(true);
+    }, []);
 
     useEffect(() => {
         return subscribeToMultiPlateEnabled((enabled) => {
@@ -262,10 +305,11 @@ function App(): React.ReactElement | null {
     const handleEffectDone = useCallback(() => setPrinting(false), []);
 
     // dropzone state managed by hook below
-    // `weight` is the algorithm parameter; `finalColors` is the postprocess target
-    const [weight, setWeight] = useState<number>(128);
     const [finalColors, setFinalColors] = useState<number>(16);
     const [algorithm, setAlgorithm] = useState<string>('kmeans');
+    // "Keep detail" for fixed palettes. Session state like Algorithm and Number of Colors.
+    const [keepDetail, setKeepDetail] = useState(false);
+    const [paletteGap, setPaletteGap] = useState<AppliedPaletteGap | null>(null);
     const SWATCH_CAP = 2 ** 10;
     // Palette manager: custom palettes CRUD + merged palette list + selected palette
     const {
@@ -273,6 +317,9 @@ function App(): React.ReactElement | null {
         allPalettes,
         selectedPalette,
         setSelectedPalette,
+        selectedPaletteIds,
+        setSelectedPaletteIds,
+        restoreProjectPalettes,
         importFeedback: paletteImportFeedback,
         importInputRef: paletteImportInputRef,
         handleCreatePalette,
@@ -282,8 +329,12 @@ function App(): React.ReactElement | null {
         handleExportPalette,
         handleImportFile: handleImportPaletteFile,
         importText: importPaletteText,
+        paletteSelectionGeneration,
     } = usePaletteManager();
     const [paletteEditorOpen, setPaletteEditorOpen] = useState(false);
+    const [restoringProject, setRestoringProject] = useState(false);
+    const projectRestoreLock = useRef(false);
+    const [projectPrintSettings, setProjectPrintSettings] = useState<PrintSettings>();
     const [calibrationDialogOpen, setCalibrationDialogOpen] = useState(false);
     const [profileSaveNewOpen, setProfileSaveNewOpen] = useState(false);
     const [profileRenameOpen, setProfileRenameOpen] = useState(false);
@@ -292,6 +343,7 @@ function App(): React.ReactElement | null {
     // OS file opens can arrive through an active editor. Keep the request queued
     // until its draft is saved or dismissed, before changing either workspace.
     const desktopFile =
+        restoringProject ||
         paletteEditorOpen ||
         calibrationDialogOpen ||
         profileSaveNewOpen ||
@@ -300,39 +352,86 @@ function App(): React.ReactElement | null {
             ? null
             : queuedDesktopFile;
     const handledPaletteFile = useRef<number | null>(null);
+    // When each OS palette open arrived, so one whose content lands after a project opens
+    // imports without replacing the project's palette.
+    const paletteFileArrivals = useRef(new Map<number, number>());
+    if (
+        queuedDesktopFile?.kind === 'palette' &&
+        !paletteFileArrivals.current.has(queuedDesktopFile.id)
+    ) {
+        paletteFileArrivals.current.set(queuedDesktopFile.id, paletteSelectionGeneration());
+    }
     const [failedPaletteFileId, setFailedPaletteFileId] = useState<number | null>(null);
     const [completedPaletteFileId, setCompletedPaletteFileId] = useState<number | null>(null);
 
-    // Keep the postprocess color count in sync with the selected palette's
-    // enabled size. Edits, per-color toggles, clones, and imports all change
-    // the size without a re-selection, so the dropdown callback alone is not
-    // enough. Manual overrides persist until the palette or selection changes.
+    // The enabled colors of the checked palettes, combined: what an Apply maps to.
+    const checkedPaletteColors = useMemo(
+        () => selectedPaletteColors(selectedPaletteIds, allPalettes),
+        [allPalettes, selectedPaletteIds]
+    );
+    // Keep the postprocess color count in sync with the checked palettes'
+    // enabled colors. Edits, per-color toggles, clones, and imports all change
+    // the count without a re-selection, so the picker callback alone is not
+    // enough.
+    // Back on Auto, a palette's count outside the field's 2 to 256 range comes back within it.
     useEffect(() => {
-        if (selectedPalette === 'auto') return;
-        const pal = allPalettes.find((p) => p.id === selectedPalette);
-        if (pal && pal.size > 0) setFinalColors(pal.size);
-    }, [allPalettes, selectedPalette]);
+        if (checkedPaletteColors.length > 0) setFinalColors(checkedPaletteColors.length);
+        else setFinalColors((n) => Math.min(256, Math.max(2, n)));
+    }, [checkedPaletteColors]);
     const {
         importFile,
         isImporting,
         importError: imageImportError,
         dismissImportError,
         cancelPendingImport,
+        importPending,
+        importCommitted,
     } = useImageImport();
-    const { imageSrc, setImage, clearCurrent, undo, redo, canUndo, canRedo, past, future } =
-        useImageHistory(logo, cancelPendingImport);
-    const { imageCanvas, imageCanvasLoading, prepareImageCanvas } = useImageCanvas(
+    const {
+        imageSrc,
+        setImage,
+        restore: restoreImageHistory,
+        replaceWorkspaceImage,
+        clearCurrent,
+        undo,
+        redo,
+        canUndo,
+        canRedo,
+        past,
+        future,
+    } = useImageHistory(null, cancelPendingImport);
+    const {
+        imageCanvas,
+        imageCanvasLoading,
+        prepareImageCanvas,
+        adoptImportedFile,
+        importedFileFor,
+    } = useImageCanvas(imageSrc, past, future);
+    const { recovering: recoveringImage } = useImageSessionRecovery({
         imageSrc,
         past,
-        future
-    );
+        future,
+        starterSrc: sampleImage,
+        initialSrc: null,
+        restore: restoreImageHistory,
+        prepareImageCanvas,
+        adoptImportedFile,
+        importedFileFor,
+        importPending,
+        importCommitted,
+    });
     const { swatches, swatchesLoading, imageDimensions, invalidate, immediateOverride } =
         useSwatches(imageCanvas, imageCanvasLoading);
     // adjustments managed locally inside AdjustmentsPanel now
-    // initial selectedPalette derived from initial weight above
     const inputRef = useRef<HTMLInputElement | null>(null);
     const canvasPreviewRef = useRef<CanvasPreviewHandle | null>(null);
     const downloadMenuButtonRef = useRef<HTMLButtonElement | null>(null);
+    // Buttons that load or remove the image disappear with the start screen or the image
+    // tools, so focus moves on: to Choose image after Remove, to Choose file after a sample.
+    const pickFileButtonRef = useRef<HTMLButtonElement | null>(null);
+    const focusToolsAfterLoadRef = useRef(false);
+    const [focusStartScreen, setFocusStartScreen] = useState(false);
+    const exportOverlayRef = useRef<HTMLDivElement | null>(null);
     const [showCheckerboard, setShowCheckerboard] = useState<boolean>(false);
     const [isCropMode, setIsCropMode] = useState(false);
     const [hasValidCropSelection, setHasValidCropSelection] = useState(false);
@@ -341,10 +440,14 @@ function App(): React.ReactElement | null {
     const [touchUpColor, setTouchUpColor] = useState('#000000');
     const [touchUpBrushSize, setTouchUpBrushSize] = useState(4);
     const [touchUpTextSize, setTouchUpTextSize] = useState(24);
+    // The open shape-edge tool (Border or Round edges); never together with crop or a touch-up
+    // tool.
+    const [shapeEdgeTool, setShapeEdgeTool] = useState<ShapeEdgeTool | null>(null);
     const processing = useProcessingState();
     const {
         isQuantizing,
         isDedithering,
+        isCleaningColors,
         processingLabel,
         processingProgress,
         setProcessingProgress,
@@ -357,10 +460,11 @@ function App(): React.ReactElement | null {
     });
     const { applyQuantize: quantize } = useQuantize({
         algorithm,
-        weight,
         finalColors,
-        selectedPalette,
+        selectedPaletteIds,
         customPalettes,
+        keepDetail,
+        onPaletteGap: setPaletteGap,
         imageSrc,
         setImage: (u, push = true) => {
             invalidate();
@@ -382,6 +486,8 @@ function App(): React.ReactElement | null {
     const [adjustments, setAdjustments] = useState<Record<string, number>>(ADJUSTMENT_DEFAULTS);
     // epoch counter to force remount of AdjustmentsPanel when we bake & reset
     const [adjustmentsEpoch, setAdjustmentsEpoch] = useState(0);
+    const adjustmentsEpochRef = useRef(adjustmentsEpoch);
+    adjustmentsEpochRef.current = adjustmentsEpoch;
     // UI mode toggles (2D / 3D) - UI only for now
     const [mode, setMode] = useState<'2d' | '3d'>('2d');
     const [hasMountedThreeDControls, setHasMountedThreeDControls] = useState(false);
@@ -390,6 +496,7 @@ function App(): React.ReactElement | null {
     const handleModeChange = useCallback(
         (nextMode: '2d' | '3d') => {
             setMode(nextMode);
+            if (nextMode === '3d') setShapeEdgeTool(null);
             if (nextMode !== '3d') {
                 cancelThreeDMountRef.current?.();
                 cancelThreeDMountRef.current = null;
@@ -447,7 +554,13 @@ function App(): React.ReactElement | null {
             handledPaletteFile.current = desktopFile.id;
             handleModeChange('2d');
             try {
-                if (importPaletteText(desktopFile.content, true))
+                if (
+                    importPaletteText(
+                        desktopFile.content,
+                        true,
+                        paletteFileArrivals.current.get(desktopFile.id)
+                    )
+                )
                     setCompletedPaletteFileId(desktopFile.id);
                 else setFailedPaletteFileId(desktopFile.id);
             } catch (error) {
@@ -460,6 +573,16 @@ function App(): React.ReactElement | null {
         if (completedPaletteFileId !== null) finishDesktopFile(completedPaletteFileId);
     }, [completedPaletteFileId, finishDesktopFile]);
     const [isOrtho, setIsOrtho] = useState(loadCameraMode);
+    // Right pane in 3D: the model or the Auto-paint Results report (#122).
+    const [previewView, setPreviewView] = useState<PreviewPaneView>('results');
+    const [autoPaintPaneStatus, setAutoPaintPaneStatus] = useState<AutoPaintPaneStatus>({
+        autoPaintActive: false,
+        available: false,
+        modelOutdated: false,
+        canRebuild: false,
+    });
+    const [resultsHost, setResultsHost] = useState<HTMLDivElement | null>(null);
+    const [rebuildRequest, setRebuildRequest] = useState(0);
     const [previewRenderMode, setPreviewRenderMode] =
         useState<PreviewRenderMode>(loadPreviewRenderMode);
     const [previewColorMode, setPreviewColorMode] =
@@ -482,6 +605,7 @@ function App(): React.ReactElement | null {
     const {
         threeDState,
         handleThreeDSettingsChange,
+        restoreThreeDSettings,
         threeDBuildSignal,
         builtThreeDState,
         builtFlatPaint,
@@ -492,8 +616,37 @@ function App(): React.ReactElement | null {
         cancelBuild,
         markBuildStarted,
     } = useBuildWarning({ imageSrc, imageCanvas, initialState: autopaintHydrated });
+
+    // Open Results the first time they appear for an image in Auto-paint, and the model after
+    // each build. Recomputing, or a cancelled or failed run, keeps the current view, so
+    // inspecting an outdated model is never interrupted.
+    const resultsKey = autoPaintPaneStatus.autoPaintActive ? (imageSrc ?? '') : null;
+    const [resultsOpenedFor, setResultsOpenedFor] = useState<string | null>(null);
+    if (resultsKey === null) {
+        if (resultsOpenedFor !== null) setResultsOpenedFor(null);
+    } else if (autoPaintPaneStatus.available && resultsOpenedFor !== resultsKey) {
+        setResultsOpenedFor(resultsKey);
+        setPreviewView('results');
+    }
+    const [lastBuildSignal, setLastBuildSignal] = useState(threeDBuildSignal);
+    if (threeDBuildSignal !== lastBuildSignal) {
+        setLastBuildSignal(threeDBuildSignal);
+        setPreviewView('model');
+    }
+    useEffect(() => {
+        if (!imageSrc) return;
+        if (focusToolsAfterLoadRef.current) {
+            focusToolsAfterLoadRef.current = false;
+            pickFileButtonRef.current?.focus();
+        }
+    }, [imageSrc]);
+    const previewSwitchShown = mode === '3d' && autoPaintPaneStatus.available;
+    const resultsShown = previewSwitchShown && previewView === 'results';
+    const requestRebuild = useCallback(() => setRebuildRequest((n) => n + 1), []);
+    const showResults = useCallback(() => setPreviewView('results'), []);
     const [isThreeDBuilding, setIsThreeDBuilding] = useState(false);
-    // The build overlays cover the preview actions, but not from keyboard or screen readers.
+    // While building, the preview actions are inert: the build overlays cover only the preview,
+    // and never block keyboard or screen-reader access on their own.
     const threeDBuildBusy = isBuildStarting || isThreeDBuilding;
     const builtModelState = builtThreeDState ?? threeDState;
     const builtModelAutoPaint = builtModelState.paintMode === 'autopaint';
@@ -502,15 +655,18 @@ function App(): React.ReactElement | null {
         () => getMultiHeadRoutingPlan(builtModelState),
         [builtModelState]
     );
-    // Both models are built from parts that only 3MF keeps apart.
-    const builtModelStlUnavailable = builtFlatPaint || builtMultiHeadPlan !== undefined;
+    const builtRegionStackPlan = builtModelAutoPaint ? builtModelState.regionStackPlan : undefined;
+    // These models are built from parts that only 3MF keeps apart.
+    const builtModelStlUnavailable =
+        builtFlatPaint || builtMultiHeadPlan !== undefined || builtRegionStackPlan !== undefined;
 
     const prevModeRef = useRef<typeof mode>(mode);
 
     useEffect(() => {
+        if (projectPrintSettings) return;
         saveAutoPaintPersisted({
             filaments: threeDState.filaments,
-            paintMode: threeDState.paintMode ?? 'manual',
+            paintMode: threeDState.paintMode ?? 'autopaint',
             autoPaintMaxHeight: threeDState.autoPaintMaxHeight,
             calibrationLayerHeight: threeDState.calibrationLayerHeight,
             optimizerAlgorithm: threeDState.optimizerAlgorithm,
@@ -527,12 +683,15 @@ function App(): React.ReactElement | null {
             omitAtRiskPixels: threeDState.omitAtRiskPixels,
             flatPaint: threeDState.flatPaint,
             flatPaintFaceUp: threeDState.flatPaintFaceUp,
+            regionStacks: threeDState.regionStacks,
+            regionStacksMaxFilaments: threeDState.regionStacksMaxFilaments,
             multiHeadMode: threeDState.multiHeadMode,
             multiHeadCount: threeDState.multiHeadCount,
             multiHeadSearchDepth: threeDState.multiHeadSearchDepth,
             multiHeadColorMode: threeDState.multiHeadColorMode,
         });
     }, [
+        projectPrintSettings,
         threeDState.filaments,
         threeDState.paintMode,
         threeDState.autoPaintMaxHeight,
@@ -551,6 +710,8 @@ function App(): React.ReactElement | null {
         threeDState.omitAtRiskPixels,
         threeDState.flatPaint,
         threeDState.flatPaintFaceUp,
+        threeDState.regionStacks,
+        threeDState.regionStacksMaxFilaments,
         threeDState.multiHeadMode,
         threeDState.multiHeadCount,
         threeDState.multiHeadSearchDepth,
@@ -562,7 +723,6 @@ function App(): React.ReactElement | null {
         prevModeRef.current = mode;
     }, [mode]);
 
-    // removed duplicate syncing: manual changes to the numeric input should set Auto via onWeightChange
     // redraw when image changes
     useEffect(() => {
         canvasPreviewRef.current?.redraw();
@@ -606,9 +766,13 @@ function App(): React.ReactElement | null {
         }
     };
 
-    const processingActive = isQuantizing || isDedithering;
+    const processingActive = isQuantizing || isDedithering || isCleaningColors || restoringProject;
+    // A swatch merge or recolor being saved holds the image-edit lock; controls that would start
+    // another image edit wait for it, like during processing.
+    const [swatchRemapping, setSwatchRemapping] = useState(false);
     const imageActions = useImageEditingActions({
         imageSrc,
+        workspaceLock: projectRestoreLock,
         imageCanvasLoading,
         canvasPreviewRef,
         inputRef,
@@ -618,21 +782,162 @@ function App(): React.ReactElement | null {
         invalidate,
         setImage,
         clearCurrent,
-        resetTouchUp: () => setTouchUpTool(null),
+        resetTouchUp: () => {
+            setTouchUpTool(null);
+            setShapeEdgeTool(null);
+        },
         setAdjustments,
         resetAdjustmentsPanel: () => setAdjustmentsEpoch((epoch) => epoch + 1),
         exitCrop: () => setIsCropMode(false),
         processing,
         setProcessingStep,
         quantize,
+        // Leaving an opened project lets the settings in use save as defaults again. The 3D
+        // controls save their own print settings; if they never mounted, save the project's.
+        onWorkspaceReplaced: () => {
+            if (!projectPrintSettings) return;
+            if (!hasMountedThreeDControls) savePrintSettingsToStorage(projectPrintSettings);
+            setProjectPrintSettings(undefined);
+        },
     });
     const { handleFiles, applyQuantize } = imageActions;
+    // Apply renders in the background; image edits wait until it lands.
+    const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
+    const projectBlocked =
+        imageEditBusy ||
+        recoveringImage ||
+        threeDBuildBusy ||
+        isImporting ||
+        isCropMode ||
+        paletteEditorOpen ||
+        calibrationDialogOpen ||
+        profileSaveNewOpen ||
+        profileRenameOpen ||
+        filamentEditing;
+    const project = useProjectWorkspace({
+        blocked: projectBlocked,
+        imageCanvas,
+        captureSettings: () => ({
+            name: '',
+            appVersion: __APP_VERSION__,
+            adjustments,
+            quantize: {
+                algorithm,
+                finalColors,
+                keepDetail,
+                paletteIds: selectedPaletteIds,
+                palettes: customPalettes.filter((palette) =>
+                    selectedPaletteIds.includes(palette.id)
+                ),
+            },
+            print: hasMountedThreeDControls
+                ? {
+                      layerHeight: threeDState.layerHeight,
+                      slicerFirstLayerHeight:
+                          threeDState.slicerFirstLayerHeight ??
+                          DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight,
+                      pixelSize: threeDState.pixelSize,
+                      smoothMeshingStrength:
+                          threeDState.smoothMeshingStrength ??
+                          DEFAULT_PRINT_SETTINGS.smoothMeshingStrength,
+                  }
+                : (projectPrintSettings ??
+                  loadPrintSettingsFromStorage() ??
+                  DEFAULT_PRINT_SETTINGS),
+            working3D: threeDState,
+        }),
+        cancelImport: cancelPendingImport,
+        onRestoringChange: (restoring) => {
+            projectRestoreLock.current = restoring;
+            setRestoringProject(restoring);
+        },
+        commit: (settings, src, canvas, file) => {
+            restoreProjectPalettes(settings.quantize.paletteIds, settings.quantize.palettes);
+            setAlgorithm(settings.quantize.algorithm);
+            setFinalColors(settings.quantize.finalColors);
+            setKeepDetail(settings.quantize.keepDetail);
+            setAdjustments(settings.adjustments);
+            setAdjustmentsEpoch((epoch) => epoch + 1);
+            setTouchUpTool(null);
+            setShapeEdgeTool(null);
+            setIsCropMode(false);
+            setHasValidCropSelection(false);
+            handleModeChange('2d');
+            setHasMountedThreeDControls(false);
+            setProjectPrintSettings(settings.print);
+            autoPaintWorkingStateInitializedRef.current = true;
+            restoreThreeDSettings({ ...settings.working3D, ...settings.print });
+            prepareImageCanvas(src, canvas, file);
+            invalidate();
+            replaceWorkspaceImage(src);
+        },
+    });
+    const colorCleanup = useColorCleanup({
+        imageSrc,
+        imageCanvas,
+        swatches,
+        swatchesLoading,
+        blocked: mode !== '2d' || isCropMode || imageEditBusy || imageCanvasLoading,
+        hasPendingTouchUps: () => !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
+        beginProcessingEdit: imageActions.beginProcessingEdit,
+        onWorkingChange: imageActions.onColorCleanupWorkingChange,
+        onProgress: (value) => {
+            setProcessingProgress(clampProgress(value));
+            setProcessingStep((step) => ({ ...step, stepProgress: clampProgress(value) }));
+        },
+        commitImage: (url) => {
+            invalidate();
+            setImage(url, true);
+        },
+    });
+    const closeShapeEdgeTool = useCallback(() => setShapeEdgeTool(null), []);
+    const borderTool = useBorderTool({
+        active: shapeEdgeTool === 'border' && mode === '2d' && !!imageSrc,
+        imageSrc,
+        imageCanvas,
+        swatches,
+        blocked: mode !== '2d' || isCropMode || imageEditBusy || imageCanvasLoading,
+        hasPendingTouchUps: () => !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
+        beginProcessingEdit: imageActions.beginProcessingEdit,
+        onWorkingChange: imageActions.onColorCleanupWorkingChange,
+        onProgress: (value) => {
+            setProcessingProgress(clampProgress(value));
+            setProcessingStep((step) => ({ ...step, stepProgress: clampProgress(value) }));
+        },
+        // The bordered canvas is the new snapshot, so the image never shows without it.
+        commitImage: (url, canvas) => {
+            invalidate();
+            prepareImageCanvas(url, canvas);
+            setImage(url, true);
+        },
+        onClose: closeShapeEdgeTool,
+    });
+    const roundEdgesTool = useRoundEdgesTool({
+        active: shapeEdgeTool === 'round-edges' && mode === '2d' && !!imageSrc,
+        imageSrc,
+        imageCanvas,
+        blocked: mode !== '2d' || isCropMode || imageEditBusy || imageCanvasLoading,
+        hasPendingTouchUps: () => !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
+        beginProcessingEdit: imageActions.beginProcessingEdit,
+        onWorkingChange: imageActions.onColorCleanupWorkingChange,
+        onProgress: (value) => {
+            setProcessingProgress(clampProgress(value));
+            setProcessingStep((step) => ({ ...step, stepProgress: clampProgress(value) }));
+        },
+        // The rounded canvas is the new snapshot, so the image never shows without the edit.
+        commitImage: (url, canvas) => {
+            invalidate();
+            prepareImageCanvas(url, canvas);
+            setImage(url, true);
+        },
+        onClose: closeShapeEdgeTool,
+    });
     useImageHistoryShortcuts({
         undo,
         redo,
         canUndo,
         canRedo,
-        disabled: mode !== '2d' || docsOpen || isCropMode || processingActive,
+        disabled: mode !== '2d' || docsOpen || isCropMode || imageEditBusy,
         beginEdit: imageActions.beginEdit,
     });
 
@@ -670,15 +975,53 @@ function App(): React.ReactElement | null {
         [swatches]
     );
 
+    // Image colors highlight, merge preview, and pick-from-image, shared by the panel and canvas.
+    const swatchInspector = useSwatchInspector({
+        swatches,
+        imageCanvas,
+        pixelCount: imageDimensions ? imageDimensions.width * imageDimensions.height : undefined,
+        enabled:
+            mode === '2d' &&
+            !docsOpen &&
+            !processingActive &&
+            !imageActions.bakingAdjustments &&
+            !isCropMode &&
+            !!imageSrc,
+        // Also while the colors are recounted after an edit: the popover can't show until then.
+        busy: swatchRemapping || swatchesLoading,
+    });
+    const swatchInspectorBusy = swatchInspector.pickActive || !!swatchInspector.selected;
+    const resetSwatchInspector = swatchInspector.reset;
+    // Touch-up tools and Image colors picking both take left clicks on the canvas: one at a time.
+    // So do the shape-edge tools, which also show their own preview on the canvas.
+    useEffect(() => {
+        if (!swatchInspectorBusy) return;
+        setTouchUpTool(null);
+        setShapeEdgeTool(null);
+    }, [swatchInspectorBusy]);
+
     const handleTouchUpToolChange = (nextTool: TouchUpTool | null) => {
         if (!imageSrc || !imageActions.beginEdit()) return;
+        if (nextTool) {
+            resetSwatchInspector();
+            setShapeEdgeTool(null);
+        }
         setTouchUpTool(nextTool);
+    };
+
+    const handleShapeEdgeToolChange = (nextTool: ShapeEdgeTool | null) => {
+        if (nextTool && (!imageSrc || !imageActions.beginEdit())) return;
+        if (nextTool) {
+            resetSwatchInspector();
+            setTouchUpTool(null);
+        }
+        setShapeEdgeTool(nextTool);
     };
 
     // Quantize and dedither commit their result through image history, which cancels a
     // pending import, so refuse new imports until they finish rather than drop one silently.
     const dropzone = useDropzone({
-        enabled: mode === '2d' && !processingActive,
+        enabled: mode === '2d' && !imageEditBusy,
         onFile: handleFiles,
     });
     const {
@@ -687,9 +1030,10 @@ function App(): React.ReactElement | null {
         onExport3MF,
         onOpenInSlicer,
         onSwatchApply,
-        onSwatchDelete,
+        onSwatchMerge,
     } = useAppHandlers({
-        beginEdit: imageActions.beginEdit,
+        beginExclusiveEdit: imageActions.beginProcessingEdit,
+        endExclusiveEdit: imageActions.endProcessingEdit,
         canvasPreviewRef,
         imageSrc,
         invalidate,
@@ -705,7 +1049,11 @@ function App(): React.ReactElement | null {
             exportObjectTo3MFBlob(obj, {
                 ...multiHeadExportOptions(builtMultiHeadPlan),
                 layerHeight: builtModelState.layerHeight,
-                firstLayerHeight: builtModelState.slicerFirstLayerHeight,
+                // The slicer gets the first layer the model was built on (#195).
+                firstLayerHeight: printableFirstLayerHeight(
+                    builtModelState.layerHeight,
+                    builtModelState.slicerFirstLayerHeight
+                ),
                 smoothMeshingStrength: builtModelState.smoothMeshingStrength,
                 layerFilamentColors: builtModelAutoPaint
                     ? builtModelState.autoPaintFilamentSwatches?.map((s) => s.hex)
@@ -713,15 +1061,115 @@ function App(): React.ReactElement | null {
                 onProgress,
                 onZipProgress,
             }),
-        applyQuantize,
-        swatches,
+        onModelExported: handleModelExported,
+        onSwatchRemapBusyChange: setSwatchRemapping,
     });
     const slicerChoice = useSlicerChoice(onOpenInSlicer);
+    useExportFocus(exportingSTL, exportOverlayRef, downloadMenuButtonRef);
+
+    // In 3D with Results, the actions join the view switch in a header row that wraps,
+    // instead of floating over it.
+    const previewActions = (
+        <PreviewActions
+            placement={previewSwitchShown ? 'inline' : 'overlay'}
+            mode={mode}
+            canUndo={canUndo && !imageEditBusy}
+            canRedo={canRedo && !imageEditBusy}
+            isCropMode={isCropMode}
+            imageAvailable={!!imageSrc && !imageEditBusy}
+            hasImage={!!imageSrc || recoveringImage}
+            hasValidCropSelection={hasValidCropSelection}
+            exportingSTL={exportingSTL}
+            exportProgress={exportProgress}
+            onUndo={() => {
+                if (imageActions.beginEdit()) undo();
+            }}
+            onRedo={() => {
+                if (imageActions.beginEdit()) redo();
+            }}
+            onEnterCrop={() => {
+                if (!imageSrc || !imageActions.beginEdit()) return;
+                setTouchUpTool(null);
+                setShapeEdgeTool(null);
+                setIsCropMode(true);
+            }}
+            onSaveCrop={imageActions.saveCrop}
+            onCancelCrop={imageActions.cancelCrop}
+            onToggleCheckerboard={() => setShowCheckerboard((s) => !s)}
+            onPickFile={() => inputRef.current?.click()}
+            pickFileDisabled={imageEditBusy}
+            onClear={() => {
+                setFocusStartScreen(true);
+                imageActions.clearImage();
+            }}
+            onExportImage={onExportImage}
+            onExportStl={onExportStl}
+            onExport3MF={onExport3MF}
+            onOpenInSlicer={isTauri() ? slicerChoice.onOpenInSlicer : undefined}
+            savedSlicerName={
+                slicerChoice.preference?.kind === 'app'
+                    ? slicerChoice.preference.app.name
+                    : undefined
+            }
+            onChooseSlicer={slicerChoice.preference ? slicerChoice.onChooseSlicer : undefined}
+            downloadMenuButtonRef={downloadMenuButtonRef}
+            pickFileButtonRef={pickFileButtonRef}
+            stlUnavailable={builtModelStlUnavailable}
+            modelExportDisabled={!builtModelValid || threeDBuildBusy}
+            inert={mode === '3d' && threeDBuildBusy}
+            isOrtho={isOrtho}
+            previewRenderMode={previewRenderMode}
+            onPreviewRenderModeChange={(next) => {
+                setPreviewRenderMode(next);
+                savePreviewRenderMode(next);
+            }}
+            autoPaintEnabled={builtThreeDState !== null && builtModelAutoPaint}
+            previewColorMode={previewColorMode}
+            onPreviewColorModeChange={(next) => {
+                setPreviewColorMode(next);
+                savePreviewColorMode(next);
+            }}
+            touchUpTool={touchUpTool}
+            onTouchUpToolChange={handleTouchUpToolChange}
+            touchUpColor={touchUpColor}
+            onTouchUpColorChange={setTouchUpColor}
+            touchUpBrushSize={touchUpBrushSize}
+            onTouchUpBrushSizeChange={setTouchUpBrushSize}
+            touchUpTextSize={touchUpTextSize}
+            onTouchUpTextSizeChange={setTouchUpTextSize}
+            paletteColors={touchUpPaletteColors}
+            shapeEdgeTool={shapeEdgeTool}
+            onShapeEdgeToolChange={handleShapeEdgeToolChange}
+            shapeEdgeOptions={
+                shapeEdgeTool === 'border' ? (
+                    <BorderToolOptions
+                        border={borderTool}
+                        disabled={imageEditBusy || imageCanvasLoading}
+                        onCancel={closeShapeEdgeTool}
+                    />
+                ) : shapeEdgeTool === 'round-edges' ? (
+                    <RoundEdgesToolOptions
+                        round={roundEdgesTool}
+                        disabled={imageEditBusy || imageCanvasLoading}
+                        onCancel={closeShapeEdgeTool}
+                    />
+                ) : null
+            }
+            onToggleCamera={() =>
+                setIsOrtho((v) => {
+                    const next = !v;
+                    saveCameraMode(next);
+                    return next;
+                })
+            }
+        />
+    );
 
     return (
         <>
             <div className="box-border text-inherit font-sans flex flex-col flex-1 min-w-0 max-w-full min-h-0 h-screen w-full">
                 <Header
+                    notifications={notifications}
                     docsOpen={docsOpen}
                     onBackToApp={backToApp}
                     onOpenDocs={openDocs}
@@ -747,14 +1195,27 @@ function App(): React.ReactElement | null {
                     <ResizableSplitter defaultSize={30} minSize={20} maxSize={50}>
                         <aside className="h-full w-full bg-card border-r border-border flex flex-col min-h-0">
                             <ModeTabs mode={mode} onChange={handleModeChange} />
-                            <div className="flex-1 overflow-y-auto overflow-x-auto p-4">
+                            <ProjectControls
+                                disabled={projectBlocked}
+                                canSave={!!imageCanvas}
+                                name={project.name}
+                                onNameChange={project.setName}
+                                onCapture={project.capture}
+                                onRestore={project.restore}
+                            />
+                            {/* Anchor absolute screen-reader labels inside the scroller so they
+                                cannot extend the document below the workspace. */}
+                            <div
+                                className="relative flex-1 overflow-auto p-4"
+                                data-testid="workspace-sidebar"
+                            >
                                 {mode === '2d' && (
                                     <>
                                         <input
                                             ref={inputRef}
                                             type="file"
                                             accept="image/*"
-                                            disabled={processingActive}
+                                            disabled={imageEditBusy}
                                             data-testid="image-file-input"
                                             onChange={(e) => {
                                                 const file = e.currentTarget.files?.[0];
@@ -768,15 +1229,26 @@ function App(): React.ReactElement | null {
                                         {/* file input stays here (hidden); uploader buttons moved to preview actions */}
                                         <fieldset
                                             className="space-y-4 min-w-0"
-                                            disabled={processingActive}
+                                            disabled={imageEditBusy}
                                         >
                                             <AdjustmentsPanel
-                                                disabled={processingActive}
+                                                disabled={imageEditBusy}
                                                 key={adjustmentsEpoch}
                                                 defs={SLIDER_DEFS}
-                                                initial={ADJUSTMENT_DEFAULTS}
+                                                initial={adjustments}
                                                 onCommit={(vals) => {
-                                                    if (!imageActions.beginEdit()) return;
+                                                    // A panel replaced by Apply or Open project
+                                                    // may commit on unmount; its values are stale.
+                                                    if (
+                                                        adjustmentsEpoch !==
+                                                        adjustmentsEpochRef.current
+                                                    )
+                                                        return;
+                                                    if (
+                                                        imageActions.isBakingAdjustments() ||
+                                                        !imageActions.beginEdit()
+                                                    )
+                                                        return;
                                                     setTouchUpTool(null);
                                                     setAdjustments(vals);
                                                     // schedule a redraw
@@ -791,7 +1263,7 @@ function App(): React.ReactElement | null {
                                                 disabled={
                                                     !imageSrc ||
                                                     isCropMode ||
-                                                    processingActive ||
+                                                    imageEditBusy ||
                                                     imageCanvasLoading
                                                 }
                                                 onApply={imageActions.resizeCurrentImage}
@@ -819,33 +1291,37 @@ function App(): React.ReactElement | null {
                                                     // changing the final colors should switch to auto palette
                                                     setSelectedPalette('auto');
                                                 }}
-                                                // weight remains the algorithm parameter
-                                                weight={weight}
-                                                onWeightChange={(n) => {
-                                                    setWeight(n);
-                                                }}
                                                 algorithm={algorithm}
                                                 setAlgorithm={setAlgorithm}
                                                 onApply={() => applyQuantize(canvasPreviewRef)}
                                                 disabled={
                                                     !imageSrc ||
                                                     isCropMode ||
-                                                    processingActive ||
+                                                    imageEditBusy ||
                                                     imageCanvasLoading
                                                 }
                                                 applying={isQuantizing}
-                                                weightDisabled={algorithm === 'none'}
                                                 selectedPalette={selectedPalette}
-                                                onPaletteSelect={(id, size) => {
-                                                    setSelectedPalette(id);
-                                                    // set the postprocess target to the palette size, but do not lock it
-                                                    if (id !== 'auto') setFinalColors(size);
-                                                }}
+                                                selectedPaletteIds={selectedPaletteIds}
+                                                checkedPaletteColors={checkedPaletteColors}
+                                                onPaletteSelectionChange={setSelectedPaletteIds}
+                                                keepDetail={keepDetail}
+                                                onKeepDetailChange={setKeepDetail}
+                                                paletteGap={
+                                                    // The note describes the image the last Apply
+                                                    // made with this palette; any later edit, Undo,
+                                                    // palette change or palette edit hides it.
+                                                    visiblePaletteGap(paletteGap, {
+                                                        imageSrc,
+                                                        paletteIds: selectedPaletteIds,
+                                                        colors: checkedPaletteColors,
+                                                    })
+                                                }
                                                 onReset={() => {
                                                     setFinalColors(16);
-                                                    setWeight(128);
                                                     setAlgorithm('kmeans');
                                                     setSelectedPalette('auto');
+                                                    setKeepDetail(false);
                                                 }}
                                                 allPalettes={allPalettes}
                                                 customPalettes={customPalettes}
@@ -864,9 +1340,18 @@ function App(): React.ReactElement | null {
                                                 swatches={swatches}
                                                 loading={swatchesLoading}
                                                 cap={SWATCH_CAP}
-                                                onSwatchDelete={onSwatchDelete}
+                                                pixelCount={
+                                                    imageDimensions
+                                                        ? imageDimensions.width *
+                                                          imageDimensions.height
+                                                        : undefined
+                                                }
+                                                inspector={swatchInspector}
+                                                onSwatchMerge={onSwatchMerge}
                                                 onSwatchApply={onSwatchApply}
-                                            />
+                                            >
+                                                <ColorCleanupActions cleanup={colorCleanup} />
+                                            </SwatchesPanel>
                                         </fieldset>
                                     </>
                                 )}
@@ -891,6 +1376,7 @@ function App(): React.ReactElement | null {
                                                 handleThreeDSettingsChange(partial);
                                             }}
                                             persisted={threeDState}
+                                            projectPrintSettings={projectPrintSettings}
                                             hasAutoPaintWorkingState={
                                                 autoPaintWorkingStateInitializedRef.current
                                             }
@@ -908,6 +1394,10 @@ function App(): React.ReactElement | null {
                                             profileRenameOpen={profileRenameOpen}
                                             onProfileRenameOpenChange={setProfileRenameOpen}
                                             onFilamentEditingChange={setFilamentEditing}
+                                            resultsContainer={resultsHost}
+                                            onAutoPaintStatusChange={setAutoPaintPaneStatus}
+                                            rebuildRequest={rebuildRequest}
+                                            onShowResults={showResults}
                                         />
                                     </div>
                                 )}
@@ -941,7 +1431,8 @@ function App(): React.ReactElement | null {
                                             adjustments={adjustments}
                                             onCropSelectionChange={setHasValidCropSelection}
                                             touchUpTool={touchUpTool}
-                                            touchUpDisabled={processingActive}
+                                            touchUpDisabled={processingActive || swatchRemapping}
+                                            touchUpPaused={imageActions.bakingAdjustments}
                                             touchUpColor={touchUpColor}
                                             touchUpBrushSize={touchUpBrushSize}
                                             touchUpTextSize={touchUpTextSize}
@@ -951,8 +1442,38 @@ function App(): React.ReactElement | null {
                                                 setTouchUpTool('brush');
                                             }}
                                             onTouchUpExit={() => setTouchUpTool(null)}
+                                            // Touch-up strokes draw on the live image, not a highlight.
+                                            swatchView={
+                                                touchUpTool || shapeEdgeTool
+                                                    ? null
+                                                    : swatchInspector.canvasView
+                                            }
+                                            swatchPick={
+                                                borderTool.canvasPick ?? swatchInspector.canvasPick
+                                            }
+                                            toolPreview={
+                                                borderTool.canvasPreview ??
+                                                roundEdgesTool.canvasPreview
+                                            }
+                                            captionPlacement={shapeEdgeTool ? 'bottom' : 'top'}
                                         />
-                                        {isImporting && (
+                                        {/* Hidden while a stored session is restored, so it never flashes. */}
+                                        {!imageSrc && !recoveringImage && (
+                                            <ImageStartScreen
+                                                dragOver={dropzone.dragOver}
+                                                disabled={processingActive || isImporting}
+                                                onChooseImage={() => inputRef.current?.click()}
+                                                onTrySample={() => {
+                                                    // A file still being checked wins over the sample.
+                                                    if (importPending()) return;
+                                                    focusToolsAfterLoadRef.current = true;
+                                                    imageActions.loadBundledImage(sampleImage);
+                                                }}
+                                                focusOnMount={focusStartScreen}
+                                                onFocused={() => setFocusStartScreen(false)}
+                                            />
+                                        )}
+                                        {(isImporting || recoveringImage) && (
                                             <div
                                                 role="status"
                                                 data-testid="image-import-busy"
@@ -962,7 +1483,9 @@ function App(): React.ReactElement | null {
                                                     className="h-4 w-4 animate-spin"
                                                     aria-hidden
                                                 />
-                                                {t('app.checkingImage')}
+                                                {isImporting
+                                                    ? t('app.checkingImage')
+                                                    : t('app.restoringImage')}
                                             </div>
                                         )}
                                         {imageImportError && (
@@ -990,7 +1513,7 @@ function App(): React.ReactElement | null {
                                                 </Button>
                                             </div>
                                         )}
-                                        {processingActive && (
+                                        {(isQuantizing || isDedithering || isCleaningColors) && (
                                             <ProgressOverlay
                                                 title={progressOperationTitle()}
                                                 stepLabel={
@@ -1008,76 +1531,142 @@ function App(): React.ReactElement | null {
                                 )}
                                 {hasMountedThreeDControls && (
                                     <div
-                                        className={`absolute inset-0 ${mode === '3d' ? '' : 'hidden'}`}
+                                        className={`absolute inset-0 flex-col ${mode === '3d' ? 'flex' : 'hidden'}`}
                                     >
-                                        <>
-                                            <ThreeDView
-                                                imageSrc={builtModelValid ? imageSrc : null}
-                                                imageCanvas={builtModelValid ? imageCanvas : null}
-                                                baseSliceHeight={0}
-                                                layerHeight={builtModelState.layerHeight}
-                                                slicerFirstLayerHeight={
-                                                    builtModelState.slicerFirstLayerHeight
-                                                }
-                                                colorSliceHeights={
-                                                    builtModelState.patchedSliceData
-                                                        ?.colorSliceHeights ??
-                                                    builtModelState.colorSliceHeights
-                                                }
-                                                colorOrder={
-                                                    builtModelState.patchedSliceData?.colorOrder ??
-                                                    builtModelState.colorOrder
-                                                }
-                                                swatches={
-                                                    builtModelAutoPaint &&
-                                                    builtModelState.patchedSliceData
-                                                        ? builtModelState.patchedSliceData.swatches
-                                                        : builtModelState.filteredSwatches
-                                                }
-                                                filamentSwatches={
-                                                    builtModelAutoPaint &&
-                                                    !builtModelState.patchedSliceData
-                                                        ? builtModelState.autoPaintFilamentSwatches
+                                        {previewSwitchShown && (
+                                            <div
+                                                className="@container flex flex-shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3"
+                                                data-testid="preview-view-switch"
+                                            >
+                                                <PreviewPaneSwitch
+                                                    value={previewView}
+                                                    onChange={setPreviewView}
+                                                    modelOutdated={
+                                                        autoPaintPaneStatus.modelOutdated
+                                                    }
+                                                />
+                                                {previewActions}
+                                            </div>
+                                        )}
+                                        <div className="relative min-h-0 flex-1">
+                                            {/* Behind Results the model stays mounted but out of reach of
+                                                keyboard and screen readers, and stops redrawing. */}
+                                            <div
+                                                className="absolute inset-0"
+                                                id={PREVIEW_PANE_IDS.model}
+                                                role={previewSwitchShown ? 'tabpanel' : undefined}
+                                                aria-labelledby={
+                                                    previewSwitchShown
+                                                        ? PREVIEW_TAB_IDS.model
                                                         : undefined
                                                 }
-                                                pixelSize={builtModelState.pixelSize}
-                                                rebuildSignal={threeDBuildSignal}
-                                                multiHeadPlan={builtMultiHeadPlan}
-                                                autoPaintEnabled={builtModelAutoPaint}
-                                                autoPaintTotalHeight={
-                                                    builtModelState.autoPaintResult?.totalHeight
+                                                inert={resultsShown}
+                                                aria-hidden={resultsShown || undefined}
+                                            >
+                                                <ThreeDView
+                                                    imageSrc={builtModelValid ? imageSrc : null}
+                                                    imageCanvas={
+                                                        builtModelValid ? imageCanvas : null
+                                                    }
+                                                    baseSliceHeight={0}
+                                                    layerHeight={builtModelState.layerHeight}
+                                                    slicerFirstLayerHeight={
+                                                        builtModelState.slicerFirstLayerHeight
+                                                    }
+                                                    colorSliceHeights={
+                                                        builtModelState.patchedSliceData
+                                                            ?.colorSliceHeights ??
+                                                        builtModelState.colorSliceHeights
+                                                    }
+                                                    colorOrder={
+                                                        builtModelState.patchedSliceData
+                                                            ?.colorOrder ??
+                                                        builtModelState.colorOrder
+                                                    }
+                                                    swatches={
+                                                        builtModelAutoPaint &&
+                                                        builtModelState.patchedSliceData
+                                                            ? builtModelState.patchedSliceData
+                                                                  .swatches
+                                                            : builtModelState.filteredSwatches
+                                                    }
+                                                    filamentSwatches={
+                                                        builtModelAutoPaint &&
+                                                        !builtModelState.patchedSliceData
+                                                            ? builtModelState.autoPaintFilamentSwatches
+                                                            : undefined
+                                                    }
+                                                    pixelSize={builtModelState.pixelSize}
+                                                    rebuildSignal={threeDBuildSignal}
+                                                    multiHeadPlan={builtMultiHeadPlan}
+                                                    autoPaintEnabled={builtModelAutoPaint}
+                                                    autoPaintTotalHeight={
+                                                        builtModelState.autoPaintResult?.totalHeight
+                                                    }
+                                                    autoPaintFilamentOrder={
+                                                        builtModelState.autoPaintResult
+                                                            ?.filamentOrder
+                                                    }
+                                                    autoPaintFinalStack={
+                                                        builtModelState.autoPaintResult?.finalStack
+                                                    }
+                                                    enhancedColorMatch={
+                                                        builtModelState.enhancedColorMatch
+                                                    }
+                                                    preserveSeparation={
+                                                        builtModelState.preserveSeparation
+                                                    }
+                                                    separationMaxDeltaE={
+                                                        builtModelState.separationMaxDeltaE
+                                                    }
+                                                    heightDithering={
+                                                        builtModelState.heightDithering
+                                                    }
+                                                    ditherLineWidth={
+                                                        builtModelState.ditherLineWidth
+                                                    }
+                                                    printableFeaturePixels={
+                                                        builtModelState.printableFeaturePixels
+                                                    }
+                                                    smoothMeshingStrength={
+                                                        builtModelState.smoothMeshingStrength
+                                                    }
+                                                    isOrtho={isOrtho}
+                                                    flatPaint={builtFlatPaint}
+                                                    flatPaintFaceUp={
+                                                        !!builtModelState.flatPaintFaceUp
+                                                    }
+                                                    regionStackPlan={builtRegionStackPlan}
+                                                    previewRenderMode={previewRenderMode}
+                                                    previewColorMode={previewColorMode}
+                                                    onBuildStarted={markBuildStarted}
+                                                    onBuildingChange={setIsThreeDBuilding}
+                                                    active={mode === '3d' && !resultsShown}
+                                                    topLeftAccessory={
+                                                        previewSwitchShown &&
+                                                        autoPaintPaneStatus.modelOutdated ? (
+                                                            <ModelOutdatedChip
+                                                                canRebuild={
+                                                                    autoPaintPaneStatus.canRebuild
+                                                                }
+                                                                onRebuild={requestRebuild}
+                                                            />
+                                                        ) : undefined
+                                                    }
+                                                />
+                                            </div>
+                                            {/* Results stay mounted so their scroll position survives switching views. */}
+                                            <div
+                                                ref={setResultsHost}
+                                                id={PREVIEW_PANE_IDS.results}
+                                                role={previewSwitchShown ? 'tabpanel' : undefined}
+                                                aria-labelledby={
+                                                    previewSwitchShown
+                                                        ? PREVIEW_TAB_IDS.results
+                                                        : undefined
                                                 }
-                                                autoPaintFilamentOrder={
-                                                    builtModelState.autoPaintResult?.filamentOrder
-                                                }
-                                                autoPaintFinalStack={
-                                                    builtModelState.autoPaintResult?.finalStack
-                                                }
-                                                enhancedColorMatch={
-                                                    builtModelState.enhancedColorMatch
-                                                }
-                                                preserveSeparation={
-                                                    builtModelState.preserveSeparation
-                                                }
-                                                separationMaxDeltaE={
-                                                    builtModelState.separationMaxDeltaE
-                                                }
-                                                heightDithering={builtModelState.heightDithering}
-                                                ditherLineWidth={builtModelState.ditherLineWidth}
-                                                printableFeaturePixels={
-                                                    builtModelState.printableFeaturePixels
-                                                }
-                                                smoothMeshingStrength={
-                                                    builtModelState.smoothMeshingStrength
-                                                }
-                                                isOrtho={isOrtho}
-                                                flatPaint={builtFlatPaint}
-                                                flatPaintFaceUp={!!builtModelState.flatPaintFaceUp}
-                                                previewRenderMode={previewRenderMode}
-                                                previewColorMode={previewColorMode}
-                                                onBuildStarted={markBuildStarted}
-                                                onBuildingChange={setIsThreeDBuilding}
-                                                active={mode === '3d'}
+                                                data-testid="autopaint-results-pane"
+                                                className={`absolute inset-0 z-30 overflow-y-auto bg-background ${resultsShown ? '' : 'hidden'}`}
                                             />
                                             {isBuildStarting && (
                                                 <ProgressOverlay
@@ -1089,6 +1678,7 @@ function App(): React.ReactElement | null {
                                             )}
                                             {exportingSTL && (
                                                 <ProgressOverlay
+                                                    focusRef={exportOverlayRef}
                                                     title={exportStep.title}
                                                     stepLabel={exportStep.stepLabel}
                                                     stepIndex={exportStep.stepIndex}
@@ -1098,84 +1688,10 @@ function App(): React.ReactElement | null {
                                                     indeterminate={exportProgress <= 0}
                                                 />
                                             )}
-                                        </>
+                                        </div>
                                     </div>
                                 )}
-                                <PreviewActions
-                                    mode={mode}
-                                    canUndo={canUndo && !processingActive}
-                                    canRedo={canRedo && !processingActive}
-                                    isCropMode={isCropMode}
-                                    imageAvailable={!!imageSrc && !processingActive}
-                                    hasValidCropSelection={hasValidCropSelection}
-                                    exportingSTL={exportingSTL}
-                                    exportProgress={exportProgress}
-                                    onUndo={() => {
-                                        if (imageActions.beginEdit()) undo();
-                                    }}
-                                    onRedo={() => {
-                                        if (imageActions.beginEdit()) redo();
-                                    }}
-                                    onEnterCrop={() => {
-                                        if (!imageSrc || !imageActions.beginEdit()) return;
-                                        setTouchUpTool(null);
-                                        setIsCropMode(true);
-                                    }}
-                                    onSaveCrop={imageActions.saveCrop}
-                                    onCancelCrop={() => setIsCropMode(false)}
-                                    onToggleCheckerboard={() => setShowCheckerboard((s) => !s)}
-                                    onPickFile={() => inputRef.current?.click()}
-                                    pickFileDisabled={processingActive}
-                                    onClear={imageActions.clearImage}
-                                    onExportImage={onExportImage}
-                                    onExportStl={onExportStl}
-                                    onExport3MF={onExport3MF}
-                                    onOpenInSlicer={
-                                        isTauri() ? slicerChoice.onOpenInSlicer : undefined
-                                    }
-                                    savedSlicerName={
-                                        slicerChoice.preference?.kind === 'app'
-                                            ? slicerChoice.preference.app.name
-                                            : undefined
-                                    }
-                                    onChooseSlicer={
-                                        slicerChoice.preference
-                                            ? slicerChoice.onChooseSlicer
-                                            : undefined
-                                    }
-                                    downloadMenuButtonRef={downloadMenuButtonRef}
-                                    stlUnavailable={builtModelStlUnavailable}
-                                    modelExportDisabled={!builtModelValid || threeDBuildBusy}
-                                    inert={mode === '3d' && threeDBuildBusy}
-                                    isOrtho={isOrtho}
-                                    previewRenderMode={previewRenderMode}
-                                    onPreviewRenderModeChange={(next) => {
-                                        setPreviewRenderMode(next);
-                                        savePreviewRenderMode(next);
-                                    }}
-                                    autoPaintEnabled={builtModelAutoPaint}
-                                    previewColorMode={previewColorMode}
-                                    onPreviewColorModeChange={(next) => {
-                                        setPreviewColorMode(next);
-                                        savePreviewColorMode(next);
-                                    }}
-                                    touchUpTool={touchUpTool}
-                                    onTouchUpToolChange={handleTouchUpToolChange}
-                                    touchUpColor={touchUpColor}
-                                    onTouchUpColorChange={setTouchUpColor}
-                                    touchUpBrushSize={touchUpBrushSize}
-                                    onTouchUpBrushSizeChange={setTouchUpBrushSize}
-                                    touchUpTextSize={touchUpTextSize}
-                                    onTouchUpTextSizeChange={setTouchUpTextSize}
-                                    paletteColors={touchUpPaletteColors}
-                                    onToggleCamera={() =>
-                                        setIsOrtho((v) => {
-                                            const next = !v;
-                                            saveCameraMode(next);
-                                            return next;
-                                        })
-                                    }
-                                />
+                                {!previewSwitchShown && previewActions}
                             </div>
                         </main>
                     </ResizableSplitter>
@@ -1220,8 +1736,13 @@ function App(): React.ReactElement | null {
                         onCancel={slicerChoice.onChooserCancel}
                     />
                 )}
-                {/* Update checker for Tauri desktop app */}
-                <UpdateChecker />
+                {/* Bottom-right notices stack instead of covering each other. */}
+                <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col items-end gap-3 overflow-y-auto overscroll-contain p-4 sm:left-auto [&>*]:shrink-0">
+                    {notifications.enabled && !docsOpen && <AppNotificationCard />}
+                    {starPromptOpen && <StarPrompt onClose={() => setStarPromptOpen(false)} />}
+                    {/* Update checker for Tauri desktop app */}
+                    <UpdateChecker />
+                </div>
                 {desktopFile &&
                     (desktopFile.content === null || failedPaletteFileId === desktopFile.id) && (
                         <DesktopFileDialog

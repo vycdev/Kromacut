@@ -11,9 +11,9 @@ Im **2D**-Modus bereitest du das Bild vor, das das 3D-Modell verwenden soll. Far
 
 ## Eine Quelle wählen
 
-Klicke in der Vorschau-Werkzeugleiste auf **Datei auswählen** oder ziehe eine Bilddatei in die 2D-Vorschau. Bei mehreren abgelegten Dateien wird nur die erste geladen. Verwende ein Bildformat, das dein Browser oder die Desktop-Webview decodieren kann. PNG eignet sich, wenn Transparenz wichtig ist. Entwickle Kamera-RAW-Dateien zunächst und exportiere sie in ein übliches Bildformat. Lässt sich eine Datei nicht als Bild lesen, etwa weil sie beschädigt oder unvollständig heruntergeladen ist, zeigt Kromacut einen Fehler an und behält das aktuelle Bild bei. Kromacut verwendet vorsichtige Importgrenzen von 268 Millionen Pixeln (16384×16384) und 65535 Pixeln pro Seite. Auf iPhone und iPad, auch im Desktopmodus, liegt die Pixelgrenze für die Kompatibilität mit älteren Safari-Versionen bei 16 Millionen (4096×4096). Der Browser kann eine niedrigere Grenze für Breite oder Höhe haben. Wird ein Bild abgelehnt, bleibt das aktuelle Bild erhalten. Verkleinere die Datei in einem Bildbearbeitungsprogramm auf die in der Fehlermeldung vorgeschlagene Größe und versuche es erneut.
+Ist kein Bild geladen, zeigt die 2D-Vorschau einen Ablagebereich: Ziehe ein Bild darauf oder klicke auf **Bild auswählen**. Sobald ein Bild geladen ist, klicke in der Vorschau-Werkzeugleiste auf **Datei auswählen** oder ziehe ein anderes Bild in die 2D-Vorschau. Bei mehreren abgelegten Dateien wird nur die erste geladen. Verwende ein Bildformat, das dein Browser oder die Desktop-Webview decodieren kann. PNG eignet sich, wenn Transparenz wichtig ist. Entwickle Kamera-RAW-Dateien zunächst und exportiere sie in ein übliches Bildformat. Lässt sich eine Datei nicht als Bild lesen, etwa weil sie beschädigt oder unvollständig heruntergeladen ist, zeigt Kromacut einen Fehler an und behält das aktuelle Bild bei. Kromacut verwendet vorsichtige Importgrenzen von 268 Millionen Pixeln (16384×16384) und 65535 Pixeln pro Seite. Auf iPhone und iPad, auch im Desktopmodus, liegt die Pixelgrenze für die Kompatibilität mit älteren Safari-Versionen bei 16 Millionen (4096×4096). Der Browser kann eine niedrigere Grenze für Breite oder Höhe haben. Wird ein Bild abgelehnt, bleibt das aktuelle Bild erhalten. Verkleinere die Datei in einem Bildbearbeitungsprogramm auf die in der Fehlermeldung vorgeschlagene Größe und versuche es erneut.
 
-Kromacut startet mit seinem Logo als Beispiel. Das Laden eines anderen Bildes ersetzt das aktuelle Arbeitsbild. Dabei wird das Bild weder veröffentlicht noch eine Quelle aus einem eingefügten Weblink heruntergeladen.
+Kromacut startet ohne Bild; die Bildwerkzeuge erscheinen, sobald eines geladen ist. **Beispiel ausprobieren** lädt das Kromacut-Logo zum Experimentieren. Das Beispiel selbst wird nie gespeichert, daher zeigt ein Neuladen mit dem unbearbeiteten Beispiel wieder den Ablagebereich; sobald du es bearbeitest, wird das bearbeitete Bild wie jedes andere gespeichert. Nach einem Absturz oder Neuladen öffnet Kromacut dein vorheriges Bild wieder, wenn sich seine gespeicherte Kopie noch lesen lässt, und zeigt andernfalls den Ablagebereich. Das Laden eines anderen Bildes ersetzt das aktuelle Arbeitsbild. Dabei wird das Bild weder veröffentlicht noch eine Quelle aus einem eingefügten Weblink heruntergeladen.
 
 ## Betrachten, ohne das Bild zu verändern
 
@@ -47,7 +47,7 @@ Die Skalierung glättet das Bild und kann daher gemischte Kantenfarben und Teilt
 
 ### Physische Größe in 3D
 
-**Pixelgröße (XY)** bezeichnet Millimeter pro Bildpixel, nicht die Bildauflösung. Ein vollständig undurchsichtiges, 1000 Pixel breites Bild ist bei 0,1 mm/Pixel 100 mm breit. Nach Verkleinerung auf 500 Pixel sind es bei derselben Einstellung 50 mm. Mit 0,2 mm/Pixel wird die Breite wieder 100 mm, verlorene Details kehren aber nicht zurück. Vollständig transparente Außenränder zählen nicht zur Modellgrundfläche.
+**Pixelgröße** bezeichnet Millimeter pro Bildpixel, nicht die Bildauflösung. Ein vollständig undurchsichtiges, 1000 Pixel breites Bild ist bei 0,1 mm/Pixel 100 mm breit. Nach Verkleinerung auf 500 Pixel sind es bei derselben Einstellung 50 mm. Mit 0,2 mm/Pixel wird die Breite wieder 100 mm, verlorene Details kehren aber nicht zurück. Vollständig transparente Außenränder zählen nicht zur Modellgrundfläche.
 
 Weniger Pixel verringern Verarbeitungs- und Geometrieaufwand. Eine Änderung der Pixelgröße allein entfernt keine Pixel. Der [3D-Modus](3d-mode) erklärt die Steuerung des physischen Maßstabs.
 
@@ -74,18 +74,56 @@ Klicke zum Übernehmen auf den Haken oder drücke **Strg+Enter** (**Command+Ente
 
 Jeder verändernde Pinselstrich, jede Füllung und jede Textplatzierung ist ein Schritt im Bildverlauf. Ein ein Pixel breiter Strich bei 0,1 mm/Pixel ist nur 0,1 mm breit, unabhängig davon, wie groß er beim Hineinzoomen wirkt. Prüfe schmale Schrift im Slicer.
 
+## Eine Umrandung hinzufügen
+
+**Umrandung** neben **Zuschneiden** in der Vorschau-Werkzeugleiste zeichnet eine einfarbige Umrandung entlang der Kante der Form: überall dort, wo ein farbiges Pixel auf ein vollständig transparentes trifft. Sie folgt unregelmäßigen Umrissen und den Umrissen von Löchern. Alles außerhalb des Bildes gilt als transparent, daher bekommt ein Bild ohne Transparenz einen Rahmen.
+
+Solange Umrandung geöffnet ist, zeigt das Bild eine Vorschau des Ergebnisses und es ändert sich noch nichts. Der Haken wendet die Umrandung als einen Rückgängig-Schritt an und schließt das Werkzeug; X oder **Escape** schließt es ohne Änderungen. Umrandung, Zuschneiden und die Retuschierwerkzeuge werden einzeln verwendet.
+
+| Einstellung | Funktionsweise | Wirkung auf den Druck |
+| --- | --- | --- |
+| Breite | 1 bis 64 Bildpixel, Standard 4. | Bei 0,1 mm/Pixel ist die Standardumrandung 0,4 mm breit, etwa eine Extrusionslinie. Prüfe schmalere Umrandungen im Slicer. |
+| Farbe | Beginnt mit der dunkelsten der häufigsten Bildfarben. Wähle einen Farbchip, nimm mit der Pipette eine Farbe aus dem Bild oder nutze **Andere Farbe**. | Eine Bildfarbe fügt der Palette keine neue Farbe hinzu. Eine Farbe, die noch nicht im Bild ist, zeigt einen Hinweis, weil sie eine hinzufügt. |
+| Position | **Außen** wächst in den transparenten Bereich, **Innen** überdeckt die Kantenpixel der Form selbst und **Mittig** teilt die Breite auf; bei ungerader Breite kommt das zusätzliche Pixel nach außen. | Außen macht die Form größer. Innen behält ihre Größe, überdeckt aber Details an der Kante. |
+| Ecken | **Rund** rundet jede Ecke der Umrandung ab, innen und außen, wie bei einem abgerundeten Rahmen: Die Innenkante folgt einem Radius so groß wie die Breite, die Außenkante läuft darum herum. Bei **Innen** behält der Umriss der Form seine Ecken. Teile, die für diese Rundung zu dünn sind, etwa dünne Linien, kurze Stege, kleine Löcher und spitze Zacken, behalten ihre Form. **Eckig** behält scharfe Ecken. | Rund überdeckt die Bildpixel an Ecken und kleinen Ausbuchtungen mit der Umrandungsfarbe, auch bei der Position **Außen**. |
+| Auch Löcher umranden | Standardmäßig an. Schalte es aus, um die Umrisse von Löchern unverändert zu lassen. | Ein Loch ist ein transparenter Bereich, der den Bildrand nicht erreicht. |
+
+Erreicht eine Umrandung mit Außen oder Mittig den Bildrand, wächst die Leinwand auf dieser Seite, nur so weit wie die Umrandung es braucht. Das Feld zeigt die neue Größe vor dem Anwenden. Breite, Position, Ecken und die Löcher-Einstellung werden auf diesem Gerät gespeichert. Die Farbe wird nicht über Sitzungen hinweg gespeichert; sie beginnt mit der dunkelsten der häufigsten Bildfarben.
+
+Umrandung arbeitet mit dem zugrunde liegenden Bild, nicht mit nicht angewendeten Anpassungen, und zählt teilweise transparente Pixel zur Form. Wende Anpassungen zuerst an, wenn sie die Pixel unter der Umrandung beeinflussen sollen.
+## Kanten abrunden
+
+**Kanten abrunden** in der Vorschau-Werkzeugleiste nach **Umrandung** rundet Ecken und Treppenstufen entlang der Kante der Form ab: überall dort, wo ein farbiges Pixel auf ein vollständig transparentes trifft. Alles außerhalb des Bildes gilt als transparent, daher bekommt ein Bild ohne Transparenz vier abgerundete Ecken, und eine Form, die den Bildrand berührt, wird dort abgerundet, wo sie auf ihn trifft. Die Leinwand wird nie größer.
+
+Solange Kanten abrunden geöffnet ist, zeigt das Bild eine Vorschau des Ergebnisses, und noch ändert sich nichts. Der Haken wendet es als einen Rückgängig-Schritt an und schließt das Werkzeug; X oder **Escape** schließt es ohne Änderungen. Kanten abrunden, Umrandung, Zuschneiden und die Retuschierwerkzeuge werden jeweils einzeln verwendet.
+
+| Einstellung | Funktionsweise | Auswirkung auf den Druck |
+| --- | --- | --- |
+| Eckenradius | 1 bis 64 Bildpixel, Standard 4. | Bei 0,1 mm/Pixel entspricht ein Radius von 4 Pixeln 0,4 mm. |
+| Innenecken füllen | Standardmäßig an: Innenecken werden gefüllt, während Außenecken beschnitten werden. Ein gefülltes Pixel übernimmt die nächstgelegene Farbe der Form. | Schalte es aus, um nur Pixel zu entfernen. |
+| Auch Löcher abrunden | Standardmäßig an. Schalte es aus, um die Umrisse von Löchern unverändert zu lassen; ein Loch direkt an einer beschnittenen Ecke kann sich trotzdem öffnen. | Ein Loch ist ein transparenter Bereich, der den Bildrand nicht erreicht. |
+| Dünne Teile schützen | Standardmäßig an. Linien, Punkte und Lücken, die dünner als der doppelte Radius sind, behalten ihre Breite, und ihre Enden werden passend abgerundet. Ecken mit rechtem oder stumpferem Winkel werden vollständig abgerundet; spitze Zacken zählen als dünne Teile und behalten ihre Spitze. Ein Loch nahe an einer Ecke behält seine Wand, daher wird diese Ecke weniger abgerundet. | Ausgeschaltet entfernt der Radius dünne Teile und schließt schmale Lücken. |
+
+Entfernte Pixel werden vollständig transparent, und gefüllte Pixel übernehmen ein nahes Pixel der Form, daher entstehen keine Mischfarben. Radius und Schalter werden auf diesem Gerät gespeichert. Kanten abrunden arbeitet auf dem zugrunde liegenden Bild, nicht auf nicht angewendeten Anpassungen, und zählt teilweise transparente Pixel zur Form.
+
 ## Einen Hintergrund entfernen
 
-Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Öffne bei einem einfarbigen Hintergrund dessen Farbfeld unter Bildfarben, mache es vollständig transparent und klicke auf Anwenden. Das entfernt jede exakte Übereinstimmung, einschließlich gleichfarbiger Motivpixel. Verwende den Radierer für lokale Entfernungen und das Schachbrett zur Konturprüfung.
+Es gibt keine automatische Motivauswahl oder KI-Hintergrundentfernung. Klicke bei einem einfarbigen Hintergrund unter Bildfarben auf dessen Farbfeld, wähle **Umfärben…**, mache es vollständig transparent und klicke auf Anwenden. Das entfernt jede exakte Übereinstimmung, einschließlich gleichfarbiger Motivpixel. Verwende den Radierer für lokale Entfernungen und das Schachbrett zur Konturprüfung.
 
-Verwende dafür nicht **Löschen** am Farbfeld: Es ordnet Farben neu zu, statt Pixel transparent zu machen. Siehe [Bildfarben](reducing-colors#image-colors).
+**Zusammenführen mit…** verschiebt die Pixel in eine andere Farbe, statt sie transparent zu machen, es sei denn, du führst sie mit bereits im Bild vorhandenen transparenten Pixeln zusammen. Siehe [Bildfarben](reducing-colors#image-colors).
 
 ## Rückgängig, Herunterladen und Leeren
 
-**Rückgängig** und **Wiederholen** durchlaufen übernommene Bildänderungen wie Laden, Zuschneiden, Skalieren, übernommene Anpassungen, Quantisierung, Rasterglättung, Farbfeldbearbeitungen und Retuschen. Sie sind kein Verlauf aller Einstellungen oder Reglerbewegungen. Eine neue Bildbearbeitung löscht den Wiederholen-Zweig. Der Verlauf gehört zur aktuellen App-Sitzung; speichere das Bild, wenn du es später brauchst.
+**Rückgängig** und **Wiederholen** durchlaufen übernommene Bildänderungen wie Laden, Zuschneiden, Skalieren, übernommene Anpassungen, Quantisierung, Rasterglättung, Farbfeldbearbeitungen und Retuschen. Sie sind kein Verlauf aller Einstellungen oder Reglerbewegungen. Eine neue Bildbearbeitung löscht den Wiederholen-Zweig. Kromacut legt außerdem auf diesem Gerät eine Wiederherstellungskopie des Arbeitsbilds und bis zu seiner letzten 30 Rückgängig- und 30 Wiederholen-Schritte an, die nach einem Absturz oder Neuladen zurückkommen. Sehr große Bilder behalten weniger Schritte, und private Fenster behalten nur das aktuelle Bild. Die Kopie ist keine Sicherung und geht verloren, wenn App- oder Browserdaten gelöscht werden; lade das Bild herunter, wenn du es behalten willst.
 
 **Bild herunterladen** speichert das zugrunde liegende Arbeitsbild als PNG in Bildpixelauflösung. Zoom, Schachbrett, Zuschnittgriffe und Textentwürfe werden nicht gespeichert. Übernimm Text und **Bildanpassungen** zuerst, damit sie enthalten sind. Die Desktop-App verwendet einen Speicherdialog; im Browser richtet sich der Speicherort nach dessen Download-Einstellungen.
 
-**Bild entfernen** leert den Arbeitsbereich, nicht die Einstellungen. Verlasse dich nicht darauf, diese Aktion rückgängig machen zu können: Das entfernte Bild wird nicht als neuer Rückgängig-Schritt hinzugefügt. Lade vorher eine Kopie herunter, wenn du es erhalten möchtest.
+**Bild entfernen** leert den Arbeitsbereich, nicht die Einstellungen, und zeigt wieder den Ablagebereich. Verlasse dich nicht darauf, diese Aktion rückgängig machen zu können: Das entfernte Bild wird nicht als neuer Rückgängig-Schritt hinzugefügt. Lade vorher eine Kopie herunter, wenn du es erhalten möchtest. Das Entfernen des Bilds löscht auch die Wiederherstellungskopie, sodass es beim nächsten Öffnen von Kromacut nicht zurückkommt.
+
+## Projekte speichern und öffnen
+
+**Projekt speichern** bündelt Bild, Anpassungen, Quantisierung, ausgewählte Paletten, Druckeinstellungen und Arbeitsfilamente in einer `.kproj`-Datei. Bestätige **Projekt öffnen**, um die Sitzung zu ersetzen. Eine fehlende eigene Palette wird als Kopie hinzugefügt. Gespeicherte Druckvorgaben bleiben erhalten.
+
+Nach dem Öffnen beginnt ein neuer Bearbeitungsverlauf. Erstelle das 3D-Modell bei Bedarf erneut. Projektbilder sind auf 16 Megapixel und die Datei auf 128 MiB begrenzt. Solange ein Projekt geöffnet ist, ersetzen seine Druckeinstellungen und Arbeitsfilamente deine gespeicherten Standardwerte nicht. Wenn du ein anderes Bild lädst oder das Bild entfernst, werden die aktuellen Einstellungen wieder als Standard gespeichert.
 
 Weiter: [Bildanpassungen](image-adjustments).

@@ -11,7 +11,7 @@ This guide walks through a typical project from image loading to export.
 
 ## Load Or Import An Image
 
-Use the upload button in the preview toolbar or drag an image into the 2D preview.
+When no image is loaded, the 2D preview shows a drop zone. Drag an image onto it or click **Choose image**. To explore first, click **Try a sample** to load the Kromacut logo. Later, the **Choose file** button in the preview toolbar replaces the current image.
 
 After loading, use the mouse wheel to zoom and drag the preview to pan. If the image has transparency, the checkerboard button can make transparent areas easier to see.
 
@@ -34,7 +34,7 @@ In **Quantization Settings**:
 3. Leave **Algorithm** on the default **K-means** option. It is the recommended starting algorithm for most images.
 4. Click **Apply**.
 
-Use the **Image colors** panel to inspect the result. Click a swatch to edit it or delete it from the palette. Deleting remaps pixels to the remaining colors; use the Eraser or set alpha to zero (fully transparent) to remove pixels from the silhouette.
+Use the **Image colors** panel to inspect the result. Hover over a swatch to see where its color is used, or click one to merge it into a neighboring or similar color, such as a stray blur tone into the outline. **Recolor…** changes it to any color; use the Eraser or set alpha to zero (fully transparent) to remove pixels from the silhouette.
 
 ## Dedither Or Clean Up
 
@@ -46,22 +46,24 @@ Start with the default **Weight** and **Passes**, then click **Apply**. Increase
 
 Click **3D**. Set the print basics first:
 
-- **Pixel Size (XY)** controls the physical width and depth of each image pixel.
-- **Layer Height** should match the slicer layer height you plan to use.
-- **First Layer Height** should match your slicer first-layer setting.
+- **Pixel size** controls the physical width and depth of each image pixel.
+- **Layer height** should match the slicer layer height you plan to use.
+- **First layer** should match your slicer first-layer setting.
 - **Smooth Meshing** offers None, Minimal, Medium, and Aggressive strengths for model outlines; Medium preserves the original smoothing.
 
-## Choose Manual Or Auto-paint
+## Choose Auto-paint Or Manual
 
-Use **Manual** when you want direct control over the reduced image colors. Manual mode uses the swatches from **Image colors**: drag colors into the print order you want, then use each row slider to decide how much height that color contributes. This is a good first choice when you already know the layer order you want or you are matching a small, simple palette.
+On a fresh start, 3D opens on **Auto-paint**. Kromacut remembers whether you last used **Auto-paint** or **Manual**. Earlier versions saved **Manual** as soon as they opened, so if you have used Kromacut before, 3D may open on **Manual** until you choose **Auto-paint** once.
 
 Use **Auto-paint** when you want Kromacut to plan the physical filament stack for you. Auto-paint starts from your real filaments instead of the reduced image swatches, then uses each filament's color and **Hiding Distance (HD)** — the depth at which it hides what's beneath — to estimate how stacked layers will look.
 
+Use **Manual** when you want direct control over the reduced image colors. Manual mode uses the swatches from **Image colors**: drag colors into the print order you want, then use each row slider to decide how much height that color contributes. This is a good choice when you already know the layer order you want or you are matching a small, simple palette.
+
 For a first Auto-paint run:
 
-1. Add the filaments you actually plan to print with.
+1. Add the filaments you actually plan to print with. If the list is empty, you can load a supplier template from it instead, then remove the colors you don't own. See [Templates](auto-paint#templates).
 2. Set each filament color as accurately as you can.
-3. Set each filament's **HD**. The wand estimate is fine for experimenting, and you can convert a conventional TD value (≈10× the HD); calibrated hiding distances usually give the best results.
+3. Set each filament's **HD**. Click the filament's status chip: **Estimate HD from color** is fine for experimenting, and **Convert from TD…** converts a conventional TD value (≈10× the HD); calibrated hiding distances usually give the best results.
 4. Leave **Max Height** on **Auto** at first.
 5. Enable **Enhanced color matching** if the first result misses important colors or you want the optimizer to search for a better filament order.
 

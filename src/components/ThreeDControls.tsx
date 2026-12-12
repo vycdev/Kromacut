@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import ThreeDColorRow from './ThreeDColorRow';
 import { Sortable, SortableContent, SortableOverlay } from '@/components/ui/sortable';
@@ -16,6 +17,7 @@ import {
     arePrintSettingsDefault,
     loadPrintSettingsFromStorage,
     savePrintSettingsToStorage,
+    type PrintSettings,
     DEFAULT_PRINT_SETTINGS,
     DEFAULT_EFFECTIVE_LINE_WIDTH,
 } from '../lib/printSettingsStorage';
@@ -26,9 +28,12 @@ import { useSwapPlan } from '../hooks/useSwapPlan';
 import { useAutoPaintWorker } from '../hooks/useAutoPaintWorker';
 import { usePrintableFeatureSimulation } from '../hooks/usePrintableFeatureSimulation';
 import { useMultiHeadWorker } from '../hooks/useMultiHeadWorker';
+import { useRegionStacksWorker } from '../hooks/useRegionStacksWorker';
+import { normalizeMaxFilamentsPerLayer } from '../lib/regionStacks';
 import type {
     AutoPaintRepeatLimit,
     AutoPaintTransitionOpacity,
+    RegionStackPlan,
     Swatch,
     SmoothMeshingStrength,
     ThreeDControlsStateShape,
@@ -36,6 +41,11 @@ import type {
 import PrintSettingsCard from './PrintSettingsCard';
 import PrintInstructions from './PrintInstructions';
 import AutoPaintTab from './AutoPaintTab';
+import AutoPaintResults, { type ResultOpenSections } from './AutoPaintResults';
+import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
+import { scrollToTopWithin } from '../lib/scrollWithin';
+import { resultPredictionBasis } from '../lib/autoPaintResultSummary';
+import type { CalibrationSurface } from './FilamentCalibrationDialog';
 import type { ImageDimensions } from '../hooks/useSwatches';
 import { concealPrintableFeatureBuffers } from '../lib/printableFeatures.ts';
 import {
@@ -43,6 +53,7 @@ import {
     shouldApplyInitialProfileFilaments,
 } from '../lib/threeDWorkLifecycle';
 import type { DesktopFileRequest } from '../lib/desktopFileInbox';
+import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
 import { DesktopProfileImport } from './DesktopProfileImport';
 
 // Re-export types for backward compatibility
@@ -70,6 +81,7 @@ interface ThreeDControlsProps {
      * when the user switches away from 3D mode and comes back later.
      */
     persisted?: ThreeDControlsStateShape | null;
+    projectPrintSettings?: PrintSettings;
     /** Whether `persisted.filaments` belongs to an authoritative saved or in-session workspace. */
     hasAutoPaintWorkingState?: boolean;
     desktopProfileFile?: DesktopFileRequest | null;
@@ -81,6 +93,26 @@ interface ThreeDControlsProps {
     profileRenameOpen: boolean;
     onProfileRenameOpenChange: (open: boolean) => void;
     onFilamentEditingChange: (editing: boolean) => void;
+    /** Element in the right pane where the Auto-paint Results report renders. */
+    resultsContainer?: HTMLElement | null;
+    /** Reports whether Results exist and whether the built model predates them. */
+    onAutoPaintStatusChange?: (status: AutoPaintPaneStatus) => void;
+    /** Incremented by the right pane's Rebuild action. */
+    rebuildRequest?: number;
+    /** Switches the right pane to the Auto-paint Results report. */
+    onShowResults?: () => void;
+}
+
+/** Auto-paint state the right pane needs for its 3D model / Results switch. */
+export interface AutoPaintPaneStatus {
+    /** Auto-paint is the selected paint mode. */
+    autoPaintActive: boolean;
+    /** Auto-paint is active and has a result, or is computing one. */
+    available: boolean;
+    /** The built model predates the current Auto-paint result. */
+    modelOutdated: boolean;
+    /** Rebuild can start now. */
+    canRebuild: boolean;
 }
 
 export default function ThreeDControls({
@@ -94,6 +126,7 @@ export default function ThreeDControls({
     onChange,
     onSettingsChange,
     persisted,
+    projectPrintSettings,
     hasAutoPaintWorkingState = false,
     desktopProfileFile = null,
     onDesktopFileFinished,
@@ -104,6 +137,10 @@ export default function ThreeDControls({
     profileRenameOpen,
     onProfileRenameOpenChange,
     onFilamentEditingChange,
+    resultsContainer = null,
+    onAutoPaintStatusChange,
+    rebuildRequest = 0,
+    onShowResults,
 }: ThreeDControlsProps) {
     const { t } = useTranslation('printing');
     // --- Filaments ---
@@ -161,11 +198,12 @@ export default function ThreeDControls({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const initialPaintMode = persisted?.paintMode ?? 'manual';
+    const initialPaintMode = persisted?.paintMode ?? 'autopaint';
     const initialFlatPaint = persisted?.flatPaint ?? false;
 
     // --- Print Settings ---
     const [initialPrintSettings] = useState(() => {
+        if (projectPrintSettings) return projectPrintSettings;
         const stored = loadPrintSettingsFromStorage();
         const storedSmoothMeshingStrength =
             stored?.smoothMeshingStrength ??
@@ -225,6 +263,17 @@ export default function ThreeDControls({
     const [omitAtRiskPixels, setOmitAtRiskPixels] = useState(persisted?.omitAtRiskPixels ?? false);
     const [flatPaint, setFlatPaint] = useState(initialFlatPaint);
     const [flatPaintFaceUp, setFlatPaintFaceUp] = useState(persisted?.flatPaintFaceUp ?? false);
+    // Settings saved with Multi-head on load with Per-region stacks off, as
+    // the toggles allow.
+    const [regionStacks, setRegionStacks] = useState(
+        persisted?.regionStacks === true && persisted?.multiHeadMode !== true
+    );
+    const [regionStacksMaxFilaments, setRegionStacksMaxFilaments] = useState(() =>
+        normalizeMaxFilamentsPerLayer(persisted?.regionStacksMaxFilaments)
+    );
+    const [regionStacksNotice, setRegionStacksNotice] = useState(false);
+    // The result whose Per-region stacks plan failed, so a newer result is not assumed to fail too.
+    const [regionStacksFallbackFor, setRegionStacksFallbackFor] = useState<string | undefined>();
 
     // --- Optimizer Options ---
     const [optimizerAlgorithm, setOptimizerAlgorithm] = useState<
@@ -296,6 +345,19 @@ export default function ThreeDControls({
         setMultiHeadNotice(undefined);
         if (enabled) {
             setFlatPaint(false);
+            setRegionStacks(false);
+        }
+    }, []);
+
+    // Per-region stacks replace the shared sequence that multi-head routes
+    // through, so the two modes are mutually exclusive. Preserve color
+    // separation still applies: the planner keeps separated colors apart.
+    const handleRegionStacksChange = useCallback((enabled: boolean) => {
+        setRegionStacks(enabled);
+        setRegionStacksNotice(false);
+        if (enabled) {
+            setMultiHeadMode(false);
+            setMultiHeadNotice(undefined);
         }
     }, []);
 
@@ -317,9 +379,14 @@ export default function ThreeDControls({
             omitAtRiskPixels,
             flatPaint,
             flatPaintFaceUp,
+            regionStacks,
+            regionStacksMaxFilaments,
             optimizerAlgorithm,
             optimizerSeed,
             regionWeightingMode,
+            layerHeight,
+            slicerFirstLayerHeight,
+            pixelSize,
             smoothMeshingStrength,
             multiHeadMode,
             multiHeadCount,
@@ -343,9 +410,14 @@ export default function ThreeDControls({
         omitAtRiskPixels,
         flatPaint,
         flatPaintFaceUp,
+        regionStacks,
+        regionStacksMaxFilaments,
         optimizerAlgorithm,
         optimizerSeed,
         regionWeightingMode,
+        layerHeight,
+        slicerFirstLayerHeight,
+        pixelSize,
         smoothMeshingStrength,
         multiHeadMode,
         multiHeadCount,
@@ -354,13 +426,20 @@ export default function ThreeDControls({
     ]);
 
     useEffect(() => {
+        if (projectPrintSettings) return;
         savePrintSettingsToStorage({
             layerHeight,
             slicerFirstLayerHeight,
             pixelSize,
             smoothMeshingStrength,
         });
-    }, [layerHeight, slicerFirstLayerHeight, pixelSize, smoothMeshingStrength]);
+    }, [
+        layerHeight,
+        slicerFirstLayerHeight,
+        pixelSize,
+        smoothMeshingStrength,
+        projectPrintSettings,
+    ]);
 
     // --- Color Slicing ---
     const {
@@ -426,7 +505,8 @@ export default function ThreeDControls({
         active,
         paintMode,
         filaments,
-        filtered: printableFeatureSimulation ? printableSwatches : [],
+        filtered:
+            printableFeatureSimulation && !profileManager.templateLoading ? printableSwatches : [],
         layerHeight,
         slicerFirstLayerHeight,
         autoPaintMaxHeight,
@@ -439,10 +519,7 @@ export default function ThreeDControls({
         optimizerAlgorithm,
         optimizerSeed,
         regionWeightingMode,
-        appearance:
-            profileManager.activeProfile && !profileManager.isDirty
-                ? profileManager.activeProfile.appearance
-                : undefined,
+        appearance: profileManager.appearance,
     });
     const isAutoPaintComputing = isPrintableFeatureComputing || isOptimizerComputing;
     const autoPaintProgress = isPrintableFeatureComputing ? 0 : optimizerProgress;
@@ -455,6 +532,11 @@ export default function ThreeDControls({
         run: runMultiHead,
         cancel: cancelMultiHead,
     } = useMultiHeadWorker();
+    const {
+        isComputing: isRegionStacksComputing,
+        run: runRegionStacks,
+        cancel: cancelRegionStacks,
+    } = useRegionStacksWorker();
     const [buildRevision] = useState(createBuildRevision);
     // Invalidate at commit time, before a worker continuation can publish a
     // snapshot for a previous image. Cleanup also guards component unmounts.
@@ -462,8 +544,9 @@ export default function ThreeDControls({
         () => () => {
             buildRevision.invalidate();
             cancelMultiHead();
+            cancelRegionStacks();
         },
-        [imageSrc, buildRevision, cancelMultiHead]
+        [imageSrc, buildRevision, cancelMultiHead, cancelRegionStacks]
     );
 
     const autoPaintSliceData = useMemo(() => {
@@ -533,12 +616,18 @@ export default function ThreeDControls({
     const instructionColorSliceHeights = builtState?.colorSliceHeights ?? colorSliceHeights;
     const instructionFiltered = builtState?.filteredSwatches ?? filtered;
     const instructionLayerHeight = builtState?.layerHeight ?? layerHeight;
-    const instructionSlicerFirstLayerHeight =
-        builtState?.slicerFirstLayerHeight ?? slicerFirstLayerHeight;
+    // The plan and instructions name the first layer the model is built on (#195).
+    const instructionSlicerFirstLayerHeight = printableFirstLayerHeight(
+        instructionLayerHeight,
+        builtState?.slicerFirstLayerHeight ?? slicerFirstLayerHeight
+    );
     const instructionFlatPaint = builtState ? builtFlatPaint : flatPaintActive;
     const instructionMultiHeadMode = builtState
         ? !!builtState.multiHeadMode && instructionPaintMode === 'autopaint'
         : multiHeadMode && paintMode === 'autopaint';
+    const instructionRegionStacks = builtState
+        ? !!builtState.regionStackPlan && instructionPaintMode === 'autopaint'
+        : regionStacks && !multiHeadMode && paintMode === 'autopaint';
     const instructionFlatPaintFaceUp = builtState
         ? !!builtState.flatPaintFaceUp
         : flatPaintActive && flatPaintFaceUp;
@@ -549,6 +638,9 @@ export default function ThreeDControls({
     const instructionAvailable =
         instructionPaintMode === 'manual' || instructionAutoPaintResult !== undefined;
     const isInstructionOverLimit = instructionColorCount > 64;
+    // Before anything is built, a missing Auto-paint result is not an error unless Auto-paint
+    // reported one: there may be no filaments yet, or it is still waiting to run.
+    const autoPaintInstructionsPending = !instructionAvailable && !builtState && !autoPaintError;
 
     // --- Swap Plan ---
     const { swapPlan, multiHeadPlan, copied, copyToClipboard } = useSwapPlan({
@@ -570,6 +662,7 @@ export default function ThreeDControls({
         multiHeadMode: instructionMultiHeadMode,
         flatPaint: instructionFlatPaint,
         flatPaintFaceUp: instructionFlatPaintFaceUp,
+        regionStacks: instructionRegionStacks,
         smoothMeshingStrength: builtState?.smoothMeshingStrength ?? smoothMeshingStrength,
     });
 
@@ -579,6 +672,7 @@ export default function ThreeDControls({
         const isCurrentBuild = buildRevision.begin();
 
         setMultiHeadNotice(undefined);
+        setRegionStacksNotice(false);
 
         // Multi-head runs only when its mode is on, Flat Paint is off (the two
         // are mutually exclusive), and there is an auto-paint result to reorder.
@@ -609,6 +703,27 @@ export default function ThreeDControls({
                         : undefined,
             });
             if (!isCurrentBuild()) return;
+        }
+
+        const regionStacksRequested =
+            regionStacks && !multiHeadRequested && paintMode === 'autopaint' && !!autoPaintResult;
+        let regionStackPlan: RegionStackPlan | null = null;
+        if (regionStacksRequested && autoPaintResult) {
+            regionStackPlan = await runRegionStacks({
+                result: { finalStack: autoPaintResult.finalStack },
+                filaments,
+                alignment: flatPaint ? 'top' : 'bottom',
+                maxFilamentsPerLayer: regionStacksMaxFilaments,
+                imageSwatches: autoPaintImageSwatches,
+                pixelCount: printableFeatureSimulation
+                    ? printableFeatureSimulation.width * printableFeatureSimulation.height
+                    : undefined,
+            });
+            if (!isCurrentBuild()) return;
+            if (!regionStackPlan) {
+                setRegionStacksNotice(true);
+                setRegionStacksFallbackFor(autoPaintResult.finalStack?.fingerprint);
+            }
         }
 
         if (paintMode === 'autopaint') {
@@ -645,6 +760,9 @@ export default function ThreeDControls({
                     omitAtRiskPixels,
                     flatPaint,
                     flatPaintFaceUp,
+                    regionStacks,
+                    regionStacksMaxFilaments,
+                    regionStackPlan: regionStackPlan ?? undefined,
                     optimizerAlgorithm,
                     optimizerSeed,
                     regionWeightingMode,
@@ -689,6 +807,8 @@ export default function ThreeDControls({
                 paintMode,
                 flatPaint,
                 flatPaintFaceUp,
+                regionStacks,
+                regionStacksMaxFilaments,
                 optimizerAlgorithm,
                 optimizerSeed,
                 regionWeightingMode,
@@ -739,6 +859,9 @@ export default function ThreeDControls({
         multiHeadSearchDepth,
         multiHeadColorMode,
         runMultiHead,
+        regionStacks,
+        regionStacksMaxFilaments,
+        runRegionStacks,
     ]);
 
     const autoPaintBuildUnavailable =
@@ -747,9 +870,159 @@ export default function ThreeDControls({
             !printableFeatureSimulation ||
             !autoPaintResult ||
             !autoPaintSliceData);
+    // Auto-paint without filaments cannot build, even while an earlier result is cleared.
+    const autoPaintNeedsFilaments = paintMode === 'autopaint' && filaments.length === 0;
+    const buildDisabled =
+        !imageCanvas ||
+        autoPaintNeedsFilaments ||
+        isAutoPaintComputing ||
+        isMultiHeadComputing ||
+        isRegionStacksComputing ||
+        (autoPaintBuildUnavailable && !isAwaitingStart) ||
+        (paintMode === 'autopaint' &&
+            isAwaitingStart &&
+            (!printableFeatureSimulation || filaments.length === 0));
+
+    // --- Right pane: Results report, outdated model, and Rebuild ---
+    // Snapshots restored from older sessions or test fixtures may lack a final stack.
+    const builtResultFingerprint =
+        builtState?.paintMode === 'autopaint'
+            ? builtState.autoPaintResult?.finalStack?.fingerprint
+            : undefined;
+    const currentResultFingerprint = autoPaintResult?.finalStack?.fingerprint;
+    const paneStatus: AutoPaintPaneStatus = {
+        autoPaintActive: paintMode === 'autopaint',
+        available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
+        modelOutdated:
+            paintMode === 'autopaint' &&
+            !!autoPaintResult &&
+            !!builtState &&
+            (builtResultFingerprint === undefined ||
+                builtResultFingerprint !== currentResultFingerprint),
+        canRebuild: !buildDisabled && !(paintMode === 'autopaint' && isAwaitingStart),
+    };
+    useEffect(() => {
+        onAutoPaintStatusChange?.({
+            autoPaintActive: paneStatus.autoPaintActive,
+            available: paneStatus.available,
+            modelOutdated: paneStatus.modelOutdated,
+            canRebuild: paneStatus.canRebuild,
+        });
+    }, [
+        onAutoPaintStatusChange,
+        paneStatus.autoPaintActive,
+        paneStatus.available,
+        paneStatus.modelOutdated,
+        paneStatus.canRebuild,
+    ]);
+
+    const handledRebuildRequestRef = useRef(rebuildRequest);
+    useEffect(() => {
+        if (rebuildRequest === handledRebuildRequestRef.current) return;
+        handledRebuildRequestRef.current = rebuildRequest;
+        if (paneStatus.canRebuild) void handleApply();
+    }, [rebuildRequest, paneStatus.canRebuild, handleApply]);
+
+    const [calibrationInitialSurface, setCalibrationInitialSurface] = useState<
+        CalibrationSurface | undefined
+    >(undefined);
+    // Filament preselected when a row's status menu asks to calibrate it.
+    const [calibrationInitialFilamentId, setCalibrationInitialFilamentId] = useState<
+        string | undefined
+    >(undefined);
+    const handleCalibrationDialogOpenChange = useCallback(
+        (open: boolean) => {
+            // The sidebar's Calibrate button opens on the default tab.
+            if (open) {
+                setCalibrationInitialSurface(undefined);
+                setCalibrationInitialFilamentId(undefined);
+            }
+            onCalibrationDialogOpenChange(open);
+        },
+        [onCalibrationDialogOpenChange]
+    );
+    const openFilamentCalibration = useCallback(
+        (filamentId: string) => {
+            setCalibrationInitialSurface(undefined);
+            setCalibrationInitialFilamentId(filamentId);
+            onCalibrationDialogOpenChange(true);
+        },
+        [onCalibrationDialogOpenChange]
+    );
+    const openPaletteProof = useCallback(() => {
+        setCalibrationInitialSurface('palette-proof');
+        setCalibrationInitialFilamentId(undefined);
+        onCalibrationDialogOpenChange(true);
+    }, [onCalibrationDialogOpenChange]);
+
+    // The report remounts while Auto-paint recomputes; keep its open sections here.
+    const [resultsOpenSections, setResultsOpenSections] = useState<ResultOpenSections>({
+        zones: false,
+        details: false,
+    });
+    // Routed builds and brightness mapping can print other recipes than the listed matches.
+    const predictionBasis = resultPredictionBasis({
+        enhancedColorMatch,
+        multiHeadActive: multiHeadMode && !flatPaint,
+        // A failed plan for this result falls back to the shared sequence.
+        regionStacks:
+            regionStacks &&
+            !(regionStacksNotice && regionStacksFallbackFor === currentResultFingerprint),
+    });
+
+    // Auto-paint's separation summary links to the full breakdown under Results > Details.
+    const [separationDetailsRequest, setSeparationDetailsRequest] = useState(0);
+    const showSeparationDetails = useCallback(() => {
+        setResultsOpenSections((sections) =>
+            sections.details ? sections : { ...sections, details: true }
+        );
+        setSeparationDetailsRequest((n) => n + 1);
+        onShowResults?.();
+    }, [onShowResults]);
+    useEffect(() => {
+        if (separationDetailsRequest === 0) return;
+        const target = document.getElementById(RESULTS_SEPARATION_ID);
+        if (!target) return;
+        // Only the Results pane may scroll; scrollIntoView would also shift the app layout.
+        scrollToTopWithin(target);
+        target.focus({ preventScroll: true });
+    }, [separationDetailsRequest]);
+
+    const resultsPortal =
+        resultsContainer && paneStatus.available
+            ? createPortal(
+                  autoPaintResult ? (
+                      <AutoPaintResults
+                          result={autoPaintResult}
+                          physicalLayerCount={autoPaintSliceData?.virtualSwatches.length}
+                          autoPaintMaxHeight={autoPaintMaxHeight}
+                          filaments={filaments}
+                          imageSwatches={printableSwatches}
+                          addFilamentWithProps={addFilamentWithProps}
+                          onOpenPaletteProof={openPaletteProof}
+                          predictionBasis={predictionBasis}
+                          openSections={resultsOpenSections}
+                          onOpenSectionsChange={setResultsOpenSections}
+                      />
+                  ) : (
+                      <div
+                          className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground"
+                          role="status"
+                          data-testid="autopaint-results-computing"
+                      >
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                          {t('threeDControls.computing', {
+                              percentage: autoPaintProgressPercent,
+                          })}
+                      </div>
+                  ),
+                  resultsContainer
+              )
+            : null;
 
     return (
         <div className="space-y-4">
+            {resultsPortal}
             {profileReady && onDesktopFileFinished && (
                 <DesktopProfileImport
                     file={desktopProfileFile}
@@ -769,18 +1042,10 @@ export default function ThreeDControls({
                         paintMode === 'autopaint' && isAwaitingStart ? startAutoPaint : handleApply
                     }
                     data-testid="build-3d-model"
-                    disabled={
-                        !imageCanvas ||
-                        isAutoPaintComputing ||
-                        isMultiHeadComputing ||
-                        (autoPaintBuildUnavailable && !isAwaitingStart) ||
-                        (paintMode === 'autopaint' &&
-                            isAwaitingStart &&
-                            (!printableFeatureSimulation || filaments.length === 0))
-                    }
+                    disabled={buildDisabled}
                     className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5 disabled:opacity-60"
                 >
-                    {isAutoPaintComputing || isMultiHeadComputing ? (
+                    {isAutoPaintComputing || isMultiHeadComputing || isRegionStacksComputing ? (
                         <>
                             <Loader2 className="w-4 h-4 animate-spin" />
                             <span>
@@ -789,6 +1054,8 @@ export default function ThreeDControls({
                                 })}
                             </span>
                         </>
+                    ) : autoPaintNeedsFilaments && imageCanvas && !autoPaintError ? (
+                        <span>{t('threeDControls.addFilamentsToBuild')}</span>
                     ) : paintMode === 'autopaint' && isAwaitingStart ? (
                         <span>{t('threeDControls.runAutoPaint')}</span>
                     ) : autoPaintBuildUnavailable ? (
@@ -879,11 +1146,11 @@ export default function ThreeDControls({
                 onValueChange={(v) => setPaintMode(v as 'manual' | 'autopaint')}
             >
                 <TabsList className="w-full">
-                    <TabsTrigger value="manual" className="flex-1">
-                        {t('threeDControls.manual')}
-                    </TabsTrigger>
                     <TabsTrigger value="autopaint" className="flex-1">
                         {t('threeDControls.autoPaint')}
+                    </TabsTrigger>
+                    <TabsTrigger value="manual" className="flex-1">
+                        {t('threeDControls.manual')}
                     </TabsTrigger>
                 </TabsList>
 
@@ -891,14 +1158,19 @@ export default function ThreeDControls({
                 <AutoPaintTab
                     onFilamentEditingChange={handleFilamentEditingChange}
                     calibrationDialogOpen={calibrationDialogOpen}
-                    onCalibrationDialogOpenChange={onCalibrationDialogOpenChange}
+                    calibrationInitialSurface={calibrationInitialSurface}
+                    calibrationInitialFilamentId={calibrationInitialFilamentId}
+                    onCalibrationDialogOpenChange={handleCalibrationDialogOpenChange}
+                    onCalibrateFilament={openFilamentCalibration}
                     filaments={filaments}
                     addFilament={addFilament}
-                    addFilamentWithProps={addFilamentWithProps}
                     removeFilament={removeFilament}
                     updateFilament={updateFilament}
                     profiles={profileManager.profiles}
                     activeProfileId={profileManager.activeProfileId}
+                    templateLoading={profileManager.templateLoading}
+                    templateFailed={profileManager.templateFailed}
+                    onLayerHeightChange={setLayerHeight}
                     isDirty={profileManager.isDirty}
                     showSaveNewPopover={profileManager.showSaveNewPopover}
                     setShowSaveNewPopover={profileManager.setShowSaveNewPopover}
@@ -935,7 +1207,6 @@ export default function ThreeDControls({
                     autoPaintMaxHeight={autoPaintMaxHeight}
                     setAutoPaintMaxHeight={setAutoPaintMaxHeight}
                     autoPaintResult={autoPaintResult}
-                    autoPaintSliceData={autoPaintSliceData}
                     isComputing={isAutoPaintComputing}
                     progress={autoPaintProgress}
                     error={autoPaintError}
@@ -946,7 +1217,6 @@ export default function ThreeDControls({
                     setCalibrationLayerHeight={setCalibrationLayerHeight}
                     firstLayerHeight={slicerFirstLayerHeight}
                     filteredCount={printableSwatches.length}
-                    imageSwatches={printableSwatches}
                     paletteProofImageCanvas={imageCanvas}
                     enhancedColorMatch={enhancedColorMatch}
                     setEnhancedColorMatch={handleEnhancedColorMatchChange}
@@ -968,6 +1238,13 @@ export default function ThreeDControls({
                     setFlatPaint={handleFlatPaintChange}
                     flatPaintFaceUp={flatPaintFaceUp}
                     setFlatPaintFaceUp={setFlatPaintFaceUp}
+                    regionStacks={regionStacks}
+                    setRegionStacks={handleRegionStacksChange}
+                    regionStacksMaxFilaments={regionStacksMaxFilaments}
+                    setRegionStacksMaxFilaments={setRegionStacksMaxFilaments}
+                    regionStacksNotice={
+                        regionStacksNotice ? t('autoPaintTab.regionStacksFallback') : undefined
+                    }
                     optimizerAlgorithm={optimizerAlgorithm}
                     setOptimizerAlgorithm={setOptimizerAlgorithm}
                     optimizerSeed={optimizerSeed}
@@ -982,6 +1259,7 @@ export default function ThreeDControls({
                     setMultiHeadSearchDepth={setMultiHeadSearchDepth}
                     multiHeadColorMode={multiHeadColorMode}
                     setMultiHeadColorMode={setMultiHeadColorMode}
+                    onShowSeparationDetails={onShowResults ? showSeparationDetails : undefined}
                     multiHeadNotice={
                         multiHeadNotice
                             ? t(multiHeadNotice.key, { heads: multiHeadNotice.heads })
@@ -1084,6 +1362,7 @@ export default function ThreeDControls({
                     colorCount={instructionColorCount}
                     flatPaint={instructionFlatPaint}
                     flatPaintFaceUp={instructionFlatPaintFaceUp}
+                    regionStacks={instructionRegionStacks}
                     smoothMeshingStrength={
                         builtState?.smoothMeshingStrength ?? smoothMeshingStrength
                     }
@@ -1092,13 +1371,26 @@ export default function ThreeDControls({
                 <CollapsibleCard
                     id="print-instructions"
                     title={t('threeDControls.printInstructions')}
-                    subtitle={t('threeDControls.noValidAutoPaintModel')}
+                    subtitle={
+                        autoPaintInstructionsPending
+                            ? t('threeDControls.noAutoPaintResultYet')
+                            : t('threeDControls.noValidAutoPaintModel')
+                    }
                     headingLevel={4}
                     className="mt-6"
                 >
-                    <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
-                        {t('threeDControls.autoPaintDidNotProduceAValidStackResolve')}
-                    </div>
+                    {autoPaintInstructionsPending ? (
+                        <p
+                            data-testid="print-instructions-pending"
+                            className="rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground"
+                        >
+                            {t('threeDControls.printInstructionsAppearOnceAutoPaintFindsAStack')}
+                        </p>
+                    ) : (
+                        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+                            {t('threeDControls.autoPaintDidNotProduceAValidStackResolve')}
+                        </div>
+                    )}
                 </CollapsibleCard>
             )}
         </div>

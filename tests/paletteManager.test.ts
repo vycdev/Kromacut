@@ -8,9 +8,11 @@ import {
     enabledColors,
     importCustomPalettes,
     loadCustomPalettes,
+    loadSelectedPaletteIds,
     normalizeColorNames,
     normalizeDisabledColors,
     saveCustomPalettes,
+    saveSelectedPaletteIds,
     updateCustomPalette,
 } from '../src/lib/paletteManager.ts';
 import { toHex6 } from '../src/lib/colorUtils.ts';
@@ -68,6 +70,7 @@ function withMemoryStorage(fn: (storage: Pick<Storage, 'getItem' | 'setItem'>) =
         'kromacut.palettes',
         'kromacut.palettes.lastId',
         'kromacut.palettes.selected',
+        'kromacut.palettes.selectedIds',
     ];
     const previous = new Map(storageKeys.map((key) => [key, storage.getItem(key)]));
 
@@ -122,6 +125,123 @@ test('stored palettes with reserved built-in ids are re-assigned and persisted o
             reloaded.map((p) => p.id),
             loaded.map((p) => p.id)
         );
+    });
+});
+
+test('a saved single palette choice reads as a one-palette selection', () => {
+    withMemoryStorage((storage) => {
+        assert.deepEqual(loadSelectedPaletteIds(), []);
+        storage.setItem('kromacut.palettes.selected', 'auto');
+        assert.deepEqual(loadSelectedPaletteIds(), []);
+        storage.setItem('kromacut.palettes.selected', 'sup_bambu-pla-basic');
+        assert.deepEqual(loadSelectedPaletteIds(), ['sup_bambu-pla-basic']);
+        // Reading does not rewrite the old key.
+        assert.equal(storage.getItem('kromacut.palettes.selectedIds'), null);
+        assert.equal(storage.getItem('kromacut.palettes.selected'), 'sup_bambu-pla-basic');
+    });
+});
+
+test('a saved selection keeps the single key readable by older versions', () => {
+    withMemoryStorage((storage) => {
+        saveSelectedPaletteIds(['p4', 'custom-1']);
+        assert.equal(storage.getItem('kromacut.palettes.selectedIds'), '["p4","custom-1"]');
+        assert.equal(storage.getItem('kromacut.palettes.selected'), 'p4');
+        assert.deepEqual(loadSelectedPaletteIds(), ['p4', 'custom-1']);
+
+        saveSelectedPaletteIds([]);
+        assert.equal(storage.getItem('kromacut.palettes.selected'), 'auto');
+        assert.deepEqual(loadSelectedPaletteIds(), []);
+
+        // An older version changed the single choice after the list was saved: it wins.
+        saveSelectedPaletteIds(['p4', 'custom-1']);
+        storage.setItem('kromacut.palettes.selected', 'g8');
+        assert.deepEqual(loadSelectedPaletteIds(), ['g8']);
+        storage.setItem('kromacut.palettes.selected', 'auto');
+        assert.deepEqual(loadSelectedPaletteIds(), []);
+
+        // A damaged list falls back to the single choice.
+        storage.setItem('kromacut.palettes.selected', 'p4');
+        storage.setItem('kromacut.palettes.selectedIds', '{not json');
+        assert.deepEqual(loadSelectedPaletteIds(), ['p4']);
+        storage.setItem('kromacut.palettes.selectedIds', '"p4"');
+        assert.deepEqual(loadSelectedPaletteIds(), ['p4']);
+    });
+});
+
+test('a key that cannot be written does not outvote the saved selection', () => {
+    withMemoryStorage((storage) => {
+        const originalSetItem = storage.setItem;
+        const saveFailing = (failing: string | string[], ids: string[]) => {
+            storage.setItem = (key: string, value: string) => {
+                if ([failing].flat().includes(key)) throw new Error('quota exceeded');
+                originalSetItem.call(storage, key, value);
+            };
+            try {
+                saveSelectedPaletteIds(ids);
+            } finally {
+                storage.setItem = originalSetItem;
+            }
+        };
+
+        // The single key fails: it is removed, and the saved list is read.
+        saveSelectedPaletteIds(['p4']);
+        saveFailing('kromacut.palettes.selected', ['g8', 'custom-1']);
+        assert.equal(storage.getItem('kromacut.palettes.selected'), null);
+        assert.deepEqual(loadSelectedPaletteIds(), ['g8', 'custom-1']);
+
+        // The list fails while adding a palette: the old list is removed, never read again,
+        // and the first checked palette loads.
+        saveSelectedPaletteIds(['p4', 'g4']);
+        saveFailing('kromacut.palettes.selectedIds', ['p4', 'g4', 'sup_bambu-pla-basic']);
+        assert.equal(storage.getItem('kromacut.palettes.selectedIds'), null);
+        assert.deepEqual(loadSelectedPaletteIds(), ['p4']);
+
+        // An older version chose a custom palette over a saved p4 + g4; the list then fails
+        // while p4 + Bambu are checked. g4 does not come back.
+        saveSelectedPaletteIds(['p4', 'g4']);
+        storage.setItem('kromacut.palettes.selected', 'custom-1');
+        assert.deepEqual(loadSelectedPaletteIds(), ['custom-1']);
+        saveFailing('kromacut.palettes.selectedIds', ['p4', 'sup_bambu-pla-basic']);
+        assert.deepEqual(loadSelectedPaletteIds(), ['p4']);
+
+        // The list fits once the old one is removed: it is saved.
+        saveSelectedPaletteIds(['p4', 'g4']);
+        storage.setItem = (key: string, value: string) => {
+            if (key === 'kromacut.palettes.selectedIds' && storage.getItem(key) !== null) {
+                throw new Error('quota exceeded');
+            }
+            originalSetItem.call(storage, key, value);
+        };
+        try {
+            saveSelectedPaletteIds(['p4', 'g4', 'sup_bambu-pla-basic']);
+        } finally {
+            storage.setItem = originalSetItem;
+        }
+        assert.deepEqual(loadSelectedPaletteIds(), ['p4', 'g4', 'sup_bambu-pla-basic']);
+
+        // Neither can be written: the single choice stays, here an older version's.
+        saveSelectedPaletteIds(['p4', 'g4']);
+        storage.setItem('kromacut.palettes.selected', 'g8');
+        saveFailing(['kromacut.palettes.selectedIds', 'kromacut.palettes.selected'], ['custom-1']);
+        assert.equal(storage.getItem('kromacut.palettes.selected'), 'g8');
+        assert.deepEqual(loadSelectedPaletteIds(), ['g8']);
+    });
+});
+
+test('re-assigned custom palette ids move with every checked palette', () => {
+    withMemoryStorage((storage) => {
+        storage.setItem(
+            'kromacut.palettes',
+            JSON.stringify([
+                makePalette({ id: 'p4', name: 'Shadowing Built-in' }),
+                makePalette({ id: 'legit-uuid', name: 'Untouched' }),
+            ])
+        );
+        saveSelectedPaletteIds(['g8', 'p4', 'legit-uuid']);
+        const loaded = loadCustomPalettes(new Set(['auto', 'p4', 'g8']));
+        assert.notEqual(loaded[0].id, 'p4');
+        assert.deepEqual(loadSelectedPaletteIds(), ['g8', loaded[0].id, 'legit-uuid']);
+        assert.equal(storage.getItem('kromacut.palettes.selected'), 'g8');
     });
 });
 

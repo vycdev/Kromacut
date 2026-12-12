@@ -15,7 +15,7 @@ Folosește-o pe modele de dithering cu culori repetate sau pe o imagine redusă 
 
 ![Cei opt pixeli din jur votează după culoarea exactă. Intensitatea stabilește câți vecini identici sunt necesari pentru păstrarea centrului; trecerile repetate folosesc fiecare rezultatul anterior.](36_dedither_neighbors.svg)
 
-Fiecare pixel verifică cei opt vecini imediați, inclusiv diagonalele. Dacă suficienți au **exact același RGB și alfa**, rămâne neschimbat. Altfel, preia cea mai frecventă culoare diferită din vecinătate. Egalitățile sunt rezolvate aleatoriu, deci aceleași setări nu produc neapărat rezultate identice la rulări diferite.
+Fiecare pixel verifică cei opt vecini imediați, inclusiv diagonalele. Dacă suficienți au **exact același RGB și alfa**, rămâne neschimbat. Altfel, preia cea mai frecventă culoare diferită din vecinătate. Egalitățile sunt rezolvate după un model fix, bazat pe poziția fiecărui pixel, deci aceeași imagine cu aceleași setări dă mereu același rezultat.
 
 Se folosesc numai culori vecine existente, inclusiv pixeli transparenți. Acestea nu sunt mediate într-o nuanță nouă.
 
@@ -45,6 +45,17 @@ Săgețile de resetare ale câmpurilor readuc intensitatea la 4 sau trecerile la
 4. Anulează înainte de a compara altă setare pe aceeași imagine inițială.
 
 Apăsările repetate pe Aplică continuă curățarea imaginii deja curățate. Nu sunt comparații independente cu originalul.
+
+## Curățarea culorilor
+
+Cardul **Culorile imaginii** are sub mostre un rând **Curăță culorile**. Ambele acțiuni lucrează pe imaginea redusă actuală, așa că folosește-le după **Setări de cuantizare** → **Aplică**. Au nevoie de cel mult 256 de culori și fiecare este un singur pas de **Anulează acțiunea**. Spre deosebire de eliminarea ditheringului, rulează după cuantizare.
+
+- **Curăță marginile** atribuie tonurile de estompare și anti-aliasing zonei sau liniei din care fac parte, astfel încât un contur devine un ton continuu în loc de o trecere prin culori intermediare. Folosește doar culori care există deja în imagine, iar aceeași imagine dă mereu același rezultat. Nota de sub butoane arată câte culori rămân, împărțite în culori de zonă și culori de linie.
+- **Unește culorile mici…** deschide un ajutor care unește fiecare culoare ce acoperă mai puțin decât procentul ales din imagine (implicit **0,5%**) cu cea mai apropiată culoare rămasă. Înainte de unire, arată câte culori sunt sub prag și câte vor rămâne. Procentul ia în calcul doar pixelii opaci; zonele transparente nu contează.
+
+Cu **Păstrează liniile subțiri** activat (implicit), culorile care formează linii subțiri rămân chiar dacă sunt mici, așa că se păstrează contururile și șuvițele. Rămâne și o culoare mică fără nimic asemănător în imagine, cum ar fi un ochi mic sau o lumină. Dezactivează Păstrează liniile subțiri ca să unești și tonurile liniilor.
+
+Verifică apoi contururile la zoom mare. Curăță marginile mută fiecare pixel amestecat pe o parte a marginii sale, deci contururile groase pot deveni puțin mai pronunțate, iar detaliile foarte mici dintre două culori se pot schimba. Folosește Anulează acțiunea ca să compari.
 
 ## Efectul asupra imprimării
 
