@@ -55,7 +55,9 @@ Datele de aspect aparțin unei configurații exacte de filamente. Cât timp prof
 
 ### Șabloane
 
-Șabloanele furnizorilor oferă culori publicate, nume, mărci și valori HD estimate. Sunt doar pentru citire. Elimină culorile pe care nu le ai, calibrează, apoi **Salvează ca profil nou**. Culorile de referință ale furnizorilor nu garantează aspectul unui lot sau într-o anumită lumină. Șabloanele sunt neoficiale, nu recomandări din partea furnizorilor.
+**Bambu Lab PLA Basic** — Șabloanele furnizorilor oferă culori publicate, nume, mărci și valori HD estimate. Sunt doar pentru citire. Elimină culorile pe care nu le ai, calibrează, apoi **Salvează ca profil nou**. Culorile de referință ale furnizorilor nu garantează aspectul unui lot sau într-o anumită lumină. Șabloanele sunt neoficiale, nu recomandări din partea furnizorilor.
+
+**Snapmaker U1 · SnapSpeed PLA** — Cele patru matrice au fost măsurate pe un U1 cu PLA SnapSpeed alb, negru, galben și roșu, cu straturi de 0,08 mm și primul strat de 0,2 mm. Alege **Folosește 0,08 mm** pentru a aplica această calibrare. Salvează sau exportă șablonul nemodificat pentru a păstra toate cele 4.096 de măsurători. Verifică nuanțele cu rolele tale.
 
 ## Potrivirea standard
 

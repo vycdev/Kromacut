@@ -299,7 +299,8 @@ test('the language selector keeps keyboard focus and cannot reopen while loading
         await expect(language).toHaveAttribute('aria-busy', 'true');
         await expect(language).toHaveAttribute('aria-disabled', 'true');
         await expect(language).toBeFocused();
-        await expect(page.getByRole('status')).toBeVisible();
+        const loading = page.getByRole('dialog').getByRole('status');
+        await expect(loading).toBeVisible();
         await page.keyboard.press('Space');
         await expect(language).toHaveAttribute('aria-expanded', 'false');
         await expect(page.getByRole('listbox')).toHaveCount(0);
@@ -309,7 +310,7 @@ test('the language selector keeps keyboard focus and cannot reopen while loading
         await expect(language).toBeEnabled();
         await expect(language).toBeFocused();
         await expect(language).toHaveText(languageName('fr'));
-        await expect(page.getByRole('status')).toHaveCount(0);
+        await expect(loading).toHaveCount(0);
     } finally {
         releaseTranslation();
     }

@@ -287,13 +287,22 @@ export function saveProfilesToStorage(profiles: AutoPaintProfile[]): boolean {
     }
 }
 
-export function createProfile(name: string, filaments: Filament[]): AutoPaintProfile {
+export function createProfile(
+    name: string,
+    filaments: Filament[],
+    template?: AutoPaintProfile
+): AutoPaintProfile {
     const now = Date.now();
+    const copyEvidence =
+        template?.appearance &&
+        isTemplateProfileId(template.id) &&
+        profileFilamentsEqual(template.filaments, filaments);
     return {
         id: crypto.randomUUID(),
         name: name.trim(),
         version: CURRENT_PROFILE_VERSION,
         filaments: repairDuplicateFilamentIds(filaments).map((f) => ({ ...f })),
+        ...(copyEvidence ? { appearance: structuredClone(template.appearance) } : {}),
         createdAt: now,
         updatedAt: now,
     };
@@ -316,10 +325,7 @@ export function buildProfileExportSnapshot(
         active && !isTemplateProfileId(active.id) && isDirty
             ? `${active.name} (unsaved edits)`
             : (active?.name ?? 'Exported Profile');
-    return createProfile(
-        name,
-        filaments.map((filament) => ({ ...filament }))
-    );
+    return createProfile(name, [...filaments], isDirty ? undefined : active);
 }
 
 export function overwriteProfile(

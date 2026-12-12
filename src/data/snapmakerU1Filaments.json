@@ -1,0 +1,131 @@
+[
+    {
+        "id": "p9c63ms",
+        "color": "#ffffff",
+        "td": 0.7522667613405599,
+        "calibration": {
+            "opacityLayers": 10,
+            "layerHeight": 0.08,
+            "firstLayerHeight": 0.2,
+            "td": [
+                0.7522667613405599,
+                0.7522667613405599,
+                0.7522667613405599
+            ],
+            "tdSingleValue": 0.7522667613405599,
+            "jnd": 2,
+            "baseColor": "#000000",
+            "confidence": 0.5000000000000001,
+            "basis": "frontlit",
+            "calibrationDate": "2026-11-26T17:38:03.430Z",
+            "reads": [
+                {
+                    "baseColor": "#000000",
+                    "opacityLayers": 10,
+                    "mergeLayers": 6
+                }
+            ],
+            "channelSource": "heuristic",
+            "jndSource": "default",
+            "fitModelVersion": "selectivity-v1",
+            "fitDiagnostics": {
+                "modelVersion": "selectivity-v1",
+                "quickSelectivityStrength": 0.5,
+                "selectivityStrength": 0.5,
+                "selectivityRange": [
+                    0.5,
+                    0.5
+                ],
+                "opacityRmsLayers": 1.1641532182693481e-9,
+                "mergeReadCount": 1,
+                "mergeRmsLayers": 1
+            },
+            "filamentColor": "#ffffff"
+        },
+        "name": "White",
+        "brand": "Snapmaker"
+    },
+    {
+        "id": "plvjtmc",
+        "color": "#000000",
+        "td": 0.01,
+        "name": "Black",
+        "brand": "Snapmaker"
+    },
+    {
+        "id": "w8cncoa",
+        "color": "#f7c100",
+        "td": 0.5196972388875277,
+        "calibration": {
+            "opacityLayers": 7,
+            "layerHeight": 0.08,
+            "firstLayerHeight": 0.2,
+            "td": [
+                0.5196972388875277,
+                0.4689993322134638,
+                0.2020159877522508
+            ],
+            "tdSingleValue": 0.5196972388875277,
+            "jnd": 2,
+            "baseColor": "#000000",
+            "confidence": 0.9,
+            "basis": "frontlit",
+            "calibrationDate": "2026-11-26T17:38:03.430Z",
+            "channelSource": "heuristic",
+            "jndSource": "default",
+            "fitModelVersion": "selectivity-v1",
+            "fitDiagnostics": {
+                "modelVersion": "selectivity-v1",
+                "quickSelectivityStrength": 0.5,
+                "selectivityStrength": 0.5,
+                "selectivityRange": [
+                    0.5,
+                    0.5
+                ],
+                "opacityRmsLayers": 0,
+                "mergeReadCount": 0
+            },
+            "filamentColor": "#f7c100"
+        },
+        "name": "Yellow",
+        "brand": "Snapmaker"
+    },
+    {
+        "id": "upcjpfe",
+        "color": "#ff0000",
+        "td": 0.22151418925113506,
+        "calibration": {
+            "opacityLayers": 3,
+            "layerHeight": 0.08,
+            "firstLayerHeight": 0.2,
+            "td": [
+                0.22151418925113506,
+                0.08494681384426554,
+                0.08494681384426554
+            ],
+            "tdSingleValue": 0.22151418925113506,
+            "jnd": 2,
+            "baseColor": "#000000",
+            "confidence": 0.9,
+            "basis": "frontlit",
+            "calibrationDate": "2026-11-26T17:38:03.430Z",
+            "channelSource": "heuristic",
+            "jndSource": "default",
+            "fitModelVersion": "selectivity-v1",
+            "fitDiagnostics": {
+                "modelVersion": "selectivity-v1",
+                "quickSelectivityStrength": 0.5,
+                "selectivityStrength": 0.5,
+                "selectivityRange": [
+                    0.5,
+                    0.5
+                ],
+                "opacityRmsLayers": 2.7939655034003863e-9,
+                "mergeReadCount": 0
+            },
+            "filamentColor": "#ff0000"
+        },
+        "name": "Red",
+        "brand": "Snapmaker"
+    }
+]

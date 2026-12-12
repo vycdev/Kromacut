@@ -45,7 +45,7 @@ Halte mit der Profil-Werkzeugleiste unter **Filamente** ein benanntes, unveränd
 - **Importieren:** Lädt Filamentdateien. **Exportieren** sichert ein unverändertes benanntes Profil einschließlich Proof-Bewertungen und Matrixmessungen als `.kfil`. Desktop öffnet Speichern unter; im Web gilt das Downloadverhalten des Browsers.
 - **Ausgewähltes Profil löschen:** Entfernt das gespeicherte Profil und seine Daten. Exportiere vorher eine Sicherung, wenn du es später benötigen könntest.
 
-**Ungespeicherte Änderungen** zeigt an, dass das Arbeitsset vom ausgewählten Profil abweicht. Speichere oder überschreibe es, bevor du eine Matrix erstellst oder Proof-Ergebnisse erfasst. Ein Export bei ungespeicherten Änderungen erzeugt ein Profil „ungespeicherte Änderungen“ ohne den alten Erscheinungsverlauf; er ist keine vollständige Sicherung dieses Verlaufs. Vorlagen sind schreibgeschützte Ausgangssets mit geschätzter HD. Speichere daher vor dem Kalibrieren eine eigene Kopie. Siehe [Profildateiformate und Importverhalten](settings-and-controls#filament-profile-files).
+**Ungespeicherte Änderungen** zeigt an, dass das Arbeitsset vom ausgewählten Profil abweicht. Speichere oder überschreibe es, bevor du eine Matrix erstellst oder Proof-Ergebnisse erfasst. Ein Export bei ungespeicherten Änderungen erzeugt ein Profil „ungespeicherte Änderungen“ ohne den alten Erscheinungsverlauf; er ist keine vollständige Sicherung dieses Verlaufs. Vorlagen sind schreibgeschützte Ausgangssets. Speichere daher vor dem Kalibrieren eine eigene Kopie. Siehe [Profildateiformate und Importverhalten](settings-and-controls#filament-profile-files).
 
 ## Deckdistanz: Einen Keil ablesen
 

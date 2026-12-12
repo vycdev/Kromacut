@@ -26,6 +26,12 @@ Der Einstellungsdialog enthält Links zur Dokumentation, zu Discord, Reddit, Git
 
 In der Desktop-App enthalten die Einstellungen außerdem eine Zeile **Im Slicer öffnen**. Sie zeigt, welchen Slicer **Im Slicer öffnen** verwendet: **Jedes Mal fragen**, **Systemstandard** oder Name und Speicherort des gespeicherten Slicers. **Ändern** öffnet die Slicer-Auswahl und speichert den gewählten Slicer, ohne eine Datei zu öffnen. **Vergessen** erscheint, wenn eine Auswahl gespeichert ist, und sorgt dafür, dass Kromacut wieder fragt. Siehe [Speichern und Abbrechen](generating-exporting-output#saving-and-cancelling).
 
+Der Web- und der Desktop-Editor suchen beim Öffnen und bei sichtbarem Fenster alle 15 Minuten auf GitHub nach Mitteilungen. Die Funktion ist standardmäßig aktiviert. GitHub erhält die üblichen Verbindungsdaten. Kennungen bereits angezeigter Mitteilungen bleiben auf dem Gerät. Deaktivieren Sie **Mitteilungen in der App** in den Einstellungen, um diese Anfragen zu beenden.
+
+Jede Mitteilung erscheint einmal pro Browserprofil oder Desktop-App und verschwindet nach Ablauf. Mit × kannst du sie schließen. Das Deaktivieren der Mitteilungen hat keine Auswirkung auf die Suche nach Desktop-Updates.
+
+Mitteilungen können formatierten Text, Links und Bilder enthalten. Beim Laden eines Bildes erhält der Bildanbieter die üblichen Verbindungsdaten. Links öffnen sich in einem neuen Tab oder im Standardbrowser.
+
 ## Arbeitsbereichsmodi
 
 Mit **2D** und **3D** wechselst du zwischen Bildvorbereitung und Modellerzeugung.

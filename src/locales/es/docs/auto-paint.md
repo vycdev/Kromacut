@@ -55,7 +55,9 @@ La evidencia de apariencia pertenece a una configuración exacta. Mientras el pe
 
 ### Plantillas
 
-Las plantillas de proveedores incluyen colores anunciados, nombres, marcas y HD estimadas. Son de solo lectura. Quita colores que no tengas, calibra y **Guarda como nuevo perfil**. Las referencias no garantizan un lote o condición de observación. Son plantillas no oficiales, no avales del proveedor.
+**Bambu Lab PLA Basic** — Las plantillas de proveedores incluyen colores anunciados, nombres, marcas y HD estimadas. Son de solo lectura. Quita colores que no tengas, calibra y **Guarda como nuevo perfil**. Las referencias no garantizan un lote o condición de observación. Son plantillas no oficiales, no avales del proveedor.
+
+**Snapmaker U1 · SnapSpeed PLA** — Se midieron cuatro matrices en una U1 con PLA SnapSpeed blanco, negro, amarillo y rojo, capas de 0,08 mm y una primera capa de 0,2 mm. Elige **Usar 0,08 mm** para aplicar la calibración. Guarda o exporta la plantilla sin modificar para conservar las 4096 mediciones. Comprueba los colores con tus bobinas.
 
 ## Correspondencia estándar
 

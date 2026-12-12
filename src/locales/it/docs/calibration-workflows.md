@@ -45,7 +45,7 @@ Usa la barra dei profili sotto **Filamenti** per conservare un insieme con nome 
 - **Importa:** carica file di filamenti. **Esporta** crea una copia di sicurezza di un profilo con nome e senza modifiche, comprese le valutazioni delle prove e le misure delle matrici, in formato `.kfil`. L’esportazione desktop apre Salva con nome; quella web segue il comportamento di download del browser.
 - **Elimina profilo selezionato:** rimuove il profilo salvato e i suoi dati. Esporta prima una copia di sicurezza se potresti averne ancora bisogno.
 
-L’indicatore **modifiche non salvate** significa che l’insieme di lavoro differisce dal profilo selezionato. Salvalo o sovrascrivilo prima di creare una matrice o registrare i risultati di una prova. Esportare con modifiche non salvate crea un profilo di “modifiche non salvate” senza la precedente cronologia dell’aspetto: non è una copia completa di quella cronologia. I modelli sono insiemi iniziali di sola lettura con HD stimato, quindi salva una tua copia prima di calibrare. Consulta [formati dei file dei profili e gestione delle importazioni](settings-and-controls#filament-profile-files).
+L’indicatore **modifiche non salvate** significa che l’insieme di lavoro differisce dal profilo selezionato. Salvalo o sovrascrivilo prima di creare una matrice o registrare i risultati di una prova. Esportare con modifiche non salvate crea un profilo di “modifiche non salvate” senza la precedente cronologia dell’aspetto: non è una copia completa di quella cronologia. I modelli sono insiemi iniziali di sola lettura, quindi salva una tua copia prima di calibrare. Consulta [formati dei file dei profili e gestione delle importazioni](settings-and-controls#filament-profile-files).
 
 ## Distanza di copertura: leggi un cuneo
 

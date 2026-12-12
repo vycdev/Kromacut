@@ -55,7 +55,9 @@ Les observations d’apparence appartiennent à une configuration exacte de fila
 
 ### Modèles
 
-Les modèles de fournisseurs apportent les couleurs annoncées, noms, marques et HD estimées. Ils sont en lecture seule. Retirez les couleurs que vous ne possédez pas, étalonnez, puis choisissez **Enregistrer comme nouveau profil**. Les couleurs de référence ne constituent aucune garantie pour un lot ou une condition d’observation. Les modèles sont non officiels et ne constituent pas une approbation du fournisseur.
+**Bambu Lab PLA Basic** — Les modèles de fournisseurs apportent les couleurs annoncées, noms, marques et HD estimées. Ils sont en lecture seule. Retirez les couleurs que vous ne possédez pas, étalonnez, puis choisissez **Enregistrer comme nouveau profil**. Les couleurs de référence ne constituent aucune garantie pour un lot ou une condition d’observation. Les modèles sont non officiels et ne constituent pas une approbation du fournisseur.
+
+**Snapmaker U1 · SnapSpeed PLA** — Les quatre matrices ont été mesurées sur une U1 avec du PLA SnapSpeed blanc, noir, jaune et rouge, des couches de 0,08 mm et une première couche de 0,2 mm. Choisissez **Utiliser 0,08 mm** pour appliquer la calibration. Enregistrez ou exportez le modèle sans modification pour conserver les 4 096 mesures. Vérifiez les couleurs avec vos bobines.
 
 ## Correspondance standard
 

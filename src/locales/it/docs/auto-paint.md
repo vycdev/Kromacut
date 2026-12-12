@@ -55,7 +55,9 @@ I dati di aspetto appartengono a una configurazione esatta dei filamenti. Finch�
 
 ### Modelli
 
-I modelli dei fornitori forniscono colori dichiarati, nomi, marchi e valori HD stimati. Sono in sola lettura. Rimuovi i colori che non possiedi, calibra, quindi usa **Salva come nuovo profilo**. I colori di riferimento del fornitore non garantiscono il risultato per un lotto o una condizione di osservazione. I modelli non sono ufficiali né approvati dai fornitori.
+**Bambu Lab PLA Basic** — I modelli dei fornitori forniscono colori dichiarati, nomi, marchi e valori HD stimati. Sono in sola lettura. Rimuovi i colori che non possiedi, calibra, quindi usa **Salva come nuovo profilo**. I colori di riferimento del fornitore non garantiscono il risultato per un lotto o una condizione di osservazione. I modelli non sono ufficiali né approvati dai fornitori.
+
+**Snapmaker U1 · SnapSpeed PLA** — Le quattro matrici sono state misurate su una U1 con PLA SnapSpeed bianco, nero, giallo e rosso, strati da 0,08 mm e primo strato da 0,2 mm. Seleziona **Usa 0,08 mm** per usare la calibrazione. Salva o esporta il modello senza modificarlo per conservare tutte le 4.096 misure. Verifica i colori con le tue bobine.
 
 ## Corrispondenza standard
 

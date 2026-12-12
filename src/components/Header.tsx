@@ -74,6 +74,7 @@ interface SlicerSetting {
 }
 
 interface Props {
+    notifications: { enabled: boolean; change: (enabled: boolean) => void };
     docsOpen: boolean;
     onBackToApp: () => void;
     onOpenDocs: () => void;
@@ -89,7 +90,13 @@ const legalLinks = [
     { path: '/awards', labelKey: 'public:navigation.awards' },
 ] as const;
 
-export const Header: React.FC<Props> = ({ docsOpen, onBackToApp, onOpenDocs, slicer }) => {
+export const Header: React.FC<Props> = ({
+    docsOpen,
+    onBackToApp,
+    onOpenDocs,
+    slicer,
+    notifications,
+}) => {
     const { t, i18n } = useTranslation('common');
     const [themeMode, setThemeMode] = React.useState<ThemeMode>(() => getStoredThemeMode());
     const [settingsOpen, setSettingsOpen] = React.useState(false);
@@ -108,6 +115,7 @@ export const Header: React.FC<Props> = ({ docsOpen, onBackToApp, onOpenDocs, sli
         : null;
     const [updateError, setUpdateError] = React.useState('');
     const settingsTitleId = React.useId();
+    const notificationSwitchId = React.useId();
     const updateStartupSwitchId = React.useId();
     const multiPlateSwitchId = React.useId();
     const wasmSwitchId = React.useId();
@@ -546,6 +554,26 @@ export const Header: React.FC<Props> = ({ docsOpen, onBackToApp, onOpenDocs, sli
                                 )}
                             </div>
                         </section>
+
+                        <div className="mt-5 flex items-center justify-between gap-4 border-t border-border pt-5">
+                            <label
+                                htmlFor={notificationSwitchId}
+                                className="min-w-0 cursor-pointer"
+                            >
+                                <span className="block text-sm font-medium">
+                                    {t('settings.notifications')}
+                                </span>
+                                <span className="mt-1 block text-xs text-muted-foreground">
+                                    {t('settings.notificationsDescription')}
+                                </span>
+                            </label>
+                            <Switch
+                                id={notificationSwitchId}
+                                checked={notifications.enabled}
+                                onCheckedChange={notifications.change}
+                                aria-label={t('settings.notifications')}
+                            />
+                        </div>
 
                         {slicer && (
                             <section

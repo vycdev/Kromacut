@@ -26,6 +26,12 @@ Dialogul de setări include legături către documentație, Discord, Reddit, Git
 
 În aplicația desktop, Setările au și un rând **Deschide în slicer**, care arată slicerul folosit de **Deschide în slicer**: **Întreabă de fiecare dată**, **Implicit în sistem** sau numele și locația slicerului salvat. **Schimbă** deschide selectorul de slicer și salvează slicerul ales, fără să deschidă vreun fișier. **Uită** apare când este salvată o alegere și face ca Kromacut să întrebe din nou. Consultă [Salvare și anulare](generating-exporting-output#saving-and-cancelling).
 
+Editorul web și cel desktop caută anunțuri pe GitHub la deschidere și la fiecare 15 minute cât timp sunt vizibile. Opțiunea este activată implicit. GitHub primește datele obișnuite de conectare. Identificatorii anunțurilor deja afișate rămân pe dispozitiv. Dezactivează **Anunțuri în aplicație** din Setări pentru a opri aceste cereri.
+
+Fiecare anunț apare o singură dată în acest profil de browser sau în aplicația desktop și dispare când expiră. Îl poți închide cu ×. Dezactivarea anunțurilor nu schimbă verificarea actualizărilor aplicației desktop.
+
+Anunțurile pot include text formatat, linkuri și imagini. La încărcarea unei imagini, serverul care o găzduiește primește datele obișnuite de conectare. Linkurile se deschid într-o filă nouă sau în browserul implicit.
+
 ## Modurile spațiului de lucru
 
 Folosește butoanele **2D** și **3D** pentru a comuta între pregătirea imaginii și generarea modelului.

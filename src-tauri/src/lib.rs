@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use std::fs::{create_dir_all, File, OpenOptions};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
+#[cfg(not(target_os = "windows"))]
 use std::process::Command;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -238,9 +239,34 @@ fn open_legal_page(path: String) -> Result<(), String> {
     open_external_url(&legal_page_url(&path)?)
 }
 
+fn announcement_url(input: &str) -> Result<reqwest::Url, String> {
+    let invalid = "Invalid announcement link";
+    let url = reqwest::Url::parse(input).map_err(|_| invalid)?;
+    if url.scheme() != "https"
+        || !url.has_host()
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || input.contains('\\')
+        || input.chars().any(|c| c.is_control() || c.is_whitespace())
+    {
+        return Err(invalid.to_string());
+    }
+    Ok(url)
+}
+
+#[tauri::command]
+async fn open_announcement_link(url: String) -> Result<(), String> {
+    let url = announcement_url(&url)?;
+    tauri::async_runtime::spawn_blocking(move || open_external_url(url.as_str()))
+        .await
+        .map_err(|error| format!("Failed to run the browser launcher: {error}"))?
+}
+
 fn open_external_url(url: &str) -> Result<(), String> {
+    // ShellExecuteExW takes the URL as one string, including any query parameters.
+    // Never pass a URL from a notification through a command interpreter.
     #[cfg(target_os = "windows")]
-    let result = Command::new("cmd").args(["/C", "start", "", url]).spawn();
+    let result = open_with_default_app(Path::new(url));
 
     #[cfg(target_os = "macos")]
     let result = Command::new("open").arg(url).spawn();
@@ -279,6 +305,7 @@ pub fn run() {
             open_releases_page,
             open_repository_page,
             open_legal_page,
+            open_announcement_link,
             take_opened_file,
             begin_safe_file_save,
             finish_safe_file_save,
@@ -327,6 +354,26 @@ mod tests {
     };
     use std::fs::{create_dir_all, read_to_string, remove_dir_all, File};
     use std::io::Cursor;
+
+    #[test]
+    fn announcement_links_only_open_https_pages() {
+        let link = "https://example.com/guide?printer=U1&layers=4#setup";
+        assert_eq!(super::announcement_url(link).unwrap().as_str(), link);
+        for invalid in [
+            "javascript:alert(1)",
+            "data:text/html,test",
+            "http://example.com/",
+            "file:///tmp/test",
+            "/internal",
+            "//example.com",
+            "https://user:pass@example.com",
+            "https://example.com/\nnext",
+            "https://example.com/\\path",
+            "https://",
+        ] {
+            assert!(super::announcement_url(invalid).is_err(), "{invalid}");
+        }
+    }
 
     #[test]
     fn legal_page_urls_only_allow_published_notices() {

@@ -45,7 +45,7 @@ Use a barra de perfis em **Filamentos** para manter um conjunto nomeado e inalte
 - **Importar:** carrega ficheiros. **Exportar** faz cópia de perfil nomeado sem alterações pendentes, incluindo avaliações e matrizes, em `.kfil`. Ambiente de trabalho abre Guardar como; web segue o navegador.
 - **Eliminar perfil selecionado:** retira perfil e evidências. Exporte cópia antes se puder precisar dele.
 
-**Alterações por guardar** significa conjunto diferente do perfil. Guarde ou substitua antes de criar matriz ou registar prova. Exportar nesse estado cria «edições por guardar» sem histórico antigo; não é cópia completa desse histórico. Modelos de perfil são só de leitura e têm HD estimadas: guarde cópia própria antes de calibrar. Consulte [Formatos e importação](settings-and-controls#filament-profile-files).
+**Alterações por guardar** significa conjunto diferente do perfil. Guarde ou substitua antes de criar matriz ou registar prova. Exportar nesse estado cria «edições por guardar» sem histórico antigo; não é cópia completa desse histórico. Modelos de perfil são só de leitura. Guarde cópia própria antes de calibrar. Consulte [Formatos e importação](settings-and-controls#filament-profile-files).
 
 ## Distância de ocultação: ler uma cunha
 

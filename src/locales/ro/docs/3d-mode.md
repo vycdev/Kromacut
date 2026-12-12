@@ -115,7 +115,7 @@ Profilurile stochează seturi denumite de filamente și date compatibile. Edită
 
 ### Șabloane
 
-Șabloanele sunt seturi de referință ale furnizorilor, doar pentru citire, nu măsurători ale rolelor tale. Încarcă, ajustează, calibrează, apoi **Salvează ca profil nou**. Consultă [Șabloane](auto-paint#templates).
+Profiluri de filament neoficiale. Verifică nuanțele cu rolele tale. [Șabloane](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
 
 ## Înălțimea maximă
 

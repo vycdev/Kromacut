@@ -26,6 +26,12 @@ The settings dialog includes links to the documentation, Discord, Reddit, GitHub
 
 In the desktop app, Settings also has an **Open in Slicer** row showing the slicer that **Open in Slicer** uses: **Ask every time**, **System default**, or the saved slicer's name and location. **Change** opens the slicer chooser and saves the slicer you pick without opening a file. **Forget** appears when a choice is saved and makes Kromacut ask again. See [Saving and cancelling](generating-exporting-output#saving-and-cancelling).
 
+The web and desktop editors check GitHub for announcements on opening and every 15 minutes while visible. This is on by default. GitHub receives normal connection information. The IDs of announcements already shown stay on your device. Turn off **In-app announcements** in Settings to stop these requests.
+
+Each announcement appears once in this browser profile or desktop app and disappears when it expires. Dismiss it with the × button. Turning off announcements leaves desktop update checks unchanged.
+
+Announcements can include formatted text, links and images. Loading an image shares normal connection information with the image host. Links open in a new tab or in your system browser.
+
 ## Workspace Modes
 
 Use the **2D** and **3D** buttons to switch between image preparation and model generation.

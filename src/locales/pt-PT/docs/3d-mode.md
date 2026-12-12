@@ -115,7 +115,7 @@ Guardam conjuntos nomeados e evidências compatíveis. Edições por guardar nã
 
 ### Modelos de perfil
 
-São referências de fornecedores só de leitura, não medições das bobinas. Carregue, ajuste, calibre e **Guarde como novo perfil**. Consulte [Modelos de perfil](auto-paint#templates).
+Perfis de filamento não oficiais. Confirme as cores com as suas bobinas. [Modelos de perfil](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
 
 ## Altura máxima
 

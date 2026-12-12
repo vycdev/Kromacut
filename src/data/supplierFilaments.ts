@@ -1,6 +1,7 @@
 import type { Palette } from './palettes.ts';
 import type { AutoPaintProfile } from '../lib/profileManager.ts';
-import { CURRENT_PROFILE_VERSION } from '../lib/profileManager.ts';
+import { CURRENT_PROFILE_VERSION, sanitizeProfileFilament } from '../lib/profileManager.ts';
+import snapmakerFilaments from './snapmakerU1Filaments.json' with { type: 'json' };
 import { estimateHidingDistanceFromColor } from '../lib/colorUtils.ts';
 
 /**
@@ -475,3 +476,19 @@ export const TEMPLATE_PROFILES: AutoPaintProfile[] = LEGACY_TEMPLATE_SETS.map((s
     createdAt: 0,
     updatedAt: 0,
 }));
+
+// Keep the original filament IDs, order and full precision. The four measured
+// boards reference them by ID and by their calibration fingerprint.
+export const SNAPMAKER_U1: AutoPaintProfile = {
+    id: `${TEMPLATE_PROFILE_PREFIX}snapmaker-u1-snapspeed-pla`,
+    name: 'Snapmaker U1 · SnapSpeed PLA',
+    version: CURRENT_PROFILE_VERSION,
+    filaments: snapmakerFilaments.map((row) => {
+        const filament = sanitizeProfileFilament(row);
+        if (!filament) throw new Error('Invalid Snapmaker U1 filament');
+        return filament;
+    }),
+    createdAt: 0,
+    updatedAt: 0,
+};
+TEMPLATE_PROFILES.push(SNAPMAKER_U1);

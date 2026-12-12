@@ -45,7 +45,7 @@ Folosește bara de profiluri de sub **Filamente** pentru a păstra un set denumi
 - **Importă:** încarcă fișiere de filamente. **Exportă** face o copie de siguranță a unui profil denumit fără modificări nesalvate, inclusiv evaluările probelor și măsurătorile matricelor, ca `.kfil`. Desktop deschide Salvează ca; exportul web urmează comportamentul de descărcare al browserului.
 - **Șterge profilul selectat:** elimină profilul salvat și datele sale. Exportă întâi o copie de siguranță dacă ai putea avea nevoie de el din nou.
 
-Indicatorul **modificări nesalvate** înseamnă că setul de lucru diferă de profilul selectat. Salvează-l sau suprascrie-l înainte de crearea unei matrice ori înregistrarea rezultatelor probelor. Exportarea cu modificări nesalvate creează un profil de „editări nesalvate” fără vechiul istoric de aspect; nu este o copie completă a acelui istoric. Șabloanele sunt seturi inițiale doar pentru citire, cu HD estimat, deci salvează o copie proprie înainte de calibrare. Consultă [formatele de profil și gestionarea importului](settings-and-controls#filament-profile-files).
+Indicatorul **modificări nesalvate** înseamnă că setul de lucru diferă de profilul selectat. Salvează-l sau suprascrie-l înainte de crearea unei matrice ori înregistrarea rezultatelor probelor. Exportarea cu modificări nesalvate creează un profil de „editări nesalvate” fără vechiul istoric de aspect; nu este o copie completă a acelui istoric. Șabloanele sunt seturi inițiale doar pentru citire, deci salvează o copie proprie înainte de calibrare. Consultă [formatele de profil și gestionarea importului](settings-and-controls#filament-profile-files).
 
 ## Distanța de acoperire: citește o pană
 

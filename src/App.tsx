@@ -82,6 +82,8 @@ import { DesktopFileDialog } from './components/DesktopFileDialog';
 import { SlicerChooserDialog } from './components/SlicerChooserDialog';
 import { UpdateChecker } from './components/UpdateChecker';
 import { StarPrompt } from './components/StarPrompt';
+import { AppNotificationCard } from './components/AppNotificationCard';
+import { useNotificationPreference } from './hooks/useAppNotifications';
 import { claimStarPrompt } from './lib/starPrompt';
 import ProgressOverlay from './components/ProgressOverlay';
 import DocsPage from './components/docs/DocsPage';
@@ -288,6 +290,7 @@ function App(): React.ReactElement | null {
     const multiPlateEnabledRef = useRef(getMultiPlateEnabled());
     const [printing, setPrinting] = useState(false);
     const [starPromptOpen, setStarPromptOpen] = useState(false);
+    const notifications = useNotificationPreference();
     const handleModelExported = useCallback(() => {
         if (claimStarPrompt()) setStarPromptOpen(true);
     }, []);
@@ -1166,6 +1169,7 @@ function App(): React.ReactElement | null {
         <>
             <div className="box-border text-inherit font-sans flex flex-col flex-1 min-w-0 max-w-full min-h-0 h-screen w-full">
                 <Header
+                    notifications={notifications}
                     docsOpen={docsOpen}
                     onBackToApp={backToApp}
                     onOpenDocs={openDocs}
@@ -1199,7 +1203,12 @@ function App(): React.ReactElement | null {
                                 onCapture={project.capture}
                                 onRestore={project.restore}
                             />
-                            <div className="flex-1 overflow-y-auto overflow-x-auto p-4">
+                            {/* Anchor absolute screen-reader labels inside the scroller so they
+                                cannot extend the document below the workspace. */}
+                            <div
+                                className="relative flex-1 overflow-auto p-4"
+                                data-testid="workspace-sidebar"
+                            >
                                 {mode === '2d' && (
                                     <>
                                         <input
@@ -1728,7 +1737,8 @@ function App(): React.ReactElement | null {
                     />
                 )}
                 {/* Bottom-right notices stack instead of covering each other. */}
-                <div className="pointer-events-none fixed bottom-4 left-4 right-4 z-50 flex flex-col items-end gap-3 sm:left-auto">
+                <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-h-dvh flex-col items-end gap-3 overflow-y-auto overscroll-contain p-4 sm:left-auto [&>*]:shrink-0">
+                    {notifications.enabled && !docsOpen && <AppNotificationCard />}
                     {starPromptOpen && <StarPrompt onClose={() => setStarPromptOpen(false)} />}
                     {/* Update checker for Tauri desktop app */}
                     <UpdateChecker />
