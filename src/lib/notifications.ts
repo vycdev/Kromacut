@@ -23,8 +23,12 @@ export function announcementImage(src: string): string | null {
     if (/^https:/i.test(src)) return announcementLink(src);
     if (!src || /^[/?#]/.test(src) || /[:\\\p{Cc}]/u.test(src)) return null;
     const root = new URL('.', NOTIFICATIONS_URL);
-    const url = new URL(src, root);
-    return url.href.startsWith(root.href) && url.pathname !== root.pathname ? url.href : null;
+    try {
+        const url = new URL(src, root);
+        return url.href.startsWith(root.href) && url.pathname !== root.pathname ? url.href : null;
+    } catch {
+        return null;
+    }
 }
 
 interface Copy {

@@ -116,11 +116,23 @@ test('linked images, balanced URLs, bold italics, and strikethrough are parsed a
     assert.equal(bracketed.type, 'link');
     assert.equal(bracketed.href, 'https://example.com/');
     assert.equal(bracketed.children[0].type, 'image');
-    assert.equal(bracketed.children[0].src, 'images/first print.png');
+    assert.equal(
+        announcementImage(bracketed.children[0].src),
+        new URL('images/first%20print.png', NOTIFICATIONS_URL).href
+    );
     const [both, , deleted] = parseInline('***Details*** ~~Old~~');
     assert.equal(both.type, 'strong');
     assert.equal(both.children[0].type, 'emphasis');
     assert.equal(deleted.type, 'strikethrough');
+});
+
+test('bracketed image URLs tolerate spaces and malformed input falls back to alt text', () => {
+    const [invalid] = parseInline('![Preview](< //>)');
+    assert.equal(invalid.type, 'image');
+    assert.equal(announcementImage(invalid.src), null);
+    const [image] = parseInline('![Print](<https://example.com/first print.png>)');
+    assert.equal(image.type, 'image');
+    assert.equal(announcementImage(image.src), 'https://example.com/first%20print.png');
 });
 
 test('only HTTPS links and images or image paths in the notifications branch can load', () => {
@@ -142,6 +154,7 @@ test('only HTTPS links and images or image paths in the notifications branch can
         'https://',
         'https://user@host/path',
         '//example.com/a',
+        ' //',
         '../other/print.png',
         '%2e%2e/not-the-feed',
         'https://test.com/\nabc',

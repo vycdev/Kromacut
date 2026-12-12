@@ -191,6 +191,7 @@ test('@smoke broken images fall back to alt text and unsafe links or HTML stay i
 }) => {
     const message = [
         '![Missing preview](https://example.com/missing.png)',
+        '![Malformed image](< //>)',
         '![Local file](file:///tmp/test)',
         '[Unsafe](javascript:alert(1))',
         '[Insecure](http://example.com/)',
@@ -204,6 +205,7 @@ test('@smoke broken images fall back to alt text and unsafe links or HTML stay i
     await page.goto('/app');
     const notice = card(page);
     await expect(notice).toContainText('Missing preview');
+    await expect(notice).toContainText('Malformed image');
     await expect(notice).toContainText('Local file');
     await expect(notice).toContainText('Unsafe');
     await expect(notice).toContainText('<img src="bad"> <script>bad()</script>');
