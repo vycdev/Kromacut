@@ -4,7 +4,7 @@ All notable changes to Kromacut are documented in this file.
 
 ## Unreleased
 
-## v4.4.0 - 2026-12-11
+## v4.4.0 - 2026-12-12
 
 Save a design as a project, clean up its colors and outlines in 2D, and give each color its own filament stack in Auto-paint. Kromacut also uses less memory when exporting large 3MF files.
 
