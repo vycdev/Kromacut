@@ -53,7 +53,7 @@ import {
     type CalibrationApplyUpdate,
     type CalibrationSurface,
 } from './FilamentCalibrationDialog';
-import { TEMPLATE_PROFILES, isTemplateProfileId } from '../data/supplierFilaments';
+import { SNAPMAKER_U1, TEMPLATE_PROFILES, isTemplateProfileId } from '../data/supplierFilaments';
 import { getExactBaseOrderCount } from '../lib/optimizer';
 import { MAX_MULTI_HEAD_HEADS } from '../lib/multiHeadAnalysisColorFirst';
 import {
@@ -217,6 +217,9 @@ interface AutoPaintTabProps {
     // Profile state
     profiles: AutoPaintProfile[];
     activeProfileId: string | null;
+    templateLoading: boolean;
+    templateFailed: boolean;
+    onLayerHeightChange: (height: number) => void;
     isDirty: boolean;
     showSaveNewPopover: boolean;
     setShowSaveNewPopover: (v: boolean) => void;
@@ -333,6 +336,9 @@ export default function AutoPaintTab({
     onFilamentEditingChange,
     profiles,
     activeProfileId,
+    templateLoading,
+    templateFailed,
+    onLayerHeightChange,
     isDirty,
     showSaveNewPopover,
     setShowSaveNewPopover,
@@ -495,6 +501,7 @@ export default function AutoPaintTab({
 
     // Built-in templates are read-only: no overwrite, rename, or delete
     const isTemplateActive = activeProfileId !== null && isTemplateProfileId(activeProfileId);
+    const isSnapmaker = activeProfileId === SNAPMAKER_U1.id;
     // The empty-state template button disappears once it fills the list; focus moves to the
     // profile selector, which now names the loaded template.
     const profileTriggerRef = React.useRef<HTMLButtonElement>(null);
@@ -569,19 +576,19 @@ export default function AutoPaintTab({
                             </span>
                         )}
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="@container flex flex-wrap items-center gap-1.5">
                         <Select value={activeProfileId ?? ''} onValueChange={handleLoadProfile}>
                             <SelectTrigger
                                 ref={profileTriggerRef}
                                 aria-labelledby="autopaint-profiles-label autopaint-profile-value"
-                                className="h-8 text-xs flex-1"
+                                className="h-8 min-w-0 flex-1 text-xs @max-[31rem]:basis-full [&>span]:min-w-0 [&>svg]:shrink-0"
                             >
                                 <SelectValue
                                     id="autopaint-profile-value"
                                     placeholder={t('autoPaintTab.unsavedConfiguration')}
                                 />
                             </SelectTrigger>
-                            <SelectContent className="w-[var(--radix-select-trigger-width)]">
+                            <SelectContent className="w-[max(18rem,var(--radix-select-trigger-width))] max-w-[calc(100vw-2rem)]">
                                 {profiles.length === 0 ? (
                                     <div className="px-2 py-1.5 text-xs text-muted-foreground">
                                         {t('autoPaintTab.noSavedProfiles')}
@@ -673,6 +680,7 @@ export default function AutoPaintTab({
                                     size="icon"
                                     className="h-8 w-8 text-muted-foreground hover:text-primary cursor-pointer flex-shrink-0"
                                     title={t('autoPaintTab.saveAsNewProfile')}
+                                    disabled={templateLoading || templateFailed}
                                 >
                                     <FilePlus className="w-4 h-4" />
                                 </Button>
@@ -780,7 +788,7 @@ export default function AutoPaintTab({
                             className="h-8 w-8 text-muted-foreground hover:text-primary cursor-pointer flex-shrink-0"
                             title={t('autoPaintTab.exportCurrentFilamentsAsKfilFile')}
                             onClick={handleExportProfile}
-                            disabled={filaments.length === 0}
+                            disabled={filaments.length === 0 || templateLoading || templateFailed}
                         >
                             <Download className="w-4 h-4" />
                         </Button>
@@ -811,8 +819,43 @@ export default function AutoPaintTab({
                         </div>
                     )}
 
-                    {/* Persistent template notice — estimates need calibration */}
-                    {isTemplateActive && (
+                    {isSnapmaker && (
+                        <div
+                            className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5 text-xs"
+                            data-testid="snapmaker-calibration"
+                            role="status"
+                        >
+                            {templateLoading ? (
+                                <Loader2 className="size-4 animate-spin" />
+                            ) : isDirty ? (
+                                t('autoPaintTab.matrixEdited')
+                            ) : templateFailed ? (
+                                <button
+                                    type="button"
+                                    className="text-left text-destructive underline"
+                                    onClick={() => handleLoadProfile(SNAPMAKER_U1.id)}
+                                >
+                                    {t('autoPaintTab.matrixLoadFailed')}
+                                </button>
+                            ) : printLayerHeight === 0.08 ? (
+                                t('autoPaintTab.matrixMeasured')
+                            ) : (
+                                <>
+                                    <span>{t('autoPaintTab.matrixHeight')}</span>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="ml-auto h-7 shrink-0 text-xs"
+                                        onClick={() => onLayerHeightChange(0.08)}
+                                    >
+                                        {t('autoPaintTab.useMatrixHeight')}
+                                    </Button>
+                                </>
+                            )}
+                        </div>
+                    )}
+                    {isTemplateActive && !isSnapmaker && (
                         <div className="text-[10px] px-2 py-1 rounded bg-amber-500/10 text-amber-600 border border-amber-500/20">
                             {t(
                                 'autoPaintTab.templateHidingDistancesAreEstimatedFromColorCalibrateBefore'
@@ -861,9 +904,6 @@ export default function AutoPaintTab({
                                             </Button>
                                         ))}
                                     </div>
-                                    <p className="text-[10px] leading-snug text-muted-foreground/80">
-                                        {t('autoPaintTab.emptyOrAddYourOwn')}
-                                    </p>
                                 </>
                             )}
                         </div>

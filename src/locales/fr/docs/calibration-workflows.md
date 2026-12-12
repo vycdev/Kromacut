@@ -45,7 +45,7 @@ Utilisez la barre des profils sous **Filaments** pour conserver un jeu nommé et
 - **Importer :** charge des fichiers de filaments. **Exporter** sauvegarde en `.kfil` un profil nommé sans modifications en attente, y compris ses évaluations d’épreuve et mesures de matrice. Sur ordinateur, ouvre Enregistrer sous ; sur le web, suit le téléchargement du navigateur.
 - **Supprimer le profil sélectionné :** retire le profil enregistré et ses observations. Exportez une sauvegarde d’abord si vous pourriez en avoir besoin.
 
-L’indicateur **modifications non enregistrées** signifie que le jeu de travail diffère du profil sélectionné. Enregistrez ou remplacez-le avant de créer une matrice ou de consigner des résultats d’épreuve. Exporter dans cet état crée un profil « modifications non enregistrées » sans l’ancien historique d’apparence ; ce n’est pas une sauvegarde complète de cet historique. Les modèles sont des jeux initiaux en lecture seule avec HD estimées : enregistrez votre propre copie avant l’étalonnage. Consultez [Formats des profils et gestion des imports](settings-and-controls#filament-profile-files).
+L’indicateur **modifications non enregistrées** signifie que le jeu de travail diffère du profil sélectionné. Enregistrez ou remplacez-le avant de créer une matrice ou de consigner des résultats d’épreuve. Exporter dans cet état crée un profil « modifications non enregistrées » sans l’ancien historique d’apparence ; ce n’est pas une sauvegarde complète de cet historique. Les modèles sont des jeux initiaux en lecture seule. Enregistrez votre propre copie avant l’étalonnage. Consultez [Formats des profils et gestion des imports](settings-and-controls#filament-profile-files).
 
 ## Distance de masquage : lire une éprouvette
 

@@ -69,6 +69,65 @@ test('@smoke the empty Auto-paint list loads a supplier template', async ({ page
     await expect(page.getByTestId('build-3d-model')).not.toHaveText('Add filaments to build');
 });
 
+test('@smoke Snapmaker U1 uses its measured stacks and keeps scrolling inside each pane', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1440, height: 780 });
+    await openFresh(page);
+    await trySample(page);
+    await open3D(page);
+    await page.getByRole('button', { name: /Load template Snapmaker U1/ }).click();
+    const height = page.getByRole('textbox', { name: 'Layer height (mm)', exact: true });
+    await expect(height).toHaveValue('0.12');
+    await page.getByRole('button', { name: 'Use 0.08 mm' }).click();
+    await expect(height).toHaveValue('0.08');
+    const calibration = page.getByTestId('snapmaker-calibration');
+    await expect(calibration).toContainText('4,096 measured stacks');
+    await expect(page.getByPlaceholder('Name', { exact: true })).toHaveCount(4);
+    await expect(page.getByText(/hiding distances are estimated from color/i)).toHaveCount(0);
+    const results = page.getByTestId('autopaint-results-pane');
+    await page.getByTestId('preview-view-results').click();
+    await results.getByRole('button', { name: 'Details', exact: true }).click();
+    await expect(page.getByTestId('autopaint-results-appearance-model')).toContainText(
+        '4,096 matrix LUT recipes'
+    );
+
+    // At the top of the sidebar its absolute, screen-reader-only labels are far
+    // below the viewport. They must not extend the document's scroll range.
+    const sidebar = page.getByTestId('workspace-sidebar');
+    await sidebar.evaluate((el) => el.scrollTo(0, 0));
+    await results.evaluate((el) => el.scrollTo(0, 0));
+    const checkViewport = async () => {
+        expect(
+            await page.evaluate(() => {
+                window.scrollTo(0, document.documentElement.scrollHeight);
+                return [window.scrollY, document.documentElement.scrollHeight - window.innerHeight];
+            })
+        ).toEqual([0, 0]);
+    };
+    await checkViewport();
+    for (const pane of [results, sidebar]) {
+        await pane.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+        expect(await pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+        await checkViewport();
+    }
+
+    await page.reload();
+    await open3D(page);
+    await expect(calibration).toContainText('4,096 measured stacks');
+    const selector = page.getByRole('combobox').filter({ hasText: /Snapmaker U1|Bambu Lab/ });
+    await selector.click();
+    await page.getByRole('option', { name: /Bambu Lab PLA Basic/ }).click();
+    await expect(calibration).toHaveCount(0);
+    await selector.click();
+    await page.getByRole('option', { name: /Snapmaker U1/ }).click();
+    await expect(calibration).toContainText('4,096 measured stacks');
+    await expect(page.getByText(/hiding distances are estimated from color/i)).toHaveCount(0);
+    await page.getByPlaceholder('Name', { exact: true }).first().fill('Edited');
+    await height.focus();
+    await expect(calibration).toContainText('paused');
+});
+
 test('@smoke a saved Manual choice survives a reload', async ({ page }) => {
     await openFresh(page);
     await open3D(page);

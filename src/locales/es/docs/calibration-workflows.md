@@ -45,7 +45,7 @@ Usa la barra de perfiles bajo **Filamentos** para mantener un conjunto nombrado 
 - **Importar:** carga archivos de filamentos. **Exportar** respalda un perfil nombrado sin cambios pendientes, incluidas valoraciones y matrices, como `.kfil`. Escritorio abre Guardar como; web sigue el navegador.
 - **Eliminar perfil seleccionado:** quita el perfil y su evidencia. Exporta una copia antes si podrías necesitarlo.
 
-**Cambios sin guardar** indica que el conjunto difiere del perfil. Guárdalo o sobrescríbelo antes de crear matriz o registrar prueba. Exportar con cambios crea un perfil de «ediciones sin guardar» sin historial anterior; no es copia completa de ese historial. Las plantillas son conjuntos iniciales de solo lectura con HD estimada: guarda una copia propia antes de calibrar. Consulta [Formatos e importación de perfiles](settings-and-controls#filament-profile-files).
+**Cambios sin guardar** indica que el conjunto difiere del perfil. Guárdalo o sobrescríbelo antes de crear matriz o registrar prueba. Exportar con cambios crea un perfil de «ediciones sin guardar» sin historial anterior; no es copia completa de ese historial. Las plantillas son conjuntos iniciales de solo lectura. Guarda una copia propia antes de calibrar. Consulta [Formatos e importación de perfiles](settings-and-controls#filament-profile-files).
 
 ## Distancia de ocultación: leer una cuña
 

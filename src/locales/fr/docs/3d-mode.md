@@ -115,7 +115,7 @@ Les profils conservent des jeux nommés de filaments et les observations compati
 
 ### Modèles
 
-Les modèles sont des références de fournisseurs en lecture seule, pas des mesures de vos bobines. Chargez, ajustez, étalonnez puis choisissez **Enregistrer comme nouveau profil**. Consultez [Modèles](auto-paint#templates).
+Profils de filament non officiels. Vérifiez les couleurs avec vos bobines. [Modèles](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
 
 ## Hauteur maximale
 

@@ -505,7 +505,8 @@ export default function ThreeDControls({
         active,
         paintMode,
         filaments,
-        filtered: printableFeatureSimulation ? printableSwatches : [],
+        filtered:
+            printableFeatureSimulation && !profileManager.templateLoading ? printableSwatches : [],
         layerHeight,
         slicerFirstLayerHeight,
         autoPaintMaxHeight,
@@ -518,10 +519,7 @@ export default function ThreeDControls({
         optimizerAlgorithm,
         optimizerSeed,
         regionWeightingMode,
-        appearance:
-            profileManager.activeProfile && !profileManager.isDirty
-                ? profileManager.activeProfile.appearance
-                : undefined,
+        appearance: profileManager.appearance,
     });
     const isAutoPaintComputing = isPrintableFeatureComputing || isOptimizerComputing;
     const autoPaintProgress = isPrintableFeatureComputing ? 0 : optimizerProgress;
@@ -1170,6 +1168,9 @@ export default function ThreeDControls({
                     updateFilament={updateFilament}
                     profiles={profileManager.profiles}
                     activeProfileId={profileManager.activeProfileId}
+                    templateLoading={profileManager.templateLoading}
+                    templateFailed={profileManager.templateFailed}
+                    onLayerHeightChange={setLayerHeight}
                     isDirty={profileManager.isDirty}
                     showSaveNewPopover={profileManager.showSaveNewPopover}
                     setShowSaveNewPopover={profileManager.setShowSaveNewPopover}

@@ -115,7 +115,7 @@ Profile speichern benannte Filamentsets und kompatible Daten. Ungespeicherte Än
 
 ### Vorlagen
 
-Vorlagen sind schreibgeschützte Hersteller-Referenzsets, keine Messungen deiner Spulen. Lade eine Vorlage, passe sie an, kalibriere und wähle **Als neues Profil speichern**. Siehe [Vorlagen](auto-paint#templates).
+Inoffizielle Filamentprofile. Prüfe die Farben mit deinen eigenen Spulen. [Vorlagen](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
 
 ## Maximale Höhe
 

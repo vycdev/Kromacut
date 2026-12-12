@@ -55,7 +55,9 @@ As evidências de aparência pertencem a uma configuração exata. Enquanto houv
 
 ### Modelos de perfil
 
-Fornecem cores anunciadas, nomes, marcas e HD estimadas. São só de leitura. Retire cores que não possui, calibre e **Guarde como novo perfil**. As referências não garantem um lote ou condição de observação. São não oficiais, não aprovações de fornecedores.
+**Bambu Lab PLA Basic** — Fornecem cores anunciadas, nomes, marcas e HD estimadas. São só de leitura. Retire cores que não possui, calibre e **Guarde como novo perfil**. As referências não garantem um lote ou condição de observação. São não oficiais, não aprovações de fornecedores.
+
+**Snapmaker U1 · SnapSpeed PLA** — As quatro matrizes foram medidas numa U1 com PLA SnapSpeed branco, preto, amarelo e vermelho, camadas de 0,08 mm e primeira camada de 0,2 mm. Escolha **Usar 0,08 mm** para aplicar a calibração. Guarde ou exporte o modelo sem alterações para conservar as 4096 medições. Confirme as cores com as suas bobinas.
 
 ## Correspondência normal
 

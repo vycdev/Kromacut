@@ -55,7 +55,9 @@ Erscheinungsdaten gehören zu einer exakten Filamentkonfiguration. Solange ein a
 
 ### Vorlagen
 
-Herstellervorlagen liefern beworbene Farben, Namen, Marken und geschätzte HD-Werte. Sie sind schreibgeschützt. Entferne Farben, die du nicht besitzt, kalibriere und wähle **Als neues Profil speichern**. Hersteller-Referenzfarben garantieren kein bestimmtes Verhalten einer Charge oder unter bestimmten Betrachtungsbedingungen. Vorlagen sind inoffiziell und keine Empfehlung durch den Hersteller.
+**Bambu Lab PLA Basic** — Herstellervorlagen liefern beworbene Farben, Namen, Marken und geschätzte HD-Werte. Sie sind schreibgeschützt. Entferne Farben, die du nicht besitzt, kalibriere und wähle **Als neues Profil speichern**. Hersteller-Referenzfarben garantieren kein bestimmtes Verhalten einer Charge oder unter bestimmten Betrachtungsbedingungen. Vorlagen sind inoffiziell und keine Empfehlung durch den Hersteller.
+
+**Snapmaker U1 · SnapSpeed PLA** — Die vier Matrizen wurden auf einem U1 mit weißem, schwarzem, gelbem und rotem SnapSpeed PLA bei 0,08 mm Schichthöhe und 0,2 mm für die erste Schicht gemessen. Wähle **0,08 mm verwenden**, um die Kalibrierung zu nutzen. Speichere oder exportiere die unveränderte Vorlage, um alle 4.096 Messwerte zu behalten. Prüfe die Farben mit deinen eigenen Spulen.
 
 ## Normale Farbabstimmung
 

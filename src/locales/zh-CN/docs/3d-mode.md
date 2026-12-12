@@ -115,7 +115,7 @@ _轮廓示意比较，不是切片模拟。_
 
 ### 模板
 
-模板是只读供应商参考集合，不是您手中耗材卷的测量。加载、调整、校准后，**另存为新配置**。参阅[模板](auto-paint#templates)。
+非官方耗材配置。请用自己的耗材核对颜色。 [模板](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
 
 ## 最大高度
 

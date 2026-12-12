@@ -115,7 +115,7 @@ I profili salvano set di filamenti con nome e dati compatibili. Le modifiche non
 
 ### Modelli
 
-I modelli sono set di riferimento dei fornitori in sola lettura, non misure delle tue bobine. Caricali, regolali, calibrali, quindi usa **Salva come nuovo profilo**. Vedi [Modelli](auto-paint#templates).
+Profili filamento non ufficiali. Verifica i colori con le tue bobine. [Modelli](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
 
 ## Altezza massima
 

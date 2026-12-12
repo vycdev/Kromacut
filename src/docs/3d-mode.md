@@ -113,7 +113,7 @@ Profiles store named filament sets and compatible evidence. Unsaved edits are no
 
 ### Templates
 
-Templates are read-only supplier reference sets, not measurements of your spools. Load, adjust, calibrate, then **Save as new profile**. See [Templates](auto-paint#templates).
+Choose **Bambu Lab PLA Basic** for reference colors or **Snapmaker U1 · SnapSpeed PLA** for measured stacks at 0.08 mm. See [Templates](auto-paint#templates) for calibration and editable copies.
 
 ## Max Height
 

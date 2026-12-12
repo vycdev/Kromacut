@@ -24,6 +24,7 @@ Save a design as a project, clean up its colors and outlines in 2D, and give eac
 - **Find and merge colors.** Image colors lists the most used colors first, with a choice of grid or list view. Hover over a swatch to find its pixels, or pick a pixel to find its swatch. **Merge into…** previews a replacement using a touching color, a close match or a color picked from the image. **Recolor…** still opens the color picker.
 - **Clean up colors.** On images with up to 256 colors, **Clean edges** removes stray shades along outlines. **Merge small colors** combines little-used shades with nearby colors and can protect thin lines. Undo either action in one step.
 - **Per-region stacks (#151).** Auto-paint can give each image color a separate stack in relief or either Flat Paint orientation. Set **Max filaments per layer** to suit your printer. This option needs multi-material printing, exports 3MF only and turns off Multi-head. The instructions explain how to assign each filament. If the planner needs to fall back to a shared sequence, the app tells you.
+- **Snapmaker U1 · SnapSpeed PLA.** Select this Auto-paint template to load white, black, yellow and red PLA with 4,096 stack measurements. Use a 0.08 mm layer height to apply the measurements. The four boards were printed with a 0.2 mm first layer. Saving or exporting the unchanged template preserves the calibration.
 - **Experimental WebAssembly acceleration (#68).** An optional switch in Settings speeds up Dedither and the pixel counting and recoloring steps of color reduction. It defaults to off and falls back to JavaScript when needed.
 - **Ctrl+Y on Windows and Linux (#192).** Redo a 2D edit with Ctrl+Y or Ctrl+Shift+Z.
 - **One-time GitHub star invitation.** After your first successful export or Open in Slicer, you can star the project or dismiss the card permanently.
@@ -40,6 +41,7 @@ Save a design as a project, clean up its colors and outlines in 2D, and give eac
 
 ### Fixed
 
+- **Workspace scrolling.** Scrolling a long sidebar or Auto-paint report keeps the app header in place and no longer reveals empty space below the workspace.
 - **Large 3MF files (#228).** Exports compress the model as it is written, show progress while building solids and use Zip64 for very large entries. On a 736×1313, 30-color per-region relief, peak page memory in headless Chromium fell from 7.6 GB to 3.3 GB. Large models can still need several gigabytes.
 - **Flat Paint and per-region seams.** Adjacent regions using the same filament at the same height now share one solid, removing internal walls that slicers could trace through a single color.
 - **Smoothed relief STL (#111).** Multilayer reliefs now export as one closed stepped solid without internal layer caps. Smoothed edges and diagonal bridges can differ slightly from the preview, and the STL can be larger. A fallback also handles thin regions that previously failed during smoothed cap triangulation.

@@ -115,7 +115,7 @@ Los perfiles guardan conjuntos nombrados y evidencia compatible. Las ediciones s
 
 ### Plantillas
 
-Son referencias de proveedores de solo lectura, no mediciones de tus bobinas. Carga, ajusta, calibra y **Guarda como nuevo perfil**. Consulta [Plantillas](auto-paint#templates).
+Perfiles de filamento no oficiales. Comprueba los colores con tus bobinas. [Plantillas](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
 
 ## Altura máxima
 

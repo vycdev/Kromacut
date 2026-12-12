@@ -1199,7 +1199,12 @@ function App(): React.ReactElement | null {
                                 onCapture={project.capture}
                                 onRestore={project.restore}
                             />
-                            <div className="flex-1 overflow-y-auto overflow-x-auto p-4">
+                            {/* Anchor absolute screen-reader labels inside the scroller so they
+                                cannot extend the document below the workspace. */}
+                            <div
+                                className="relative flex-1 overflow-auto p-4"
+                                data-testid="workspace-sidebar"
+                            >
                                 {mode === '2d' && (
                                     <>
                                         <input

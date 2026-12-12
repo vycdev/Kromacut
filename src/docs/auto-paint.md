@@ -11,7 +11,7 @@ Auto-paint predicts thin filament layers over one another and chooses printable 
 
 Auto-paint is the first tab in 3D, and new users start on it. Kromacut remembers whether you last used **Auto-paint** or **Manual**. Set [physical size, layer heights, and effective line width](3d-mode#3d-print-settings), add filaments you can actually load, wait for calculation, then **Build 3D Model**. Inputs recalculate automatically; displayed geometry updates only when you build.
 
-With no filaments yet, the empty filament list offers the supplier [templates](#templates) as a starting point. Loading one fills the list; remove colors you don't own and calibrate before printing.
+With no filaments yet, choose one of the [templates](#templates) to fill the list, or add your own spools.
 
 ## Large palettes and cancellation
 
@@ -55,7 +55,11 @@ Appearance evidence belongs to an exact filament setup. While a selected profile
 
 ### Templates
 
-Supplier templates supply advertised colors, names, brands, and estimated HD values. They are read-only. Remove colors you do not own, calibrate, then **Save as new profile**. Supplier reference colors are not guarantees for a batch or viewing condition. Templates are unofficial, not supplier endorsements.
+Templates are unofficial, read-only starting points. **Save as new profile** makes an editable copy.
+
+**Bambu Lab PLA Basic** uses advertised colors and estimated HD values. Remove colors you don't own and calibrate your spools.
+
+**Snapmaker U1 · SnapSpeed PLA** includes four matrices measured on a U1 with white, black, yellow and red PLA, using 0.08 mm layers and a 0.2 mm first layer. If your layer height differs, choose **Use 0.08 mm** to match the calibration. This changes the layer height and resets manual color thicknesses. Save or export the unchanged template to keep all 4,096 measurements. Check the colors with your own spools.
 
 ## Standard Matching
 

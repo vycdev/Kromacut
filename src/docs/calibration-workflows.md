@@ -45,7 +45,7 @@ Use the profile toolbar under **Filaments** to keep a named, unchanged set befor
 - **Import:** loads filament files. **Export** backs up a clean named profile, including its proof judgments and matrix measurements, as `.kfil`. Desktop export opens Save As; web export follows the browser's download behavior.
 - **Delete selected profile:** removes the saved profile and its evidence. Export a backup first if you may need it again.
 
-An **unsaved changes** indicator means the working set differs from the selected profile. Save or overwrite it before creating a matrix or recording proof results. Exporting while dirty creates an “unsaved edits” profile without the old appearance history; it is not a full backup of that history. Templates are read-only starting sets with estimated HD, so save your own copy before calibrating. See [profile file formats and import handling](settings-and-controls#filament-profile-files).
+An **unsaved changes** indicator means the working set differs from the selected profile. Save or overwrite it before creating a matrix or recording proof results. Exporting while dirty creates an “unsaved edits” profile without the old appearance history; it is not a full backup of that history. Templates are read-only starting sets, so save your own copy before calibrating. See [profile file formats and import handling](settings-and-controls#filament-profile-files).
 
 ## Hiding Distance: Read A Wedge
 
