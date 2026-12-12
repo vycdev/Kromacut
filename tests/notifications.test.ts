@@ -112,6 +112,11 @@ test('linked images, balanced URLs, bold italics, and strikethrough are parsed a
     assert.equal(link.children[0].type, 'image');
     assert.equal(link.children[0].src, 'images/art.png');
     assert.equal(link.children[0].alt, 'Print');
+    const [bracketed] = parseInline('[![Print](<images/first print.png>)](<https://example.com/>)');
+    assert.equal(bracketed.type, 'link');
+    assert.equal(bracketed.href, 'https://example.com/');
+    assert.equal(bracketed.children[0].type, 'image');
+    assert.equal(bracketed.children[0].src, 'images/first print.png');
     const [both, , deleted] = parseInline('***Details*** ~~Old~~');
     assert.equal(both.type, 'strong');
     assert.equal(both.children[0].type, 'emphasis');

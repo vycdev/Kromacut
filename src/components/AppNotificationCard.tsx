@@ -14,7 +14,7 @@ export function AppNotificationCard() {
     const copy = translation ?? current;
 
     return (
-        <div role="status" aria-live="polite" className="empty:hidden">
+        <div role="status" aria-live="polite" className="empty:sr-only">
             {copy && (
                 <section
                     key={current?.id}

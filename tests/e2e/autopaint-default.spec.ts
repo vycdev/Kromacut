@@ -128,6 +128,17 @@ test('@smoke Snapmaker U1 uses its measured stacks and keeps scrolling inside ea
     await expect(calibration).toContainText('paused');
 });
 
+test('@smoke a failed Snapmaker calibration download can be retried in place', async ({ page }) => {
+    await page.route('**/assets/snapmakerU1*', (route) => route.abort(), { times: 1 });
+    await openFresh(page);
+    await open3D(page);
+    await page.getByRole('button', { name: /Load template Snapmaker U1/ }).click();
+    const calibration = page.getByTestId('snapmaker-calibration');
+    await calibration.getByRole('button', { name: /Retry/ }).click();
+    await calibration.getByRole('button', { name: 'Use 0.08 mm' }).click();
+    await expect(calibration).toContainText('4,096 measured stacks');
+});
+
 test('@smoke a saved Manual choice survives a reload', async ({ page }) => {
     await openFresh(page);
     await open3D(page);

@@ -7,10 +7,11 @@ import {
     TEMPLATE_PROFILES,
     TEMPLATE_PROFILE_PREFIX,
     SNAPMAKER_U1,
-    loadSnapmakerAppearance,
     isSupplierPaletteId,
     isTemplateProfileId,
 } from '../src/data/supplierFilaments.ts';
+import { parseSnapmakerAppearance } from '../src/data/snapmakerU1.ts';
+import matricesData from '../src/data/snapmakerU1Matrices.json' with { type: 'json' };
 import {
     fingerprintAppearanceFilaments,
     fingerprintCompletedAppearanceEvidence,
@@ -188,7 +189,7 @@ test('the U1 template fits all four measured backings at the calibrated layer he
         filaments.map((f) => f.color),
         ['#ffffff', '#000000', '#f7c100', '#ff0000']
     );
-    const appearance = await loadSnapmakerAppearance();
+    const appearance = parseSnapmakerAppearance(matricesData);
     const context = {
         filaments,
         filamentProfileFingerprint: fingerprintAppearanceFilaments(filaments),
@@ -209,8 +210,8 @@ test('the U1 template fits all four measured backings at the calibrated layer he
     assert.equal(compatibleStackMatrices(appearance, { ...context, layerHeight: 0.12 }).length, 0);
 });
 
-test('saving or exporting a U1 template preserves measurements only for unchanged filaments', async () => {
-    const template = { ...SNAPMAKER_U1, appearance: await loadSnapmakerAppearance() };
+test('saving or exporting a U1 template preserves measurements only for unchanged filaments', () => {
+    const template = { ...SNAPMAKER_U1, appearance: parseSnapmakerAppearance(matricesData) };
     const { filaments } = template;
     const saved = createProfile('My U1', filaments, template);
     const exported = buildProfileExportSnapshot(template, filaments, false);

@@ -268,8 +268,11 @@ test('@smoke an unavailable feed leaves the editor usable and recovers when back
     await failed;
     await expect(openSettings(page)).toBeEnabled();
     await expect(card(page)).toHaveCount(0);
+    // The live region must already be in the accessibility tree before the first message.
+    const region = page.getByRole('status').and(page.locator('div[aria-live="polite"]'));
+    await expect(region).toBeEmpty();
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
-    await expect(card(page)).toContainText(first.title);
+    await expect(region.getByTestId('app-notification')).toContainText(first.title);
 });
 
 test('@smoke a hidden editor pauses polling and replaces a withdrawn notice on return', async ({

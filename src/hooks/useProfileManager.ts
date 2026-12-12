@@ -41,12 +41,8 @@ import {
     subscribeToProfileSaveFailures,
     subscribeToStoredProfileChanges,
 } from '../lib/profileStorage';
-import {
-    SNAPMAKER_U1,
-    TEMPLATE_PROFILES,
-    isTemplateProfileId,
-    loadSnapmakerAppearance,
-} from '../data/supplierFilaments';
+import { SNAPMAKER_U1, TEMPLATE_PROFILES, isTemplateProfileId } from '../data/supplierFilaments';
+import { loadSnapmakerAppearance } from '../data/snapmakerU1';
 
 /** Built-in template profile ids are reserved — imported files can never claim them. */
 const RESERVED_PROFILE_IDS = new Set(TEMPLATE_PROFILES.map((p) => p.id));

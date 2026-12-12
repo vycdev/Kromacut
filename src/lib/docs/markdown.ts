@@ -51,6 +51,8 @@ function findClosing(value: string, start: number, open: string, close: string):
 
 function parseLinkDestination(raw: string): { href: string; title?: string } {
     const trimmed = raw.trim();
+    const bracketed = trimmed.match(/^<([^<>\r\n]+)>(?:\s+["']([^"']+)["'])?$/);
+    if (bracketed) return { href: bracketed[1], title: bracketed[2] };
     const titleMatch = trimmed.match(/^(\S+)\s+["']([^"']+)["']$/);
     if (titleMatch) {
         return { href: titleMatch[1], title: titleMatch[2] };

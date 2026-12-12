@@ -492,10 +492,3 @@ export const SNAPMAKER_U1: AutoPaintProfile = {
     updatedAt: 0,
 };
 TEMPLATE_PROFILES.push(SNAPMAKER_U1);
-
-// Keep the 4,096 measurements out of the initial web bundle. The desktop
-// build packs the same chunk locally, so this also works offline.
-export async function loadSnapmakerAppearance() {
-    const { appearance } = await import('./snapmakerU1.ts');
-    return appearance;
-}
