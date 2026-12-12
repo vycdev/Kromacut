@@ -7,21 +7,64 @@ test.describe('landing page smoke @smoke', () => {
             await page.setViewportSize({ width, height: 1000 });
             await page.goto('/?landing=1');
             const gallery = page.getByTestId('community-gallery');
-            expect(await gallery.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
-            const titan = gallery.locator('article').filter({ has: page.getByRole('heading', { name: 'Titan poster', exact: true }) });
-            await titan.first().scrollIntoViewIfNeeded();
-            await expect(gallery.locator('article')).toHaveCount(6);
-            expect(await gallery.locator('article').evaluateAll(cards => cards.map(card => card.querySelectorAll('img').length))).toEqual([2, 2, 3, 3, 3, 3]);
+            const columns = await gallery.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length);
+            expect(columns).toBe(width >= 1024 ? 2 : 1);
             const cards = gallery.locator('article');
-            for (let index = 0; index < 6; index++) {
+            const u1Projects = [
+                { title: 'Skelly', post: 6, pin: '1073545629950431111', captions: ['Kromacut prediction', 'On the build plate', 'Finished print'] },
+                { title: 'Pizza Cat', post: 6, pin: '1147010598872941439', captions: ['Prepared 2D image', 'Kromacut prediction', 'Finished print'] },
+                { title: 'Red Portrait', post: 5, pin: '809873945524820337', captions: ['Prepared 2D image', 'Finished print'] },
+                { title: 'Naruto · U1', artwork: 'Naruto', post: 4, pin: '1073545629950429056', captions: ['Kromacut prediction', 'Finished print'] },
+            ];
+            const photoCounts = [...u1Projects.map(project => project.captions.length), 2, 2, 3, 3, 3, 3];
+            await expect(cards).toHaveCount(photoCounts.length);
+            for (const [index, count] of photoCounts.entries()) {
                 const card = cards.nth(index);
                 await expect(card.locator(':scope > header')).toHaveCount(1);
                 await expect(card.locator('header h3')).toHaveCount(1);
                 await expect(card.locator(':scope > footer')).toHaveCount(1);
                 await expect(card.locator('footer').getByText('Open any photo at full size.')).toHaveCount(1);
-                await expect(card.locator('figcaption')).toHaveCount(index < 2 ? 2 : 3);
-                await expect(card.locator('header').getByText(`${index < 2 ? 2 : 3} photos`, { exact: true })).toHaveCount(1);
+                await expect(card.locator('img')).toHaveCount(count);
+                await expect(card.locator('figcaption')).toHaveCount(count);
+                await expect(card.locator('header').getByText(`${count} photos`, { exact: true })).toHaveCount(1);
+                const links = card.getByRole('link', { name: /at full size/ });
+                await expect(links).toHaveCount(count);
+                for (const link of await links.all()) {
+                    const image = link.locator('img');
+                    await image.scrollIntoViewIfNeeded();
+                    await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+                    await expect(image).toHaveAttribute('alt', /^(?!landing\.).+/);
+                    await expect(image).toHaveAttribute('loading', 'lazy');
+                    await expect(link).toHaveAttribute('href', (await image.getAttribute('src'))!);
+                    await expect(link).toHaveAttribute('target', '_blank');
+                    if (index >= u1Projects.length) {
+                        await expect(image).toHaveCSS('object-fit', 'contain');
+                        await expect(link).toHaveCSS('height', width >= 640 ? '320px' : '288px');
+                    }
+                }
             }
+            for (const [index, project] of u1Projects.entries()) {
+                const card = cards.nth(index);
+                await expect(card.getByRole('heading')).toHaveText(project.title);
+                await expect(card.locator('figcaption')).toHaveText(project.captions);
+                await expect(card.getByRole('link', { name: 'Snapmaker U1 print notes' })).toHaveAttribute('href', new RegExp(`/43848/${project.post}$`));
+                const artwork = card.locator('footer p a');
+                await expect(artwork).toHaveAttribute('href', `https://ro.pinterest.com/pin/${project.pin}/`);
+                await expect(artwork).toHaveText(project.artwork ?? project.title);
+                const frames = await card.locator('figure a').evaluateAll(links => links.map(link => link.getBoundingClientRect()));
+                for (const frame of frames) {
+                    expect(frame.width / frame.height).toBeCloseTo(frames.length === 3 ? 1 : 0.8, 2);
+                }
+                expect(frames[0].y).toBe(frames[1].y);
+                if (frames.length === 3) {
+                    if (width < 640) {
+                        expect(frames[2].width).toBeGreaterThan(frames[0].width * 2);
+                    } else {
+                        expect(frames[2].y).toBe(frames[0].y);
+                    }
+                }
+            }
+            const titan = cards.filter({ has: page.getByRole('heading', { name: 'Titan poster', exact: true }) });
             await expect(titan.locator('header').getByText('102.4 × 152.7 mm footprint')).toHaveCount(1);
             await expect(titan.locator('footer').getByRole('link', { name: /NASA\/JPL/ })).toHaveCount(1);
             await expect(page.getByTestId('titan-showcase')).toHaveCount(0);
@@ -34,17 +77,6 @@ test.describe('landing page smoke @smoke', () => {
                 'Creality Print slicer preview of the Titan poster with its filament change tower',
                 'Finished Titan layered print with golden yellow and orange wave reflections on a dark background',
             ]);
-            const images = gallery.locator('img');
-            for (let index = 0; index < 16; index++) {
-                const image = images.nth(index);
-                await image.scrollIntoViewIfNeeded();
-                await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-                await expect(image).toHaveCSS('object-fit', 'contain');
-                const fullSizeLink = gallery.getByRole('link', { name: /at full size/ }).nth(index);
-                await expect(fullSizeLink).toHaveAttribute('href', (await image.getAttribute('src'))!);
-                await expect(fullSizeLink).toHaveAttribute('target', '_blank');
-                await expect(fullSizeLink).toHaveCSS('height', width >= 640 ? '320px' : '288px');
-            }
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
             const cardHeight = await titan.evaluate(card => card.getBoundingClientRect().height);
             await page.setViewportSize({ width, height: Math.max(1000, Math.ceil(cardHeight) + 120) });
@@ -104,12 +136,13 @@ test.describe('landing page smoke @smoke', () => {
         const communityGallery = showcase.getByTestId('community-gallery');
         await expect(communityGallery.getByAltText(/Hobbits and Dragons/)).toHaveCount(2);
         await expect(communityGallery.getByAltText(/King of Hearts playing-card print/)).toHaveCount(2);
-        await expect(communityGallery.getByText('By vycdev')).toHaveCount(5);
+        await expect(communityGallery.getByText('By vycdev')).toHaveCount(9);
         await expect(communityGallery.getByText('47.72 \u00d7 66.53 \u00d7 3.2 mm')).toHaveCount(1);
         const redditLinks = communityGallery.getByRole('link', { name: 'View Reddit post' });
         await expect(redditLinks).toHaveCount(1);
         await expect(redditLinks.first()).toHaveAttribute('href', 'https://www.reddit.com/r/kromacut/comments/1vum7om/hobbits_and_dragons/');
-        const showcaseImageAlts = await communityGallery.locator('img').evaluateAll((images) => images.slice(2, 4).map((image) => image.getAttribute('alt')));
+        const king = communityGallery.locator('article').filter({ has: page.getByRole('heading', { name: 'King of Hearts', exact: true }) });
+        const showcaseImageAlts = await king.locator('img').evaluateAll(images => images.map(image => image.getAttribute('alt')));
         expect(showcaseImageAlts).toEqual([
             'Slicer preview of the multicolor King of Hearts playing-card print',
             'A multicolor layered King of Hearts playing-card print',

@@ -40,6 +40,16 @@ import batmangaFinished from '../../content/community/batmanga-finished.jpg';
 import narutoKromacutPreview from '../../content/community/naruto-kromacut-preview.png';
 import narutoSlicerPreview from '../../content/community/naruto-slicer-preview.png';
 import narutoFinished from '../../content/community/naruto-finished.jpg';
+import skellyPreview from '../../content/community/skelly-kromacut-preview.jpg';
+import skellyOnPlate from '../../content/community/skelly-on-plate.jpg';
+import skellyFinished from '../../content/community/skelly-finished.jpg';
+import pizzaCat2d from '../../content/community/pizza-cat-2d.jpg';
+import pizzaCatPreview from '../../content/community/pizza-cat-kromacut-preview.jpg';
+import pizzaCatFinished from '../../content/community/pizza-cat-finished.jpg';
+import redPortrait2d from '../../content/community/red-portrait-2d.png';
+import redPortraitFinished from '../../content/community/red-portrait-finished.jpg';
+import narutoU1Preview from '../../content/community/naruto-u1-kromacut-preview.jpg';
+import narutoU1Finished from '../../content/community/naruto-u1-finished.jpg';
 import innovationFundMedal from '../../content/badges/innovation-fund-medal.png';
 import redditIcon from '../assets/reddit.svg';
 import { APP_PATH, docsPath, publicPath } from '@/lib/routes';
@@ -109,201 +119,301 @@ const workflow = [
     },
 ];
 
-interface ShowcaseItem {
-    alt: string;
-    creator: string;
-    dimensions?: string;
-    href?: string;
+interface ShowcasePhoto {
     image: string;
-    artwork?: { label: string; href: string };
+    alt: string;
     kind: string;
     note?: string;
-    title: string;
+    // Only the thumbnail is framed. The link opens the original photo or screenshot.
+    crop?: Pick<React.CSSProperties, 'objectPosition' | 'scale' | 'transformOrigin'>;
 }
 
-const communityShowcase: ShowcaseItem[] = [
+interface ShowcaseProject {
+    title: string;
+    creator: string;
+    dimensions?: string;
+    thumbnail?: 'square' | 'portrait';
+    post?: { label: string; href: string };
+    artwork?: { label: string; href: string };
+    photos: ShowcasePhoto[];
+}
+
+const snapmakerTopic =
+    'https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848';
+
+const showcaseProjects: ShowcaseProject[] = [
     {
-        image: hobbitsAndDragonsOne,
-        alt: 'landing.aColorfulHobbitsAndDragonsLayered3DPrint',
-        title: 'Hobbits and Dragons',
-        kind: 'landing.finishedPrint',
-        creator: 'u/ominaex25',
-        href: 'https://www.reddit.com/r/kromacut/comments/1vum7om/hobbits_and_dragons/',
+        title: 'Skelly',
+        thumbnail: 'square',
+        creator: 'vycdev',
+        post: { label: 'landing.u1PrintNotes', href: `${snapmakerTopic}/6` },
+        artwork: { label: 'Skelly', href: 'https://ro.pinterest.com/pin/1073545629950431111/' },
+        photos: [
+            {
+                image: skellyPreview,
+                kind: 'landing.kromacutPrediction',
+                alt: 'landing.skellyPreview',
+                crop: {
+                    objectPosition: '85% center',
+                    scale: '1.35',
+                    transformOrigin: 'center 70%',
+                },
+            },
+            {
+                image: skellyOnPlate,
+                kind: 'landing.onBuildPlate',
+                alt: 'landing.skellyOnPlate',
+                crop: { objectPosition: 'center' },
+            },
+            {
+                image: skellyFinished,
+                kind: 'landing.finishedPrint',
+                alt: 'landing.skellyFinished',
+                crop: { objectPosition: 'center 42%', scale: '1.25' },
+            },
+        ],
     },
     {
-        image: hobbitsAndDragonsTwo,
-        alt: 'landing.aSecondViewOfTheHobbitsAndDragonsLayered3D',
-        title: 'Hobbits and Dragons',
-        kind: 'landing.finishedPrint',
-        creator: 'u/ominaex25',
-        href: 'https://www.reddit.com/r/kromacut/comments/1vum7om/hobbits_and_dragons/',
+        title: 'Pizza Cat',
+        thumbnail: 'square',
+        creator: 'vycdev',
+        post: { label: 'landing.u1PrintNotes', href: `${snapmakerTopic}/6` },
+        artwork: { label: 'Pizza Cat', href: 'https://ro.pinterest.com/pin/1147010598872941439/' },
+        photos: [
+            {
+                image: pizzaCat2d,
+                kind: 'landing.preparedImage',
+                alt: 'landing.pizzaCat2d',
+                crop: { objectPosition: '67% center', scale: '1.3' },
+            },
+            {
+                image: pizzaCatPreview,
+                kind: 'landing.kromacutPrediction',
+                alt: 'landing.pizzaCatPreview',
+                crop: { objectPosition: '78% center', scale: '1.2', transformOrigin: 'center 76%' },
+            },
+            {
+                image: pizzaCatFinished,
+                kind: 'landing.finishedPrint',
+                alt: 'landing.pizzaCatFinished',
+                crop: { objectPosition: 'center 39%' },
+            },
+        ],
     },
     {
-        image: kingOfHeartsSlicer,
-        alt: 'landing.slicerPreviewOfTheMulticolorKingOfHeartsPlayingCard',
+        title: 'Red Portrait',
+        thumbnail: 'portrait',
+        creator: 'vycdev',
+        post: { label: 'landing.u1PrintNotes', href: `${snapmakerTopic}/5` },
+        artwork: {
+            label: 'Red Portrait',
+            href: 'https://ro.pinterest.com/pin/809873945524820337/',
+        },
+        photos: [
+            {
+                image: redPortrait2d,
+                kind: 'landing.preparedImage',
+                alt: 'landing.redPortrait2d',
+            },
+            {
+                image: redPortraitFinished,
+                kind: 'landing.finishedPrint',
+                alt: 'landing.redPortraitFinished',
+                crop: { objectPosition: 'center 56%' },
+            },
+        ],
+    },
+    {
+        title: 'Naruto · U1',
+        thumbnail: 'portrait',
+        creator: 'vycdev',
+        post: { label: 'landing.u1PrintNotes', href: `${snapmakerTopic}/4` },
+        artwork: { label: 'Naruto', href: 'https://ro.pinterest.com/pin/1073545629950429056/' },
+        photos: [
+            {
+                image: narutoU1Preview,
+                kind: 'landing.kromacutPrediction',
+                alt: 'landing.narutoU1Preview',
+                crop: { objectPosition: '81% center', scale: '1.17' },
+            },
+            {
+                image: narutoU1Finished,
+                kind: 'landing.finishedPrint',
+                alt: 'landing.narutoU1Finished',
+                crop: { objectPosition: 'center 62%', scale: '1.55' },
+            },
+        ],
+    },
+    {
+        title: 'Hobbits and Dragons',
+        creator: 'u/ominaex25',
+        post: {
+            label: 'landing.viewRedditPost',
+            href: 'https://www.reddit.com/r/kromacut/comments/1vum7om/hobbits_and_dragons/',
+        },
+        photos: [
+            {
+                image: hobbitsAndDragonsOne,
+                kind: 'landing.finishedPrint',
+                alt: 'landing.aColorfulHobbitsAndDragonsLayered3DPrint',
+            },
+            {
+                image: hobbitsAndDragonsTwo,
+                kind: 'landing.finishedPrint',
+                alt: 'landing.aSecondViewOfTheHobbitsAndDragonsLayered3D',
+            },
+        ],
+    },
+    {
         title: 'King of Hearts',
-        kind: 'landing.slicerPreview',
         creator: 'vycdev',
         dimensions: '47.72 \u00d7 66.53 \u00d7 3.2 mm',
+        photos: [
+            {
+                image: kingOfHeartsSlicer,
+                kind: 'landing.slicerPreview',
+                alt: 'landing.slicerPreviewOfTheMulticolorKingOfHeartsPlayingCard',
+            },
+            {
+                image: kingOfHearts,
+                kind: 'landing.finishedPrint',
+                alt: 'landing.aMulticolorLayeredKingOfHeartsPlayingCardPrint',
+            },
+        ],
     },
     {
-        image: kingOfHearts,
-        alt: 'landing.aMulticolorLayeredKingOfHeartsPlayingCardPrint',
-        title: 'King of Hearts',
-        kind: 'landing.finishedPrint',
-        creator: 'vycdev',
-        dimensions: '47.72 \u00d7 66.53 \u00d7 3.2 mm',
-    },
-];
-
-const hopeShowcase: ShowcaseItem[] = [
-    {
-        image: hopeKromacutPreview,
-        alt: 'landing.kromacutAutoPaintPredictionForALayeredHopePosterPrint',
-        title: 'Hope poster',
-        kind: 'landing.kromacutPrediction',
-        creator: 'vycdev',
-        dimensions: '72 \u00d7 108.4 \u00d7 3.04 mm',
-        note: 'landing.autoPaintPredictionUsingTheAvailableCalibratedFilamentProfile',
-    },
-    {
-        image: hopeSlicerPreview,
-        alt: 'landing.slicerPreviewOfTheLayeredHopePosterPrint',
-        title: 'Hope poster',
-        kind: 'landing.slicerPreview',
-        creator: 'vycdev',
-        dimensions: '72 \u00d7 108.4 \u00d7 3.04 mm',
-        note: 'landing.thePhysicalLayerPlanPreparedForPrintingWithoutARed',
-    },
-    {
-        image: hopeFinished,
-        alt: 'landing.finishedLayeredHopePosterPrintShowingOrangeAndPurpleBlue',
-        title: 'Hope poster',
-        kind: 'landing.finishedPrint',
-        creator: 'vycdev',
-        dimensions: '72 \u00d7 108.4 \u00d7 3.04 mm',
-        note: 'landing.paleYellowMatchedMostCloselyRedPrintedOrangeCyanLeaned',
-    },
-];
-
-const titanShowcase: ShowcaseItem[] = [
-    {
-        image: titanKromacutPreview,
-        alt: 'landing.kromacutAutoPaintPredictionForTheGoldenWavesOfThe',
         title: 'Titan poster',
-        kind: 'landing.kromacutPrediction',
         creator: 'vycdev',
         dimensions: 'landing.text10241527MmFootprint',
-        note: 'landing.autoPaintWithTheEightColorCalibratedFilamentProfile',
-    },
-    {
-        image: titanSlicerPreview,
-        alt: 'landing.crealityPrintSlicerPreviewOfTheTitanPosterWithIts',
-        title: 'Titan poster',
-        kind: 'landing.slicerPreview',
-        creator: 'vycdev',
-        note: 'landing.crealityHi04MmNozzleAnd008Mm',
-    },
-    {
-        image: titanFinished,
-        alt: 'landing.finishedTitanLayeredPrintWithGoldenYellowAndOrangeWave',
-        title: 'Titan poster',
-        kind: 'landing.finishedPrint',
-        creator: 'vycdev',
-        note: 'landing.theCompletedPrintPhotographedByItsMakerLightingAndCamera',
         artwork: {
             label: 'NASA/JPL — Titan, Visions of the Future',
             href: 'https://www.jpl.nasa.gov/images/titan-jpl-travel-poster/',
         },
+        photos: [
+            {
+                image: titanKromacutPreview,
+                kind: 'landing.kromacutPrediction',
+                alt: 'landing.kromacutAutoPaintPredictionForTheGoldenWavesOfThe',
+                note: 'landing.autoPaintWithTheEightColorCalibratedFilamentProfile',
+            },
+            {
+                image: titanSlicerPreview,
+                kind: 'landing.slicerPreview',
+                alt: 'landing.crealityPrintSlicerPreviewOfTheTitanPosterWithIts',
+                note: 'landing.crealityHi04MmNozzleAnd008Mm',
+            },
+            {
+                image: titanFinished,
+                kind: 'landing.finishedPrint',
+                alt: 'landing.finishedTitanLayeredPrintWithGoldenYellowAndOrangeWave',
+                note: 'landing.theCompletedPrintPhotographedByItsMakerLightingAndCamera',
+            },
+        ],
     },
-];
-
-const batmangaShowcase: ShowcaseItem[] = [
     {
-        image: batmangaKromacutPreview,
-        alt: 'landing.kromacutAutoPaintPredictionOfTheBatmanJiroKuwataBatmanga',
+        title: 'Hope poster',
+        creator: 'vycdev',
+        dimensions: '72 \u00d7 108.4 \u00d7 3.04 mm',
+        photos: [
+            {
+                image: hopeKromacutPreview,
+                kind: 'landing.kromacutPrediction',
+                alt: 'landing.kromacutAutoPaintPredictionForALayeredHopePosterPrint',
+                note: 'landing.autoPaintPredictionUsingTheAvailableCalibratedFilamentProfile',
+            },
+            {
+                image: hopeSlicerPreview,
+                kind: 'landing.slicerPreview',
+                alt: 'landing.slicerPreviewOfTheLayeredHopePosterPrint',
+                note: 'landing.thePhysicalLayerPlanPreparedForPrintingWithoutARed',
+            },
+            {
+                image: hopeFinished,
+                kind: 'landing.finishedPrint',
+                alt: 'landing.finishedLayeredHopePosterPrintShowingOrangeAndPurpleBlue',
+                note: 'landing.paleYellowMatchedMostCloselyRedPrintedOrangeCyanLeaned',
+            },
+        ],
+    },
+    {
         title: 'Batman: The Jiro Kuwata Batmanga',
-        kind: 'landing.kromacutPrediction',
         creator: 'vycdev',
         dimensions: 'landing.text6581000MmFootprint',
-        note: 'landing.autoPaintWithDeepOptimizationEnhancedMatchingAndPreserveColor',
-    },
-    {
-        image: batmangaSlicerPreview,
-        alt: 'landing.crealityPrintSlicerPreviewOfTheBatmangaCoverAndFilament',
-        title: 'Batman: The Jiro Kuwata Batmanga',
-        kind: 'landing.slicerPreview',
-        creator: 'vycdev',
-        note: 'landing.crealityHi04MmNozzleAnd008Mm2',
-    },
-    {
-        image: batmangaFinished,
-        alt: 'landing.finishedBatmangaLayeredPrintWithAYellowJapaneseTitleTan',
-        title: 'Batman: The Jiro Kuwata Batmanga',
-        kind: 'landing.finishedPrint',
-        creator: 'vycdev',
-        note: 'landing.theCompletedPrintPhotographedByItsMakerTheLargeTitle',
         artwork: {
             label: 'Jiro Kuwata / DC — Batman: The Jiro Kuwata Batmanga, Book 1',
             href: 'https://m.media-amazon.com/images/I/81rOZq5ZgqL._AC_UF1000,1000_QL80_.jpg',
         },
+        photos: [
+            {
+                image: batmangaKromacutPreview,
+                kind: 'landing.kromacutPrediction',
+                alt: 'landing.kromacutAutoPaintPredictionOfTheBatmanJiroKuwataBatmanga',
+                note: 'landing.autoPaintWithDeepOptimizationEnhancedMatchingAndPreserveColor',
+            },
+            {
+                image: batmangaSlicerPreview,
+                kind: 'landing.slicerPreview',
+                alt: 'landing.crealityPrintSlicerPreviewOfTheBatmangaCoverAndFilament',
+                note: 'landing.crealityHi04MmNozzleAnd008Mm2',
+            },
+            {
+                image: batmangaFinished,
+                kind: 'landing.finishedPrint',
+                alt: 'landing.finishedBatmangaLayeredPrintWithAYellowJapaneseTitleTan',
+                note: 'landing.theCompletedPrintPhotographedByItsMakerTheLargeTitle',
+            },
+        ],
     },
-];
-
-const narutoShowcase: ShowcaseItem[] = [
     {
-        image: narutoKromacutPreview,
-        alt: 'landing.kromacutAutoPaintPredictionOfNarutoLookingUpAtA',
         title: 'Naruto',
-        kind: 'landing.kromacutPrediction',
         creator: 'vycdev',
         dimensions: 'landing.text11041902MmFootprint',
-        note: 'landing.autoPaintWithTheEightColorCalibratedFilamentProfile0',
-    },
-    {
-        image: narutoSlicerPreview,
-        alt: 'landing.crealityPrintSlicerPreviewOfTheNarutoPrintWithSeven',
-        title: 'Naruto',
-        kind: 'landing.slicerPreview',
-        creator: 'vycdev',
-        note: 'landing.crealityHi04MmNozzleAnd008Mm3',
-    },
-    {
-        image: narutoFinished,
-        alt: 'landing.finishedNarutoLayeredPrintWithYellowHairOrangeClothingAnd',
-        title: 'Naruto',
-        kind: 'landing.finishedPrint',
-        creator: 'vycdev',
-        note: 'landing.theCompletedOvernightPrintPhotographedByItsMakerLightingAnd',
         artwork: { label: 'Naruto', href: 'https://in.pinterest.com/pin/169870217190172931/' },
+        photos: [
+            {
+                image: narutoKromacutPreview,
+                kind: 'landing.kromacutPrediction',
+                alt: 'landing.kromacutAutoPaintPredictionOfNarutoLookingUpAtA',
+                note: 'landing.autoPaintWithTheEightColorCalibratedFilamentProfile0',
+            },
+            {
+                image: narutoSlicerPreview,
+                kind: 'landing.slicerPreview',
+                alt: 'landing.crealityPrintSlicerPreviewOfTheNarutoPrintWithSeven',
+                note: 'landing.crealityHi04MmNozzleAnd008Mm3',
+            },
+            {
+                image: narutoFinished,
+                kind: 'landing.finishedPrint',
+                alt: 'landing.finishedNarutoLayeredPrintWithYellowHairOrangeClothingAnd',
+                note: 'landing.theCompletedOvernightPrintPhotographedByItsMakerLightingAnd',
+            },
+        ],
     },
 ];
-
-const showcaseGroups = [
-    ...communityShowcase,
-    ...titanShowcase,
-    ...hopeShowcase,
-    ...batmangaShowcase,
-    ...narutoShowcase,
-].reduce<ShowcaseItem[][]>((groups, item) => {
-    const group = groups.find((entries) => entries[0].title === item.title);
-    if (group) group.push(item);
-    else groups.push([item]);
-    return groups;
-}, []);
 
 function ExternalArrow() {
     return <ArrowRight aria-hidden="true" className="h-4 w-4" />;
 }
 
-function ShowcaseCard({ items }: { items: ShowcaseItem[] }) {
+function ShowcaseCard({ project }: { project: ShowcaseProject }) {
     const { t } = useTranslation('public');
-    const project = items[0];
-    const artwork = items.find((item) => item.artwork)?.artwork;
+    const { artwork, photos, post, thumbnail } = project;
+    const frame =
+        thumbnail === 'square'
+            ? 'aspect-square'
+            : thumbnail === 'portrait'
+              ? 'aspect-[4/5]'
+              : 'h-72 sm:h-80';
+    const columns = thumbnail
+        ? 'grid-cols-2 gap-3 sm:gap-6' + (photos.length === 3 ? ' sm:grid-cols-3' : '')
+        : 'gap-6 sm:grid-cols-2' + (photos.length === 3 ? ' lg:grid-cols-3' : '');
     const sourceLinkClassName =
         'inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-blue-700 underline underline-offset-4 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-blue-300';
     return (
-        <article className="overflow-hidden rounded-xl border border-slate-200/90 bg-white/90 shadow-md shadow-slate-200/60 dark:border-border dark:bg-background/70 dark:shadow-sm dark:shadow-black/20">
+        <article
+            className={`flex flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white/90 shadow-md shadow-slate-200/60 dark:border-border dark:bg-background/70 dark:shadow-sm dark:shadow-black/20 ${thumbnail === 'portrait' ? '' : 'col-span-full'}`}
+        >
             <header className="flex flex-col gap-4 border-b border-border/70 p-5 sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -320,7 +430,7 @@ function ShowcaseCard({ items }: { items: ShowcaseItem[] }) {
                         </p>
                     </div>
                     <span className="rounded-full border border-blue-500/25 bg-blue-500/10 px-2.5 py-1 text-xs font-bold text-blue-700 dark:text-blue-300">
-                        {t('landing.photos', { count: items.length })}
+                        {t('landing.photos', { count: photos.length })}
                     </span>
                 </div>
                 {project.dimensions && (
@@ -335,30 +445,32 @@ function ShowcaseCard({ items }: { items: ShowcaseItem[] }) {
                     </p>
                 )}
             </header>
-            <div
-                className={`grid gap-6 p-5 sm:grid-cols-2 sm:p-6 ${items.length > 2 ? 'lg:grid-cols-3' : ''}`}
-            >
-                {items.map((item, index) => (
-                    <figure key={item.image} className="min-w-0">
+            <div className={`grid flex-1 p-5 sm:p-6 ${columns}`}>
+                {photos.map((item, index) => (
+                    <figure
+                        key={item.image}
+                        className={`min-w-0 ${thumbnail && index === 2 ? 'max-sm:col-span-2' : ''}`}
+                    >
                         <a
                             href={item.image}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={t('landing.openPhoto', {
-                                title: item.title,
+                                title: project.title,
                                 kind: t(item.kind),
                                 index: index + 1,
                             })}
-                            className="block h-72 overflow-hidden rounded-lg bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-80"
+                            className={`block overflow-hidden rounded-lg bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${frame}`}
                         >
                             <img
                                 src={item.image}
                                 alt={t(item.alt)}
                                 loading="lazy"
-                                className="h-full w-full object-contain"
+                                className={`h-full w-full ${item.crop ? 'object-cover' : 'object-contain'}`}
+                                style={item.crop}
                             />
                         </a>
-                        <figcaption className="mt-4 space-y-3">
+                        <figcaption className="mt-3 space-y-3 break-words">
                             <p className="text-sm font-bold text-blue-700 dark:text-blue-300">
                                 {t(item.kind)}
                             </p>
@@ -373,14 +485,14 @@ function ShowcaseCard({ items }: { items: ShowcaseItem[] }) {
             </div>
             <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border/70 px-5 py-3 text-sm text-muted-foreground sm:px-6">
                 <p>{t('landing.openAnyPhotoAtFullSize')}</p>
-                {project.href && (
+                {post && (
                     <a
-                        href={project.href}
+                        href={post.href}
                         target="_blank"
                         rel="noopener noreferrer"
                         className={sourceLinkClassName}
                     >
-                        {t('landing.viewRedditPost')}
+                        {t(post.label)}
                         <ExternalArrow />
                     </a>
                 )}
@@ -880,7 +992,7 @@ export default function LandingPage() {
                 className="border-y border-slate-200/90 bg-white/65 dark:border-border/70 dark:bg-card/30"
             >
                 <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
-                    <div className="max-w-2xl">
+                    <div className="max-w-4xl">
                         <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700 dark:text-blue-300">
                             {t('landing.communityShowcase')}
                         </p>
@@ -893,9 +1005,12 @@ export default function LandingPage() {
                             )}
                         </p>
                     </div>
-                    <div data-testid="community-gallery" className="mt-10 grid grid-cols-1 gap-8">
-                        {showcaseGroups.map((items) => (
-                            <ShowcaseCard key={items[0].title} items={items} />
+                    <div
+                        data-testid="community-gallery"
+                        className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2"
+                    >
+                        {showcaseProjects.map((project) => (
+                            <ShowcaseCard key={project.title} project={project} />
                         ))}
                     </div>
                     <div className="mt-8 flex flex-col gap-4 rounded-xl border border-blue-500/20 bg-blue-500/5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
