@@ -30,6 +30,8 @@ Der Web- und der Desktop-Editor suchen beim Öffnen und bei sichtbarem Fenster a
 
 Jede Mitteilung erscheint einmal pro Browserprofil oder Desktop-App und verschwindet nach Ablauf. Mit × kannst du sie schließen. Das Deaktivieren der Mitteilungen hat keine Auswirkung auf die Suche nach Desktop-Updates.
 
+Mitteilungen können formatierten Text, Links und Bilder enthalten. Beim Laden eines Bildes erhält der Bildanbieter die üblichen Verbindungsdaten. Links öffnen sich in einem neuen Tab oder im Standardbrowser.
+
 ## Arbeitsbereichsmodi
 
 Mit **2D** und **3D** wechselst du zwischen Bildvorbereitung und Modellerzeugung.

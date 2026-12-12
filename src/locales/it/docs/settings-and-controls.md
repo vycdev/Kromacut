@@ -30,6 +30,8 @@ L’editor web e quello desktop cercano avvisi su GitHub all’apertura e ogni 1
 
 Ogni annuncio appare una sola volta in questo profilo del browser o nell’app desktop e scompare alla scadenza. Chiudilo con ×. Disattivare gli annunci non modifica la verifica degli aggiornamenti dell’app desktop.
 
+Gli avvisi possono includere testo formattato, link e immagini. Quando viene caricata un’immagine, il server che la ospita riceve i normali dati di connessione. I link si aprono in una nuova scheda o nel browser predefinito.
+
 ## Modalità dell’area di lavoro
 
 Usa **2D** e **3D** per passare da preparazione a generazione.

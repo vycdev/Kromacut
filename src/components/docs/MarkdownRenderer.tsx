@@ -43,6 +43,9 @@ function renderInlineNodes(
         if (node.type === 'emphasis') {
             return <em key={key}>{renderInlineNodes(node.children, props, key)}</em>;
         }
+        if (node.type === 'strikethrough') {
+            return <del key={key}>{renderInlineNodes(node.children, props, key)}</del>;
+        }
         if (node.type === 'image') {
             const src = resolveDocAsset(node.src);
             if (!src) {

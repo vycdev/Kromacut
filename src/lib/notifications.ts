@@ -6,6 +6,27 @@ export const NOTIFICATIONS_URL =
 export const NOTIFICATIONS_ENABLED_KEY = 'kromacut:notifications-enabled';
 export const NOTIFICATION_POLL_MS = 15 * 60 * 1000;
 
+/** Remote copy can point at web pages, never app routes, files or script URLs. */
+export function announcementLink(href: string): string | null {
+    if (!/^https:\/\/[^/]/i.test(href) || /[\s\\\p{Cc}]/u.test(href)) return null;
+    try {
+        const url = new URL(href);
+        if (url.username || url.password) return null;
+        return url.href;
+    } catch {
+        return null;
+    }
+}
+
+/** Resolve relative image paths against the feed, never against the local WebView. */
+export function announcementImage(src: string): string | null {
+    if (/^https:/i.test(src)) return announcementLink(src);
+    if (!src || /^[/?#]/.test(src) || /[:\\\p{Cc}]/u.test(src)) return null;
+    const root = new URL('.', NOTIFICATIONS_URL);
+    const url = new URL(src, root);
+    return url.href.startsWith(root.href) && url.pathname !== root.pathname ? url.href : null;
+}
+
 interface Copy {
     title: string;
     message: string;

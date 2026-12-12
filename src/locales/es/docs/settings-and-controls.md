@@ -30,6 +30,8 @@ El editor web y el de escritorio buscan avisos en GitHub al abrirse y cada 15 mi
 
 Cada anuncio aparece una sola vez en este perfil del navegador o en la aplicación de escritorio y desaparece al caducar. Ciérralo con ×. Desactivar los anuncios no afecta a la búsqueda de actualizaciones de escritorio.
 
+Los avisos pueden incluir texto con formato, enlaces e imágenes. Al cargar una imagen, el servidor que la aloja recibe los datos de conexión habituales. Los enlaces se abren en una pestaña nueva o en el navegador predeterminado.
+
 ## Modos del espacio de trabajo
 
 Usa **2D** y **3D** para alternar entre preparación de imagen y generación del modelo.

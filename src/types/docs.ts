@@ -16,6 +16,7 @@ export type MarkdownInlineNode =
     | { type: 'text'; value: string }
     | { type: 'strong'; children: MarkdownInlineNode[] }
     | { type: 'emphasis'; children: MarkdownInlineNode[] }
+    | { type: 'strikethrough'; children: MarkdownInlineNode[] }
     | { type: 'code'; value: string }
     | { type: 'link'; href: string; children: MarkdownInlineNode[] }
     | { type: 'image'; src: string; alt: string; title?: string };

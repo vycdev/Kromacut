@@ -30,6 +30,8 @@ Editorul web și cel desktop caută anunțuri pe GitHub la deschidere și la fie
 
 Fiecare anunț apare o singură dată în acest profil de browser sau în aplicația desktop și dispare când expiră. Îl poți închide cu ×. Dezactivarea anunțurilor nu schimbă verificarea actualizărilor aplicației desktop.
 
+Anunțurile pot include text formatat, linkuri și imagini. La încărcarea unei imagini, serverul care o găzduiește primește datele obișnuite de conectare. Linkurile se deschid într-o filă nouă sau în browserul implicit.
+
 ## Modurile spațiului de lucru
 
 Folosește butoanele **2D** și **3D** pentru a comuta între pregătirea imaginii și generarea modelului.

@@ -2,6 +2,7 @@ import { Bell, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { NotificationMarkdown } from './NotificationMarkdown';
 import { useAppNotifications } from '@/hooks/useAppNotifications';
 import { matchLanguage } from '@/lib/languagePreferences';
 
@@ -36,12 +37,7 @@ export function AppNotificationCard() {
                             >
                                 {copy.title}
                             </h4>
-                            <p
-                                dir="auto"
-                                className="whitespace-pre-line text-xs leading-5 text-muted-foreground"
-                            >
-                                {copy.message}
-                            </p>
+                            <NotificationMarkdown message={copy.message} />
                         </div>
                         <Button
                             variant="ghost"

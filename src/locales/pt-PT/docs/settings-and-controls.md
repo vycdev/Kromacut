@@ -30,6 +30,8 @@ O editor Web e o de computador procuram avisos no GitHub ao abrir e a cada 15 mi
 
 Cada anúncio aparece uma única vez neste perfil do navegador ou na aplicação para computador e desaparece quando expira. Feche-o com ×. Desativar os anúncios não altera a verificação de atualizações da aplicação.
 
+Os avisos podem incluir texto formatado, ligações e imagens. Ao carregar uma imagem, o servidor que a aloja recebe os dados de ligação habituais. As ligações abrem num novo separador ou no navegador predefinido.
+
 ## Modos da área de trabalho
 
 Use **2D** e **3D** para alternar preparação da imagem e geração do modelo.

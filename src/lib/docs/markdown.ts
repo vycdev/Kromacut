@@ -4,8 +4,8 @@ import type {
     MarkdownListItem,
     ParsedMarkdown,
     TocEntry,
-} from '@/types/docs';
-import { createSlugger } from './slug';
+} from '../../types/docs.ts';
+import { createSlugger } from './slug.ts';
 
 interface ParsedListLine {
     indent: number;
@@ -27,8 +27,9 @@ function plainText(nodes: MarkdownInlineNode[]): string {
         .join('');
 }
 
-function findClosingParen(value: string, start: number): number {
+function findClosing(value: string, start: number, open: string, close: string): number {
     let escaped = false;
+    let depth = 0;
     for (let i = start; i < value.length; i++) {
         const char = value[i];
         if (escaped) {
@@ -39,7 +40,11 @@ function findClosingParen(value: string, start: number): number {
             escaped = true;
             continue;
         }
-        if (char === ')') return i;
+        if (char === open) depth++;
+        if (char === close) {
+            if (depth === 0) return i;
+            depth--;
+        }
     }
     return -1;
 }
@@ -54,6 +59,10 @@ function parseLinkDestination(raw: string): { href: string; title?: string } {
 }
 
 export function parseInline(value: string): MarkdownInlineNode[] {
+    return inlineContent(value, true);
+}
+
+function inlineContent(value: string, allowLinks: boolean): MarkdownInlineNode[] {
     const nodes: MarkdownInlineNode[] = [];
     let index = 0;
 
@@ -83,70 +92,43 @@ export function parseInline(value: string): MarkdownInlineNode[] {
             }
         }
 
-        if (value.startsWith('![', index)) {
-            const labelEnd = value.indexOf(']', index + 2);
-            if (labelEnd !== -1 && value[labelEnd + 1] === '(') {
-                const hrefEnd = findClosingParen(value, labelEnd + 2);
+        const image = value.startsWith('![', index);
+        if (image || (allowLinks && value[index] === '[')) {
+            const start = index + (image ? 2 : 1);
+            const end = findClosing(value, start, '[', ']');
+            if (end !== -1 && value[end + 1] === '(') {
+                const hrefEnd = findClosing(value, end + 2, '(', ')');
                 if (hrefEnd !== -1) {
-                    const { href, title } = parseLinkDestination(
-                        value.slice(labelEnd + 2, hrefEnd)
+                    const { href, title } = parseLinkDestination(value.slice(end + 2, hrefEnd));
+                    const label = value.slice(start, end);
+                    // An image may be a link label, but links cannot contain other links.
+                    nodes.push(
+                        image
+                            ? { type: 'image', src: href, alt: label, title }
+                            : { type: 'link', href, children: inlineContent(label, false) }
                     );
-                    nodes.push({
-                        type: 'image',
-                        src: href,
-                        alt: value.slice(index + 2, labelEnd),
-                        title,
-                    });
                     index = hrefEnd + 1;
                     continue;
                 }
             }
         }
 
-        if (value[index] === '[') {
-            const labelEnd = value.indexOf(']', index + 1);
-            if (labelEnd !== -1 && value[labelEnd + 1] === '(') {
-                const hrefEnd = findClosingParen(value, labelEnd + 2);
-                if (hrefEnd !== -1) {
-                    const { href } = parseLinkDestination(value.slice(labelEnd + 2, hrefEnd));
-                    nodes.push({
-                        type: 'link',
-                        href,
-                        children: parseInline(value.slice(index + 1, labelEnd)),
-                    });
-                    index = hrefEnd + 1;
-                    continue;
-                }
+        const char = value[index];
+        if (char === '*' || char === '_' || value.startsWith('~~', index)) {
+            let marker = char;
+            if (value[index + 1] === char) {
+                marker += char;
+                if (char !== '~' && value[index + 2] === char) marker += char;
             }
-        }
-
-        const strongMarker = value.startsWith('**', index)
-            ? '**'
-            : value.startsWith('__', index)
-              ? '__'
-              : undefined;
-        if (strongMarker) {
-            const end = value.indexOf(strongMarker, index + 2);
-            if (end > index + 2) {
-                nodes.push({
-                    type: 'strong',
-                    children: parseInline(value.slice(index + 2, end)),
-                });
-                index = end + 2;
-                continue;
-            }
-        }
-
-        const emphasisMarker =
-            value[index] === '*' || value[index] === '_' ? value[index] : undefined;
-        if (emphasisMarker) {
-            const end = value.indexOf(emphasisMarker, index + 1);
-            if (end > index + 1) {
-                nodes.push({
-                    type: 'emphasis',
-                    children: parseInline(value.slice(index + 1, end)),
-                });
-                index = end + 1;
+            const start = index + marker.length;
+            const end = value.indexOf(marker, start);
+            if (end > start) {
+                const children = inlineContent(value.slice(start, end), allowLinks);
+                if (marker === '~~') nodes.push({ type: 'strikethrough', children });
+                else if (marker.length === 1) nodes.push({ type: 'emphasis', children });
+                else if (marker.length === 2) nodes.push({ type: 'strong', children });
+                else nodes.push({ type: 'strong', children: [{ type: 'emphasis', children }] });
+                index = end + marker.length;
                 continue;
             }
         }
@@ -180,7 +162,11 @@ function isBlockStart(line: string): boolean {
     );
 }
 
-function parseList(lines: string[], start: number): { block: MarkdownBlock; next: number } {
+function parseList(
+    lines: string[],
+    start: number,
+    separator: string
+): { block: MarkdownBlock; next: number } {
     const first = parseListLine(lines[start]);
     if (!first) {
         return { block: { type: 'list', ordered: false, items: [] }, next: start + 1 };
@@ -195,7 +181,7 @@ function parseList(lines: string[], start: number): { block: MarkdownBlock; next
 
         if (parsed.indent > first.indent) {
             if (items.length === 0) break;
-            const nested = parseList(lines, index);
+            const nested = parseList(lines, index, separator);
             items[items.length - 1].nested.push(nested.block);
             index = nested.next;
             continue;
@@ -226,7 +212,7 @@ function parseList(lines: string[], start: number): { block: MarkdownBlock; next
         }
 
         items.push({
-            children: parseInline(parts.join(' ')),
+            children: parseInline(parts.join(separator)),
             nested: [],
         });
     }
@@ -262,11 +248,11 @@ function parseTable(lines: string[], start: number): { block: MarkdownBlock; nex
     };
 }
 
-function parseBlocks(lines: string[], start = 0, stopOnBlockquoteEnd = false) {
+function parseBlocks(lines: string[], separator: string) {
     const slugger = createSlugger();
     const blocks: MarkdownBlock[] = [];
     const toc: TocEntry[] = [];
-    let index = start;
+    let index = 0;
 
     while (index < lines.length) {
         const line = lines[index];
@@ -276,8 +262,6 @@ function parseBlocks(lines: string[], start = 0, stopOnBlockquoteEnd = false) {
             index++;
             continue;
         }
-
-        if (stopOnBlockquoteEnd && !trimmed.startsWith('>')) break;
 
         if (trimmed.startsWith('```')) {
             const language = trimmed.slice(3).trim() || undefined;
@@ -316,12 +300,12 @@ function parseBlocks(lines: string[], start = 0, stopOnBlockquoteEnd = false) {
                 quoteLines.push(lines[index].replace(/^\s*>\s?/, ''));
                 index++;
             }
-            blocks.push({ type: 'blockquote', blocks: parseBlocks(quoteLines).blocks });
+            blocks.push({ type: 'blockquote', blocks: parseBlocks(quoteLines, separator).blocks });
             continue;
         }
 
         if (parseListLine(line)) {
-            const list = parseList(lines, index);
+            const list = parseList(lines, index, separator);
             blocks.push(list.block);
             index = list.next;
             continue;
@@ -351,15 +335,18 @@ function parseBlocks(lines: string[], start = 0, stopOnBlockquoteEnd = false) {
             paragraphLines.push(lines[index].trim());
             index++;
         }
-        blocks.push({ type: 'paragraph', children: parseInline(paragraphLines.join(' ')) });
+        blocks.push({ type: 'paragraph', children: parseInline(paragraphLines.join(separator)) });
     }
 
     return { blocks, toc, next: index };
 }
 
-export function parseMarkdown(markdown: string): ParsedMarkdown {
+export function parseMarkdown(
+    markdown: string,
+    options: { preserveLineBreaks?: boolean } = {}
+): ParsedMarkdown {
     const normalized = markdown.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-    const parsed = parseBlocks(normalized.split('\n'));
+    const parsed = parseBlocks(normalized.split('\n'), options.preserveLineBreaks ? '\n' : ' ');
     return {
         blocks: parsed.blocks,
         toc: parsed.toc,

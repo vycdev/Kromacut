@@ -132,10 +132,93 @@ test('@smoke Settings stops feed requests across reloads and defers new notices 
     await expect(card(page)).toContainText(first.title);
 });
 
-test('@smoke desktop CSP permits the feed and translated messages render as text', async ({
+test('@smoke notification Markdown preserves lines, lists, and a linked image on the web', async ({
+    page,
+    context,
+}) => {
+    const target = 'https://example.com/guide?printer=U1&layers=4#setup';
+    const src = new URL('images/print.png', NOTIFICATIONS_URL).href;
+    const message = [
+        '**First line**',
+        '*Second line*',
+        '',
+        '- Try `Auto-paint`',
+        '- ~~Old~~ ***New***',
+        '',
+        '[![Example print](images/print.png)](' + target + ')',
+    ].join('\n');
+    await page.route(NOTIFICATIONS_URL, (route) =>
+        route.fulfill({ json: { notifications: [{ ...first, message }] } })
+    );
+    await page.route(src, (route) => route.fulfill({ path: 'public/Logo.png' }));
+    await context.route('https://example.com/**', (route) =>
+        route.fulfill({ contentType: 'text/html', body: '<title>Print guide</title>' })
+    );
+    await page.setViewportSize({ width: 360, height: 480 });
+    const requested = page.waitForRequest(src);
+    await page.goto('/app');
+    const notice = card(page);
+    const bold = notice.locator('p strong').first();
+    const italic = notice.locator('p em').first();
+    await expect(bold).toHaveText('First line');
+    await expect(italic).toHaveText('Second line');
+    expect((await italic.boundingBox())!.y).toBeGreaterThan((await bold.boundingBox())!.y);
+    await expect(notice.getByRole('listitem')).toHaveCount(2);
+    await expect(notice.locator('code')).toHaveText('Auto-paint');
+    await expect(notice.locator('del')).toHaveText('Old');
+    await expect(notice.locator('strong em')).toHaveText('New');
+    const image = notice.getByRole('img', { name: 'Example print' });
+    await expect(image).toHaveAttribute('src', src);
+    expect(await (await requested).headerValue('referer')).toBeNull();
+    await expect
+        .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+    await expect(dismiss(page)).toBeInViewport({ ratio: 1 });
+    const link = notice.getByRole('link');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    const popup = page.waitForEvent('popup');
+    await link.click();
+    const tab = await popup;
+    await expect(tab).toHaveURL(target);
+    await tab.close();
+    await expect(page).toHaveURL(/\/app$/);
+    await dismiss(page).click();
+    await expect(notice).toHaveCount(0);
+});
+
+test('@smoke broken images fall back to alt text and unsafe links or HTML stay inert', async ({
     page,
 }) => {
-    await fakeDesktopBeforeLoad(page);
+    const message = [
+        '![Missing preview](https://example.com/missing.png)',
+        '![Local file](file:///tmp/test)',
+        '[Unsafe](javascript:alert(1))',
+        '[Insecure](http://example.com/)',
+        '<img src="bad"> <script>bad()</script>',
+        '[Valid link](https://example.com/)',
+    ].join('\n');
+    await page.route(NOTIFICATIONS_URL, (route) =>
+        route.fulfill({ json: { notifications: [{ ...first, message }] } })
+    );
+    await page.route('https://example.com/missing.png', (route) => route.fulfill({ status: 404 }));
+    await page.goto('/app');
+    const notice = card(page);
+    await expect(notice).toContainText('Missing preview');
+    await expect(notice).toContainText('Local file');
+    await expect(notice).toContainText('Unsafe');
+    await expect(notice).toContainText('<img src="bad"> <script>bad()</script>');
+    await expect(notice.locator('img, script')).toHaveCount(0);
+    await expect(notice.getByRole('link')).toHaveText('Valid link');
+});
+
+test('@smoke desktop CSP permits translated Markdown images and opens links in the system browser', async ({
+    page,
+}) => {
+    await fakeDesktopBeforeLoad(page, (native) => {
+        native.handle('open_announcement_link', ({ url }: { url: string }) => {
+            document.body.dataset.openedLink = url;
+        });
+    });
     const { app } = JSON.parse(await readFile('src-tauri/tauri.conf.json', 'utf8'));
     await page.route('**/app', async (route) => {
         const response = await route.fetch();
@@ -145,14 +228,27 @@ test('@smoke desktop CSP permits the feed and translated messages render as text
         });
     });
     await page.addInitScript(() => localStorage.setItem('kromacut.language.v1', 'ro'));
-    const ro = { title: 'Noutăți', message: '<img src="bad"> Test' };
+    const target = 'https://example.com/guide?printer=U1&layers=4#setup';
+    const src = 'https://example.com/preview.png';
+    await page.route(src, (route) => route.fulfill({ path: 'public/favicon-32x32.png' }));
+    const ro = {
+        title: 'Noutăți',
+        message: '**Salut**\n[Detalii](' + target + ')\n![Exemplu](' + src + ')',
+    };
     await page.route(NOTIFICATIONS_URL, (route) =>
         route.fulfill({ json: { notifications: [{ ...first, translations: { ro } }] } })
     );
     await page.goto('/app');
     await expect(card(page)).toContainText(ro.title);
-    await expect(card(page)).toContainText(ro.message);
-    await expect(card(page).locator('img')).toHaveCount(0);
+    await expect(card(page).locator('strong')).toHaveText('Salut');
+    await expect(card(page).getByRole('img', { name: 'Exemplu' })).toHaveJSProperty(
+        'naturalWidth',
+        32
+    );
+    await card(page).getByRole('link', { name: 'Detalii' }).click();
+    await expect(page.locator('body')).toHaveAttribute('data-opened-link', target);
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(card(page)).toBeVisible();
 });
 
 test('@smoke an unavailable feed leaves the editor usable and recovers when back online', async ({

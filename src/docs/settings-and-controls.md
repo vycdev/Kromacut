@@ -30,6 +30,8 @@ The web and desktop editors check GitHub for announcements on opening and every 
 
 Each announcement appears once in this browser profile or desktop app and disappears when it expires. Dismiss it with the × button. Turning off announcements leaves desktop update checks unchanged.
 
+Announcements can include formatted text, links and images. Loading an image shares normal connection information with the image host. Links open in a new tab or in your system browser.
+
 ## Workspace Modes
 
 Use the **2D** and **3D** buttons to switch between image preparation and model generation.

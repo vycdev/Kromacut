@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isActive, parseNotificationFeed } from '../src/lib/notifications.ts';
+import { parseInline, parseMarkdown } from '../src/lib/docs/markdown.ts';
+import {
+    announcementLink,
+    announcementImage,
+    NOTIFICATIONS_URL,
+    isActive,
+    parseNotificationFeed,
+} from '../src/lib/notifications.ts';
 
 const notice = {
     id: '60fc2795-a156-45bb-aec3-7ae4ee40982b',
@@ -78,4 +85,65 @@ test('keep only plain copy and complete translations in supported languages', ()
     });
     assert.deepEqual(item.translations, { ro });
     assert.ok(!('url' in item));
+});
+
+test('notification Markdown keeps single line breaks while docs still join wrapped text', () => {
+    const source = 'First\r\n**bold** and *italic*\n\n- One\n- Two';
+    const normal = parseMarkdown(source);
+    const announcement = parseMarkdown(source, { preserveLineBreaks: true });
+    const [paragraph, list] = announcement.blocks;
+    assert.equal(paragraph.type, 'paragraph');
+    assert.deepEqual(paragraph.children, [
+        { type: 'text', value: 'First\n' },
+        { type: 'strong', children: [{ type: 'text', value: 'bold' }] },
+        { type: 'text', value: ' and ' },
+        { type: 'emphasis', children: [{ type: 'text', value: 'italic' }] },
+    ]);
+    assert.equal(list.type, 'list');
+    assert.equal(list.items.length, 2);
+    assert.equal(normal.blocks[0].type, 'paragraph');
+    assert.deepEqual(normal.blocks[0].children[0], { type: 'text', value: 'First ' });
+});
+
+test('linked images, balanced URLs, bold italics, and strikethrough are parsed as nodes', () => {
+    const [link] = parseInline('[![Print](images/art.png)](https://example.com/print_(U1))');
+    assert.equal(link.type, 'link');
+    assert.equal(link.href, 'https://example.com/print_(U1)');
+    assert.equal(link.children[0].type, 'image');
+    assert.equal(link.children[0].src, 'images/art.png');
+    assert.equal(link.children[0].alt, 'Print');
+    const [both, , deleted] = parseInline('***Details*** ~~Old~~');
+    assert.equal(both.type, 'strong');
+    assert.equal(both.children[0].type, 'emphasis');
+    assert.equal(deleted.type, 'strikethrough');
+});
+
+test('only HTTPS links and images or image paths in the notifications branch can load', () => {
+    const url = 'https://example.com/guide?printer=U1&layers=4#setup';
+    assert.equal(announcementLink(url), url);
+    assert.equal(announcementImage(url), url);
+    assert.equal(
+        announcementImage('./images/First print.png'),
+        new URL('images/First%20print.png', NOTIFICATIONS_URL).href
+    );
+    assert.equal(announcementLink('images/print.png'), null);
+    for (const invalid of [
+        '',
+        '/',
+        'http://example.com/foo',
+        'javascript:alert(1)',
+        'data:text/html,test',
+        'file:///local',
+        'https://',
+        'https://user@host/path',
+        '//example.com/a',
+        '../other/print.png',
+        '%2e%2e/not-the-feed',
+        'https://test.com/\nabc',
+        'https://example.com\\abc',
+        '\u0000//[',
+    ]) {
+        assert.equal(announcementLink(invalid), null, invalid);
+        assert.equal(announcementImage(invalid), null, invalid);
+    }
 });

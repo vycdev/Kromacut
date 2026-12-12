@@ -30,6 +30,8 @@ Sur le Web et sur ordinateur, l’éditeur consulte GitHub à l’ouverture puis
 
 Chaque annonce apparaît une seule fois dans ce profil de navigateur ou cette application de bureau et disparaît à son expiration. Fermez-la avec ×. Désactiver les annonces ne modifie pas la recherche de mises à jour de l’application.
 
+Les annonces peuvent contenir du texte mis en forme, des liens et des images. Au chargement d’une image, son hébergeur reçoit les informations de connexion habituelles. Les liens s’ouvrent dans un nouvel onglet ou dans le navigateur par défaut.
+
 ## Modes de l’espace de travail
 
 Utilisez les boutons **2D** et **3D** pour passer de la préparation d’image à la génération du modèle.
