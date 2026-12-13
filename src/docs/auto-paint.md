@@ -235,6 +235,17 @@ Turn on **Per-region stacks** to give each image color its own filament stack. N
 - Relief prints need more tool changes than the shared sequence. Flat Paint slabs are usually thinner, with about the same number of tool changes.
 - Height dithering does not apply, and Per-region stacks can't be combined with Multi-head. With Preserve color separation on, colors it keeps apart also stay apart on their own stacks, within its limit. Up to 128 image colors are planned, fewer on very large images; with more, the build uses the shared sequence, so quantize large palettes in 2D first.
 
+## Filler for hidden material
+
+Deep inside a print, the layers above can hide material completely. Under **Filler**, **Hidden material** prints that material in another filament from your profile, such as a cheap or plentiful one. Kromacut counts material as hidden only when the filler moves no predicted color by more than ΔE 1, so a thin dark foundation over a light filler stays as it is. **Auto** keeps the foundation and backing as before, and so does picking the foundation filament.
+
+- In Flat Paint and with Per-region stacks, the filler prints the hidden bottom layers of each color and the backing under shorter columns. It is one more filament object, named Filler, unless the same filament also prints visible layers.
+- With the shared swap sequence, only layers hidden under every color can change, so usually nothing is hidden. When something is, the print starts with the filler and swaps to the foundation.
+- In Multi-head mode, the filler goes on a spare head. Without one, it goes on a head whose filament those layers no longer need, and the Head Schedule adds a swap checkpoint after the filler layers.
+- The line under the choice shows how much of the slab the filler prints and how many swaps or tool changes it adds or saves. It also says when a layer holds more filaments than **Max filaments per layer**.
+
+Changing the filler marks the model outdated without running Auto-paint again, so rebuild to apply it. The 3D preview shows filler parts in the filler's color, and the layer range shows them inside the model. Print Instructions add a **Filler** box that says what to load.
+
 ## Multi-head printing
 
 Enable Multi-head mode in Auto-paint and choose 2–8 heads and a search depth. Building analyzes filament orders in the background and assigns each image region its own filament on each layer. The preview shows the simulated blend; Physical colors shows the actual filament. Multi-head and Flat Paint are mutually exclusive.

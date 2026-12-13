@@ -1,7 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { translateRuntimeMessage } from '../lib/runtimeMessages.ts';
-import type { Swatch, Filament, MultiHeadRangeAssignment, SmoothMeshingStrength } from '../types';
+import type {
+    Swatch,
+    Filament,
+    InstructionFiller,
+    MultiHeadRangeAssignment,
+    SmoothMeshingStrength,
+} from '../types';
+import { fillerSharePercent, sharedFillerSwapLayers } from '../lib/fillerFilament.ts';
 import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
 import type { WindowResult } from '../lib/multiHeadAnalysis';
 import { buildMultiHeadSchedule } from '../lib/multiHeadSchedule.ts';
@@ -40,6 +47,8 @@ export interface UseSwapPlanOptions {
     /** Per-region stacks put several filaments on a layer, so there is no manual swap sequence. */
     regionStacks?: boolean;
     smoothMeshingStrength?: SmoothMeshingStrength;
+    /** Filler filament the built model prints hidden material in (#275). */
+    filler?: InstructionFiller;
 }
 
 export function useSwapPlan({
@@ -61,6 +70,7 @@ export function useSwapPlan({
     flatPaintFaceUp = false,
     regionStacks = false,
     smoothMeshingStrength = 'none',
+    filler,
 }: UseSwapPlanOptions) {
     const { t } = useTranslation('printing');
     // Swap layers count from the printable first layer, the one the 3MF gives the slicer (#195).
@@ -74,7 +84,17 @@ export function useSwapPlan({
         // layer sequence.  patchedTransitionZones (from the multi-head analysis)
         // takes priority over the original autoPaintResult.layers so that any
         // reordered windows appear as additional swaps in the instructions.
-        const effectiveLayers = patchedTransitionZones ?? autoPaintResult?.layers;
+        // A shared-sequence filler is one more swap step at the bottom.
+        const fillerLayers = patchedTransitionZones ? 0 : (filler?.sharedLayers ?? 0);
+        const fillerTop =
+            fillerLayers > 0
+                ? (autoPaintResult?.finalStack?.layers[fillerLayers - 1]?.endHeight ?? 0)
+                : 0;
+        const effectiveLayers =
+            patchedTransitionZones ??
+            (autoPaintResult?.layers && filler && fillerTop > 0
+                ? sharedFillerSwapLayers(autoPaintResult.layers, fillerTop, filler.hex)
+                : autoPaintResult?.layers);
         if (paintMode === 'autopaint' && effectiveLayers && effectiveLayers.length > 0) {
             const plan: SwapEntry[] = [];
             effectiveLayers.forEach(
@@ -148,6 +168,7 @@ export function useSwapPlan({
         patchedTransitionZones,
         flatPaint,
         regionStacks,
+        filler,
     ]);
 
     // Per-checkpoint head schedule for multi-head mode, ordered by layer number.
@@ -189,6 +210,31 @@ export function useSwapPlan({
         lines.push('Recommended: Layer loops: 1; Infill: 100%');
         lines.push('');
 
+        // The Filler box, mirrored. The shared sequence shows it as a swap step.
+        const appendFiller = () => {
+            if (!filler || filler.sharedLayers !== undefined) return;
+            const name = filler.name;
+            const summary = filler.summary;
+            lines.push('');
+            lines.push(`${t('printInstructions.fillerTitle')}:`);
+            const load = summary?.alsoVisible
+                ? t('printInstructions.fillerAlsoVisible', { name })
+                : summary?.multiHead
+                  ? t('printInstructions.fillerHeadSchedule', { name })
+                  : t('printInstructions.fillerLoad', { name });
+            lines.push(`- ${load.replace(/<swatch><\/swatch>\s*|<swatch\s*\/>\s*/g, '')}`);
+            if (summary) {
+                const share = fillerSharePercent(summary.share);
+                lines.push(
+                    `- ${
+                        share > 0
+                            ? t('printInstructions.fillerShare', { share })
+                            : t('autoPaintTab.fillerNothingHidden')
+                    }`
+                );
+            }
+        };
+
         if (flatPaint) {
             lines.push(
                 flatPaintFaceUp
@@ -212,6 +258,7 @@ export function useSwapPlan({
                 );
                 lines.push('- After printing, flip the piece over: the image side is the bottom.');
             }
+            appendFiller();
             appendFooter();
             return lines.map(translateRuntimeMessage).join('\n');
         }
@@ -223,6 +270,7 @@ export function useSwapPlan({
                 '- Assign each object to its filament in the slicer (multi-material printer required).'
             );
             lines.push('- Print as-is and face-up. Do not mirror the model in the slicer.');
+            appendFiller();
             appendFooter();
             return lines.map(translateRuntimeMessage).join('\n');
         }
@@ -247,6 +295,7 @@ export function useSwapPlan({
                 }
                 lines.push('');
             }
+            appendFiller();
         } else if (multiHeadMode) {
             // Match the panel: a pending multi-head build has no plan to print yet.
             lines.push(t('multiHead.buildSchedulePrompt').replace(/<\/?action>/g, ''));

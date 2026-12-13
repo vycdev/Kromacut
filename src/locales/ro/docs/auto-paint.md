@@ -233,6 +233,17 @@ Activează **Stive pe regiune** ca fiecare culoare din imagine să primească pr
 - Tipăririle în relief au nevoie de mai multe schimbări de sculă decât secvența comună. Plăcile Flat Paint sunt de obicei mai subțiri, cu aproximativ același număr de schimbări de sculă.
 - Dithering-ul de înălțime nu se aplică, iar stivele pe regiune nu pot fi combinate cu modul cu mai multe capete. Cu păstrarea separării culorilor activă, culorile pe care le ține separate rămân separate și pe propriile stive, în limita setată. Sunt planificate cel mult 128 de culori din imagine, mai puține pentru imaginile foarte mari; peste această limită modelul folosește secvența comună, așa că reduce mai întâi paletele mari în 2D.
 
+## Umplutură pentru materialul ascuns
+
+În interiorul unui print, straturile de deasupra pot ascunde complet materialul. La **Umplutură**, **Material ascuns** printează acel material cu alt filament din profilul tău, de exemplu unul ieftin sau din care ai mult. Kromacut consideră materialul ascuns doar dacă umplutura nu mută nicio culoare prezisă cu mai mult de ΔE 1, așa că o fundație subțire închisă peste o umplutură deschisă rămâne neschimbată. **Auto** păstrează fundația și umplerea din spate ca înainte, la fel ca alegerea filamentului de fundație.
+
+- În Flat Paint și cu stive pe regiune, umplutura printează straturile de jos ascunse ale fiecărei culori și umplerea de sub coloanele mai scurte. Este încă un obiect de filament, numit Filler, cu excepția cazului în care același filament printează și straturi vizibile.
+- Cu secvența comună de schimbări se pot schimba doar straturile ascunse sub toate culorile, așa că de obicei nu e nimic ascuns. Când este, printul începe cu umplutura și trece apoi la fundație.
+- În modul cu mai multe capete, umplutura merge pe un cap liber. Fără cap liber, merge pe un cap al cărui filament nu mai e necesar acelor straturi, iar programul capetelor adaugă un punct de schimbare după straturile de umplutură.
+- Rândul de sub alegere arată cât din placă printează umplutura și câte schimbări sau schimbări de unealtă adaugă sau economisește. Spune și când un strat are mai multe filamente decât **Număr maxim de filamente pe strat**.
+
+Schimbarea umpluturii marchează modelul ca neactualizat fără să ruleze din nou Auto-paint, așa că reconstruiește-l ca s-o aplici. Previzualizarea 3D arată părțile de umplutură în culoarea ei, iar intervalul de straturi le arată în interiorul modelului. Instrucțiunile de printare adaugă o casetă **Umplutură** care spune ce să încarci.
+
 ## Imprimarea cu mai multe capete
 
 Activează modul cu mai multe capete în Auto-paint și alege 2–8 capete și o profunzime de căutare. Construirea analizează ordinea filamentelor în fundal și atribuie fiecărei regiuni a imaginii propriul filament pe fiecare strat. Previzualizarea arată amestecul simulat; culorile fizice arată filamentul real. Modul cu mai multe capete și Flat Paint se exclud reciproc.

@@ -30,9 +30,13 @@ import { usePrintableFeatureSimulation } from '../hooks/usePrintableFeatureSimul
 import { useMultiHeadWorker } from '../hooks/useMultiHeadWorker';
 import { useRegionStacksWorker } from '../hooks/useRegionStacksWorker';
 import { normalizeMaxFilamentsPerLayer } from '../lib/regionStacks';
+import { applyFillerToBuild, effectiveFillerFilamentId } from '../lib/fillerFilament';
 import type {
     AutoPaintRepeatLimit,
     AutoPaintTransitionOpacity,
+    FillerResult,
+    FillerSummary,
+    InstructionFiller,
     RegionStackPlan,
     Swatch,
     SmoothMeshingStrength,
@@ -70,6 +74,8 @@ interface ThreeDControlsProps {
     builtState?: ThreeDControlsStateShape | null;
     /** Whether the model currently built in the preview/export pane is a Flat Paint slab. */
     builtFlatPaint?: boolean;
+    /** What the built model's filler does, as the preview reported it. */
+    builtFillerSummary?: FillerSummary | null;
     onChange?: (state: ThreeDControlsStateShape) => void;
     /**
      * Called whenever non-build settings change so the parent can keep
@@ -123,6 +129,7 @@ export default function ThreeDControls({
     imageDimensions,
     builtState = null,
     builtFlatPaint = false,
+    builtFillerSummary = null,
     onChange,
     onSettingsChange,
     persisted,
@@ -149,11 +156,25 @@ export default function ThreeDControls({
         setFilaments,
         addFilament,
         addFilamentWithProps,
-        removeFilament,
+        removeFilament: removeProfileFilament,
         updateFilament,
     } = useFilaments({
         initial: persisted?.filaments?.length ? persisted.filaments : undefined,
     });
+
+    // --- Filler for hidden material (#275); null is Auto ---
+    const [fillerFilamentId, setFillerFilamentId] = useState<string | null>(
+        persisted?.fillerFilamentId ?? null
+    );
+    // A deleted filler falls back to Auto.
+    const removeFilament = useCallback(
+        (id: string) => {
+            removeProfileFilament(id);
+            setFillerFilamentId((current) => (current === id ? null : current));
+        },
+        [removeProfileFilament]
+    );
+    const effectiveFillerId = effectiveFillerFilamentId(fillerFilamentId, filaments);
 
     // --- Profiles ---
     const profileManager = useProfileManager({
@@ -386,6 +407,7 @@ export default function ThreeDControls({
             multiHeadCount,
             multiHeadSearchDepth,
             multiHeadColorMode,
+            fillerFilamentId,
         }),
         [
             paintMode,
@@ -416,6 +438,7 @@ export default function ThreeDControls({
             multiHeadCount,
             multiHeadSearchDepth,
             multiHeadColorMode,
+            fillerFilamentId,
         ]
     );
 
@@ -538,6 +561,11 @@ export default function ThreeDControls({
         cancel: cancelRegionStacks,
     } = useRegionStacksWorker();
     const [buildRevision] = useState(createBuildRevision);
+    const multiHeadAnalysisRef = useRef<{
+        key: unknown[];
+        fillerId: string | null;
+        result: NonNullable<Awaited<ReturnType<typeof runMultiHead>>>;
+    } | null>(null);
     // Invalidate at commit time, before a worker continuation can publish a
     // snapshot for a previous image. Cleanup also guards component unmounts.
     useLayoutEffect(
@@ -642,6 +670,29 @@ export default function ThreeDControls({
     // reported one: there may be no filaments yet, or it is still waiting to run.
     const autoPaintInstructionsPending = !instructionAvailable && !builtState && !autoPaintError;
 
+    // The built model's filler, with what it does once the preview reports it.
+    const instructionFiller: InstructionFiller | undefined =
+        builtState?.paintMode === 'autopaint' && builtState.builtFiller
+            ? {
+                  ...builtState.builtFiller,
+                  summary:
+                      builtFillerSummary?.filamentId === builtState.builtFiller.filamentId
+                          ? builtFillerSummary
+                          : undefined,
+              }
+            : undefined;
+    // The result line describes the built model when it uses the chosen filler.
+    const fillerResult: FillerResult | undefined = !effectiveFillerId
+        ? undefined
+        : builtState?.paintMode !== 'autopaint' ||
+            (builtState.fillerFilamentId ?? null) !== effectiveFillerId
+          ? { status: 'pending' }
+          : !builtState.builtFiller
+            ? { status: 'nothing' }
+            : instructionFiller?.summary
+              ? { status: 'built', summary: instructionFiller.summary }
+              : { status: 'pending' };
+
     // --- Swap Plan ---
     const { swapPlan, multiHeadPlan, copied, copyToClipboard } = useSwapPlan({
         colorOrder: instructionColorOrder,
@@ -664,6 +715,7 @@ export default function ThreeDControls({
         flatPaintFaceUp: instructionFlatPaintFaceUp,
         regionStacks: instructionRegionStacks,
         smoothMeshingStrength: builtState?.smoothMeshingStrength ?? smoothMeshingStrength,
+        filler: instructionFiller,
     });
 
     // --- Apply handler ---
@@ -698,28 +750,60 @@ export default function ThreeDControls({
 
         let activeResult = null;
         if (multiHeadRequested && autoPaintResult) {
-            // Retain Auto-paint's regional priorities, including zero-weight
-            // colors whose physical regions still need filament assignments.
-            activeResult = await runMultiHead({
-                filaments,
+            const dithered = heightDithering && !preserveSeparation;
+            // The filler only changes head assignment, so a rebuild for a new
+            // filler with the same analysis inputs reuses the last analysis.
+            // Any other rebuild runs the analysis again.
+            const analysisKey = [
                 autoPaintResult,
-                imageSwatches: autoPaintImageSwatches,
+                filaments,
+                autoPaintImageSwatches,
                 layerHeight,
-                firstLayerHeight: slicerFirstLayerHeight,
-                n: multiHeadCount,
-                searchDepth: multiHeadSearchDepth,
-                colorMode: multiHeadColorMode,
-                heightDithering: heightDithering && !preserveSeparation,
-                ditherContext:
-                    heightDithering && !preserveSeparation && printableFeatureSimulation
-                        ? {
-                              pixels: printableFeatureSimulation,
-                              pixelSize,
-                              ditherLineWidth,
-                          }
-                        : undefined,
-            });
-            if (!isCurrentBuild()) return;
+                slicerFirstLayerHeight,
+                multiHeadCount,
+                multiHeadSearchDepth,
+                multiHeadColorMode,
+                dithered,
+                dithered ? printableFeatureSimulation : undefined,
+                dithered ? pixelSize : undefined,
+                dithered ? ditherLineWidth : undefined,
+            ];
+            const cached = multiHeadAnalysisRef.current;
+            if (
+                cached &&
+                cached.fillerId !== effectiveFillerId &&
+                cached.key.length === analysisKey.length &&
+                cached.key.every((value, index) => Object.is(value, analysisKey[index]))
+            ) {
+                activeResult = cached.result;
+                cached.fillerId = effectiveFillerId;
+            } else {
+                // Retain Auto-paint's regional priorities, including zero-weight
+                // colors whose physical regions still need filament assignments.
+                activeResult = await runMultiHead({
+                    filaments,
+                    autoPaintResult,
+                    imageSwatches: autoPaintImageSwatches,
+                    layerHeight,
+                    firstLayerHeight: slicerFirstLayerHeight,
+                    n: multiHeadCount,
+                    searchDepth: multiHeadSearchDepth,
+                    colorMode: multiHeadColorMode,
+                    heightDithering: dithered,
+                    ditherContext:
+                        dithered && printableFeatureSimulation
+                            ? {
+                                  pixels: printableFeatureSimulation,
+                                  pixelSize,
+                                  ditherLineWidth,
+                              }
+                            : undefined,
+                });
+                if (!isCurrentBuild()) return;
+                multiHeadAnalysisRef.current = activeResult
+                    ? { key: analysisKey, fillerId: effectiveFillerId, result: activeResult }
+                    : null;
+            }
         }
 
         const regionStacksRequested =
@@ -755,7 +839,7 @@ export default function ThreeDControls({
             ) {
                 return;
             }
-            const snapshot = multiHeadBuildSnapshot(
+            const routed = multiHeadBuildSnapshot(
                 {
                     ...workingSettings,
                     colorSliceHeights: autoPaintSliceData.colorSliceHeights,
@@ -774,6 +858,8 @@ export default function ThreeDControls({
                 },
                 activeResult
             );
+            // The filler relabels hidden material; it never changes the stack.
+            const snapshot = applyFillerToBuild(routed);
             if (multiHeadRequested && !snapshot.multiHeadMode) {
                 setMultiHeadNotice({
                     key: activeResult
@@ -787,18 +873,21 @@ export default function ThreeDControls({
         }
 
         onChange(
-            singleHeadBuildSnapshot({
-                ...workingSettings,
-                colorSliceHeights,
-                colorOrder,
-                filteredSwatches: filtered,
-            })
+            applyFillerToBuild(
+                singleHeadBuildSnapshot({
+                    ...workingSettings,
+                    colorSliceHeights,
+                    colorOrder,
+                    filteredSwatches: filtered,
+                })
+            )
         );
     }, [
         onChange,
         imageCanvas,
         buildRevision,
         workingSettings,
+        effectiveFillerId,
         colorSliceHeights,
         colorOrder,
         filtered,
@@ -841,12 +930,14 @@ export default function ThreeDControls({
     const paneStatus: AutoPaintPaneStatus = {
         autoPaintActive: paintMode === 'autopaint',
         available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
+        // A new filler needs a rebuild, but not a new Auto-paint result.
         modelOutdated:
             paintMode === 'autopaint' &&
             !!autoPaintResult &&
             !!builtState &&
             (builtResultFingerprint === undefined ||
-                builtResultFingerprint !== currentResultFingerprint),
+                builtResultFingerprint !== currentResultFingerprint ||
+                (builtState.fillerFilamentId ?? null) !== effectiveFillerId),
         canRebuild: !buildDisabled && !(paintMode === 'autopaint' && isAwaitingStart),
     };
     useEffect(() => {
@@ -1170,6 +1261,9 @@ export default function ThreeDControls({
                     setMultiHeadSearchDepth={setMultiHeadSearchDepth}
                     multiHeadColorMode={multiHeadColorMode}
                     setMultiHeadColorMode={setMultiHeadColorMode}
+                    fillerFilamentId={effectiveFillerId}
+                    setFillerFilamentId={setFillerFilamentId}
+                    fillerResult={fillerResult}
                     onShowSeparationDetails={onShowResults ? showSeparationDetails : undefined}
                     multiHeadNotice={
                         multiHeadNotice
@@ -1272,6 +1366,7 @@ export default function ThreeDControls({
                     smoothMeshingStrength={
                         builtState?.smoothMeshingStrength ?? smoothMeshingStrength
                     }
+                    filler={instructionFiller}
                 />
             ) : (
                 <CollapsibleCard

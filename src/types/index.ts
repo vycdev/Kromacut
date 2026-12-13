@@ -148,6 +148,55 @@ export interface MultiHeadRangeAssignment {
     nozzleFilaments: string[];
 }
 
+/** The filler filament for hidden Auto-paint material (#275), as a build uses it. */
+export interface FillerChoice {
+    filamentId: string;
+    /** Normalized `#RRGGBB`. */
+    hex: string;
+    name: string;
+}
+
+/** Filler data a build snapshot carries to the preview, export and instructions. */
+export interface BuiltFiller extends FillerChoice {
+    /** Shared swap sequence: bottom stack layers printed in the filler. */
+    sharedLayers?: number;
+    /** Multi-head: hidden bottom layers per image color (normalized hex). */
+    colorLayers?: Record<string, number>;
+    /** Multi-head: change in head swaps. */
+    swapDelta?: number;
+    /** Multi-head: change in estimated tool changes. */
+    toolChangeDelta?: number;
+}
+
+/** What the built filler does, for the result line and Print Instructions. */
+export interface FillerSummary {
+    filamentId: string;
+    /** Share of the printed volume, 0–1, that prints in the filler. */
+    share: number;
+    toolChangeDelta?: number;
+    swapDelta?: number;
+    /** Most filaments in one printed layer, when it is above `peakLimit`. */
+    peakFilaments?: number;
+    peakLimit?: number;
+    /** The filler filament also prints visible material. */
+    alsoVisible: boolean;
+    /** Shared swap sequence: the filler is a normal swap step, not one more filament. */
+    sharedSwap?: boolean;
+    /** Multi-head: the Head Schedule loads the filler. */
+    multiHead?: boolean;
+}
+
+/** The built filler with what it does, once the preview reports it. */
+export interface InstructionFiller extends BuiltFiller {
+    summary?: FillerSummary;
+}
+
+/** The Filler result line: waiting for a build, nothing hidden, or the built summary. */
+export type FillerResult =
+    | { status: 'pending' }
+    | { status: 'nothing' }
+    | { status: 'built'; summary: FillerSummary };
+
 export interface ThreeDControlsStateShape {
     layerHeight: number;
     slicerFirstLayerHeight: number;
@@ -190,6 +239,13 @@ export interface ThreeDControlsStateShape {
     regionStacksMaxFilaments?: number;
     /** Built per-region stacks; present only when the build used them. */
     regionStackPlan?: RegionStackPlan;
+    /**
+     * Filament that prints hidden material (#275), from the Auto-paint profile.
+     * null or a missing or unknown ID is Auto: today's foundation and backing.
+     */
+    fillerFilamentId?: string | null;
+    /** The filler the build applied; present only when it applied one. */
+    builtFiller?: BuiltFiller;
     // Optimizer options (effort tier; legacy values migrate on load)
     optimizerAlgorithm?: 'fast' | 'balanced' | 'thorough' | 'deep' | 'exact';
     optimizerSeed?: number;

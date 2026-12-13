@@ -126,15 +126,9 @@ export function getMultiHeadRoutingPlan(
         )
             return undefined;
     }
-    let top = 0;
     const actualTops = state.heightDithering && !state.preserveSeparation
         ? state.colorPrintTopLayers : undefined;
-    const colorTopLayers = actualTops ?? multiHeadColorTopLayers(
-        state.autoPaintResult.finalStack,
-        colorLayerFilaments.keys(),
-        patchedSliceData.colorSliceHeights.map((height) => (top += height)),
-        state.heightDithering && !state.preserveSeparation ? state.layerHeight : undefined
-    );
+    const colorTopLayers = routingColorTopLayers(state, plan);
     for (const [hex, path] of colorLayerFilaments) {
         if (path.length !== layerCount || perColorLayerColors.get(hex)?.length !== layerCount)
             return undefined;
@@ -151,6 +145,30 @@ export function getMultiHeadRoutingPlan(
         }
     }
     return plan;
+}
+
+/**
+ * Highest printed layer of each routed color: the analysis's own tops for a
+ * dithered build, otherwise the layer each color's target height reaches.
+ */
+export function routingColorTopLayers(
+    state: Pick<
+        ThreeDControlsStateShape,
+        'heightDithering' | 'preserveSeparation' | 'colorPrintTopLayers' | 'layerHeight' | 'autoPaintResult'
+    >,
+    plan: Pick<MultiHeadRoutingPlan, 'colorLayerFilaments' | 'patchedSliceData'>
+): Map<string, number> {
+    const dithered = !!state.heightDithering && !state.preserveSeparation;
+    if (dithered && state.colorPrintTopLayers) return state.colorPrintTopLayers;
+    const finalStack = state.autoPaintResult?.finalStack;
+    if (!finalStack) return new Map();
+    let top = 0;
+    return multiHeadColorTopLayers(
+        finalStack,
+        plan.colorLayerFilaments.keys(),
+        plan.patchedSliceData.colorSliceHeights.map((height) => (top += height)),
+        dithered ? state.layerHeight : undefined
+    );
 }
 
 /**

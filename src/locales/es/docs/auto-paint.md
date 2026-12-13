@@ -233,6 +233,17 @@ Activa **Pilas por región** para que cada color de la imagen tenga su propia pi
 - Las impresiones en relieve necesitan más cambios de herramienta que la secuencia compartida. Las placas de pintura plana suelen ser más delgadas, con aproximadamente el mismo número de cambios de herramienta.
 - El tramado de altura no se aplica, y las pilas por región no se pueden combinar con el modo multicabezal. Con la separación de colores activada, los colores que mantiene separados siguen separados también en sus propias pilas, dentro de su límite. Se planifican hasta 128 colores de la imagen, menos en imágenes muy grandes; con más, el modelo usa la secuencia compartida, así que reduce antes las paletas grandes en 2D.
 
+## Relleno para el material oculto
+
+En el interior de una impresión, las capas superiores pueden ocultar el material por completo. En **Relleno**, **Material oculto** imprime ese material con otro filamento de tu perfil, por ejemplo uno barato o abundante. Kromacut solo considera oculto el material si el relleno no mueve ningún color previsto más de ΔE 1, así que una base oscura fina sobre un relleno claro se queda como está. **Auto** mantiene la base y el fondo como antes, igual que elegir el filamento de la base.
+
+- En Pintura plana y con pilas por región, el relleno imprime las capas inferiores ocultas de cada color y el fondo bajo las columnas más cortas. Es un objeto de filamento más, llamado Filler, salvo que el mismo filamento imprima también capas visibles.
+- Con la secuencia de cambios compartida solo pueden cambiar las capas ocultas bajo todos los colores, así que normalmente no hay nada oculto. Si lo hay, la impresión empieza con el relleno y cambia después a la base.
+- En el modo multicabezal, el relleno va en un cabezal libre. Si no hay ninguno, va en un cabezal cuyo filamento ya no necesitan esas capas, y el programa de cabezales añade un punto de cambio tras las capas de relleno.
+- La línea bajo la opción muestra qué parte de la placa imprime el relleno y cuántos cambios o cambios de herramienta añade o ahorra. También avisa cuando una capa tiene más filamentos que **Máx. filamentos por capa**.
+
+Cambiar el relleno marca el modelo como desactualizado sin volver a ejecutar Auto-paint, así que vuelve a generarlo para aplicarlo. La vista previa 3D muestra las partes de relleno en su color, y el rango de capas las muestra dentro del modelo. Las instrucciones de impresión añaden un recuadro **Relleno** que indica qué cargar.
+
 ## Impresión multicabezal
 
 Activa el modo multicabezal en Auto-paint y elige 2–8 cabezales y una profundidad de búsqueda. Al crear el modelo se analiza el orden de los filamentos en segundo plano y se asigna a cada región de la imagen su propio filamento en cada capa. La vista previa muestra la mezcla simulada; los colores físicos muestran el filamento real. El modo multicabezal y Flat Paint se excluyen mutuamente.

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { translateRuntimeMessage } from '../lib/runtimeMessages';
 import React from 'react';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
@@ -36,7 +37,13 @@ import {
 } from '../lib/autoPaint';
 import type { AutoPaintProfile } from '../lib/profileManager';
 import type { ProfileManagerState } from '../hooks/useProfileManager';
-import type { AutoPaintRepeatLimit, AutoPaintTransitionOpacity, Filament } from '../types';
+import type {
+    AutoPaintRepeatLimit,
+    AutoPaintTransitionOpacity,
+    Filament,
+    FillerResult,
+} from '../types';
+import { fillerSharePercent, formatFillerDelta } from '../lib/fillerFilament';
 import FilamentRow from './FilamentRow';
 import {
     FilamentCalibrationDialog,
@@ -214,6 +221,127 @@ function SelectRow({
                     ))}
                 </SelectContent>
             </Select>
+        </div>
+    );
+}
+
+const FILLER_AUTO = 'auto';
+const fillerOptionValue = (id: string) => `filament:${id}`;
+
+function fillerResultText(result: FillerResult, t: TFunction<'printing'>) {
+    if (result.status === 'pending') return t('autoPaintTab.fillerPending');
+    const summary = result.status === 'built' ? result.summary : undefined;
+    const share = summary ? fillerSharePercent(summary.share) : 0;
+    if (!summary || share === 0) return t('autoPaintTab.fillerNothingHidden');
+    const parts = [t('autoPaintTab.fillerShare', { share })];
+    if (summary.swapDelta) {
+        parts.push(
+            t('autoPaintTab.fillerSwaps', {
+                count: Math.abs(summary.swapDelta),
+                delta: formatFillerDelta(summary.swapDelta),
+            })
+        );
+    }
+    if (summary.toolChangeDelta) {
+        parts.push(
+            t('autoPaintTab.fillerToolChanges', {
+                count: Math.abs(summary.toolChangeDelta),
+                delta: formatFillerDelta(summary.toolChangeDelta),
+            })
+        );
+    }
+    if (summary.peakFilaments !== undefined && summary.peakLimit !== undefined) {
+        parts.push(
+            t('autoPaintTab.fillerPeak', {
+                peak: summary.peakFilaments,
+                limit: summary.peakLimit,
+            })
+        );
+    }
+    return parts.join(' · ');
+}
+
+/** The Filler section: one select for the hidden material, and its result line. */
+function FillerSection({
+    filaments,
+    fillerFilamentId,
+    onChange,
+    result,
+}: {
+    filaments: readonly Filament[];
+    fillerFilamentId: string | null;
+    onChange?: (id: string | null) => void;
+    result?: FillerResult;
+}) {
+    const { t } = useTranslation('printing');
+    const label = t('autoPaintTab.hiddenMaterial');
+    const value =
+        fillerFilamentId && filaments.some((filament) => filament.id === fillerFilamentId)
+            ? fillerOptionValue(fillerFilamentId)
+            : FILLER_AUTO;
+    return (
+        <div className="space-y-2" data-testid="autopaint-filler-section">
+            <SectionLabel>{t('autoPaintTab.sectionFiller')}</SectionLabel>
+            <div className={ROW}>
+                <span className={LABEL_GROUP}>
+                    <Label htmlFor="autopaint-filler" className={LABEL}>
+                        {label}
+                    </Label>
+                    <InfoTip label={t('autoPaintTab.aboutSetting', { setting: label })}>
+                        {t('autoPaintTab.hiddenMaterialTip')}
+                    </InfoTip>
+                </span>
+                <Select
+                    value={value}
+                    onValueChange={(next) => {
+                        const filament = filaments.find(
+                            (entry) => fillerOptionValue(entry.id) === next
+                        );
+                        onChange?.(filament ? filament.id : null);
+                    }}
+                    disabled={!onChange}
+                >
+                    <SelectTrigger
+                        id="autopaint-filler"
+                        data-testid="autopaint-filler-select"
+                        className="h-7 w-36 shrink-0 text-xs"
+                    >
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value={FILLER_AUTO} className="text-xs">
+                            {t('autoPaintTab.fillerAuto')}
+                        </SelectItem>
+                        {filaments.map((filament) => (
+                            <SelectItem
+                                key={filament.id}
+                                value={fillerOptionValue(filament.id)}
+                                className="text-xs"
+                            >
+                                <span className="flex min-w-0 items-center gap-1.5">
+                                    <span
+                                        aria-hidden
+                                        className="h-3 w-3 shrink-0 rounded-sm border border-border"
+                                        style={{ background: filament.color }}
+                                    />
+                                    <span className="truncate">
+                                        {filament.name?.trim() || filament.color}
+                                    </span>
+                                </span>
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+            {value !== FILLER_AUTO && result && (
+                <p
+                    role="status"
+                    data-testid="autopaint-filler-result"
+                    className="text-[10px] font-medium text-primary"
+                >
+                    {fillerResultText(result, t)}
+                </p>
+            )}
         </div>
     );
 }
@@ -456,6 +584,11 @@ interface AutoPaintTabProps {
     multiHeadColorMode: 'luminance' | 'color';
     setMultiHeadColorMode: (v: 'luminance' | 'color') => void;
     multiHeadNotice?: string;
+    /** Filament that prints hidden material; null is Auto (#275). */
+    fillerFilamentId?: string | null;
+    setFillerFilamentId?: (id: string | null) => void;
+    /** What the chosen filler does in the built model. */
+    fillerResult?: FillerResult;
     onShowSeparationDetails?: () => void;
 }
 
@@ -525,6 +658,9 @@ export default function AutoPaintTab({
     multiHeadColorMode,
     setMultiHeadColorMode,
     multiHeadNotice,
+    fillerFilamentId = null,
+    setFillerFilamentId,
+    fillerResult,
     onShowSeparationDetails,
 }: AutoPaintTabProps) {
     const {
@@ -1382,6 +1518,14 @@ export default function AutoPaintTab({
                                     {conflictNote?.text ?? ''}
                                 </p>
                             </div>
+
+                            {/* Filler: one filament for hidden material */}
+                            <FillerSection
+                                filaments={filaments}
+                                fillerFilamentId={fillerFilamentId}
+                                onChange={setFillerFilamentId}
+                                result={fillerResult}
+                            />
 
                             {/* Optimizer Settings */}
                             <div
