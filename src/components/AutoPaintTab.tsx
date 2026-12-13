@@ -43,7 +43,7 @@ import type {
     Filament,
     FillerResult,
 } from '../types';
-import { fillerSharePercent, formatFillerDelta } from '../lib/fillerFilament';
+import { fillerEmptyKey, fillerSharePercent, formatFillerDelta } from '../lib/fillerFilament';
 import FilamentRow from './FilamentRow';
 import {
     FilamentCalibrationDialog,
@@ -230,10 +230,11 @@ const fillerOptionValue = (id: string) => `filament:${id}`;
 
 function fillerResultText(result: FillerResult, t: TFunction<'printing'>) {
     if (result.status === 'pending') return t('autoPaintTab.fillerPending');
-    const summary = result.status === 'built' ? result.summary : undefined;
-    const share = summary ? fillerSharePercent(summary.share) : 0;
-    if (!summary || share === 0) return t('autoPaintTab.fillerNothingHidden');
+    const summary = result.summary;
+    const share = fillerSharePercent(summary.share);
+    if (share === 0) return t(fillerEmptyKey(summary));
     const parts = [t('autoPaintTab.fillerShare', { share })];
+    if (summary.noFreeHead) parts.push(t('autoPaintTab.fillerPartlyNoFreeHead'));
     if (summary.swapDelta) {
         parts.push(
             t('autoPaintTab.fillerSwaps', {

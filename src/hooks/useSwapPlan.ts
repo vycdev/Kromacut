@@ -8,7 +8,12 @@ import type {
     MultiHeadRangeAssignment,
     SmoothMeshingStrength,
 } from '../types';
-import { fillerSharePercent, sharedFillerSwapLayers } from '../lib/fillerFilament.ts';
+import {
+    fillerEmptyKey,
+    fillerLoadKey,
+    fillerSharePercent,
+    sharedFillerSwapLayers,
+} from '../lib/fillerFilament.ts';
 import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
 import type { WindowResult } from '../lib/multiHeadAnalysis';
 import { buildMultiHeadSchedule } from '../lib/multiHeadSchedule.ts';
@@ -217,21 +222,22 @@ export function useSwapPlan({
             const summary = filler.summary;
             lines.push('');
             lines.push(`${t('printInstructions.fillerTitle')}:`);
-            const load = summary?.alsoVisible
-                ? t('printInstructions.fillerAlsoVisible', { name })
-                : summary?.multiHead
-                  ? t('printInstructions.fillerHeadSchedule', { name })
-                  : t('printInstructions.fillerLoad', { name });
-            lines.push(`- ${load.replace(/<swatch><\/swatch>\s*|<swatch\s*\/>\s*/g, '')}`);
-            if (summary) {
-                const share = fillerSharePercent(summary.share);
+            const share = summary ? fillerSharePercent(summary.share) : undefined;
+            if (share !== 0) {
+                const load = t(fillerLoadKey(filler), { name });
+                lines.push(`- ${load.replace(/<swatch><\/swatch>\s*|<swatch\s*\/>\s*/g, '')}`);
+            }
+            if (summary && share !== undefined) {
                 lines.push(
                     `- ${
                         share > 0
                             ? t('printInstructions.fillerShare', { share })
-                            : t('autoPaintTab.fillerNothingHidden')
+                            : t(fillerEmptyKey(summary))
                     }`
                 );
+                if (summary.noFreeHead && share > 0) {
+                    lines.push(`- ${t('printInstructions.fillerPartlyNoFreeHead')}`);
+                }
             }
         };
 

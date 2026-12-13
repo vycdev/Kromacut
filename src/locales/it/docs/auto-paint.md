@@ -233,16 +233,16 @@ Attiva **Pile per regione** per dare a ogni colore dell’immagine la propria pi
 - Le stampe in rilievo richiedono più cambi utensile rispetto alla sequenza condivisa. Le lastre Flat Paint risultano di solito più sottili, con circa lo stesso numero di cambi utensile.
 - Il dithering dell’altezza non si applica, e le pile per regione non si possono combinare con la modalità multi-testa. Con la preservazione della separazione dei colori attiva, i colori che tiene separati restano separati anche sulle proprie pile, entro il suo limite. Vengono pianificati fino a 128 colori dell’immagine, meno per immagini molto grandi; oltre questo limite il modello usa la sequenza condivisa, quindi riduci prima le palette grandi in 2D.
 
-## Riempimento per il materiale nascosto
+## Filamento per il materiale nascosto
 
-In profondità nella stampa, gli strati sopra possono nascondere del tutto il materiale. In **Riempimento**, **Materiale nascosto** stampa quel materiale con un altro filamento del tuo profilo, per esempio uno economico o abbondante. Kromacut considera nascosto il materiale solo se il riempimento non sposta alcun colore previsto di oltre ΔE 1, quindi una base scura sottile sopra un riempimento chiaro resta com’è. **Auto** mantiene la base e il fondo come prima, e lo stesso vale se scegli il filamento della base.
+In profondità nella stampa, gli strati sopra possono nascondere del tutto il materiale. In **Filamento nascosto**, **Materiale nascosto** stampa quel materiale con un altro filamento del tuo profilo, per esempio uno economico o abbondante. Kromacut considera nascosto il materiale solo se quel filamento non sposta alcun colore previsto di oltre ΔE 1, quindi una base scura sottile sopra un filamento nascosto chiaro resta com’è. **Auto** mantiene la base e il fondo come prima, e lo stesso vale se scegli il filamento della base.
 
-- In Flat Paint e con le pile per regione, il riempimento stampa gli strati inferiori nascosti di ogni colore e il fondo sotto le colonne più corte. È un oggetto filamento in più, chiamato Filler, a meno che lo stesso filamento stampi anche strati visibili.
-- Con la sequenza di cambi condivisa possono cambiare solo gli strati nascosti sotto ogni colore, quindi di solito non c’è nulla di nascosto. Se c’è, la stampa inizia con il riempimento e poi passa alla base.
-- In modalità multi-testa il riempimento va su una testa libera. Senza teste libere va su una testa il cui filamento non serve più a quegli strati, e il programma delle teste aggiunge un punto di cambio dopo gli strati di riempimento.
-- La riga sotto la scelta mostra quanta parte della lastra stampa il riempimento e quanti cambi o cambi utensile aggiunge o risparmia. Segnala anche quando uno strato contiene più filamenti di **Filamenti max per strato**.
+- In Flat Paint e con le pile per regione, il filamento nascosto stampa gli strati inferiori nascosti di ogni colore e il fondo sotto le colonne più corte. È un oggetto filamento in più, chiamato Filler, a meno che lo stesso filamento stampi anche strati visibili.
+- Con la sequenza di cambi condivisa possono cambiare solo gli strati nascosti sotto ogni colore, quindi di solito non c’è nulla di nascosto. Se c’è, la stampa inizia con il filamento nascosto e poi passa alla base.
+- In modalità multi-testa il filamento nascosto va su una testa libera. Senza teste libere va su una testa il cui filamento non serve più a quegli strati, e il programma delle teste aggiunge un punto di cambio dopo quegli strati. Se non resta alcuna testa libera, quegli strati mantengono il proprio filamento, e la riga sotto la scelta lo indica.
+- La riga sotto la scelta mostra quanta parte del modello stampa il filamento nascosto e quanti cambi o cambi utensile aggiunge o risparmia. Segnala anche quando uno strato contiene più filamenti di **Filamenti max per strato**.
 
-Cambiare il riempimento segna il modello come non aggiornato senza rieseguire Auto-paint: rigeneralo per applicarlo. L’anteprima 3D mostra le parti di riempimento nel suo colore, e l’intervallo di strati le mostra dentro il modello. Le istruzioni di stampa aggiungono un riquadro **Riempimento** che indica cosa caricare.
+Cambiare il filamento nascosto segna il modello come non aggiornato senza rieseguire Auto-paint: rigeneralo per applicarlo. L’anteprima 3D mostra quelle parti nel suo colore, e l’intervallo di strati le mostra dentro il modello. Le istruzioni di stampa aggiungono un riquadro **Filamento nascosto** che indica cosa caricare.
 
 ## Stampa multi-testa
 

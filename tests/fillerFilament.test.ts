@@ -19,7 +19,10 @@ import {
     hiddenFillerLayers,
     normalizeFillerFilamentId,
     resolveFillerChoice,
+    fillerEmptyKey,
+    fillerLoadKey,
     sharedFillerLayers,
+    sharedFillerSwapDelta,
     sharedFillerSwapLayers,
     summarizeLayoutFiller,
     type FillerLayer,
@@ -32,11 +35,14 @@ import {
 import { createFlatPaintSolidMesher } from '../src/lib/flatPaintMeshing.ts';
 import type { MeshData } from '../src/lib/meshing.ts';
 import {
+    createMultiHeadAnalysisCache,
     getMultiHeadRoutingPlan,
     multiHeadBuildSnapshot,
     multiHeadExportOptions,
     resolveNozzleIndex,
+    routingColorTopLayers,
 } from '../src/lib/multiHeadBuild.ts';
+import { generateMultiHeadMeshes, type MultiHeadMeshPart } from '../src/lib/multiHeadGeometry.ts';
 import { buildMultiHeadSchedule } from '../src/lib/multiHeadSchedule.ts';
 import { buildRegionStackLayout } from '../src/lib/regionStacks.ts';
 import type { FinalPrintableStackSnapshot } from '../src/types/appearance.ts';
@@ -44,6 +50,7 @@ import type { Filament, RegionStack } from '../src/types/index.ts';
 import {
     createBufferGeometryFromMeshData,
     export3mfArchive,
+    parseBaseMaterialColors,
     parseMeshObjects,
     tagPartExportUserData,
 } from './helpers/archive3mf.ts';
@@ -217,6 +224,12 @@ test('the shared swap plan starts in the filler and swaps where the filler range
         { filamentColor: '#F4F4F4', startHeight: 0.8, endHeight: 1 },
     ]);
     assert.deepEqual(sharedFillerSwapLayers(plan, 0, '#808080'), plan);
+
+    // The result line counts the swaps the filler really adds or saves.
+    assert.equal(sharedFillerSwapDelta(plan, 0.3, '#808080'), 1);
+    assert.equal(sharedFillerSwapDelta(plan, 0.5, '#808080'), 0, 'absorbs the foundation run');
+    assert.equal(sharedFillerSwapDelta(plan, 0.5, '#d01c1c'), -1, 'merges with the next run');
+    assert.equal(sharedFillerSwapDelta(plan, 0, '#808080'), 0);
 });
 
 test('a shared swap build relabels the filler layers and records the filler ID', () => {
@@ -256,6 +269,12 @@ test('a shared swap build relabels the filler layers and records the filler ID',
     const sharedLayers = built.builtFiller?.sharedLayers;
     assert.equal(typeof sharedLayers, 'number');
     assert.ok(sharedLayers! > 0, 'the fixture should hide the bottom layers');
+    const fillerTop = layers[sharedLayers! - 1].endHeight;
+    assert.equal(
+        built.builtFiller?.swapDelta,
+        sharedFillerSwapLayers(state.autoPaintResult!.layers, fillerTop, '#383838').length -
+            state.autoPaintResult!.layers.length
+    );
     built.colorOrder.forEach((index, position) => {
         const expected = position < sharedLayers! ? '#383838' : swatches[index].hex;
         assert.equal(built.filteredSwatches[index].hex, expected);
@@ -344,7 +363,12 @@ function regionLayout(
 }
 
 /** A pixel's printed column, from the back of the stack to the visible face. */
-function printedColumn(layout: FlatPaintLayout, pixel: number, faceDown: boolean, fillerId: string) {
+function printedColumn(
+    layout: FlatPaintLayout,
+    pixel: number,
+    faceDown: boolean,
+    fillerId: string
+) {
     const parts = layout.parts
         .filter((part) => part.kind !== 'carrier' && part.mask[pixel] === 1)
         .sort((a, b) => a.baseZ - b.baseZ);
@@ -436,7 +460,9 @@ for (const orientation of ['relief', 'face-up', 'face-down'] as const) {
         // A filler that also prints visible layers shares that filament's object.
         const red = regionLayout(orientation, 'red');
         const redGroups = new Set(
-            red.parts.filter((part) => part.filamentHex === '#D01C1C').map((part) => part.exportGroup)
+            red.parts
+                .filter((part) => part.filamentHex === '#D01C1C')
+                .map((part) => part.exportGroup)
         );
         assert.equal(redGroups.size, 1);
         assert.ok(red.parts.some((part) => part.filler));
@@ -596,7 +622,10 @@ function assertFillerRouted(heads: number, hidden: number) {
         path.forEach((filamentIndex, layer) => {
             if (layer < n) {
                 assert.equal(filamentIndex, fillerIndex, `${hex} layer ${layer} is filler`);
-                assert.ok(resolveNozzleIndex(plan, fillerIndex, layer), `a head holds the filler at ${layer}`);
+                assert.ok(
+                    resolveNozzleIndex(plan, fillerIndex, layer),
+                    `a head holds the filler at ${layer}`
+                );
                 assert.equal(plan.perColorLayerColors.get(hex)![layer], '#808080');
             } else {
                 assert.equal(filamentIndex, originalPath[layer], `${hex} layer ${layer} unchanged`);
@@ -621,7 +650,9 @@ test('multi-head filler without a spare head adds a swap checkpoint after its ra
     const range = Math.max(...Object.values(colorLayers));
     assert.ok(filler.swapDelta! > 0);
     const schedule = buildMultiHeadSchedule(plan)!;
-    const checkpoint = schedule.find((event) => !event.isPrePrint && event.startLayer === range + 1);
+    const checkpoint = schedule.find(
+        (event) => !event.isPrePrint && event.startLayer === range + 1
+    );
     assert.ok(checkpoint, `a swap checkpoint at printer layer ${range + 1}`);
     assert.ok(checkpoint.swapCount > 0);
     assert.ok(checkpoint.nozzles.some((nozzle) => nozzle.changed));
@@ -654,4 +685,222 @@ test('multi-head builds apply the chosen filler with the stack optics', () => {
     const auto = applyFillerToBuild({ ...multiHeadBuild(3), fillerFilamentId: 'deleted' });
     assert.equal(auto.fillerFilamentId, null);
     assert.equal(auto.builtFiller, undefined);
+});
+
+test('dithered multi-head filler checks every layer a color prints up to, never surfacing on lower pixels', () => {
+    const built = multiHeadBuild(4);
+    const tops = routingColorTopLayers(built, getMultiHeadRoutingPlan(built)!);
+    // Pixels of the tallest colors also stop up to three layers lower.
+    const bottoms = new Map([...tops].map(([hex, top]) => [hex, Math.max(0, top - 3)]));
+    const dithered = {
+        ...built,
+        heightDithering: true,
+        colorPrintTopLayers: tops,
+        colorPrintBottomLayers: bottoms,
+    };
+    assert.ok(getMultiHeadRoutingPlan(dithered), 'the dithered build is a valid routed plan');
+    // Everything below a column's top layer hides the filler.
+    const columns: number[] = [];
+    const counter = (layers: readonly FillerLayer[]) => {
+        columns.push(layers.length);
+        return layers.length - 1;
+    };
+    const { filler } = applyMultiHeadFiller(dithered, GRAY, counter);
+    const colorLayers = filler.colorLayers!;
+    assert.ok(
+        Object.values(colorLayers).some((n) => n > 0),
+        'the filler still applies'
+    );
+    for (const [hex, top] of tops) {
+        const bottom = bottoms.get(hex)!;
+        const n = colorLayers[hex] ?? 0;
+        // A pixel printing up to layer t shows layer t; the filler stays below.
+        for (let t = bottom; t <= top; t++) {
+            assert.ok(n <= t, `${hex}: filler surfaces on a pixel that stops at layer ${t}`);
+        }
+        assert.ok(n <= bottom, `${hex}: ${n} filler layers over a lowest top of ${bottom}`);
+    }
+    assert.ok(
+        Math.min(...columns) <= Math.min(...[...bottoms.values()].map((b) => b + 1)),
+        'the shortest dithered columns were checked'
+    );
+    // The old check (top - 2 to top) would put the filler on the lowest pixels.
+    const tallest = [...tops].reduce((a, b) => (b[1] > a[1] ? b : a));
+    assert.ok(tallest[1] - 2 > bottoms.get(tallest[0])!, 'the fixture covers the old gap');
+
+    // Without the pixels' lowest layers, a dithered color takes no filler.
+    const unknown = applyMultiHeadFiller(
+        { ...dithered, colorPrintBottomLayers: undefined },
+        GRAY,
+        counter
+    );
+    assert.deepEqual(unknown.filler.colorLayers, {});
+});
+
+test('multi-head with no free head reports it instead of nothing hidden', () => {
+    // Two heads: the fixture's windows load both filaments from layer 1 up.
+    const built = multiHeadBuild(2);
+    const lightIndex = built.filaments.findIndex((filament) => filament.id === 'light');
+    // Only the two tallest colors (five-layer columns) hide their bottom layers.
+    const counter = (layers: readonly FillerLayer[]) => (layers.length === 5 ? 3 : 0);
+    const plain = applyMultiHeadFiller(built, GRAY, () => -1);
+    assert.equal(plain.filler.noFreeHead, undefined, 'nothing hidden is not a missing head');
+    assert.equal(fillerEmptyKey(plain.filler), 'autoPaintTab.fillerNothingHidden');
+
+    // Layer 1 needs dark and light for shorter colors, so the filler stops
+    // below it and says some hidden layers had no head.
+    const partial = applyMultiHeadFiller(built, GRAY, counter);
+    assert.equal(partial.filler.noFreeHead, true);
+    assert.ok(Object.keys(partial.filler.colorLayers!).length > 0);
+    assert.ok(Object.values(partial.filler.colorLayers!).every((n) => n === 1));
+
+    // Layer 0 also needing both filaments leaves no head for the filler at all.
+    const full = {
+        ...built,
+        nonWindowedRanges: built.nonWindowedRanges!.map((range) =>
+            range.rangeStart === 0 ? { ...range, nozzleFilaments: ['dark', 'light'] } : range
+        ),
+        colorLayerFilaments: new Map(
+            [...built.colorLayerFilaments!].map(([hex, path], index) => [
+                hex,
+                index === 0 ? [lightIndex, ...path.slice(1)] : path,
+            ])
+        ),
+    };
+    assert.ok(getMultiHeadRoutingPlan(full), 'the edited build is a valid routed plan');
+    const blocked = applyMultiHeadFiller(full, GRAY, counter);
+    assert.equal(blocked.state, full, 'the build is unchanged');
+    assert.deepEqual(blocked.filler.colorLayers, {});
+    assert.equal(blocked.filler.noFreeHead, true);
+    assert.equal(fillerEmptyKey(blocked.filler), 'autoPaintTab.fillerNoFreeHead');
+});
+
+test('the Filler box names the Head Schedule for multi-head, never one Filler object', () => {
+    assert.equal(
+        fillerLoadKey({ colorLayers: { '#112233': 2 }, summary: { alsoVisible: true } }),
+        'printInstructions.fillerHeadSchedule'
+    );
+    assert.equal(
+        fillerLoadKey({ summary: { multiHead: true, alsoVisible: true } }),
+        'printInstructions.fillerHeadSchedule'
+    );
+    assert.equal(
+        fillerLoadKey({ summary: { alsoVisible: true } }),
+        'printInstructions.fillerAlsoVisible'
+    );
+    assert.equal(fillerLoadKey({}), 'printInstructions.fillerLoad');
+});
+
+test('multi-head filler parts are closed, named Filler, print the filler, and export as slicer-safe 3MF', async () => {
+    const built = applyFillerToBuild({ ...multiHeadBuild(3), fillerFilamentId: 'gray' });
+    const fixture = improvingAnalysisFixture();
+    // A real build needs hidden layers to mesh; fall back to a counter only
+    // when the fixture's optics hide nothing.
+    const routed =
+        Object.keys(built.builtFiller?.colorLayers ?? {}).length > 0
+            ? { state: built, filler: built.builtFiller! }
+            : applyMultiHeadFiller(multiHeadBuild(3), GRAY, (layers) => layers.length - 1);
+    const plan = getMultiHeadRoutingPlan(routed.state)!;
+    assert.ok(plan);
+    const colorLayers = routed.filler.colorLayers!;
+    assert.ok(Object.keys(colorLayers).length > 0);
+    const tops = routingColorTopLayers(routed.state, plan);
+    const layerTops: number[] = [];
+    let z = 0;
+    for (const index of plan.patchedSliceData.colorOrder) {
+        z += plan.patchedSliceData.colorSliceHeights[index];
+        layerTops.push(z);
+    }
+    // One 2×2 block per image color, each at its own printed top.
+    const hexes = fixture.swatches.map((swatch) => swatch.hex);
+    const width = hexes.length * 2;
+    const height = 2;
+    const data = new Uint8ClampedArray(width * height * 4);
+    const pixelHeights = new Float32Array(width * height);
+    for (let y = 0; y < height; y++)
+        for (let x = 0; x < width; x++) {
+            const hex = hexes[Math.floor(x / 2)];
+            const key = parseInt(hex.slice(1), 16);
+            data.set([key >> 16, (key >> 8) & 255, key & 255, 255], (y * width + x) * 4);
+            pixelHeights[y * width + x] = layerTops[tops.get(hex)!];
+        }
+    const parts: MultiHeadMeshPart[] = [];
+    for await (const part of generateMultiHeadMeshes({
+        plan,
+        data,
+        imageWidth: width,
+        minX: 0,
+        minY: 0,
+        width,
+        height,
+        pixelHeights,
+        pixelSize: 0.4,
+        heightScale: 1,
+        strength: 'none',
+        fillerLayers: colorLayers,
+        ...NO_YIELD_OPTIONS,
+    }))
+        parts.push(part);
+    const fillerParts = parts.filter((part) => part.filler);
+    assert.ok(fillerParts.length > 0, 'some parts print in the filler');
+    const maxFiller = Math.max(...Object.values(colorLayers));
+    for (const part of fillerParts) {
+        assert.ok(part.layerIndex < maxFiller);
+        assert.equal(part.mesh.userData.kromacutFilamentHex.toUpperCase(), '#808080');
+        assert.match(part.mesh.userData.kromacutPartName, new RegExp(` · ${FILLER_PART_NAME}$`));
+    }
+    for (const part of parts.filter((part) => !part.filler)) {
+        assert.doesNotMatch(part.mesh.userData.kromacutPartName, new RegExp(FILLER_PART_NAME));
+    }
+    // Each color's top layer stays its own filament.
+    for (const hex of hexes) {
+        const top = tops.get(hex)!;
+        assert.ok((colorLayers[hex] ?? 0) <= top, `${hex} keeps its top layer`);
+    }
+
+    const root = new THREE.Group();
+    root.add(...parts.map((part) => part.mesh));
+    const options = {
+        ...multiHeadExportOptions(plan),
+        layerHeight: routed.state.layerHeight,
+        firstLayerHeight: routed.state.slicerFirstLayerHeight,
+    };
+    const { modelXml } = await export3mfArchive(root, options);
+    const objects = parseMeshObjects(modelXml);
+    assert.equal(objects.length, parts.length, 'one 3MF part per layer, head and region');
+    assert.ok(objects.some((object) => object.name.endsWith(` · ${FILLER_PART_NAME}`)));
+    for (const object of objects) {
+        assert.equal(object.topology.badEdgeCount, 0, `${object.name} closed`);
+        assert.equal(object.topology.boundaryEdgeCount, 0, `${object.name} boundary`);
+        assert.equal(object.topology.overusedEdgeCount, 0, `${object.name} overused`);
+    }
+    // The filler is one of the export's physical filament colors.
+    assert.ok(
+        parseBaseMaterialColors(modelXml).includes('808080'),
+        'the filler color is a 3MF material'
+    );
+});
+
+test('a filler-only rebuild reuses the multi-head analysis; any other change runs it again', () => {
+    const cache = createMultiHeadAnalysisCache<{ id: number }>();
+    const result = { id: 1 };
+    const inputs = [{}, [], 0.08, 4, 'balanced'];
+    assert.equal(cache.take(inputs, null), undefined, 'nothing cached yet');
+    cache.store(inputs, null, result);
+    // The same filler is an ordinary rebuild: run the analysis again.
+    assert.equal(cache.take(inputs, null), undefined);
+    // A new filler with the same inputs reuses it, once per filler change.
+    assert.equal(cache.take([...inputs], 'gray'), result);
+    assert.equal(cache.take([...inputs], 'gray'), undefined);
+    assert.equal(cache.take([...inputs], null), result, 'back to Auto');
+    // Any other input, by value identity, runs the analysis again.
+    for (const index of inputs.keys()) {
+        const changed = [...inputs];
+        changed[index] = typeof changed[index] === 'number' ? 1 : {};
+        assert.equal(cache.take(changed, 'white'), undefined, `input ${index}`);
+    }
+    assert.equal(cache.take([...inputs, 'extra'], 'white'), undefined, 'a longer key');
+    // A failed analysis forgets the cache.
+    cache.store(inputs, 'white', null);
+    assert.equal(cache.take(inputs, 'black'), undefined);
 });

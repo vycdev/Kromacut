@@ -646,6 +646,11 @@ function App(): React.ReactElement | null {
     }, [builtModelAutoPaint, builtModelState]);
     // What the built model's filler does, reported by the preview when it builds.
     const [builtFillerSummary, setBuiltFillerSummary] = useState<FillerSummary | null>(null);
+    // A rebuild, or a build that fails, must not keep the last build's numbers.
+    const handleBuildStarted = useCallback(() => {
+        setBuiltFillerSummary(null);
+        markBuildStarted();
+    }, [markBuildStarted]);
     // These models are built from parts that only 3MF keeps apart.
     const builtModelStlUnavailable =
         builtFlatPaint || builtMultiHeadPlan !== undefined || builtRegionStackPlan !== undefined;
@@ -1530,7 +1535,7 @@ function App(): React.ReactElement | null {
                                                     regionStackPlan={builtRegionStackPlan}
                                                     previewRenderMode={previewRenderMode}
                                                     previewColorMode={previewColorMode}
-                                                    onBuildStarted={markBuildStarted}
+                                                    onBuildStarted={handleBuildStarted}
                                                     onBuildingChange={setIsThreeDBuilding}
                                                     filler={builtFillerModel}
                                                     onFillerSummary={setBuiltFillerSummary}

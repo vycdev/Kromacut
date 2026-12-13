@@ -2,7 +2,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import type { SwapEntry, MultiHeadScheduleEvent } from '../hooks/useSwapPlan';
 import type { InstructionFiller, SmoothMeshingStrength } from '../types';
-import { fillerSharePercent } from '../lib/fillerFilament';
+import { fillerEmptyKey, fillerLoadKey, fillerSharePercent } from '../lib/fillerFilament';
 
 interface PrintInstructionsProps {
     swapPlan: SwapEntry[];
@@ -425,11 +425,7 @@ function FillerBox({ filler }: { filler: InstructionFiller }) {
     const { t } = useTranslation('printing');
     const summary = filler.summary;
     const share = summary ? fillerSharePercent(summary.share) : undefined;
-    const loadKey = summary?.alsoVisible
-        ? 'printInstructions.fillerAlsoVisible'
-        : summary?.multiHead
-          ? 'printInstructions.fillerHeadSchedule'
-          : 'printInstructions.fillerLoad';
+    const loadKey = fillerLoadKey(filler);
     return (
         <div
             data-testid="print-instructions-filler"
@@ -439,27 +435,33 @@ function FillerBox({ filler }: { filler: InstructionFiller }) {
                 {t('printInstructions.fillerTitle')}
             </div>
             <ul className="list-disc pl-4 space-y-1 text-muted-foreground text-xs">
-                <li>
-                    <Trans
-                        ns="printing"
-                        i18nKey={loadKey}
-                        values={{ name: filler.name }}
-                        components={{
-                            swatch: (
-                                <span
-                                    className="inline-block w-3 h-3 align-middle rounded-sm border border-border"
-                                    style={{ background: filler.hex }}
-                                />
-                            ),
-                        }}
-                    />
-                </li>
-                {share !== undefined && (
+                {/* A filler that prints nothing needs no filament loaded. */}
+                {share !== 0 && (
+                    <li>
+                        <Trans
+                            ns="printing"
+                            i18nKey={loadKey}
+                            values={{ name: filler.name }}
+                            components={{
+                                swatch: (
+                                    <span
+                                        className="inline-block w-3 h-3 align-middle rounded-sm border border-border"
+                                        style={{ background: filler.hex }}
+                                    />
+                                ),
+                            }}
+                        />
+                    </li>
+                )}
+                {summary && share !== undefined && (
                     <li>
                         {share > 0
                             ? t('printInstructions.fillerShare', { share })
-                            : t('autoPaintTab.fillerNothingHidden')}
+                            : t(fillerEmptyKey(summary))}
                     </li>
+                )}
+                {summary?.noFreeHead && share !== undefined && share > 0 && (
+                    <li>{t('printInstructions.fillerPartlyNoFreeHead')}</li>
                 )}
             </ul>
         </div>

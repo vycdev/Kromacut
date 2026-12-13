@@ -1714,6 +1714,7 @@ export default function ThreeDView({
                                 toolChangeDelta: filler.toolChangeDelta ?? 0,
                                 alsoVisible: fillerAlsoVisible,
                                 multiHead: true,
+                                ...(filler.noFreeHead ? { noFreeHead: true } : {}),
                             };
                         }
                     } else {
@@ -1736,7 +1737,9 @@ export default function ThreeDView({
                             fillerSummary = {
                                 filamentId: filler.filamentId,
                                 share: totalVolume > 0 ? fillerVolume / totalVolume : 0,
-                                swapDelta: sharedLayers > 0 ? 1 : 0,
+                                // Absorbed runs or a filler that is also the next
+                                // filament can make this 0 or negative.
+                                swapDelta: sharedLayers > 0 ? (filler.swapDelta ?? 0) : 0,
                                 alsoVisible: !!autoPaintFinalStack?.layers.some(
                                     (layer, index) =>
                                         index >= sharedLayers &&

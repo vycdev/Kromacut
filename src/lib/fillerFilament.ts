@@ -45,7 +45,11 @@ import {
 import type { FlatPaintLayout } from './flatPaint.ts';
 import { FLAT_PAINT_CARRIER_GROUP } from './flatPaint.ts';
 import type { WindowResult } from './multiHeadAnalysis.ts';
-import { getMultiHeadRoutingPlan, routingColorTopLayers } from './multiHeadBuild.ts';
+import {
+    getMultiHeadRoutingPlan,
+    routingColorBottomLayers,
+    routingColorTopLayers,
+} from './multiHeadBuild.ts';
 import { buildMultiHeadSchedule } from './multiHeadSchedule.ts';
 import { estimateRegionStackToolChanges } from './regionStacks.ts';
 
@@ -74,9 +78,7 @@ export function effectiveFillerFilamentId(
     filaments: readonly Pick<Filament, 'id'>[]
 ): string | null {
     if (typeof fillerFilamentId !== 'string' || !fillerFilamentId) return null;
-    return filaments.some((filament) => filament.id === fillerFilamentId)
-        ? fillerFilamentId
-        : null;
+    return filaments.some((filament) => filament.id === fillerFilamentId) ? fillerFilamentId : null;
 }
 
 /**
@@ -260,6 +262,35 @@ export function fillerSharePercent(share: number): number {
     return Math.max(1, Math.min(100, Math.round(share * 100)));
 }
 
+/**
+ * The translation key for a built filler that prints nothing: nothing was
+ * hidden, or hidden material kept its filament because no head was free.
+ */
+export function fillerEmptyKey(summary: Pick<FillerSummary, 'noFreeHead'>) {
+    return summary.noFreeHead
+        ? ('autoPaintTab.fillerNoFreeHead' as const)
+        : ('autoPaintTab.fillerNothingHidden' as const);
+}
+
+/**
+ * The Print Instructions line that says where the filler loads. Multi-head
+ * parts are per layer and head, so the Head Schedule names it there; Flat
+ * Paint and per-region stacks merge it into one object per filament.
+ */
+export function fillerLoadKey(filler: Pick<InstructionFillerLike, 'colorLayers' | 'summary'>) {
+    if (filler.summary?.multiHead || filler.colorLayers !== undefined) {
+        return 'printInstructions.fillerHeadSchedule' as const;
+    }
+    return filler.summary?.alsoVisible
+        ? ('printInstructions.fillerAlsoVisible' as const)
+        : ('printInstructions.fillerLoad' as const);
+}
+
+interface InstructionFillerLike {
+    colorLayers?: Record<string, number>;
+    summary?: Pick<FillerSummary, 'multiHead' | 'alsoVisible'>;
+}
+
 /** Signed count for the result line, with a true minus sign. */
 export function formatFillerDelta(delta: number): string {
     if (delta > 0) return `+${delta}`;
@@ -285,24 +316,20 @@ interface Phase {
 
 function phasesOf(plan: MultiHeadRoutingPlan): Phase[] {
     const phases: Phase[] = [
-        ...plan.multiHeadWindows.map(
-            (window, index): Phase => ({
-                kind: 'window',
-                start: window.windowStart,
-                end: window.windowEnd,
-                window,
-                runs: [...(plan.windowRunFilaments[index] ?? [])],
-                assignment: [...(plan.nozzleAssignments[index] ?? [])],
-            })
-        ),
-        ...plan.nonWindowedRanges.map(
-            (range): Phase => ({
-                kind: 'range',
-                start: range.rangeStart,
-                end: range.rangeEnd,
-                nozzleFilaments: [...range.nozzleFilaments],
-            })
-        ),
+        ...plan.multiHeadWindows.map((window, index): Phase => ({
+            kind: 'window',
+            start: window.windowStart,
+            end: window.windowEnd,
+            window,
+            runs: [...(plan.windowRunFilaments[index] ?? [])],
+            assignment: [...(plan.nozzleAssignments[index] ?? [])],
+        })),
+        ...plan.nonWindowedRanges.map((range): Phase => ({
+            kind: 'range',
+            start: range.rangeStart,
+            end: range.rangeEnd,
+            nozzleFilaments: [...range.nozzleFilaments],
+        })),
     ];
     return phases.sort((a, b) => a.start - b.start);
 }
@@ -372,33 +399,44 @@ function scheduledSwaps(plan: MultiHeadRoutingPlan): number {
  * keep their filament. The routed stacks and analysis are unchanged.
  *
  * Returns the state unchanged when the plan is not a valid routed build, the
- * filler is not loaded in the profile, or nothing is hidden.
+ * filler is not loaded in the profile, or nothing is hidden. `noFreeHead`
+ * marks hidden material that kept its filament because no head was free.
  */
 export function applyMultiHeadFiller(
     state: ThreeDControlsStateShape,
     filler: FillerChoice,
     hiddenLayers: HiddenLayerCounter
 ): { state: ThreeDControlsStateShape; filler: BuiltFiller } {
-    const unchanged = { state, filler: { ...filler, colorLayers: {}, swapDelta: 0, toolChangeDelta: 0 } };
+    const unchanged = (noFreeHead = false) => ({
+        state,
+        filler: {
+            ...filler,
+            colorLayers: {},
+            swapDelta: 0,
+            toolChangeDelta: 0,
+            ...(noFreeHead ? { noFreeHead } : {}),
+        },
+    });
     const plan = getMultiHeadRoutingPlan(state);
-    if (!plan) return unchanged;
+    if (!plan) return unchanged();
     const fillerIndex = plan.filaments.findIndex((entry) => entry.id === filler.filamentId);
-    if (fillerIndex < 0) return unchanged;
+    if (fillerIndex < 0) return unchanged();
     const thicknesses = plan.patchedSliceData.colorOrder.map(
         (index) => plan.patchedSliceData.colorSliceHeights[index]
     );
     const layerCount = thicknesses.length;
     const tops = routingColorTopLayers(state, plan);
-    const dithered = !!state.heightDithering && !state.preserveSeparation;
+    const bottoms = routingColorBottomLayers(state, tops);
 
-    // Hidden bottom layers per color. Dithered colors also print a little
-    // below their top, so their shortest columns must pass too.
+    // Hidden bottom layers per color. Dithered pixels of a color can print up
+    // to any layer from its lowest to its highest, so every column in that
+    // range must pass, or a lower pixel would show the filler.
     const hidden = new Map<string, number>();
     for (const [hex, path] of plan.colorLayerFilaments) {
         const top = tops.get(hex) ?? -1;
         if (top < 0) continue;
         let count = Infinity;
-        for (let t = dithered ? Math.max(0, top - 2) : top; t <= top; t++) {
+        for (let t = Math.max(0, bottoms.get(hex) ?? 0); t <= top && count > 0; t++) {
             const layers = path.slice(0, t + 1).map((filamentIndex, layer) => ({
                 filamentId: plan.filaments[filamentIndex]?.id ?? '',
                 thickness: thicknesses[layer],
@@ -424,9 +462,10 @@ export function applyMultiHeadFiller(
     // Shrink the filler range until every phase below it has a head for it.
     let limits = new Map(hidden);
     let phases: Phase[] = [];
+    let noFreeHead = false;
     for (;;) {
         const range = Math.max(0, ...limits.values());
-        if (range === 0) return unchanged;
+        if (range === 0) return unchanged(noFreeHead);
         phases = splitPhases(phasesOf(plan), range);
         let blockedAt: number | undefined;
         let fillerHead = -1;
@@ -458,10 +497,9 @@ export function applyMultiHeadFiller(
             fillerHead = head;
         }
         if (blockedAt === undefined) break;
+        noFreeHead = true;
         const cap = blockedAt;
-        limits = new Map(
-            [...limits].map(([hex, n]): [string, number] => [hex, Math.min(n, cap)])
-        );
+        limits = new Map([...limits].map(([hex, n]): [string, number] => [hex, Math.min(n, cap)]));
         for (const [hex, n] of limits) if (n <= 0) limits.delete(hex);
     }
 
@@ -480,7 +518,8 @@ export function applyMultiHeadFiller(
     const windowPhases = phases.filter((phase) => phase.kind === 'window');
     const multiHeadWindows = windowPhases.map((phase) => {
         const bottom = thicknesses.slice(0, phase.start).reduce((sum, h) => sum + h, 0);
-        const top = bottom + thicknesses.slice(phase.start, phase.end + 1).reduce((s, h) => s + h, 0);
+        const top =
+            bottom + thicknesses.slice(phase.start, phase.end + 1).reduce((s, h) => s + h, 0);
         return {
             ...phase.window!,
             windowStart: phase.start,
@@ -506,13 +545,14 @@ export function applyMultiHeadFiller(
         nonWindowedRanges,
     };
     const nextPlan = getMultiHeadRoutingPlan(next);
-    if (!nextPlan) return unchanged;
+    if (!nextPlan) return unchanged();
     const colorLayers = Object.fromEntries(limits);
     return {
         state: next,
         filler: {
             ...filler,
             colorLayers,
+            ...(noFreeHead ? { noFreeHead } : {}),
             swapDelta: scheduledSwaps(nextPlan) - scheduledSwaps(plan),
             toolChangeDelta:
                 estimateRegionStackToolChanges(routedLayerFilaments(nextPlan, tops, layerCount)) -
@@ -556,7 +596,13 @@ export function applyFillerToBuild(state: ThreeDControlsStateShape): ThreeDContr
     if (state.flatPaint || state.regionStackPlan) return { ...base, builtFiller: choice };
 
     const sharedLayers = sharedFillerLayers(finalStack, counter);
-    if (sharedLayers === 0) return { ...base, builtFiller: { ...choice, sharedLayers } };
+    if (sharedLayers === 0) {
+        return { ...base, builtFiller: { ...choice, sharedLayers, swapDelta: 0 } };
+    }
+    const fillerTop = finalStack.layers[sharedLayers - 1]?.endHeight ?? 0;
+    const swapDelta = state.autoPaintResult?.layers
+        ? sharedFillerSwapDelta(state.autoPaintResult.layers, fillerTop, choice.hex)
+        : 0;
     const relabel = (swatches: ThreeDControlsStateShape['filteredSwatches'] | undefined) => {
         if (!swatches) return swatches;
         const next = [...swatches];
@@ -570,7 +616,7 @@ export function applyFillerToBuild(state: ThreeDControlsStateShape): ThreeDContr
         filteredSwatches: relabel(state.filteredSwatches)!,
         autoPaintSwatches: relabel(state.autoPaintSwatches),
         autoPaintFilamentSwatches: relabel(state.autoPaintFilamentSwatches),
-        builtFiller: { ...choice, sharedLayers },
+        builtFiller: { ...choice, sharedLayers, swapDelta },
     };
 }
 
@@ -579,7 +625,9 @@ export function applyFillerToBuild(state: ThreeDControlsStateShape): ThreeDContr
  * stack's own filament where the filler range ends. Runs entirely inside the
  * range drop out; the stack itself is unchanged.
  */
-export function sharedFillerSwapLayers<T extends { filamentColor: string; startHeight: number; endHeight: number }>(
+export function sharedFillerSwapLayers<
+    T extends { filamentColor: string; startHeight: number; endHeight: number },
+>(
     layers: readonly T[],
     fillerTop: number,
     fillerHex: string
@@ -601,4 +649,16 @@ export function sharedFillerSwapLayers<T extends { filamentColor: string; startH
         } else plan.push(layer);
     }
     return plan;
+}
+
+/**
+ * Change in swaps the shared swap filler makes: one more step at the bottom,
+ * minus the runs it absorbs, minus one when it is also the next filament.
+ */
+export function sharedFillerSwapDelta(
+    layers: readonly { filamentColor: string; startHeight: number; endHeight: number }[],
+    fillerTop: number,
+    fillerHex: string
+): number {
+    return sharedFillerSwapLayers(layers, fillerTop, fillerHex).length - layers.length;
 }

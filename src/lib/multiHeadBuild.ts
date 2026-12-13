@@ -24,6 +24,7 @@ export function singleHeadBuildSnapshot(state: ThreeDControlsStateShape): ThreeD
         perColorLayerColors: undefined,
         colorLayerFilaments: undefined,
         colorPrintTopLayers: undefined,
+        colorPrintBottomLayers: undefined,
         windowRunFilaments: undefined,
         nozzleAssignments: undefined,
         preWindowFilaments: undefined,
@@ -154,7 +155,11 @@ export function getMultiHeadRoutingPlan(
 export function routingColorTopLayers(
     state: Pick<
         ThreeDControlsStateShape,
-        'heightDithering' | 'preserveSeparation' | 'colorPrintTopLayers' | 'layerHeight' | 'autoPaintResult'
+        | 'heightDithering'
+        | 'preserveSeparation'
+        | 'colorPrintTopLayers'
+        | 'layerHeight'
+        | 'autoPaintResult'
     >,
     plan: Pick<MultiHeadRoutingPlan, 'colorLayerFilaments' | 'patchedSliceData'>
 ): Map<string, number> {
@@ -168,6 +173,69 @@ export function routingColorTopLayers(
         plan.colorLayerFilaments.keys(),
         plan.patchedSliceData.colorSliceHeights.map((height) => (top += height)),
         dithered ? state.layerHeight : undefined
+    );
+}
+
+/** A cached analysis, reused only by a rebuild that changes the filler alone. */
+export interface MultiHeadAnalysisCache<T> {
+    /**
+     * The stored analysis when every key input is the same value and only the
+     * filler changed; otherwise undefined, and the caller runs the analysis.
+     */
+    take(key: readonly unknown[], fillerId: string | null): T | undefined;
+    /** Remember an analysis and the filler it was built with; null forgets it. */
+    store(key: readonly unknown[], fillerId: string | null, result: T | null | undefined): void;
+}
+
+/**
+ * The filler only changes head assignment (#275), so a rebuild for a new
+ * filler with the same analysis inputs reuses the last analysis. Any other
+ * rebuild, including one with the same filler, runs the analysis again.
+ */
+export function createMultiHeadAnalysisCache<T>(): MultiHeadAnalysisCache<T> {
+    let entry: { key: readonly unknown[]; fillerId: string | null; result: T } | null = null;
+    return {
+        take(key, fillerId) {
+            if (
+                !entry ||
+                entry.fillerId === fillerId ||
+                entry.key.length !== key.length ||
+                !entry.key.every((value, index) => Object.is(value, key[index]))
+            ) {
+                return undefined;
+            }
+            entry.fillerId = fillerId;
+            return entry.result;
+        },
+        store(key, fillerId, result) {
+            entry = result ? { key: [...key], fillerId, result } : null;
+        },
+    };
+}
+
+/**
+ * Lowest layer any pixel of each routed color prints up to. Without height
+ * dithering every pixel of a color reaches its top. A dithered build knows it
+ * from the analysis's actual pixels; without them it is unknown, so 0.
+ */
+export function routingColorBottomLayers(
+    state: Pick<
+        ThreeDControlsStateShape,
+        'heightDithering' | 'preserveSeparation' | 'colorPrintBottomLayers'
+    >,
+    tops: ReadonlyMap<string, number>
+): Map<string, number> {
+    const dithered = !!state.heightDithering && !state.preserveSeparation;
+    if (!dithered) return new Map(tops);
+    const bottoms = state.colorPrintBottomLayers;
+    return new Map(
+        [...tops].map(([hex, top]): [string, number] => {
+            const bottom = bottoms?.get(hex);
+            return [
+                hex,
+                bottom === undefined || bottom < 0 ? Math.min(0, top) : Math.min(bottom, top),
+            ];
+        })
     );
 }
 
@@ -253,6 +321,7 @@ export function multiHeadBuildSnapshot(
         perColorLayerColors,
         colorLayerFilaments: result.colorLayerFilaments,
         colorPrintTopLayers: result.colorPrintTopLayers,
+        colorPrintBottomLayers: result.colorPrintBottomLayers,
         windowRunFilaments: result.windowRunFilaments,
         // Analysis only needs as many slots as there are filaments. Retain the
         // selected physical head count, including never-used heads, downstream.

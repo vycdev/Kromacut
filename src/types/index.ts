@@ -162,10 +162,12 @@ export interface BuiltFiller extends FillerChoice {
     sharedLayers?: number;
     /** Multi-head: hidden bottom layers per image color (normalized hex). */
     colorLayers?: Record<string, number>;
-    /** Multi-head: change in head swaps. */
+    /** Shared swap sequence: change in manual swaps. Multi-head: change in head swaps. */
     swapDelta?: number;
     /** Multi-head: change in estimated tool changes. */
     toolChangeDelta?: number;
+    /** Multi-head: some hidden material kept its filament because no head was free. */
+    noFreeHead?: boolean;
 }
 
 /** What the built filler does, for the result line and Print Instructions. */
@@ -184,6 +186,8 @@ export interface FillerSummary {
     sharedSwap?: boolean;
     /** Multi-head: the Head Schedule loads the filler. */
     multiHead?: boolean;
+    /** Multi-head: some hidden material kept its filament because no head was free. */
+    noFreeHead?: boolean;
 }
 
 /** The built filler with what it does, once the preview reports it. */
@@ -191,11 +195,8 @@ export interface InstructionFiller extends BuiltFiller {
     summary?: FillerSummary;
 }
 
-/** The Filler result line: waiting for a build, nothing hidden, or the built summary. */
-export type FillerResult =
-    | { status: 'pending' }
-    | { status: 'nothing' }
-    | { status: 'built'; summary: FillerSummary };
+/** The Filler result line: waiting for a build, or what the built filler does. */
+export type FillerResult = { status: 'pending' } | { status: 'built'; summary: FillerSummary };
 
 export interface ThreeDControlsStateShape {
     layerHeight: number;
@@ -281,6 +282,8 @@ export interface ThreeDControlsStateShape {
     colorLayerFilaments?: Map<string, number[]>;
     /** Highest printed layer per color from actual dithered pixels; -1 means absent. */
     colorPrintTopLayers?: Map<string, number>;
+    /** Lowest layer any dithered pixel of each color prints up to; -1 means absent. */
+    colorPrintBottomLayers?: Map<string, number>;
     /**
      * Unique filament IDs required by final printable color paths per window.
      * Slots here are independent of the original window's filament/LUT indices.

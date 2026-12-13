@@ -233,16 +233,16 @@ Ative **Pilhas por região** para dar a cada cor da imagem a sua própria pilha 
 - As impressões em relevo precisam de mais trocas de ferramenta do que a sequência partilhada. As placas de pintura plana ficam normalmente mais finas, com aproximadamente o mesmo número de trocas de ferramenta.
 - O pontilhado de altura não se aplica, e as pilhas por região não podem ser combinadas com o modo multicabeças. Com a preservação da separação de cores ativa, as cores que ela mantém separadas continuam separadas nas suas próprias pilhas, dentro do seu limite. São planeadas até 128 cores da imagem, menos em imagens muito grandes; acima disso, o modelo usa a sequência partilhada, por isso reduza primeiro as paletas grandes em 2D.
 
-## Enchimento para material oculto
+## Filamento para material oculto
 
-No interior de uma impressão, as camadas de cima podem esconder totalmente o material. Em **Enchimento**, **Material oculto** imprime esse material com outro filamento do seu perfil, por exemplo um barato ou abundante. O Kromacut só considera o material oculto se o enchimento não mudar nenhuma cor prevista mais de ΔE 1, por isso uma base escura fina sobre um enchimento claro fica como está. **Auto** mantém a base e o fundo como antes, tal como escolher o filamento da base.
+No interior de uma impressão, as camadas de cima podem esconder totalmente o material. Em **Filamento oculto**, **Material oculto** imprime esse material com outro filamento do seu perfil, por exemplo um barato ou abundante. O Kromacut só considera o material oculto se esse filamento não mudar nenhuma cor prevista mais de ΔE 1, por isso uma base escura fina sobre um filamento oculto claro fica como está. **Auto** mantém a base e o fundo como antes, tal como escolher o filamento da base.
 
-- Na Pintura plana e com pilhas por região, o enchimento imprime as camadas inferiores ocultas de cada cor e o fundo sob as colunas mais curtas. É mais um objeto de filamento, chamado Filler, a menos que o mesmo filamento imprima também camadas visíveis.
-- Com a sequência de trocas partilhada só podem mudar as camadas ocultas sob todas as cores, por isso normalmente nada fica oculto. Quando fica, a impressão começa com o enchimento e troca depois para a base.
-- No modo multicabeças, o enchimento vai para uma cabeça livre. Sem cabeça livre, vai para uma cabeça cujo filamento essas camadas já não precisam, e o plano das cabeças acrescenta um ponto de troca depois das camadas de enchimento.
-- A linha sob a opção mostra que parte da placa o enchimento imprime e quantas trocas ou trocas de ferramenta acrescenta ou poupa. Também avisa quando uma camada tem mais filamentos do que **Máx. de filamentos por camada**.
+- Na Pintura plana e com pilhas por região, o filamento oculto imprime as camadas inferiores ocultas de cada cor e o fundo sob as colunas mais curtas. É mais um objeto de filamento, chamado Filler, a menos que o mesmo filamento imprima também camadas visíveis.
+- Com a sequência de trocas partilhada só podem mudar as camadas ocultas sob todas as cores, por isso normalmente nada fica oculto. Quando fica, a impressão começa com o filamento oculto e troca depois para a base.
+- No modo multicabeças, o filamento oculto vai para uma cabeça livre. Sem cabeça livre, vai para uma cabeça cujo filamento essas camadas já não precisam, e o plano das cabeças acrescenta um ponto de troca depois dessas camadas. Se não sobrar nenhuma cabeça livre, essas camadas mantêm o seu próprio filamento, e a linha sob a opção indica-o.
+- A linha sob a opção mostra que parte do modelo o filamento oculto imprime e quantas trocas ou trocas de ferramenta acrescenta ou poupa. Também avisa quando uma camada tem mais filamentos do que **Máx. de filamentos por camada**.
 
-Mudar o enchimento marca o modelo como desatualizado sem voltar a executar o Auto-paint, por isso volte a gerá-lo para o aplicar. A pré-visualização 3D mostra as partes de enchimento na cor dele, e o intervalo de camadas mostra-as dentro do modelo. As instruções de impressão acrescentam uma caixa **Enchimento** que indica o que carregar.
+Mudar o filamento oculto marca o modelo como desatualizado sem voltar a executar o Auto-paint, por isso volte a gerá-lo para o aplicar. A pré-visualização 3D mostra essas partes na cor dele, e o intervalo de camadas mostra-as dentro do modelo. As instruções de impressão acrescentam uma caixa **Filamento oculto** que indica o que carregar.
 
 ## Impressão multicabeças
 

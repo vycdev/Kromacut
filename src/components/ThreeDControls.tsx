@@ -7,7 +7,11 @@ import { Sortable, SortableContent, SortableOverlay } from '@/components/ui/sort
 import { Button } from '@/components/ui/button';
 import { Check, Loader2 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { multiHeadBuildSnapshot, singleHeadBuildSnapshot } from '../lib/multiHeadBuild';
+import {
+    createMultiHeadAnalysisCache,
+    multiHeadBuildSnapshot,
+    singleHeadBuildSnapshot,
+} from '../lib/multiHeadBuild';
 import {
     autoPaintResultMatchesSliceGrid,
     autoPaintToSliceHeights,
@@ -30,7 +34,11 @@ import { usePrintableFeatureSimulation } from '../hooks/usePrintableFeatureSimul
 import { useMultiHeadWorker } from '../hooks/useMultiHeadWorker';
 import { useRegionStacksWorker } from '../hooks/useRegionStacksWorker';
 import { normalizeMaxFilamentsPerLayer } from '../lib/regionStacks';
-import { applyFillerToBuild, effectiveFillerFilamentId } from '../lib/fillerFilament';
+import {
+    applyFillerToBuild,
+    effectiveFillerFilamentId,
+    resolveFillerChoice,
+} from '../lib/fillerFilament';
 import type {
     AutoPaintRepeatLimit,
     AutoPaintTransitionOpacity,
@@ -561,11 +569,9 @@ export default function ThreeDControls({
         cancel: cancelRegionStacks,
     } = useRegionStacksWorker();
     const [buildRevision] = useState(createBuildRevision);
-    const multiHeadAnalysisRef = useRef<{
-        key: unknown[];
-        fillerId: string | null;
-        result: NonNullable<Awaited<ReturnType<typeof runMultiHead>>>;
-    } | null>(null);
+    const [multiHeadAnalysisCache] = useState(() =>
+        createMultiHeadAnalysisCache<NonNullable<Awaited<ReturnType<typeof runMultiHead>>>>()
+    );
     // Invalidate at commit time, before a worker continuation can publish a
     // snapshot for a previous image. Cleanup also guards component unmounts.
     useLayoutEffect(
@@ -681,17 +687,21 @@ export default function ThreeDControls({
                           : undefined,
               }
             : undefined;
+    // The filler a build would apply: null for Auto, and for the stack's own
+    // foundation filament, which prints the same model as Auto.
+    const resolvedFillerId =
+        resolveFillerChoice(effectiveFillerId, filaments, autoPaintResult?.finalStack)
+            ?.filamentId ?? null;
+    const builtFillerId =
+        builtState?.paintMode === 'autopaint' ? (builtState.builtFiller?.filamentId ?? null) : null;
     // The result line describes the built model when it uses the chosen filler.
-    const fillerResult: FillerResult | undefined = !effectiveFillerId
+    const fillerResult: FillerResult | undefined = !resolvedFillerId
         ? undefined
-        : builtState?.paintMode !== 'autopaint' ||
-            (builtState.fillerFilamentId ?? null) !== effectiveFillerId
+        : builtState?.paintMode !== 'autopaint' || builtFillerId !== resolvedFillerId
           ? { status: 'pending' }
-          : !builtState.builtFiller
-            ? { status: 'nothing' }
-            : instructionFiller?.summary
-              ? { status: 'built', summary: instructionFiller.summary }
-              : { status: 'pending' };
+          : instructionFiller?.summary
+            ? { status: 'built', summary: instructionFiller.summary }
+            : { status: 'pending' };
 
     // --- Swap Plan ---
     const { swapPlan, multiHeadPlan, copied, copyToClipboard } = useSwapPlan({
@@ -768,15 +778,9 @@ export default function ThreeDControls({
                 dithered ? pixelSize : undefined,
                 dithered ? ditherLineWidth : undefined,
             ];
-            const cached = multiHeadAnalysisRef.current;
-            if (
-                cached &&
-                cached.fillerId !== effectiveFillerId &&
-                cached.key.length === analysisKey.length &&
-                cached.key.every((value, index) => Object.is(value, analysisKey[index]))
-            ) {
-                activeResult = cached.result;
-                cached.fillerId = effectiveFillerId;
+            const cached = multiHeadAnalysisCache.take(analysisKey, resolvedFillerId);
+            if (cached) {
+                activeResult = cached;
             } else {
                 // Retain Auto-paint's regional priorities, including zero-weight
                 // colors whose physical regions still need filament assignments.
@@ -800,9 +804,7 @@ export default function ThreeDControls({
                             : undefined,
                 });
                 if (!isCurrentBuild()) return;
-                multiHeadAnalysisRef.current = activeResult
-                    ? { key: analysisKey, fillerId: effectiveFillerId, result: activeResult }
-                    : null;
+                multiHeadAnalysisCache.store(analysisKey, resolvedFillerId, activeResult);
             }
         }
 
@@ -887,7 +889,8 @@ export default function ThreeDControls({
         imageCanvas,
         buildRevision,
         workingSettings,
-        effectiveFillerId,
+        multiHeadAnalysisCache,
+        resolvedFillerId,
         colorSliceHeights,
         colorOrder,
         filtered,
@@ -930,14 +933,15 @@ export default function ThreeDControls({
     const paneStatus: AutoPaintPaneStatus = {
         autoPaintActive: paintMode === 'autopaint',
         available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
-        // A new filler needs a rebuild, but not a new Auto-paint result.
+        // A new filler needs a rebuild, but not a new Auto-paint result. Picking
+        // the foundation filament prints the same model as Auto, so it does not.
         modelOutdated:
             paintMode === 'autopaint' &&
             !!autoPaintResult &&
             !!builtState &&
             (builtResultFingerprint === undefined ||
                 builtResultFingerprint !== currentResultFingerprint ||
-                (builtState.fillerFilamentId ?? null) !== effectiveFillerId),
+                builtFillerId !== resolvedFillerId),
         canRebuild: !buildDisabled && !(paintMode === 'autopaint' && isAwaitingStart),
     };
     useEffect(() => {
