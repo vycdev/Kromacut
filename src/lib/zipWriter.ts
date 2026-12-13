@@ -2,10 +2,23 @@ import { Deflate } from 'fflate';
 
 /** One file being written into a {@link StreamingZipWriter}. */
 export interface ZipEntryWriter {
-    /** Compresses and appends the next bytes of the file. */
+    /** Compresses (or stores) and appends the next bytes of the file. */
     write(bytes: Uint8Array): void;
     /** Finishes the file. */
     close(): void;
+    /**
+     * Drops the file: nothing of it reaches the archive, its name is free
+     * again and the next entry can begin. Does nothing once closed.
+     */
+    abort(): void;
+}
+
+export interface ZipEntryOptions {
+    /**
+     * Store the bytes uncompressed (method 0). For data that is already
+     * compressed, such as PNG, where deflating again only costs time.
+     */
+    store?: boolean;
 }
 
 export interface StreamingZipWriterOptions {
@@ -182,35 +195,47 @@ export class StreamingZipWriter {
         this.writing = false;
     }
 
-    addFile(name: string, data: string | Uint8Array) {
-        const entry = this.beginFile(name);
+    addFile(name: string, data: string | Uint8Array, options: ZipEntryOptions = {}) {
+        const entry = this.beginFile(name, options);
         entry.write(typeof data === 'string' ? new TextEncoder().encode(data) : data);
         entry.close();
     }
 
-    beginFile(name: string): ZipEntryWriter {
+    beginFile(name: string, options: ZipEntryOptions = {}): ZipEntryWriter {
         this.beginEntry(name);
         const data = new BlobChunks();
         let crc = 0;
         let size = 0;
         let closed = false;
-        const deflate = new Deflate({ level: this.level }, (chunk) => {
-            data.push(chunk as Uint8Array<ArrayBuffer>);
-        });
+        const deflate = options.store
+            ? null
+            : new Deflate({ level: this.level }, (chunk) => {
+                  data.push(chunk as Uint8Array<ArrayBuffer>);
+              });
         return {
             write: (bytes) => {
                 if (closed) throw new Error(`ZIP entry already closed: ${name}`);
                 if (bytes.length === 0) return;
                 crc = crc32(bytes, crc);
                 size += bytes.length;
-                deflate.push(bytes);
+                // Stored bytes are kept, so copy them: the caller may reuse its buffer.
+                if (deflate) deflate.push(bytes);
+                else data.push(bytes.slice() as Uint8Array<ArrayBuffer>);
             },
             close: () => {
                 if (closed) return;
                 closed = true;
-                deflate.push(new Uint8Array(0), true);
+                deflate?.push(new Uint8Array(0), true);
                 const compressedSize = data.size;
-                this.appendEntry(name, 8, crc, compressedSize, size, data.take(), false);
+                const method = deflate ? 8 : 0;
+                this.appendEntry(name, method, crc, compressedSize, size, data.take(), false);
+                this.writing = false;
+            },
+            abort: () => {
+                if (closed) return;
+                closed = true;
+                data.take();
+                this.names.delete(name);
                 this.writing = false;
             },
         };

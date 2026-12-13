@@ -11,6 +11,15 @@ import {
 import { normalizeHexColor } from './colorUtils.ts';
 import { escapeXmlAttribute } from './xml.ts';
 import { StreamingZipWriter } from './zipWriter.ts';
+import {
+    encodePng,
+    fitImageToSquare,
+    fitImageToSquareAsync,
+    toRowSource,
+    writePng,
+    type RgbaPixels,
+    type RgbaRowSource,
+} from './png.ts';
 import type { SmoothMeshingStrength } from '../types';
 
 export interface Export3MFOptions {
@@ -42,6 +51,96 @@ export interface Export3MFOptions {
         content: string;
         contentType: string;
     }[];
+    /**
+     * The 2D image the model was built from, after edits and quantization. It is
+     * stored losslessly at {@link SOURCE_IMAGE_PATH} and scaled down for the
+     * package and plate thumbnails. Pixels are read a band of rows at a time,
+     * once for the thumbnails before the model is written and once for the
+     * full image after it, so a full-size copy is never held. Omitted, the
+     * root's {@link KROMACUT_SOURCE_IMAGE} source is used, if it has one;
+     * `null` leaves the image out.
+     */
+    sourceImage?: RgbaPixels | null;
+}
+
+/** Root `userData` key for the {@link RgbaRowSource} of the image the model was built from. */
+export const KROMACUT_SOURCE_IMAGE = 'kromacutSourceImage';
+
+/**
+ * The full-size build image, a lossless PNG a later import could restore. It
+ * sits directly in Metadata/, like Kromacut's other files: Orca-family slicers
+ * copy every Metadata/*.png out on load and fail on one in a subfolder.
+ */
+export const SOURCE_IMAGE_PATH = 'Metadata/kromacut-source.png';
+/** OPC package thumbnail (3MF core spec), shown by file browsers. */
+export const THUMBNAIL_PATH = 'Metadata/thumbnail.png';
+/** Plate previews that Bambu Studio and Orca-family slicers look for. */
+export const PLATE_THUMBNAIL_PATH = 'Metadata/plate_1.png';
+export const PLATE_SMALL_THUMBNAIL_PATH = 'Metadata/plate_1_small.png';
+export const THUMBNAIL_SIZE = 512;
+export const SMALL_THUMBNAIL_SIZE = 128;
+
+/**
+ * Metadata/ files the exporter writes itself, so `metadataFiles` can't use
+ * their names (compared case-insensitively, as archive tools on Windows and
+ * macOS would).
+ */
+const RESERVED_METADATA_NAMES = new Set(
+    [
+        'model_settings.config',
+        'kromacut.config',
+        'project_settings.config',
+        'custom_gcode_per_layer.xml',
+        ...[
+            SOURCE_IMAGE_PATH,
+            THUMBNAIL_PATH,
+            PLATE_THUMBNAIL_PATH,
+            PLATE_SMALL_THUMBNAIL_PATH,
+        ].map((path) => path.slice('Metadata/'.length)),
+    ].map((name) => name.toLowerCase())
+);
+
+const OPC_THUMBNAIL_RELATIONSHIP =
+    'http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail';
+const BAMBU_COVER_MIDDLE_RELATIONSHIP =
+    'http://schemas.bambulab.com/package/2021/cover-thumbnail-middle';
+const BAMBU_COVER_SMALL_RELATIONSHIP =
+    'http://schemas.bambulab.com/package/2021/cover-thumbnail-small';
+
+/** The image is extra: one that can't be read is left out instead of failing the export. */
+function sourceImageRows(
+    root: THREE.Object3D,
+    option: Export3MFOptions['sourceImage']
+): RgbaRowSource | null {
+    if (option === null) return null;
+    const pixels =
+        option ?? (root.userData as Record<string, unknown> | undefined)?.[KROMACUT_SOURCE_IMAGE];
+    if (pixels == null) return null;
+    const source = toRowSource(pixels);
+    if (!source) console.warn('3MF export: ignoring a source image that is not RGBA pixels');
+    return source;
+}
+
+interface Thumbnails {
+    large: Uint8Array;
+    small: Uint8Array;
+    /** Whether the whole source image is opaque, so its PNG can be RGB. */
+    opaque: boolean;
+}
+
+async function makeThumbnails(source: RgbaRowSource | null): Promise<Thumbnails | null> {
+    if (!source) return null;
+    try {
+        const { image: large, opaque } = await fitImageToSquareAsync(source, THUMBNAIL_SIZE);
+        return {
+            large: encodePng(large),
+            small: encodePng(fitImageToSquare(large, SMALL_THUMBNAIL_SIZE)),
+            opaque,
+        };
+    } catch (err) {
+        console.warn('3MF export: could not read the source image for its thumbnails', err);
+        return null;
+    }
 }
 
 type TriangleIndexChunk = {
@@ -134,11 +233,20 @@ export async function exportObjectTo3MFBlob(
         ) {
             throw new Error(`Invalid 3MF metadata content type: ${file.contentType}`);
         }
+        if (RESERVED_METADATA_NAMES.has(file.name.toLowerCase())) {
+            throw new Error(`Reserved 3MF metadata filename: ${file.name}`);
+        }
         if (metadataNames.has(file.name)) {
             throw new Error(`Duplicate 3MF metadata filename: ${file.name}`);
         }
         metadataNames.add(file.name);
     }
+
+    // The thumbnails are made now, because the package relationships that
+    // point at them come first; the full image is read again at the end. An
+    // image that can't be read for the thumbnails is left out altogether.
+    const imageRows = sourceImageRows(root, options?.sourceImage);
+    const thumbnails = await makeThumbnails(imageRows);
 
     // [Content_Types].xml
     const metadataContentTypes = metadataFiles
@@ -161,11 +269,19 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
     zip.addFile('[Content_Types].xml', contentTypes);
 
     // _rels/.rels
+    // The package thumbnail comes from the OPC spec; Bambu Studio and Orca
+    // forks read the cover relationships, as in the projects they save.
+    const thumbnailRels = thumbnails
+        ? ` <Relationship Target="/${THUMBNAIL_PATH}" Id="rel2" Type="${OPC_THUMBNAIL_RELATIONSHIP}"/>
+ <Relationship Target="/${PLATE_THUMBNAIL_PATH}" Id="rel3" Type="${BAMBU_COVER_MIDDLE_RELATIONSHIP}"/>
+ <Relationship Target="/${PLATE_SMALL_THUMBNAIL_PATH}" Id="rel4" Type="${BAMBU_COVER_SMALL_RELATIONSHIP}"/>
+`
+        : '';
     const rels = `<?xml version="1.0" encoding="UTF-8"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
  <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
  <Relationship Target="/Metadata/model_settings.config" Id="rel1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
-</Relationships>`;
+${thumbnailRels}</Relationships>`;
     zip.addDirectory('_rels/');
     zip.addFile('_rels/.rels', rels);
 
@@ -972,7 +1088,7 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
   <metadata key="plater_id" value="1"/>
   <metadata key="plater_name" value=""/>
   <metadata key="locked" value="false"/>
-  <model_instance>
+${thumbnails ? `  <metadata key="thumbnail_file" value="${PLATE_THUMBNAIL_PATH}"/>\n` : ''}  <model_instance>
    <metadata key="object_id" value="${assemblyId}"/>
    <metadata key="instance_id" value="0"/>
   </model_instance>
@@ -1022,8 +1138,41 @@ ${layerLines}
         zip.addFile('Metadata/custom_gcode_per_layer.xml', customGcodeXml);
     }
 
+    if (thumbnails && imageRows) {
+        // PNG data is already deflated, so it is stored as is.
+        zip.addFile(THUMBNAIL_PATH, thumbnails.large, { store: true });
+        zip.addFile(PLATE_THUMBNAIL_PATH, thumbnails.large, { store: true });
+        zip.addFile(PLATE_SMALL_THUMBNAIL_PATH, thumbnails.small, { store: true });
+        await writeSourceImage(zip, imageRows, thumbnails.opaque, (fraction) => {
+            reportProgress(exportZipProgress(0.95 * fraction));
+            options?.onZipProgress?.({ percent: 95 * fraction, currentFile: SOURCE_IMAGE_PATH });
+        });
+    }
+
     const blob = zip.finish();
     options?.onZipProgress?.({ percent: 100, currentFile: null });
     reportProgress(exportZipProgress(1));
     return blob;
+}
+
+/**
+ * Streams the full-size image into the archive, read again a band at a time
+ * so the pixels aren't held while the geometry is written. The image isn't a
+ * relationship target, so if it fails part-way the entry is dropped and the
+ * rest of the 3MF is kept as it is.
+ */
+async function writeSourceImage(
+    zip: StreamingZipWriter,
+    source: RgbaRowSource,
+    opaque: boolean,
+    onProgress: (fraction: number) => void
+) {
+    const entry = zip.beginFile(SOURCE_IMAGE_PATH, { store: true });
+    try {
+        await writePng(source, (bytes) => entry.write(bytes), { opaque, onProgress });
+        entry.close();
+    } catch (err) {
+        entry.abort();
+        console.warn('3MF export: left out the full-size source image', err);
+    }
 }

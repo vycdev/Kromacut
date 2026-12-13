@@ -50,6 +50,8 @@ Per **Flat Paint** è disponibile solo 3MF: un oggetto per filamento e, a faccia
 
 Anche i modelli **multi-testa** riusciti offrono solo 3MF, perché STL non può conservare le assegnazioni alle teste. Se viene creato invece un modello normale a testa singola, STL resta disponibile.
 
+Ogni 3MF contiene anche l'immagine 2D da cui è stato creato il modello, con le tue modifiche e i colori ridotti, come PNG senza perdita a dimensione piena in `Metadata/kromacut-source.png`. Un 3MF è un archivio ZIP: aprilo con un programma per archivi, oppure copialo e rinomina la copia in modo che finisca con `.zip`, per estrarre l'immagine. Una copia ridotta dell'immagine fa da anteprima del file, così i gestori di file che mostrano le miniature 3MF e gli slicer come Bambu Studio e quelli basati su Orca possono mostrare il disegno invece di un modello vuoto. Uno slicer che salva di nuovo il progetto può sostituire l'anteprima con un proprio rendering e omettere il PNG, quindi conserva il 3MF esportato da Kromacut se vuoi tenere l'immagine.
+
 ## Istruzioni di stampa
 
 Il pannello fornisce:
