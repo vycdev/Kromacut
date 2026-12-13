@@ -110,8 +110,10 @@ Le istruzioni manuali sono disattivate oltre 64 colori non trasparenti. Una tavo
 
 ## Soglie di luminosità in tempo reale
 
-Sotto **Colori dell’immagine**, apri l’editor delle soglie per creare da 2 a 64 bande. Trascina i triangoli bicolore oppure inserisci valori da 1 a 255. L’anteprima si aggiorna mentre trascini.
+Sotto **Colori dell'immagine**, la scheda **Soglie di colore** offre **Modifica soglie**, che assegna la luminosità dell’immagine a 2–64 colori. Se l’immagine ha già 8 colori o meno, l’editor parte da quei colori, dal più scuro al più chiaro. Le immagini non ancora ridotte partono da nero, grigio e bianco.
 
-Confronta con l’immagine modificata. Applica mantiene risoluzione e trasparenza e aggiunge un passaggio annullabile. Annulla scarta la bozza e interrompe l’elaborazione.
+Trascina i triangoli bicolore, sposta con i tasti freccia il triangolo selezionato oppure inserisci limiti da 1 a 255. Un pixel esattamente su un limite va nella fascia più chiara. Imposta ogni colore con il suo campione o il campo esadecimale, oppure scegli una tavolozza in **Tavolozze salvate / di marca** per usarne i colori dal più scuro al più chiaro. Aumentando il **Numero di colori** i tuoi colori restano e quelli nuovi vengono sfumati tra di essi. **Distribuisci le soglie in modo uniforme** reimposta i limiti.
+
+L’anteprima ridotta si aggiorna mentre sposti un triangolo. **Mostra originale** confronta con l’immagine regolata prima dell’assegnazione delle fasce. **Applica soglie** rende effettivo il risultato a piena risoluzione, mantiene i pixel trasparenti e semitrasparenti e aggiunge un passaggio annullabile. **Annulla** o Esc scarta la bozza e interrompe un’applicazione in corso.
 
 Successivo: [Rimozione dithering e pulizia](dedithering-cleanup).

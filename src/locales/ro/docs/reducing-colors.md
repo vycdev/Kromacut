@@ -110,8 +110,10 @@ Instrucțiunile de schimbare manuală sunt dezactivate peste 64 de culori netran
 
 ## Praguri de luminozitate în timp real
 
-Sub **Culorile imaginii**, deschide editorul de praguri pentru 2–64 de benzi. Mută triunghiurile bicolore sau introdu valori de la 1 la 255. Previzualizarea se actualizează în timpul deplasării.
+Sub **Culorile imaginii**, cardul **Praguri de culoare** are butonul **Editează pragurile**, care atribuie luminozitatea imaginii la 2–64 de culori. Dacă imaginea are deja cel mult 8 culori, editorul pornește de la acele culori, de la cea mai închisă la cea mai deschisă. Imaginile încă nereduse pornesc de la negru, gri și alb.
 
-Compară cu sursa ajustată. Aplică păstrează rezoluția și transparența și creează un pas reversibil. Anulează elimină schița și oprește procesarea.
+Trage triunghiurile bicolore, mută triunghiul selectat cu tastele săgeți sau introdu limite de la 1 la 255. Un pixel aflat exact pe o limită intră în banda mai deschisă. Setează fiecare culoare din mostra ei sau din câmpul hex ori alege o paletă din **Palete salvate / de marcă** pentru a-i folosi culorile de la cea mai închisă la cea mai deschisă. Dacă mărești **Număr de culori**, culorile tale rămân, iar cele noi sunt amestecate între ele. **Distribuie pragurile uniform** resetează limitele.
+
+Previzualizarea redusă se actualizează cât timp muți un triunghi. **Arată originalul** compară cu sursa ajustată înainte de atribuirea benzilor. **Aplică pragurile** validează rezultatul la rezoluție completă, păstrează pixelii transparenți și parțial transparenți și creează un pas reversibil. **Anulează** sau Esc renunță la schiță și oprește o aplicare în curs.
 
 În continuare: [Eliminarea ditheringului și curățarea](dedithering-cleanup).

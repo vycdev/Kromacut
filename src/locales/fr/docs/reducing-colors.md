@@ -110,8 +110,10 @@ Les instructions de changement manuel sont désactivées au-delà de 64 couleurs
 
 ## Seuils de luminosité en direct
 
-Sous **Couleurs de l’image**, ouvrez l’éditeur de seuils pour définir 2 à 64 bandes. Déplacez les triangles bicolores ou entrez des seuils de 1 à 255. L’aperçu se met à jour pendant le déplacement.
+Sous **Couleurs de l’image**, la carte **Seuils de couleur** propose **Modifier les seuils**, qui associe la luminosité de l’image à 2 à 64 couleurs. Si l’image compte déjà 8 couleurs ou moins, l’éditeur démarre avec ces couleurs, de la plus sombre à la plus claire. Les images pas encore réduites démarrent avec du noir, du gris et du blanc.
 
-Comparez avec la source ajustée. Appliquer valide l’image en pleine résolution, conserve la transparence et crée une étape d’annulation. Annuler abandonne le brouillon et arrête le traitement.
+Faites glisser les triangles bicolores, déplacez le triangle sélectionné avec les flèches du clavier ou saisissez des limites de 1 à 255. Un pixel exactement sur une limite rejoint la bande la plus claire. Définissez chaque couleur avec sa pastille ou son champ hexadécimal, ou choisissez une palette dans **Palettes enregistrées / de marque** pour utiliser ses couleurs de la plus sombre à la plus claire. Augmenter le **Nombre de couleurs** conserve vos couleurs et en intercale de nouvelles. **Répartir les seuils uniformément** réinitialise les limites.
+
+L’aperçu réduit se met à jour pendant que vous déplacez un triangle. **Afficher l’original** compare avec la source ajustée avant l’attribution des bandes. **Appliquer les seuils** valide le résultat en pleine résolution, conserve les pixels transparents et partiellement transparents et crée une étape d’annulation. **Annuler** ou Échap abandonne le brouillon et arrête une application en cours.
 
 Suite : [Détramage et nettoyage](dedithering-cleanup).

@@ -1,35 +1,74 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Slider from '@radix-ui/react-slider';
 import { useTranslation } from 'react-i18next';
-import { evenThresholds, orderedThresholdBands } from '../lib/thresholds';
-import { toHex6 } from '../lib/colorUtils';
-import { decodeImage } from '../lib/decodeImage';
-
+import { Check, Loader } from 'lucide-react';
 import {
-    releaseThresholdPreview,
-    useThresholdPreview,
-    type ThresholdRenderer,
-} from '../hooks/useThresholdPreview';
-import { useImageEditGuard } from '../hooks/useImageEditGuard';
+    MAX_THRESHOLD_COLORS,
+    MIN_THRESHOLD_COLORS,
+    evenThresholds,
+    resizeBandColors,
+    seedThresholdColors,
+    sortByBrightness,
+} from '../lib/thresholds';
+import { toHex6 } from '../lib/colorUtils';
+import { useThresholdPreview, type ThresholdRenderer } from '../hooks/useThresholdPreview';
+import { useThresholdSession, type ThresholdSessionError } from '../hooks/useThresholdSession';
+import type { ThresholdCapture } from '../types';
+import { CollapsibleCard } from '@/components/CollapsibleCard';
+import {
+    AlertDialog,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 
 interface Props {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
     disabled: boolean;
     imageSrc: string | null;
     imageLoading: boolean;
-    currentColors: string[];
-    getSnapshot: (signal: AbortSignal) => Promise<Blob | null>;
+    /** Nontransparent image colors; seed the bands when the image is already reduced. */
+    imageColors: string[];
+    imageColorsLoading: boolean;
+    capture: (signal: AbortSignal) => Promise<ThresholdCapture | null>;
     palettes: { id: string; label: string; colors: string[] }[];
     render: ThresholdRenderer;
     onApply: (image: Blob) => boolean;
 }
 
-function ThresholdNumberInput({
+const ERROR_KEYS: Record<ThresholdSessionError, string> = {
+    busy: 'threshold.errorBusy',
+    capture: 'threshold.errorCapture',
+    render: 'threshold.error',
+};
+
+/** An integer field that keeps an out-of-range draft visible and marks it invalid. */
+function BoundedNumberInput({
+    id,
     label,
     min,
     max,
     value,
     onChange,
 }: {
+    id: string;
     label: string;
     min: number;
     max: number;
@@ -37,283 +76,277 @@ function ThresholdNumberInput({
     onChange: (value: number) => void;
 }) {
     const [draft, setDraft] = useState<string | null>(null);
+    const parsed = draft === null ? value : Number(draft);
+    const invalid = draft !== null && !(Number.isInteger(parsed) && parsed >= min && parsed <= max);
     return (
-        <input
+        <Input
+            id={id}
             type="number"
             aria-label={label}
-            className="w-20 rounded border bg-background p-1"
+            aria-invalid={invalid}
+            className="h-8 w-20 aria-[invalid=true]:border-destructive"
             min={min}
             max={max}
+            step={1}
             value={draft ?? value}
             onBlur={() => setDraft(null)}
             onChange={(event) => {
-                const input = event.currentTarget;
-                setDraft(input.value);
-                const next = input.valueAsNumber;
-                if (Number.isInteger(next) && next >= min && next <= max && next !== value) {
+                const next = event.currentTarget.valueAsNumber;
+                setDraft(event.currentTarget.value);
+                if (Number.isInteger(next) && next >= min && next <= max && next !== value)
                     onChange(next);
-                }
             }}
         />
     );
 }
 
+/** A band color: a swatch that opens the shared picker, plus a hex field. */
+function BandColorField({
+    index,
+    color,
+    imageColors,
+    onChange,
+}: {
+    index: number;
+    color: string;
+    imageColors: readonly string[];
+    onChange: (hex: string) => void;
+}) {
+    const { t } = useTranslation('workspace');
+    const [draft, setDraft] = useState<string | null>(null);
+    const label = t('threshold.color', { n: index + 1 });
+    const commit = (text: string) => {
+        setDraft(text);
+        const hex = /^#?[0-9a-f]{6}$/i.test(text.trim()) ? toHex6(text) : null;
+        if (hex) onChange(hex);
+    };
+    return (
+        <div className="flex items-center gap-2">
+            <Popover>
+                <PopoverTrigger asChild>
+                    <button
+                        type="button"
+                        aria-label={t('threshold.pickColor', { n: index + 1 })}
+                        className="h-7 w-7 flex-shrink-0 cursor-pointer rounded-full border-2 border-border shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        style={{ backgroundColor: color }}
+                    />
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-3" align="start">
+                    <HexColorPickerBody
+                        title={label}
+                        color={draft ?? color}
+                        pickerColor={color}
+                        onPickerChange={(hex) => {
+                            setDraft(null);
+                            onChange(hex.toUpperCase());
+                        }}
+                        onHexChange={commit}
+                        hexLabel={t('previewActions.hex')}
+                        paletteColors={imageColors}
+                        paletteLabel={t('previewActions.imageColors')}
+                        paletteChipLabel={(hex) => t('previewActions.useColor', { color: hex })}
+                    />
+                </PopoverContent>
+            </Popover>
+            <Input
+                aria-label={label}
+                aria-invalid={draft !== null && !/^#?[0-9a-f]{6}$/i.test(draft.trim())}
+                className="h-8 w-24 font-mono text-xs aria-[invalid=true]:border-destructive"
+                value={draft ?? color}
+                onChange={(event) => commit(event.target.value)}
+                onBlur={() => setDraft(null)}
+            />
+        </div>
+    );
+}
+
 export default function ThresholdPanel({
+    open,
+    onOpenChange,
+    disabled,
     imageSrc,
     imageLoading,
-    disabled,
+    imageColors,
+    imageColorsLoading,
+    capture,
     palettes,
-    currentColors,
-    getSnapshot,
     render,
     onApply,
 }: Props) {
     const { t } = useTranslation('workspace');
-    const [open, setOpen] = useState(false);
-    const [paletteColors, setColors] = useState(['#000000', '#888888', '#ffffff']);
-    const bands = useMemo(() => orderedThresholdBands(paletteColors), [paletteColors]);
-    const colors = useMemo(() => bands.map((b) => b.color), [bands]);
-    const [thresholds, setThresholds] = useState(evenThresholds(3));
-    const [source, setSource] = useState<HTMLCanvasElement | null>(null);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState(false);
+    const [colors, setColors] = useState<string[]>(() => seedThresholdColors([]));
+    const [boundaries, setBoundaries] = useState(() => evenThresholds(colors.length));
     const [original, setOriginal] = useState(false);
     const canvas = useRef<HTMLCanvasElement>(null);
-    const dialog = useRef<HTMLDialogElement>(null);
-    const fullImage = useRef<{ src: string; blob: Blob } | null>(null);
-    const applying = useRef<AbortController | null>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
     const blocked = disabled || imageLoading;
-    const beginEdit = useImageEditGuard(imageSrc, blocked || !open);
-    const settings = useMemo(() => ({ boundaries: thresholds, colors }), [thresholds, colors]);
+    const close = () => onOpenChange(false);
+    const session = useThresholdSession({
+        open,
+        imageSrc,
+        blocked,
+        capture,
+        render,
+        onApply,
+        onClose: close,
+    });
+    const bands = useMemo(() => ({ boundaries, colors }), [boundaries, colors]);
     const { frame, error: previewError } = useThresholdPreview(
-        open && !blocked ? source : null,
-        settings,
+        open && !blocked ? session.source : null,
+        bands,
         render
     );
-    const captureImage = useRef(getSnapshot);
-    captureImage.current = getSnapshot;
-    const buttonStyle = 'rounded border px-3 py-2 hover:bg-muted disabled:opacity-40';
+    const choosablePalettes = palettes.filter(
+        (p) => p.colors.length >= MIN_THRESHOLD_COLORS && p.colors.length <= MAX_THRESHOLD_COLORS
+    );
+    const errorKey = session.error
+        ? ERROR_KEYS[session.error]
+        : previewError
+          ? ERROR_KEYS.render
+          : null;
+
+    // A crop, processing run or removed image ends the session.
+    useEffect(() => {
+        if (open && (disabled || !imageSrc)) onOpenChange(false);
+    }, [open, disabled, imageSrc, onOpenChange]);
 
     useEffect(() => {
-        setSource(null);
-        setBusy(false);
-        if (!open || !imageSrc || disabled) {
-            if (disabled || !imageSrc) setOpen(false);
-            return;
-        }
-        if (dialog.current && !dialog.current.open) dialog.current.showModal();
-        // A queued touch-up can replace the source while the dialog is preparing its preview.
-        if (imageLoading) return;
-        const current = beginEdit();
-        const controller = new AbortController();
-        setError(false);
-        void (async () => {
-            try {
-                // Allow a pending slider blur to publish its final value.
-                await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-                if (controller.signal.aborted) return;
-                const image = await captureImage.current(controller.signal);
-                if (!current?.() || controller.signal.aborted) return;
-                if (!image) throw new Error('No image for threshold preview');
-                const url = URL.createObjectURL(image);
-                try {
-                    const decoded = await decodeImage(url);
-                    if (!current() || controller.signal.aborted) return;
-                    if (!decoded) throw new Error('Cannot prepare the threshold preview');
-                    const scale = Math.min(
-                        1,
-                        800 / Math.max(decoded.naturalWidth, decoded.naturalHeight)
-                    );
-                    const thumbnail = document.createElement('canvas');
-                    thumbnail.width = Math.max(1, Math.round(decoded.naturalWidth * scale));
-                    thumbnail.height = Math.max(1, Math.round(decoded.naturalHeight * scale));
-                    const ctx = thumbnail.getContext('2d');
-                    if (!ctx) throw new Error('Cannot create the threshold preview');
-                    ctx.imageSmoothingEnabled = false;
-                    ctx.drawImage(decoded, 0, 0, thumbnail.width, thumbnail.height);
-                    fullImage.current = { src: imageSrc, blob: image };
-                    setSource(thumbnail);
-                } finally {
-                    URL.revokeObjectURL(url);
-                }
-            } catch {
-                if (current?.() && !controller.signal.aborted) setError(true);
-            }
-        })();
-
-        return () => {
-            controller.abort();
-            applying.current?.abort();
-            applying.current = null;
-            fullImage.current = null;
-        };
-    }, [open, imageSrc, imageLoading, disabled, beginEdit]);
-
-    useEffect(() => {
-        const image = original ? source : frame;
+        const image = original ? session.source : frame;
         const c = canvas.current;
         if (!open || !image || !c) return;
         c.width = image.width;
         c.height = image.height;
         c.getContext('2d')?.drawImage(image, 0, 0);
-    }, [open, source, frame, original]);
+    }, [open, session.source, frame, original]);
 
-    function close() {
-        applying.current?.abort();
-        setOpen(false);
+    function replaceColors(next: string[]) {
+        setColors(next);
+        if (next.length !== colors.length) setBoundaries(evenThresholds(next.length));
     }
-
+    function openEditor() {
+        if (blocked || !imageSrc) return;
+        replaceColors(seedThresholdColors(imageColors, imageColorsLoading));
+        setOriginal(false);
+        onOpenChange(true);
+    }
     function changeCount(count: number) {
-        setColors((prev) =>
-            Array.from(
-                { length: count },
-                (_, i) =>
-                    prev[i] ??
-                    '#' +
-                        Math.round((255 * i) / (count - 1))
-                            .toString(16)
-                            .padStart(2, '0')
-                            .repeat(3)
-            )
-        );
-        setThresholds(evenThresholds(count));
+        setColors((prev) => resizeBandColors(prev, count));
+        setBoundaries(evenThresholds(count));
     }
-    function changeThreshold(index: number, value: number) {
-        setThresholds((prev) => prev.map((threshold, i) => (i === index ? value : threshold)));
+    function changeBoundary(index: number, value: number) {
+        setBoundaries((prev) => prev.map((boundary, i) => (i === index ? value : boundary)));
     }
-    async function apply() {
-        const snapshot = fullImage.current;
-        const current = beginEdit();
-        if (!snapshot || snapshot.src !== imageSrc || applying.current || !current) return;
-        const controller = new AbortController();
-        applying.current = controller;
-        setBusy(true);
-        setError(false);
-        try {
-            const result = await render(snapshot.blob, settings, 'png', controller.signal);
-            if (!(result instanceof Blob)) {
-                releaseThresholdPreview(result);
-                throw new Error('Invalid threshold image');
-            }
-            if (current() && !controller.signal.aborted && onApply(result)) close();
-        } catch {
-            if (current() && !controller.signal.aborted) setError(true);
-        } finally {
-            if (applying.current === controller) {
-                applying.current = null;
-                setBusy(false);
-            }
-        }
+    function choosePalette(id: string) {
+        const palette = choosablePalettes.find((p) => p.id === id);
+        const normalized = palette?.colors.map(toHex6);
+        if (!normalized?.every((color): color is string => !!color)) return;
+        replaceColors(sortByBrightness(normalized));
     }
+
     return (
-        <section className="rounded border p-3 space-y-2">
-            <h3 className="font-semibold">{t('threshold.title')}</h3>
-            <p className="text-sm text-muted-foreground">{t('threshold.summary')}</p>
-            <button
-                className={buttonStyle}
-                disabled={!imageSrc || blocked}
-                onClick={() => {
-                    if (blocked) return;
-                    const current = [
-                        ...new Set(
-                            currentColors
-                                .filter((color) => /^#[0-9a-f]{6}$/i.test(color))
-                                .map((color) => color.toUpperCase())
-                        ),
-                    ].slice(0, 64);
-                    if (current.length === 1) current.push(current[0]);
-                    if (current.length >= 2) {
-                        setColors(current);
-                        if (thresholds.length !== current.length - 1)
-                            setThresholds(evenThresholds(current.length));
-                    }
-                    setOriginal(false);
-                    setOpen(true);
+        <>
+            <CollapsibleCard
+                id="color-thresholds"
+                title={t('threshold.title')}
+                subtitle={t('threshold.summary')}
+            >
+                <Button
+                    ref={trigger}
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    disabled={!imageSrc || blocked}
+                    onClick={openEditor}
+                >
+                    {t('threshold.open')}
+                </Button>
+            </CollapsibleCard>
+            <AlertDialog
+                open={open}
+                onOpenChange={(next) => {
+                    if (!next) session.cancel();
                 }}
             >
-                {t('threshold.open')}
-            </button>
-            {open && (
-                <dialog
-                    ref={dialog}
-                    aria-label={t('threshold.title')}
-                    onCancel={(e) => {
-                        e.preventDefault();
-                        close();
+                <AlertDialogContent
+                    role="dialog"
+                    className="flex max-h-[95vh] w-[min(1100px,95vw)] max-w-none flex-col gap-4 overflow-auto p-5"
+                    onEscapeKeyDown={(event) => {
+                        event.preventDefault();
+                        session.cancel();
                     }}
-                    className="fixed inset-0 m-auto w-[min(1100px,95vw)] max-h-[95vh] overflow-auto bg-card text-foreground border rounded-xl p-5 shadow-xl backdrop:bg-black/70"
+                    onCloseAutoFocus={(event) => {
+                        // The trigger is not a Radix trigger, so return focus explicitly.
+                        event.preventDefault();
+                        trigger.current?.focus();
+                    }}
                 >
-                    <h2 className="text-xl font-semibold">{t('threshold.title')}</h2>
-                    <p className="text-sm my-2">{t('threshold.help')}</p>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>{t('threshold.title')}</AlertDialogTitle>
+                        <AlertDialogDescription>{t('threshold.help')}</AlertDialogDescription>
+                    </AlertDialogHeader>
                     <fieldset
-                        disabled={busy || blocked}
-                        className="grid md:grid-cols-[1fr_300px] gap-6"
+                        disabled={session.busy || blocked}
+                        className="grid min-w-0 gap-6 md:grid-cols-[1fr_300px]"
                     >
                         <div className="min-w-0">
-                            <div className="bg-muted flex justify-center items-center h-[min(52vh,550px)]">
+                            <div className="flex h-[min(52vh,550px)] items-center justify-center rounded-md bg-muted">
                                 <canvas
                                     ref={canvas}
                                     data-testid="threshold-preview"
-                                    style={{
-                                        maxWidth: '100%',
-                                        maxHeight: '100%',
-                                        objectFit: 'contain',
-                                    }}
+                                    className="max-h-full max-w-full object-contain"
                                 />
                             </div>
-                            <label className="flex gap-2 mt-3">
-                                <input
-                                    type="checkbox"
+                            <div className="mt-3 flex items-center gap-2">
+                                <Switch
+                                    id="threshold-show-original"
                                     checked={original}
-                                    onChange={(e) => setOriginal(e.target.checked)}
+                                    onCheckedChange={setOriginal}
                                 />
-                                {t('threshold.original')}
-                            </label>
+                                <Label htmlFor="threshold-show-original">
+                                    {t('threshold.original')}
+                                </Label>
+                            </div>
                             <div className="mt-6 px-3 pb-7">
                                 <Slider.Root
                                     min={1}
                                     max={255}
                                     step={1}
                                     minStepsBetweenThumbs={1}
-                                    value={thresholds}
-                                    onValueChange={setThresholds}
-                                    className="relative flex items-center w-full h-10 touch-none select-none"
+                                    value={boundaries}
+                                    onValueChange={setBoundaries}
+                                    data-testid="threshold-slider"
+                                    className="relative flex h-10 w-full touch-none select-none items-center"
                                 >
                                     <Slider.Track
-                                        className="relative grow h-5 rounded border"
+                                        className="relative h-5 grow rounded border"
                                         style={{
                                             background: 'linear-gradient(to right, #000, #fff)',
                                         }}
                                     />
-                                    {thresholds.map((value, i) => (
+                                    {boundaries.map((value, i) => (
                                         <Slider.Thumb
                                             key={i}
                                             aria-label={t('threshold.boundary', { n: i + 1 })}
-                                            className="block relative w-5 h-10 cursor-ew-resize focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+                                            data-testid="threshold-handle"
+                                            className="relative block h-10 w-5 cursor-ew-resize rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                                         >
                                             <span
+                                                className="absolute left-0 top-5 h-[17px] w-5"
                                                 style={{
-                                                    position: 'absolute',
-                                                    top: 20,
-                                                    left: 0,
-                                                    width: 20,
-                                                    height: 17,
                                                     filter: 'drop-shadow(0 0 1px white) drop-shadow(0 1px 1px black)',
                                                 }}
                                             >
                                                 <span
                                                     data-testid="threshold-marker"
+                                                    className="block h-full w-full"
                                                     style={{
-                                                        display: 'block',
-                                                        width: '100%',
-                                                        height: '100%',
                                                         clipPath:
                                                             'polygon(50% 0, 100% 100%, 0 100%)',
                                                         background: `linear-gradient(to right, ${colors[i]} 50%, ${colors[i + 1]} 50%)`,
                                                     }}
                                                 />
                                             </span>
-                                            <span className="absolute top-9 left-1/2 -translate-x-1/2 text-xs font-mono">
+                                            <span className="absolute left-1/2 top-9 -translate-x-1/2 font-mono text-xs">
                                                 {value}
                                             </span>
                                         </Slider.Thumb>
@@ -321,115 +354,105 @@ export default function ThresholdPanel({
                                 </Slider.Root>
                             </div>
                         </div>
-                        <div className="space-y-3 max-h-[65vh] overflow-auto">
-                            <label className="block space-y-1">
-                                {t('threshold.cached')}
-                                <select
-                                    aria-label={t('threshold.cached')}
-                                    value=""
-                                    className="w-full border rounded p-2 bg-background"
-                                    onChange={(e) => {
-                                        const palette = palettes.find(
-                                            (p) => p.id === e.target.value
-                                        );
-                                        if (
-                                            !palette ||
-                                            palette.colors.length < 2 ||
-                                            palette.colors.length > 64
-                                        )
-                                            return;
-                                        const normalized = palette.colors.map(toHex6);
-                                        if (!normalized.every((color): color is string => !!color))
-                                            return;
-                                        setColors(normalized);
-                                        if (palette.colors.length !== colors.length)
-                                            setThresholds(evenThresholds(palette.colors.length));
-                                    }}
-                                >
-                                    <option value="">{t('threshold.chooseCached')}</option>
-                                    {palettes
-                                        .filter(
-                                            (p) => p.colors.length >= 2 && p.colors.length <= 64
-                                        )
-                                        .map((p) => (
-                                            <option key={p.id} value={p.id}>
+                        <div className="max-h-[65vh] space-y-3 overflow-auto pr-1">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="threshold-palette">{t('threshold.cached')}</Label>
+                                <Select value="" onValueChange={choosePalette}>
+                                    <SelectTrigger id="threshold-palette">
+                                        <SelectValue placeholder={t('threshold.chooseCached')} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {choosablePalettes.map((p) => (
+                                            <SelectItem key={p.id} value={p.id}>
                                                 {p.label}
-                                            </option>
+                                            </SelectItem>
                                         ))}
-                                </select>
-                            </label>
-                            <label className="flex items-center justify-between">
-                                {t('threshold.count')}
-                                <ThresholdNumberInput
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                                <Label htmlFor="threshold-count">{t('threshold.count')}</Label>
+                                <BoundedNumberInput
+                                    id="threshold-count"
                                     label={t('threshold.count')}
-                                    min={2}
-                                    max={64}
+                                    min={MIN_THRESHOLD_COLORS}
+                                    max={MAX_THRESHOLD_COLORS}
                                     value={colors.length}
                                     onChange={changeCount}
                                 />
-                            </label>
-                            <button
-                                className={buttonStyle}
-                                onClick={() => setThresholds(evenThresholds(colors.length))}
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="w-full"
+                                onClick={() => setBoundaries(evenThresholds(colors.length))}
                             >
                                 {t('threshold.reset')}
-                            </button>
+                            </Button>
                             {colors.map((color, i) => (
-                                <div key={bands[i].id} className="border rounded p-2 space-y-2">
-                                    <label className="flex items-center gap-2">
-                                        <input
-                                            type="color"
-                                            aria-label={t('threshold.color', { n: i + 1 })}
-                                            value={color}
-                                            onChange={(e) =>
+                                // Bands are positional: editing a color never reorders them.
+                                <div key={i} className="space-y-2 rounded-md border p-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <BandColorField
+                                            index={i}
+                                            color={color}
+                                            imageColors={imageColors}
+                                            onChange={(hex) =>
                                                 setColors((prev) =>
-                                                    prev.map((c, n) =>
-                                                        n === bands[i].id ? e.target.value : c
-                                                    )
+                                                    prev.map((c, n) => (n === i ? hex : c))
                                                 )
                                             }
                                         />
-                                        <span>{t('threshold.color', { n: i + 1 })}</span>
-                                        <span className="text-xs ml-auto">
-                                            {i ? thresholds[i - 1] : 0}–
-                                            {i < thresholds.length ? thresholds[i] - 1 : 255}
+                                        <span className="font-mono text-xs text-muted-foreground">
+                                            {i ? boundaries[i - 1] : 0}–
+                                            {i < boundaries.length ? boundaries[i] - 1 : 255}
                                         </span>
-                                    </label>
-                                    {i < thresholds.length && (
-                                        <label className="flex justify-between items-center text-sm">
-                                            {t('threshold.boundary', { n: i + 1 })}
-                                            <ThresholdNumberInput
+                                    </div>
+                                    {i < boundaries.length && (
+                                        <div className="flex items-center justify-between gap-2 text-sm">
+                                            <Label htmlFor={`threshold-boundary-${i}`}>
+                                                {t('threshold.boundary', { n: i + 1 })}
+                                            </Label>
+                                            <BoundedNumberInput
+                                                id={`threshold-boundary-${i}`}
                                                 label={t('threshold.value', { n: i + 1 })}
-                                                min={i ? thresholds[i - 1] + 1 : 1}
+                                                min={i ? boundaries[i - 1] + 1 : 1}
                                                 max={
-                                                    i + 1 < thresholds.length
-                                                        ? thresholds[i + 1] - 1
+                                                    i + 1 < boundaries.length
+                                                        ? boundaries[i + 1] - 1
                                                         : 255
                                                 }
-                                                value={thresholds[i]}
-                                                onChange={(value) => changeThreshold(i, value)}
+                                                value={boundaries[i]}
+                                                onChange={(value) => changeBoundary(i, value)}
                                             />
-                                        </label>
+                                        </div>
                                     )}
                                 </div>
                             ))}
                         </div>
                     </fieldset>
-                    {(error || previewError) && <p role="alert">{t('threshold.error')}</p>}
-                    <div className="flex justify-end gap-3 mt-4">
-                        <button className={buttonStyle} onClick={close}>
+                    {errorKey && (
+                        <p role="alert" className="text-sm text-destructive">
+                            {t(errorKey)}
+                        </p>
+                    )}
+                    <AlertDialogFooter className="gap-2 sm:space-x-0">
+                        {/* Radix focuses Cancel on open; closing routes through session.cancel. */}
+                        <AlertDialogCancel type="button" className="mt-0">
                             {t('threshold.cancel')}
-                        </button>
-                        <button
-                            className={buttonStyle}
-                            disabled={!source || busy || blocked}
-                            onClick={apply}
+                        </AlertDialogCancel>
+                        <Button
+                            type="button"
+                            disabled={!session.source || session.busy || blocked}
+                            onClick={() => void session.apply(bands)}
                         >
-                            {t(busy ? 'threshold.applying' : 'threshold.apply')}
-                        </button>
-                    </div>
-                </dialog>
-            )}
-        </section>
+                            {session.busy ? <Loader className="animate-spin" /> : <Check />}
+                            {t(session.busy ? 'threshold.applying' : 'threshold.apply')}
+                        </Button>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </>
     );
 }

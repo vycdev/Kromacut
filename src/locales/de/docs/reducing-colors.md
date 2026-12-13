@@ -110,8 +110,10 @@ Manuelle Wechselanweisungen sind oberhalb von 64 nichttransparenten Farben deakt
 
 ## Live-Helligkeitsschwellen
 
-Öffne unter **Bildfarben** die Schwellenbearbeitung für 2–64 Helligkeitsbänder. Ziehe die zweifarbigen Dreiecke oder gib einen Wert zwischen 1 und 255 ein. Die Vorschau aktualisiert sich beim Ziehen.
+Unter **Bildfarben** findest du die Karte **Farbschwellen** mit **Schwellen bearbeiten**. Damit ordnest du die Bildhelligkeit 2–64 Farben zu. Hat das Bild bereits höchstens 8 Farben, beginnt der Editor mit diesen Farben von dunkel nach hell. Noch nicht reduzierte Bilder beginnen mit Schwarz, Grau und Weiß.
 
-Vergleiche mit der angepassten Quelle. Anwenden übernimmt das Bild in voller Auflösung, erhält Transparenz und fügt einen Rückgängig-Schritt hinzu. Abbrechen verwirft den Entwurf und stoppt die Verarbeitung.
+Ziehe die zweifarbigen Dreiecke, verschiebe ein fokussiertes Dreieck mit den Pfeiltasten oder gib Grenzwerte von 1 bis 255 ein. Ein Pixel genau auf einer Grenze gehört zum helleren Band. Lege jede Farbe über ihr Farbfeld oder ihren Hex-Wert fest oder wähle unter **Gespeicherte / Marken-Paletten** eine Palette, deren Farben von dunkel nach hell übernommen werden. Erhöhst du die **Anzahl der Farben**, bleiben deine Farben erhalten und neue werden dazwischen gemischt. **Schwellen gleichmäßig verteilen** setzt die Grenzen zurück.
+
+Die verkleinerte Vorschau aktualisiert sich, während du ein Dreieck bewegst. **Original anzeigen** vergleicht mit der angepassten Quelle vor der Zuordnung. **Schwellen anwenden** übernimmt das Ergebnis in voller Auflösung, erhält transparente und teiltransparente Pixel und fügt einen Rückgängig-Schritt hinzu. **Abbrechen** oder Esc verwirft den Entwurf und stoppt ein laufendes Anwenden.
 
 Weiter: [Rasterglättung und Bereinigung](dedithering-cleanup).

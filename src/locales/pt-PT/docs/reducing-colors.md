@@ -110,8 +110,10 @@ As instruções manuais ficam desativadas acima de 64 cores não transparentes. 
 
 ## Limiares de brilho em direto
 
-Em **Cores da imagem**, abra o editor de limiares para definir 2 a 64 bandas. Arraste os triângulos de duas cores ou introduza valores de 1 a 255. A pré-visualização atualiza-se ao arrastar.
+Em **Cores da imagem**, o cartão **Limiares de cor** tem **Editar limiares**, que associa o brilho da imagem a 2–64 cores. Se a imagem já tiver 8 cores ou menos, o editor começa com essas cores, da mais escura para a mais clara. As imagens ainda não reduzidas começam com preto, cinzento e branco.
 
-Compare com a imagem ajustada. Aplicar preserva a resolução e a transparência e cria um passo para desfazer. Cancelar descarta o rascunho e interrompe o processamento.
+Arraste os triângulos de duas cores, mova o triângulo selecionado com as teclas de seta ou introduza limites de 1 a 255. Um píxel exatamente num limite fica na banda mais clara. Defina cada cor com a respetiva amostra ou campo hexadecimal, ou escolha uma paleta em **Paletas guardadas / de marca** para usar as cores da mais escura para a mais clara. Aumentar o **Número de cores** mantém as suas cores e mistura novas entre elas. **Distribuir limiares uniformemente** repõe os limites.
+
+A pré-visualização reduzida atualiza-se enquanto move um triângulo. **Mostrar original** compara com a imagem ajustada antes de atribuir as bandas. **Aplicar limiares** confirma o resultado na resolução original, preserva os píxeis transparentes e parcialmente transparentes e cria um passo para desfazer. **Cancelar** ou Esc descarta o rascunho e interrompe uma aplicação em curso.
 
 Seguinte: [Remoção de pontilhamento e limpeza](dedithering-cleanup).

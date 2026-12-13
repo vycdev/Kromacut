@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Locator } from '@playwright/test';
-import type { ImageEditRequest } from '../../src/types/imageEditing';
+import type { ImageEditRequest, ImageEditResponse } from '../../src/types/imageEditing';
 
 async function fixture(page: Page, width = 48) {
     await page.goto('/app');
@@ -30,23 +30,42 @@ const pixel = (canvas: Locator) =>
         return [...data];
     });
 
+const editButton = (page: Page) =>
+    page.getByRole('button', { name: 'Edit thresholds', exact: true });
+const thresholdDialog = (page: Page) => page.getByRole('dialog', { name: 'Color thresholds' });
+
+async function openEditor(page: Page) {
+    await editButton(page).click();
+    const dialog = thresholdDialog(page);
+    await expect(dialog).toBeVisible();
+    return dialog;
+}
+
+async function blackAndWhite(dialog: Locator) {
+    await dialog.getByLabel('Color 1', { exact: true }).fill('#000000');
+    await dialog.getByLabel('Color 2', { exact: true }).fill('#ffffff');
+}
+
 test('@smoke threshold handles preview, compare, apply at full resolution and undo with alpha', async ({
     page,
 }) => {
     await fixture(page, 960);
-    await page.getByRole('button', { name: 'Edit thresholds', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Color thresholds' });
+    const dialog = await openEditor(page);
     const preview = dialog.getByTestId('threshold-preview');
     const count = dialog.getByRole('spinbutton', { name: 'Number of colors' });
+    // A two-color image seeds two bands from its own colors.
     await expect(count).toHaveValue('2');
     await count.fill('');
     await count.pressSequentially('16');
     await expect(dialog.getByTestId('threshold-marker')).toHaveCount(15);
+    await count.fill('99');
+    await expect(count).toHaveAttribute('aria-invalid', 'true');
+    await expect(dialog.getByTestId('threshold-marker')).toHaveCount(15);
     await count.fill('2');
+    await expect(count).toHaveAttribute('aria-invalid', 'false');
     await expect(dialog.getByTestId('threshold-marker')).toHaveCount(1);
-    await dialog.getByLabel('Color 1', { exact: true }).fill('#000000');
-    await dialog.getByLabel('Color 2', { exact: true }).fill('#ffffff');
-    const boundary = dialog.getByLabel('Threshold 1 value', { exact: true });
+    await blackAndWhite(dialog);
+    const boundary = dialog.getByLabel('Boundary 1 value', { exact: true });
     await boundary.fill('');
     await boundary.pressSequentially('170');
     await expect(preview).toHaveAttribute('width', '800');
@@ -57,10 +76,12 @@ test('@smoke threshold handles preview, compare, apply at full resolution and un
     expect(opacity).toBeLessThan(150);
     await boundary.fill('100');
     await expect.poll(() => pixel(preview)).toEqual([255, 255, 255, opacity]);
-    await dialog.getByRole('checkbox', { name: 'Show original' }).check();
+    const original = dialog.getByRole('switch', { name: 'Show original' });
+    await original.click();
+    await expect(original).toBeChecked();
     await expect.poll(async () => (await pixel(preview))[0]).toBeGreaterThan(140);
     expect((await pixel(preview))[0]).toBeLessThan(165);
-    await dialog.getByRole('checkbox', { name: 'Show original' }).uncheck();
+    await original.click();
     await dialog.getByRole('button', { name: 'Apply thresholds', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     const image = page.getByTestId('image-dropzone').locator('canvas').first();
@@ -71,12 +92,128 @@ test('@smoke threshold handles preview, compare, apply at full resolution and un
     await expect.poll(async () => (await pixel(image))[3]).toBe(opacity);
 });
 
-test('@smoke cancelling full-resolution threshold Apply discards the pending job and image edit', async ({
+test('@smoke threshold handles move by dragging and with the arrow keys', async ({ page }) => {
+    await fixture(page, 960);
+    const dialog = await openEditor(page);
+    const preview = dialog.getByTestId('threshold-preview');
+    await blackAndWhite(dialog);
+    const handle = dialog.getByRole('slider', { name: 'Boundary 1', exact: true });
+    const field = dialog.getByLabel('Boundary 1 value', { exact: true });
+    await expect(handle).toHaveAttribute('aria-valuenow', '128');
+
+    await handle.focus();
+    await handle.press('ArrowRight');
+    await expect(field).toHaveValue('129');
+    await handle.press('ArrowLeft');
+    await handle.press('ArrowLeft');
+    await expect(field).toHaveValue('127');
+    await expect(handle).toBeFocused();
+    // The 155-brightness half is above 127, so it previews white.
+    await expect.poll(async () => (await pixel(preview)).slice(0, 3)).toEqual([255, 255, 255]);
+
+    const track = (await dialog.getByTestId('threshold-slider').boundingBox())!;
+    const thumb = (await handle.boundingBox())!;
+    await page.mouse.move(thumb.x + thumb.width / 2, thumb.y + thumb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(track.x + track.width * 0.9, thumb.y + thumb.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(async () => Number(await field.inputValue())).toBeGreaterThan(200);
+    await expect(handle).toHaveAttribute('aria-valuenow', await field.inputValue());
+    // Dragged above 155, the same half now previews black.
+    await expect.poll(async () => (await pixel(preview)).slice(0, 3)).toEqual([0, 0, 0]);
+});
+
+test('@smoke band colors keep their order, so inverted maps work, and added bands blend', async ({
+    page,
+}) => {
+    await fixture(page, 960);
+    const dialog = await openEditor(page);
+    const preview = dialog.getByTestId('threshold-preview');
+    // A bright first band and a black second band must not be re-sorted by brightness.
+    await dialog.getByLabel('Color 1', { exact: true }).fill('#ffff00');
+    await dialog.getByLabel('Color 2', { exact: true }).fill('#000000');
+    await dialog.getByLabel('Color 1', { exact: true }).focus();
+    await expect(dialog.getByLabel('Color 2', { exact: true })).toHaveValue('#000000');
+    await expect(dialog.getByLabel('Pick color 1', { exact: true })).toHaveCSS(
+        'background-color',
+        'rgb(255, 255, 0)'
+    );
+    // The 155-brightness half is above the 128 boundary: the second (black) band.
+    await expect.poll(async () => (await pixel(preview)).slice(0, 3)).toEqual([0, 0, 0]);
+
+    await blackAndWhite(dialog);
+    await dialog.getByRole('spinbutton', { name: 'Number of colors' }).fill('3');
+    await expect(dialog.getByLabel('Color 1', { exact: true })).toHaveValue('#000000');
+    await expect(dialog.getByLabel('Color 2', { exact: true })).toHaveValue('#808080');
+    await expect(dialog.getByLabel('Color 3', { exact: true })).toHaveValue('#FFFFFF');
+});
+
+test('@smoke closing the threshold editor returns focus to Edit thresholds', async ({ page }) => {
+    await fixture(page);
+    const trigger = editButton(page);
+    const dialog = await openEditor(page);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+
+    await openEditor(page);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+
+    // Escape closes an open color picker first, and the editor only on the next press.
+    await openEditor(page);
+    await dialog.getByRole('button', { name: 'Pick color 1', exact: true }).click();
+    const picker = page.getByRole('dialog').filter({ hasText: 'Hex' });
+    await expect(picker).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(picker).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+});
+
+test('@smoke an unreduced image starts the editor from a black, gray and white ramp', async ({
+    page,
+}) => {
+    await page.goto('/app');
+    const png = await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 64;
+        const ctx = canvas.getContext('2d')!;
+        const gradient = ctx.createLinearGradient(0, 0, 64, 0);
+        gradient.addColorStop(0, '#000000');
+        gradient.addColorStop(1, '#ff8000');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 64, 64);
+        return canvas.toDataURL().split(',')[1];
+    });
+    await page.getByTestId('image-file-input').setInputFiles({
+        name: 'gradient.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(png, 'base64'),
+    });
+    await expect(page.getByText('Image: 64×64', { exact: true })).toBeVisible();
+    const dialog = await openEditor(page);
+    await expect(dialog.getByRole('spinbutton', { name: 'Number of colors' })).toHaveValue('3');
+    await expect(dialog.getByLabel('Color 1', { exact: true })).toHaveValue('#000000');
+    await expect(dialog.getByLabel('Color 2', { exact: true })).toHaveValue('#808080');
+    await expect(dialog.getByLabel('Color 3', { exact: true })).toHaveValue('#FFFFFF');
+});
+
+type ApplyHold = {
+    applyId: number;
+    cancelled: boolean;
+    held: Array<() => void>;
+};
+
+test('@smoke cancelling full-resolution threshold Apply discards its finished result', async ({
     page,
 }) => {
     await page.addInitScript(() => {
-        const state = { applyId: -1, cancelled: false };
-        (window as unknown as { thresholdJob: typeof state }).thresholdJob = state;
+        const state: ApplyHold = { applyId: -1, cancelled: false, held: [] };
+        (window as unknown as { applyHold: ApplyHold }).applyHold = state;
         const NativeWorker = Worker;
         window.Worker = class extends NativeWorker {
             constructor(url: URL | string, options?: WorkerOptions) {
@@ -91,42 +228,61 @@ test('@smoke cancelling full-resolution threshold Apply discards the pending job
                         request.kind === 'render' &&
                         request.output === 'png' &&
                         request.snapshot.thresholds
-                    ) {
+                    )
                         state.applyId = request.id;
-                        request.snapshot.bitmap.close();
+                    if (request.kind === 'cancel' && request.id === state.applyId) {
+                        // Let the worker finish anyway, so the page receives a late result.
+                        state.cancelled = true;
                         return;
                     }
-                    if (request.kind === 'cancel' && request.id === state.applyId)
-                        state.cancelled = true;
                     if (Array.isArray(transfer)) post(request, transfer);
                     else post(request, transfer);
                 };
+                // Hold the Apply result until the test releases it after Cancel.
+                let handler: ((event: MessageEvent<ImageEditResponse>) => void) | null = null;
+                Object.defineProperty(this, 'onmessage', {
+                    get: () => handler,
+                    set: (next) => {
+                        handler = next;
+                    },
+                });
+                this.addEventListener('message', (event: MessageEvent<ImageEditResponse>) => {
+                    if (event.data.id === state.applyId)
+                        state.held.push(() => handler?.call(this, event));
+                    else handler?.call(this, event);
+                });
             }
         };
     });
     await fixture(page);
+    const hold = () =>
+        page.evaluate(() => {
+            const { applyId, cancelled, held } = (window as unknown as { applyHold: ApplyHold })
+                .applyHold;
+            return { applyId, cancelled, held: held.length };
+        });
     const canvas = page.getByTestId('image-dropzone').locator('canvas').first();
+    const undo = page.getByRole('button', { name: 'Undo', exact: true });
     const before = await pixel(canvas);
-    await page.getByRole('button', { name: 'Edit thresholds', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Color thresholds' });
+    const undoBefore = await undo.isEnabled();
+
+    const dialog = await openEditor(page);
+    await blackAndWhite(dialog);
     await dialog.getByRole('button', { name: 'Apply thresholds', exact: true }).click();
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () =>
-                    (window as unknown as { thresholdJob: { applyId: number } }).thresholdJob
-                        .applyId
-            )
-        )
-        .toBeGreaterThan(0);
+    await expect(dialog.getByRole('button', { name: 'Applying…', exact: true })).toBeDisabled();
+    // The full-resolution render has finished; only its delivery is held.
+    await expect.poll(async () => (await hold()).held).toBe(1);
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    expect(
-        await page.evaluate(
-            () =>
-                (window as unknown as { thresholdJob: { cancelled: boolean } }).thresholdJob
-                    .cancelled
-        )
-    ).toBe(true);
+    await expect.poll(async () => (await hold()).cancelled).toBe(true);
+
+    await page.evaluate(() =>
+        (window as unknown as { applyHold: ApplyHold }).applyHold.held.splice(0).forEach((f) => f())
+    );
+    await page.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 50)))
+    );
     expect(await pixel(canvas)).toEqual(before);
+    expect(await undo.isEnabled()).toBe(undoBefore);
+    await expect(editButton(page)).toBeEnabled();
 });

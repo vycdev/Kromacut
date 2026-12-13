@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ThresholdBands } from '../lib/thresholds';
+import type { ThresholdBands } from '../types';
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
+import { createLatestRenderQueue } from '../lib/latestRenderQueue';
 
 export type ThresholdRenderer = CanvasPreviewHandle['renderThresholdImage'];
 export type ThresholdPreview = ImageBitmap | HTMLCanvasElement;
@@ -18,48 +19,36 @@ export function useThresholdPreview(
 ) {
     const [frame, setFrame] = useState<ThresholdPreview | null>(null);
     const [error, setError] = useState(false);
-    const update = useRef<((next: ThresholdBands) => void) | null>(null);
+    const queue = useRef<{ push: (bands: ThresholdBands) => void } | null>(null);
 
     useEffect(() => {
         setFrame(null);
         setError(false);
         if (!source) return;
-        const controller = new AbortController();
-        let running = false;
-        let queued: ThresholdBands | null = null;
-
-        async function dispatch() {
-            if (running || !queued || controller.signal.aborted || !source) return;
-            running = true;
-            const next = queued;
-            queued = null;
-            try {
-                const result = await render(source, next, 'preview', controller.signal);
-                if (controller.signal.aborted) releaseThresholdPreview(result);
-                else {
-                    if (result instanceof Blob) throw new Error('Invalid threshold preview');
+        const next = createLatestRenderQueue<ThresholdBands, ThresholdPreview>(
+            async (settings, signal) => {
+                const result = await render(source, settings, 'preview', signal);
+                if (result instanceof Blob) throw new Error('Invalid threshold preview');
+                return result;
+            },
+            {
+                onResult: (result) => {
                     setFrame(result);
                     setError(false);
-                }
-            } catch {
-                if (!controller.signal.aborted) setError(true);
-            } finally {
-                running = false;
-                void dispatch();
+                },
+                onError: () => setError(true),
+                release: releaseThresholdPreview,
             }
-        }
-        update.current = (next) => {
-            queued = next;
-            void dispatch();
-        };
+        );
+        queue.current = next;
         return () => {
-            controller.abort();
-            update.current = null;
+            next.dispose();
+            if (queue.current === next) queue.current = null;
         };
     }, [source, render]);
 
     useEffect(() => {
-        update.current?.(bands);
+        queue.current?.push(bands);
     }, [source, render, bands]);
 
     useEffect(() => () => releaseThresholdPreview(frame), [frame]);

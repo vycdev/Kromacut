@@ -110,8 +110,10 @@ Manual swap instructions are disabled above 64 nontransparent colors. A smaller 
 
 ## Live Brightness Thresholds
 
-Below **Image colors**, open **Edit thresholds** to map brightness to 2–64 colors. Kromacut starts with the current image swatches in brightness order. Drag the two-tone triangles or enter boundary values from 1 to 255. A pixel exactly on a boundary uses the brighter band. You can set each color directly or choose a saved palette.
+Below **Image colors**, the **Color thresholds** card has **Edit thresholds**, which maps image brightness to 2–64 colors. When the image already has 8 or fewer colors, the editor starts with those colors from darkest to brightest. Images that are not reduced yet start with black, gray and white.
 
-The bounded preview updates while you move a handle. **Show original** compares the adjusted source before band mapping. **Apply thresholds** commits the full-resolution result, keeps transparent and partially transparent pixels, and creates an undo step. **Cancel** discards the draft and stops any pending Apply.
+Drag the two-tone triangles, move a focused triangle with the arrow keys, or enter boundary values from 1 to 255. A pixel exactly on a boundary uses the brighter band. Set each color with its swatch or hex field, or choose a palette under **Saved / brand palettes** to use its colors from darkest to brightest. Raising **Number of colors** keeps your colors and blends new ones between them. **Space thresholds evenly** resets the boundaries.
+
+The bounded preview updates while you move a triangle. **Show original** compares the adjusted source before band mapping. **Apply thresholds** commits the full-resolution result, keeps transparent and partially transparent pixels, and creates an undo step. **Cancel** or Escape discards the draft and stops any pending Apply.
 
 Next: [Dedithering and cleanup](dedithering-cleanup).

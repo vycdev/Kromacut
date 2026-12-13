@@ -5,7 +5,13 @@ import {
     evenThresholds,
     createThresholdLookup,
     applyThresholdLookup,
+    DEFAULT_THRESHOLD_COLORS,
+    MAX_SEEDED_THRESHOLD_COLORS,
+    resizeBandColors,
+    seedThresholdColors,
+    sortByBrightness,
 } from '../src/lib/thresholds.ts';
+
 test('exact thresholds enter the next band without changing source', () => {
     const values = [0, 79, 80, 169, 170, 255];
     const src = new Uint8ClampedArray(values.flatMap((v) => [v, v, v, 255]));
@@ -36,18 +42,61 @@ test('transparency and arbitrary band counts', () => {
         thresholdPixels(new Uint8ClampedArray(4), [80, 80], ['#000000', '#888888', '#ffffff'])
     );
 });
-test('threshold bands sort by brightness while preserving picker identity', async () => {
-    const { orderedThresholdBands } = await import('../src/lib/thresholds.ts');
-    const palette = ['#ffffff', '#ff0000', '#000000', '#888888'];
-    assert.deepEqual(
-        orderedThresholdBands(palette).map((b) => b.color),
-        ['#000000', '#ff0000', '#888888', '#ffffff']
+test('sorting by brightness returns a new darkest-first list and keeps ties in order', () => {
+    const palette = ['#ffffff', '#ff0000', '#000000', '#888888', '#FF0000'];
+    assert.deepEqual(sortByBrightness(palette), [
+        '#000000',
+        '#ff0000',
+        '#FF0000',
+        '#888888',
+        '#ffffff',
+    ]);
+    assert.deepEqual(palette, ['#ffffff', '#ff0000', '#000000', '#888888', '#FF0000']);
+});
+
+test('seeding uses a reduced image palette and falls back to a 3-tone ramp otherwise', () => {
+    assert.deepEqual(seedThresholdColors(['#ffffff', '#303030', '#ff0000', '#303030']), [
+        '#303030',
+        '#FF0000',
+        '#FFFFFF',
+    ]);
+    // Unreduced images, single colors, invalid values and loading swatches.
+    const gradient = Array.from(
+        { length: MAX_SEEDED_THRESHOLD_COLORS + 1 },
+        (_, i) => '#' + (i * 20).toString(16).padStart(2, '0').repeat(3)
     );
-    assert.deepEqual(
-        orderedThresholdBands(palette).map((b) => b.id),
-        [2, 1, 3, 0]
+    for (const colors of [gradient, ['#123456'], ['red', 'blue'], []])
+        assert.deepEqual(seedThresholdColors(colors), DEFAULT_THRESHOLD_COLORS);
+    assert.deepEqual(seedThresholdColors(['#000000', '#ffffff'], true), DEFAULT_THRESHOLD_COLORS);
+    assert.equal(
+        seedThresholdColors(gradient.slice(0, MAX_SEEDED_THRESHOLD_COLORS)).length,
+        MAX_SEEDED_THRESHOLD_COLORS
     );
-    assert.deepEqual(palette, ['#ffffff', '#ff0000', '#000000', '#888888']);
+});
+
+test('changing the band count keeps chosen colors and interpolates new ones', () => {
+    assert.deepEqual(resizeBandColors(['#000000', '#FFFFFF'], 3), [
+        '#000000',
+        '#808080',
+        '#FFFFFF',
+    ]);
+    // The widest step is split first; existing colors stay where they were.
+    assert.deepEqual(resizeBandColors(['#000000', '#101010', '#FFFFFF'], 4), [
+        '#000000',
+        '#101010',
+        '#888888',
+        '#FFFFFF',
+    ]);
+    const many = resizeBandColors(['#FF0000', '#0000FF'], 64);
+    assert.equal(many.length, 64);
+    assert.equal(many[0], '#FF0000');
+    assert.equal(many[63], '#0000FF');
+    // Fewer bands keep the first and last colors; user order is never re-sorted.
+    assert.deepEqual(resizeBandColors(['#FFFFFF', '#00FF00', '#FF0000', '#000000'], 2), [
+        '#FFFFFF',
+        '#000000',
+    ]);
+    assert.deepEqual(resizeBandColors(['#FFFFFF', '#000000'], 2), ['#FFFFFF', '#000000']);
 });
 
 test('lookup matches brightness bands at every boundary for 2–64 colors', () => {

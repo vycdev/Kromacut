@@ -11,7 +11,7 @@ import React, {
 } from 'react';
 import { applyAdjustments, isAllDefault } from '../lib/applyAdjustments';
 import { useImageEditRenderer } from '../hooks/useImageEditRenderer';
-import type { ThresholdBands } from '../lib/thresholds';
+import type { ThresholdBands } from '../types';
 import { Check, Move, X } from 'lucide-react';
 import {
     brushSpans,
@@ -50,9 +50,13 @@ export interface CanvasPreviewHandle {
     hasValidCropSelection: () => boolean;
     onCropSelectionChange?: (hasValid: boolean) => void;
     exportAdjustedImageBlob?: (
-        adjustmentsOverride?: Record<string, number>,
-        signal?: AbortSignal
+        adjustmentsOverride?: Record<string, number>
     ) => Promise<Blob | null>;
+    /**
+     * The current image with its adjustments. Without adjustments this is a canvas copy, which
+     * skips a full-resolution PNG encode; otherwise the adjusted PNG.
+     */
+    captureEditedImage: (signal: AbortSignal) => Promise<HTMLCanvasElement | Blob | null>;
     renderThresholdImage: (
         source: HTMLCanvasElement | Blob,
         bands: ThresholdBands,
@@ -1633,13 +1637,27 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 return sctx ? sctx.getImageData(0, 0, source.width, source.height) : null;
             },
             exportAdjustedImageBlob: async (
-                adjustmentsOverride?: Record<string, number>,
-                signal?: AbortSignal
+                adjustmentsOverride?: Record<string, number>
             ): Promise<Blob | null> => {
                 if (!hasCurrentImagePixels()) return null;
                 const source = originalCanvasRef.current ?? committedCanvasRef.current;
                 if (!source) return null;
-                return exportAdjusted(source, adjustmentsOverride ?? adjustments ?? {}, signal);
+                return exportAdjusted(source, adjustmentsOverride ?? adjustments ?? {});
+            },
+            captureEditedImage: async (signal) => {
+                if (!hasCurrentImagePixels()) return null;
+                const source = originalCanvasRef.current ?? committedCanvasRef.current;
+                if (!source?.width || !source.height) return null;
+                if (adjustments && !isAllDefault(adjustments))
+                    return exportAdjusted(source, adjustments, signal);
+                // Copy, so a later touch-up on the live canvas cannot change this session.
+                const copy = document.createElement('canvas');
+                copy.width = source.width;
+                copy.height = source.height;
+                const ctx = copy.getContext('2d');
+                if (!ctx) return null;
+                ctx.drawImage(source, 0, 0);
+                return copy;
             },
             renderThresholdImage: (source, thresholds, output, signal) =>
                 render(source, { adjustments: {}, thresholds }, output, signal),

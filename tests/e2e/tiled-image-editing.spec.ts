@@ -309,9 +309,18 @@ test('@smoke threshold Apply waits for a pending touch-up to land as its own und
     const dialog = page.getByRole('dialog', { name: 'Color thresholds' });
     const apply = dialog.getByRole('button', { name: 'Apply thresholds', exact: true });
     await expect(dialog).toBeVisible();
-    // Let an incorrect capture finish while the touch-up encode is still held.
-    await page.waitForTimeout(500);
-    await expect(apply).toBeDisabled({ timeout: 1_500 });
+    // An unsettled capture needs one frame plus a canvas copy. Give it several frames to
+    // (wrongly) enable Apply while the touch-up encode is still held.
+    await page.evaluate(
+        () =>
+            new Promise<void>((resolve) => {
+                let frames = 10;
+                const tick = () => (--frames ? requestAnimationFrame(tick) : resolve());
+                requestAnimationFrame(tick);
+            })
+    );
+    await expect(apply).toBeDisabled();
+    expect(await png.held()).toBe(1);
     await png.release();
     await expect(apply).toBeEnabled();
 

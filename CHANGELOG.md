@@ -6,7 +6,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Added
 
-- **Live brightness thresholds (#168)** - Edit 2–64 color bands with draggable handles, numeric boundaries, and a live preview. Applying thresholds at full resolution preserves transparency and adds an undo step.
+- **Live brightness thresholds (#168)** - Edit 2–64 color bands with draggable or arrow-key handles, numeric boundaries, color pickers, saved palettes and a live preview. Reduced images start from their own colors in brightness order, other images from a black–gray–white ramp, and added bands blend between the existing colors. Applying thresholds at full resolution preserves transparency and adds an undo step; while the editor is open, files opened from the desktop wait until it closes.
 - **Community showcase** - Skelly, Pizza Cat, Red Portrait and Naruto on the Snapmaker U1 pair finished prints with their artwork or Kromacut previews. Open any photo at full size or follow the links to the print notes and artwork.
 
 ### Changed

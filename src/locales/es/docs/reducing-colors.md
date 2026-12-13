@@ -110,8 +110,10 @@ Las instrucciones manuales de cambios se desactivan por encima de 64 colores no 
 
 ## Umbrales de brillo en directo
 
-Abre el editor de umbrales bajo **Colores de la imagen** para definir de 2 a 64 bandas. Arrastra los triángulos bicolores o escribe valores del 1 al 255. La vista previa se actualiza al arrastrar.
+Bajo **Colores de la imagen**, la tarjeta **Umbrales de color** incluye **Editar umbrales**, que asigna el brillo de la imagen a entre 2 y 64 colores. Si la imagen ya tiene 8 colores o menos, el editor empieza con esos colores, del más oscuro al más claro. Las imágenes que aún no se han reducido empiezan con negro, gris y blanco.
 
-Compara con la fuente ajustada. Aplicar conserva la resolución y la transparencia y crea un paso que se puede deshacer. Cancelar descarta el borrador y detiene el proceso.
+Arrastra los triángulos bicolores, mueve con las flechas del teclado el triángulo que tenga el foco o escribe valores de límite del 1 al 255. Un píxel justo en un límite pasa a la banda más clara. Define cada color con su muestra o su campo hexadecimal, o elige una paleta en **Paletas guardadas / de marca** para usar sus colores del más oscuro al más claro. Al subir el **Número de colores** se conservan tus colores y se mezclan otros nuevos entre ellos. **Espaciar umbrales uniformemente** restablece los límites.
+
+La vista previa reducida se actualiza mientras mueves un triángulo. **Mostrar original** compara con la fuente ajustada antes de asignar las bandas. **Aplicar umbrales** guarda el resultado a resolución completa, conserva los píxeles transparentes y semitransparentes y crea un paso que se puede deshacer. **Cancelar** o Esc descarta el borrador y detiene una aplicación en curso.
 
 Siguiente: [Eliminación de tramado y limpieza](dedithering-cleanup).

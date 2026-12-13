@@ -320,13 +320,15 @@ function App(): React.ReactElement | null {
     const [profileSaveNewOpen, setProfileSaveNewOpen] = useState(false);
     const [profileRenameOpen, setProfileRenameOpen] = useState(false);
     const [filamentEditing, setFilamentEditing] = useState(false);
+    const [thresholdEditorOpen, setThresholdEditorOpen] = useState(false);
     const { file: queuedDesktopFile, finish: finishDesktopFile } = useDesktopFileOpen();
     const editorModalOpen =
         paletteEditorOpen ||
         calibrationDialogOpen ||
         profileSaveNewOpen ||
         profileRenameOpen ||
-        filamentEditing;
+        filamentEditing ||
+        thresholdEditorOpen;
     // OS file opens can arrive through an active editor. Keep the request queued
     // until its draft is saved or dismissed, before changing either workspace.
     const desktopFile = restoringProject || editorModalOpen ? null : queuedDesktopFile;
@@ -1241,19 +1243,21 @@ function App(): React.ReactElement | null {
                                                 <ColorCleanupActions cleanup={colorCleanup} />
                                             </SwatchesPanel>
                                             <ThresholdPanel
+                                                open={thresholdEditorOpen}
+                                                onOpenChange={setThresholdEditorOpen}
                                                 disabled={
                                                     isCropMode || imageEditBusy || isImporting
                                                 }
                                                 imageSrc={imageSrc}
                                                 imageLoading={imageCanvasLoading}
-                                                currentColors={swatches
+                                                imageColors={swatches
                                                     .filter(
                                                         (swatch) =>
                                                             swatch.a > 0 && !swatch.isTransparent
                                                     )
-                                                    .sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
                                                     .map((swatch) => swatch.hex)}
-                                                getSnapshot={imageActions.captureThresholdSnapshot}
+                                                imageColorsLoading={swatchesLoading}
+                                                capture={imageActions.captureThresholdSnapshot}
                                                 render={renderThreshold}
                                                 palettes={allPalettes}
                                                 onApply={imageActions.commitAdjustedImage}

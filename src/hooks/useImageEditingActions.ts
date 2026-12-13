@@ -11,6 +11,7 @@ import type { useProcessingState } from './useProcessingState';
 import type { useQuantize } from './useQuantize';
 import { canvasToPngBlob } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import type { ThresholdCapture } from '../types';
 
 async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
     await preview.settleTouchUps?.();
@@ -207,14 +208,20 @@ export function useImageEditingActions({
             if (--baking.current === 0) setBakingAdjustments(false);
         }
     };
-    const captureThresholdSnapshot = async (signal: AbortSignal) => {
+    /** Null when aborted or superseded; the caller's guard reopens the session then. */
+    const captureThresholdSnapshot = async (
+        signal: AbortSignal
+    ): Promise<ThresholdCapture | null> => {
         const preview = canvasPreviewRef.current;
         if (!preview || signal.aborted) return null;
         if (preview.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        if (signal.aborted) return null;
         const current = beginEdit();
-        if (!current || signal.aborted) return null;
-        const blob = await canvasPreviewRef.current?.exportAdjustedImageBlob?.(undefined, signal);
-        return current() && !signal.aborted ? (blob ?? null) : null;
+        if (!current) return { error: 'busy' };
+        const image = await canvasPreviewRef.current?.captureEditedImage(signal);
+        if (signal.aborted) return null;
+        if (!current()) return { error: 'busy' };
+        return image ? { image } : { error: 'empty' };
     };
     /** True while an Apply is rendering; slider commits wait for it. */
     const isBakingAdjustments = () => baking.current > 0;
