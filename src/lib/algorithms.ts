@@ -15,13 +15,15 @@ import {
 } from './paletteMapping.ts';
 import {
     COLOR_PASS_MAX_COLORS,
+    KMEANS_MAX_COLORS,
+    WasmColorPasses,
     WasmPassError,
     packLookup,
     packRgb,
     wasmApplyLookup,
     wasmColorHistogram,
+    wasmKMeans,
     type LookupMode,
-    type WasmColorPasses,
 } from './colorPassesWasm.ts';
 
 /** sRGB (0–255 per channel) to CIE Lab, D65 white; shared with fixed-palette mapping. */
@@ -375,7 +377,12 @@ export async function posterizeImageData(
 }
 
 type HistogramEntry = ReturnType<typeof histogramToEntries>[number];
-type ColorLookup = Map<number, [number, number, number]>;
+/** Source color → output RGB, as a `Map` or packed for the kernels (see `packLookup`). */
+type ColorLookup = Map<number, [number, number, number]> | PackedLookup;
+interface PackedLookup {
+    keys: Uint32Array;
+    values: Uint32Array;
+}
 
 // The quantizers differ in how they choose a color for each histogram entry.
 // All four apply the mapping in place and use Ward merging for the final count.
@@ -399,7 +406,21 @@ async function quantizeHistogram(
     opts?.onProgress?.(0.2);
     const lookup = await buildLookup(entries, limit, opts);
     const span = mappingStart === 0.4 ? 0.3 : 0.2;
-    await applyLookupAsync(pixels, lookup, (f) => opts?.onProgress?.(mappingStart + f * span), opts?.wasm);
+    const mappingProgress = (f: number) => opts?.onProgress?.(mappingStart + f * span);
+    if (lookup instanceof Map) {
+        await applyLookupAsync(pixels, lookup, mappingProgress, opts?.wasm);
+    } else {
+        // Only a WebAssembly step returns a packed lookup; the pass falls back on its own.
+        const wasm = opts?.wasm ?? new WasmColorPasses(null);
+        await applyPackedLookupAsync(
+            pixels,
+            lookup.keys,
+            lookup.values,
+            mappingProgress,
+            wasm,
+            QUANTIZER_LOOKUP
+        );
+    }
     opts?.onProgress?.(0.7);
     return enforcePaletteSizeAsync(data, limit, (f) => opts?.onProgress?.(0.7 + f * 0.3), opts);
 }
@@ -544,7 +565,51 @@ export async function kmeansImageData(
     return quantizeHistogram(data, weight, opts, kmeansLookup, 0.5);
 }
 
-async function kmeansLookup(entries: HistogramEntry[], weight: number, opts?: AlgoOptions) {
+async function kmeansLookup(
+    entries: HistogramEntry[],
+    weight: number,
+    opts?: AlgoOptions
+): Promise<ColorLookup> {
+    // A JavaScript redo after a failed kernel must not move the progress bar back.
+    const steady = { ...opts, onProgress: monotonic(opts?.onProgress) };
+    return (
+        (await wasmKMeansLookup(entries, weight, steady)) ?? kmeansLookupJs(entries, weight, steady)
+    );
+}
+
+/**
+ * `kmeansLookupJs` in WebAssembly, packed for the lookup pass, or null when JavaScript has to
+ * choose: no kernels, too many colors for them, or a kernel failed (which drops the kernels).
+ */
+async function wasmKMeansLookup(
+    entries: HistogramEntry[],
+    weight: number,
+    opts?: AlgoOptions
+): Promise<PackedLookup | null> {
+    const wasm = opts?.wasm;
+    const kernels = wasm?.kernels;
+    if (!wasm || !kernels || entries.length > KMEANS_MAX_COLORS) return null;
+    const keys = new Uint32Array(entries.length);
+    const counts = new Uint32Array(entries.length);
+    for (let i = 0; i < entries.length; i++) {
+        keys[i] = entries[i].key;
+        counts[i] = entries[i].count;
+    }
+    // Same progress range as the JavaScript choice: 0.2 to 0.5 of the step.
+    const progress = (f: number) => opts?.onProgress?.(0.2 + 0.3 * f);
+    try {
+        const seed = opts?.seed ?? KMEANS_SEED;
+        const values = await wasmKMeans(kernels, keys, counts, weight, seed, passTick(progress));
+        progress(1);
+        return { keys, values };
+    } catch (error) {
+        if (!(error instanceof WasmPassError)) throw error;
+        wasm.fail(error.cause);
+        return null;
+    }
+}
+
+async function kmeansLookupJs(entries: HistogramEntry[], weight: number, opts?: AlgoOptions) {
     // helper: squared distance
     const dist2 = (
         a: { r: number; g: number; b: number },

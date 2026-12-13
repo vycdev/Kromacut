@@ -13,6 +13,7 @@ All notable changes to Kromacut are documented in this file.
 - **Auto-paint** reuses color comparisons when merging image colors into a smaller set of printable colors. It also calculates center and edge weights in a single pass using squared distances.
 - **Smooth meshing** reuses vertex positions between smoothing passes to build detailed outlines faster.
 - **Wu quantization** now looks up each image color in a precomputed color cube and reuses variance estimates for unchanged palette regions.
+- **Experimental WebAssembly acceleration (#68)** now also runs the K-means color choice, the slowest part of K-means on photos. On a 1024×768 test photo with 465,000 colors, K-means with the switch on took 0.5 seconds instead of 2.2 seconds at 64 colors, and 1.0 seconds instead of 7.5 seconds at 256 colors. The colors are identical, and images with more than about two million colors still use JavaScript for this step.
 
 ### Fixed
 

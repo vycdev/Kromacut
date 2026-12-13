@@ -1,8 +1,8 @@
 /**
  * The full-image color passes of the quantize steps (counting colors, and replacing them through a
- * lookup) with the Rust kernels compiled to WebAssembly (wasm/kromacut-wasm/src/color_passes.rs).
- * The JavaScript passes in `algorithms.ts` stay the reference and the fallback; the output must
- * match them byte for byte.
+ * lookup) and the K-means color choice, with the Rust kernels compiled to WebAssembly
+ * (wasm/kromacut-wasm/src/color_passes.rs and kmeans.rs). The JavaScript in `algorithms.ts` stays
+ * the reference and the fallback; the output must match it byte for byte.
  */
 
 /** The parts of the wasm-bindgen `ColorHistogram` class this module uses. */
@@ -21,11 +21,22 @@ export interface WasmColorLookup {
     free(): void;
 }
 
+/** The parts of the wasm-bindgen `KMeans` class this module uses. */
+export interface WasmKMeans {
+    readonly progress: number;
+    keysPtr(): number;
+    countsPtr(): number;
+    step(budget: number): boolean;
+    values(): Uint32Array;
+    free(): void;
+}
+
 /** An initialized kernel module: its memory and the color pass classes. */
 export interface ColorPassWasm {
     memory: WebAssembly.Memory;
     ColorHistogram: new (maxPixels: number) => WasmColorHistogram;
     ColorLookup: new (keys: Uint32Array, values: Uint32Array, maxPixels: number) => WasmColorLookup;
+    KMeans: new (len: number, weight: number, seed: number) => WasmKMeans;
 }
 
 /** Pixels copied into WebAssembly memory per call; the caller can yield between chunks. */
@@ -186,6 +197,72 @@ export async function wasmApplyLookup(
         }
     } finally {
         if (lookup) release(lookup);
+    }
+}
+
+/**
+ * The most colors a WebAssembly K-means run takes; must equal `MAX_COLORS` in
+ * `wasm/kromacut-wasm/src/kmeans.rs`. A run keeps 13 bytes per color, so this caps it near 27 MiB.
+ * It is above `COLOR_PASS_MAX_COLORS` because K-means on photos with many colors is where most of
+ * the time goes; above it, K-means runs in JavaScript.
+ */
+export const KMEANS_MAX_COLORS = 1 << 21;
+
+/** Color–centroid comparisons per K-means step: a few milliseconds between progress ticks. */
+export const KMEANS_STEP_BUDGET = 1 << 22;
+
+/**
+ * The K-means color choice of `kmeansLookup` in `algorithms.ts`, in WebAssembly: each color of
+ * `keys` (packed RGB, `counts` pixels each) gets the packed RGB of its centroid. The same seed
+ * gives the same centroids as JavaScript. Takes at most `KMEANS_MAX_COLORS` colors and 1 to 256
+ * centroids; any failure of the kernel throws a `WasmPassError`.
+ */
+export async function wasmKMeans(
+    wasm: ColorPassWasm,
+    keys: ArrayLike<number>,
+    counts: ArrayLike<number>,
+    weight: number,
+    seed: number,
+    tick?: PassTick
+): Promise<Uint32Array> {
+    const len = keys.length;
+    if (counts.length !== len) throw new RangeError('Expected one count per color');
+    if (len > KMEANS_MAX_COLORS) throw new RangeError('Too many K-means colors');
+    if (!Number.isInteger(weight) || weight < 1 || weight > 256) {
+        throw new RangeError('Expected 1 to 256 centroids');
+    }
+    let run: WasmKMeans | undefined;
+    try {
+        try {
+            run = new wasm.KMeans(len, weight, seed >>> 0);
+            // Both views are taken after the run has allocated everything it needs up front.
+            new Uint32Array(wasm.memory.buffer, run.keysPtr(), len).set(keys);
+            new Uint32Array(wasm.memory.buffer, run.countsPtr(), len).set(counts);
+        } catch (error) {
+            throw new WasmPassError(0, error);
+        }
+        for (;;) {
+            let done: boolean;
+            let progress: number;
+            try {
+                done = run.step(KMEANS_STEP_BUDGET);
+                progress = run.progress;
+            } catch (error) {
+                throw new WasmPassError(0, error);
+            }
+            if (done) break;
+            await tick?.(progress);
+        }
+        try {
+            const values = run.values();
+            if (values.length !== len)
+                throw new Error('K-means returned the wrong number of colors');
+            return values;
+        } catch (error) {
+            throw new WasmPassError(0, error);
+        }
+    } finally {
+        if (run) release(run);
     }
 }
 
