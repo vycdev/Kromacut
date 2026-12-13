@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import React, { useRef } from 'react';
-import { Merge, Pipette, X } from 'lucide-react';
+import { Merge, Pipette, SwatchBook, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PopoverContent } from '@/components/ui/popover';
 import { formatShare, swatchKey } from '@/lib/swatchView';
@@ -17,6 +17,8 @@ interface Props {
     target: PanelSwatch | null;
     onTarget: (swatch: PanelSwatch | null) => void;
     onRecolor: () => void;
+    /** Opens the closest reference filaments for this color; omitted for transparent pixels. */
+    onFilaments?: () => void;
     onMerge: () => void;
     onClose: () => void;
     /** Focus the swatch the popover belongs to after it closes. */
@@ -45,6 +47,7 @@ export const SwatchMergePopover: React.FC<Props> = ({
     target,
     onTarget,
     onRecolor,
+    onFilaments,
     onMerge,
     onClose,
     onReturnFocus,
@@ -173,13 +176,30 @@ export const SwatchMergePopover: React.FC<Props> = ({
                     {t('swatchesPanel.orClickImage')}
                 </p>
             </div>
-            <div className="flex gap-2">
-                <Button type="button" variant="outline" className="shrink-0" onClick={onRecolor}>
-                    {t('swatchesPanel.recolor')}
-                </Button>
+            <div className="flex flex-wrap gap-2">
                 <Button
                     type="button"
+                    variant="outline"
                     className="flex-1 min-w-0"
+                    onClick={onRecolor}
+                >
+                    {t('swatchesPanel.recolor')}
+                </Button>
+                {onFilaments ? (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="flex-1 min-w-0"
+                        onClick={onFilaments}
+                        data-testid="swatch-filaments"
+                    >
+                        <SwatchBook aria-hidden />
+                        <span className="truncate">{t('filamentMatch.open')}</span>
+                    </Button>
+                ) : null}
+                <Button
+                    type="button"
+                    className="basis-full min-w-0"
                     disabled={!target}
                     onClick={onMerge}
                     data-testid="merge-apply"

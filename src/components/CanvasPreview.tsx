@@ -22,7 +22,13 @@ import {
     strokeLinePoints,
     wrapTextLines,
 } from '../lib/touchup';
-import type { CanvasToolPreview, SwatchCanvasPick, SwatchCanvasView, TouchUpTool } from '../types';
+import type {
+    CanvasToolPreview,
+    ColorReplacementPreview,
+    SwatchCanvasPick,
+    SwatchCanvasView,
+    TouchUpTool,
+} from '../types';
 import {
     densestWindow,
     dimOtherColors,
@@ -48,8 +54,13 @@ export interface CanvasPreviewHandle {
     settleTouchUps?: () => Promise<void>;
     hasValidCropSelection: () => boolean;
     onCropSelectionChange?: (hasValid: boolean) => void;
+    /**
+     * Full-resolution PNG rendered by the image worker: the given (or live) adjustments, plus
+     * optional exact-color replacements. Resolves null if the image changed meanwhile.
+     */
     exportAdjustedImageBlob?: (
-        adjustmentsOverride?: Record<string, number>
+        adjustmentsOverride?: Record<string, number>,
+        replacements?: Record<string, string>
     ) => Promise<Blob | null>;
 }
 
@@ -82,6 +93,8 @@ interface Props {
     swatchView?: SwatchCanvasView | null;
     /** Image colors pick mode: a left click reports the clicked pixel's color. */
     swatchPick?: SwatchCanvasPick | null;
+    /** Exact colors shown swapped (chosen filaments), rendered by the image worker. */
+    colorPreview?: ColorReplacementPreview | null;
     /** A shape-edge tool's result, drawn instead of the image and fitted with its margins. */
     toolPreview?: CanvasToolPreview | null;
     /** Where canvas captions go; bottom while tool options cover the top of the canvas. */
@@ -162,6 +175,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             onTouchUpExit,
             swatchView = null,
             swatchPick = null,
+            colorPreview = null,
             toolPreview = null,
             captionPlacement = 'top',
         },
@@ -247,6 +261,18 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             () => (hasAdjustments && adjustments ? JSON.stringify(adjustments) : ''),
             [adjustments, hasAdjustments]
         );
+        // Chosen filament colors join live adjustments in one worker render.
+        const replacements = colorPreview?.replacements;
+        const replacementsSig = useMemo(
+            () =>
+                replacements && Object.keys(replacements).length
+                    ? JSON.stringify(Object.entries(replacements).sort())
+                    : '',
+            [replacements]
+        );
+        const hasReplacements = replacementsSig !== '';
+        const workerPreview = hasAdjustments || hasReplacements;
+        const previewSig = `${adjustmentsSig}|${replacementsSig}`;
 
         const drawToCanvas = useCallback(() => {
             const canvas = canvasRef.current;
@@ -309,9 +335,15 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 const display =
                     swatchCanvas && swatchCanvas.width === iw && swatchCanvas.height === ih
                         ? swatchCanvas
-                        : hasAdjustments && adjustments
-                          ? adjustedPreview(source, adjustmentsSig, adjustments, () =>
-                                drawToCanvasRef.current()
+                        : workerPreview
+                          ? adjustedPreview(
+                                source,
+                                previewSig,
+                                {
+                                    adjustments: adjustments ?? {},
+                                    ...(hasReplacements ? { replacements } : {}),
+                                },
+                                () => drawToCanvasRef.current()
                             )
                           : source;
                 ctx.drawImage(display, 0, 0, iw, ih);
@@ -323,7 +355,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             } catch {
                 // ignore
             }
-        }, [adjustedPreview, adjustments, adjustmentsSig, hasAdjustments]);
+        }, [
+            adjustedPreview,
+            adjustments,
+            previewSig,
+            workerPreview,
+            hasReplacements,
+            replacements,
+        ]);
 
         const drawToCanvasRef = useRef(drawToCanvas);
         drawToCanvasRef.current = drawToCanvas;
@@ -1511,9 +1550,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
         // Drop pending adjustment work when reset makes the raw image current.
         useEffect(() => {
-            if (!hasAdjustments) invalidatePreview();
+            if (!workerPreview) invalidatePreview();
             requestDraw();
-        }, [hasAdjustments, adjustmentsSig, invalidatePreview, requestDraw]);
+        }, [workerPreview, previewSig, invalidatePreview, requestDraw]);
 
         useEffect(() => {
             mountedRef.current = true;
@@ -1624,12 +1663,16 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 return sctx ? sctx.getImageData(0, 0, source.width, source.height) : null;
             },
             exportAdjustedImageBlob: async (
-                adjustmentsOverride?: Record<string, number>
+                adjustmentsOverride?: Record<string, number>,
+                replacementsOverride?: Record<string, string>
             ): Promise<Blob | null> => {
                 if (!hasCurrentImagePixels()) return null;
                 const source = originalCanvasRef.current ?? committedCanvasRef.current;
                 if (!source) return null;
-                return exportAdjusted(source, adjustmentsOverride ?? adjustments ?? {});
+                return exportAdjusted(source, {
+                    adjustments: adjustmentsOverride ?? adjustments ?? {},
+                    ...(replacementsOverride ? { replacements: replacementsOverride } : {}),
+                });
             },
         }));
 
@@ -1678,17 +1721,21 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             >
                 <canvas ref={canvasRef} style={{ imageRendering: 'pixelated' }} />
                 {imageLoaded &&
-                (swatchPickActive || swatchView?.kind === 'merge' || toolPreview) ? (
+                (swatchPickActive ||
+                    swatchView?.kind === 'merge' ||
+                    toolPreview ||
+                    (hasReplacements && colorPreview)) ? (
                     <SwatchCanvasOverlay
                         caption={
                             swatchView?.kind === 'merge'
                                 ? swatchView.caption
                                 : swatchPickActive
                                   ? (swatchPick?.hint ?? null)
-                                  : (toolPreview?.caption ?? null)
+                                  : (toolPreview?.caption ?? colorPreview?.caption ?? null)
                         }
                         previewing={
-                            swatchView?.kind === 'merge' || (!swatchPickActive && !!toolPreview)
+                            swatchView?.kind === 'merge' ||
+                            (!swatchPickActive && (!!toolPreview || hasReplacements))
                         }
                         placement={captionPlacement}
                         inset={swatchView?.kind === 'merge' ? mergeInset : null}
@@ -1704,7 +1751,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         aria-hidden
                     />
                 ) : null}
-                {previewFailed && hasAdjustments && (
+                {previewFailed && workerPreview && (
                     <div
                         role="alert"
                         className="absolute bottom-2 left-2 right-2 z-20 flex items-center justify-between gap-2 rounded border bg-background p-2 text-sm"

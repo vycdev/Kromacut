@@ -108,4 +108,12 @@ Recolor and merge change every exact match in the whole image. Use [Fill or Eras
 
 Manual swap instructions are disabled above 64 nontransparent colors. A smaller palette can simplify the stack even below that limit, but fewer targets do not automatically mean fewer Auto-paint filament changes.
 
+### Closest Filaments
+
+Click a swatch and choose **Closest filaments…** to list the ten reference filaments nearest to that color by ΔE (CIEDE2000), closest first. The **Brand** and **Material** menus narrow the list. The reference colors come from the same brand charts as the supplier palettes.
+
+Click a suggestion to choose it for that color, and click it again to clear it. You can choose filaments for several colors; **Chosen filaments** lists them, and the image previews all of them live. **Apply** replaces every exact RGB match of each chosen color with its filament color at full resolution, keeping each pixel's alpha, as one Undo step. **Clear** discards the choices, and so does any other change to the image. **Save as palette** saves the chosen filament colors, with their brand and color names, as a custom palette and selects it.
+
+Reference colors are approximate sRGB swatches from brand color charts, not calibrated print predictions. The screen, layer thickness and the colors underneath all change how a printed filament looks. Use the suggestions to shortlist spools, then check a printed sample. For colors predicted from your own measured filaments, use [Auto-paint](auto-paint).
+
 Next: [Dedithering and cleanup](dedithering-cleanup).

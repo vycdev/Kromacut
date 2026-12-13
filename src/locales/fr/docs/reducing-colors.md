@@ -108,4 +108,12 @@ Recolorer et fusionner modifient toutes les correspondances exactes dans l’ens
 
 Les instructions de changement manuel sont désactivées au-delà de 64 couleurs non transparentes. Une palette plus petite peut simplifier l’empilement même sous cette limite, mais moins de cibles ne signifie pas automatiquement moins de changements de filament en peinture automatique.
 
+### Filaments les plus proches
+
+Cliquez sur une pastille et choisissez **Filaments les plus proches…** pour afficher les dix filaments de référence les plus proches de cette couleur selon le ΔE (CIEDE2000), du plus proche au moins proche. Les menus **Marque** et **Matériau** restreignent la liste. Les couleurs de référence proviennent des mêmes nuanciers de marques que les palettes de fabricants.
+
+Cliquez sur une suggestion pour la choisir pour cette couleur, puis cliquez de nouveau pour l’annuler. Vous pouvez choisir des filaments pour plusieurs couleurs ; **Filaments choisis** les liste et l’image les prévisualise tous en direct. **Appliquer** remplace chaque correspondance RVB exacte de chaque couleur choisie par la couleur de son filament, en pleine résolution et en conservant l’alpha de chaque pixel, en une seule étape d’annulation. **Effacer** abandonne les choix, tout comme toute autre modification de l’image. **Enregistrer comme palette** enregistre les couleurs des filaments choisis, avec leurs noms de marque et de couleur, comme palette personnalisée et la sélectionne.
+
+Les couleurs de référence sont des échantillons sRGB approximatifs tirés des nuanciers des marques, et non des prédictions d’impression calibrées. L’écran, l’épaisseur des couches et les couleurs situées dessous modifient l’aspect d’un filament imprimé. Servez-vous des suggestions pour présélectionner des bobines, puis vérifiez un échantillon imprimé. Pour des couleurs prédites à partir de vos propres filaments mesurés, utilisez la [Peinture automatique](auto-paint).
+
 Suite : [Détramage et nettoyage](dedithering-cleanup).
