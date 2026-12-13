@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    defaultPngLevel,
     encodePng,
     fitImageToSquare,
+    fitImageToSquareAsync,
+    imageRowSource,
     isRgbaImage,
     writePng,
     type RgbaImage,
+    type RgbaRowSource,
 } from '../src/lib/png.ts';
 import { decodePng } from './imageFixtures.ts';
 
@@ -178,4 +182,85 @@ test('fitImageToSquare enlarges small images with crisp, repeated pixels', () =>
 test('fitImageToSquare keeps an image that already fits the square exactly', () => {
     const image = paletteImage(64, 64, 2, false);
     assert.deepEqual(new Uint8Array(fitImageToSquare(image, 64).data), new Uint8Array(image.data));
+});
+
+/** Reads an image through the row interface, logging the bands asked for. */
+function bandSource(image: RgbaImage, bands: Array<[number, number]>): RgbaRowSource {
+    const rows = imageRowSource(image);
+    return {
+        width: image.width,
+        height: image.height,
+        readRows(y, count) {
+            bands.push([y, count]);
+            return rows.readRows(y, count).slice();
+        },
+    };
+}
+
+test('PNG encoding and thumbnails read a row source in bounded bands, top to bottom', async () => {
+    // 4096 px wide: 16 KB a row, so a band is at most 256 rows.
+    const image = paletteImage(4096, 700, 13);
+    const bands: Array<[number, number]> = [];
+    const streamed: Uint8Array[] = [];
+    await writePng(bandSource(image, bands), (bytes) => streamed.push(bytes));
+    const encoded = encodePng(image);
+    assert.deepEqual(Buffer.concat(streamed), Buffer.from(encoded));
+    // One pass to find out whether it is opaque, one to encode.
+    assert.equal(bands.filter(([y]) => y === 0).length, 2);
+    for (let i = 0; i < bands.length; i++) {
+        assert.ok(bands[i][1] <= 256, `band ${i} has ${bands[i][1]} rows`);
+        if (i > 0 && bands[i][0] !== 0) {
+            assert.equal(bands[i][0], bands[i - 1][0] + bands[i - 1][1], 'bands follow on');
+        }
+    }
+
+    bands.length = 0;
+    const { image: fitted, opaque } = await fitImageToSquareAsync(bandSource(image, bands), 512);
+    assert.equal(opaque, false);
+    assert.deepEqual(fitted, fitImageToSquare(image, 512));
+    assert.equal(
+        bands.reduce((sum, [, rows]) => sum + rows, 0),
+        700,
+        'every row is read exactly once'
+    );
+    assert.equal(
+        (await fitImageToSquareAsync(paletteImage(40, 40, 1, false), 512)).opaque,
+        true,
+        'an enlarged opaque image reports opaque'
+    );
+});
+
+test('an opaque hint skips the scan and fails loudly if it is wrong', async () => {
+    const opaqueImage = paletteImage(30, 20, 4, false);
+    const bands: Array<[number, number]> = [];
+    const hinted = encodePng(bandSource(opaqueImage, bands), { opaque: true });
+    assert.deepEqual(hinted, encodePng(opaqueImage));
+    assert.equal(bands.length, 1, 'a hinted encode reads the image once');
+
+    const transparent = paletteImage(30, 20, 4, true);
+    assert.throws(() => encodePng(transparent, { opaque: true }), /transparency/);
+    await assert.rejects(
+        writePng(transparent, () => {}, { opaque: true }),
+        /transparency/
+    );
+});
+
+test('large images use a fast zlib level', () => {
+    assert.equal(defaultPngLevel(1024, 1024), 6);
+    assert.ok(defaultPngLevel(16384, 16384) <= 3);
+    const image = paletteImage(64, 64, 6);
+    // The level changes the bytes, never the pixels.
+    for (const level of [1, 2, 9] as const) {
+        assert.deepEqual(decodePng(encodePng(image, { level })).rgba, new Uint8Array(image.data));
+    }
+});
+
+test('row sources that return the wrong number of bytes are rejected', async () => {
+    const short: RgbaRowSource = { width: 4, height: 4, readRows: () => new Uint8Array(4) };
+    assert.throws(() => encodePng(short), /not RGBA pixels/);
+    await assert.rejects(fitImageToSquareAsync(short, 8), /not RGBA pixels/);
+    await assert.rejects(
+        fitImageToSquareAsync({ width: 0, height: 4, readRows: () => new Uint8Array(0) }, 8),
+        /positive dimensions/
+    );
 });

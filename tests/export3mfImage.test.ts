@@ -11,9 +11,8 @@ import {
     THUMBNAIL_PATH,
     THUMBNAIL_SIZE,
     type Export3MFOptions,
-    type ReadSourceImage,
 } from '../src/lib/export3mf.ts';
-import type { RgbaImage } from '../src/lib/png.ts';
+import type { RgbaImage, RgbaRowSource } from '../src/lib/png.ts';
 import { decodePng } from './imageFixtures.ts';
 import {
     load3mfZip,
@@ -180,71 +179,176 @@ test('3MF export without a source image adds no images or thumbnail references',
     assert.doesNotMatch(archive.modelSettingsXml, /thumbnail_file/);
 });
 
-test('3MF export reads the build image from the model root, twice, and null opts out', async () => {
+/** Serves an in-memory image a band at a time, logging each request. */
+function loggedRows(image: RgbaImage, onRead?: (y: number, rows: number) => void): RgbaRowSource {
+    const rowBytes = image.width * 4;
+    return {
+        width: image.width,
+        height: image.height,
+        readRows(y, rows) {
+            onRead?.(y, rows);
+            // A fresh copy, as a canvas read would be.
+            return image.data.slice(y * rowBytes, (y + rows) * rowBytes);
+        },
+    };
+}
+
+/** Each ZIP entry's compression method, from the central directory. */
+async function zipMethods(blob: Blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const view = new DataView(bytes.buffer);
+    const methods = new Map<string, number>();
+    for (let at = 0; at + 46 <= bytes.length; at++) {
+        if (view.getUint32(at, true) !== 0x02014b50) continue;
+        const nameLength = view.getUint16(at + 28, true);
+        const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
+        methods.set(name, view.getUint16(at + 10, true));
+    }
+    return methods;
+}
+
+test('3MF export reads the build image from the model root in bands, twice, and null opts out', async () => {
     const root = layeredRoot();
     const image = sourceImage(32, 32);
-    let reads = 0;
-    const read: ReadSourceImage = () => {
-        reads++;
-        return image;
-    };
-    root.userData[KROMACUT_SOURCE_IMAGE] = read;
+    let rowsRead = 0;
+    root.userData[KROMACUT_SOURCE_IMAGE] = loggedRows(image, (_y, rows) => {
+        rowsRead += rows;
+    });
 
     const archive = await exportArchive(root);
-    assert.equal(reads, 2, 'once for the thumbnails, once for the full image after the model');
+    assert.equal(rowsRead, 64, 'once for the thumbnails, once for the full image after the model');
     for (const path of IMAGE_PATHS) assert.ok(archive.zip.file(path), path);
     assert.deepEqual((await readPng(archive, SOURCE_IMAGE_PATH)).rgba, new Uint8Array(image.data));
 
-    reads = 0;
+    rowsRead = 0;
     const optedOut = await exportArchive(root, { sourceImage: null });
-    assert.equal(reads, 0);
+    assert.equal(rowsRead, 0);
     for (const path of IMAGE_PATHS) assert.equal(optedOut.zip.file(path), null, path);
 
-    // An explicit image wins over the root's reader.
+    // An explicit image wins over the root's source.
     const explicit = sourceImage(8, 4);
     const overridden = await exportArchive(root, { sourceImage: explicit });
-    assert.equal(reads, 0);
+    assert.equal(rowsRead, 0);
     assert.equal((await readPng(overridden, SOURCE_IMAGE_PATH)).width, 8);
+});
+
+test('3MF export never reads a full-size canvas at once', async () => {
+    // As wide as the largest canvas: 64 KB a row, so a band is at most 64 rows.
+    const image = sourceImage(16384, 150);
+    const requests: Array<[number, number]> = [];
+    const blob = await exportObjectTo3MFBlob(layeredRoot(), {
+        sourceImage: loggedRows(image, (y, rows) => requests.push([y, rows])),
+    });
+    assert.ok(requests.length > 4, 'the image should be read in several bands');
+    for (const [, rows] of requests) {
+        assert.ok(rows * 16384 * 4 <= 4 * 1024 * 1024, `a ${rows}-row band is over 4 MB`);
+    }
+    // Two top-to-bottom passes that each cover every row once.
+    const passes = requests.filter(([y]) => y === 0).length;
+    assert.equal(passes, 2);
+    assert.equal(
+        requests.reduce((sum, [, rows]) => sum + rows, 0),
+        2 * 150
+    );
+    const archive = await read3mfArchive(blob, { checkCRC32: true });
+    assert.deepEqual((await readPng(archive, SOURCE_IMAGE_PATH)).rgba, new Uint8Array(image.data));
+});
+
+test('3MF export stores its PNGs without deflating them again', async () => {
+    const blob = await exportObjectTo3MFBlob(layeredRoot(), { sourceImage: sourceImage(64, 48) });
+    const methods = await zipMethods(blob);
+    for (const path of IMAGE_PATHS) assert.equal(methods.get(path), 0, `${path} is stored`);
+    assert.equal(methods.get('3D/3dmodel.model'), 8, 'the model is still deflated');
 });
 
 test('3MF export still succeeds when the source image cannot be read', async (t) => {
     const warnings = silenceWarnings(t);
-    const failures: Array<[string, ReadSourceImage]> = [
+    const failures: Array<[string, NonNullable<Export3MFOptions['sourceImage']>]> = [
         [
             'throws',
-            () => {
-                throw new Error('canvas lost');
+            {
+                width: 4,
+                height: 4,
+                readRows: () => {
+                    throw new Error('canvas lost');
+                },
             },
         ],
-        ['returns null', () => null],
-        ['returns the wrong size', () => ({ width: 4, height: 4, data: new Uint8Array(10) })],
+        ['is the wrong size', { width: 4, height: 4, data: new Uint8Array(10) }],
+        ['reads short bands', { width: 4, height: 4, readRows: () => new Uint8Array(12) }],
     ];
-    for (const [label, read] of failures) {
-        const archive = await exportArchive(layeredRoot(), { sourceImage: read });
+    for (const [label, source] of failures) {
+        const archive = await exportArchive(layeredRoot(), { sourceImage: source });
         for (const path of IMAGE_PATHS)
             assert.equal(archive.zip.file(path), null, `${label}: ${path}`);
         await assertPackageReferencesResolve(archive);
         assert.equal(parseMeshObjects(archive.modelXml).length, 3, `${label}: model intact`);
     }
-    assert.equal(warnings(), 4, 'a throw and a bad image warn twice each; null is silent');
+    assert.equal(warnings(), 3, 'each unreadable image warns once');
 });
 
-test('3MF export keeps its thumbnails valid when only the second read fails', async (t) => {
-    silenceWarnings(t);
-    let reads = 0;
-    const image = sourceImage(16, 16);
-    const archive = await exportArchive(layeredRoot(), {
-        sourceImage: () => {
-            reads++;
-            if (reads > 1) throw new Error('canvas lost');
-            return image;
-        },
+test('3MF export drops only the full image when it fails part-way through', async (t) => {
+    const warnings = silenceWarnings(t);
+    // Several bands, so the second pass fails with the PNG entry part written.
+    const image = sourceImage(8192, 400);
+    let passes = 0;
+    let bandsThisPass = 0;
+    const source = loggedRows(image, (y) => {
+        if (y === 0) {
+            passes++;
+            bandsThisPass = 0;
+        }
+        bandsThisPass++;
+        if (passes === 2 && bandsThisPass === 3) throw new Error('canvas lost mid-encode');
     });
-    assert.equal(archive.zip.file(SOURCE_IMAGE_PATH), null);
+    const options: Export3MFOptions = { layerHeight: 0.08, firstLayerHeight: 0.16 };
+    const archive = await exportArchive(layeredRoot(), { ...options, sourceImage: source });
+    const plain = await exportArchive(layeredRoot(), {
+        ...options,
+        sourceImage: sourceImage(16, 16),
+    });
+
+    assert.equal(passes, 2);
+    assert.equal(warnings(), 1);
+    assert.equal(archive.zip.file(SOURCE_IMAGE_PATH), null, 'the broken PNG is left out');
     for (const path of [THUMBNAIL_PATH, PLATE_THUMBNAIL_PATH, PLATE_SMALL_THUMBNAIL_PATH]) {
         await readPng(archive, path);
     }
     await assertPackageReferencesResolve(archive);
+    assert.equal(parseMeshObjects(archive.modelXml).length, 3, 'model intact');
+    // The package is otherwise the same as one whose image worked.
+    assert.deepEqual(
+        Object.keys(archive.zip.files),
+        Object.keys(plain.zip.files).filter((name) => name !== SOURCE_IMAGE_PATH)
+    );
+});
+
+test('3MF export rejects metadata files that would replace its own', async () => {
+    for (const name of [
+        'thumbnail.png',
+        'plate_1.png',
+        'plate_1_small.png',
+        'kromacut-source.png',
+        'Kromacut-Source.PNG',
+        'model_settings.config',
+        'project_settings.config',
+        'kromacut.config',
+        'custom_gcode_per_layer.xml',
+    ]) {
+        await assert.rejects(
+            exportObjectTo3MFBlob(layeredRoot(), {
+                metadataFiles: [{ name, content: 'x', contentType: 'image/png' }],
+            }),
+            /Reserved 3MF metadata filename/,
+            name
+        );
+    }
+    // Other names still work, with or without the image.
+    const archive = await exportArchive(layeredRoot(), {
+        sourceImage: sourceImage(8, 8),
+        metadataFiles: [{ name: 'thumbnail-notes.txt', content: 'x', contentType: 'text/plain' }],
+    });
+    assert.ok(archive.zip.file('Metadata/thumbnail-notes.txt'));
 });
 
 test('3MF export with a source image keeps the model and settings files unchanged', async () => {

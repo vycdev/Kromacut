@@ -38,8 +38,8 @@ import {
     KROMACUT_SOURCE_IMAGE,
     type BuildExportMeshes,
     type LoadExportGeometry,
-    type ReadSourceImage,
 } from '../lib/export3mf';
+import type { RgbaRowSource } from '../lib/png';
 import {
     createFinalStackTargetHeightCache,
     mapTargetsToPrintablePalette,
@@ -353,16 +353,25 @@ function updateE2EBuild(metrics: E2EBuildMetrics) {
 }
 
 /**
- * Reads the build's image for the 3MF export, which stores it and makes its
- * thumbnails from it. The canvas is an immutable snapshot, so later reads
- * return the pixels the model was built from.
+ * The build's image for the 3MF export, which stores it as a lossless PNG and
+ * makes its thumbnails from it. This is the processed 2D canvas the user sees
+ * (after edits and quantization), not the `printableFeaturePixels` Auto-paint
+ * may build the geometry from. Canvases keep premultiplied alpha, so fully
+ * transparent pixels read back as transparent black and partly transparent
+ * ones may have rounded colors. The canvas is an immutable snapshot, so every
+ * read returns the pixels the model was built from. Rows are read a band at a
+ * time, so the export never copies the whole canvas at once.
  */
-function canvasSourceImageReader(canvas: HTMLCanvasElement): ReadSourceImage {
-    return () => {
-        const context = canvas.getContext('2d', { willReadFrequently: true });
-        if (!context || canvas.width < 1 || canvas.height < 1) return null;
-        const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-        return { width: canvas.width, height: canvas.height, data };
+function canvasSourceImage(canvas: HTMLCanvasElement): RgbaRowSource {
+    const { width, height } = canvas;
+    return {
+        width,
+        height,
+        readRows(y, rows) {
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            if (!context) throw new Error('Unable to read the model image');
+            return context.getImageData(0, y, width, rows).data;
+        },
     };
 }
 
@@ -1773,7 +1782,7 @@ export default function ThreeDView({
                 // snapshot can be committed before this one is replaced.
                 modelGroup.userData.kromacutStlUnavailable =
                     flatPaint || !!multiHeadPlan || !!regionStackPlan;
-                modelGroup.userData[KROMACUT_SOURCE_IMAGE] = canvasSourceImageReader(img);
+                modelGroup.userData[KROMACUT_SOURCE_IMAGE] = canvasSourceImage(img);
                 try {
                     (
                         window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D }
