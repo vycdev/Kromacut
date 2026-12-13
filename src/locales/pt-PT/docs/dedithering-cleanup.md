@@ -63,13 +63,13 @@ O cartão **Pré-visualização por tamanho do bico** em 2D tem o botão **Compa
 
 É uma **estimativa geométrica**, não um percurso fatiado. Só considera as zonas de cor da imagem, o tamanho de impressão e a largura de linha. A extrusão, as paredes, o enchimento e a mistura de cores não são modelados, por isso confirme o resultado no seu fatiador.
 
-- **Impressão estimada** mantém as partes de cada zona de cor que são pelo menos tão largas como a linha e depois deixa-as crescer até preencherem a imagem. As zonas mais estreitas do que a linha ficam com a cor de uma vizinha mais larga e os cantos vivos arredondam. Se nada for largo o suficiente, a pré-visualização indica-o em vez de adivinhar.
+- **Impressão estimada** mantém as partes de cada zona de cor que são pelo menos tão largas como a linha e depois deixa-as crescer até preencherem a imagem. As zonas mais estreitas do que a linha ficam com a cor de uma vizinha mais larga e os cantos vivos arredondam. Uma cor nunca salta um espaço transparente, e as zonas estreitas sem uma vizinha mais larga (rosa em **Demasiado estreito**) aparecem esbatidas. Se nada for largo o suficiente, a pré-visualização indica-o em vez de adivinhar.
 - **Original** mostra a imagem tal como está agora, para comparar.
 - **Demasiado estreito** escurece tudo o que é largo o suficiente e assinala o resto. As zonas **âmbar** estão junto a uma cor mais larga que provavelmente as absorverá. As zonas **rosa** não têm vizinha mais larga e podem imprimir finas, interrompidas ou nem imprimir. As percentagens contam píxeis visíveis, não a probabilidade de a impressão falhar.
 
 Cada pré-visualização tem a sua própria **Largura de linha**, **Largura** e **Altura**; a largura e a altura mantêm a proporção da imagem. Com **Ligar tamanhos de impressão** ativo, ambas usam o mesmo tamanho. Desative-o para comparar dois tamanhos. **Usar o tamanho de impressão 3D** repõe o tamanho inicial.
 
-O tamanho é medido na parte visível da imagem. As margens transparentes ficam de fora, mas os píxeis de contorno ligeiramente semitransparentes contam. As imagens grandes são pré-visualizadas com até 1024 píxeis no lado mais comprido para que a pré-visualização se mantenha fluida. Quando um píxel da pré-visualização é mais grosseiro do que meia linha, uma nota avisa que os detalhes mais finos podem faltar.
+O tamanho é medido na parte visível da imagem. As margens transparentes ficam de fora, mas os píxeis de contorno ligeiramente semitransparentes contam. As imagens grandes são pré-visualizadas com cerca de um milhão de píxeis quadrados para que a pré-visualização se mantenha fluida; as linhas mais finas do que um píxel da pré-visualização ficam com um píxel de largura, por isso continuam a aparecer como demasiado estreitas. Quando um píxel da pré-visualização tem pelo menos meia linha, uma nota avisa que os detalhes mais finos podem faltar.
 
 ## Efeito na impressão
 

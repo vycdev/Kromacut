@@ -1,15 +1,15 @@
 import { useTranslation } from 'react-i18next';
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Loader2, ScanSearch } from 'lucide-react';
 import {
-    AlertDialog,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,6 +26,7 @@ import {
     NOZZLE_PRINT_SIZE_MAX,
     NOZZLE_PRINT_SIZE_MIN,
     concealNozzleBuffers,
+    nozzlePixelSizeMm,
     renderNozzleView,
     type NozzlePreviewView,
 } from '../lib/nozzlePreview';
@@ -53,13 +54,45 @@ const VIEWS: readonly [NozzlePreviewView, string][] = [
     ['narrow', 'nozzlePreview.viewNarrow'],
 ];
 
-const clampWidth = (mm: number) =>
-    Math.min(NOZZLE_PRINT_SIZE_MAX, Math.max(NOZZLE_PRINT_SIZE_MIN, mm));
-const roundMm = (mm: number) => Number(mm.toFixed(2));
-const percent = (part: number, whole: number) => {
-    const value = (100 * part) / Math.max(1, whole);
-    return value > 0 && value < 0.1 ? '<0.1' : value.toFixed(1);
+/**
+ * Print width range for an aspect ratio (height / width): the longer printed side stays within
+ * the print size limits, so a very tall or very wide strip is neither tiny nor huge.
+ */
+const widthRange = (aspect: number) => {
+    const longer = Math.max(1, aspect);
+    return { min: NOZZLE_PRINT_SIZE_MIN / longer, max: NOZZLE_PRINT_SIZE_MAX / longer };
 };
+const clampWidth = (mm: number, aspect: number) => {
+    const { min, max } = widthRange(aspect);
+    return Math.min(max, Math.max(min, mm));
+};
+/** Two decimals, or three significant digits below 1 mm, as a plain number for inputs. */
+const roundMm = (mm: number) => Number(mm < 1 ? mm.toPrecision(3) : mm.toFixed(2));
+
+/** Locale-aware number formats for the preview's labels. */
+function useNumberFormats() {
+    const { i18n } = useTranslation('workspace');
+    const locale = i18n.resolvedLanguage;
+    return useMemo(() => {
+        const mm = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+        const fine = new Intl.NumberFormat(locale, {
+            minimumFractionDigits: 3,
+            maximumFractionDigits: 3,
+        });
+        const share = new Intl.NumberFormat(locale, {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+        });
+        return {
+            mm: (value: number) => mm.format(roundMm(value)),
+            pixel: (value: number) => fine.format(value),
+            percent: (part: number, whole: number) => {
+                const value = (100 * part) / Math.max(1, whole);
+                return value > 0 && value < 0.1 ? `<${share.format(0.1)}` : share.format(value);
+            },
+        };
+    }, [locale]);
+}
 
 /** A millimeter field that keeps its draft while typing and commits in-range values. */
 function MmField({
@@ -84,6 +117,8 @@ function MmField({
     const [draft, setDraft] = useState(String(roundMm(value)));
     const [focused, setFocused] = useState(false);
     const shown = focused ? draft : String(roundMm(value));
+    const parsed = Number.parseFloat(draft);
+    const invalid = focused && !(parsed >= min && parsed <= max);
     return (
         <div className="min-w-0 space-y-1">
             <Label htmlFor={id} className="text-xs">
@@ -97,6 +132,7 @@ function MmField({
                 max={max}
                 step={step}
                 value={shown}
+                aria-invalid={invalid || undefined}
                 data-testid={testId}
                 className="h-8"
                 onFocus={() => {
@@ -132,6 +168,7 @@ function NozzlePreviewColumn({
     onChange: (next: PreviewSettings) => void;
 }) {
     const { t } = useTranslation('workspace');
+    const format = useNumberFormats();
     const idBase = useId();
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const { lineWidthMm, printWidthMm, view } = settings;
@@ -153,7 +190,8 @@ function NozzlePreviewColumn({
         ctx.putImageData(new ImageData(pixels, source.width, source.height), 0, 0);
     }, [source, shown, view]);
 
-    const pixelSizeMm = printWidthMm / source.width;
+    const pixelSizeMm = nozzlePixelSizeMm(source, printWidthMm);
+    const widths = widthRange(aspect);
     const noEstimate = result && result.coreCount === 0;
     const narrowCount = result ? result.narrowNearWiderCount + result.narrowIsolatedCount : 0;
 
@@ -169,19 +207,25 @@ function NozzlePreviewColumn({
         status = t('nozzlePreview.originalStatus');
         state = 'ready';
     } else if (view === 'estimate' && noEstimate) {
-        status = t('nozzlePreview.noEstimate', { lineWidth: roundMm(lineWidthMm) });
+        status = t('nozzlePreview.noEstimate', { lineWidth: format.mm(lineWidthMm) });
         state = 'no-estimate';
     } else if (view === 'estimate') {
         status = t('nozzlePreview.changedStatus', {
-            percent: percent(result.changedPixelCount, result.visiblePixelCount),
+            percent: format.percent(result.changedPixelCount, result.visiblePixelCount),
         });
         state = 'ready';
     } else {
         status = t('nozzlePreview.narrowStatus', {
-            percent: percent(narrowCount, result.visiblePixelCount),
+            percent: format.percent(narrowCount, result.visiblePixelCount),
         });
         state = 'ready';
     }
+
+    // Screen readers hear settled results only, not every "Estimating…" while typing.
+    const [announcement, setAnnouncement] = useState('');
+    useEffect(() => {
+        if (!busy) setAnnouncement(status);
+    }, [busy, status]);
 
     return (
         <section
@@ -193,7 +237,7 @@ function NozzlePreviewColumn({
             <h3 id={`${idBase}-title`} className="text-sm font-semibold">
                 {t('nozzlePreview.previewTitle', {
                     index: index + 1,
-                    lineWidth: roundMm(lineWidthMm),
+                    lineWidth: format.mm(lineWidthMm),
                 })}
             </h3>
             <div className="grid grid-cols-3 gap-2">
@@ -211,8 +255,8 @@ function NozzlePreviewColumn({
                     id={`${idBase}-width`}
                     label={t('nozzlePreview.printWidth')}
                     value={printWidthMm}
-                    min={NOZZLE_PRINT_SIZE_MIN}
-                    max={NOZZLE_PRINT_SIZE_MAX}
+                    min={widths.min}
+                    max={widths.max}
                     step={1}
                     testId="nozzle-print-width"
                     onCommit={(next) => onChange({ ...settings, printWidthMm: next })}
@@ -221,12 +265,12 @@ function NozzlePreviewColumn({
                     id={`${idBase}-height`}
                     label={t('nozzlePreview.printHeight')}
                     value={printWidthMm * aspect}
-                    min={NOZZLE_PRINT_SIZE_MIN * aspect}
-                    max={NOZZLE_PRINT_SIZE_MAX * aspect}
+                    min={widths.min * aspect}
+                    max={widths.max * aspect}
                     step={1}
                     testId="nozzle-print-height"
                     onCommit={(next) =>
-                        onChange({ ...settings, printWidthMm: clampWidth(next / aspect) })
+                        onChange({ ...settings, printWidthMm: clampWidth(next / aspect, aspect) })
                     }
                 />
             </div>
@@ -271,8 +315,10 @@ function NozzlePreviewColumn({
                 )}
             </div>
             <div className="flex items-start justify-between gap-2">
+                <p role="status" className="sr-only">
+                    {announcement}
+                </p>
                 <p
-                    role="status"
                     className="text-xs text-foreground"
                     data-testid="nozzle-preview-status"
                     data-state={state}
@@ -290,11 +336,14 @@ function NozzlePreviewColumn({
                 )}
             </div>
             <p className="text-[11px] text-muted-foreground">
-                {t('nozzlePreview.pixelSize', { size: pixelSizeMm.toFixed(3) })}
+                {t('nozzlePreview.pixelSize', { size: format.pixel(pixelSizeMm) })}
             </p>
-            {sampled && pixelSizeMm > lineWidthMm / 2 && (
-                <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                    {t('nozzlePreview.undersampled', { size: pixelSizeMm.toFixed(3) })}
+            {sampled && pixelSizeMm >= lineWidthMm / 2 && (
+                <p
+                    className="text-[11px] text-amber-700 dark:text-amber-400"
+                    data-testid="nozzle-undersampled"
+                >
+                    {t('nozzlePreview.undersampled', { size: format.pixel(pixelSizeMm) })}
                 </p>
             )}
             {view === 'narrow' && (
@@ -310,7 +359,10 @@ function NozzlePreviewColumn({
                         <span>
                             {t('nozzlePreview.legendNearWider', {
                                 percent: result
-                                    ? percent(result.narrowNearWiderCount, result.visiblePixelCount)
+                                    ? format.percent(
+                                          result.narrowNearWiderCount,
+                                          result.visiblePixelCount
+                                      )
                                     : '–',
                             })}
                         </span>
@@ -320,7 +372,10 @@ function NozzlePreviewColumn({
                         <span>
                             {t('nozzlePreview.legendIsolated', {
                                 percent: result
-                                    ? percent(result.narrowIsolatedCount, result.visiblePixelCount)
+                                    ? format.percent(
+                                          result.narrowIsolatedCount,
+                                          result.visiblePixelCount
+                                      )
                                     : '–',
                             })}
                         </span>
@@ -362,6 +417,8 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
         }))
     );
     const pixelSizeRef = useRef(0.1);
+    const openButtonRef = useRef<HTMLButtonElement>(null);
+    const cardBodyRef = useRef<HTMLDivElement>(null);
     // The crop the print widths were last sized for; null sizes them on the next source.
     const sizedForRef = useRef<string | null>(null);
 
@@ -398,7 +455,12 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                 const crop = `${source.cropWidth}x${source.cropHeight}`;
                 if (sizedForRef.current !== crop) {
                     sizedForRef.current = crop;
-                    const width = roundMm(clampWidth(source.cropWidth * pixelSizeRef.current));
+                    const width = roundMm(
+                        clampWidth(
+                            source.cropWidth * pixelSizeRef.current,
+                            source.cropHeight / source.cropWidth
+                        )
+                    );
                     setPreviews((previous) =>
                         previous.map((preview) => ({ ...preview, printWidthMm: width }))
                     );
@@ -452,9 +514,10 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
             title={t('nozzlePreview.title')}
             subtitle={t('nozzlePreview.subtitle')}
         >
-            <div className="space-y-2">
+            <div className="space-y-2 outline-none" ref={cardBodyRef} tabIndex={-1}>
                 <p className="text-xs text-muted-foreground">{t('nozzlePreview.cardHint')}</p>
                 <Button
+                    ref={openButtonRef}
                     size="sm"
                     variant="outline"
                     className="w-full"
@@ -466,17 +529,23 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                     {t('nozzlePreview.open')}
                 </Button>
             </div>
-            <AlertDialog open={open} onOpenChange={setOpen}>
-                <AlertDialogContent
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent
                     className="flex max-h-[94vh] w-[96vw] max-w-[1200px] flex-col gap-3 overflow-y-auto p-4 sm:rounded-lg"
                     data-testid="nozzle-preview-dialog"
+                    onCloseAutoFocus={(event) => {
+                        // Focus goes back to the open button, or to the card when closing
+                        // disabled the button.
+                        event.preventDefault();
+                        const button = openButtonRef.current;
+                        if (button && !button.disabled) button.focus();
+                        else cardBodyRef.current?.focus();
+                    }}
                 >
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>{t('nozzlePreview.title')}</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {t('nozzlePreview.disclaimer')}
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
+                    <DialogHeader>
+                        <DialogTitle>{t('nozzlePreview.title')}</DialogTitle>
+                        <DialogDescription>{t('nozzlePreview.disclaimer')}</DialogDescription>
+                    </DialogHeader>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         <div className="flex items-center gap-2">
@@ -509,7 +578,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                                 if (!source) return;
                                 pixelSizeRef.current = getPixelSizeMm();
                                 const width = roundMm(
-                                    clampWidth(source.cropWidth * pixelSizeRef.current)
+                                    clampWidth(source.cropWidth * pixelSizeRef.current, aspect)
                                 );
                                 setPreviews((previous) =>
                                     previous.map((preview) => ({ ...preview, printWidthMm: width }))
@@ -588,13 +657,15 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                         {t('nozzlePreview.readOnlyNote')}
                     </p>
 
-                    <AlertDialogFooter>
-                        <AlertDialogCancel data-testid="nozzle-preview-close">
-                            {t('nozzlePreview.close')}
-                        </AlertDialogCancel>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button variant="outline" data-testid="nozzle-preview-close">
+                                {t('nozzlePreview.close')}
+                            </Button>
+                        </DialogClose>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </CollapsibleCard>
     );
 };

@@ -63,13 +63,13 @@ La scheda **Anteprima per dimensione dell'ugello** in 2D ha il pulsante **Confro
 
 È una **stima geometrica**, non un percorso utensile generato dallo slicer. Considera solo le aree di colore dell'immagine, la dimensione di stampa e la larghezza di linea. Estrusione, pareti, riempimento e fusione dei colori non sono modellati, quindi controlla il risultato nel tuo slicer.
 
-- **Stampa stimata** mantiene le parti di ogni area di colore larghe almeno quanto la linea, poi le lascia espandere fino a riempire l'immagine. Le aree più strette della linea prendono il colore di una vicina più larga e gli angoli vivi si arrotondano. Se nulla è abbastanza largo, l'anteprima lo dice invece di tirare a indovinare.
+- **Stampa stimata** mantiene le parti di ogni area di colore larghe almeno quanto la linea, poi le lascia espandere fino a riempire l'immagine. Le aree più strette della linea prendono il colore di una vicina più larga e gli angoli vivi si arrotondano. Un colore non salta mai uno spazio trasparente, e le aree strette senza una vicina più larga (rosa in **Troppo stretto**) sono mostrate sbiadite. Se nulla è abbastanza largo, l'anteprima lo dice invece di tirare a indovinare.
 - **Originale** mostra l'immagine com'è ora, per confronto.
 - **Troppo stretto** scurisce tutto ciò che è abbastanza largo e segna il resto. Le aree **ambra** sono accanto a un colore più largo che probabilmente le assorbirà. Le aree **rosa** non hanno una vicina più larga e possono stamparsi sottili, interrotte o per niente. Le percentuali contano i pixel visibili, non la probabilità di una stampa fallita.
 
 Ogni anteprima ha i propri valori di **Larghezza linea**, **Larghezza** e **Altezza**; larghezza e altezza mantengono le proporzioni dell'immagine. Con **Collega le dimensioni di stampa** attivo, entrambe le anteprime usano la stessa dimensione. Disattivalo per confrontare due dimensioni. **Usa la dimensione di stampa 3D** ripristina la dimensione iniziale.
 
-La dimensione è misurata sulla parte visibile dell'immagine. I margini trasparenti sono esclusi, ma i pixel di bordo appena semitrasparenti contano. Le immagini grandi sono mostrate con al massimo 1.024 pixel sul lato più lungo, così l'anteprima resta reattiva. Quando un pixel dell'anteprima è più grossolano di metà linea, una nota avvisa che i dettagli più fini potrebbero mancare.
+La dimensione è misurata sulla parte visibile dell'immagine. I margini trasparenti sono esclusi, ma i pixel di bordo appena semitrasparenti contano. Le immagini grandi sono mostrate con circa un milione di pixel quadrati, così l'anteprima resta reattiva; le linee più sottili di un pixel dell'anteprima restano larghe un pixel, quindi risultano comunque troppo strette. Quando un pixel dell'anteprima misura almeno metà linea, una nota avvisa che i dettagli più fini potrebbero mancare.
 
 ## Effetto sulla stampa
 

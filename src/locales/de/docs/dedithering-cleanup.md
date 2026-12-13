@@ -63,13 +63,13 @@ Die Karte **Düsengrößen-Vorschau** im 2D-Modus hat die Schaltfläche **Linien
 
 Sie ist eine **geometrische Schätzung**, kein geslicter Werkzeugpfad. Sie berücksichtigt nur die Farbbereiche des Bildes, die Druckgröße und die Linienbreite. Extrusion, Wände, Füllung und das Mischen von Farben werden nicht modelliert, prüfe das Ergebnis also in deinem Slicer.
 
-- **Geschätzter Druck** behält die Teile jedes Farbbereichs, die mindestens so breit wie die Linie sind, und lässt sie dann wieder wachsen, bis sie das Bild füllen. Bereiche, die schmaler als die Linie sind, nehmen die Farbe eines breiteren Nachbarn an, und spitze Ecken werden abgerundet. Ist nichts breit genug, sagt die Vorschau das, statt zu raten.
+- **Geschätzter Druck** behält die Teile jedes Farbbereichs, die mindestens so breit wie die Linie sind, und lässt sie dann wieder wachsen, bis sie das Bild füllen. Bereiche, die schmaler als die Linie sind, nehmen die Farbe eines breiteren Nachbarn an, und spitze Ecken werden abgerundet. Eine Farbe springt nie über eine transparente Lücke, und schmale Bereiche ohne breiteren Nachbarn (rosa in **Zu schmal**) werden blass dargestellt. Ist nichts breit genug, sagt die Vorschau das, statt zu raten.
 - **Original** zeigt das aktuelle Bild zum Vergleich.
 - **Zu schmal** dunkelt alles ab, was breit genug ist, und markiert den Rest. **Bernsteinfarbene** Bereiche liegen neben einer breiteren Farbe, die sie wahrscheinlich übernimmt. **Rosa** Bereiche haben keinen breiteren Nachbarn und drucken eventuell dünn, unterbrochen oder gar nicht. Die Prozentwerte zählen sichtbare Pixel, nicht die Wahrscheinlichkeit eines Fehldrucks.
 
 Jede Vorschau hat eigene Werte für **Linienbreite**, **Breite** und **Höhe**; Breite und Höhe behalten das Seitenverhältnis des Bildes. Mit **Druckgrößen koppeln** nutzen beide Vorschauen dieselbe Größe. Schalte es aus, um zwei Größen zu vergleichen. **3D-Druckgröße verwenden** stellt die Startgröße wieder her.
 
-Die Größe wird am sichtbaren Teil des Bildes gemessen. Transparente Ränder fallen weg, schwach halbtransparente Randpixel zählen aber mit. Große Bilder werden mit höchstens 1.024 Pixeln an der längsten Seite dargestellt, damit die Vorschau flüssig bleibt. Ist ein Vorschaupixel gröber als die halbe Linienbreite, weist ein Hinweis darauf hin, dass die feinsten Details fehlen können.
+Die Größe wird am sichtbaren Teil des Bildes gemessen. Transparente Ränder fallen weg, schwach halbtransparente Randpixel zählen aber mit. Große Bilder werden mit etwa einer Million quadratischer Pixel dargestellt, damit die Vorschau flüssig bleibt; Linien, die dünner als ein Vorschaupixel sind, bleiben ein Vorschaupixel breit und erscheinen so weiterhin als zu schmal. Ist ein Vorschaupixel mindestens halb so breit wie die Linie, weist ein Hinweis darauf hin, dass die feinsten Details fehlen können.
 
 ## Auswirkungen auf den Druck
 

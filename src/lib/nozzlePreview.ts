@@ -2,6 +2,7 @@ import { buildDistanceEnvelope } from './distanceTransform.ts';
 import {
     PRINTABLE_FEATURE_NEIGHBOR_TAKEOVER,
     PRINTABLE_FEATURE_NO_SUPPORT,
+    printableCorePixels,
     simulatePrintableFeatures,
 } from './printableFeatures.ts';
 import type { NozzlePreviewResult, NozzleSourceImage } from '../types/imageEditing.ts';
@@ -11,7 +12,10 @@ import type { NozzlePreviewResult, NozzleSourceImage } from '../types/imageEditi
  * no slicing, toolpaths, extrusion or color blending is simulated.
  */
 
-/** Longest side of the sampled preview, so large images stay responsive. */
+/**
+ * Sampling budget: a large image is sampled to at most about this many pixels squared, so it
+ * stays responsive. Sampled pixels are always square.
+ */
 export const NOZZLE_PREVIEW_MAX_SIDE = 1024;
 export const NOZZLE_DEFAULT_LINE_WIDTHS = [0.4, 0.2] as const;
 export const NOZZLE_LINE_WIDTH_MIN = 0.1;
@@ -47,17 +51,37 @@ function throwIfAborted(signal?: AbortSignal) {
 
 const yieldToEvents = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-/** Size of the bounded preview grid for a cropped image, keeping its aspect ratio. */
+/**
+ * Size of the bounded preview grid for a cropped image: at most about `maxSide`² pixels, with
+ * square sampled pixels. The short side gets a whole number of samples and the long side is
+ * sampled at the same scale, so a thin strip such as 5000 × 3 is never stretched or squashed.
+ */
 export function nozzleSampleSize(
     cropWidth: number,
     cropHeight: number,
     maxSide = NOZZLE_PREVIEW_MAX_SIDE
 ): { width: number; height: number } {
-    const scale = Math.min(1, maxSide / Math.max(cropWidth, cropHeight));
-    return {
-        width: Math.max(1, Math.min(cropWidth, Math.round(cropWidth * scale))),
-        height: Math.max(1, Math.min(cropHeight, Math.round(cropHeight * scale))),
-    };
+    const factor = Math.sqrt(cropWidth * cropHeight) / maxSide;
+    if (factor <= 1) return { width: cropWidth, height: cropHeight };
+    const short = Math.min(cropWidth, cropHeight);
+    const long = Math.max(cropWidth, cropHeight);
+    const shortSamples = Math.max(1, Math.floor(short / factor));
+    const scale = short / shortSamples;
+    const longSamples = Math.max(1, Math.min(long, Math.round(long / scale)));
+    return cropWidth <= cropHeight
+        ? { width: shortSamples, height: longSamples }
+        : { width: longSamples, height: shortSamples };
+}
+
+/**
+ * Physical size of one sampled preview pixel. The two axes can differ by rounding; the finer
+ * one is used, so a narrow feature is never measured wider than it is.
+ */
+export function nozzlePixelSizeMm(source: NozzleSourceImage, printWidthMm: number): number {
+    const across = printWidthMm / source.width;
+    if (source.width === source.cropWidth && source.height === source.cropHeight) return across;
+    const down = (printWidthMm * source.cropHeight) / source.cropWidth / source.height;
+    return Math.min(across, down);
 }
 
 /**
@@ -76,9 +100,79 @@ export function sampleAxis(sourceLength: number, sampleLength: number): Int32Arr
 }
 
 /**
+ * The source span each sample stands for: from halfway after the previous sample's source
+ * index to halfway before the next one, so the spans tile the axis without gaps.
+ */
+function sampleSpans(centers: Int32Array, sourceLength: number) {
+    const starts = new Int32Array(centers.length + 1);
+    for (let i = 1; i < centers.length; i++) {
+        starts[i] = Math.floor((centers[i - 1] + centers[i]) / 2) + 1;
+    }
+    starts[centers.length] = sourceLength;
+    return starts;
+}
+
+/** Blocks with more distinct colors than this (photo-like) keep their center pixel. */
+const MAX_BLOCK_COLORS = 8;
+
+/**
+ * Chooses the source pixel one sample shows. By default the block's center pixel; but a color
+ * that crosses the block as a thin line (at least as many pixels as the block's short side, at
+ * most twice its long side) and is not the center's color wins, the rarest first. Details
+ * thinner than a sample are kept one sample wide instead of vanishing between samples; at the
+ * sampled pixel size they are then still classified as narrow. Specks are not promoted.
+ */
+function pickBlockPixel(
+    rows: Uint8ClampedArray,
+    rowWidth: number,
+    x0: number,
+    x1: number,
+    y1: number,
+    center: number,
+    keys: Int32Array,
+    counts: Int32Array,
+    firsts: Int32Array
+): number {
+    const blockWidth = x1 - x0;
+    if (blockWidth * y1 === 1) return center;
+    const centerKey =
+        rows[center + 3] === 0
+            ? -1
+            : (rows[center] << 16) | (rows[center + 1] << 8) | rows[center + 2];
+    let distinct = 0;
+    for (let y = 0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+            const at = (y * rowWidth + x) * 4;
+            if (rows[at + 3] === 0) continue;
+            const key = (rows[at] << 16) | (rows[at + 1] << 8) | rows[at + 2];
+            let k = 0;
+            while (k < distinct && keys[k] !== key) k++;
+            if (k < distinct) {
+                counts[k]++;
+                continue;
+            }
+            if (distinct === MAX_BLOCK_COLORS) return center;
+            keys[distinct] = key;
+            counts[distinct] = 1;
+            firsts[distinct] = at;
+            distinct++;
+        }
+    }
+    const fewest = Math.min(blockWidth, y1);
+    const most = 2 * Math.max(blockWidth, y1);
+    let best = -1;
+    for (let k = 0; k < distinct; k++) {
+        if (keys[k] === centerKey || counts[k] < fewest || counts[k] > most) continue;
+        if (best < 0 || counts[k] < counts[best]) best = k;
+    }
+    return best < 0 ? center : firsts[best];
+}
+
+/**
  * Crops to every pixel with any alpha (alpha > 0, so faint anti-aliased edges count) and
- * samples the crop to at most `maxSide` pixels per side. Reads in bounded strips and then one
- * row per sample, so a large image never needs a full-frame pixel copy.
+ * samples the crop to a bounded size (see `nozzleSampleSize`). Reads in bounded strips and then
+ * one band of rows per sampled row, so a large image never needs a full-frame pixel copy. When
+ * the image is reduced, each sample looks at the whole block it covers so thin lines survive.
  */
 export async function sampleNozzleSource(
     read: NozzlePixelReader,
@@ -131,17 +225,35 @@ export async function sampleNozzleSource(
     const size = nozzleSampleSize(cropWidth, cropHeight, maxSide);
     const xs = sampleAxis(cropWidth, size.width);
     const ys = sampleAxis(cropHeight, size.height);
+    const xSpans = sampleSpans(xs, cropWidth);
+    const ySpans = sampleSpans(ys, cropHeight);
+    const keys = new Int32Array(MAX_BLOCK_COLORS);
+    const counts = new Int32Array(MAX_BLOCK_COLORS);
+    const firsts = new Int32Array(MAX_BLOCK_COLORS);
     const output = new Uint8ClampedArray(size.width * size.height * 4);
     for (let oy = 0; oy < size.height; oy++) {
         await maybeYield();
-        const row = read(minX, minY + ys[oy], cropWidth, 1);
+        const top = ySpans[oy];
+        const bandHeight = ySpans[oy + 1] - top;
+        const band = read(minX, minY + top, cropWidth, bandHeight);
+        const centerRow = (ys[oy] - top) * cropWidth;
         let at = oy * size.width * 4;
         for (let ox = 0; ox < size.width; ox++, at += 4) {
-            const from = xs[ox] * 4;
-            output[at] = row[from];
-            output[at + 1] = row[from + 1];
-            output[at + 2] = row[from + 2];
-            output[at + 3] = row[from + 3];
+            const from = pickBlockPixel(
+                band,
+                cropWidth,
+                xSpans[ox],
+                xSpans[ox + 1],
+                bandHeight,
+                (centerRow + xs[ox]) * 4,
+                keys,
+                counts,
+                firsts
+            );
+            output[at] = band[from];
+            output[at + 1] = band[from + 1];
+            output[at + 2] = band[from + 2];
+            output[at + 3] = band[from + 3];
         }
     }
     throwIfAborted(signal);
@@ -201,19 +313,104 @@ export interface NozzleAppearance {
     coreCount: number;
 }
 
+/** Isolated narrow regions are drawn at this share of their alpha in the estimate. */
+export const NOZZLE_ISOLATED_ALPHA = 0.35;
+
+/** 8-connected islands of visible pixels, whatever their color; -1 for transparency. */
+function visibleIslands(width: number, height: number, source: Uint8ClampedArray) {
+    const count = width * height;
+    const islands = new Int32Array(count).fill(-1);
+    const queue = new Int32Array(count);
+    let islandCount = 0;
+    for (let start = 0; start < count; start++) {
+        if (source[start * 4 + 3] === 0 || islands[start] >= 0) continue;
+        const id = islandCount++;
+        islands[start] = id;
+        let head = 0;
+        let tail = 1;
+        queue[0] = start;
+        while (head < tail) {
+            const pixel = queue[head++];
+            const x = pixel % width;
+            const y = (pixel - x) / width;
+            for (let dy = -1; dy <= 1; dy++) {
+                const ny = y + dy;
+                if (ny < 0 || ny >= height) continue;
+                for (let dx = -1; dx <= 1; dx++) {
+                    const nx = x + dx;
+                    if (nx < 0 || nx >= width) continue;
+                    const next = ny * width + nx;
+                    if (islands[next] >= 0 || source[next * 4 + 3] === 0) continue;
+                    islands[next] = id;
+                    queue[tail++] = next;
+                }
+            }
+        }
+    }
+    return { islands, islandCount };
+}
+
 /**
- * Estimated printed appearance. Keeps the pixels with room for half the line width inside
- * their exact-color region ("cores"), then gives every visible pixel the color of its nearest
- * core. Regions narrower than the line lose their color to wider neighbors and corners round
- * off. Alpha, the silhouette and the source palette are kept. With no core at all the source
- * is returned unchanged and `coreCount` is 0, so callers can say no estimate is available.
+ * For every visible pixel, a core reached by walking over visible pixels only (8-connected,
+ * breadth first), so a color never jumps across transparency. -1 where no core is reachable.
+ */
+function connectedNearestCores(
+    width: number,
+    height: number,
+    source: Uint8ClampedArray,
+    cores: Uint8Array
+) {
+    const count = width * height;
+    const nearest = new Int32Array(count).fill(-1);
+    const queue = new Int32Array(count);
+    let tail = 0;
+    for (let i = 0; i < count; i++) {
+        if (!cores[i]) continue;
+        nearest[i] = i;
+        queue[tail++] = i;
+    }
+    for (let head = 0; head < tail; head++) {
+        const pixel = queue[head];
+        const x = pixel % width;
+        const y = (pixel - x) / width;
+        for (let dy = -1; dy <= 1; dy++) {
+            const ny = y + dy;
+            if (ny < 0 || ny >= height) continue;
+            for (let dx = -1; dx <= 1; dx++) {
+                const nx = x + dx;
+                if (nx < 0 || nx >= width) continue;
+                const next = ny * width + nx;
+                if (nearest[next] >= 0 || source[next * 4 + 3] === 0) continue;
+                nearest[next] = nearest[pixel];
+                queue[tail++] = next;
+            }
+        }
+    }
+    return nearest;
+}
+
+/**
+ * Estimated printed appearance. Cores are the pixels touching a point with room for the whole
+ * line inside their exact-color region, on the same half-pixel lattice the "Too narrow" view
+ * uses (symmetric closed-cell mask, see `printableCorePixels`), so a region
+ * keeps its color here exactly when it is not flagged there. Every other visible pixel takes
+ * the color of its nearest core in the same visible island: regions narrower than the line lose
+ * their color to wider neighbors and corners round off, but a color never jumps across
+ * transparency. Isolated narrow regions (no wider color next to them) keep their color and are
+ * faded, as they may print thin, broken or not at all. Alpha (except that fade), the silhouette
+ * and the source palette are kept. With no core at all the source is returned unchanged and
+ * `coreCount` is 0, so callers can say no estimate is available.
+ *
+ * `narrow` and `cores` may be passed in when the caller already has them for the same input.
  */
 export function estimateNozzleAppearance(
     width: number,
     height: number,
     source: Uint8ClampedArray,
     pixelSizeMm: number,
-    lineWidthMm: number
+    lineWidthMm: number,
+    narrow?: Uint8Array,
+    cores?: Uint8Array
 ): NozzleAppearance {
     if (
         !Number.isInteger(width) ||
@@ -229,51 +426,42 @@ export function estimateNozzleAppearance(
         throw new Error('Invalid nozzle preview dimensions');
     }
     const count = width * height;
-    const visible = (i: number) => source[i * 4 + 3] !== 0;
-    const sameRegion = (a: number, b: number) =>
-        visible(b) &&
-        source[a * 4] === source[b * 4] &&
-        source[a * 4 + 1] === source[b * 4 + 1] &&
-        source[a * 4 + 2] === source[b * 4 + 2];
-    const boundary = new Uint8Array(count);
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            const i = y * width + x;
-            if (
-                !visible(i) ||
-                x === 0 ||
-                y === 0 ||
-                x === width - 1 ||
-                y === height - 1 ||
-                !sameRegion(i, i - 1) ||
-                !sameRegion(i, i + 1) ||
-                !sameRegion(i, i - width) ||
-                !sameRegion(i, i + width)
-            ) {
-                boundary[i] = 1;
-            }
-        }
-    }
-    const edgeDistance = nearestSeeds(width, height, boundary).distance;
-    // A pixel center sits half a pixel inside its region's edge.
-    const radius = lineWidthMm / pixelSizeMm / 2;
-    const cores = new Uint8Array(count);
+    const coreMask =
+        cores ?? printableCorePixels(source, width, height, lineWidthMm / pixelSizeMm, true);
     let coreCount = 0;
-    for (let i = 0; i < count; i++) {
-        if (visible(i) && Math.sqrt(edgeDistance[i]) + 0.5 + 1e-9 >= radius) {
-            cores[i] = 1;
-            coreCount++;
-        }
-    }
+    for (let i = 0; i < count; i++) coreCount += coreMask[i];
     const data = new Uint8ClampedArray(source);
     if (coreCount === 0) return { data, changedPixelCount: 0, coreCount };
+    const categories =
+        narrow ??
+        simulatePrintableFeatures({
+            width,
+            height,
+            data: source,
+            pixelSizeMm,
+            lineWidthMm,
+            coreMask,
+        }).changeMask;
 
-    const { nearest } = nearestSeeds(width, height, cores);
+    const { nearest } = nearestSeeds(width, height, coreMask);
+    const { islands } = visibleIslands(width, height, source);
+    let connected: Int32Array | undefined;
     let changedPixelCount = 0;
     for (let i = 0; i < count; i++) {
-        if (!visible(i)) continue;
-        const from = nearest[i] * 4;
         const to = i * 4;
+        if (source[to + 3] === 0) continue;
+        if (categories[i] === NOZZLE_NARROW_ISOLATED) {
+            data[to + 3] = Math.max(1, Math.round(source[to + 3] * NOZZLE_ISOLATED_ALPHA));
+            changedPixelCount++;
+            continue;
+        }
+        let core = nearest[i];
+        if (islands[core] !== islands[i]) {
+            connected ??= connectedNearestCores(width, height, source, coreMask);
+            core = connected[i];
+            if (core < 0) continue;
+        }
+        const from = core * 4;
         if (
             source[to] !== source[from] ||
             source[to + 1] !== source[from + 1] ||
@@ -309,14 +497,33 @@ export async function computeNozzlePreview(
     if (!(lineWidthMm > 0) || !Number.isFinite(lineWidthMm)) {
         throw new Error('Nozzle preview needs a positive line width');
     }
-    const pixelSizeMm = printWidthMm / width;
+    const pixelSizeMm = nozzlePixelSizeMm(source, printWidthMm);
     throwIfAborted(signal);
     await yieldToEvents();
     throwIfAborted(signal);
-    const features = simulatePrintableFeatures({ width, height, data, pixelSizeMm, lineWidthMm });
+    // One core mask serves both views, so "Estimated print" and "Too narrow" always agree.
+    const cores = printableCorePixels(data, width, height, lineWidthMm / pixelSizeMm, true);
     await yieldToEvents();
     throwIfAborted(signal);
-    const appearance = estimateNozzleAppearance(width, height, data, pixelSizeMm, lineWidthMm);
+    const features = simulatePrintableFeatures({
+        width,
+        height,
+        data,
+        pixelSizeMm,
+        lineWidthMm,
+        coreMask: cores,
+    });
+    await yieldToEvents();
+    throwIfAborted(signal);
+    const appearance = estimateNozzleAppearance(
+        width,
+        height,
+        data,
+        pixelSizeMm,
+        lineWidthMm,
+        features.changeMask,
+        cores
+    );
     throwIfAborted(signal);
     const narrow = features.changeMask;
     let narrowNearWiderCount = 0;

@@ -146,3 +146,41 @@ test('@smoke nozzle preview compares line widths without changing the image', as
     expect(await canvasHash(page)).toBe(hashBefore);
     await expect(page.getByText('Image: 220×120', { exact: true })).toBeVisible();
 });
+
+test('@smoke Escape and the backdrop close the nozzle preview, not the active tool', async ({
+    page,
+}) => {
+    await page.addInitScript(() => localStorage.clear());
+    await page.goto('/app');
+    await uploadRectsPng(page, 'nozzle-escape.png', 40, 40, [[0, 0, 40, 40, '#2040C0']]);
+    await expect(page.getByText('Image: 40×40', { exact: true })).toBeVisible();
+    await page.getByTestId('touchup-tool-brush').click();
+    const toolOptions = page.getByTestId('touchup-options');
+    await expect(toolOptions).toBeVisible();
+
+    const open = page.getByTestId('nozzle-preview-open');
+    await open.click();
+    // A plain modal dialog, not an alert dialog.
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toHaveAttribute('data-testid', 'nozzle-preview-dialog');
+    const lineWidth = dialog.getByTestId('nozzle-line-width').first();
+    await lineWidth.fill('5');
+    await expect(lineWidth).toHaveAttribute('aria-invalid', 'true');
+    await lineWidth.fill('0.4');
+    await expect(lineWidth).not.toHaveAttribute('aria-invalid');
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('nozzle-preview-dialog')).toHaveCount(0);
+    await expect(toolOptions).toBeVisible();
+    await expect(open).toBeFocused();
+
+    await open.click();
+    await expect(dialog).toBeVisible();
+    await page.mouse.click(4, 4);
+    await expect(page.getByTestId('nozzle-preview-dialog')).toHaveCount(0);
+    await expect(toolOptions).toBeVisible();
+
+    // Outside the dialog, Escape still leaves the tool.
+    await page.keyboard.press('Escape');
+    await expect(toolOptions).toHaveCount(0);
+});

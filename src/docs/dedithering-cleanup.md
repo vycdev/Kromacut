@@ -63,13 +63,13 @@ The **Nozzle size preview** card in 2D has a **Compare line widths** button. It 
 
 It is a **geometric estimate**, not a sliced toolpath. It only looks at the image's color regions, the print size and the line width. Extrusion, walls, infill and color blending aren't modeled, so check the result in your slicer.
 
-- **Estimated print** keeps the parts of each color region that are at least as wide as the line, then lets them grow back to fill the image. Regions narrower than the line take the color of a wider neighbor, and sharp corners round off. If nothing is wide enough, the preview says so instead of guessing.
+- **Estimated print** keeps the parts of each color region that are at least as wide as the line, then lets them grow back to fill the image. Regions narrower than the line take the color of a wider neighbor, and sharp corners round off. A color never jumps across a transparent gap, and narrow regions with no wider neighbor (pink in **Too narrow**) are shown faded. If nothing is wide enough, the preview says so instead of guessing.
 - **Original** shows the image as it is now, for comparison.
 - **Too narrow** dims everything that is wide enough and marks the rest. **Amber** regions sit next to a wider color that will likely take them over. **Pink** regions have no wider neighbor and may print thin, broken or not at all. The percentages count visible pixels, not the chance of a failed print.
 
 Each preview has its own **Line width**, **Width** and **Height**; width and height keep the image's aspect ratio. With **Link print sizes** on, both previews use the same size. Turn it off to compare two sizes. **Use 3D print size** restores the starting size.
 
-The size is measured from the visible part of the image. Transparent margins are left out, but faint semi-transparent edge pixels count. Large images are previewed at up to 1,024 pixels on the longest side so the preview stays responsive. When a preview pixel is coarser than half the line, a note warns that the finest details may be missing.
+The size is measured from the visible part of the image. Transparent margins are left out, but faint semi-transparent edge pixels count. Large images are previewed at about one million square pixels so the preview stays responsive; lines thinner than a preview pixel are kept one preview pixel wide, so they still show up as too narrow. When a preview pixel is at least half as wide as the line, a note warns that the finest details may be missing.
 
 ## Effect On The Print
 

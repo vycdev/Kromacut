@@ -624,7 +624,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         useEffect(() => {
             if (!touchUpTool || touchUpDisabled) return;
             const onKey = (e: KeyboardEvent) => {
-                if (e.key !== 'Escape') return;
+                if (e.key !== 'Escape' || e.defaultPrevented) return;
+                // Escape in a dialog (such as the nozzle preview) only closes that dialog.
+                const target = e.target instanceof Element ? e.target : null;
+                if (target?.closest('[role="dialog"], [role="alertdialog"]')) return;
                 // First Escape discards an open text draft, second exits the tool.
                 if (textDraftRef.current) {
                     setTextDraft(null);

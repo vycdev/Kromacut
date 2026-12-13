@@ -5,8 +5,10 @@ import {
     NOZZLE_EMPTY_IMAGE,
     NOZZLE_NARROW_ISOLATED,
     NOZZLE_NARROW_NEAR_WIDER,
+    NOZZLE_ISOLATED_ALPHA,
     computeNozzlePreview,
     estimateNozzleAppearance,
+    nozzlePixelSizeMm,
     nozzleSampleSize,
     renderNozzleView,
     sampleAxis,
@@ -19,6 +21,7 @@ import { loadViteModule } from './helpers/viteModule.ts';
 type Rgba = readonly [number, number, number, number];
 const BLUE: Rgba = [20, 40, 200, 255];
 const RED: Rgba = [255, 10, 10, 255];
+const GREEN: Rgba = [20, 180, 40, 255];
 const CLEAR: Rgba = [0, 0, 0, 0];
 
 function image(width: number, height: number, paint: (x: number, y: number) => Rgba) {
@@ -83,10 +86,32 @@ test('line-width sampling: no estimate is invented when nothing is wide enough',
     assert.throws(() => estimateNozzleAppearance(64, 64, input, 0, 0.4));
 });
 
-test('preview sampling stays bounded and spans the exact crop', () => {
+test('preview sampling stays bounded, keeps square pixels and spans the exact crop', () => {
     assert.deepEqual(nozzleSampleSize(300, 200, 1024), { width: 300, height: 200 });
-    assert.deepEqual(nozzleSampleSize(4096, 1024, 1024), { width: 1024, height: 256 });
-    assert.deepEqual(nozzleSampleSize(5000, 3, 1024), { width: 1024, height: 1 });
+    assert.deepEqual(nozzleSampleSize(4096, 4096, 1024), { width: 1024, height: 1024 });
+    assert.deepEqual(nozzleSampleSize(4096, 1024, 1024), { width: 2048, height: 512 });
+    // Thin strips are sampled pixel-exact instead of being squashed to one stretched row.
+    assert.deepEqual(nozzleSampleSize(5000, 3, 1024), { width: 5000, height: 3 });
+    assert.deepEqual(nozzleSampleSize(1, 5000, 1024), { width: 1, height: 5000 });
+    // A short side thinner than one sample at the budget becomes one sample of its own width.
+    assert.deepEqual(nozzleSampleSize(5000, 3, 64), { width: 1667, height: 1 });
+    for (const [w, h, maxSide] of [
+        [2851, 1130, 1024],
+        [16384, 3, 1024],
+        [3, 16384, 64],
+        [9000, 700, 1024],
+        [12345, 6789, 1024],
+        [5000, 3, 64],
+    ]) {
+        const size = nozzleSampleSize(w, h, maxSide);
+        const across = w / size.width;
+        const down = h / size.height;
+        assert.ok(Math.abs(across - down) / Math.max(across, down) < 0.01, `${w}×${h} is square`);
+        assert.ok(
+            size.width * size.height <= Math.max(w, h, maxSide * maxSide),
+            `${w}×${h} stays bounded`
+        );
+    }
     assert.deepEqual([...sampleAxis(5, 5)], [0, 1, 2, 3, 4]);
     const axis = sampleAxis(4096, 1024);
     assert.equal(axis[0], 0);
@@ -105,16 +130,24 @@ test('sampleNozzleSource crops to faint alpha edges and reads in bounded pieces'
     const sampled = await sampleNozzleSource(read, width, height, 1024);
     assert.equal(sampled.cropWidth, 2950 - 100 + 1);
     assert.equal(sampled.cropHeight, 1149 - 20 + 1);
-    assert.ok(sampled.width <= 1024 && sampled.height <= 1024);
-    assert.equal(sampled.width, 1024);
-    assert.equal(sampled.height, Math.round((1130 * 1024) / 2851));
+    assert.deepEqual(
+        { width: sampled.width, height: sampled.height },
+        nozzleSampleSize(2851, 1130, 1024)
+    );
+    assert.ok(sampled.width < 2851 && sampled.width * sampled.height <= 1024 * 1024 * 1.01);
     assert.equal(sampled.data.length, sampled.width * sampled.height * 4);
     // The faint corner pixel is the top-right sample, alpha intact.
     const corner = (sampled.width - 1) * 4;
     assert.deepEqual([...sampled.data.subarray(corner, corner + 4)], [200, 200, 200, 1]);
-    // No read is larger than one strip, and the sampling pass reads one row per sample.
+    // No read is larger than one strip; the sampling pass reads one band of rows per sampled
+    // row, and the bands cover the crop's rows exactly once.
     for (const [, , w, h] of reads) assert.ok(w * h <= 1 << 20);
-    assert.equal(reads.filter(([, , , h]) => h === 1).length, sampled.height);
+    const bands = reads.filter(([x, , w]) => x === 100 && w === 2851);
+    assert.equal(bands.length, sampled.height);
+    assert.equal(
+        bands.reduce((rows, [, , , h]) => rows + h, 0),
+        1130
+    );
 });
 
 test('sampleNozzleSource keeps small images pixel-exact and rejects empty ones', async () => {
@@ -252,5 +285,166 @@ test('the image worker client cancels stale nozzle previews and discards late an
         client.dispose();
     } finally {
         globals.Worker = NativeWorker;
+    }
+});
+
+test('thin details survive downsampling and are still flagged as narrow', async () => {
+    // A 4096 × 64 blue field with 1 px red lines, sampled four times smaller per side.
+    const lines = [101, 502, 1003, 2005, 3007];
+    const width = 4096;
+    const height = 64;
+    const data = image(width, height, (x, y) => (lines.includes(x) || y === 33 ? RED : BLUE));
+    const sampled = await sampleNozzleSource(reader(width, data).read, width, height, 128);
+    assert.deepEqual([sampled.width, sampled.height], [1024, 16]);
+    // Plain nearest sampling would miss some of these lines.
+    const centers = new Set(sampleAxis(width, sampled.width));
+    assert.ok(
+        lines.some((x) => !centers.has(x)),
+        'the test needs lines between samples'
+    );
+
+    const redColumns = (row: number) => {
+        const found: number[] = [];
+        for (let x = 0; x < sampled.width; x++) {
+            const at = (row * sampled.width + x) * 4;
+            if (sampled.data[at] === RED[0] && sampled.data[at + 2] === RED[2]) found.push(x);
+        }
+        return found;
+    };
+    // Every vertical line keeps one sample column, the horizontal line one full row.
+    assert.equal(redColumns(3).length, lines.length);
+    for (const x of lines) {
+        assert.ok(
+            redColumns(3).some((column) => Math.abs(column * 4 - x) <= 4),
+            `line ${x}`
+        );
+    }
+    const horizontal = [...Array(sampled.height).keys()].filter(
+        (row) => redColumns(row).length === sampled.width
+    );
+    assert.equal(horizontal.length, 1);
+
+    // At 0.4 mm per sample, a 1 mm line flags every kept line as too narrow.
+    const result = await computeNozzlePreview({
+        source: sampled,
+        printWidthMm: 409.6,
+        lineWidthMm: 1,
+    });
+    assert.ok(Math.abs(result.pixelSizeMm - 0.4) < 1e-9);
+    for (const column of redColumns(3)) {
+        assert.notEqual(result.narrow[3 * sampled.width + column], 0);
+    }
+});
+
+test('thin strips keep square pixels and are not measured wider than they are', async () => {
+    for (const [width, height, maxSide] of [
+        [5000, 3, 1024],
+        [3, 5000, 1024],
+        [5000, 3, 64],
+        [3, 5000, 64],
+    ]) {
+        const data = image(width, height, () => BLUE);
+        const sampled = await sampleNozzleSource(reader(width, data).read, width, height, maxSide);
+        // 0.1 mm per source pixel: the strip is 0.3 mm across its short side.
+        const printWidthMm = width * 0.1;
+        const pixelSizeMm = nozzlePixelSizeMm(sampled, printWidthMm);
+        const shortSamples = Math.min(sampled.width, sampled.height);
+        assert.ok(shortSamples * pixelSizeMm <= 0.3 + 1e-9, `${width}×${height} short side`);
+        const coarse = await computeNozzlePreview({
+            source: sampled,
+            printWidthMm,
+            lineWidthMm: 0.4,
+        });
+        assert.equal(
+            coarse.narrowIsolatedCount,
+            coarse.visiblePixelCount,
+            `${width}×${height}: a 0.3 mm strip is too narrow for a 0.4 mm line`
+        );
+        assert.equal(coarse.coreCount, 0);
+        if (shortSamples === 3) {
+            const fine = await computeNozzlePreview({
+                source: sampled,
+                printWidthMm,
+                lineWidthMm: 0.2,
+            });
+            assert.equal(fine.narrowIsolatedCount + fine.narrowNearWiderCount, 0);
+        }
+    }
+});
+
+test('"Estimated print" and "Too narrow" agree on stripes at the line width', async () => {
+    for (const stripe of [2, 3, 4, 5, 6]) {
+        const data = image(60, 40, (x) => (x >= 20 && x < 20 + stripe ? RED : BLUE));
+        const input = source(60, 40, data);
+        // 6 mm wide: 0.1 mm per pixel. The stripe fits a line exactly as wide as it is, and
+        // not one half a pixel wider.
+        for (const [lineWidthMm, fits] of [
+            [stripe * 0.1, true],
+            [(stripe + 0.5) * 0.1, false],
+        ] as const) {
+            const result = await computeNozzlePreview({
+                source: input,
+                printWidthMm: 6,
+                lineWidthMm,
+            });
+            let flagged = 0;
+            for (let y = 0; y < 40; y++) {
+                for (let x = 20; x < 20 + stripe; x++) if (result.narrow[y * 60 + x]) flagged++;
+            }
+            const kept = countRgb(result.appearance, RED);
+            const label = `${stripe} px stripe, ${lineWidthMm.toFixed(2)} mm line`;
+            if (fits) {
+                assert.equal(flagged, 0, `${label}: not too narrow`);
+                assert.ok(kept > 0, `${label}: kept in the estimate`);
+            } else {
+                assert.equal(flagged, stripe * 40, `${label}: too narrow`);
+                assert.equal(kept, 0, `${label}: taken over in the estimate`);
+            }
+        }
+    }
+});
+
+test('an isolated narrow island is faded, never repainted from another island', async () => {
+    // A wide blue block and, two transparent pixels away, a lone 1 px red line.
+    const data = image(30, 20, (x, y) => {
+        if (x < 20) return BLUE;
+        return x === 22 && y >= 2 && y < 18 ? RED : CLEAR;
+    });
+    const result = await computeNozzlePreview({
+        source: source(30, 20, data),
+        printWidthMm: 3,
+        lineWidthMm: 0.4,
+    });
+    assert.equal(result.narrowIsolatedCount, 16);
+    for (let y = 2; y < 18; y++) {
+        const at = (y * 30 + 22) * 4;
+        assert.deepEqual(
+            [...result.appearance.subarray(at, at + 3)],
+            [...RED.slice(0, 3)],
+            'keeps its own color'
+        );
+        assert.equal(result.appearance[at + 3], Math.round(255 * NOZZLE_ISOLATED_ALPHA));
+    }
+    assert.equal(countRgb(result.appearance, BLUE), 20 * 20);
+});
+
+test('a narrow line takes the color of the wider region it touches, not one across a gap', async () => {
+    // Blue block left of a 1 px gap. Right of the gap, a red line runs down into a green block.
+    // The nearest blue core is much closer to the line than any green core.
+    const data = image(61, 60, (x, y) => {
+        if (x < 20) return y < 40 ? BLUE : CLEAR;
+        if (x === 20) return CLEAR;
+        if (y >= 40) return GREEN;
+        return x === 21 ? RED : CLEAR;
+    });
+    const result = await computeNozzlePreview({
+        source: source(61, 60, data),
+        printWidthMm: 6.1,
+        lineWidthMm: 0.4,
+    });
+    assert.equal(result.narrowNearWiderCount, 40);
+    for (let y = 0; y < 40; y++) {
+        const at = (y * 61 + 21) * 4;
+        assert.deepEqual([...result.appearance.subarray(at, at + 4)], [...GREEN]);
     }
 });

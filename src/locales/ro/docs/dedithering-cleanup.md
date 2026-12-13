@@ -63,13 +63,13 @@ Cardul **Previzualizare după diametrul duzei** din 2D are butonul **Compară l�
 
 Este o **estimare geometrică**, nu un traseu generat de slicer. Ține cont doar de zonele de culoare ale imaginii, de dimensiunea de imprimare și de lățimea liniei. Extrudarea, pereții, umplerea și amestecul culorilor nu sunt modelate, așa că verifică rezultatul în slicer.
 
-- **Imprimare estimată** păstrează părțile fiecărei zone de culoare cel puțin la fel de late ca linia, apoi le lasă să crească la loc până umplu imaginea. Zonele mai înguste decât linia preiau culoarea unei vecine mai late, iar colțurile ascuțite se rotunjesc. Dacă nimic nu este destul de lat, previzualizarea spune asta în loc să ghicească.
+- **Imprimare estimată** păstrează părțile fiecărei zone de culoare cel puțin la fel de late ca linia, apoi le lasă să crească la loc până umplu imaginea. Zonele mai înguste decât linia preiau culoarea unei vecine mai late, iar colțurile ascuțite se rotunjesc. O culoare nu sare niciodată peste un spațiu transparent, iar zonele înguste fără o vecină mai lată (roz în **Prea îngust**) sunt afișate estompat. Dacă nimic nu este destul de lat, previzualizarea spune asta în loc să ghicească.
 - **Original** arată imaginea așa cum este acum, pentru comparație.
 - **Prea îngust** estompează tot ce este destul de lat și marchează restul. Zonele **chihlimbarii** sunt lângă o culoare mai lată care probabil le va acoperi. Zonele **roz** nu au o vecină mai lată și se pot imprima subțiri, întrerupte sau deloc. Procentele numără pixelii vizibili, nu șansa ca imprimarea să eșueze.
 
 Fiecare previzualizare are propriile valori pentru **Lățimea liniei**, **Lățime** și **Înălțime**; lățimea și înălțimea păstrează proporțiile imaginii. Cu **Leagă dimensiunile de imprimare** activat, ambele previzualizări folosesc aceeași dimensiune. Dezactivează-l ca să compari două dimensiuni. **Folosește dimensiunea de imprimare 3D** readuce dimensiunea de pornire.
 
-Dimensiunea se măsoară pe partea vizibilă a imaginii. Marginile transparente sunt excluse, dar pixelii de margine slab semitransparenți contează. Imaginile mari sunt previzualizate cu cel mult 1.024 de pixeli pe latura cea mai lungă, ca previzualizarea să rămână fluidă. Când un pixel al previzualizării este mai mare decât jumătate din linie, o notă avertizează că cele mai fine detalii pot lipsi.
+Dimensiunea se măsoară pe partea vizibilă a imaginii. Marginile transparente sunt excluse, dar pixelii de margine slab semitransparenți contează. Imaginile mari sunt previzualizate cu aproximativ un milion de pixeli pătrați, ca previzualizarea să rămână fluidă; liniile mai subțiri decât un pixel al previzualizării rămân late de un pixel, așa că apar în continuare ca prea înguste. Când un pixel al previzualizării are cel puțin jumătate din linie, o notă avertizează că cele mai fine detalii pot lipsi.
 
 ## Efectul asupra imprimării
 

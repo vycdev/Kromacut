@@ -63,13 +63,13 @@ La carte **Aperçu selon la taille de buse** en 2D propose le bouton **Comparer 
 
 C'est une **estimation géométrique**, pas un parcours d'outil tranché. Elle ne tient compte que des zones de couleur de l'image, de la taille d'impression et de la largeur de ligne. L'extrusion, les parois, le remplissage et le mélange des couleurs ne sont pas modélisés : vérifiez le résultat dans votre trancheur.
 
-- **Impression estimée** garde les parties de chaque zone de couleur au moins aussi larges que la ligne, puis les laisse s'étendre pour remplir l'image. Les zones plus étroites que la ligne prennent la couleur d'une voisine plus large et les angles vifs s'arrondissent. Si rien n'est assez large, l'aperçu le signale au lieu de deviner.
+- **Impression estimée** garde les parties de chaque zone de couleur au moins aussi larges que la ligne, puis les laisse s'étendre pour remplir l'image. Les zones plus étroites que la ligne prennent la couleur d'une voisine plus large et les angles vifs s'arrondissent. Une couleur ne franchit jamais un espace transparent, et les zones étroites sans voisine plus large (en rose dans **Trop étroit**) sont affichées estompées. Si rien n'est assez large, l'aperçu le signale au lieu de deviner.
 - **Original** montre l'image telle qu'elle est, pour comparer.
 - **Trop étroit** assombrit tout ce qui est assez large et marque le reste. Les zones **ambre** touchent une couleur plus large qui les recouvrira probablement. Les zones **roses** n'ont pas de voisine plus large et peuvent s'imprimer fines, interrompues ou pas du tout. Les pourcentages comptent les pixels visibles, pas le risque d'échec d'impression.
 
 Chaque aperçu a ses propres **Largeur de ligne**, **Largeur** et **Hauteur** ; largeur et hauteur conservent les proportions de l'image. Avec **Lier les tailles d'impression** activé, les deux aperçus utilisent la même taille. Désactivez-le pour comparer deux tailles. **Utiliser la taille d'impression 3D** rétablit la taille de départ.
 
-La taille est mesurée sur la partie visible de l'image. Les marges transparentes sont exclues, mais les pixels de bord faiblement semi-transparents comptent. Les grandes images sont prévisualisées avec au plus 1 024 pixels sur le côté le plus long pour que l'aperçu reste fluide. Quand un pixel d'aperçu est plus grossier que la moitié de la ligne, une note avertit que les détails les plus fins peuvent manquer.
+La taille est mesurée sur la partie visible de l'image. Les marges transparentes sont exclues, mais les pixels de bord faiblement semi-transparents comptent. Les grandes images sont prévisualisées avec environ un million de pixels carrés pour que l'aperçu reste fluide ; les lignes plus fines qu'un pixel d'aperçu gardent un pixel d'aperçu de large et apparaissent donc toujours comme trop étroites. Quand un pixel d'aperçu mesure au moins la moitié de la ligne, une note avertit que les détails les plus fins peuvent manquer.
 
 ## Effet sur l’impression
 
