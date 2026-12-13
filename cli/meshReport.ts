@@ -3,8 +3,14 @@
  * shared by exactly two triangles in opposite directions (closed, consistently wound), no
  * degenerate or duplicate triangles. Used by `inspect` and by the export self-check.
  */
-import JSZip from 'jszip';
 import { CliError } from './errors.ts';
+import {
+    readZipDirectory,
+    readZipEntry,
+    readZipEntryBytes,
+    ZipFormatError,
+    type ZipEntry,
+} from './zipReader.ts';
 
 export interface TopologyReport {
     vertexCount: number;
@@ -147,18 +153,228 @@ export interface ThreeMfReport {
     totalTriangles: number;
 }
 
-export async function inspect3mf(bytes: Uint8Array, label: string): Promise<ThreeMfReport> {
-    let zip: JSZip;
-    try {
-        zip = await JSZip.loadAsync(bytes);
-    } catch {
-        throw new CliError('INVALID_INPUT', `${label}: not a readable 3MF (ZIP) archive`);
+/** Longest single tag the model scanner holds while waiting for its end. */
+const MAX_TAG_LENGTH = 16 * 1024 * 1024;
+/** Metadata entries are read whole; anything larger is not a Kromacut-shaped 3MF. */
+const MAX_METADATA_BYTES = 64 * 1024 * 1024;
+
+/** A growable typed array, so million-vertex meshes do not sit in plain JS number arrays. */
+class NumberBuffer {
+    data = new Float64Array(1024);
+    length = 0;
+    push3(a: number, b: number, c: number) {
+        if (this.length + 3 > this.data.length) {
+            const next = new Float64Array(this.data.length * 2);
+            next.set(this.data);
+            this.data = next;
+        }
+        this.data[this.length++] = a;
+        this.data[this.length++] = b;
+        this.data[this.length++] = c;
     }
-    const modelXml = await zip.file('3D/3dmodel.model')?.async('string');
-    if (!modelXml) throw new CliError('INVALID_INPUT', `${label}: 3MF has no 3D/3dmodel.model`);
-    const settingsXml = (await zip.file('Metadata/model_settings.config')?.async('string')) ?? '';
-    const projectText = await zip.file('Metadata/project_settings.config')?.async('string');
-    const gcodeXml = (await zip.file('Metadata/custom_gcode_per_layer.xml')?.async('string')) ?? '';
+    view() {
+        return this.data.subarray(0, this.length);
+    }
+}
+
+function tagName(inner: string): string {
+    let end = 0;
+    while (end < inner.length) {
+        const code = inner.charCodeAt(end);
+        // Whitespace or "/" ends the element name.
+        if (code <= 32 || code === 47) break;
+        end++;
+    }
+    return inner.slice(0, end);
+}
+
+function hasOddQuotes(source: string, from: number, to: number): boolean {
+    let odd = false;
+    for (let at = source.indexOf('"', from); at >= 0 && at < to; at = source.indexOf('"', at + 1)) {
+        odd = !odd;
+    }
+    return odd;
+}
+
+interface ModelScan {
+    objects: ThreeMfObjectReport[];
+    materials: Array<{ name: string; color: string }>;
+    buildItems: number;
+}
+
+/**
+ * Scans 3D/3dmodel.model as a stream of text chunks: tags may be split anywhere between
+ * chunks, and only one partial tag is held at a time.
+ */
+export class ModelXmlScanner {
+    private carry = '';
+    private object: { attributes: string; hasMesh: boolean } | null = null;
+    private positions = new NumberBuffer();
+    private indices = new NumberBuffer();
+    readonly scan: ModelScan = { objects: [], materials: [], buildItems: 0 };
+    private extruders: Map<string, number>;
+
+    constructor(extruders: Map<string, number> = new Map()) {
+        this.extruders = extruders;
+    }
+
+    push(text: string) {
+        const source = this.carry ? this.carry + text : text;
+        let at = 0;
+        for (;;) {
+            const open = source.indexOf('<', at);
+            if (open < 0) {
+                at = source.length;
+                break;
+            }
+            let close: number;
+            if (source.startsWith('<!--', open)) {
+                close = source.indexOf('-->', open + 4);
+                if (close < 0) {
+                    at = open;
+                    break;
+                }
+                at = close + 3;
+                continue;
+            }
+            if (source.startsWith('<![CDATA[', open)) {
+                close = source.indexOf(']]>', open + 9);
+                if (close < 0) {
+                    at = open;
+                    break;
+                }
+                at = close + 3;
+                continue;
+            }
+            close = source.indexOf('>', open + 1);
+            while (close >= 0 && hasOddQuotes(source, open, close)) {
+                close = source.indexOf('>', close + 1);
+            }
+            if (close < 0) {
+                at = open;
+                break;
+            }
+            this.tag(source.slice(open + 1, close));
+            at = close + 1;
+        }
+        this.carry = at < source.length ? source.slice(at) : '';
+        if (this.carry.length > MAX_TAG_LENGTH) {
+            throw new ZipFormatError('3D/3dmodel.model has a tag longer than 16 MiB');
+        }
+    }
+
+    finish(): ModelScan {
+        if (this.carry.includes('<')) throw new ZipFormatError('3D/3dmodel.model ends mid-tag');
+        if (this.object) throw new ZipFormatError('3D/3dmodel.model ends inside an object');
+        return this.scan;
+    }
+
+    private tag(inner: string) {
+        const first = inner.charCodeAt(0);
+        if (first === 47 /* / */) {
+            if (tagName(inner.slice(1)) === 'object' && this.object) this.endObject();
+            return;
+        }
+        if (first === 63 /* ? */ || first === 33 /* ! */) return;
+        const name = tagName(inner);
+        const attributes = inner.slice(name.length);
+        if (name === 'vertex') {
+            if (!this.object) return;
+            const fast = /^\s*x="([^"]*)"\s+y="([^"]*)"\s+z="([^"]*)"\s*\/?\s*$/.exec(attributes);
+            this.positions.push3(
+                Number(fast ? fast[1] : attribute(attributes, 'x')),
+                Number(fast ? fast[2] : attribute(attributes, 'y')),
+                Number(fast ? fast[3] : attribute(attributes, 'z'))
+            );
+        } else if (name === 'triangle') {
+            if (!this.object) return;
+            const fast = /^\s*v1="(\d+)"\s+v2="(\d+)"\s+v3="(\d+)"/.exec(attributes);
+            this.indices.push3(
+                Number(fast ? fast[1] : attribute(attributes, 'v1')),
+                Number(fast ? fast[2] : attribute(attributes, 'v2')),
+                Number(fast ? fast[3] : attribute(attributes, 'v3'))
+            );
+        } else if (name === 'mesh') {
+            if (this.object) this.object.hasMesh = true;
+        } else if (name === 'object') {
+            if (this.object) throw new ZipFormatError('3D/3dmodel.model nests objects');
+            if (/\/\s*$/.test(attributes)) return;
+            this.object = { attributes, hasMesh: false };
+            this.positions = new NumberBuffer();
+            this.indices = new NumberBuffer();
+        } else if (name === 'base') {
+            this.scan.materials.push({
+                name: attribute(attributes, 'name') ?? '',
+                color: (attribute(attributes, 'displaycolor') ?? '').slice(0, 7).toUpperCase(),
+            });
+        } else if (name === 'item') {
+            this.scan.buildItems++;
+        }
+    }
+
+    private endObject() {
+        const object = this.object!;
+        this.object = null;
+        if (!object.hasMesh) return;
+        const id = attribute(object.attributes, 'id') ?? '';
+        const pindex = attribute(object.attributes, 'pindex');
+        this.scan.objects.push({
+            id,
+            name: attribute(object.attributes, 'name') ?? '',
+            color: pindex !== undefined ? this.scan.materials[Number(pindex)]?.color : undefined,
+            extruder: this.extruders.get(id),
+            ...inspectTopology(this.positions.view(), this.indices.view()),
+        });
+        this.positions = new NumberBuffer();
+        this.indices = new NumberBuffer();
+    }
+}
+
+export interface Inspect3mfOptions {
+    /** Compressed bytes inflated per step; small values exercise tags split across chunks. */
+    chunkSize?: number;
+}
+
+/**
+ * Read a 3MF back without holding its model XML as one string: entries are inflated in
+ * chunks and the model is scanned tag by tag. A file that is not a readable 3MF is
+ * INVALID_INPUT.
+ */
+export async function inspect3mf(
+    bytes: Uint8Array,
+    label: string,
+    options: Inspect3mfOptions = {}
+): Promise<ThreeMfReport> {
+    try {
+        return read3mf(bytes, options.chunkSize);
+    } catch (error) {
+        if (error instanceof CliError) throw error;
+        const reason = error instanceof Error ? error.message : String(error);
+        throw new CliError('INVALID_INPUT', `${label}: not a readable 3MF (${reason})`);
+    }
+}
+
+function read3mf(bytes: Uint8Array, chunkSize?: number): ThreeMfReport {
+    let entries: ZipEntry[];
+    try {
+        entries = readZipDirectory(bytes);
+    } catch (error) {
+        throw new ZipFormatError(
+            `not a ZIP archive: ${error instanceof Error ? error.message : String(error)}`
+        );
+    }
+    const byName = new Map(entries.map((entry) => [entry.name, entry]));
+    const text = (name: string): string | undefined => {
+        const entry = byName.get(name);
+        return entry
+            ? new TextDecoder().decode(readZipEntryBytes(bytes, entry, MAX_METADATA_BYTES))
+            : undefined;
+    };
+    const modelEntry = byName.get('3D/3dmodel.model');
+    if (!modelEntry) throw new ZipFormatError('no 3D/3dmodel.model');
+    const settingsXml = text('Metadata/model_settings.config') ?? '';
+    const projectText = text('Metadata/project_settings.config');
+    const gcodeXml = text('Metadata/custom_gcode_per_layer.xml') ?? '';
     let project: Record<string, unknown> = {};
     try {
         project = projectText ? (JSON.parse(projectText) as Record<string, unknown>) : {};
@@ -166,47 +382,22 @@ export async function inspect3mf(bytes: Uint8Array, label: string): Promise<Thre
         project = {};
     }
 
-    const materials = Array.from(modelXml.matchAll(/<base\b([^>]*)\/>/g), (match) => ({
-        name: attribute(match[1], 'name') ?? '',
-        color: (attribute(match[1], 'displaycolor') ?? '').slice(0, 7).toUpperCase(),
-    }));
     const extruders = new Map<string, number>();
     for (const match of settingsXml.matchAll(/<part\b[^>]*\bid="(\d+)"[^>]*>([\s\S]*?)<\/part>/g)) {
         const extruder = /<metadata key="extruder" value="(\d+)"/.exec(match[2]);
         if (extruder) extruders.set(match[1], Number(extruder[1]));
     }
-    const objects: ThreeMfObjectReport[] = [];
-    for (const match of modelXml.matchAll(/<object\b([^>]*)>([\s\S]*?)<\/object>/g)) {
-        const body = match[2];
-        if (!body.includes('<mesh>')) continue;
-        const positions: number[] = [];
-        for (const vertex of body.matchAll(/<vertex\b([^>]*)\/>/g)) {
-            const fast = /^\s*x="([^"]*)"\s+y="([^"]*)"\s+z="([^"]*)"\s*$/.exec(vertex[1]);
-            positions.push(
-                Number(fast ? fast[1] : attribute(vertex[1], 'x')),
-                Number(fast ? fast[2] : attribute(vertex[1], 'y')),
-                Number(fast ? fast[3] : attribute(vertex[1], 'z'))
-            );
-        }
-        const indices: number[] = [];
-        for (const triangle of body.matchAll(/<triangle\b([^>]*)\/>/g)) {
-            const fast = /^\s*v1="(\d+)"\s+v2="(\d+)"\s+v3="(\d+)"/.exec(triangle[1]);
-            indices.push(
-                Number(fast ? fast[1] : attribute(triangle[1], 'v1')),
-                Number(fast ? fast[2] : attribute(triangle[1], 'v2')),
-                Number(fast ? fast[3] : attribute(triangle[1], 'v3'))
-            );
-        }
-        const id = attribute(match[1], 'id') ?? '';
-        const pindex = attribute(match[1], 'pindex');
-        objects.push({
-            id,
-            name: attribute(match[1], 'name') ?? '',
-            color: pindex !== undefined ? materials[Number(pindex)]?.color : undefined,
-            extruder: extruders.get(id),
-            ...inspectTopology(positions, indices),
-        });
-    }
+    const scanner = new ModelXmlScanner(extruders);
+    const decoder = new TextDecoder();
+    readZipEntry(
+        bytes,
+        modelEntry,
+        (chunk) => scanner.push(decoder.decode(chunk, { stream: true })),
+        chunkSize
+    );
+    scanner.push(decoder.decode());
+    const { objects, materials, buildItems } = scanner.finish();
+
     const numberSetting = (key: string) => {
         const value = project[key];
         const raw = Array.isArray(value) ? value[0] : value;
@@ -222,7 +413,7 @@ export async function inspect3mf(bytes: Uint8Array, label: string): Promise<Thre
     return {
         objects,
         materials,
-        buildItems: Array.from(modelXml.matchAll(/<item\b/g)).length,
+        buildItems,
         layerHeight: numberSetting('layer_height'),
         firstLayerHeight: numberSetting('initial_layer_print_height'),
         extruderCount: nozzles,
@@ -230,8 +421,9 @@ export async function inspect3mf(bytes: Uint8Array, label: string): Promise<Thre
         pauseHeights: Array.from(gcodeXml.matchAll(/<layer\b([^>]*)\/>/g))
             .map((layer) => Number(attribute(layer[1], 'top_z')))
             .filter((value) => Number.isFinite(value)),
-        metadataFiles: Object.keys(zip.files)
-            .filter((name) => !zip.files[name].dir)
+        metadataFiles: entries
+            .map((entry) => entry.name)
+            .filter((name) => !name.endsWith('/'))
             .sort(),
         allWatertight: objects.length > 0 && objects.every((object) => object.watertight),
         totalTriangles: objects.reduce((sum, object) => sum + object.triangleCount, 0),

@@ -4,7 +4,7 @@
  * orientation applied, as browsers do). Pixels are read as stored: embedded ICC profiles and
  * gamma chunks are not converted, so give sRGB images for the same colors as the app.
  */
-import { deflateSync, inflateSync } from 'node:zlib';
+import { crc32 as zlibCrc32, deflateSync, inflateSync } from 'node:zlib';
 import jpeg from 'jpeg-js';
 import { CliError } from './errors.ts';
 
@@ -86,6 +86,37 @@ const ADAM7 = [
     [0, 1, 1, 2],
 ];
 
+/** Bit depths the PNG specification allows for each color type. */
+const LEGAL_BIT_DEPTHS: Record<number, readonly number[]> = {
+    0: [1, 2, 4, 8, 16],
+    2: [8, 16],
+    3: [1, 2, 4, 8],
+    4: [8, 16],
+    6: [8, 16],
+};
+
+/**
+ * Exact length of the decompressed image data an IHDR describes: one filter byte plus the
+ * packed samples for every row, of every Adam7 pass when interlaced.
+ */
+export function pngScanlineBytes(
+    width: number,
+    height: number,
+    bitDepth: number,
+    colorType: number,
+    interlace: number
+): number {
+    const bitsPerPixel = CHANNELS[colorType] * bitDepth;
+    let total = 0;
+    for (const [x0, y0, dx, dy] of interlace === 1 ? ADAM7 : [[0, 0, 1, 1]]) {
+        const passWidth = Math.ceil((width - x0) / dx);
+        const passHeight = Math.ceil((height - y0) / dy);
+        if (passWidth <= 0 || passHeight <= 0) continue;
+        total += passHeight * (1 + Math.ceil((passWidth * bitsPerPixel) / 8));
+    }
+    return total;
+}
+
 function decodePng(bytes: Uint8Array, label: string): RgbaImage {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const invalid = (reason: string) =>
@@ -100,21 +131,37 @@ function decodePng(bytes: Uint8Array, label: string): RgbaImage {
     let transparency: Uint8Array | undefined;
     const idat: Uint8Array[] = [];
     let ended = false;
+    let first = true;
     while (offset + 8 <= bytes.length) {
         const length = view.getUint32(offset);
-        const type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
+        const typeBytes = bytes.subarray(offset + 4, offset + 8);
+        const type = String.fromCharCode(...typeBytes);
         const start = offset + 8;
         if (start + length + 4 > bytes.length) throw invalid(`truncated ${type} chunk`);
         const chunk = bytes.subarray(start, start + length);
+        const storedCrc = view.getUint32(start + length);
+        if (crc32(bytes.subarray(offset + 4, start + length)) !== storedCrc) {
+            throw invalid(`${type} chunk checksum mismatch`);
+        }
         offset = start + length + 4;
+        if (first && type !== 'IHDR') throw invalid('IHDR is not the first chunk');
+        first = false;
         if (type === 'IHDR') {
+            if (length !== 13) throw invalid('IHDR chunk length');
             width = view.getUint32(start);
             height = view.getUint32(start + 4);
             bitDepth = chunk[8];
             colorType = chunk[9];
+            if (chunk[10] !== 0) throw invalid(`compression method ${chunk[10]}`);
+            if (chunk[11] !== 0) throw invalid(`filter method ${chunk[11]}`);
             interlace = chunk[12];
-        } else if (type === 'PLTE') palette = chunk;
-        else if (type === 'tRNS') transparency = chunk;
+            if (interlace !== 0 && interlace !== 1) throw invalid(`interlace method ${interlace}`);
+        } else if (type === 'PLTE') {
+            if (length === 0 || length % 3 !== 0 || length > 256 * 3) {
+                throw invalid('palette length');
+            }
+            palette = chunk;
+        } else if (type === 'tRNS') transparency = chunk;
         else if (type === 'IDAT') idat.push(chunk);
         else if (type === 'IEND') {
             ended = true;
@@ -123,16 +170,27 @@ function decodePng(bytes: Uint8Array, label: string): RgbaImage {
     }
     if (!ended) throw invalid('missing end marker');
     if (!(colorType in CHANNELS)) throw invalid(`color type ${colorType}`);
-    if (![1, 2, 4, 8, 16].includes(bitDepth)) throw invalid(`bit depth ${bitDepth}`);
+    if (!LEGAL_BIT_DEPTHS[colorType].includes(bitDepth)) {
+        throw invalid(`bit depth ${bitDepth} with color type ${colorType}`);
+    }
     if (colorType === 3 && !palette) throw invalid('missing palette');
     checkImageSize(width, height, label);
 
+    // A few kilobytes of slack for encoders that pad the stream; anything more is not image data.
+    const expected = pngScanlineBytes(width, height, bitDepth, colorType, interlace);
     let inflated: Uint8Array;
     try {
-        inflated = inflateSync(Buffer.concat(idat));
-    } catch {
+        inflated = inflateSync(Buffer.concat(idat), { maxOutputLength: expected + 4096 });
+    } catch (error) {
+        const code = (error as NodeJS.ErrnoException | undefined)?.code;
+        if (code === 'ERR_BUFFER_TOO_LARGE') {
+            throw invalid(
+                `image data inflates past the ${expected} bytes a ${width}×${height} image needs`
+            );
+        }
         throw invalid('damaged image data');
     }
+    if (inflated.length < expected) throw invalid('truncated image data');
     const channels = CHANNELS[colorType];
     const bitsPerPixel = channels * bitDepth;
     const bytesPerPixel = Math.max(1, bitsPerPixel >> 3);
@@ -215,22 +273,8 @@ function decodePng(bytes: Uint8Array, label: string): RgbaImage {
 
 // ---------------------------------------------------------------- PNG encode
 
-const CRC_TABLE = (() => {
-    const table = new Uint32Array(256);
-    for (let n = 0; n < 256; n++) {
-        let c = n;
-        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-        table[n] = c >>> 0;
-    }
-    return table;
-})();
-
-function crc32(parts: Uint8Array[]): number {
-    let crc = 0xffffffff;
-    for (const part of parts) {
-        for (let i = 0; i < part.length; i++) crc = CRC_TABLE[(crc ^ part[i]) & 0xff] ^ (crc >>> 8);
-    }
-    return (crc ^ 0xffffffff) >>> 0;
+function crc32(data: Uint8Array): number {
+    return zlibCrc32(data) >>> 0;
 }
 
 function pngChunk(type: string, data: Uint8Array): Uint8Array {
@@ -240,7 +284,7 @@ function pngChunk(type: string, data: Uint8Array): Uint8Array {
     const typeBytes = new TextEncoder().encode(type);
     head.set(typeBytes, 4);
     const tail = new Uint8Array(4);
-    new DataView(tail.buffer).setUint32(0, crc32([typeBytes, data]));
+    new DataView(tail.buffer).setUint32(0, zlibCrc32(data, zlibCrc32(typeBytes)) >>> 0);
     return Buffer.concat([head, data, tail]);
 }
 

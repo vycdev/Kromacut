@@ -98,8 +98,20 @@ export async function runExport(
 
     let model: Record<string, unknown> | null = null;
     if (options.check !== false) {
+        // The file was just written by Kromacut: failing to read it back is a failed export.
+        const readBack = async <T>(read: () => T | Promise<T>): Promise<T> => {
+            try {
+                return await read();
+            } catch (error) {
+                throw new CliError(
+                    'FAILED',
+                    `${written} was written but could not be read back: ${error instanceof Error ? error.message : String(error)}`,
+                    { output: written }
+                );
+            }
+        };
         if (format === '3mf') {
-            const report = await inspect3mf(bytes, output);
+            const report = await readBack(() => inspect3mf(bytes, output));
             model = {
                 objects: report.objects.length,
                 triangles: report.totalTriangles,
@@ -120,7 +132,7 @@ export async function runExport(
                     })),
             };
         } else {
-            const report = inspectStl(bytes, output);
+            const report = await readBack(() => inspectStl(bytes, output));
             model = {
                 objects: 1,
                 triangles: report.triangleCount,

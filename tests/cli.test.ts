@@ -171,6 +171,19 @@ describe('cli: help, version and schema', () => {
         assert.match(run.stdout, /Usage: kromacut/);
     });
 
+    test('--json with no command reports ok: false and the usage error', async () => {
+        const { code, json } = await cliJson();
+        assert.equal(code, EXIT_CODES.USAGE);
+        assert.equal(json.ok, false);
+        assert.equal(json.error.code, 'USAGE');
+        assert.equal(json.error.exitCode, EXIT_CODES.USAGE);
+        assert.ok(json.result.commands.length > 0, 'the help schema is still included');
+        const help = await cliJson('--help');
+        assert.equal(help.code, 0);
+        assert.equal(help.json.ok, true);
+        assert.equal(help.json.error, undefined);
+    });
+
     test('every command has --help with its options and JSON shape', async () => {
         const { json } = await cliJson('schema');
         for (const command of json.result.commands) {
@@ -739,6 +752,27 @@ describe('cli: export', () => {
             a.objects.map((o) => [o.name, o.triangleCount, o.bounds]),
             b.objects.map((o) => [o.name, o.triangleCount, o.bounds])
         );
+    });
+
+    test('--no-check=true skips the read-back; --no-check=false keeps it', async () => {
+        const skipped = await cliJson(
+            'export',
+            'stripes.png',
+            '-o',
+            'nocheck.3mf',
+            '--no-check=true'
+        );
+        assert.equal(skipped.code, 0, JSON.stringify(skipped.json.error));
+        assert.equal(skipped.json.result.model, null);
+        const checked = await cliJson(
+            'export',
+            'stripes.png',
+            '-o',
+            'check.3mf',
+            '--no-check=false'
+        );
+        assert.equal(checked.code, 0, JSON.stringify(checked.json.error));
+        assert.equal(checked.json.result.model.watertight, true);
     });
 
     test('inspect reads exported models back', async () => {

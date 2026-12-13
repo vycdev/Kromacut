@@ -20,7 +20,8 @@ npm link && kromacut <command> [options]    # puts `kromacut` on your PATH
 ```
 
 The command line has no separate build step. Node runs the TypeScript directly with type stripping.
-`bin/kromacut.mjs` starts Node with `--experimental-strip-types` and passes the exit code through.
+`bin/kromacut.mjs` starts Node with `--experimental-strip-types`, forwards Ctrl+C and termination
+signals to it, and passes the exit code through.
 
 Run `kromacut --help`, `kromacut <command> --help` or `kromacut schema --json` to see every option.
 
@@ -52,7 +53,11 @@ Run `kromacut --help`, `kromacut <command> --help` or `kromacut schema --json` t
 
 - **Determinism.** Quantization, dedithering and Auto-paint are deterministic. The Auto-paint optimizer
   seed defaults to a hash of the inputs. Pass `--seed <n>` to choose another one, and it is reported
-  back under `result.autoPaint.optimizerSeed`.
+  back under `result.autoPaint.optimizerSeed`. Exported 3MF files are structurally deterministic:
+  the same inputs give the same objects, vertices, triangles, materials and slicer settings. They are
+  not byte-identical, because every object, component and build item carries a fresh random 3MF
+  `p:UUID` and the ZIP entries carry the time of export, as in the app. Compare exports with `kromacut inspect --json`, not with a file hash. STL
+  exports are byte-identical.
 - **`kromacut schema --json`** describes every command, option (type, choices, default, range), exit
   code and JSON result shape. `result.jsonSchemaVersion` changes when a result changes in an
   incompatible way.
@@ -204,8 +209,13 @@ for p in projects/*.kproj; do kromacut export "$p" -o "out/$(basename "$p" .kpro
 
 - **Image decoding.** PNG and JPEG are supported, and JPEG EXIF orientation is applied. Embedded ICC
   color profiles are not converted, while browsers convert them to sRGB. Images with a wide-gamut
-  profile (for example Display P3) can therefore have slightly different colors. WebP, GIF and BMP are
-  not supported; convert them to PNG first.
+  profile (for example Display P3) can therefore have slightly different colors. JPEGs with
+  subsampled color (4:2:0 or 4:2:2, the default for most cameras and editors) are upsampled with a
+  simpler filter than browsers use, so pixels along sharp color edges can differ by a few levels per
+  channel, and a reduced palette can come out slightly different. Use PNG, or a JPEG saved with 4:4:4
+  chroma, for identical pixels. PNGs are checked strictly: a chunk with a bad checksum, an illegal bit
+  depth for its color type, or image data that inflates past the size its header declares is rejected
+  as `INVALID_INPUT`. WebP, GIF and BMP are not supported; convert them to PNG first.
 - **Resize** uses area averaging. The browser's high-quality canvas scaling can differ by a few levels
   per channel.
 - **Projects.** The CLI uses the saved project image. Unbaked image adjustments are ignored, with a

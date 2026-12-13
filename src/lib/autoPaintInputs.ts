@@ -115,13 +115,12 @@ export function fitAutoPaintAppearanceModel(
     });
 }
 
-/** Fit the profile's appearance evidence, then plan the filament stack, as the worker does. */
-export function runAutoPaint(request: AutoPaintRunRequest): {
-    result: AutoPaintResult;
-    appearanceModel: ReturnType<typeof fitAppearanceRankModel>;
-} {
-    const appearanceModel = fitAutoPaintAppearanceModel(request);
-    const result = generateAutoLayers(
+/** Plan the filament stack with an appearance model already fitted to this request. */
+export function generateAutoPaintLayers(
+    request: AutoPaintRunRequest,
+    appearanceModel: ReturnType<typeof fitAppearanceRankModel>
+): AutoPaintResult {
+    return generateAutoLayers(
         request.filaments,
         request.imageSwatches,
         request.layerHeight,
@@ -132,5 +131,16 @@ export function runAutoPaint(request: AutoPaintRunRequest): {
         request.optimizerOptions,
         appearanceModel
     );
-    return { result, appearanceModel };
+}
+
+/**
+ * Fit the profile's appearance evidence, then plan the filament stack. The app's worker runs
+ * the same two steps separately, to time each one.
+ */
+export function runAutoPaint(request: AutoPaintRunRequest): {
+    result: AutoPaintResult;
+    appearanceModel: ReturnType<typeof fitAppearanceRankModel>;
+} {
+    const appearanceModel = fitAutoPaintAppearanceModel(request);
+    return { result: generateAutoPaintLayers(request, appearanceModel), appearanceModel };
 }

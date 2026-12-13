@@ -7,6 +7,9 @@
     "bin": {
         "kromacut": "bin/kromacut.mjs"
     },
+    "engines": {
+        "node": ">=22.18.0"
+    },
     "scripts": {
         "dev": "vite",
         "build": "npm run check:i18n && npm run build:wasm && tsc -b && vite build && node --no-warnings --experimental-strip-types scripts/generate-localized-pages.mjs",

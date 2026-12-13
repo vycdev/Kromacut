@@ -87,7 +87,8 @@ function convert(spec: OptionSpec, raw: string): string | number | string[] {
 
 /**
  * Parse argv against option specs. Accepts `--flag value`, `--flag=value`, `-a value`,
- * `--no-flag` for booleans and `--` to end options. Unknown flags are usage errors.
+ * `--no-flag` for booleans (`--flag=true|false` and `--no-flag=true|false` too) and `--` to end
+ * options. Unknown flags are usage errors.
  */
 export function parseArgs(
     argv: readonly string[],
@@ -125,10 +126,11 @@ export function parseArgs(
             if (inline !== undefined) {
                 if (!['true', 'false'].includes(inline)) {
                     throw usage(
-                        `--${spec.name} is a switch; use --${spec.name} or --no-${spec.name}`
+                        `${name} is a switch; use --${spec.name} or --no-${spec.name}, or give it =true or =false`
                     );
                 }
-                options[spec.name] = inline === 'true';
+                // `--no-check=true` turns check off; `--no-check=false` turns it back on.
+                options[spec.name] = (inline === 'true') !== negated;
             } else {
                 options[spec.name] = !negated;
             }

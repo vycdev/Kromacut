@@ -219,14 +219,24 @@ export async function runCli(
         }
         if (!commandName) {
             if (rest.length) throw usage(`Unknown option ${rest[0]}; run kromacut --help`);
+            // Help that was asked for succeeds; a bare `kromacut` is a usage error that also
+            // shows the help, so --json reports ok: false with the USAGE error beside it.
             if (flags.json) {
                 const { result } = runSchema([]);
                 out(
                     toJson({
-                        ok: true,
+                        ok: !!flags.help,
                         command: 'help',
                         version: CLI_VERSION,
                         result,
+                        ...(!flags.help && {
+                            error: {
+                                code: 'USAGE',
+                                message: 'No command given; run kromacut --help',
+                                exitCode: EXIT_CODES.USAGE,
+                                details: null,
+                            },
+                        }),
                         warnings: [],
                     })
                 );
