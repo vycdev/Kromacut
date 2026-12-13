@@ -35,8 +35,10 @@ import {
 import {
     KROMACUT_BUILD_EXPORT_MESHES,
     KROMACUT_LOAD_EXPORT_GEOMETRY,
+    KROMACUT_SOURCE_IMAGE,
     type BuildExportMeshes,
     type LoadExportGeometry,
+    type ReadSourceImage,
 } from '../lib/export3mf';
 import {
     createFinalStackTargetHeightCache,
@@ -350,9 +352,24 @@ function updateE2EBuild(metrics: E2EBuildMetrics) {
     }
 }
 
+/**
+ * Reads the build's image for the 3MF export, which stores it and makes its
+ * thumbnails from it. The canvas is an immutable snapshot, so later reads
+ * return the pixels the model was built from.
+ */
+function canvasSourceImageReader(canvas: HTMLCanvasElement): ReadSourceImage {
+    return () => {
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        if (!context || canvas.width < 1 || canvas.height < 1) return null;
+        const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+        return { width: canvas.width, height: canvas.height, data };
+    };
+}
+
 function clearLastMeshRef(modelGroup: THREE.Object3D) {
-    // Export geometry belongs to the cleared build.
+    // Export geometry and the source image belong to the cleared build.
     delete modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES];
+    delete modelGroup.userData[KROMACUT_SOURCE_IMAGE];
     if (typeof window === 'undefined') return;
     const target = window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D };
     if (target.__KROMACUT_LAST_MESH === modelGroup) target.__KROMACUT_LAST_MESH = undefined;
@@ -1756,6 +1773,7 @@ export default function ThreeDView({
                 // snapshot can be committed before this one is replaced.
                 modelGroup.userData.kromacutStlUnavailable =
                     flatPaint || !!multiHeadPlan || !!regionStackPlan;
+                modelGroup.userData[KROMACUT_SOURCE_IMAGE] = canvasSourceImageReader(img);
                 try {
                     (
                         window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D }

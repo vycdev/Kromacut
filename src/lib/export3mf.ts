@@ -11,6 +11,7 @@ import {
 import { normalizeHexColor } from './colorUtils.ts';
 import { escapeXmlAttribute } from './xml.ts';
 import { StreamingZipWriter } from './zipWriter.ts';
+import { encodePng, fitImageToSquare, isRgbaImage, writePng, type RgbaImage } from './png.ts';
 import type { SmoothMeshingStrength } from '../types';
 
 export interface Export3MFOptions {
@@ -42,6 +43,83 @@ export interface Export3MFOptions {
         content: string;
         contentType: string;
     }[];
+    /**
+     * The 2D image the model was built from, after edits and quantization. It is
+     * stored losslessly at {@link SOURCE_IMAGE_PATH} and scaled down for the
+     * package and plate thumbnails. Omitted, the root's
+     * {@link KROMACUT_SOURCE_IMAGE} reader is used, if it has one; `null` leaves
+     * the image out.
+     */
+    sourceImage?: RgbaImage | ReadSourceImage | null;
+}
+
+/**
+ * Root `userData` key for a function that returns the image the model was
+ * built from as RGBA pixels, or null. It is called once for the thumbnails
+ * before the model is written and once for the full image after it, so the
+ * pixels are not held while the geometry is written.
+ */
+export const KROMACUT_SOURCE_IMAGE = 'kromacutSourceImage';
+export type ReadSourceImage = () => RgbaImage | null;
+
+/**
+ * The full-size build image, a lossless PNG a later import could restore. It
+ * sits directly in Metadata/, like Kromacut's other files: Orca-family slicers
+ * copy every Metadata/*.png out on load and fail on one in a subfolder.
+ */
+export const SOURCE_IMAGE_PATH = 'Metadata/kromacut-source.png';
+/** OPC package thumbnail (3MF core spec), shown by PrusaSlicer and file browsers. */
+export const THUMBNAIL_PATH = 'Metadata/thumbnail.png';
+/** Plate previews that Bambu Studio and Orca-family slicers look for. */
+export const PLATE_THUMBNAIL_PATH = 'Metadata/plate_1.png';
+export const PLATE_SMALL_THUMBNAIL_PATH = 'Metadata/plate_1_small.png';
+export const THUMBNAIL_SIZE = 512;
+export const SMALL_THUMBNAIL_SIZE = 128;
+
+const OPC_THUMBNAIL_RELATIONSHIP =
+    'http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail';
+const BAMBU_COVER_MIDDLE_RELATIONSHIP =
+    'http://schemas.bambulab.com/package/2021/cover-thumbnail-middle';
+const BAMBU_COVER_SMALL_RELATIONSHIP =
+    'http://schemas.bambulab.com/package/2021/cover-thumbnail-small';
+
+function sourceImageReader(
+    root: THREE.Object3D,
+    option: Export3MFOptions['sourceImage']
+): ReadSourceImage | null {
+    if (option === null) return null;
+    if (typeof option === 'function') return option;
+    if (option !== undefined) return () => option;
+    const read = (root.userData as Record<string, unknown> | undefined)?.[KROMACUT_SOURCE_IMAGE];
+    return typeof read === 'function' ? (read as ReadSourceImage) : null;
+}
+
+/** The image is extra: a failed read leaves it out instead of failing the export. */
+function readSourceImage(read: ReadSourceImage | null): RgbaImage | null {
+    if (!read) return null;
+    try {
+        const image = read();
+        if (image == null) return null;
+        if (isRgbaImage(image)) return image;
+        console.warn('3MF export: ignoring a source image that is not RGBA pixels');
+    } catch (err) {
+        console.warn('3MF export: could not read the source image', err);
+    }
+    return null;
+}
+
+function makeThumbnails(image: RgbaImage | null): { large: Uint8Array; small: Uint8Array } | null {
+    if (!image) return null;
+    try {
+        const large = fitImageToSquare(image, THUMBNAIL_SIZE);
+        return {
+            large: encodePng(large),
+            small: encodePng(fitImageToSquare(large, SMALL_THUMBNAIL_SIZE)),
+        };
+    } catch (err) {
+        console.warn('3MF export: could not make thumbnails', err);
+        return null;
+    }
 }
 
 type TriangleIndexChunk = {
@@ -140,6 +218,11 @@ export async function exportObjectTo3MFBlob(
         metadataNames.add(file.name);
     }
 
+    // The thumbnails are made now, because the package relationships that
+    // point at them come first; the full image is read again at the end.
+    const readSource = sourceImageReader(root, options?.sourceImage);
+    const thumbnails = makeThumbnails(readSourceImage(readSource));
+
     // [Content_Types].xml
     const metadataContentTypes = metadataFiles
         .map(
@@ -161,11 +244,19 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
     zip.addFile('[Content_Types].xml', contentTypes);
 
     // _rels/.rels
+    // The package thumbnail comes from the OPC spec; Bambu Studio and Orca
+    // forks read the cover relationships, as in the projects they save.
+    const thumbnailRels = thumbnails
+        ? ` <Relationship Target="/${THUMBNAIL_PATH}" Id="rel2" Type="${OPC_THUMBNAIL_RELATIONSHIP}"/>
+ <Relationship Target="/${PLATE_THUMBNAIL_PATH}" Id="rel3" Type="${BAMBU_COVER_MIDDLE_RELATIONSHIP}"/>
+ <Relationship Target="/${PLATE_SMALL_THUMBNAIL_PATH}" Id="rel4" Type="${BAMBU_COVER_SMALL_RELATIONSHIP}"/>
+`
+        : '';
     const rels = `<?xml version="1.0" encoding="UTF-8"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
  <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
  <Relationship Target="/Metadata/model_settings.config" Id="rel1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
-</Relationships>`;
+${thumbnailRels}</Relationships>`;
     zip.addDirectory('_rels/');
     zip.addFile('_rels/.rels', rels);
 
@@ -972,7 +1063,7 @@ ${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
   <metadata key="plater_id" value="1"/>
   <metadata key="plater_name" value=""/>
   <metadata key="locked" value="false"/>
-  <model_instance>
+${thumbnails ? `  <metadata key="thumbnail_file" value="${PLATE_THUMBNAIL_PATH}"/>\n` : ''}  <model_instance>
    <metadata key="object_id" value="${assemblyId}"/>
    <metadata key="instance_id" value="0"/>
   </model_instance>
@@ -1020,6 +1111,29 @@ ${layerLines}
 </custom_gcodes_per_layer>
 `;
         zip.addFile('Metadata/custom_gcode_per_layer.xml', customGcodeXml);
+    }
+
+    if (thumbnails) {
+        zip.addFile(THUMBNAIL_PATH, thumbnails.large);
+        zip.addFile(PLATE_THUMBNAIL_PATH, thumbnails.large);
+        zip.addFile(PLATE_SMALL_THUMBNAIL_PATH, thumbnails.small);
+    }
+    // Read only now, so the pixels aren't held while the geometry is written.
+    // The full image isn't a relationship target, so a failed read just leaves
+    // it out; a read that worked for the thumbnails nearly always works again.
+    const sourceImage = readSourceImage(readSource);
+    if (sourceImage) {
+        const entry = zip.beginFile(SOURCE_IMAGE_PATH);
+        await writePng(sourceImage, (bytes) => entry.write(bytes), {
+            onProgress: (fraction) => {
+                reportProgress(exportZipProgress(0.95 * fraction));
+                options?.onZipProgress?.({
+                    percent: 95 * fraction,
+                    currentFile: SOURCE_IMAGE_PATH,
+                });
+            },
+        });
+        entry.close();
     }
 
     const blob = zip.finish();

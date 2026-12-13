@@ -50,6 +50,8 @@ For **Flat Paint** models the download menu offers only 3MF: the model contains 
 
 Successful **Multi-head** builds also offer only 3MF, because STL can't carry their head assignments. A build that falls back to a normal single-head model still offers STL.
 
+Every 3MF also stores the 2D image the model was built from, with your edits and reduced colors, as a full-size lossless PNG at `Metadata/kromacut-source.png`. A 3MF is a ZIP archive: open it with an archive tool, or copy it and rename the copy to end in `.zip`, to take the image out. A smaller copy of the image is the file's preview, so file browsers that show 3MF thumbnails and slicers such as PrusaSlicer, Bambu Studio and Orca-based slicers can show the artwork instead of a blank model. A slicer that saves the project again may replace that preview with its own render and leave the PNG out, so keep the 3MF that Kromacut exported if you want the image.
+
 ## Print Instructions
 
 The **Print Instructions** panel gives you:

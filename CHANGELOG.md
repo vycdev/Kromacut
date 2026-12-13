@@ -7,6 +7,7 @@ All notable changes to Kromacut are documented in this file.
 ### Added
 
 - **Community showcase** - Skelly, Pizza Cat, Red Portrait and Naruto on the Snapmaker U1 pair finished prints with their artwork or Kromacut previews. Open any photo at full size or follow the links to the print notes and artwork.
+- **2D image in 3MF exports (#227).** Every 3MF from **Download 3MF** or **Open in Slicer**, in every build mode, includes the edited and color-reduced image the model was built from. It is stored as a full-size lossless PNG at `Metadata/kromacut-source.png`, so you can recover the image from the file. A scaled-down copy is the package thumbnail (`Metadata/thumbnail.png`) and the Bambu and Orca plate previews (`Metadata/plate_1.png`, `Metadata/plate_1_small.png`). File browsers and slicers that show 3MF previews can display the artwork instead of a blank model. The model, filament assignments and slicer settings in the file are unchanged.
 
 ### Changed
 
