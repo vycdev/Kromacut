@@ -57,6 +57,20 @@ Con **Conservar líneas finas** activado (por defecto), los colores que forman l
 
 Revisa después los contornos con mucho zoom. Limpiar bordes lleva cada píxel mezclado a un lado de su borde, así que los contornos gruesos pueden quedar algo más marcados y los detalles diminutos entre dos colores pueden cambiar. Usa Deshacer para comparar.
 
+## Vista previa según el tamaño de boquilla
+
+La tarjeta **Vista previa según el tamaño de boquilla** en 2D tiene el botón **Comparar anchos de línea**. Muestra dos vistas previas de la imagen a su tamaño de impresión, una junto a otra, empezando con un ancho de línea de **0,4 mm** y de **0,2 mm**. El tamaño inicial es el ancho visible de la imagen por el **Tamaño de píxel** de los [Ajustes de impresión 3D](3d-mode). La vista previa es de solo lectura: nunca cambia la imagen, su historial de deshacer ni los ajustes de impresión.
+
+Es una **estimación geométrica**, no una trayectoria laminada. Solo tiene en cuenta las zonas de color de la imagen, el tamaño de impresión y el ancho de línea. La extrusión, las paredes, el relleno y la mezcla de colores no se modelan, así que comprueba el resultado en tu laminador.
+
+- **Impresión estimada** conserva las partes de cada zona de color que son al menos tan anchas como la línea y luego las deja crecer hasta llenar la imagen. Las zonas más estrechas que la línea toman el color de una vecina más ancha y las esquinas afiladas se redondean. Si nada es lo bastante ancho, la vista previa lo indica en lugar de adivinar.
+- **Original** muestra la imagen tal como está ahora, para comparar.
+- **Demasiado estrecho** atenúa todo lo que es lo bastante ancho y marca el resto. Las zonas **ámbar** están junto a un color más ancho que probablemente las absorberá. Las zonas **rosas** no tienen una vecina más ancha y pueden imprimirse finas, cortadas o no imprimirse. Los porcentajes cuentan píxeles visibles, no la probabilidad de que la impresión falle.
+
+Cada vista previa tiene su propio **Ancho de línea**, **Ancho** y **Alto**; el ancho y el alto mantienen la proporción de la imagen. Con **Vincular tamaños de impresión** activado, ambas vistas usan el mismo tamaño. Desactívalo para comparar dos tamaños. **Usar el tamaño de impresión 3D** restaura el tamaño inicial.
+
+El tamaño se mide sobre la parte visible de la imagen. Los márgenes transparentes quedan fuera, pero los píxeles de borde levemente semitransparentes cuentan. Las imágenes grandes se previsualizan con un máximo de 1024 píxeles en el lado más largo para que la vista siga siendo fluida. Cuando un píxel de la vista previa es más grueso que media línea, una nota avisa de que pueden faltar los detalles más finos.
+
 ## Efecto en la impresión
 
 Quitar píxeles aislados de otro color puede eliminar islas diminutas, pero también detalles deseados. El alfa participa en la votación, así que la limpieza puede ampliar o reducir la silueta y abrir o cerrar agujeros.

@@ -57,6 +57,20 @@ Avec **Garder les lignes fines** activé (par défaut), les couleurs qui forment
 
 Vérifiez ensuite les contours avec un fort zoom. Nettoyer les bords place chaque pixel mélangé d’un côté de son bord : les contours épais peuvent donc s’épaissir légèrement, et de minuscules détails entre deux couleurs peuvent changer. Utilisez Annuler pour comparer.
 
+## Aperçu selon la taille de buse
+
+La carte **Aperçu selon la taille de buse** en 2D propose le bouton **Comparer les largeurs de ligne**. Il affiche deux aperçus de l'image à sa taille d'impression, côte à côte, avec au départ une largeur de ligne de **0,4 mm** et de **0,2 mm**. La taille de départ est la largeur visible de l'image multipliée par la **Taille des pixels** des [Paramètres d'impression 3D](3d-mode). L'aperçu est en lecture seule : il ne modifie jamais l'image, son historique d'annulation ni les réglages d'impression.
+
+C'est une **estimation géométrique**, pas un parcours d'outil tranché. Elle ne tient compte que des zones de couleur de l'image, de la taille d'impression et de la largeur de ligne. L'extrusion, les parois, le remplissage et le mélange des couleurs ne sont pas modélisés : vérifiez le résultat dans votre trancheur.
+
+- **Impression estimée** garde les parties de chaque zone de couleur au moins aussi larges que la ligne, puis les laisse s'étendre pour remplir l'image. Les zones plus étroites que la ligne prennent la couleur d'une voisine plus large et les angles vifs s'arrondissent. Si rien n'est assez large, l'aperçu le signale au lieu de deviner.
+- **Original** montre l'image telle qu'elle est, pour comparer.
+- **Trop étroit** assombrit tout ce qui est assez large et marque le reste. Les zones **ambre** touchent une couleur plus large qui les recouvrira probablement. Les zones **roses** n'ont pas de voisine plus large et peuvent s'imprimer fines, interrompues ou pas du tout. Les pourcentages comptent les pixels visibles, pas le risque d'échec d'impression.
+
+Chaque aperçu a ses propres **Largeur de ligne**, **Largeur** et **Hauteur** ; largeur et hauteur conservent les proportions de l'image. Avec **Lier les tailles d'impression** activé, les deux aperçus utilisent la même taille. Désactivez-le pour comparer deux tailles. **Utiliser la taille d'impression 3D** rétablit la taille de départ.
+
+La taille est mesurée sur la partie visible de l'image. Les marges transparentes sont exclues, mais les pixels de bord faiblement semi-transparents comptent. Les grandes images sont prévisualisées avec au plus 1 024 pixels sur le côté le plus long pour que l'aperçu reste fluide. Quand un pixel d'aperçu est plus grossier que la moitié de la ligne, une note avertit que les détails les plus fins peuvent manquer.
+
 ## Effet sur l’impression
 
 Retirer les pixels isolés d’une autre couleur peut supprimer de minuscules îlots, mais aussi des détails voulus. L’alpha participe au vote : le détramage peut donc élargir ou réduire la silhouette et ouvrir ou fermer des trous.

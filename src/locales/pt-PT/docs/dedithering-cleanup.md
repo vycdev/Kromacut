@@ -57,6 +57,20 @@ Com **Manter linhas finas** ativo (predefinição), as cores que formam linhas f
 
 Depois, verifique os contornos com bastante zoom. Limpar contornos coloca cada píxel misturado de um dos lados da sua borda, por isso os contornos grossos podem ficar um pouco mais carregados e pormenores minúsculos entre duas cores podem mudar. Use Anular para comparar.
 
+## Pré-visualização por tamanho do bico
+
+O cartão **Pré-visualização por tamanho do bico** em 2D tem o botão **Comparar larguras de linha**. Mostra duas pré-visualizações da imagem ao seu tamanho de impressão, lado a lado, começando com uma largura de linha de **0,4 mm** e de **0,2 mm**. O tamanho inicial é a largura visível da imagem vezes o **Tamanho do píxel** das [Definições de impressão 3D](3d-mode). A pré-visualização é só de leitura: nunca altera a imagem, o histórico de anular nem as definições de impressão.
+
+É uma **estimativa geométrica**, não um percurso fatiado. Só considera as zonas de cor da imagem, o tamanho de impressão e a largura de linha. A extrusão, as paredes, o enchimento e a mistura de cores não são modelados, por isso confirme o resultado no seu fatiador.
+
+- **Impressão estimada** mantém as partes de cada zona de cor que são pelo menos tão largas como a linha e depois deixa-as crescer até preencherem a imagem. As zonas mais estreitas do que a linha ficam com a cor de uma vizinha mais larga e os cantos vivos arredondam. Se nada for largo o suficiente, a pré-visualização indica-o em vez de adivinhar.
+- **Original** mostra a imagem tal como está agora, para comparar.
+- **Demasiado estreito** escurece tudo o que é largo o suficiente e assinala o resto. As zonas **âmbar** estão junto a uma cor mais larga que provavelmente as absorverá. As zonas **rosa** não têm vizinha mais larga e podem imprimir finas, interrompidas ou nem imprimir. As percentagens contam píxeis visíveis, não a probabilidade de a impressão falhar.
+
+Cada pré-visualização tem a sua própria **Largura de linha**, **Largura** e **Altura**; a largura e a altura mantêm a proporção da imagem. Com **Ligar tamanhos de impressão** ativo, ambas usam o mesmo tamanho. Desative-o para comparar dois tamanhos. **Usar o tamanho de impressão 3D** repõe o tamanho inicial.
+
+O tamanho é medido na parte visível da imagem. As margens transparentes ficam de fora, mas os píxeis de contorno ligeiramente semitransparentes contam. As imagens grandes são pré-visualizadas com até 1024 píxeis no lado mais comprido para que a pré-visualização se mantenha fluida. Quando um píxel da pré-visualização é mais grosseiro do que meia linha, uma nota avisa que os detalhes mais finos podem faltar.
+
 ## Efeito na impressão
 
 Remover píxeis isolados de outra cor pode eliminar ilhas minúsculas, mas também detalhe desejado. O alfa participa na votação, pelo que a limpeza pode aumentar ou diminuir a silhueta e abrir ou fechar buracos.

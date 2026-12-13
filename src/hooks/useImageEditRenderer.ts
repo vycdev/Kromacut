@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createImageEditingClient } from '../lib/imageEditingClient';
+import type { NozzleSourceImage } from '../types';
 
 type Preview = HTMLCanvasElement;
 
@@ -34,6 +35,28 @@ export function useImageEditRenderer(imageSrc: string | null) {
             return client.current.render(source, { adjustments }, output, signal);
         },
         []
+    );
+
+    const getClient = useCallback(() => (client.current ??= createImageEditingClient()), []);
+
+    /** Read-only nozzle preview work shares the same worker as the adjustment preview. */
+    const nozzleSource = useCallback(
+        (
+            source: HTMLCanvasElement,
+            adjustments: Record<string, number>,
+            maxSide: number,
+            signal: AbortSignal
+        ) => getClient().nozzleSource(source, { adjustments }, maxSide, signal),
+        [getClient]
+    );
+    const nozzlePreview = useCallback(
+        (
+            source: NozzleSourceImage,
+            printWidthMm: number,
+            lineWidthMm: number,
+            signal: AbortSignal
+        ) => getClient().nozzlePreview(source, printWidthMm, lineWidthMm, signal),
+        [getClient]
     );
 
     const invalidatePreview = useCallback(() => {
@@ -174,6 +197,8 @@ export function useImageEditRenderer(imageSrc: string | null) {
         refreshPreview,
         editPreview,
         exportAdjusted,
+        nozzleSource,
+        nozzlePreview,
         previewFailed,
     };
 }

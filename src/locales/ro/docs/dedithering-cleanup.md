@@ -57,6 +57,20 @@ Cu **Păstrează liniile subțiri** activat (implicit), culorile care formează 
 
 Verifică apoi contururile la zoom mare. Curăță marginile mută fiecare pixel amestecat pe o parte a marginii sale, deci contururile groase pot deveni puțin mai pronunțate, iar detaliile foarte mici dintre două culori se pot schimba. Folosește Anulează acțiunea ca să compari.
 
+## Previzualizare după diametrul duzei
+
+Cardul **Previzualizare după diametrul duzei** din 2D are butonul **Compară lățimile de linie**. Arată două previzualizări ale imaginii la dimensiunea de imprimare, alăturate, pornind de la o lățime de linie de **0,4 mm** și de **0,2 mm**. Dimensiunea de pornire este lățimea vizibilă a imaginii înmulțită cu **Dimensiunea pixelului** din [Setări de imprimare 3D](3d-mode). Previzualizarea este doar pentru citire: nu modifică niciodată imaginea, istoricul de anulare sau setările de imprimare.
+
+Este o **estimare geometrică**, nu un traseu generat de slicer. Ține cont doar de zonele de culoare ale imaginii, de dimensiunea de imprimare și de lățimea liniei. Extrudarea, pereții, umplerea și amestecul culorilor nu sunt modelate, așa că verifică rezultatul în slicer.
+
+- **Imprimare estimată** păstrează părțile fiecărei zone de culoare cel puțin la fel de late ca linia, apoi le lasă să crească la loc până umplu imaginea. Zonele mai înguste decât linia preiau culoarea unei vecine mai late, iar colțurile ascuțite se rotunjesc. Dacă nimic nu este destul de lat, previzualizarea spune asta în loc să ghicească.
+- **Original** arată imaginea așa cum este acum, pentru comparație.
+- **Prea îngust** estompează tot ce este destul de lat și marchează restul. Zonele **chihlimbarii** sunt lângă o culoare mai lată care probabil le va acoperi. Zonele **roz** nu au o vecină mai lată și se pot imprima subțiri, întrerupte sau deloc. Procentele numără pixelii vizibili, nu șansa ca imprimarea să eșueze.
+
+Fiecare previzualizare are propriile valori pentru **Lățimea liniei**, **Lățime** și **Înălțime**; lățimea și înălțimea păstrează proporțiile imaginii. Cu **Leagă dimensiunile de imprimare** activat, ambele previzualizări folosesc aceeași dimensiune. Dezactivează-l ca să compari două dimensiuni. **Folosește dimensiunea de imprimare 3D** readuce dimensiunea de pornire.
+
+Dimensiunea se măsoară pe partea vizibilă a imaginii. Marginile transparente sunt excluse, dar pixelii de margine slab semitransparenți contează. Imaginile mari sunt previzualizate cu cel mult 1.024 de pixeli pe latura cea mai lungă, ca previzualizarea să rămână fluidă. Când un pixel al previzualizării este mai mare decât jumătate din linie, o notă avertizează că cele mai fine detalii pot lipsi.
+
 ## Efectul asupra imprimării
 
 Eliminarea pixelilor izolați de altă culoare poate înlătura insule minuscule de culoare, dar și detalii dorite. Alfa participă la vot, așa că eliminarea ditheringului poate extinde sau micșora silueta și deschide sau închide găuri.

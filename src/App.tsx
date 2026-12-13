@@ -31,6 +31,7 @@ import { useBorderTool } from './hooks/useBorderTool';
 import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
 import AdjustmentsPanel from './components/AdjustmentsPanel';
 import DeditherPanel from './components/DeditherPanel';
+import NozzlePreviewPanel from './components/NozzlePreviewPanel';
 import ImageResizePanel from './components/ImageResizePanel';
 import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
 import SLIDER_DEFS from './lib/sliderDefs';
@@ -731,6 +732,13 @@ function App(): React.ReactElement | null {
         },
     });
     const { handleFiles, applyQuantize } = imageActions;
+    // The pixel size a 3D build would use now: the live 3D setting once its controls have
+    // mounted, otherwise the opened project's or the saved print settings.
+    const getPrintPixelSizeMm = () =>
+        hasMountedThreeDControls
+            ? threeDState.pixelSize
+            : (projectPrintSettings ?? loadPrintSettingsFromStorage() ?? DEFAULT_PRINT_SETTINGS)
+                  .pixelSize;
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
     const imageToolDisabled = !imageSrc || isCropMode || imageEditBusy || imageCanvasLoading;
@@ -1231,6 +1239,13 @@ function App(): React.ReactElement | null {
                                             >
                                                 <ColorCleanupActions cleanup={colorCleanup} />
                                             </SwatchesPanel>
+                                            <NozzlePreviewPanel
+                                                canvasRef={canvasPreviewRef}
+                                                imageSrc={imageSrc}
+                                                adjustments={adjustments}
+                                                getPixelSizeMm={getPrintPixelSizeMm}
+                                                disabled={imageToolDisabled}
+                                            />
                                         </fieldset>
                                     </>
                                 )}

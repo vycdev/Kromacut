@@ -1,16 +1,45 @@
 import { renderImageEdit } from './renderImageEdit';
-import type { ImageEditRequest, ImageEditResponse, ImageEditSnapshot } from '../types/imageEditing';
+import { computeNozzlePreview, sampleNozzleSource } from './nozzlePreview';
+import type {
+    ImageEditRequest,
+    ImageEditResponse,
+    ImageEditSnapshot,
+    NozzlePreviewResult,
+    NozzleSourceImage,
+} from '../types/imageEditing';
 
 type RenderOutput = Extract<ImageEditRequest, { kind: 'render' }>['output'];
 type WorkerResult = ImageBitmap | Blob | null;
+type EditSettings = Omit<ImageEditSnapshot, 'bitmap'>;
+
+function makeCanvas(w: number, h: number) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    return canvas;
+}
+
+/** A main-thread copy, so later touch-up strokes cannot alter work that yields. */
+function snapshotCanvas(source: HTMLCanvasElement) {
+    const snapshot = makeCanvas(source.width, source.height);
+    const ctx = snapshot.getContext('2d');
+    if (!ctx) throw new Error('Cannot capture image edits');
+    ctx.drawImage(source, 0, 0);
+    return snapshot;
+}
+
+function releaseResponse(response: ImageEditResponse) {
+    if (response.kind === 'result' && !(response.image instanceof Blob)) response.image.close();
+}
 
 export function createImageEditingClient() {
     let worker: Worker | undefined;
     let nextId = 0;
-    let workerUnsupported = false;
+    // Set when the worker has no 2D OffscreenCanvas; pixel-only requests still use it.
+    let canvasUnsupported = false;
     const pending = new Map<
         number,
-        { resolve: (result: WorkerResult) => void; reject: (error: unknown) => void }
+        { resolve: (response: ImageEditResponse) => void; reject: (error: unknown) => void }
     >();
 
     function dispose(
@@ -33,17 +62,12 @@ export function createImageEditingClient() {
         connection.onmessage = ({ data }: MessageEvent<ImageEditResponse>) => {
             const request = pending.get(data.id);
             if (!request) {
-                if (data.kind === 'result' && !(data.image instanceof Blob)) data.image.close();
+                // A cancelled request's late result is discarded.
+                releaseResponse(data);
                 return;
             }
-            if (data.kind === 'unsupported') {
-                workerUnsupported = true;
-                request.resolve(null);
-            } else if (data.kind === 'error') {
-                request.reject(new Error(data.message));
-            } else {
-                request.resolve(data.image);
-            }
+            if (data.kind === 'error') request.reject(new Error(data.message));
+            else request.resolve(data);
         };
         connection.onerror = (event) => {
             if (worker === connection) dispose(new Error(event.message || 'Image worker failed'));
@@ -56,50 +80,76 @@ export function createImageEditingClient() {
         return connection;
     }
 
-    async function renderInWorker(
-        source: HTMLCanvasElement,
-        settings: Omit<ImageEditSnapshot, 'bitmap'>,
-        output: RenderOutput,
-        signal: AbortSignal
-    ): Promise<WorkerResult> {
-        if (
-            workerUnsupported ||
-            typeof Worker === 'undefined' ||
-            typeof createImageBitmap !== 'function' ||
-            typeof OffscreenCanvas === 'undefined'
-        ) {
-            return null;
+    /**
+     * Sends one request and waits for its response. Aborting rejects at once, tells the worker
+     * to stop, and drops whatever it still sends for that id. `onPosted` runs once the message
+     * (and its transferables) has left this thread.
+     */
+    async function post(
+        build: (id: number) => ImageEditRequest,
+        transfer: Transferable[],
+        signal: AbortSignal,
+        onPosted?: () => void
+    ): Promise<ImageEditResponse> {
+        signal.throwIfAborted();
+        const connection = getWorker();
+        const id = ++nextId;
+        let abort: (() => void) | undefined;
+        try {
+            return await new Promise<ImageEditResponse>((resolve, reject) => {
+                pending.set(id, { resolve, reject });
+                abort = () => {
+                    pending.delete(id);
+                    reject(signal.reason);
+                    const cancel: ImageEditRequest = { kind: 'cancel', id };
+                    connection.postMessage(cancel);
+                };
+                signal.addEventListener('abort', abort, { once: true });
+                connection.postMessage(build(id), transfer);
+                onPosted?.();
+            });
+        } finally {
+            pending.delete(id);
+            if (abort) signal.removeEventListener('abort', abort);
         }
+    }
+
+    function canvasWorkerAvailable() {
+        return (
+            !canvasUnsupported &&
+            typeof Worker !== 'undefined' &&
+            typeof createImageBitmap === 'function' &&
+            typeof OffscreenCanvas !== 'undefined'
+        );
+    }
+
+    /** Runs a snapshot request in the worker; null when its 2D canvas is unavailable. */
+    async function snapshotInWorker<Kind extends 'result' | 'nozzle-source'>(
+        source: HTMLCanvasElement,
+        build: (id: number, bitmap: ImageBitmap) => ImageEditRequest,
+        kind: Kind,
+        signal: AbortSignal
+    ): Promise<Extract<ImageEditResponse, { kind: Kind }> | null> {
+        if (!canvasWorkerAvailable()) return null;
         const bitmap = await createImageBitmap(source);
         let sent = false;
         try {
             signal.throwIfAborted();
-            const connection = getWorker();
-            const id = ++nextId;
-            let abort: (() => void) | undefined;
-            try {
-                return await new Promise<WorkerResult>((resolve, reject) => {
-                    pending.set(id, { resolve, reject });
-                    abort = () => {
-                        pending.delete(id);
-                        reject(signal.reason);
-                        const cancel: ImageEditRequest = { kind: 'cancel', id };
-                        connection.postMessage(cancel);
-                    };
-                    signal.addEventListener('abort', abort, { once: true });
-                    const request: ImageEditRequest = {
-                        id,
-                        kind: 'render',
-                        snapshot: { bitmap, ...settings },
-                        output,
-                    };
-                    connection.postMessage(request, [bitmap]);
-                    sent = true;
-                });
-            } finally {
-                pending.delete(id);
-                if (abort) signal.removeEventListener('abort', abort);
+            const response = await post(
+                (id) => build(id, bitmap),
+                [bitmap],
+                signal,
+                () => (sent = true)
+            );
+            if (response.kind === 'unsupported') {
+                canvasUnsupported = true;
+                return null;
             }
+            if (response.kind !== kind) {
+                releaseResponse(response);
+                throw new Error('Unexpected image worker response');
+            }
+            return response as Extract<ImageEditResponse, { kind: Kind }>;
         } finally {
             if (!sent) bitmap.close();
         }
@@ -107,26 +157,23 @@ export function createImageEditingClient() {
 
     async function render(
         source: HTMLCanvasElement,
-        settings: Omit<ImageEditSnapshot, 'bitmap'>,
+        settings: EditSettings,
         output: RenderOutput,
         signal: AbortSignal
     ): Promise<ImageBitmap | HTMLCanvasElement | Blob> {
         signal.throwIfAborted();
-        const result = await renderInWorker(source, settings, output, signal);
+        const response = await snapshotInWorker(
+            source,
+            (id, bitmap) => ({ id, kind: 'render', snapshot: { bitmap, ...settings }, output }),
+            'result',
+            signal
+        );
+        const result: WorkerResult = response?.image ?? null;
         if (result) return result;
         signal.throwIfAborted();
         // Older WebKit can lack worker 2D surfaces. Snapshot the source before
         // yielding so later touch-up strokes cannot alter an in-progress edit.
-        function makeCanvas(w: number, h: number) {
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            return canvas;
-        }
-        const snapshot = makeCanvas(source.width, source.height);
-        const ctx = snapshot.getContext('2d');
-        if (!ctx) throw new Error('Cannot capture image edits');
-        ctx.drawImage(source, 0, 0);
+        const snapshot = snapshotCanvas(source);
         try {
             const canvas = await renderImageEdit(snapshot, settings, makeCanvas, signal);
             if (output === 'preview') return canvas;
@@ -145,5 +192,81 @@ export function createImageEditingClient() {
         }
     }
 
-    return { render, dispose };
+    /** The adjusted image cropped to its visible pixels and sampled for the nozzle preview. */
+    async function nozzleSource(
+        source: HTMLCanvasElement,
+        settings: EditSettings,
+        maxSide: number,
+        signal: AbortSignal
+    ): Promise<NozzleSourceImage> {
+        signal.throwIfAborted();
+        const response = await snapshotInWorker(
+            source,
+            (id, bitmap) => ({
+                id,
+                kind: 'nozzle-source',
+                snapshot: { bitmap, ...settings },
+                maxSide,
+            }),
+            'nozzle-source',
+            signal
+        );
+        if (response) return response.source;
+        signal.throwIfAborted();
+        const snapshot = snapshotCanvas(source);
+        let canvas: HTMLCanvasElement | undefined;
+        try {
+            canvas = await renderImageEdit(snapshot, settings, makeCanvas, signal);
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (!ctx) throw new Error('Cannot read the image for the nozzle preview');
+            return await sampleNozzleSource(
+                (x, y, w, h) => ctx.getImageData(x, y, w, h).data,
+                canvas.width,
+                canvas.height,
+                maxSide,
+                signal
+            );
+        } finally {
+            if (canvas && canvas !== snapshot) canvas.width = canvas.height = 1;
+            snapshot.width = snapshot.height = 1;
+        }
+    }
+
+    /** Estimates one nozzle preview. The source is copied, never transferred. */
+    async function nozzlePreview(
+        source: NozzleSourceImage,
+        printWidthMm: number,
+        lineWidthMm: number,
+        signal: AbortSignal
+    ): Promise<NozzlePreviewResult> {
+        signal.throwIfAborted();
+        if (typeof Worker === 'undefined') {
+            return computeNozzlePreview({ source, printWidthMm, lineWidthMm }, signal);
+        }
+        const data = new Uint8ClampedArray(source.data);
+        const response = await post(
+            (id) => ({
+                id,
+                kind: 'nozzle-preview',
+                source: {
+                    width: source.width,
+                    height: source.height,
+                    cropWidth: source.cropWidth,
+                    cropHeight: source.cropHeight,
+                    data,
+                },
+                printWidthMm,
+                lineWidthMm,
+            }),
+            [data.buffer],
+            signal
+        );
+        if (response.kind !== 'nozzle-preview') {
+            releaseResponse(response);
+            throw new Error('Unexpected image worker response');
+        }
+        return response.preview;
+    }
+
+    return { render, nozzleSource, nozzlePreview, dispose };
 }

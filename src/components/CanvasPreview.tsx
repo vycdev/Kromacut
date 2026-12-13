@@ -22,7 +22,14 @@ import {
     strokeLinePoints,
     wrapTextLines,
 } from '../lib/touchup';
-import type { CanvasToolPreview, SwatchCanvasPick, SwatchCanvasView, TouchUpTool } from '../types';
+import type {
+    CanvasToolPreview,
+    NozzlePreviewResult,
+    NozzleSourceImage,
+    SwatchCanvasPick,
+    SwatchCanvasView,
+    TouchUpTool,
+} from '../types';
 import {
     densestWindow,
     dimOtherColors,
@@ -51,6 +58,21 @@ export interface CanvasPreviewHandle {
     exportAdjustedImageBlob?: (
         adjustmentsOverride?: Record<string, number>
     ) => Promise<Blob | null>;
+    /**
+     * The adjusted image cropped to its visible pixels and sampled for the read-only nozzle
+     * preview, or null while no image is shown. Never changes the image.
+     */
+    prepareNozzleSource?: (
+        maxSide: number,
+        signal: AbortSignal
+    ) => Promise<NozzleSourceImage | null>;
+    /** Estimates one nozzle preview in the shared image worker. */
+    renderNozzlePreview?: (
+        source: NozzleSourceImage,
+        printWidthMm: number,
+        lineWidthMm: number,
+        signal: AbortSignal
+    ) => Promise<NozzlePreviewResult>;
 }
 
 interface Props {
@@ -215,6 +237,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             refreshPreview,
             editPreview,
             exportAdjusted,
+            nozzleSource,
+            nozzlePreview,
             previewFailed,
         } = useImageEditRenderer(imageSrc);
         const mountedRef = useRef(true);
@@ -1575,7 +1599,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 const img = originalCanvasRef.current;
                 const sel = selectionRef.current;
                 if (!img || !sel) return null;
-                const crop = mapCropSelectionToPixels(sel, img.width, img.height, zoomRef.current || 1);
+                const crop = mapCropSelectionToPixels(
+                    sel,
+                    img.width,
+                    img.height,
+                    zoomRef.current || 1
+                );
                 if (!crop) return null;
 
                 const outCanvas = document.createElement('canvas');
@@ -1631,6 +1660,13 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 if (!source) return null;
                 return exportAdjusted(source, adjustmentsOverride ?? adjustments ?? {});
             },
+            prepareNozzleSource: async (maxSide, signal) => {
+                if (!hasCurrentImagePixels()) return null;
+                const source = originalCanvasRef.current ?? committedCanvasRef.current;
+                if (!source) return null;
+                return nozzleSource(source, adjustments ?? {}, maxSide, signal);
+            },
+            renderNozzlePreview: nozzlePreview,
         }));
 
         return (

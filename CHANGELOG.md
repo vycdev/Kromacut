@@ -7,6 +7,7 @@ All notable changes to Kromacut are documented in this file.
 ### Added
 
 - **Community showcase** - Skelly, Pizza Cat, Red Portrait and Naruto on the Snapmaker U1 pair finished prints with their artwork or Kromacut previews. Open any photo at full size or follow the links to the print notes and artwork.
+- **Nozzle size preview (#170).** The new card in 2D compares the image at your print size with two line widths side by side, 0.4 mm and 0.2 mm to start. Each preview shows the estimated printed appearance, the original image or the regions too narrow for the line, with a legend. Print sizes start from the 3D pixel size, keep the aspect ratio of the visible area (faint edge pixels included) and can be linked or set separately. It is a geometric estimate, not a sliced toolpath, and it never changes the image. Large images are sampled to at most 1,024 pixels per side in the shared image worker, and changing a setting cancels the estimate in progress.
 
 ### Changed
 
