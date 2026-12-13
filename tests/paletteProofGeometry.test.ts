@@ -1,66 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import JSZip from 'jszip';
 import * as THREE from 'three';
 
 import { buildPaletteProofSnapshot } from './helpers/paletteProofFixture.ts';
-import { withViteTestServer } from './helpers/viteModule.ts';
-
-type PaletteProofModule = typeof import('../src/lib/paletteProof.ts');
-type PaletteProofGeometryModule = typeof import('../src/lib/paletteProofGeometry.ts');
-type PaletteProofExportModule = typeof import('../src/lib/paletteProofExport.ts');
-
-let modulesPromise: Promise<{
-    proof: PaletteProofModule;
-    geometry: PaletteProofGeometryModule;
-    exporter: PaletteProofExportModule;
-}> | null = null;
-
-async function loadModules() {
-    modulesPromise ??= withViteTestServer(async (server) => {
-        const [proof, geometry, exporter] = await Promise.all([
-            server.ssrLoadModule('/src/lib/paletteProof.ts') as Promise<PaletteProofModule>,
-            server.ssrLoadModule(
-                '/src/lib/paletteProofGeometry.ts'
-            ) as Promise<PaletteProofGeometryModule>,
-            server.ssrLoadModule(
-                '/src/lib/paletteProofExport.ts'
-            ) as Promise<PaletteProofExportModule>,
-        ]);
-        return { proof, geometry, exporter };
-    });
-    return modulesPromise;
-}
+import { load3mfZip } from './helpers/archive3mf.ts';
+import { assertHealthyMesh } from './helpers/meshAssertions.ts';
+import * as proof from '../src/lib/paletteProof.ts';
+import * as geometry from '../src/lib/paletteProofGeometry.ts';
+import * as exporter from '../src/lib/paletteProofExport.ts';
 
 function assertClosedPositiveMesh(mesh: THREE.Mesh): void {
     const position = mesh.geometry.getAttribute('position');
     const index = mesh.geometry.getIndex();
     assert.ok(index, `${mesh.name} should be indexed`);
-    const edges = new Map<string, number>();
-    let signedVolume = 0;
-
-    for (let offset = 0; offset < index.count; offset += 3) {
-        const triangle = [index.getX(offset), index.getX(offset + 1), index.getX(offset + 2)];
-        for (let edge = 0; edge < 3; edge++) {
-            const a = triangle[edge];
-            const b = triangle[(edge + 1) % 3];
-            const key = a < b ? `${a},${b}` : `${b},${a}`;
-            edges.set(key, (edges.get(key) ?? 0) + 1);
-        }
-
-        const a = new THREE.Vector3().fromBufferAttribute(position, triangle[0]);
-        const b = new THREE.Vector3().fromBufferAttribute(position, triangle[1]);
-        const c = new THREE.Vector3().fromBufferAttribute(position, triangle[2]);
-        signedVolume += a.dot(new THREE.Vector3().crossVectors(b, c)) / 6;
-    }
-
-    const invalidEdges = [...edges.entries()].filter(([, count]) => count !== 2);
-    assert.equal(
-        invalidEdges.length,
-        0,
-        `${mesh.name} must be closed: ${JSON.stringify(invalidEdges.slice(0, 8))}`
-    );
-    assert.ok(signedVolume > 0, `${mesh.name} must use outward winding`);
+    assertHealthyMesh(mesh.name || 'proof layer', {
+        positions: position.array as Float32Array,
+        indices: Array.from(index.array),
+    });
 }
 
 function countIndexedComponents(mesh: THREE.Mesh): number {
@@ -96,8 +52,7 @@ function countIndexedComponents(mesh: THREE.Mesh): number {
     return components;
 }
 
-test('touching proof layers union adjacent candidates into connected regions', async () => {
-    const { proof, geometry } = await loadModules();
+test('touching proof layers union adjacent candidates into connected regions', () => {
     const snapshot = buildPaletteProofSnapshot(8, 8);
     const spec = proof.buildPaletteProofSpec(snapshot);
     const result = geometry.buildPaletteProofGeometry(snapshot, spec);
@@ -119,8 +74,7 @@ test('touching proof layers union adjacent candidates into connected regions', a
     geometry.disposePaletteProofGeometry(result.object);
 });
 
-test('proof geometry has one notched foundation and closed physical-layer shells', async () => {
-    const { proof, geometry } = await loadModules();
+test('proof geometry has one notched foundation and closed physical-layer shells', () => {
     const snapshot = buildPaletteProofSnapshot(8, 8);
     const spec = proof.buildPaletteProofSpec(snapshot);
     const result = geometry.buildPaletteProofGeometry(snapshot, spec);
@@ -198,11 +152,10 @@ test('proof geometry has one notched foundation and closed physical-layer shells
 });
 
 test('proof 3MF embeds its immutable map and frozen print instructions', async () => {
-    const { proof, exporter } = await loadModules();
     const snapshot = buildPaletteProofSnapshot(8, 8);
     const spec = proof.buildPaletteProofSpec(snapshot);
     const blob = await exporter.exportPaletteProof3MF(snapshot, spec);
-    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+    const zip = await load3mfZip(blob);
     const contentTypes = await zip.file('[Content_Types].xml')?.async('string');
     const model = await zip.file('3D/3dmodel.model')?.async('string');
     const manifestText = await zip.file('Metadata/palette-proof.json')?.async('string');

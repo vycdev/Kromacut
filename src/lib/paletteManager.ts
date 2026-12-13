@@ -1,4 +1,5 @@
 import type { CustomPalette } from '../types';
+import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
 import { deduplicateName } from './nameUtils.ts';
 import { toHex6 } from './colorUtils.ts';
 import { isSupplierPaletteId } from './reservedIds.ts';
@@ -165,14 +166,6 @@ export function loadSelectedPalette(): string | null {
         return localStorage.getItem(SELECTED_PALETTE_KEY);
     } catch {
         return null;
-    }
-}
-
-export function saveSelectedPalette(id: string) {
-    try {
-        localStorage.setItem(SELECTED_PALETTE_KEY, id);
-    } catch {
-        // ignore
     }
 }
 
@@ -350,14 +343,8 @@ function paletteContentEqual(a: CustomPalette, b: CustomPalette): boolean {
     return na.length === nb.length && na.every((v, i) => v === nb[i]);
 }
 
-export interface ImportPaletteResult {
+export interface ImportPaletteResult extends ImportSummary<CustomPalette> {
     palettes: CustomPalette[];
-    imported: CustomPalette[];
-    /** Accepted files in input order, including already-saved content matches. */
-    resolved: CustomPalette[];
-    skipped: string[];
-    overwritten: string[];
-    renamed: string[];
 }
 
 /**
@@ -423,37 +410,7 @@ export function importCustomPalettes(
             updatedAt: now,
         });
 
-        // 1. ID match → overwrite
-        const idMatch = result.palettes.findIndex((p) => p.id === palette.id);
-        if (idMatch !== -1) {
-            result.palettes[idMatch] = { ...palette, updatedAt: now };
-            result.overwritten.push(palette.name);
-            result.imported.push(result.palettes[idMatch]);
-            result.resolved.push(result.palettes[idMatch]);
-            continue;
-        }
-
-        // 2. Content match (same colors + disabled set + names) → skip
-        const contentMatch = result.palettes.find((p) => paletteContentEqual(p, palette));
-        if (contentMatch) {
-            result.resolved.push(contentMatch);
-            result.skipped.push(`${palette.name} (matches "${contentMatch.name}")`);
-            continue;
-        }
-
-        // 3. Name match → rename
-        const nameMatch = result.palettes.some((p) => p.name === palette.name);
-        if (nameMatch) {
-            palette.name = deduplicateName(
-                palette.name,
-                result.palettes.map((p) => p.name)
-            );
-            result.renamed.push(palette.name);
-        }
-
-        result.palettes.push(palette);
-        result.imported.push(palette);
-        result.resolved.push(palette);
+        mergeImport(result.palettes, result, palette, paletteContentEqual);
     }
 
     return result;
@@ -464,16 +421,7 @@ export function importCustomPalettes(
  * Accepts a single palette object or an array.
  */
 export function parseCustomPaletteFile(json: string): CustomPalette[] | null {
-    try {
-        const parsed = JSON.parse(json);
-        if (Array.isArray(parsed)) return parsed;
-        if (parsed && typeof parsed === 'object' && Array.isArray(parsed.colors)) {
-            return [parsed as CustomPalette];
-        }
-        return null;
-    } catch {
-        return null;
-    }
+    return parseCollectionFile<CustomPalette>(json, 'colors');
 }
 
 /** Build an export blob for a custom palette. */

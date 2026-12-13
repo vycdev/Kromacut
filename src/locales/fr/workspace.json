@@ -280,9 +280,6 @@
     "multiPlateOnline": "MULTI-PLATEAUX ACTIVÉ",
     "experimentalFeature": "fonction expérimentale"
   },
-  "multiImageMode": {
-    "multiImageModeComingSoon": "Mode multi-images — bientôt disponible."
-  },
   "adjustments": {
     "exposure": "Exposition",
     "contrast": "Contraste",
@@ -309,9 +306,7 @@
     "droppedAtPosition": "Élément à trier « {{item}} » déposé à la position {{position}} sur {{total}}.",
     "droppedUnchanged": "Élément à trier « {{item}} » déposé. Aucune modification n’a été effectuée.",
     "cancelled": "Tri annulé. L’élément « {{item}} » est revenu à la position {{position}} sur {{total}}.",
-    "instructionsVertical": "Pour saisir un élément à trier, appuyez sur Espace ou Entrée. Pendant le déplacement, utilisez les flèches haut et bas. Appuyez à nouveau sur Espace ou Entrée pour déposer l’élément à sa nouvelle position, ou sur Échap pour annuler.",
-    "instructionsHorizontal": "Pour saisir un élément à trier, appuyez sur Espace ou Entrée. Pendant le déplacement, utilisez les flèches gauche et droite. Appuyez à nouveau sur Espace ou Entrée pour déposer l’élément à sa nouvelle position, ou sur Échap pour annuler.",
-    "instructionsGrid": "Pour saisir un élément à trier, appuyez sur Espace ou Entrée. Pendant le déplacement, utilisez les touches fléchées. Appuyez à nouveau sur Espace ou Entrée pour déposer l’élément à sa nouvelle position, ou sur Échap pour annuler."
+    "instructionsVertical": "Pour saisir un élément à trier, appuyez sur Espace ou Entrée. Pendant le déplacement, utilisez les flèches haut et bas. Appuyez à nouveau sur Espace ou Entrée pour déposer l’élément à sa nouvelle position, ou sur Échap pour annuler."
   },
   "startScreen": {
     "title": "Déposez une image pour commencer",

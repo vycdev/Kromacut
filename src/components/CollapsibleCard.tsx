@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, RotateCcw } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
@@ -31,6 +31,29 @@ export const DirtyDot: React.FC<{ title: string }> = ({ title }) => (
         title={title}
         className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0"
     />
+);
+
+/** Standard amber-hover reset icon button used in collapsible card headers and slider rows. */
+export const ResetButton: React.FC<{
+    onClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
+    disabled?: boolean;
+    title: string;
+    ariaLabel: string;
+    size?: 'md' | 'sm';
+}> = ({ onClick, disabled, title, ariaLabel, size = 'md' }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        disabled={disabled}
+        title={title}
+        aria-label={ariaLabel}
+        className={cn(
+            size === 'sm' ? 'h-5 w-5' : 'h-7 w-7',
+            'flex-shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-amber-600 hover:bg-amber-600/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground select-none cursor-pointer'
+        )}
+    >
+        <RotateCcw className={size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
+    </button>
 );
 
 export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({

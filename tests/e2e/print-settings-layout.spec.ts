@@ -1,13 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { chooseManualPaint } from './helpers/paintMode';
 import { trySample } from './helpers/sampleImage';
+import { initAppStorage } from './helpers/workspace';
 
 async function openPrintSettings(page: Page) {
-    await page.addInitScript(() => {
-        if (sessionStorage.getItem('print-settings-layout-test')) return;
-        localStorage.clear();
-        localStorage.setItem('kromacut.language.v1', 'en');
-        sessionStorage.setItem('print-settings-layout-test', 'started');
+    await initAppStorage(page, {
+        onceKey: 'print-settings-layout-test',
+        storage: { 'kromacut.language.v1': 'en' },
     });
     await page.goto('/app');
     await trySample(page);

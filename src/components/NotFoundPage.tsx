@@ -6,7 +6,7 @@ import layered404 from '@/assets/not-found-layers.svg';
 import { ArrowRight, ArrowUpRight, BookOpen } from 'lucide-react';
 import { appPath, docsPath, landingPath } from '@/lib/routes';
 import { applyNotFoundSeo, SITE_URL } from '@/lib/seo';
-import { applyThemeMode, getStoredThemeMode, subscribeToSystemTheme } from '@/lib/theme';
+import { useSyncTheme } from '@/hooks/useThemeMode';
 import './not-found.css';
 import LanguageSetting from './LanguageSetting';
 
@@ -33,18 +33,10 @@ export default function NotFoundPage({ embedded = false }: { embedded?: boolean 
         window.dispatchEvent(new PopStateEvent('popstate'));
     };
 
+    useSyncTheme();
+
     useEffect(() => {
         applyNotFoundSeo();
-        const syncTheme = () => applyThemeMode(getStoredThemeMode());
-        syncTheme();
-        const unsubscribe = subscribeToSystemTheme(() => {
-            if (getStoredThemeMode() === 'system') syncTheme();
-        });
-        window.addEventListener('storage', syncTheme);
-        return () => {
-            unsubscribe();
-            window.removeEventListener('storage', syncTheme);
-        };
     }, [i18n.resolvedLanguage]);
 
     return (

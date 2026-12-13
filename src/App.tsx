@@ -131,10 +131,6 @@ function progressStepName(label: string) {
     return stepName || 'Processing';
 }
 
-function progressOperationTitle() {
-    return 'Processing image';
-}
-
 interface ProcessingStepState {
     stepIndex: number;
     stepCount: number;
@@ -142,34 +138,34 @@ interface ProcessingStepState {
     stepProgress?: number;
 }
 
-type AutoPaintPersisted = Pick<
-    ThreeDControlsStateShape,
-    | 'filaments'
-    | 'paintMode'
-    | 'autoPaintMaxHeight'
-    | 'calibrationLayerHeight'
-    | 'optimizerAlgorithm'
-    | 'optimizerSeed'
-    | 'regionWeightingMode'
-    | 'enhancedColorMatch'
-    | 'preserveSeparation'
-    | 'separationMaxDeltaE'
-    | 'failOnSeparationError'
-    | 'allowRepeatedSwaps'
-    | 'maxRepeatedSwaps'
-    | 'transitionOpacity'
-    | 'heightDithering'
-    | 'ditherLineWidth'
-    | 'omitAtRiskPixels'
-    | 'flatPaint'
-    | 'flatPaintFaceUp'
-    | 'regionStacks'
-    | 'regionStacksMaxFilaments'
-    | 'multiHeadMode'
-    | 'multiHeadCount'
-    | 'multiHeadSearchDepth'
-    | 'multiHeadColorMode'
->;
+const AUTOPAINT_PERSISTED_KEYS = [
+    'filaments',
+    'paintMode',
+    'autoPaintMaxHeight',
+    'calibrationLayerHeight',
+    'optimizerAlgorithm',
+    'optimizerSeed',
+    'regionWeightingMode',
+    'enhancedColorMatch',
+    'preserveSeparation',
+    'separationMaxDeltaE',
+    'failOnSeparationError',
+    'maxRepeatedSwaps',
+    'transitionOpacity',
+    'heightDithering',
+    'ditherLineWidth',
+    'omitAtRiskPixels',
+    'flatPaint',
+    'flatPaintFaceUp',
+    'regionStacks',
+    'regionStacksMaxFilaments',
+    'multiHeadMode',
+    'multiHeadCount',
+    'multiHeadSearchDepth',
+    'multiHeadColorMode',
+] as const;
+
+type AutoPaintPersisted = Pick<ThreeDControlsStateShape, (typeof AUTOPAINT_PERSISTED_KEYS)[number]>;
 
 // Schema v2: filament `td` values store frontlit hiding distances. State
 // persisted without this marker predates the change and carries uncalibrated
@@ -187,6 +183,10 @@ function normalizeRepeatLimit(value: unknown, legacyEnabled: unknown): AutoPaint
 
 function normalizeTransitionOpacity(value: unknown): AutoPaintTransitionOpacity {
     return isOneOf(value, AUTO_PAINT_TRANSITION_OPACITIES) ? value : 0.9;
+}
+
+function positiveFiniteNumber(value: unknown): number | undefined {
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
 const loadAutoPaintPersisted = (): AutoPaintPersisted | null => {
@@ -221,18 +221,8 @@ const loadAutoPaintPersisted = (): AutoPaintPersisted | null => {
         return {
             filaments,
             paintMode,
-            autoPaintMaxHeight:
-                typeof parsed.autoPaintMaxHeight === 'number' &&
-                Number.isFinite(parsed.autoPaintMaxHeight) &&
-                parsed.autoPaintMaxHeight > 0
-                    ? parsed.autoPaintMaxHeight
-                    : undefined,
-            calibrationLayerHeight:
-                typeof parsed.calibrationLayerHeight === 'number' &&
-                Number.isFinite(parsed.calibrationLayerHeight) &&
-                parsed.calibrationLayerHeight > 0
-                    ? parsed.calibrationLayerHeight
-                    : undefined,
+            autoPaintMaxHeight: positiveFiniteNumber(parsed.autoPaintMaxHeight),
+            calibrationLayerHeight: positiveFiniteNumber(parsed.calibrationLayerHeight),
             optimizerAlgorithm: normalizeOptimizerTier(parsed.optimizerAlgorithm),
             optimizerSeed: parsed.optimizerSeed,
             regionWeightingMode: parsed.regionWeightingMode,
@@ -311,26 +301,16 @@ function App(): React.ReactElement | null {
     const [keepDetail, setKeepDetail] = useState(false);
     const [paletteGap, setPaletteGap] = useState<AppliedPaletteGap | null>(null);
     const SWATCH_CAP = 2 ** 10;
-    // Palette manager: custom palettes CRUD + merged palette list + selected palette
+    const paletteManager = usePaletteManager();
     const {
         customPalettes,
         allPalettes,
-        selectedPalette,
         setSelectedPalette,
         selectedPaletteIds,
-        setSelectedPaletteIds,
         restoreProjectPalettes,
-        importFeedback: paletteImportFeedback,
-        importInputRef: paletteImportInputRef,
-        handleCreatePalette,
-        handleUpdatePalette,
-        handleClonePalette,
-        handleDeletePalette,
-        handleExportPalette,
-        handleImportFile: handleImportPaletteFile,
         importText: importPaletteText,
         paletteSelectionGeneration,
-    } = usePaletteManager();
+    } = paletteManager;
     const [paletteEditorOpen, setPaletteEditorOpen] = useState(false);
     const [restoringProject, setRestoringProject] = useState(false);
     const projectRestoreLock = useRef(false);
@@ -340,17 +320,15 @@ function App(): React.ReactElement | null {
     const [profileRenameOpen, setProfileRenameOpen] = useState(false);
     const [filamentEditing, setFilamentEditing] = useState(false);
     const { file: queuedDesktopFile, finish: finishDesktopFile } = useDesktopFileOpen();
-    // OS file opens can arrive through an active editor. Keep the request queued
-    // until its draft is saved or dismissed, before changing either workspace.
-    const desktopFile =
-        restoringProject ||
+    const editorModalOpen =
         paletteEditorOpen ||
         calibrationDialogOpen ||
         profileSaveNewOpen ||
         profileRenameOpen ||
-        filamentEditing
-            ? null
-            : queuedDesktopFile;
+        filamentEditing;
+    // OS file opens can arrive through an active editor. Keep the request queued
+    // until its draft is saved or dismissed, before changing either workspace.
+    const desktopFile = restoringProject || editorModalOpen ? null : queuedDesktopFile;
     const handledPaletteFile = useRef<number | null>(null);
     // When each OS palette open arrived, so one whose content lands after a project opens
     // imports without replacing the project's palette.
@@ -660,68 +638,25 @@ function App(): React.ReactElement | null {
     const builtModelStlUnavailable =
         builtFlatPaint || builtMultiHeadPlan !== undefined || builtRegionStackPlan !== undefined;
 
-    const prevModeRef = useRef<typeof mode>(mode);
-
+    const lastSavedAutoPaintRef = useRef<AutoPaintPersisted | null>(null);
     useEffect(() => {
-        if (projectPrintSettings) return;
-        saveAutoPaintPersisted({
-            filaments: threeDState.filaments,
-            paintMode: threeDState.paintMode ?? 'autopaint',
-            autoPaintMaxHeight: threeDState.autoPaintMaxHeight,
-            calibrationLayerHeight: threeDState.calibrationLayerHeight,
-            optimizerAlgorithm: threeDState.optimizerAlgorithm,
-            optimizerSeed: threeDState.optimizerSeed,
-            regionWeightingMode: threeDState.regionWeightingMode,
-            enhancedColorMatch: threeDState.enhancedColorMatch,
-            preserveSeparation: threeDState.preserveSeparation,
-            separationMaxDeltaE: threeDState.separationMaxDeltaE,
-            failOnSeparationError: threeDState.failOnSeparationError,
-            maxRepeatedSwaps: threeDState.maxRepeatedSwaps,
-            transitionOpacity: threeDState.transitionOpacity,
-            heightDithering: threeDState.heightDithering,
-            ditherLineWidth: threeDState.ditherLineWidth,
-            omitAtRiskPixels: threeDState.omitAtRiskPixels,
-            flatPaint: threeDState.flatPaint,
-            flatPaintFaceUp: threeDState.flatPaintFaceUp,
-            regionStacks: threeDState.regionStacks,
-            regionStacksMaxFilaments: threeDState.regionStacksMaxFilaments,
-            multiHeadMode: threeDState.multiHeadMode,
-            multiHeadCount: threeDState.multiHeadCount,
-            multiHeadSearchDepth: threeDState.multiHeadSearchDepth,
-            multiHeadColorMode: threeDState.multiHeadColorMode,
-        });
-    }, [
-        projectPrintSettings,
-        threeDState.filaments,
-        threeDState.paintMode,
-        threeDState.autoPaintMaxHeight,
-        threeDState.calibrationLayerHeight,
-        threeDState.optimizerAlgorithm,
-        threeDState.optimizerSeed,
-        threeDState.regionWeightingMode,
-        threeDState.enhancedColorMatch,
-        threeDState.preserveSeparation,
-        threeDState.separationMaxDeltaE,
-        threeDState.failOnSeparationError,
-        threeDState.maxRepeatedSwaps,
-        threeDState.transitionOpacity,
-        threeDState.heightDithering,
-        threeDState.ditherLineWidth,
-        threeDState.omitAtRiskPixels,
-        threeDState.flatPaint,
-        threeDState.flatPaintFaceUp,
-        threeDState.regionStacks,
-        threeDState.regionStacksMaxFilaments,
-        threeDState.multiHeadMode,
-        threeDState.multiHeadCount,
-        threeDState.multiHeadSearchDepth,
-        threeDState.multiHeadColorMode,
-    ]);
-
-    // No auto-build on tab switch — the user must click "Build 3D Model" / "Apply Changes".
-    useEffect(() => {
-        prevModeRef.current = mode;
-    }, [mode]);
+        if (projectPrintSettings) {
+            lastSavedAutoPaintRef.current = null;
+            return;
+        }
+        // Avoid serializing filament profiles on unrelated preview state changes.
+        const previous = lastSavedAutoPaintRef.current;
+        if (
+            previous &&
+            AUTOPAINT_PERSISTED_KEYS.every((key) => Object.is(previous[key], threeDState[key]))
+        )
+            return;
+        const settings = Object.fromEntries(
+            AUTOPAINT_PERSISTED_KEYS.map((key) => [key, threeDState[key]])
+        ) as AutoPaintPersisted;
+        lastSavedAutoPaintRef.current = settings;
+        saveAutoPaintPersisted({ ...settings, paintMode: settings.paintMode ?? 'autopaint' });
+    }, [projectPrintSettings, threeDState]);
 
     // redraw when image changes
     useEffect(() => {
@@ -743,11 +678,6 @@ function App(): React.ReactElement | null {
     useEffect(() => {
         if (!docsOpen) {
             markLaunched();
-        }
-    }, [docsOpen]);
-
-    useEffect(() => {
-        if (!docsOpen) {
             applyAppSeo();
         }
     }, [docsOpen]);
@@ -803,17 +733,14 @@ function App(): React.ReactElement | null {
     const { handleFiles, applyQuantize } = imageActions;
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
+    const imageToolDisabled = !imageSrc || isCropMode || imageEditBusy || imageCanvasLoading;
     const projectBlocked =
         imageEditBusy ||
         recoveringImage ||
         threeDBuildBusy ||
         isImporting ||
         isCropMode ||
-        paletteEditorOpen ||
-        calibrationDialogOpen ||
-        profileSaveNewOpen ||
-        profileRenameOpen ||
-        filamentEditing;
+        editorModalOpen;
     const project = useProjectWorkspace({
         blocked: projectBlocked,
         imageCanvas,
@@ -872,64 +799,46 @@ function App(): React.ReactElement | null {
             replaceWorkspaceImage(src);
         },
     });
-    const colorCleanup = useColorCleanup({
+    const closeShapeEdgeTool = useCallback(() => setShapeEdgeTool(null), []);
+    const commonImageToolParams = {
         imageSrc,
         imageCanvas,
+        blocked: mode !== '2d' || isCropMode || imageEditBusy || imageCanvasLoading,
+        hasPendingTouchUps: () => !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
+        beginProcessingEdit: imageActions.beginProcessingEdit,
+        onWorkingChange: imageActions.onColorCleanupWorkingChange,
+        onProgress: (value: number) => {
+            const clamped = clampProgress(value);
+            setProcessingProgress(clamped);
+            setProcessingStep((step) => ({ ...step, stepProgress: clamped }));
+        },
+    };
+    const commitImageUrl = (url: string) => {
+        invalidate();
+        setImage(url, true);
+    };
+    const commitCanvasToolImage = (url: string, canvas: HTMLCanvasElement) => {
+        invalidate();
+        prepareImageCanvas(url, canvas);
+        setImage(url, true);
+    };
+    const colorCleanup = useColorCleanup({
+        ...commonImageToolParams,
         swatches,
         swatchesLoading,
-        blocked: mode !== '2d' || isCropMode || imageEditBusy || imageCanvasLoading,
-        hasPendingTouchUps: () => !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
-        beginProcessingEdit: imageActions.beginProcessingEdit,
-        onWorkingChange: imageActions.onColorCleanupWorkingChange,
-        onProgress: (value) => {
-            setProcessingProgress(clampProgress(value));
-            setProcessingStep((step) => ({ ...step, stepProgress: clampProgress(value) }));
-        },
-        commitImage: (url) => {
-            invalidate();
-            setImage(url, true);
-        },
+        commitImage: commitImageUrl,
     });
-    const closeShapeEdgeTool = useCallback(() => setShapeEdgeTool(null), []);
     const borderTool = useBorderTool({
+        ...commonImageToolParams,
         active: shapeEdgeTool === 'border' && mode === '2d' && !!imageSrc,
-        imageSrc,
-        imageCanvas,
         swatches,
-        blocked: mode !== '2d' || isCropMode || imageEditBusy || imageCanvasLoading,
-        hasPendingTouchUps: () => !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
-        beginProcessingEdit: imageActions.beginProcessingEdit,
-        onWorkingChange: imageActions.onColorCleanupWorkingChange,
-        onProgress: (value) => {
-            setProcessingProgress(clampProgress(value));
-            setProcessingStep((step) => ({ ...step, stepProgress: clampProgress(value) }));
-        },
-        // The bordered canvas is the new snapshot, so the image never shows without it.
-        commitImage: (url, canvas) => {
-            invalidate();
-            prepareImageCanvas(url, canvas);
-            setImage(url, true);
-        },
+        commitImage: commitCanvasToolImage,
         onClose: closeShapeEdgeTool,
     });
     const roundEdgesTool = useRoundEdgesTool({
+        ...commonImageToolParams,
         active: shapeEdgeTool === 'round-edges' && mode === '2d' && !!imageSrc,
-        imageSrc,
-        imageCanvas,
-        blocked: mode !== '2d' || isCropMode || imageEditBusy || imageCanvasLoading,
-        hasPendingTouchUps: () => !!canvasPreviewRef.current?.hasPendingTouchUps?.(),
-        beginProcessingEdit: imageActions.beginProcessingEdit,
-        onWorkingChange: imageActions.onColorCleanupWorkingChange,
-        onProgress: (value) => {
-            setProcessingProgress(clampProgress(value));
-            setProcessingStep((step) => ({ ...step, stepProgress: clampProgress(value) }));
-        },
-        // The rounded canvas is the new snapshot, so the image never shows without the edit.
-        commitImage: (url, canvas) => {
-            invalidate();
-            prepareImageCanvas(url, canvas);
-            setImage(url, true);
-        },
+        commitImage: commitCanvasToolImage,
         onClose: closeShapeEdgeTool,
     });
     useImageHistoryShortcuts({
@@ -1260,21 +1169,13 @@ function App(): React.ReactElement | null {
                                             />
                                             <ImageResizePanel
                                                 imageDimensions={imageDimensions}
-                                                disabled={
-                                                    !imageSrc ||
-                                                    isCropMode ||
-                                                    imageEditBusy ||
-                                                    imageCanvasLoading
-                                                }
+                                                disabled={imageToolDisabled}
                                                 onApply={imageActions.resizeCurrentImage}
                                             />
                                             <DeditherPanel
                                                 beginEdit={imageActions.beginProcessingEdit}
                                                 canvasRef={canvasPreviewRef}
-                                                onApplyResult={(url) => {
-                                                    invalidate();
-                                                    setImage(url, true);
-                                                }}
+                                                onApplyResult={commitImageUrl}
                                                 onWorkingChange={
                                                     imageActions.onDeditherWorkingChange
                                                 }
@@ -1294,45 +1195,23 @@ function App(): React.ReactElement | null {
                                                 algorithm={algorithm}
                                                 setAlgorithm={setAlgorithm}
                                                 onApply={() => applyQuantize(canvasPreviewRef)}
-                                                disabled={
-                                                    !imageSrc ||
-                                                    isCropMode ||
-                                                    imageEditBusy ||
-                                                    imageCanvasLoading
-                                                }
+                                                disabled={imageToolDisabled}
                                                 applying={isQuantizing}
-                                                selectedPalette={selectedPalette}
-                                                selectedPaletteIds={selectedPaletteIds}
                                                 checkedPaletteColors={checkedPaletteColors}
-                                                onPaletteSelectionChange={setSelectedPaletteIds}
                                                 keepDetail={keepDetail}
                                                 onKeepDetailChange={setKeepDetail}
-                                                paletteGap={
-                                                    // The note describes the image the last Apply
-                                                    // made with this palette; any later edit, Undo,
-                                                    // palette change or palette edit hides it.
-                                                    visiblePaletteGap(paletteGap, {
-                                                        imageSrc,
-                                                        paletteIds: selectedPaletteIds,
-                                                        colors: checkedPaletteColors,
-                                                    })
-                                                }
+                                                paletteGap={visiblePaletteGap(paletteGap, {
+                                                    imageSrc,
+                                                    paletteIds: selectedPaletteIds,
+                                                    colors: checkedPaletteColors,
+                                                })}
                                                 onReset={() => {
                                                     setFinalColors(16);
                                                     setAlgorithm('kmeans');
                                                     setSelectedPalette('auto');
                                                     setKeepDetail(false);
                                                 }}
-                                                allPalettes={allPalettes}
-                                                customPalettes={customPalettes}
-                                                importFeedback={paletteImportFeedback}
-                                                importInputRef={paletteImportInputRef}
-                                                onCreatePalette={handleCreatePalette}
-                                                onUpdatePalette={handleUpdatePalette}
-                                                onClonePalette={handleClonePalette}
-                                                onDeletePalette={handleDeletePalette}
-                                                onExportPalette={handleExportPalette}
-                                                onImportPaletteFile={handleImportPaletteFile}
+                                                paletteManager={paletteManager}
                                                 paletteEditorOpen={paletteEditorOpen}
                                                 onPaletteEditorOpenChange={setPaletteEditorOpen}
                                             />
@@ -1515,7 +1394,7 @@ function App(): React.ReactElement | null {
                                         )}
                                         {(isQuantizing || isDedithering || isCleaningColors) && (
                                             <ProgressOverlay
-                                                title={progressOperationTitle()}
+                                                title={t('messages:progress.processImage')}
                                                 stepLabel={
                                                     processingStep.label ??
                                                     progressStepName(processingLabel)
@@ -1568,7 +1447,6 @@ function App(): React.ReactElement | null {
                                                     imageCanvas={
                                                         builtModelValid ? imageCanvas : null
                                                     }
-                                                    baseSliceHeight={0}
                                                     layerHeight={builtModelState.layerHeight}
                                                     slicerFirstLayerHeight={
                                                         builtModelState.slicerFirstLayerHeight

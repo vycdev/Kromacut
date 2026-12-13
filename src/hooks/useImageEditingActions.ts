@@ -9,6 +9,7 @@ import type { useImageImport } from './useImageImport';
 import type { useImageCanvas } from './useImageCanvas';
 import type { useProcessingState } from './useProcessingState';
 import type { useQuantize } from './useQuantize';
+import { canvasToPngBlob } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 
 interface Params {
@@ -154,9 +155,7 @@ export function useImageEditingActions({
             ctx.imageSmoothingEnabled = true;
             ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(img, 0, 0, target.width, target.height);
-            const blob = await new Promise<Blob | null>((resolve) =>
-                canvas.toBlob(resolve, 'image/png')
-            );
+            const blob = await canvasToPngBlob(canvas);
             if (blob && current()) commit(blob);
         } catch (error) {
             if (current()) {
@@ -252,34 +251,27 @@ export function useImageEditingActions({
             processing.setProcessingIndeterminate(false);
         }
     };
-    const onDeditherWorkingChange = (working: boolean) => {
-        processing.setIsDedithering(working);
+    const setToolWorking = (
+        setFlag: (working: boolean) => void,
+        working: boolean,
+        processingLabel: string,
+        stepLabel = processingLabel
+    ) => {
+        setFlag(working);
         if (working) {
-            processing.setProcessingLabel('Dedithering...');
-            setProcessingStep({
-                stepIndex: 1,
-                stepCount: 1,
-                label: 'Dedithering pass 1',
-                stepProgress: 0,
-            });
+            processing.setProcessingLabel(processingLabel);
+            setProcessingStep({ stepIndex: 1, stepCount: 1, label: stepLabel, stepProgress: 0 });
             processing.setProcessingProgress(0);
             processing.setProcessingIndeterminate(false);
         } else {
             endProcessingEdit();
         }
     };
+    const onDeditherWorkingChange = (working: boolean) =>
+        setToolWorking(processing.setIsDedithering, working, 'Dedithering...', 'Dedithering pass 1');
     /** Clean edges and Merge small colors own the edit lock like Dedither does. */
-    const onColorCleanupWorkingChange = (working: boolean, label: string) => {
-        processing.setIsCleaningColors(working);
-        if (working) {
-            processing.setProcessingLabel(label);
-            setProcessingStep({ stepIndex: 1, stepCount: 1, label, stepProgress: 0 });
-            processing.setProcessingProgress(0);
-            processing.setProcessingIndeterminate(false);
-        } else {
-            endProcessingEdit();
-        }
-    };
+    const onColorCleanupWorkingChange = (working: boolean, label: string) =>
+        setToolWorking(processing.setIsCleaningColors, working, label);
     return {
         beginEdit,
         beginProcessingEdit,

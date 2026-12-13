@@ -5,13 +5,13 @@ import {
     MAX_STACK_MATRIX_SAMPLES,
     MAX_STACK_MATRIX_RECIPE_LAYERS,
     type StackMatrixCalibrationV1,
-} from './appearanceProfile';
-import { blendColors, hexToRgb, rgbToHex, type RGB } from './autoPaint';
-import { channelHdsForSubstrate } from './calibration';
-import { rgbToLab, type Rgb } from './colorDifference';
-import { fingerprintJson } from './fingerprint';
-import { createProjectiveMapper, type MatrixPhotoPoint } from './stackMatrixPhotoAlignment';
-import { planAdaptiveStackMatrix } from './stackMatrixPlanning';
+} from './appearanceProfile.ts';
+import { blendColors, hexToRgb, rgbToHex, type RGB } from './autoPaint.ts';
+import { channelHdsForSubstrate } from './calibration.ts';
+import { rgbToLab, type Rgb } from './colorDifference.ts';
+import { fingerprintJson } from './fingerprint.ts';
+import { createProjectiveMapper, type MatrixPhotoPoint } from './stackMatrixPhotoAlignment.ts';
+import { planAdaptiveStackMatrix } from './stackMatrixPlanning.ts';
 
 export type { MatrixPhotoPoint } from './stackMatrixPhotoAlignment';
 

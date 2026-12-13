@@ -6,8 +6,8 @@ import {
     type AutoPaintImageSwatch,
     type AutoPaintResult,
     type Lab,
-} from './autoPaint';
-import { resolveAppearanceRankModel, type ResolvedAppearancePrediction } from './appearanceModel';
+} from './autoPaint.ts';
+import { resolveAppearanceRankModel, type ResolvedAppearancePrediction } from './appearanceModel.ts';
 import type { AppearanceProfileV1 } from './appearanceProfile';
 import type { OptimizerDiagnosticEvent } from './optimizer';
 import type { FrontlitCalibrationDiagnostics } from './calibration';

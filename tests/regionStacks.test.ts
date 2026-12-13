@@ -1,22 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadViteModule } from './helpers/viteModule.ts';
 import type { Filament, RegionStack } from '../src/types/index.ts';
-
-// autoPaint.ts reaches an extensionless-import graph, so load through Vite.
-const { generateAutoLayers, hexToRgb, rgbToLab } =
-    await loadViteModule<typeof import('../src/lib/autoPaint.ts')>('/src/lib/autoPaint.ts');
-const { deltaE2000Lab } = await loadViteModule<typeof import('../src/lib/colorDifference.ts')>(
-    '/src/lib/colorDifference.ts'
-);
-const {
+import { generateAutoLayers, hexToRgb, rgbToLab } from '../src/lib/autoPaint.ts';
+import { deltaE2000Lab } from '../src/lib/colorDifference.ts';
+import {
     planRegionStacks,
     regionStackLayerSets,
     estimateRegionStackToolChanges,
     RegionLayerUsage,
     MAX_REGION_STACK_TARGETS,
     REGION_STACK_MASK_BUDGET,
-} = await loadViteModule<typeof import('../src/lib/regionStacks.ts')>('/src/lib/regionStacks.ts');
+} from '../src/lib/regionStacks.ts';
 
 const LAYER_HEIGHT = 0.12;
 const FIRST_LAYER_HEIGHT = 0.2;

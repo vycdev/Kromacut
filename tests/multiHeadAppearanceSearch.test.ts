@@ -1,36 +1,30 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadViteModule } from './helpers/viteModule.ts';
 import type { AppearanceRankModelV1 } from '../src/types/appearance.ts';
 import type { ThreeDControlsStateShape } from '../src/types/index.ts';
-
-const { hexToRgb, rgbToLab, rgbToHex, generateAutoLayers } =
-    await loadViteModule<typeof import('../src/lib/autoPaint.ts')>('/src/lib/autoPaint.ts');
-const {
+import { hexToRgb, rgbToLab, rgbToHex, generateAutoLayers } from '../src/lib/autoPaint.ts';
+import {
     buildColorRuns,
     computeColorOptimalAssignments,
     runMultiHeadLayerAnalysisColorFirst,
     APPEARANCE_SHORTLIST_SIZE,
-} = await loadViteModule<typeof import('../src/lib/multiHeadAnalysisColorFirst.ts')>(
-    '/src/lib/multiHeadAnalysisColorFirst.ts'
-);
-const { createIdentityAppearanceRankModel, resolveAppearanceRankModel, appearanceLabToRgb } =
-    await loadViteModule<typeof import('../src/lib/appearanceModel.ts')>(
-        '/src/lib/appearanceModel.ts'
-    );
-const { createPriorEffectiveOpticsModel, predictEffectiveAutoPaintColor } = await loadViteModule<
-    typeof import('../src/lib/effectiveOptics.ts')
->('/src/lib/effectiveOptics.ts');
-const { deltaE2000Lab } = await loadViteModule<typeof import('../src/lib/colorDifference.ts')>(
-    '/src/lib/colorDifference.ts'
-);
-const { multiHeadPredictedGain, multiHeadBuildSnapshot, getMultiHeadRoutingPlan } =
-    await loadViteModule<typeof import('../src/lib/multiHeadBuild.ts')>(
-        '/src/lib/multiHeadBuild.ts'
-    );
-const { buildPerColorLayerColors } = await loadViteModule<
-    typeof import('../src/lib/patchedLayersToPlan.ts')
->('/src/lib/patchedLayersToPlan.ts');
+} from '../src/lib/multiHeadAnalysisColorFirst.ts';
+import {
+    createIdentityAppearanceRankModel,
+    resolveAppearanceRankModel,
+    appearanceLabToRgb,
+} from '../src/lib/appearanceModel.ts';
+import {
+    createPriorEffectiveOpticsModel,
+    predictEffectiveAutoPaintColor,
+} from '../src/lib/effectiveOptics.ts';
+import { deltaE2000Lab } from '../src/lib/colorDifference.ts';
+import {
+    multiHeadPredictedGain,
+    multiHeadBuildSnapshot,
+    getMultiHeadRoutingPlan,
+} from '../src/lib/multiHeadBuild.ts';
+import { buildPerColorLayerColors } from '../src/lib/patchedLayersToPlan.ts';
 
 const filaments = [
     { id: 'base', color: '#101010', td: 0.4 },

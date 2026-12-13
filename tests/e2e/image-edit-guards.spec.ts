@@ -1,31 +1,38 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample, SAMPLE_IMAGE_PATH } from './helpers/sampleImage';
+import { dropFile, makeRectsPngFile } from './helpers/testImages';
+import { currentSize, resizeApply, undoButton } from './helpers/workspace';
 
 interface HeldEncoding {
     holdNextEncoding: boolean;
     releaseEncoding?: () => void;
 }
-const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
-const resizeApply = (page: Page) =>
-    page
-        .getByTestId('image-resize-percent-slider')
-        .locator('..')
-        .locator('..')
-        .getByRole('button', { name: 'Apply', exact: true });
+const previewCanvas = (page: Page) => page.getByTestId('image-dropzone').locator('canvas').first();
+const previewPixels = (page: Page) =>
+    previewCanvas(page).evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+const contrastSlider = (page: Page) =>
+    page.getByText('Contrast', { exact: true }).first().locator('../..').getByRole('slider');
 
-async function image(page: Page, size: number) {
-    const png = await page.evaluate((size) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = size;
-        const ctx = canvas.getContext('2d')!;
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 0, size, size);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(size / 2, 0, size / 2, size);
-        return canvas.toDataURL().split(',')[1];
-    }, size);
-    return { name: `${size}.png`, mimeType: 'image/png', buffer: Buffer.from(png, 'base64') };
-}
+const image = (page: Page, size: number) =>
+    makeRectsPngFile(page, `${size}.png`, size, size, [
+        [0, 0, size, size, '#000000'],
+        [size / 2, 0, size / 2, size, '#ffffff'],
+    ]);
+
+const dispatchCtrlKey = (page: Page, key: string, code: string) =>
+    page.evaluate(
+        ({ key, code }) =>
+            window.dispatchEvent(
+                new KeyboardEvent('keydown', {
+                    key,
+                    code,
+                    ctrlKey: true,
+                    bubbles: true,
+                    cancelable: true,
+                })
+            ),
+        { key, code }
+    );
 async function holdNextEncoding(page: Page) {
     await page.evaluate(() => {
         (window as unknown as HeldEncoding).holdNextEncoding = true;
@@ -175,17 +182,7 @@ test('@smoke Ctrl+Y redoes in 2D, respects fields and follows the physical Y key
     // A Ukrainian layout reports `н` for the physical Y key.
     await page.keyboard.press('Control+z');
     await expect(currentSize(page)).toContainText('1024x1024');
-    await page.evaluate(() =>
-        window.dispatchEvent(
-            new KeyboardEvent('keydown', {
-                key: 'н',
-                code: 'KeyY',
-                ctrlKey: true,
-                bubbles: true,
-                cancelable: true,
-            })
-        )
-    );
+    await dispatchCtrlKey(page, 'н', 'KeyY');
     await expect(currentSize(page)).toContainText('512x512');
     await expect(redo).toBeDisabled();
 });
@@ -224,18 +221,10 @@ for (const operation of ['quantize', 'dedither']) {
         ).toBeDisabled();
         // Programmatic change events must be guarded too, even when disabled UI is bypassed.
         await input.setInputFiles(rejectedFile);
-        const transfer = await page.evaluateHandle(
-            (bytes) => {
-                const data = new DataTransfer();
-                data.items.add(
-                    new File([new Uint8Array(bytes)], 'dropped.png', { type: 'image/png' })
-                );
-                return data;
-            },
-            [...rejectedFile.buffer]
-        );
-        await page.getByTestId('image-dropzone').dispatchEvent('drop', { dataTransfer: transfer });
-        await transfer.dispose();
+        await dropFile(page, page.getByTestId('image-dropzone'), {
+            ...rejectedFile,
+            name: 'dropped.png',
+        });
         await blur(page);
         await page.keyboard.press('Control+z');
         await page.keyboard.press('Meta+Shift+z');
@@ -295,7 +284,7 @@ for (const reenter of [false, true]) {
     test(`@smoke Cancel Crop discards a crop still saving${reenter ? ' after crop is reopened' : ''}`, async ({
         page,
     }) => {
-        const undo = page.getByRole('button', { name: 'Undo', exact: true });
+        const undo = undoButton(page);
         const redo = page.locator('button[aria-label="Redo"]');
         await page.getByRole('button', { name: 'Crop', exact: true }).click();
         await holdNextEncoding(page);
@@ -375,8 +364,8 @@ for (const operation of ['quantize', 'dedither']) {
     test(`@smoke a text draft survives ${operation} without output and still commits to history`, async ({
         page,
     }) => {
-        const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-        const pixels = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+        const preview = previewCanvas(page);
+        const pixels = () => previewPixels(page);
         const before = await pixels();
         await page.getByTestId('touchup-tool-text').click();
         const box = (await preview.boundingBox())!;
@@ -490,8 +479,8 @@ for (const operation of ['quantize', 'dedither']) {
     test(`@smoke a brush stroke still saving when ${operation} starts is rolled back`, async ({
         page,
     }) => {
-        const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-        const pixels = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+        const preview = previewCanvas(page);
+        const pixels = () => previewPixels(page);
         const before = await pixels();
         await page.getByTestId('touchup-tool-brush').click();
         const box = (await preview.boundingBox())!;
@@ -521,8 +510,8 @@ for (const operation of ['quantize', 'dedither']) {
     });
 
     test(`@smoke a brush stroke in progress stops when ${operation} starts`, async ({ page }) => {
-        const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-        const pixels = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+        const preview = previewCanvas(page);
+        const pixels = () => previewPixels(page);
         const before = await pixels();
         await page.getByTestId('touchup-tool-brush').click();
         const box = (await preview.boundingBox())!;
@@ -570,17 +559,7 @@ test('@smoke Ctrl+Z ignores an open select list and follows the physical Z key',
 
     // A Ukrainian layout reports `я` for the physical Z key.
     await blur(page);
-    await page.evaluate(() =>
-        window.dispatchEvent(
-            new KeyboardEvent('keydown', {
-                key: 'я',
-                code: 'KeyZ',
-                ctrlKey: true,
-                bubbles: true,
-                cancelable: true,
-            })
-        )
-    );
+    await dispatchCtrlKey(page, 'я', 'KeyZ');
     await expect(currentSize(page)).toContainText('64x64');
     await expect(redo).toBeEnabled();
 });
@@ -588,15 +567,8 @@ test('@smoke Ctrl+Z ignores an open select list and follows the physical Z key',
 test('@smoke a keyboard adjustment commits before dedither takes the edit lock', async ({
     page,
 }) => {
-    const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-    const pixels = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
-    const before = await pixels();
-    await page
-        .getByText('Contrast', { exact: true })
-        .first()
-        .locator('../..')
-        .getByRole('slider')
-        .focus();
+    const before = await previewPixels(page);
+    await contrastSlider(page).focus();
     // Minimum contrast turns the black and white fixture grey.
     await page.keyboard.press('Home');
     // Clicking Dedither blurs the slider first; its commit must not wait a frame.
@@ -606,21 +578,14 @@ test('@smoke a keyboard adjustment commits before dedither takes the edit lock',
     await failProcessingEncodes(page, false);
     // Processing read the adjusted image, and the preview shows the slider's value.
     expect(await processingInputs(page)).toEqual([false]);
-    await expect.poll(pixels).not.toBe(before);
+    await expect.poll(() => previewPixels(page)).not.toBe(before);
 });
 
 test('@smoke a drag commit still pending a frame lands before dedither takes the edit lock', async ({
     page,
 }) => {
-    const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-    const pixels = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
-    const before = await pixels();
-    await page
-        .getByText('Contrast', { exact: true })
-        .first()
-        .locator('../..')
-        .getByRole('slider')
-        .focus();
+    const before = await previewPixels(page);
+    await contrastSlider(page).focus();
     await page.keyboard.press('Home');
     await failProcessingEncodes(page, true);
     // Release the drag, then move focus and click within the same frame, before the
@@ -633,18 +598,12 @@ test('@smoke a drag commit still pending a frame lands before dedither takes the
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
     await failProcessingEncodes(page, false);
     expect(await processingInputs(page)).toEqual([false]);
-    await expect.poll(pixels).not.toBe(before);
+    await expect.poll(() => previewPixels(page)).not.toBe(before);
 });
 
 test('@smoke a slider value React has not rendered yet still commits on blur', async ({ page }) => {
-    const preview = page.getByTestId('image-dropzone').locator('canvas').first();
-    const pixels = () => preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
-    const before = await pixels();
-    const slider = page
-        .getByText('Contrast', { exact: true })
-        .first()
-        .locator('../..')
-        .getByRole('slider');
+    const before = await previewPixels(page);
+    const slider = contrastSlider(page);
     await slider.focus();
     await failProcessingEncodes(page, true);
     // Change the value, move focus and click in one task, before React renders the change.
@@ -659,5 +618,5 @@ test('@smoke a slider value React has not rendered yet still commits on blur', a
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
     await failProcessingEncodes(page, false);
     expect(await processingInputs(page)).toEqual([false]);
-    await expect.poll(pixels).not.toBe(before);
+    await expect.poll(() => previewPixels(page)).not.toBe(before);
 });

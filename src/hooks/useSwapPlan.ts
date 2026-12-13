@@ -1,12 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { translateRuntimeMessage } from '../lib/runtimeMessages';
+import { translateRuntimeMessage } from '../lib/runtimeMessages.ts';
 import type { Swatch, Filament, MultiHeadRangeAssignment, SmoothMeshingStrength } from '../types';
 import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
 import type { WindowResult } from '../lib/multiHeadAnalysis';
-import { buildMultiHeadSchedule } from '../lib/multiHeadSchedule';
-import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
-import type { MultiHeadNozzleEntry, MultiHeadScheduleEvent } from '../lib/multiHeadSchedule';
+import { buildMultiHeadSchedule } from '../lib/multiHeadSchedule.ts';
+import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight.ts';
+import type { MultiHeadNozzleEntry, MultiHeadScheduleEvent } from '../lib/multiHeadSchedule.ts';
 
 export type { MultiHeadNozzleEntry, MultiHeadScheduleEvent };
 

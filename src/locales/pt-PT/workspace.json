@@ -280,9 +280,6 @@
     "multiPlateOnline": "MÚLTIPLAS MESAS ATIVADAS",
     "experimentalFeature": "funcionalidade experimental"
   },
-  "multiImageMode": {
-    "multiImageModeComingSoon": "Modo de múltiplas imagens — em breve."
-  },
   "adjustments": {
     "exposure": "Exposição",
     "contrast": "Contraste",
@@ -309,9 +306,7 @@
     "droppedAtPosition": "Item ordenável “{{item}}” solto na posição {{position}} de {{total}}.",
     "droppedUnchanged": "Item ordenável “{{item}}” solto. Não foram efetuadas alterações.",
     "cancelled": "Ordenação cancelada. O item “{{item}}” voltou à posição {{position}} de {{total}}.",
-    "instructionsVertical": "Para selecionar um item ordenável, prima Espaço ou Enter. Durante o arrastamento, use as setas para cima e para baixo para o mover. Prima novamente Espaço ou Enter para o soltar na nova posição, ou Escape para cancelar.",
-    "instructionsHorizontal": "Para selecionar um item ordenável, prima Espaço ou Enter. Durante o arrastamento, use as setas para a esquerda e para a direita para o mover. Prima novamente Espaço ou Enter para o soltar na nova posição, ou Escape para cancelar.",
-    "instructionsGrid": "Para selecionar um item ordenável, prima Espaço ou Enter. Durante o arrastamento, use as teclas de seta para o mover. Prima novamente Espaço ou Enter para o soltar na nova posição, ou Escape para cancelar."
+    "instructionsVertical": "Para selecionar um item ordenável, prima Espaço ou Enter. Durante o arrastamento, use as setas para cima e para baixo para o mover. Prima novamente Espaço ou Enter para o soltar na nova posição, ou Escape para cancelar."
   },
   "startScreen": {
     "title": "Largue uma imagem para começar",

@@ -47,6 +47,23 @@ interface Props {
     children?: React.ReactNode;
 }
 
+function formatRgbaHex(r: number, g: number, b: number, a: number): string {
+    return (
+        '#' +
+        [r, g, b, Math.round(a * 255)]
+            .map((v) => v.toString(16).padStart(2, '0'))
+            .join('')
+    );
+}
+
+function parseHexRgb(hex: string): { r: number; g: number; b: number } {
+    return {
+        r: parseInt(hex.slice(0, 2), 16) || 0,
+        g: parseInt(hex.slice(2, 4), 16) || 0,
+        b: parseInt(hex.slice(4, 6), 16) || 0,
+    };
+}
+
 /** Ends pick mode and closes the popover when the card collapses or the panel unmounts. */
 const ResetOnUnmount: React.FC<{ onUnmount: () => void }> = ({ onUnmount }) => {
     useEffect(() => onUnmount, [onUnmount]);
@@ -214,18 +231,11 @@ export const SwatchesPanel: React.FC<Props> = ({
         if (openSwatch) {
             // initialize picker color and RGBA from the swatch
             const hex = (openSwatch.hex || '#000000').replace(/^#/, '');
-            const r = parseInt(hex.slice(0, 2), 16) || 0;
-            const g = parseInt(hex.slice(2, 4), 16) || 0;
-            const b = parseInt(hex.slice(4, 6), 16) || 0;
+            const { r, g, b } = parseHexRgb(hex);
             const a = typeof openSwatch.a === 'number' ? openSwatch.a / 255 : 1;
             setRgba({ r, g, b, a });
             // include alpha byte in the displayed hex (RRGGBBAA)
-            const aHex = Math.round(a * 255)
-                .toString(16)
-                .padStart(2, '0');
-            setPickerColor(
-                '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('') + aHex
-            );
+            setPickerColor(formatRgbaHex(r, g, b, a));
         }
     }, [openSwatch]);
 
@@ -387,23 +397,9 @@ export const SwatchesPanel: React.FC<Props> = ({
                             <div className="flex justify-center">
                                 <RgbaColorPicker
                                     color={rgba}
-                                    onChange={(c: {
-                                        r: number;
-                                        g: number;
-                                        b: number;
-                                        a: number;
-                                    }) => {
+                                    onChange={(c) => {
                                         setRgba(c);
-                                        const aHex = Math.round(c.a * 255)
-                                            .toString(16)
-                                            .padStart(2, '0');
-                                        setPickerColor(
-                                            '#' +
-                                                [c.r, c.g, c.b]
-                                                    .map((v) => v.toString(16).padStart(2, '0'))
-                                                    .join('') +
-                                                aHex
-                                        );
+                                        setPickerColor(formatRgbaHex(c.r, c.g, c.b, c.a));
                                     }}
                                 />
                             </div>
@@ -419,28 +415,18 @@ export const SwatchesPanel: React.FC<Props> = ({
                                         const v = e.target.value;
                                         if (/^#?[0-9a-fA-F]{0,8}$/.test(v)) {
                                             const hex = v.startsWith('#') ? v.slice(1) : v;
-                                            if (hex.length === 8) {
-                                                const r = parseInt(hex.slice(0, 2), 16) || 0;
-                                                const g = parseInt(hex.slice(2, 4), 16) || 0;
-                                                const b = parseInt(hex.slice(4, 6), 16) || 0;
-                                                const a =
-                                                    (parseInt(hex.slice(6, 8), 16) || 255) / 255;
+                                            if (hex.length === 8 || hex.length === 6) {
+                                                const rgb = parseHexRgb(hex);
                                                 setRgba((p) => ({
                                                     ...p,
-                                                    r,
-                                                    g,
-                                                    b,
-                                                    a,
-                                                }));
-                                            } else if (hex.length === 6) {
-                                                const r = parseInt(hex.slice(0, 2), 16) || 0;
-                                                const g = parseInt(hex.slice(2, 4), 16) || 0;
-                                                const b = parseInt(hex.slice(4, 6), 16) || 0;
-                                                setRgba((p) => ({
-                                                    ...p,
-                                                    r,
-                                                    g,
-                                                    b,
+                                                    ...rgb,
+                                                    ...(hex.length === 8
+                                                        ? {
+                                                              a:
+                                                                  (parseInt(hex.slice(6, 8), 16) ||
+                                                                      255) / 255,
+                                                          }
+                                                        : null),
                                                 }));
                                             }
                                             setPickerColor(v.startsWith('#') ? v : '#' + v);
@@ -466,29 +452,14 @@ export const SwatchesPanel: React.FC<Props> = ({
                                     onClick={() => {
                                         if (!openSwatch) return;
                                         let hex = pickerColor || '';
-                                        const normFromRgba = () => {
-                                            const { r, g, b, a } = rgba;
-                                            const aHex = Math.round(a * 255)
-                                                .toString(16)
-                                                .padStart(2, '0');
-                                            return (
-                                                '#' +
-                                                [r, g, b]
-                                                    .map((v) => v.toString(16).padStart(2, '0'))
-                                                    .join('') +
-                                                aHex
-                                            );
-                                        };
                                         if (!/^#?[0-9a-fA-F]{6,8}$/.test(hex)) {
-                                            hex = normFromRgba();
+                                            hex = formatRgbaHex(rgba.r, rgba.g, rgba.b, rgba.a);
                                         } else {
-                                            if (!hex.startsWith('#')) hex = '#' + hex;
-                                            hex = '#' + hex.slice(1).toLowerCase();
+                                            hex = `#${hex.replace(/^#/, '').toLowerCase()}`;
                                             if (hex.length === 7) {
-                                                const aHex = Math.round(rgba.a * 255)
+                                                hex += Math.round(rgba.a * 255)
                                                     .toString(16)
                                                     .padStart(2, '0');
-                                                hex = hex + aHex;
                                             }
                                         }
                                         // Not started yet (another edit is being saved): stay open.

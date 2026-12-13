@@ -1,34 +1,24 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
-import { fakeDesktopAfterLoad } from './helpers/fakeDesktop';
 import { storedProfilesText } from './helpers/appStorage';
+import { installDesktopSaveMock } from './helpers/fakeDesktop';
+import { expectValidBinaryStl } from './helpers/model3d';
+import {
+    collectPageErrors,
+    importFilamentProfile,
+    openAutoPaintTab,
+    TWO_COLOR_PROFILE_PATH,
+} from './helpers/workspace';
 
 type Format = 'stl' | '3mf';
-type Outcome = 'cancel' | 'failure' | 'success';
-interface SaveState {
-    outcome: Outcome;
-    calls: Array<{ command: string; args: unknown }>;
-    chunks: number[][];
-}
-type Desktop = Window & {
-    hdSave: SaveState;
-    finishHdSave: () => void;
-};
 
 async function openWedge(page: Page, format: Format) {
     await page.addInitScript(() => localStorage.clear());
     await page.goto('/app');
     await expect(page.getByTestId('image-file-input')).toBeAttached();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
-    await page
-        .getByTestId('autopaint-profile-import-input')
-        .setInputFiles(
-            fileURLToPath(new URL('../assets/filament-profiles/2_Colors.kapp', import.meta.url))
-        );
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible();
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, TWO_COLOR_PROFILE_PATH);
     await page.getByRole('button', { name: 'Calibrate', exact: true }).click();
     const dialog = page.getByRole('alertdialog');
     await dialog.getByRole('button', { name: /^Select all/ }).click();
@@ -42,43 +32,6 @@ async function openWedge(page: Page, format: Format) {
     return dialog;
 }
 
-async function installDesktopSave(page: Page, path: string) {
-    await fakeDesktopAfterLoad(
-        page,
-        (desktop, chosenPath) => {
-            const host = window as unknown as Desktop;
-            const commands = [
-                'plugin:dialog|save',
-                'plugin:fs|open',
-                'plugin:fs|write',
-                'plugin:resources|close',
-                'plugin:dialog|message',
-            ];
-            desktop.handle(commands, (args: { rid: number; data: Uint8Array }, command) => {
-                const state = host.hdSave;
-                if (command === 'plugin:fs|write') {
-                    const { rid, data } = args;
-                    state.calls.push({ command, args: { rid, byteLength: data.byteLength } });
-                    if (state.outcome === 'failure') throw new Error('Mock disk write failure');
-                    state.chunks.push(Array.from(data));
-                    return data.byteLength;
-                }
-                state.calls.push({ command, args });
-                if (command === 'plugin:dialog|save') {
-                    // Keep the dialog pending so busy-state behavior is observable.
-                    return new Promise((resolve) => {
-                        host.finishHdSave = () =>
-                            resolve(state.outcome === 'cancel' ? null : chosenPath);
-                    });
-                }
-                if (command === 'plugin:fs|open') return 91;
-                if (command === 'plugin:dialog|message') return 'Ok';
-            });
-        },
-        path
-    );
-}
-
 async function expectMeasurePlan(dialog: Locator, maxLayers: number) {
     await dialog.getByRole('button', { name: 'Next: Enter Results', exact: true }).click();
     await expect(dialog.getByRole('heading', { name: 'Enter Opacity Layers' })).toBeVisible();
@@ -90,9 +43,7 @@ async function expectMeasurePlan(dialog: Locator, maxLayers: number) {
 
 async function inspectExport(bytes: Buffer, format: Format) {
     if (format === 'stl') {
-        const triangles = bytes.readUInt32LE(80);
-        expect(triangles).toBeGreaterThan(0);
-        expect(bytes.byteLength).toBe(84 + triangles * 50);
+        expectValidBinaryStl(bytes);
     } else {
         const zip = await JSZip.loadAsync(bytes);
         const settings = JSON.parse(
@@ -108,8 +59,7 @@ for (const format of ['stl', '3mf'] as const) {
     test(`@smoke HD calibration ${format.toUpperCase()} uses desktop Save As and preserves browser downloads`, async ({
         page,
     }) => {
-        const errors: string[] = [];
-        page.on('pageerror', (error) => errors.push(error.message));
+        const errors = collectPageErrors(page);
         const dialog = await openWedge(page, format);
         const downloadButton = dialog.getByRole('button', {
             name: `Download ${format.toUpperCase()}`,
@@ -133,21 +83,21 @@ for (const format of ['stl', '3mf'] as const) {
         await maxLayersInput.fill('12');
         await maxLayersInput.press('Tab');
         const path = `C:\\mock-save-dialog\\calibration.${format}`;
-        await installDesktopSave(page, path);
+        // Keep the dialog pending so busy-state behavior is observable.
+        const desktopSave = await installDesktopSaveMock(page, {
+            selectedPath: path,
+            failureMessage: 'Mock disk write failure',
+            holdSaveDialog: true,
+        });
         const browserDownloads: string[] = [];
         page.on('download', (item) => browserDownloads.push(item.suggestedFilename()));
         const profilesBefore = await storedProfilesText(page);
 
         for (const outcome of ['cancel', 'failure', 'success'] as const) {
-            await page.evaluate((value) => {
-                (window as unknown as Desktop).hdSave = { outcome: value, calls: [], chunks: [] };
-            }, outcome);
+            await desktopSave.reset(outcome);
             await downloadButton.click();
             await expect
-                .poll(
-                    () => page.evaluate(() => (window as unknown as Desktop).hdSave.calls.length),
-                    { timeout: 5000 }
-                )
+                .poll(async () => (await desktopSave.state()).calls.length, { timeout: 5000 })
                 .toBe(1);
             await expect(
                 dialog.getByRole('button', { name: 'Saving…', exact: true })
@@ -164,9 +114,9 @@ for (const format of ['stl', '3mf'] as const) {
                 dialog.getByRole('tab', { name: 'Palette Proof', exact: true })
             ).toBeDisabled();
 
-            await page.evaluate(() => (window as unknown as Desktop).finishHdSave());
+            await desktopSave.finishDialog();
             await expect(downloadButton).toBeEnabled();
-            const state = await page.evaluate(() => (window as unknown as Desktop).hdSave);
+            const state = await desktopSave.state();
             expect(state.calls[0]).toEqual({
                 command: 'plugin:dialog|save',
                 args: {

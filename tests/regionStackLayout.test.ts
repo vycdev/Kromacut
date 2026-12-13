@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import JSZip from 'jszip';
 import { createFlatPaintMesher, createFlatPaintSolidMesher } from '../src/lib/flatPaintMeshing.ts';
 import {
     FLAT_PAINT_CARRIER_HEX,
@@ -9,13 +8,23 @@ import {
     type FlatPaintLayout,
 } from '../src/lib/flatPaint.ts';
 import type { RegionStack, RegionStackPlan, SmoothMeshingStrength } from '../src/types/index.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
+import {
+    KROMACUT_BUILD_EXPORT_MESHES,
+    KROMACUT_LOAD_EXPORT_GEOMETRY,
+} from '../src/lib/export3mf.ts';
+import {
+    buildRegionStackLayout,
+    regionStackLabels,
+    regionStackClasses,
+} from '../src/lib/regionStacks.ts';
+import {
+    createBufferGeometryFromMeshData,
+    export3mfArchive,
+    parseMeshObjects,
+    tagPartExportUserData,
+} from './helpers/archive3mf.ts';
+import { NO_YIELD_OPTIONS as noYieldOptions } from './helpers/meshAssertions.ts';
 
-const { buildRegionStackLayout, regionStackLabels, regionStackClasses } = await loadViteModule<
-    typeof import('../src/lib/regionStacks.ts')
->('/src/lib/regionStacks.ts');
-
-const noYieldOptions = { yieldIntervalMs: Infinity, onYield: async () => undefined };
 const LAYER_HEIGHT = 0.1;
 const FIRST_LAYER_HEIGHT = 0.2;
 const CARRIER = 0.2;
@@ -169,8 +178,6 @@ test('two filaments with the same color stay separate 3MF objects', () => {
 });
 
 test('same-named same-color filaments fall back to IDs and export valid XML names', async () => {
-    const { exportObjectTo3MFBlob } =
-        await loadViteModule<typeof import('../src/lib/export3mf.ts')>('/src/lib/export3mf.ts');
     const white = (id: string, layerCount: number) => ({
         filamentId: id,
         filamentColor: '#EEEEEE',
@@ -224,18 +231,17 @@ test('same-named same-color filaments fall back to IDs and export valid XML name
     const root = new THREE.Group();
     for (const part of named.parts) {
         const mesh = await meshMask(part.mask, noYieldOptions);
-        const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
-        geometry.setIndex(mesh.indices);
-        const object = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
-        object.userData.kromacutExportGroup = part.exportGroup;
-        object.userData.kromacutFilamentHex = part.filamentHex;
-        object.userData.kromacutMaterialKey = part.exportGroup;
-        object.userData.kromacutPartName = part.partName;
-        root.add(object);
+        root.add(
+            tagPartExportUserData(
+                new THREE.Mesh(
+                    createBufferGeometryFromMeshData(mesh),
+                    new THREE.MeshBasicMaterial()
+                ),
+                part
+            )
+        );
     }
-    const zip = await JSZip.loadAsync(await (await exportObjectTo3MFBlob(root)).arrayBuffer());
-    const xml = await zip.file('3D/3dmodel.model')!.async('string');
+    const { modelXml: xml } = await export3mfArchive(root);
     assert.ok(xml.includes('name="Filament (#EEEEEE, White &amp; Pearl)"'));
     assert.ok(xml.includes('name="Filament (#EEEEEE, Pearl &lt;2&gt;)"'));
     assert.ok(!/name="[^"]*[<&](?!amp;|lt;|gt;|quot;|apos;)/.test(xml), 'object names are escaped');
@@ -244,11 +250,11 @@ test('same-named same-color filaments fall back to IDs and export valid XML name
     for (const object of root.children) {
         object.userData.kromacutPartName = `${object.userData.kromacutPartName}\u0001`;
     }
-    const controlZip = await JSZip.loadAsync(
-        await (await exportObjectTo3MFBlob(root)).arrayBuffer()
-    );
-    for (const file of ['3D/3dmodel.model', 'Metadata/model_settings.config']) {
-        const text = await controlZip.file(file)!.async('string');
+    const controlArchive = await export3mfArchive(root);
+    for (const [file, text] of [
+        ['3D/3dmodel.model', controlArchive.modelXml],
+        ['Metadata/model_settings.config', controlArchive.modelSettingsXml],
+    ]) {
         assert.ok(!text.includes('\u0001'), `${file} has no XML-forbidden characters`);
     }
 });
@@ -420,53 +426,54 @@ for (const orientation of ['face-up', 'face-down'] as const) {
     });
 }
 
-function parseObjects(modelXml: string) {
-    return Array.from(modelXml.matchAll(/<object\b([^>]*)>([\s\S]*?)<\/object>/g))
-        .filter((match) => match[2].includes('<mesh>'))
-        .map((match) => {
-            const edges = new Map<string, number>();
-            for (const triangle of match[2].matchAll(
-                /<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)" \/>/g
-            )) {
-                const [a, b, c] = [1, 2, 3].map((i) => Number(triangle[i]));
-                for (const [p, q] of [
-                    [a, b],
-                    [b, c],
-                    [c, a],
-                ]) {
-                    const key = p < q ? `${p}|${q}` : `${q}|${p}`;
-                    edges.set(key, (edges.get(key) ?? 0) + 1);
-                }
-            }
-            return {
-                name: /name="([^"]*)"/.exec(match[1])?.[1],
-                triangles: [...match[2].matchAll(/<triangle /g)].length,
-                badEdges: [...edges.values()].filter((count) => count !== 2).length,
-            };
-        });
+async function buildPartMeshes(
+    parts: FlatPaintLayout['parts'],
+    meshMask: Awaited<ReturnType<typeof createFlatPaintMesher>>
+): Promise<THREE.Mesh[]> {
+    const meshes: THREE.Mesh[] = [];
+    for (const part of parts) {
+        const mesh = await meshMask(part.mask, noYieldOptions);
+        for (let i = 2; i < mesh.positions.length; i += 3) {
+            mesh.positions[i] = part.baseZ + mesh.positions[i] * (part.topZ - part.baseZ);
+        }
+        meshes.push(
+            tagPartExportUserData(
+                new THREE.Mesh(
+                    createBufferGeometryFromMeshData(mesh),
+                    new THREE.MeshBasicMaterial()
+                ),
+                part
+            )
+        );
+    }
+    return meshes;
 }
 
-if (typeof globalThis.FileReader === 'undefined') {
-    globalThis.FileReader = class {
-        result: ArrayBuffer | null = null;
-        onload: ((event: { target: unknown }) => void) | null = null;
-        onerror: ((event: { target: unknown }) => void) | null = null;
-        readAsArrayBuffer(blob: Blob) {
-            void blob.arrayBuffer().then((buffer) => {
-                this.result = buffer;
-                this.onload?.({ target: this });
-            });
-        }
-    } as unknown as typeof FileReader;
+async function buildSolidMeshes(
+    columns: ReturnType<typeof layoutFilamentColumns>,
+    meshSolid: Awaited<ReturnType<typeof createFlatPaintSolidMesher>>,
+    preserveVertexIndices = true
+): Promise<THREE.Mesh[]> {
+    const meshes: THREE.Mesh[] = [];
+    for (const filament of columns.filaments) {
+        const mesh = await meshSolid(
+            { levels: columns.heights, profiles: columns.profiles, runs: filament.runs },
+            noYieldOptions
+        );
+        meshes.push(
+            tagPartExportUserData(
+                new THREE.Mesh(createBufferGeometryFromMeshData(mesh, true)),
+                filament,
+                { preserveVertexIndices }
+            )
+        );
+    }
+    return meshes;
 }
 
 for (const orientation of ['relief', 'face-up', 'face-down'] as const) {
     for (const strength of ['none', 'medium'] as SmoothMeshingStrength[]) {
         test(`${orientation} region stacks export closed shells, one 3MF object per filament (${strength})`, async () => {
-            const { exportObjectTo3MFBlob } =
-                await loadViteModule<typeof import('../src/lib/export3mf.ts')>(
-                    '/src/lib/export3mf.ts'
-                );
             const result = layout(orientation);
             const meshMask = await createFlatPaintMesher(
                 LABELS,
@@ -477,33 +484,20 @@ for (const orientation of ['relief', 'face-up', 'face-down'] as const) {
                 noYieldOptions
             );
             const root = new THREE.Group();
-            for (const part of result.parts) {
-                const mesh = await meshMask(part.mask, noYieldOptions);
-                for (let i = 2; i < mesh.positions.length; i += 3) {
-                    mesh.positions[i] = part.baseZ + mesh.positions[i] * (part.topZ - part.baseZ);
-                }
-                const geometry = new THREE.BufferGeometry();
-                geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
-                geometry.setIndex(mesh.indices);
-                const object = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
-                object.userData.kromacutExportGroup = part.exportGroup;
-                object.userData.kromacutFilamentHex = part.filamentHex;
-                object.userData.kromacutMaterialKey = part.exportGroup;
-                object.userData.kromacutPartName = part.partName;
-                root.add(object);
-            }
+            root.add(...(await buildPartMeshes(result.parts, meshMask)));
 
-            const zip = await JSZip.loadAsync(
-                await (await exportObjectTo3MFBlob(root)).arrayBuffer()
-            );
-            const objects = parseObjects(await zip.file('3D/3dmodel.model')!.async('string'));
+            const objects = parseMeshObjects((await export3mfArchive(root)).modelXml);
             const groups = new Set(result.parts.map((part) => part.exportGroup));
             assert.equal(objects.length, groups.size, 'one object per physical filament');
             // Foundation, red, blue, white, plus the clear carrier face-down.
             assert.equal(groups.size, orientation === 'face-down' ? 5 : 4);
             for (const object of objects) {
-                assert.ok(object.triangles > 0, `${object.name} should have geometry`);
-                assert.equal(object.badEdges, 0, `${object.name} should be closed shells`);
+                assert.ok(object.triangleCount > 0, `${object.name} should have geometry`);
+                assert.equal(
+                    object.topology.badEdgeCount,
+                    0,
+                    `${object.name} should be closed shells`
+                );
             }
         });
     }
@@ -588,11 +582,6 @@ for (const orientation of ['relief', 'face-up', 'face-down'] as const) {
     });
 
     test(`${orientation} region stack export has no walls between same-filament regions`, async () => {
-        const {
-            exportObjectTo3MFBlob,
-            KROMACUT_BUILD_EXPORT_MESHES,
-            KROMACUT_LOAD_EXPORT_GEOMETRY,
-        } = await loadViteModule<typeof import('../src/lib/export3mf.ts')>('/src/lib/export3mf.ts');
         const result = layout(orientation);
         const meshMask = await createFlatPaintMesher(
             LABELS,
@@ -602,25 +591,7 @@ for (const orientation of ['relief', 'face-up', 'face-down'] as const) {
             'medium',
             noYieldOptions
         );
-        const toMeshes = async (parts: FlatPaintLayout['parts']) => {
-            const meshes: THREE.Mesh[] = [];
-            for (const part of parts) {
-                const mesh = await meshMask(part.mask, noYieldOptions);
-                for (let i = 2; i < mesh.positions.length; i += 3) {
-                    mesh.positions[i] = part.baseZ + mesh.positions[i] * (part.topZ - part.baseZ);
-                }
-                const geometry = new THREE.BufferGeometry();
-                geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
-                geometry.setIndex(mesh.indices);
-                const object = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
-                object.userData.kromacutExportGroup = part.exportGroup;
-                object.userData.kromacutFilamentHex = part.filamentHex;
-                object.userData.kromacutMaterialKey = part.exportGroup;
-                object.userData.kromacutPartName = part.partName;
-                meshes.push(object);
-            }
-            return meshes;
-        };
+        const toMeshes = (parts: FlatPaintLayout['parts']) => buildPartMeshes(parts, meshMask);
         const meshSolid = await createFlatPaintSolidMesher(
             LABELS,
             WIDTH,
@@ -629,37 +600,9 @@ for (const orientation of ['relief', 'face-up', 'face-down'] as const) {
             'medium',
             noYieldOptions
         );
-        const toSolids = async () => {
-            const columns = layoutFilamentColumns(result.parts, WIDTH * HEIGHT);
-            const meshes: THREE.Mesh[] = [];
-            for (const filament of columns.filaments) {
-                const mesh = await meshSolid(
-                    { levels: columns.heights, profiles: columns.profiles, runs: filament.runs },
-                    noYieldOptions
-                );
-                const geometry = new THREE.BufferGeometry();
-                geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
-                geometry.setIndex(mesh.indices);
-                geometry.userData.kromacutExportGeometry = {
-                    positions: mesh.positions,
-                    indices: mesh.indices,
-                };
-                const object = new THREE.Mesh(geometry);
-                object.userData.kromacutExportGroup = filament.exportGroup;
-                object.userData.kromacutFilamentHex = filament.filamentHex;
-                object.userData.kromacutMaterialKey = filament.exportGroup;
-                object.userData.kromacutPartName = filament.partName;
-                object.userData.kromacutPreserveVertexIndices = true;
-                meshes.push(object);
-            }
-            return meshes;
-        };
-        const exportXml = async (root: THREE.Object3D) => {
-            const zip = await JSZip.loadAsync(
-                await (await exportObjectTo3MFBlob(root)).arrayBuffer()
-            );
-            return zip.file('3D/3dmodel.model')!.async('string');
-        };
+        const toSolids = () =>
+            buildSolidMeshes(layoutFilamentColumns(result.parts, WIDTH * HEIGHT), meshSolid);
+        const exportXml = async (root: THREE.Object3D) => (await export3mfArchive(root)).modelXml;
 
         // The per-class preview parts touch inside one filament object.
         const preview = new THREE.Group();
@@ -684,12 +627,9 @@ for (const orientation of ['relief', 'face-up', 'face-down'] as const) {
         lazyRoot.userData[KROMACUT_BUILD_EXPORT_MESHES] = async () => {
             const columns = layoutFilamentColumns(result.parts, WIDTH * HEIGHT);
             return columns.filaments.map((filament) => {
-                const object = new THREE.Mesh();
-                object.userData.kromacutExportGroup = filament.exportGroup;
-                object.userData.kromacutFilamentHex = filament.filamentHex;
-                object.userData.kromacutMaterialKey = filament.exportGroup;
-                object.userData.kromacutPartName = filament.partName;
-                object.userData.kromacutPreserveVertexIndices = true;
+                const object = tagPartExportUserData(new THREE.Mesh(), filament, {
+                    preserveVertexIndices: true,
+                });
                 object.userData[KROMACUT_LOAD_EXPORT_GEOMETRY] = () =>
                     meshSolid(
                         {
@@ -704,15 +644,15 @@ for (const orientation of ['relief', 'face-up', 'face-down'] as const) {
         };
         const withoutUuids = (text: string) => text.replace(/p:UUID="[^"]*"/g, '');
         assert.equal(withoutUuids(await exportXml(lazyRoot)), withoutUuids(xml));
-        const objects = parseObjects(xml);
+        const objects = parseMeshObjects(xml);
         assert.deepEqual(
             objects.map((object) => object.name),
-            parseObjects(previewXml).map((object) => object.name),
+            parseMeshObjects(previewXml).map((object) => object.name),
             'same objects in the same filament order'
         );
         for (const object of objects) {
-            assert.ok(object.triangles > 0, `${object.name} should have geometry`);
-            assert.equal(object.badEdges, 0, `${object.name} should be closed shells`);
+            assert.ok(object.triangleCount > 0, `${object.name} should have geometry`);
+            assert.equal(object.topology.badEdgeCount, 0, `${object.name} should be closed shells`);
         }
         for (const object of sameFilamentSeamLength(xml)) {
             assert.equal(object.seam, 0, `${object.name} should have no internal walls`);
@@ -745,8 +685,6 @@ for (const orientation of ['relief', 'face-up', 'face-down'] as const) {
 
 for (const strength of ['none', 'medium'] as const) {
     test(`${strength} solids joining different labels diagonally export manifold`, async () => {
-        const { exportObjectTo3MFBlob } =
-            await loadViteModule<typeof import('../src/lib/export3mf.ts')>('/src/lib/export3mf.ts');
         // Four labels; the diagonal pair 1 and 4 share a filament above the
         // foundation, so its solid touches itself only at the center.
         const labels = Uint16Array.from([1, 2, 3, 4]);
@@ -785,41 +723,26 @@ for (const strength of ['none', 'medium'] as const) {
         );
         const exportXml = async (preserveVertexIndices: boolean) => {
             const root = new THREE.Group();
-            for (const filament of columns.filaments) {
-                const mesh = await meshSolid(
-                    { levels: columns.heights, profiles: columns.profiles, runs: filament.runs },
-                    noYieldOptions
-                );
-                const geometry = new THREE.BufferGeometry();
-                geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
-                geometry.setIndex(mesh.indices);
-                geometry.userData.kromacutExportGeometry = {
-                    positions: mesh.positions,
-                    indices: mesh.indices,
-                };
-                const object = new THREE.Mesh(geometry);
-                object.userData.kromacutExportGroup = filament.exportGroup;
-                object.userData.kromacutFilamentHex = filament.filamentHex;
-                object.userData.kromacutPartName = filament.partName;
-                object.userData.kromacutPreserveVertexIndices = preserveVertexIndices;
-                root.add(object);
-            }
-            const zip = await JSZip.loadAsync(
-                await (await exportObjectTo3MFBlob(root)).arrayBuffer()
-            );
-            return zip.file('3D/3dmodel.model')!.async('string');
+            root.add(...(await buildSolidMeshes(columns, meshSolid, preserveVertexIndices)));
+            return (await export3mfArchive(root)).modelXml;
         };
 
         // Each side of the contact keeps its own vertex through the export.
-        const objects = parseObjects(await exportXml(true));
+        const objects = parseMeshObjects(await exportXml(true));
         assert.equal(objects.length, 4);
         for (const object of objects) {
-            assert.ok(object.triangles > 0, `${object.name} should have geometry`);
-            assert.equal(object.badEdges, 0, `${object.name} should be a manifold closed shell`);
+            assert.ok(object.triangleCount > 0, `${object.name} should have geometry`);
+            assert.equal(
+                object.topology.badEdgeCount,
+                0,
+                `${object.name} should be a manifold closed shell`
+            );
         }
         // Re-welding by coordinate pinches the solid into four walls on one edge.
         assert.ok(
-            parseObjects(await exportXml(false)).some((object) => object.badEdges > 0),
+            parseMeshObjects(await exportXml(false)).some(
+                (object) => object.topology.badEdgeCount > 0
+            ),
             'coordinate welding should pinch the diagonal solid'
         );
     });

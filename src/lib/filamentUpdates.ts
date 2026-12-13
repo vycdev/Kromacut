@@ -1,6 +1,6 @@
 import type { Filament } from '../types';
-import { sanitizeFrontlitCalibration } from './calibration';
-import { estimateHidingDistanceFromColor, normalizeHexColor } from './colorUtils';
+import { sanitizeFrontlitCalibration } from './calibration.ts';
+import { estimateHidingDistanceFromColor, normalizeHexColor } from './colorUtils.ts';
 
 /**
  * Preserve a stored calibration while keeping the scalar HD aligned with the

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { translateRuntimeMessage } from '../lib/runtimeMessages';
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
+import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import { Input, NumberInput } from '@/components/ui/input';
 import {
     Select,
@@ -11,7 +11,6 @@ import {
     SelectItem,
 } from '@/components/ui/select';
 import type { SmoothMeshingStrength } from '../types';
-import { RotateCcw } from 'lucide-react';
 import { InfoTip } from '@/components/ui/info-tip';
 import { cn } from '@/lib/utils';
 
@@ -151,6 +150,42 @@ function useDraftNumberInput(
     };
 }
 
+function DraftSettingField({
+    id,
+    testId,
+    label,
+    unit,
+    paddingRight = 'pr-10',
+    extraDescribedBy,
+    input,
+}: {
+    id: string;
+    testId: string;
+    label: string;
+    unit: string;
+    paddingRight?: string;
+    extraDescribedBy?: string;
+    input: DraftNumberInput;
+}) {
+    return (
+        <SettingField id={id} label={label} unit={unit} error={input.error}>
+            <Input
+                id={id}
+                data-testid={testId}
+                type="text"
+                inputMode="decimal"
+                value={input.value}
+                aria-invalid={input.error ? true : undefined}
+                aria-describedby={input.error ? `${id}-error` : extraDescribedBy}
+                className={fieldInputClass(input.error, paddingRight)}
+                onChange={(e) => input.onChange(e.target.value)}
+                onFocus={input.onFocus}
+                onBlur={input.onBlur}
+            />
+        </SettingField>
+    );
+}
+
 export default function PrintSettingsCard({
     layerHeight,
     slicerFirstLayerHeight,
@@ -204,16 +239,12 @@ export default function PrintSettingsCard({
                 ) : undefined
             }
             actions={
-                <button
-                    type="button"
+                <ResetButton
                     onClick={onReset}
                     disabled={allDefault}
                     title={t('printSettingsCard.resetPrintSettingsToDefault')}
-                    aria-label={t('printSettingsCard.resetPrintSettings')}
-                    className="h-7 w-7 flex-shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-amber-600 hover:bg-amber-600/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground select-none cursor-pointer"
-                >
-                    <RotateCcw className="w-4 h-4" />
-                </button>
+                    ariaLabel={t('printSettingsCard.resetPrintSettings')}
+                />
             }
         >
             <div className="@container space-y-3">
@@ -223,28 +254,14 @@ export default function PrintSettingsCard({
                     className="grid grid-cols-1 gap-x-3 gap-y-3 @min-[18rem]:grid-cols-2"
                     data-testid="print-settings-grid"
                 >
-                    <SettingField
+                    <DraftSettingField
                         id={`${idPrefix}-pixel-size`}
+                        testId="print-pixel-size"
                         label={t('printSettingsCard.pixelSize')}
                         unit="mm/px"
-                        error={pixelSizeInput.error}
-                    >
-                        <Input
-                            id={`${idPrefix}-pixel-size`}
-                            data-testid="print-pixel-size"
-                            type="text"
-                            inputMode="decimal"
-                            value={pixelSizeInput.value}
-                            aria-invalid={pixelSizeInput.error ? true : undefined}
-                            aria-describedby={
-                                pixelSizeInput.error ? `${idPrefix}-pixel-size-error` : undefined
-                            }
-                            className={fieldInputClass(pixelSizeInput.error, 'pr-14')}
-                            onChange={(e) => pixelSizeInput.onChange(e.target.value)}
-                            onFocus={pixelSizeInput.onFocus}
-                            onBlur={pixelSizeInput.onBlur}
-                        />
-                    </SettingField>
+                        paddingRight="pr-14"
+                        input={pixelSizeInput}
+                    />
 
                     <SettingField
                         id="effective-line-width"
@@ -276,57 +293,22 @@ export default function PrintSettingsCard({
                         />
                     </SettingField>
 
-                    <SettingField
+                    <DraftSettingField
                         id={`${idPrefix}-layer-height`}
+                        testId="print-layer-height"
                         label={t('printSettingsCard.layerHeight')}
                         unit="mm"
-                        error={layerHeightInput.error}
-                    >
-                        <Input
-                            id={`${idPrefix}-layer-height`}
-                            data-testid="print-layer-height"
-                            type="text"
-                            inputMode="decimal"
-                            value={layerHeightInput.value}
-                            aria-invalid={layerHeightInput.error ? true : undefined}
-                            aria-describedby={
-                                layerHeightInput.error
-                                    ? `${idPrefix}-layer-height-error`
-                                    : undefined
-                            }
-                            className={fieldInputClass(layerHeightInput.error, 'pr-10')}
-                            onChange={(e) => layerHeightInput.onChange(e.target.value)}
-                            onFocus={layerHeightInput.onFocus}
-                            onBlur={layerHeightInput.onBlur}
-                        />
-                    </SettingField>
+                        input={layerHeightInput}
+                    />
 
-                    <SettingField
+                    <DraftSettingField
                         id={`${idPrefix}-first-layer`}
+                        testId="print-first-layer-height"
                         label={t('printSettingsCard.firstLayer')}
                         unit="mm"
-                        error={firstLayerHeightInput.error}
-                    >
-                        <Input
-                            id={`${idPrefix}-first-layer`}
-                            data-testid="print-first-layer-height"
-                            type="text"
-                            inputMode="decimal"
-                            value={firstLayerHeightInput.value}
-                            aria-invalid={firstLayerHeightInput.error ? true : undefined}
-                            aria-describedby={
-                                firstLayerHeightInput.error
-                                    ? `${idPrefix}-first-layer-error`
-                                    : firstLayerRaised
-                                      ? `${idPrefix}-first-layer-raised`
-                                      : undefined
-                            }
-                            className={fieldInputClass(firstLayerHeightInput.error, 'pr-10')}
-                            onChange={(e) => firstLayerHeightInput.onChange(e.target.value)}
-                            onFocus={firstLayerHeightInput.onFocus}
-                            onBlur={firstLayerHeightInput.onBlur}
-                        />
-                    </SettingField>
+                        extraDescribedBy={firstLayerRaised ? `${idPrefix}-first-layer-raised` : undefined}
+                        input={firstLayerHeightInput}
+                    />
                 </div>
 
                 {firstLayerRaised && (

@@ -6,18 +6,17 @@
  * `calibration`, so the reverse would be a cycle. Keeping the implementation
  * here lets the optical/calibration code share one perceptual metric without
  * pulling in the heavy auto-paint module.
- *
- * NOTE: `autoPaint.ts` and `nextBestColor.ts` still carry their own rgbToLab /
- * CIEDE2000 copies. Consolidating all of them onto this leaf is a worthwhile
- * follow-up cleanup, intentionally left out of the calibration redesign to keep
- * the optimizer hot path untouched.
  */
 
 export type Lab = { L: number; a: number; b: number };
 export type Rgb = [number, number, number];
 
-/** Convert an sRGB triplet (0-255) to CIE Lab (D65). */
 export function rgbToLab([r, g, b]: Rgb): Lab {
+    return srgbChannelsToLab(r, g, b);
+}
+
+/** Convert sRGB channels to CIE Lab (D65) without allocating a temporary tuple. */
+export function srgbChannelsToLab(r: number, g: number, b: number): Lab {
     let rl = r / 255;
     let gl = g / 255;
     let bl = b / 255;
@@ -130,6 +129,16 @@ export function deltaE2000LabWithinRadiusPrepared(
     maximumDistance: number
 ): number {
     return deltaE2000LabInternal(lab1, lab2, Math.max(0, maximumDistance), chroma1, chroma2);
+}
+
+/** Use exact Math.hypot chromas when scoring many pairs from the same palette. */
+export function deltaE2000LabWithChroma(
+    lab1: Lab,
+    lab2: Lab,
+    chroma1: number,
+    chroma2: number
+): number {
+    return deltaE2000LabInternal(lab1, lab2, Infinity, chroma1, chroma2);
 }
 
 function deltaE2000LabInternal(

@@ -31,6 +31,7 @@ import {
     type PixelWindow,
 } from '../lib/colorMerge';
 import { SwatchCanvasOverlay } from './SwatchCanvasOverlay';
+import { canvasToPngBlob, useEscapeKey } from '../hooks/canvasTools';
 
 export interface CanvasPreviewHandle {
     redraw: () => void;
@@ -137,6 +138,9 @@ interface TextDraft {
     width: number;
     text: string;
 }
+
+const CROP_CORNERS = ['nw', 'ne', 'sw', 'se'] as const;
+const CROP_SIDES = ['n', 's', 'w', 'e'] as const;
 
 const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
     (
@@ -869,18 +873,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         const swatchPickRef = useRef(swatchPick);
         swatchPickRef.current = swatchPick;
         const pickLabelRef = useRef<HTMLDivElement | null>(null);
-        useEffect(() => {
-            if (!swatchPickActive) return;
-            const onKey = (e: KeyboardEvent) => {
-                if (e.key !== 'Escape' || e.defaultPrevented) return;
-                // Escape inside a dialog, menu, or list (including the merge popover) belongs to it.
-                const target = e.target instanceof Element ? e.target : null;
-                if (target?.closest('[role="dialog"], [role="listbox"], [role="menu"]')) return;
-                swatchPickRef.current?.onExit();
-            };
-            window.addEventListener('keydown', onKey);
-            return () => window.removeEventListener('keydown', onKey);
-        }, [swatchPickActive]);
+        const exitSwatchPick = useCallback(() => swatchPickRef.current?.onExit(), []);
+        useEscapeKey(swatchPickActive, exitSwatchPick);
         const readPixelAt = (clientX: number, clientY: number) => {
             const pt = clientToImagePixel(clientX, clientY);
             if (!pt || !isInsideImage(pt.x, pt.y)) return null;
@@ -1033,9 +1027,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
 
                     let blob: Blob | null;
                     try {
-                        blob = await new Promise<Blob | null>((resolve) =>
-                            snapshot.toBlob((result) => resolve(result), 'image/png')
-                        );
+                        blob = await canvasToPngBlob(snapshot);
                     } catch {
                         // Browsers can throw instead of invoking the callback
                         // with null. Both failures must leave the queue usable.
@@ -1544,6 +1536,29 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             };
         }, [releaseTouchUpSnapshot]);
 
+        const mapCropSelectionToPixels = (
+            sel: { x: number; y: number; w: number; h: number },
+            iw: number,
+            ih: number,
+            userZoom: number
+        ) => {
+            const layout = computeImageLayout();
+            if (!layout) return null;
+            const scale = layout.baseScale * userZoom;
+            const sx = clamp((sel.x - (offsetRef.current.x + layout.dx)) / scale, 0, iw);
+            const sy = clamp((sel.y - (offsetRef.current.y + layout.dy)) / scale, 0, ih);
+            const sw = Math.max(1, Math.min(iw - sx, sel.w / scale));
+            const sh = Math.max(1, Math.min(ih - sy, sel.h / scale));
+            return {
+                sx,
+                sy,
+                sw,
+                sh,
+                outW: Math.max(1, Math.round(sw)),
+                outH: Math.max(1, Math.round(sh)),
+            };
+        };
+
         useImperativeHandle(ref, () => ({
             redraw: () => drawToCanvas(),
             redrawAsync: async (): Promise<void> => {
@@ -1560,43 +1575,20 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 const img = originalCanvasRef.current;
                 const sel = selectionRef.current;
                 if (!img || !sel) return null;
-                const layout = computeImageLayout();
-                if (!layout) return null;
-                const { baseScale, dx, dy } = layout;
-                const userZoom = zoomRef.current || 1;
-                const scale = baseScale * userZoom;
-
-                // map selection (container CSS pixels) back to image pixel coordinates
-                const sx = (sel.x - (offsetRef.current.x + dx)) / scale;
-                const sy = (sel.y - (offsetRef.current.y + dy)) / scale;
-                const sw = sel.w / scale;
-                const sh = sel.h / scale;
-
-                const iw = img.width;
-                const ih = img.height;
-
-                // clamp and integerize
-                const sxClamped = Math.max(0, Math.min(iw, sx));
-                const syClamped = Math.max(0, Math.min(ih, sy));
-                const swClamped = Math.max(1, Math.min(iw - sxClamped, sw));
-                const shClamped = Math.max(1, Math.min(ih - syClamped, sh));
-
-                const outW = Math.max(1, Math.round(swClamped));
-                const outH = Math.max(1, Math.round(shClamped));
+                const crop = mapCropSelectionToPixels(sel, img.width, img.height, zoomRef.current || 1);
+                if (!crop) return null;
 
                 const outCanvas = document.createElement('canvas');
-                outCanvas.width = outW;
-                outCanvas.height = outH;
+                outCanvas.width = crop.outW;
+                outCanvas.height = crop.outH;
                 const ctx = outCanvas.getContext('2d');
                 if (!ctx) return null;
                 // draw selection without smoothing to avoid interpolation
                 ctx.imageSmoothingEnabled = false;
                 ctx.imageSmoothingQuality = 'low';
-                ctx.drawImage(img, sxClamped, syClamped, swClamped, shClamped, 0, 0, outW, outH);
+                ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.outW, crop.outH);
 
-                return await new Promise<Blob | null>((resolve) =>
-                    outCanvas.toBlob((b) => resolve(b), 'image/png')
-                );
+                return await canvasToPngBlob(outCanvas);
             },
             hasValidCropSelection: (): boolean => {
                 return hasValidCropSelection;
@@ -1618,9 +1610,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 ctx.imageSmoothingEnabled = false;
                 ctx.imageSmoothingQuality = 'low';
                 ctx.drawImage(source, 0, 0, iw, ih);
-                return await new Promise<Blob | null>((resolve) =>
-                    outCanvas.toBlob((b) => resolve(b), 'image/png')
-                );
+                return await canvasToPngBlob(outCanvas);
             },
             // A stroke still being drawn has already changed the live pixels.
             hasPendingTouchUps: () =>
@@ -1834,29 +1824,18 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                                 height: ih,
                             });
                             if (isCropMode && selection) {
-                                const layout = computeImageLayout();
-                                if (layout) {
-                                    const { baseScale, dx, dy } = layout;
-                                    const userZoom = zoomState || zoomRef.current || 1;
-                                    const scale = baseScale * userZoom;
-
-                                    const sx = (selection.x - (offsetRef.current.x + dx)) / scale;
-                                    const sy = (selection.y - (offsetRef.current.y + dy)) / scale;
-                                    const sw = selection.w / scale;
-                                    const sh = selection.h / scale;
-
-                                    const sxClamped = Math.max(0, Math.min(iw, sx));
-                                    const syClamped = Math.max(0, Math.min(ih, sy));
-                                    const swClamped = Math.max(1, Math.min(iw - sxClamped, sw));
-                                    const shClamped = Math.max(1, Math.min(ih - syClamped, sh));
-
-                                    const outW = Math.max(1, Math.round(swClamped));
-                                    const outH = Math.max(1, Math.round(shClamped));
+                                const crop = mapCropSelectionToPixels(
+                                    selection,
+                                    iw,
+                                    ih,
+                                    zoomState || zoomRef.current || 1
+                                );
+                                if (crop) {
                                     text = t('canvasPreview.imageAndCropDimensions', {
                                         width: iw,
                                         height: ih,
-                                        cropWidth: outW,
-                                        cropHeight: outH,
+                                        cropWidth: crop.outW,
+                                        cropHeight: crop.outH,
                                     });
                                 }
                             }
@@ -1872,42 +1851,31 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         onDragStart={(e) => e.preventDefault()}
                     >
                         {/* dimmed outside implemented as four panels so the inside of the crop box remains clear */}
-                        <div
-                            className="crop-dim"
-                            style={{
-                                left: 0,
-                                top: 0,
-                                right: 0,
-                                height: `${selection.y}px`,
-                            }}
-                        />
-                        <div
-                            className="crop-dim"
-                            style={{
-                                left: 0,
-                                top: `${selection.y}px`,
-                                width: `${selection.x}px`,
-                                height: `${selection.h}px`,
-                            }}
-                        />
-                        <div
-                            className="crop-dim"
-                            style={{
-                                left: `${selection.x + selection.w}px`,
-                                top: `${selection.y}px`,
-                                right: 0,
-                                height: `${selection.h}px`,
-                            }}
-                        />
-                        <div
-                            className="crop-dim"
-                            style={{
-                                left: 0,
-                                top: `${selection.y + selection.h}px`,
-                                right: 0,
-                                bottom: 0,
-                            }}
-                        />
+                        {(
+                            [
+                                { left: 0, top: 0, right: 0, height: `${selection.y}px` },
+                                {
+                                    left: 0,
+                                    top: `${selection.y}px`,
+                                    width: `${selection.x}px`,
+                                    height: `${selection.h}px`,
+                                },
+                                {
+                                    left: `${selection.x + selection.w}px`,
+                                    top: `${selection.y}px`,
+                                    right: 0,
+                                    height: `${selection.h}px`,
+                                },
+                                {
+                                    left: 0,
+                                    top: `${selection.y + selection.h}px`,
+                                    right: 0,
+                                    bottom: 0,
+                                },
+                            ] satisfies React.CSSProperties[]
+                        ).map((style, index) => (
+                            <div key={index} className="crop-dim" style={style} />
+                        ))}
                         {/* selection box */}
                         <div
                             className="crop-box text-primary"
@@ -1927,47 +1895,23 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                                 <div className="h h2" />
                             </div>
                             {/* corners */}
-                            <div
-                                className="corner nw bg-primary"
-                                data-handle="nw"
-                                onMouseDown={onSelectionPointerDown}
-                            />
-                            <div
-                                className="corner ne bg-primary"
-                                data-handle="ne"
-                                onMouseDown={onSelectionPointerDown}
-                            />
-                            <div
-                                className="corner sw bg-primary"
-                                data-handle="sw"
-                                onMouseDown={onSelectionPointerDown}
-                            />
-                            <div
-                                className="corner se bg-primary"
-                                data-handle="se"
-                                onMouseDown={onSelectionPointerDown}
-                            />
+                            {CROP_CORNERS.map((handle) => (
+                                <div
+                                    key={handle}
+                                    className={`corner ${handle} bg-primary`}
+                                    data-handle={handle}
+                                    onMouseDown={onSelectionPointerDown}
+                                />
+                            ))}
                             {/* side handles */}
-                            <div
-                                className="side n"
-                                data-handle="n"
-                                onMouseDown={onSelectionPointerDown}
-                            />
-                            <div
-                                className="side s"
-                                data-handle="s"
-                                onMouseDown={onSelectionPointerDown}
-                            />
-                            <div
-                                className="side w"
-                                data-handle="w"
-                                onMouseDown={onSelectionPointerDown}
-                            />
-                            <div
-                                className="side e"
-                                data-handle="e"
-                                onMouseDown={onSelectionPointerDown}
-                            />
+                            {CROP_SIDES.map((handle) => (
+                                <div
+                                    key={handle}
+                                    className={`side ${handle}`}
+                                    data-handle={handle}
+                                    onMouseDown={onSelectionPointerDown}
+                                />
+                            ))}
                         </div>
                     </div>
                 ) : null}

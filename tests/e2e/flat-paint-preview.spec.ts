@@ -1,14 +1,24 @@
 import { expect, test, type Page } from '@playwright/test';
 import type * as THREE from 'three';
-import JSZip from 'jszip';
 import { readFile } from 'node:fs/promises';
 import { flatPaintPrecisionFixture } from '../flatPaintPrecisionFixture';
 import { createFlatPaintMesher } from '../../src/lib/flatPaintMeshing';
 import { inspectMeshIntegrity } from '../meshDiagnostics';
-
-type BuildTestWindow = Window & {
-    __KROMACUT_E2E?: { lastBuild?: { status?: string } };
-};
+import {
+    build3DModel,
+    downloadModelFile,
+    lastBuildRecord,
+    read3mfModelXml,
+    setSwitchState,
+} from './helpers/model3d';
+import { uploadStripesPng } from './helpers/testImages';
+import {
+    collectPageErrors,
+    importFilamentProfile,
+    initAppStorage,
+    openAutoPaintTab,
+    TWO_COLOR_PROFILE_PATH,
+} from './helpers/workspace';
 
 declare global {
     interface Window {
@@ -41,32 +51,25 @@ async function geometryState(page: Page) {
 }
 
 async function exportMeshes(page: Page) {
-    if (!(await page.getByTestId('download-3mf').isVisible())) {
-        await page.getByTestId('download-3d-model').click();
-    }
-    const pending = page.waitForEvent('download');
-    await page.getByTestId('download-3mf').click();
-    const zip = await JSZip.loadAsync(await readFile((await (await pending).path())!));
-    const xml = await zip.file('3D/3dmodel.model')!.async('string');
+    const xml = await read3mfModelXml((await downloadModelFile(page, '3mf')).bytes);
     return xml.match(/<mesh>[\s\S]*?<\/mesh>/g);
 }
 
 test('@smoke Flat Paint cuts physical layers, retains face colors, and exports the full slab', async ({
     page,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.addInitScript(() => {
-        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
-        localStorage.setItem(
-            'kromacut:3d-print-settings',
-            JSON.stringify({
+    const errors = collectPageErrors(page);
+    await initAppStorage(page, {
+        clearStorage: false,
+        storage: {
+            'kromacut:3d-print-settings': {
                 pixelSize: 0.4,
                 layerHeight: 0.08,
                 slicerFirstLayerHeight: 0.16,
                 smoothMeshingStrength: 'none',
-            })
-        );
+            },
+        },
+        e2eHook: true,
     });
     await page.goto('/app');
     const png = await page.evaluate(() => {
@@ -89,33 +92,16 @@ test('@smoke Flat Paint cuts physical layers, retains face colors, and exports t
         mimeType: 'image/png',
         buffer: Buffer.from(png, 'base64'),
     });
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
-    await page
-        .getByTestId('autopaint-profile-import-input')
-        .setInputFiles('tests/assets/filament-profiles/2_Colors.kapp');
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible();
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, TWO_COLOR_PROFILE_PATH);
     await page.getByTestId('autopaint-flat-paint').click();
     for (const strength of ['None', 'Medium']) {
         await page.getByTestId('print-smooth-meshing').click();
         await page.getByRole('option', { name: strength, exact: true }).click();
         for (const faceUp of [false, true]) {
-            const orientation = page.getByTestId('autopaint-flat-paint-face-up');
-            if (((await orientation.getAttribute('data-state')) === 'checked') !== faceUp)
-                await orientation.click();
+            await setSwitchState(page, 'autopaint-flat-paint-face-up', faceUp);
             await page.waitForTimeout(600);
-            const before = await page.evaluate(
-                () =>
-                    (window as unknown as { __KROMACUT_E2E: { buildHistory: unknown[] } })
-                        .__KROMACUT_E2E.buildHistory.length
-            );
-            await page.getByTestId('build-3d-model').click();
-            await page.waitForFunction(
-                (n) =>
-                    (window as unknown as { __KROMACUT_E2E: { buildHistory: unknown[] } })
-                        .__KROMACUT_E2E.buildHistory.length > n,
-                before
-            );
+            await build3DModel(page);
             const info = await page.evaluate(() => {
                 const root = (window as unknown as { __KROMACUT_LAST_MESH: THREE.Group })
                     .__KROMACUT_LAST_MESH;
@@ -211,23 +197,12 @@ test('@smoke Flat Paint cuts physical layers, retains face colors, and exports t
                 // can expose dark backing. Build must restore the artwork even
                 // when all input settings are unchanged, rather than keep that cut.
                 await high.press('ArrowLeft');
-                const beforeRebuild = await page.evaluate(() => {
-                    const state = window as unknown as {
-                        __KROMACUT_E2E: { buildHistory: unknown[] };
-                        __KROMACUT_LAST_MESH: THREE.Group;
-                    };
-                    return {
-                        count: state.__KROMACUT_E2E.buildHistory.length,
-                        meshId: state.__KROMACUT_LAST_MESH.children[0].uuid,
-                    };
-                });
-                await page.getByTestId('build-3d-model').click();
-                await page.waitForFunction(
-                    (count) =>
-                        (window as unknown as { __KROMACUT_E2E: { buildHistory: unknown[] } })
-                            .__KROMACUT_E2E.buildHistory.length > count,
-                    beforeRebuild.count
+                const previousMeshId = await page.evaluate(
+                    () =>
+                        (window as unknown as { __KROMACUT_LAST_MESH: THREE.Group })
+                            .__KROMACUT_LAST_MESH.children[0].uuid
                 );
+                await build3DModel(page);
                 await expect(high).toHaveAttribute('aria-valuenow', String(layers));
                 await expect
                     .poll(async () => (await geometryState(page)).max)
@@ -238,7 +213,7 @@ test('@smoke Flat Paint cuts physical layers, retains face colors, and exports t
                             (window as unknown as { __KROMACUT_LAST_MESH: THREE.Group })
                                 .__KROMACUT_LAST_MESH.children[0].uuid
                     )
-                ).not.toBe(beforeRebuild.meshId);
+                ).not.toBe(previousMeshId);
             }
             await page.screenshot({
                 path: test.info().outputPath(`flat-${strength}-${faceUp ? 'up' : 'down'}.png`),
@@ -251,20 +226,16 @@ test('@smoke Flat Paint cuts physical layers, retains face colors, and exports t
 test('@smoke face-up finishes precision-sensitive caps and recovers cleanly from a failed build', async ({
     page,
 }) => {
-    await page.addInitScript(() => {
-        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
-        localStorage.setItem(
-            'kromacut:3d-print-settings',
-            JSON.stringify({
+    await initAppStorage(page, {
+        clearStorage: false,
+        storage: {
+            'kromacut:3d-print-settings': {
                 pixelSize: 0.04,
                 layerHeight: 0.08,
                 slicerFirstLayerHeight: 0.16,
                 smoothMeshingStrength: 'medium',
-            })
-        );
-        localStorage.setItem(
-            'kromacut.autopaint.v1',
-            JSON.stringify({
+            },
+            'kromacut.autopaint.v1': {
                 filaments: [
                     { id: 'white', color: '#ffffff', td: 0.6 },
                     { id: 'black', color: '#000000', td: 0.016 },
@@ -276,8 +247,9 @@ test('@smoke face-up finishes precision-sensitive caps and recovers cleanly from
                 omitAtRiskPixels: false,
                 enhancedColorMatch: false,
                 optimizerSeed: 27,
-            })
-        );
+            },
+        },
+        e2eHook: true,
     });
     await page.goto('/app');
     const fixture = flatPaintPrecisionFixture();
@@ -306,29 +278,20 @@ test('@smoke face-up finishes precision-sensitive caps and recovers cleanly from
         mimeType: 'image/png',
         buffer: Buffer.from(png, 'base64'),
     });
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await openAutoPaintTab(page);
     const build = async () => {
         await page.getByTestId('build-3d-model').click();
         await expect(async () => {
             const warning = page.getByRole('button', { name: 'Build Anyway', exact: true });
             if (await warning.isVisible()) await warning.click();
-            expect(
-                await page.evaluate(
-                    () => (window as BuildTestWindow).__KROMACUT_E2E?.lastBuild?.status
-                )
-            ).toBeDefined();
+            expect((await lastBuildRecord(page))?.status).toBeDefined();
         }).toPass();
     };
     await build();
-    await page.waitForFunction(() =>
-        ['complete', 'failed'].includes(
-            (window as BuildTestWindow).__KROMACUT_E2E?.lastBuild?.status ?? ''
-        )
-    );
-    expect(
-        await page.evaluate(() => (window as BuildTestWindow).__KROMACUT_E2E?.lastBuild)
-    ).toMatchObject({
+    await expect
+        .poll(async () => ['complete', 'failed'].includes((await lastBuildRecord(page))?.status ?? ''))
+        .toBe(true);
+    expect(await lastBuildRecord(page)).toMatchObject({
         status: 'complete',
         cropWidth: fixture.width,
         cropHeight: fixture.height,
@@ -400,21 +363,19 @@ test('@smoke face-up finishes precision-sensitive caps and recovers cleanly from
     await build();
     await expect(page.getByTestId('model-build-error')).toContainText('Injected failure');
     await expect(page.getByTestId('layer-preview-range')).toBeHidden();
-    expect(
-        await page.evaluate(() => ({
-            status: (window as BuildTestWindow).__KROMACUT_E2E?.lastBuild?.status,
+    expect({
+        status: (await lastBuildRecord(page))?.status,
+        ...(await page.evaluate(() => ({
             parts: (window as unknown as { __FLAT_PAINT_FAILED_ROOT: THREE.Group })
                 .__FLAT_PAINT_FAILED_ROOT.children.length,
             exportAvailable: !!(window as unknown as { __KROMACUT_LAST_MESH?: THREE.Group })
                 .__KROMACUT_LAST_MESH,
-        }))
-    ).toEqual({ status: 'failed', parts: 0, exportAvailable: false });
+        }))),
+    }).toEqual({ status: 'failed', parts: 0, exportAvailable: false });
     await build();
     await expect(page.getByTestId('model-build-error')).toBeHidden();
     await expect(page.getByTestId('layer-preview-range')).toBeVisible();
-    expect(
-        await page.evaluate(() => (window as BuildTestWindow).__KROMACUT_E2E?.lastBuild?.status)
-    ).toBe('complete');
+    expect((await lastBuildRecord(page))?.status).toBe('complete');
 });
 
 test('@smoke enhanced matching preserves the artwork across both Flat Paint orientations', async ({
@@ -423,20 +384,16 @@ test('@smoke enhanced matching preserves the artwork across both Flat Paint orie
     const { filaments } = JSON.parse(
         await readFile('tests/assets/filament-profiles/8_Colors_Calibrated_Frontlit.kfil', 'utf8')
     ) as { filaments: unknown[] };
-    await page.addInitScript((filaments) => {
-        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
-        localStorage.setItem(
-            'kromacut:3d-print-settings',
-            JSON.stringify({
+    await initAppStorage(page, {
+        clearStorage: false,
+        storage: {
+            'kromacut:3d-print-settings': {
                 pixelSize: 0.4,
                 layerHeight: 0.08,
                 slicerFirstLayerHeight: 0.2,
                 smoothMeshingStrength: 'none',
-            })
-        );
-        localStorage.setItem(
-            'kromacut.autopaint.v1',
-            JSON.stringify({
+            },
+            'kromacut.autopaint.v1': {
                 filaments,
                 schemaVersion: 2,
                 paintMode: 'autopaint',
@@ -449,37 +406,22 @@ test('@smoke enhanced matching preserves the artwork across both Flat Paint orie
                 optimizerSeed: 27,
                 flatPaint: true,
                 flatPaintFaceUp: false,
-            })
-        );
-    }, filaments);
+            },
+        },
+        e2eHook: true,
+    });
     await page.goto('/app');
-    const png = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 128;
-        const ctx = canvas.getContext('2d')!;
-        [
-            '#ffffff',
-            '#000000',
-            '#ff7eb4',
-            '#f7d000',
-            '#d83400',
-            '#6300c5',
-            '#00b8c4',
-            '#04bb00',
-        ].forEach((color, i) => {
-            ctx.fillStyle = color;
-            ctx.fillRect(i * 16, 0, 16, 128);
-        });
-        return canvas.toDataURL().split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'eight-colors.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await uploadStripesPng(page, 'eight-colors.png', 128, 128, [
+        '#ffffff',
+        '#000000',
+        '#ff7eb4',
+        '#f7d000',
+        '#d83400',
+        '#6300c5',
+        '#00b8c4',
+        '#04bb00',
+    ]);
+    await openAutoPaintTab(page);
     await expect(page.getByTestId('autopaint-enhanced-color-match')).toHaveAttribute(
         'data-state',
         'checked'
@@ -491,18 +433,7 @@ test('@smoke enhanced matching preserves the artwork across both Flat Paint orie
     let previousColors: string[] | undefined;
     for (const faceUp of [false, true]) {
         if (faceUp) await page.getByTestId('autopaint-flat-paint-face-up').click();
-        const before = await page.evaluate(
-            () =>
-                (window as unknown as { __KROMACUT_E2E: { buildHistory: unknown[] } })
-                    .__KROMACUT_E2E.buildHistory.length
-        );
-        await page.getByTestId('build-3d-model').click();
-        await page.waitForFunction(
-            (count) =>
-                (window as unknown as { __KROMACUT_E2E: { buildHistory: unknown[] } })
-                    .__KROMACUT_E2E.buildHistory.length > count,
-            before
-        );
+        await build3DModel(page);
         const surface = await page.evaluate((faceUp) => {
             const meshes = (window as unknown as { __KROMACUT_LAST_MESH: THREE.Group })
                 .__KROMACUT_LAST_MESH.children as THREE.Mesh[];

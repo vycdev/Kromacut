@@ -1,10 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { AdaptiveMatrixCandidate } from '../src/lib/stackMatrixPlanning.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
-
-type PlanningModule = typeof import('../src/lib/stackMatrixPlanning.ts');
-const planning = loadViteModule<PlanningModule>('/src/lib/stackMatrixPlanning.ts');
+import {estimateStackMatrixSwapCycles, orderStackMatrixCandidatesForLayout, planAdaptiveStackMatrix} from '../src/lib/stackMatrixPlanning.ts';
 
 function candidate(
     stack: number[],
@@ -76,8 +73,7 @@ function regionCount(candidates: readonly AdaptiveMatrixCandidate[], columns: nu
     return regions;
 }
 
-test('matrix layout groups full bottom-to-top stacks without mutating candidates or recipe metadata', async () => {
-    const { orderStackMatrixCandidatesForLayout } = await planning;
+test('matrix layout groups full bottom-to-top stacks without mutating candidates or recipe metadata', () => {
     const input = [
         candidate([2, 0, 0], 0, 'exploration'),
         candidate([0, 2, 1], 1, 'reference'),
@@ -97,8 +93,7 @@ test('matrix layout groups full bottom-to-top stacks without mutating candidates
     assert.deepEqual(orderStackMatrixCandidatesForLayout(ordered), ordered);
 });
 
-test('matrix layout compares all layers precisely for ten-layer and sixty-four-layer recipes', async () => {
-    const { orderStackMatrixCandidatesForLayout } = await planning;
+test('matrix layout compares all layers precisely for ten-layer and sixty-four-layer recipes', () => {
     for (const depth of [10, 20, 64]) {
         const prefix = Array<number>(depth - 2).fill(7);
         const low = candidate([...prefix, 1, 2]);
@@ -117,8 +112,7 @@ test('matrix layout compares all layers precisely for ten-layer and sixty-four-l
     }
 });
 
-test('matrix layout reduces connected material regions while preserving per-layer amounts and swap estimate', async () => {
-    const { orderStackMatrixCandidatesForLayout, estimateStackMatrixSwapCycles } = await planning;
+test('matrix layout reduces connected material regions while preserving per-layer amounts and swap estimate', () => {
     // Acquisition order intentionally interleaves four material groups. The
     // bottom two layers become continuous rows when full stacks are grouped.
     const acquired = Array.from({ length: 16 }, (_, index) => {
@@ -140,12 +134,7 @@ test('matrix layout reduces connected material regions while preserving per-laye
     );
 });
 
-test('adaptive planner returns layout-grouped candidates without changing its physical-material estimate', async () => {
-    const {
-        planAdaptiveStackMatrix,
-        orderStackMatrixCandidatesForLayout,
-        estimateStackMatrixSwapCycles,
-    } = await planning;
+test('adaptive planner returns layout-grouped candidates without changing its physical-material estimate', () => {
     const options = {
         filaments: [
             { id: 'black', color: '#101010', td: 0.45, name: 'Black' },

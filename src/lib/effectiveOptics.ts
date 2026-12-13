@@ -4,10 +4,10 @@ import type {
     AppearanceEffectiveOpticsModelV1,
     AppearanceSubstrateInteractionV1,
 } from '../types/appearance';
-import { channelHds, channelHdsForSubstrate, quickFrontlitChannelHds } from './calibration';
-import { deltaE2000 } from './colorDifference';
-import { linearChannelToSrgb, srgbChannelToLinear } from './colorSpace';
-import { fingerprintJson } from './fingerprint';
+import { channelHds, channelHdsForSubstrate, quickFrontlitChannelHds } from './calibration.ts';
+import { deltaE2000 } from './colorDifference.ts';
+import { linearChannelToSrgb, srgbChannelToLinear } from './colorSpace.ts';
+import { fingerprintJson } from './fingerprint.ts';
 
 export interface EffectiveOpticsFitSample {
     id: string;

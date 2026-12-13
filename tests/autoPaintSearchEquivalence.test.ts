@@ -1,22 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadViteModule } from './helpers/viteModule.ts';
+import * as current from '../src/lib/autoPaint.ts';
 import { autoPaintGoldenScenarios } from './autoPaintGoldenFixtures.ts';
 import { loadAutoPaintScoringReference } from './helpers/autoPaintScoringReference.ts';
 
 type AutoPaintModule = typeof import('../src/lib/autoPaint.ts');
-let modules: Promise<{ current: AutoPaintModule; baseline: AutoPaintModule }> | undefined;
-function loadModules() {
-    modules ??= (async () => ({
-        current: await loadViteModule<AutoPaintModule>('/src/lib/autoPaint.ts'),
-        baseline: await loadAutoPaintScoringReference(),
-    }))();
-    return modules;
-}
+let reference: Promise<AutoPaintModule> | undefined;
+
+test('opposite hues keep the reference choice at the 180-degree boundary', async () => {
+    const baseline = await (reference ??= loadAutoPaintScoringReference());
+    const left = { L: 50, a: 100, b: 46 };
+    const right = { L: 50, a: -100, b: -46 };
+    assert.equal(current.deltaE2000Lab(left, right), baseline.deltaE2000Lab(left, right));
+});
 
 test('reusing rerank errors preserves exact scores through palette, anchor, and separation changes', async () => {
-    const { current: autoPaint, baseline } = await loadModules();
-    const workspace = autoPaint.createSequenceScoringWorkspace();
+    const baseline = await (reference ??= loadAutoPaintScoringReference());
+    const workspace = current.createSequenceScoringWorkspace();
     const targets = Array.from({ length: 80 }, (_, index) => ({
         L: 10 + index,
         a: ((index * 13) % 90) - 45,
@@ -32,7 +32,7 @@ test('reusing rerank errors preserves exact scores through palette, anchor, and 
         for (const preserveSeparation of [false, true]) {
             const options = { preserveSeparation, separationMaxDeltaE: 12 };
             assert.deepEqual(
-                autoPaint.evaluateSequenceAgainstImage(palette, targets, { ...options, workspace }),
+                current.evaluateSequenceAgainstImage(palette, targets, { ...options, workspace }),
                 baseline.evaluateSequenceAgainstImage(palette, targets, options)
             );
         }
@@ -42,12 +42,12 @@ test('reusing rerank errors preserves exact scores through palette, anchor, and 
                 exactAnchorTargetLab: targets[0],
             });
             assert.deepEqual(
-                autoPaint.evaluateSequenceAgainstImage(palette, targets, { workspace }),
+                current.evaluateSequenceAgainstImage(palette, targets, { workspace }),
                 baseline.evaluateSequenceAgainstImage(palette, targets)
             );
             Object.assign(palette[0], { surfaceEligible: false });
             assert.deepEqual(
-                autoPaint.evaluateSequenceAgainstImage(palette, targets, { workspace }),
+                current.evaluateSequenceAgainstImage(palette, targets, { workspace }),
                 baseline.evaluateSequenceAgainstImage(palette, targets)
             );
         }
@@ -55,7 +55,7 @@ test('reusing rerank errors preserves exact scores through palette, anchor, and 
 });
 
 test('seed 12345 retains pre-optimization final stacks with and without repeats', async () => {
-    const { current, baseline } = await loadModules();
+    const baseline = await (reference ??= loadAutoPaintScoringReference());
     const filaments = [
         { id: 'white', color: '#ffffff', td: 0.677 },
         { id: 'black', color: '#000000', td: 0.05 },
@@ -105,7 +105,7 @@ test('seed 12345 retains pre-optimization final stacks with and without repeats'
 });
 
 test('existing image/profile fixtures retain baseline final stacks and scores with seed 12345', async () => {
-    const { current, baseline } = await loadModules();
+    const baseline = await (reference ??= loadAutoPaintScoringReference());
     const scenarios = autoPaintGoldenScenarios().filter((scenario) => scenario.enhancedColorMatch);
     for (const scenario of scenarios) {
         const generate = (module: AutoPaintModule) =>

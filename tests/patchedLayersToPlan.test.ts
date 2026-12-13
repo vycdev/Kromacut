@@ -2,36 +2,39 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
-import { loadViteModule } from './helpers/viteModule.ts';
 import type { Filament } from '../src/types/index.ts';
 import type { AutoPaintResult } from '../src/lib/autoPaint.ts';
 import type { PrinterLayer } from '../src/lib/multiHeadAnalysis.ts';
 import type { AppearanceEffectiveOpticsModelV1 } from '../src/types/appearance.ts';
-
-// Loaded through Vite (extensionless-import graph — see the other multi-head tests).
-const { generateAutoLayers, autoPaintToSliceHeights, hexToRgb, rgbToHex } =
-    await loadViteModule<typeof import('../src/lib/autoPaint.ts')>('/src/lib/autoPaint.ts');
-const { buildColorStack, expandZonesToPrinterLayers } = await loadViteModule<
-    typeof import('../src/lib/multiHeadAnalysis.ts')
->('/src/lib/multiHeadAnalysis.ts');
-const { runMultiHeadLayerAnalysisColorFirst } = await loadViteModule<
-    typeof import('../src/lib/multiHeadAnalysisColorFirst.ts')
->('/src/lib/multiHeadAnalysisColorFirst.ts');
-const { patchedLayersToPlan, patchedLayersToSliceData, buildPerColorLayerColors } =
-    await loadViteModule<typeof import('../src/lib/patchedLayersToPlan.ts')>(
-        '/src/lib/patchedLayersToPlan.ts'
-    );
-const { channelHds } =
-    await loadViteModule<typeof import('../src/lib/calibration.ts')>('/src/lib/calibration.ts');
-const { createPriorEffectiveOpticsModel, predictEffectiveAutoPaintColor, resolveEffectiveTransitionOptics } =
-    await loadViteModule<typeof import('../src/lib/effectiveOptics.ts')>('/src/lib/effectiveOptics.ts');
+import {
+    generateAutoLayers,
+    autoPaintToSliceHeights,
+    hexToRgb,
+    rgbToHex,
+} from '../src/lib/autoPaint.ts';
+import { buildColorStack, expandZonesToPrinterLayers } from '../src/lib/multiHeadAnalysis.ts';
+import { runMultiHeadLayerAnalysisColorFirst } from '../src/lib/multiHeadAnalysisColorFirst.ts';
+import {
+    patchedLayersToPlan,
+    patchedLayersToSliceData,
+    buildPerColorLayerColors,
+} from '../src/lib/patchedLayersToPlan.ts';
+import { channelHds } from '../src/lib/calibration.ts';
+import {
+    createPriorEffectiveOpticsModel,
+    predictEffectiveAutoPaintColor,
+    resolveEffectiveTransitionOptics,
+} from '../src/lib/effectiveOptics.ts';
+import * as appearance from '../src/lib/appearanceModel.ts';
+import * as appearanceProfile from '../src/lib/appearanceProfile.ts';
+import * as profileManager from '../src/lib/profileManager.ts';
+import {
+    makeFilament as filament,
+    makeGrayGradientSwatches as gradient,
+} from './helpers/appearanceFixtures.ts';
 
 const LAYER_HEIGHT = 0.12;
 const FIRST_LAYER_HEIGHT = 0.20;
-
-function filament(id: string, color: string, td: number, name?: string): Filament {
-    return { id, color, td, name };
-}
 
 const F0 = filament('f0', '#000000', 5.0, 'VeryDark');
 const F1 = filament('f1', '#555555', 5.0, 'Dark');
@@ -39,12 +42,9 @@ const F2 = filament('f2', '#aaaaaa', 5.0, 'Light');
 const F3 = filament('f3', '#ffffff', 5.0, 'VeryLight');
 const FOUR_FILAMENTS = [F0, F1, F2, F3];
 
-function gradient(n: number): Array<{ hex: string }> {
-    return Array.from({ length: n }, (_, i) => {
-        const v = Math.round((i / (n - 1)) * 255);
-        const h = v.toString(16).padStart(2, '0');
-        return { hex: `#${h}${h}${h}` };
-    });
+function gradientLayers(n = 20) {
+    const result = generateAutoLayers(FOUR_FILAMENTS, gradient(n), LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+    return expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
 }
 
 /** Alternating single-layer runs with a target explicitly mapped to each surface. */
@@ -117,9 +117,7 @@ test('patchedLayersToPlan — returns empty for empty input', () => {
 });
 
 test('patchedLayersToPlan — zone count equals run count from the same layers', () => {
-    const swatches = gradient(20);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+    const layers = gradientLayers();
     const zones = patchedLayersToPlan(layers, FOUR_FILAMENTS);
     // One zone per contiguous same-filament run — count must be ≥ 1 and ≤ layers.length.
     assert.ok(zones.length >= 1, 'must produce at least one zone');
@@ -127,10 +125,7 @@ test('patchedLayersToPlan — zone count equals run count from the same layers',
 });
 
 test('patchedLayersToPlan — zones are contiguous (endHeight[i] === startHeight[i+1])', () => {
-    const swatches = gradient(20);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const zones = patchedLayersToPlan(layers, FOUR_FILAMENTS);
+    const zones = patchedLayersToPlan(gradientLayers(), FOUR_FILAMENTS);
 
     for (let i = 1; i < zones.length; i++) {
         assert.ok(
@@ -141,10 +136,7 @@ test('patchedLayersToPlan — zones are contiguous (endHeight[i] === startHeight
 });
 
 test('patchedLayersToPlan — startHeight values are monotonically increasing', () => {
-    const swatches = gradient(20);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const zones = patchedLayersToPlan(layers, FOUR_FILAMENTS);
+    const zones = patchedLayersToPlan(gradientLayers(), FOUR_FILAMENTS);
 
     for (let i = 1; i < zones.length; i++) {
         assert.ok(
@@ -155,10 +147,7 @@ test('patchedLayersToPlan — startHeight values are monotonically increasing', 
 });
 
 test('patchedLayersToPlan — all zone heights are non-negative', () => {
-    const swatches = gradient(20);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const zones = patchedLayersToPlan(layers, FOUR_FILAMENTS);
+    const zones = patchedLayersToPlan(gradientLayers(), FOUR_FILAMENTS);
 
     for (const z of zones) {
         assert.ok(z.startHeight >= 0, `negative startHeight: ${z.startHeight}`);
@@ -168,10 +157,7 @@ test('patchedLayersToPlan — all zone heights are non-negative', () => {
 });
 
 test('patchedLayersToPlan — idealThickness equals actualThickness (no compression)', () => {
-    const swatches = gradient(20);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const zones = patchedLayersToPlan(layers, FOUR_FILAMENTS);
+    const zones = patchedLayersToPlan(gradientLayers(), FOUR_FILAMENTS);
 
     for (const z of zones) {
         assert.equal(z.idealThickness, z.actualThickness,
@@ -180,10 +166,7 @@ test('patchedLayersToPlan — idealThickness equals actualThickness (no compress
 });
 
 test('patchedLayersToPlan — filamentId and filamentColor round-trip to the correct filament', () => {
-    const swatches = gradient(20);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const zones = patchedLayersToPlan(layers, FOUR_FILAMENTS);
+    const zones = patchedLayersToPlan(gradientLayers(), FOUR_FILAMENTS);
 
     const knownIds    = new Set(FOUR_FILAMENTS.map((f) => f.id));
     const knownColors = new Set(FOUR_FILAMENTS.map((f) => f.color));
@@ -274,29 +257,30 @@ test('patchedLayersToSliceData — returns empty triple for empty input', () => 
 });
 
 test('patchedLayersToSliceData — colorOrder is the identity mapping', () => {
-    const swatches = gradient(20);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const { colorOrder } = patchedLayersToSliceData(layers, FOUR_FILAMENTS, FIRST_LAYER_HEIGHT);
+    const { colorOrder } = patchedLayersToSliceData(
+        gradientLayers(),
+        FOUR_FILAMENTS,
+        FIRST_LAYER_HEIGHT
+    );
     assert.deepEqual(colorOrder, Array.from({ length: colorOrder.length }, (_, i) => i));
 });
 
 test('patchedLayersToSliceData — all three arrays have the same length', () => {
-    const swatches = gradient(20);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
     const { colorOrder, colorSliceHeights, swatches: sw } = patchedLayersToSliceData(
-        layers, FOUR_FILAMENTS, FIRST_LAYER_HEIGHT
+        gradientLayers(),
+        FOUR_FILAMENTS,
+        FIRST_LAYER_HEIGHT
     );
     assert.equal(colorSliceHeights.length, colorOrder.length);
     assert.equal(sw.length, colorOrder.length);
 });
 
 test('patchedLayersToSliceData — first slice height is at least firstLayerHeight', () => {
-    const swatches = gradient(20);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const { colorSliceHeights } = patchedLayersToSliceData(layers, FOUR_FILAMENTS, FIRST_LAYER_HEIGHT);
+    const { colorSliceHeights } = patchedLayersToSliceData(
+        gradientLayers(),
+        FOUR_FILAMENTS,
+        FIRST_LAYER_HEIGHT
+    );
     assert.ok(
         colorSliceHeights[0] >= FIRST_LAYER_HEIGHT,
         `first slice height ${colorSliceHeights[0]} < firstLayerHeight ${FIRST_LAYER_HEIGHT}`
@@ -304,9 +288,7 @@ test('patchedLayersToSliceData — first slice height is at least firstLayerHeig
 });
 
 test('patchedLayersToSliceData — cumulative heights match total model height', () => {
-    const swatches = gradient(20);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+    const layers = gradientLayers();
     const { colorSliceHeights } = patchedLayersToSliceData(layers, FOUR_FILAMENTS, FIRST_LAYER_HEIGHT);
 
     const lastLayer = layers.at(-1)!;
@@ -320,9 +302,7 @@ test('patchedLayersToSliceData — cumulative heights match total model height',
 });
 
 test('patchedLayersToSliceData — produces one slice per printer layer', () => {
-    const swatches = gradient(20);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+    const layers = gradientLayers();
     const { colorOrder } = patchedLayersToSliceData(layers, FOUR_FILAMENTS, FIRST_LAYER_HEIGHT);
     // One slice per printer layer (matching autoPaintToSliceHeights granularity),
     // not one per color run — this preserves the smooth per-layer gradient.
@@ -331,10 +311,11 @@ test('patchedLayersToSliceData — produces one slice per printer layer', () => 
 });
 
 test('patchedLayersToSliceData — swatches are valid 6-digit hex with alpha 255', () => {
-    const swatches = gradient(20);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const { swatches: sw } = patchedLayersToSliceData(layers, FOUR_FILAMENTS, FIRST_LAYER_HEIGHT);
+    const { swatches: sw } = patchedLayersToSliceData(
+        gradientLayers(),
+        FOUR_FILAMENTS,
+        FIRST_LAYER_HEIGHT
+    );
 
     // Colours are Beer-Lambert blends, not raw filament colours, so we only
     // assert valid hex format rather than membership in the filament palette.
@@ -345,9 +326,7 @@ test('patchedLayersToSliceData — swatches are valid 6-digit hex with alpha 255
 });
 
 test('patchedLayersToSliceData — foundation slice colour equals the foundation filament colour', () => {
-    const swatches = gradient(20);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+    const layers = gradientLayers();
     const { swatches: sw } = patchedLayersToSliceData(layers, FOUR_FILAMENTS, FIRST_LAYER_HEIGHT);
 
     // Layer 0 is the opaque foundation — its blended colour is the raw filament.
@@ -466,12 +445,7 @@ test('buildPerColorLayerColors — an unfitted stored model reproduces the singl
 let calibratedStackResult: ReturnType<typeof buildCalibratedStack> | undefined;
 const calibratedStack = () => (calibratedStackResult ??= buildCalibratedStack());
 
-async function buildCalibratedStack() {
-    const [appearance, appearanceProfile, profileManager] = await Promise.all([
-        loadViteModule<typeof import('../src/lib/appearanceModel.ts')>('/src/lib/appearanceModel.ts'),
-        loadViteModule<typeof import('../src/lib/appearanceProfile.ts')>('/src/lib/appearanceProfile.ts'),
-        loadViteModule<typeof import('../src/lib/profileManager.ts')>('/src/lib/profileManager.ts'),
-    ]);
+function buildCalibratedStack() {
     const parsed = profileManager.parseProfileFile(readFileSync(
         resolve(process.cwd(), 'tests/assets/performance/8-colors-frontlit-2026-08-26/profile.kfil'), 'utf8'
     ));
@@ -495,8 +469,8 @@ async function buildCalibratedStack() {
     };
 }
 
-test('buildPerColorLayerColors — the appearance model reproduces the final stack on measured evidence', async () => {
-    const { filaments, swatches, result, layers } = await calibratedStack();
+test('buildPerColorLayerColors — the appearance model reproduces the final stack on measured evidence', () => {
+    const { filaments, swatches, result, layers } = calibratedStack();
     const stored = result.finalStack.appearanceModel;
     const unchanged = layers.map((layer) => layer.filamentIdx);
     const paths = new Map(swatches.map((s) => [s.hex, unchanged]));
@@ -507,8 +481,8 @@ test('buildPerColorLayerColors — the appearance model reproduces the final sta
     assert.notDeepEqual(uncorrected.get(swatches[0].hex), expected, 'fixture must exercise real corrections');
 });
 
-test('buildPerColorLayerColors — each path is corrected from its own physical prefix', async () => {
-    const { filaments, swatches, result, layers } = await calibratedStack();
+test('buildPerColorLayerColors — each path is corrected from its own physical prefix', () => {
+    const { filaments, swatches, result, layers } = calibratedStack();
     const stored = result.finalStack.appearanceModel;
     const unchanged = layers.map((layer) => layer.filamentIdx);
     // Swap the filament above the foundation for another used filament from there up.
@@ -531,9 +505,7 @@ test('buildPerColorLayerColors — each path is corrected from its own physical 
 // ---------------------------------------------------------------------------
 
 test('patchedLayersToPlan — single-layer input produces exactly one zone', () => {
-    const swatches = gradient(2);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const allLayers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+    const allLayers = gradientLayers(2);
     assert.ok(allLayers.length > 0);
 
     const singleLayer = allLayers.slice(0, 1);
@@ -545,9 +517,7 @@ test('patchedLayersToPlan — single-layer input produces exactly one zone', () 
 });
 
 test('patchedLayersToPlan — out-of-bounds filamentIdx falls back gracefully', () => {
-    const swatches = gradient(4);
-    const result = generateAutoLayers(FOUR_FILAMENTS, swatches, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
-    const layers = expandZonesToPrinterLayers(result, FOUR_FILAMENTS, LAYER_HEIGHT, FIRST_LAYER_HEIGHT);
+    const layers = gradientLayers(4);
     assert.ok(layers.length > 0);
 
     // Patch a layer to use an index beyond the filaments array.

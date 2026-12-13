@@ -40,15 +40,11 @@ import {
     Grid3X3,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { hexLuminance } from '@/lib/colorUtils';
 import { openDocsAt } from '@/lib/docs/navigation';
 import { saveBlobToFile } from '@/hooks/saveBlobToFile';
+import type { ProfileManagerState } from '@/hooks/useProfileManager';
 import type { Filament, FinalPrintableStackSnapshot } from '../types';
-import type {
-    PaletteProofRecord,
-    PaletteTargetResponse,
-    StackMatrixCalibrationV1,
-} from '../lib/appearanceProfile';
-import type { PaletteProofSpec } from '../lib/paletteProof';
 import type { AutoPaintProfile } from '../lib/profileManager';
 import PaletteProofPanel from './PaletteProofPanel';
 import StackMatrixCalibrationPanel from './StackMatrixCalibrationPanel';
@@ -97,21 +93,7 @@ interface FilamentCalibrationDialogProps {
     paletteProofSnapshot?: FinalPrintableStackSnapshot;
     paletteProofImageCanvas?: HTMLCanvasElement | null;
     paletteProofProfile?: AutoPaintProfile;
-    paletteProofProfileDirty?: boolean;
-    onRegisterPaletteProof?: (
-        snapshot: FinalPrintableStackSnapshot,
-        proof: PaletteProofSpec
-    ) => PaletteProofRecord;
-    onSetPaletteTargetResponse?: (
-        proofId: string,
-        column: number,
-        response: PaletteTargetResponse | null
-    ) => void;
-    onCompletePaletteProofEvaluation?: (proofId: string) => void;
-    onReopenPaletteProofEvaluation?: (proofId: string) => void;
-    onDeletePaletteProof?: (proofId: string) => void;
-    onUpsertStackMatrixCalibration?: (record: StackMatrixCalibrationV1) => void;
-    onDeleteStackMatrixCalibration?: (matrixId: string) => void;
+    profileManager: ProfileManagerState;
     onApply: (updates: CalibrationApplyUpdate[]) => void;
     /** Tab to show when the dialog opens; Hiding Distance when omitted. */
     initialSurface?: CalibrationSurface;
@@ -143,15 +125,6 @@ function filamentLabel(filament: Filament): string {
         filament.brand ||
         translate('calibration:hd.filamentColor', { color: filament.color })
     );
-}
-
-function luminance(hex: string): number {
-    const h = hex.replace(/^#/, '');
-    if (h.length < 6) return 0;
-    const r = parseInt(h.slice(0, 2), 16);
-    const g = parseInt(h.slice(2, 4), 16);
-    const b = parseInt(h.slice(4, 6), 16);
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 // Exported names remain stable across UI language changes.
@@ -200,13 +173,31 @@ function governingChannel(
     return best;
 }
 
+function formatTwoDecimals(value: number): string {
+    return value.toLocaleString(i18n.resolvedLanguage, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+}
+
 function formatMm(value: number): string {
     return translate('calibration:hd.millimeters', {
-        value: value.toLocaleString(i18n.resolvedLanguage, {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-        }),
+        value: formatTwoDecimals(value),
     });
+}
+
+function blurOnEnter(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') e.currentTarget.blur();
+}
+
+function extremeFilamentId(
+    filaments: readonly Filament[],
+    better: (candidate: number, current: number) => boolean
+): string | undefined {
+    if (filaments.length === 0) return undefined;
+    return filaments.reduce((best, f) =>
+        better(hexLuminance(f.color), hexLuminance(best.color)) ? f : best
+    ).id;
 }
 
 export function FilamentCalibrationDialog({
@@ -219,14 +210,7 @@ export function FilamentCalibrationDialog({
     paletteProofSnapshot,
     paletteProofImageCanvas,
     paletteProofProfile,
-    paletteProofProfileDirty,
-    onRegisterPaletteProof,
-    onSetPaletteTargetResponse,
-    onCompletePaletteProofEvaluation,
-    onReopenPaletteProofEvaluation,
-    onDeletePaletteProof,
-    onUpsertStackMatrixCalibration,
-    onDeleteStackMatrixCalibration,
+    profileManager,
     onApply,
     initialSurface,
     initialFilamentId,
@@ -256,19 +240,14 @@ export function FilamentCalibrationDialog({
     const wasOpenRef = useRef(open);
     const closeResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const darkestFilamentId = useMemo(() => {
-        if (filaments.length === 0) return undefined;
-        return filaments.reduce((darkest, f) =>
-            luminance(f.color) < luminance(darkest.color) ? f : darkest
-        ).id;
-    }, [filaments]);
-
-    const lightestFilamentId = useMemo(() => {
-        if (filaments.length === 0) return undefined;
-        return filaments.reduce((lightest, f) =>
-            luminance(f.color) > luminance(lightest.color) ? f : lightest
-        ).id;
-    }, [filaments]);
+    const darkestFilamentId = useMemo(
+        () => extremeFilamentId(filaments, (a, b) => a < b),
+        [filaments]
+    );
+    const lightestFilamentId = useMemo(
+        () => extremeFilamentId(filaments, (a, b) => a > b),
+        [filaments]
+    );
 
     const filamentById = useMemo(
         () => new Map(filaments.map((filament) => [filament.id, filament])),
@@ -320,7 +299,7 @@ export function FilamentCalibrationDialog({
             const selected: typeof pool = [];
             const anchor =
                 pool.find((candidate) => candidate.base.id === darkestFilamentId) ??
-                [...pool].sort((a, b) => luminance(a.base.color) - luminance(b.base.color))[0];
+                [...pool].sort((a, b) => hexLuminance(a.base.color) - hexLuminance(b.base.color))[0];
             selected.push(anchor);
 
             while (selected.length < targetCount && selected.length < pool.length) {
@@ -896,13 +875,7 @@ export function FilamentCalibrationDialog({
                                     </span>
                                     <span className="block text-xs text-muted-foreground">
                                         {t('hd.hidingDistanceValue', {
-                                            value: filament.td.toLocaleString(
-                                                i18n.resolvedLanguage,
-                                                {
-                                                    minimumFractionDigits: 2,
-                                                    maximumFractionDigits: 2,
-                                                }
-                                            ),
+                                            value: formatTwoDecimals(filament.td),
                                         })}
                                         {isCalibrated ? t('hd.calibrated') : ''}
                                     </span>
@@ -934,28 +907,25 @@ export function FilamentCalibrationDialog({
                     {t('hd.quickModeUsesOneBasePerFilamentAccurate')}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                            setMode('quick');
-                            setBaseChoices({});
-                        }}
-                        className={cn(mode === 'quick' && 'border-primary/60 bg-primary/5')}
-                    >
-                        {t('hd.quick')}
-                    </Button>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                            setMode('accurate');
-                            setBaseChoices({});
-                        }}
-                        className={cn(mode === 'accurate' && 'border-primary/60 bg-primary/5')}
-                    >
-                        {t('hd.accurate')}
-                    </Button>
+                    {(
+                        [
+                            ['quick', 'hd.quick'],
+                            ['accurate', 'hd.accurate'],
+                        ] as const
+                    ).map(([value, labelKey]) => (
+                        <Button
+                            key={value}
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                                setMode(value);
+                                setBaseChoices({});
+                            }}
+                            className={cn(mode === value && 'border-primary/60 bg-primary/5')}
+                        >
+                            {t(labelKey)}
+                        </Button>
+                    ))}
                 </div>
                 <div className="max-h-[24rem] space-y-2 overflow-y-auto pr-1">
                     {selectedFilaments.map((filament) => {
@@ -1046,9 +1016,7 @@ export function FilamentCalibrationDialog({
                                 disabled={isDownloading}
                                 onChange={(e) => setLayerHeightDraft(e.target.value)}
                                 onBlur={commitLayerHeight}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                                }}
+                                onKeyDown={blurOnEnter}
                                 className="h-8"
                             />
                             <p className="text-[11px] text-muted-foreground">
@@ -1066,9 +1034,7 @@ export function FilamentCalibrationDialog({
                                 disabled={isDownloading}
                                 onChange={(e) => setMaxLayersDraft(e.target.value)}
                                 onBlur={commitMaxLayers}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                                }}
+                                onKeyDown={blurOnEnter}
                                 className="h-8"
                             />
                             <p className="text-[11px] text-muted-foreground">
@@ -1080,24 +1046,25 @@ export function FilamentCalibrationDialog({
                     <div className="space-y-1.5">
                         <Label className="text-xs">{t('hd.format')}</Label>
                         <div className="flex gap-2">
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setFormat('stl')}
-                                disabled={isDownloading}
-                                className={cn(format === 'stl' && 'border-primary/60 bg-primary/5')}
-                            >
-                                {t('hd.stlFormat')}
-                            </Button>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setFormat('3mf')}
-                                disabled={isDownloading}
-                                className={cn(format === '3mf' && 'border-primary/60 bg-primary/5')}
-                            >
-                                {t('hd.threeMfFormat')}
-                            </Button>
+                            {(
+                                [
+                                    ['stl', 'hd.stlFormat'],
+                                    ['3mf', 'hd.threeMfFormat'],
+                                ] as const
+                            ).map(([value, labelKey]) => (
+                                <Button
+                                    key={value}
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setFormat(value)}
+                                    disabled={isDownloading}
+                                    className={cn(
+                                        format === value && 'border-primary/60 bg-primary/5'
+                                    )}
+                                >
+                                    {t(labelKey)}
+                                </Button>
+                            ))}
                         </div>
                         <p className="text-[11px] text-muted-foreground">
                             {format === 'stl'
@@ -1398,12 +1365,8 @@ export function FilamentCalibrationDialog({
                                         <div className="text-right text-xs">
                                             <div className="font-semibold">
                                                 {t('hd.hidingDistanceValue', {
-                                                    value: calibration.tdSingleValue.toLocaleString(
-                                                        i18n.resolvedLanguage,
-                                                        {
-                                                            minimumFractionDigits: 2,
-                                                            maximumFractionDigits: 2,
-                                                        }
+                                                    value: formatTwoDecimals(
+                                                        calibration.tdSingleValue
                                                     ),
                                                 })}
                                             </div>
@@ -1482,52 +1445,19 @@ export function FilamentCalibrationDialog({
         </>
     );
 
-    const renderPaletteProof = () => (
+    const renderEmbeddedSurface = (
+        icon: React.ReactNode,
+        title: string,
+        panel: React.ReactNode
+    ) => (
         <>
             <AlertDialogHeader>
                 <AlertDialogTitle className="flex items-center gap-2">
-                    <Palette className="h-5 w-5 text-primary" />
-                    {t('hd.paletteProof')}
+                    {icon}
+                    {title}
                 </AlertDialogTitle>
             </AlertDialogHeader>
-            <PaletteProofPanel
-                snapshot={paletteProofSnapshot}
-                imageCanvas={paletteProofImageCanvas}
-                profile={paletteProofProfile}
-                profileDirty={paletteProofProfileDirty}
-                embedded
-                showTitle={false}
-                onRegisterProof={onRegisterPaletteProof}
-                onSetTargetResponse={onSetPaletteTargetResponse}
-                onCompleteEvaluation={onCompletePaletteProofEvaluation}
-                onReopenEvaluation={onReopenPaletteProofEvaluation}
-                onDeleteProof={onDeletePaletteProof}
-            />
-            <AlertDialogFooter>
-                <Button variant="outline" onClick={handleClose}>
-                    {t('hd.close')}
-                </Button>
-            </AlertDialogFooter>
-        </>
-    );
-
-    const renderStackMatrix = () => (
-        <>
-            <AlertDialogHeader>
-                <AlertDialogTitle className="flex items-center gap-2">
-                    <Grid3X3 className="h-5 w-5 text-primary" />
-                    {t('hd.stackMatrix')}
-                </AlertDialogTitle>
-            </AlertDialogHeader>
-            <StackMatrixCalibrationPanel
-                filaments={filaments}
-                layerHeight={printLayerHeight}
-                firstLayerHeight={firstLayerHeight}
-                profile={paletteProofProfile}
-                profileDirty={paletteProofProfileDirty}
-                onUpsert={onUpsertStackMatrixCalibration}
-                onDelete={onDeleteStackMatrixCalibration}
-            />
+            {panel}
             <AlertDialogFooter>
                 <Button variant="outline" onClick={handleClose}>
                     {t('hd.close')}
@@ -1576,36 +1506,48 @@ export function FilamentCalibrationDialog({
                         className="grid w-full grid-cols-3"
                         data-testid="calibration-surface-tabs"
                     >
-                        <TabsTrigger
-                            value="hiding-distance"
-                            className="gap-1.5"
-                            disabled={isDownloading}
-                        >
-                            <FlaskConical className="h-4 w-4" />
-                            {t('hd.hidingDistance')}
-                        </TabsTrigger>
-                        <TabsTrigger
-                            value="palette-proof"
-                            className="gap-1.5"
-                            disabled={isDownloading}
-                        >
-                            <Palette className="h-4 w-4" />
-                            {t('hd.paletteProof')}
-                        </TabsTrigger>
-                        <TabsTrigger
-                            value="stack-matrix"
-                            className="gap-1.5"
-                            disabled={isDownloading}
-                        >
-                            <Grid3X3 className="h-4 w-4" />
-                            {t('hd.stackMatrix')}
-                        </TabsTrigger>
+                        {(
+                            [
+                                ['hiding-distance', t('hd.hidingDistance'), FlaskConical],
+                                ['palette-proof', t('hd.paletteProof'), Palette],
+                                ['stack-matrix', t('hd.stackMatrix'), Grid3X3],
+                            ] as const
+                        ).map(([value, label, Icon]) => (
+                            <TabsTrigger
+                                key={value}
+                                value={value}
+                                className="gap-1.5"
+                                disabled={isDownloading}
+                            >
+                                <Icon className="h-4 w-4" />
+                                {label}
+                            </TabsTrigger>
+                        ))}
                     </TabsList>
                 </Tabs>
                 {calibrationSurface === 'palette-proof' ? (
-                    renderPaletteProof()
+                    renderEmbeddedSurface(
+                        <Palette className="h-5 w-5 text-primary" />,
+                        t('hd.paletteProof'),
+                        <PaletteProofPanel
+                            snapshot={paletteProofSnapshot}
+                            imageCanvas={paletteProofImageCanvas}
+                            profile={paletteProofProfile}
+                            profileManager={profileManager}
+                        />
+                    )
                 ) : calibrationSurface === 'stack-matrix' ? (
-                    renderStackMatrix()
+                    renderEmbeddedSurface(
+                        <Grid3X3 className="h-5 w-5 text-primary" />,
+                        t('hd.stackMatrix'),
+                        <StackMatrixCalibrationPanel
+                            filaments={filaments}
+                            layerHeight={printLayerHeight}
+                            firstLayerHeight={firstLayerHeight}
+                            profile={paletteProofProfile}
+                            profileManager={profileManager}
+                        />
+                    )
                 ) : (
                     <>
                         {step === 'select' && renderSelect()}

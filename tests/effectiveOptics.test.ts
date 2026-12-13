@@ -3,11 +3,11 @@ import test from 'node:test';
 
 import type { Filament } from '../src/types/index.ts';
 import type { AppearanceEffectiveOpticsModelV1 } from '../src/types/appearance.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
-
-type EffectiveOpticsModule = typeof import('../src/lib/effectiveOptics.ts');
-
-const modulePromise = loadViteModule<EffectiveOpticsModule>('/src/lib/effectiveOptics.ts');
+import * as optics from '../src/lib/effectiveOptics.ts';
+import {
+    makeEffectiveFilamentOptics,
+    makeEffectiveOpticsModel,
+} from './helpers/appearanceFixtures.ts';
 
 const filaments: Filament[] = [
     { id: 'foundation', color: '#242b32', td: 0.36 },
@@ -16,13 +16,19 @@ const filaments: Filament[] = [
 ];
 
 function truthModel(): AppearanceEffectiveOpticsModelV1 {
-    return {
-        schemaVersion: 1,
-        modelVersion: 'matrix-effective-optics-v3',
+    const interaction = (
+        foregroundFilamentId: string,
+        substrateFilamentId: string,
+        hdMultiplier: number
+    ) => ({
+        foregroundFilamentId,
+        substrateFilamentId,
+        hdMultiplier,
+        sampleCount: 20,
+        maxObservedThickness: 0.32,
+    });
+    return makeEffectiveOpticsModel({
         fingerprint: 'synthetic-truth',
-        applied: true,
-        gateReason: 'applied',
-        matrixCount: 1,
         sampleCount: 81,
         baselineMeanDeltaE: 0,
         fittedMeanDeltaE: 0,
@@ -31,79 +37,19 @@ function truthModel(): AppearanceEffectiveOpticsModelV1 {
         crossValidationSampleCount: 0,
         confidence: 1,
         filaments: [
-            {
-                filamentId: 'foundation',
-                priorHdChannels: [0.36, 0.36, 0.36],
-                effectiveHdChannels: [0.29, 0.39, 0.46],
-                priorOpaqueColor: [36, 43, 50],
-                effectiveOpaqueColor: [29, 38, 48],
-                transmissionExponent: 1.2,
-                sampleCount: 81,
-            },
-            {
-                filamentId: 'rose',
-                priorHdChannels: [0.45, 0.45, 0.45],
-                effectiveHdChannels: [0.58, 0.37, 0.5],
-                priorOpaqueColor: [216, 111, 145],
-                effectiveOpaqueColor: [207, 96, 139],
-                transmissionExponent: 0.76,
-                sampleCount: 81,
-            },
-            {
-                filamentId: 'teal',
-                priorHdChannels: [0.5, 0.5, 0.5],
-                effectiveHdChannels: [0.41, 0.62, 0.53],
-                priorOpaqueColor: [42, 167, 157],
-                effectiveOpaqueColor: [33, 154, 147],
-                transmissionExponent: 1.38,
-                sampleCount: 81,
-            },
+            makeEffectiveFilamentOptics('foundation', 0.36, [0.29, 0.39, 0.46], [36, 43, 50], [29, 38, 48], 1.2, 81),
+            makeEffectiveFilamentOptics('rose', 0.45, [0.58, 0.37, 0.5], [216, 111, 145], [207, 96, 139], 0.76, 81),
+            makeEffectiveFilamentOptics('teal', 0.5, [0.41, 0.62, 0.53], [42, 167, 157], [33, 154, 147], 1.38, 81),
         ],
         substrateInteractions: [
-            {
-                foregroundFilamentId: 'rose',
-                substrateFilamentId: 'foundation',
-                hdMultiplier: 1.38,
-                sampleCount: 20,
-                maxObservedThickness: 0.32,
-            },
-            {
-                foregroundFilamentId: 'teal',
-                substrateFilamentId: 'rose',
-                hdMultiplier: 0.68,
-                sampleCount: 20,
-                maxObservedThickness: 0.32,
-            },
-            {
-                foregroundFilamentId: 'foundation',
-                substrateFilamentId: 'teal',
-                hdMultiplier: 1.22,
-                sampleCount: 20,
-                maxObservedThickness: 0.32,
-            },
-            {
-                foregroundFilamentId: 'foundation',
-                substrateFilamentId: 'rose',
-                hdMultiplier: 1,
-                sampleCount: 20,
-                maxObservedThickness: 0.32,
-            },
-            {
-                foregroundFilamentId: 'rose',
-                substrateFilamentId: 'teal',
-                hdMultiplier: 1,
-                sampleCount: 20,
-                maxObservedThickness: 0.32,
-            },
-            {
-                foregroundFilamentId: 'teal',
-                substrateFilamentId: 'foundation',
-                hdMultiplier: 1,
-                sampleCount: 20,
-                maxObservedThickness: 0.32,
-            },
+            interaction('rose', 'foundation', 1.38),
+            interaction('teal', 'rose', 0.68),
+            interaction('foundation', 'teal', 1.22),
+            interaction('foundation', 'rose', 1),
+            interaction('rose', 'teal', 1),
+            interaction('teal', 'foundation', 1),
         ],
-    };
+    });
 }
 
 function recipes(length: number): string[][] {
@@ -121,7 +67,6 @@ function recipes(length: number): string[][] {
 }
 
 async function syntheticInput() {
-    const optics = await modulePromise;
     const truth = truthModel();
     const samples = recipes(4).map((recipeFilamentIds, index) => {
         const measured = optics.predictEffectiveRecipeColor(
@@ -143,7 +88,6 @@ async function syntheticInput() {
 }
 
 async function mutedSyntheticInput() {
-    const optics = await modulePromise;
     const observedFilaments: Filament[] = [
         { id: 'black', color: '#000000', td: 0.05 },
         { id: 'orange', color: '#d83400', td: 0.4 },
@@ -185,7 +129,6 @@ async function mutedSyntheticInput() {
 }
 
 test('grouped validation holds every source matrix out as an indivisible group', async () => {
-    const optics = await modulePromise;
     const input = await syntheticInput();
     const samples = input.samples.slice(0, 8).flatMap((sample) => [
         { ...sample, id: `matrix-a:${sample.id}`, sourceMatrixId: 'matrix-a' },
@@ -219,7 +162,6 @@ test('grouped validation holds every source matrix out as an indivisible group',
 });
 
 test('one-matrix validation keeps correlated terminal interaction recipes together', async () => {
-    const optics = await modulePromise;
     const input = await syntheticInput();
 
     const folds = optics.buildEffectiveOpticsValidationFolds(input.samples, 1);
@@ -251,7 +193,6 @@ test('one-matrix validation keeps correlated terminal interaction recipes togeth
 });
 
 test('joint matrix fit improves predictions and moves every effective property toward stacked-PLA truth', async () => {
-    const optics = await modulePromise;
     const input = await syntheticInput();
     const fitted = optics.fitEffectiveOpticsFromMatrix(input);
 
@@ -297,7 +238,6 @@ test('joint matrix fit improves predictions and moves every effective property t
 });
 
 test('joint matrix fit is deterministic across input ordering and uses every sample', async () => {
-    const optics = await modulePromise;
     const input = await syntheticInput();
     const forward = optics.fitEffectiveOpticsFromMatrix(input);
     const reversed = optics.fitEffectiveOpticsFromMatrix({
@@ -312,7 +252,6 @@ test('joint matrix fit is deterministic across input ordering and uses every sam
 });
 
 test('matrix fit learns muted dark colors instead of retaining a saturated swatch prior', async () => {
-    const optics = await modulePromise;
     const input = await mutedSyntheticInput();
     const fitted = optics.fitEffectiveOpticsFromMatrix(input);
 
@@ -358,7 +297,6 @@ test('matrix fit learns muted dark colors instead of retaining a saturated swatc
 });
 
 test('unused profile filaments do not change the fitted predictions, support gate, or confidence', async () => {
-    const optics = await modulePromise;
     const input = await syntheticInput();
     const reference = optics.fitEffectiveOpticsFromMatrix(input);
     assert.equal(reference.applied, true);
@@ -425,7 +363,6 @@ test('unused profile filaments do not change the fitted predictions, support gat
 });
 
 test('conflicting matrix families retain the prior instead of leaking across validation', async () => {
-    const optics = await modulePromise;
     const input = await syntheticInput();
     const conflicting = optics.fitEffectiveOpticsFromMatrix({
         ...input,
@@ -450,8 +387,7 @@ test('conflicting matrix families retain the prior instead of leaking across val
     assert.equal(conflicting.crossValidationSampleCount, input.samples.length * 2);
 });
 
-test('grouped validation rejects a fitted model with a materially worse tail', async () => {
-    const optics = await modulePromise;
+test('grouped validation rejects a fitted model with a materially worse tail', () => {
 
     assert.equal(
         optics.groupedValidationSupportsFit(
@@ -463,7 +399,6 @@ test('grouped validation rejects a fitted model with a materially worse tail', a
 });
 
 test('sparse matrix evidence remains on the existing HD and swatch priors', async () => {
-    const optics = await modulePromise;
     const input = await syntheticInput();
     const sparse = optics.fitEffectiveOpticsFromMatrix({
         ...input,
@@ -485,8 +420,7 @@ test('sparse matrix evidence remains on the existing HD and swatch priors', asyn
     assert.deepEqual(sparse.substrateInteractions, []);
 });
 
-test('nonlinear transmission is evaluated over a contiguous run', async () => {
-    const optics = await modulePromise;
+test('nonlinear transmission is evaluated over a contiguous run', () => {
     const model = truthModel();
     const split = optics.predictEffectiveRecipeColor(model, 'foundation', [
         { filamentId: 'rose', thickness: 0.08 },
@@ -498,8 +432,7 @@ test('nonlinear transmission is evaluated over a contiguous run', async () => {
     assert.deepEqual(split, combined);
 });
 
-test('ordered substrate interaction only changes its matching material pair', async () => {
-    const optics = await modulePromise;
+test('ordered substrate interaction only changes its matching material pair', () => {
     const model = truthModel();
     const roseOverFoundation = optics.effectiveSubstrateHdMultiplier(model, 'rose', 'foundation');
     const roseOverTeal = optics.effectiveSubstrateHdMultiplier(model, 'rose', 'teal');
@@ -510,8 +443,7 @@ test('ordered substrate interaction only changes its matching material pair', as
     assert.equal(reversePair, 1);
 });
 
-test('Matrix transition support is bounded by the thickest observed run for that pair', async () => {
-    const optics = await modulePromise;
+test('Matrix transition support is bounded by the thickest observed run for that pair', () => {
     const model = truthModel();
 
     assert.equal(optics.effectiveOpticsSupportsTransition(model, 'rose', 'foundation', 0.32), true);
@@ -519,8 +451,7 @@ test('Matrix transition support is bounded by the thickest observed run for that
     assert.equal(optics.effectiveOpticsSupportsTransition(model, 'rose', 'missing', 0.08), false);
 });
 
-test('Matrix recipe consumers continue from the supported boundary with conservative optics', async () => {
-    const optics = await modulePromise;
+test('Matrix recipe consumers continue from the supported boundary with conservative optics', () => {
     const model = truthModel();
     const rose = model.filaments.find((entry) => entry.filamentId === 'rose')!;
     const foundation = model.filaments.find((entry) => entry.filamentId === 'foundation')!;
@@ -556,8 +487,7 @@ test('Matrix recipe consumers continue from the supported boundary with conserva
     assert.deepEqual(predicted, expected);
 });
 
-test('transition transmission ratios agree with quotients inside support and across fallback', async () => {
-    const optics = await modulePromise;
+test('transition transmission ratios agree with quotients inside support and across fallback', () => {
     const transition = optics.resolveEffectiveTransitionOptics(truthModel(), 'rose', 'foundation')!;
 
     for (const [start, end] of [
@@ -590,8 +520,7 @@ test('transition transmission ratios agree with quotients inside support and acr
     }
 });
 
-test('transition ratios retain a finite forward correction after absolute transmission underflows', async () => {
-    const optics = await modulePromise;
+test('transition ratios retain a finite forward correction after absolute transmission underflows', () => {
     const transition = {
         ...optics.resolveEffectiveTransitionOptics(truthModel(), 'rose', 'foundation')!,
         hdChannels: [0.03, 0.025, 0.02] as const,
@@ -619,8 +548,7 @@ test('transition ratios retain a finite forward correction after absolute transm
     );
 });
 
-test('transition ratios remain stable when the unsupported fallback transmission underflows', async () => {
-    const optics = await modulePromise;
+test('transition ratios remain stable when the unsupported fallback transmission underflows', () => {
     const transition = {
         ...optics.resolveEffectiveTransitionOptics(truthModel(), 'rose', 'foundation')!,
         maxFittedThickness: 0.08,
@@ -638,8 +566,7 @@ test('transition ratios remain stable when the unsupported fallback transmission
     }
 });
 
-test('transition transmission ratios reject backwards, nonfinite, and invalid optical inputs', async () => {
-    const optics = await modulePromise;
+test('transition transmission ratios reject backwards, nonfinite, and invalid optical inputs', () => {
     const transition = optics.resolveEffectiveTransitionOptics(truthModel(), 'rose', 'foundation')!;
     for (const [start, end] of [
         [0.16, 0.08],

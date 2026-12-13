@@ -7,7 +7,7 @@ import {
 } from './appearanceProfile.ts';
 import { FRONTLIT_TD_SCALE, sanitizeFrontlitCalibration } from './calibration.ts';
 import { normalizeHexColor } from './colorUtils.ts';
-import { deduplicateName } from './nameUtils.ts';
+import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
 import { isTemplateProfileId } from './reservedIds.ts';
 import {
     readStoredProfiles,
@@ -404,14 +404,8 @@ function appearanceHasEvidence(appearance: AppearanceProfileV1 | undefined): boo
     );
 }
 
-export interface ImportResult {
+export interface ImportResult extends ImportSummary<AutoPaintProfile> {
     profiles: AutoPaintProfile[];
-    imported: AutoPaintProfile[];
-    /** Accepted files in input order, including already-saved content matches. */
-    resolved: AutoPaintProfile[];
-    skipped: string[];
-    overwritten: string[];
-    renamed: string[];
 }
 
 /**
@@ -477,41 +471,10 @@ export function importProfiles(
             profile.id = crypto.randomUUID();
         }
 
-        // 1. ID match → overwrite
-        const idMatch = result.profiles.findIndex((p) => p.id === profile.id);
-        if (idMatch !== -1) {
-            result.profiles[idMatch] = { ...profile, updatedAt: now };
-            result.overwritten.push(profile.name);
-            result.imported.push(result.profiles[idMatch]);
-            result.resolved.push(result.profiles[idMatch]);
-            continue;
-        }
-
-        // 2. Content match (same filaments) → skip
-        const contentMatch = result.profiles.find(
-            (p) =>
-                profileFilamentsEqual(p.filaments, validFilaments) &&
-                appearanceEqual(p.appearance, appearance)
+        mergeImport(result.profiles, result, profile, (saved, incomingProfile) =>
+            profileFilamentsEqual(saved.filaments, incomingProfile.filaments) &&
+            appearanceEqual(saved.appearance, incomingProfile.appearance)
         );
-        if (contentMatch) {
-            result.resolved.push(contentMatch);
-            result.skipped.push(`${profile.name} (matches "${contentMatch.name}")`);
-            continue;
-        }
-
-        // 3. Name match → rename
-        const nameMatch = result.profiles.some((p) => p.name === profile.name);
-        if (nameMatch) {
-            profile.name = deduplicateName(
-                profile.name,
-                result.profiles.map((p) => p.name)
-            );
-            result.renamed.push(profile.name);
-        }
-
-        result.profiles.push(profile);
-        result.imported.push(profile);
-        result.resolved.push(profile);
     }
 
     return result;
@@ -522,16 +485,7 @@ export function importProfiles(
  * Supports both single profile objects and arrays of profiles.
  */
 export function parseProfileFile(json: string): AutoPaintProfile[] | null {
-    try {
-        const parsed = JSON.parse(json);
-        if (Array.isArray(parsed)) return parsed;
-        if (parsed && typeof parsed === 'object' && Array.isArray(parsed.filaments)) {
-            return [parsed as AutoPaintProfile];
-        }
-        return null;
-    } catch {
-        return null;
-    }
+    return parseCollectionFile<AutoPaintProfile>(json, 'filaments');
 }
 
 /** Infer delimiter from the header line: tab if tabs are present, otherwise comma. */

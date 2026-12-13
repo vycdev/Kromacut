@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { uploadRectsPng } from './helpers/testImages';
 
 type RenderProbe = {
     workers: number;
@@ -11,21 +12,7 @@ type RenderProbe = {
 
 async function loadImage(page: Page) {
     await page.goto('/app');
-    const png = await page.evaluate(async () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 387;
-        canvas.height = 269;
-        const ctx = canvas.getContext('2d')!;
-        ctx.fillStyle = '#C04020';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
-        return [...new Uint8Array(await blob!.arrayBuffer())];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'tiled-edits.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png),
-    });
+    await uploadRectsPng(page, 'tiled-edits.png', 387, 269, [[0, 0, 387, 269, '#C04020']]);
     await expect(page.getByText('Image: 387×269', { exact: true })).toBeVisible();
 }
 

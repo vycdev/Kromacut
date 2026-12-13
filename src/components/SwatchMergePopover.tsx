@@ -142,36 +142,32 @@ export const SwatchMergePopover: React.FC<Props> = ({
             </div>
             <div className="space-y-2">
                 <div className="text-sm font-semibold">{t('swatchesPanel.mergeInto')}</div>
-                {touching.length > 0 ? (
-                    <section className="space-y-1" aria-label={t('swatchesPanel.touchingColors')}>
-                        <div className="text-xs text-muted-foreground">
-                            {t('swatchesPanel.touchingColors')}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5" data-testid="merge-touching">
-                            {touching.map((s) => chip(s.swatch, undefined, 'merge-target'))}
-                        </div>
-                    </section>
-                ) : null}
-                {closest.length > 0 ? (
-                    <section className="space-y-1" aria-label={t('swatchesPanel.closestColors')}>
-                        <div className="text-xs text-muted-foreground">
-                            {t('swatchesPanel.closestColors')}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5" data-testid="merge-closest">
-                            {closest.map((s) => chip(s.swatch, s.deltaE, 'merge-target'))}
-                        </div>
-                    </section>
-                ) : null}
-                {target && !suggested.has(swatchKey(target)) ? (
-                    <section className="space-y-1" aria-label={t('swatchesPanel.pickedTarget')}>
-                        <div className="text-xs text-muted-foreground">
-                            {t('swatchesPanel.pickedTarget')}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                            {chip(target, undefined, 'merge-target')}
-                        </div>
-                    </section>
-                ) : null}
+                {[
+                    touching.length > 0 && {
+                        label: t('swatchesPanel.touchingColors'),
+                        testId: 'merge-touching',
+                        chips: touching.map((s) => chip(s.swatch, undefined, 'merge-target')),
+                    },
+                    closest.length > 0 && {
+                        label: t('swatchesPanel.closestColors'),
+                        testId: 'merge-closest',
+                        chips: closest.map((s) => chip(s.swatch, s.deltaE, 'merge-target')),
+                    },
+                    target &&
+                        !suggested.has(swatchKey(target)) && {
+                            label: t('swatchesPanel.pickedTarget'),
+                            chips: chip(target, undefined, 'merge-target'),
+                        },
+                ]
+                    .filter((g): g is Exclude<typeof g, false | null | undefined> => Boolean(g))
+                    .map((group) => (
+                        <section key={group.label} className="space-y-1" aria-label={group.label}>
+                            <div className="text-xs text-muted-foreground">{group.label}</div>
+                            <div className="flex flex-wrap gap-1.5" data-testid={group.testId}>
+                                {group.chips}
+                            </div>
+                        </section>
+                    ))}
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <Pipette className="h-3.5 w-3.5 shrink-0" aria-hidden />
                     {t('swatchesPanel.orClickImage')}

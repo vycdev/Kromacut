@@ -5,92 +5,129 @@
  * null if it was cancelled. Calling it again or `cancel()` stops the run in flight.
  */
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { ShapeEdgesJobRequest, ShapeEdgesJobResponse } from '../lib/shapeEdgesJob';
+import { usePixelWorker } from './usePixelWorker';
 
 type ResultOf<K extends ShapeEdgesJobRequest['kind']> = Extract<ShapeEdgesJobResponse, { type: K }>;
 export type ShapeEdgesJobInput = Omit<ShapeEdgesJobRequest, 'id' | 'pixels'>;
 
-let nextId = 1;
-
 export function useShapeEdgesWorker() {
-    const workerRef = useRef<Worker | null>(null);
-    const pendingResolveRef = useRef<((result: null) => void) | null>(null);
-
-    const cancel = useCallback(() => {
-        workerRef.current?.terminate();
-        workerRef.current = null;
-        pendingResolveRef.current?.(null);
-        pendingResolveRef.current = null;
-    }, []);
-
-    useEffect(() => cancel, [cancel]);
+    const { runJob, cancel } = usePixelWorker();
 
     const run = useCallback(
         <J extends ShapeEdgesJobInput>(
             job: J,
             pixels: Uint8ClampedArray,
             onProgress?: (fraction: number) => void
-        ): Promise<ResultOf<J['kind']> | null> => {
-            cancel();
-            const id = nextId++;
-            return new Promise((resolve, reject) => {
-                const settle = resolve as (result: ResultOf<J['kind']> | null) => void;
-                const finish = () => {
-                    pendingResolveRef.current = null;
-                    workerRef.current?.terminate();
-                    workerRef.current = null;
-                };
-                const fail = (message: string) => {
-                    if (pendingResolveRef.current !== settle) return;
-                    finish();
-                    reject(new Error(message));
-                };
-                pendingResolveRef.current = settle;
-                let worker: Worker;
-                try {
-                    worker = new Worker(
-                        new URL('../workers/shapeEdges.worker.ts', import.meta.url),
-                        { type: 'module' }
-                    );
-                    workerRef.current = worker;
-                } catch (err) {
-                    fail(err instanceof Error ? err.message : String(err));
-                    return;
-                }
-                worker.onmessage = (e: MessageEvent<ShapeEdgesJobResponse>) => {
-                    const response = e.data;
-                    if (response.id !== id || pendingResolveRef.current !== settle) return;
+        ): Promise<ResultOf<J['kind']> | null> =>
+            runJob<ShapeEdgesJobRequest, ShapeEdgesJobResponse, ResultOf<J['kind']>>(pixels, {
+                createWorker: () =>
+                    new Worker(new URL('../workers/shapeEdges.worker.ts', import.meta.url), {
+                        type: 'module',
+                    }),
+                workerLabel: 'Shape edges worker',
+                onMessage: (response) => {
                     if (response.type === 'progress') {
                         onProgress?.(response.fraction);
-                    } else if (response.type === 'error') {
-                        fail(response.error);
-                    } else {
-                        finish();
-                        settle(response as ResultOf<J['kind']>);
+                        return;
                     }
-                };
-                worker.onerror = (err) => {
-                    err.preventDefault();
-                    fail(err.message || 'Shape edges worker failed');
-                };
-                worker.onmessageerror = () =>
-                    fail('Shape edges worker returned an unreadable result');
-                const owned =
-                    pixels.byteOffset === 0 && pixels.byteLength === pixels.buffer.byteLength
-                        ? pixels
-                        : pixels.slice();
-                const buffer = owned.buffer as ArrayBuffer;
-                const request = { ...job, id, pixels: buffer } as ShapeEdgesJobRequest;
-                try {
-                    worker.postMessage(request, [buffer]);
-                } catch (err) {
-                    fail(err instanceof Error ? err.message : String(err));
-                }
-            });
-        },
-        [cancel]
+                    if (response.type === 'error') {
+                        throw new Error(response.error);
+                    }
+                    return response as ResultOf<J['kind']>;
+                },
+                buildRequest: (id, buffer) =>
+                    ({ ...job, id, pixels: buffer }) as ShapeEdgesJobRequest,
+            }),
+        [runJob]
     );
 
     return { run, cancel };
+}
+
+export interface ShapeEdgeToolCommonParams {
+    /** The tool is open. */
+    active: boolean;
+    imageSrc: string | null;
+    /** The committed image snapshot the swatches are computed from. */
+    imageCanvas: HTMLCanvasElement | null;
+    /** 3D mode, a load, or another edit in progress. */
+    blocked: boolean;
+    /** A touch-up stroke is still being saved; its Undo step must land first. */
+    hasPendingTouchUps: () => boolean;
+    beginProcessingEdit: () => (() => boolean) | null;
+    onWorkingChange: (working: boolean, label: string) => void;
+    onProgress: (fraction: number) => void;
+    /** Commits the result; `canvas` already holds its pixels. */
+    commitImage: (url: string, canvas: HTMLCanvasElement) => void;
+    onClose: () => void;
+}
+
+const PREVIEW_DELAY_MS = 120;
+
+/** Debounced worker preview state shared by Border and Round edges tools. */
+export function useShapeEdgePreview<R extends { key: string; snapshot: number }>({
+    active,
+    wanted,
+    key,
+    snapshot,
+    compute,
+    cancel,
+    warnLabel,
+    onInactive,
+}: {
+    active: boolean;
+    wanted: boolean;
+    key: string;
+    snapshot: number;
+    compute: () => Promise<R | null>;
+    cancel: () => void;
+    warnLabel: string;
+    onInactive?: () => void;
+}) {
+    const [preview, setPreview] = useState<R | null>(null);
+    const [failedKey, setFailedKey] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (active) return;
+        setPreview(null);
+        setFailedKey(null);
+        onInactive?.();
+        cancel();
+    }, [active, cancel, onInactive]);
+
+    const current = preview && preview.key === key ? preview : null;
+    const failed = failedKey === key;
+    const shown = !failed && preview && preview.snapshot === snapshot ? preview : null;
+
+    useEffect(() => {
+        if (!wanted || current || failed) return;
+        let cancelled = false;
+        const resultKey = key;
+        const timer = setTimeout(() => {
+            compute()
+                .then((result) => {
+                    if (!cancelled && result) setPreview(result);
+                })
+                .catch((err) => {
+                    if (cancelled) return;
+                    console.warn(warnLabel, err);
+                    setFailedKey(resultKey);
+                });
+        }, PREVIEW_DELAY_MS);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+            cancel();
+        };
+    }, [wanted, current, failed, key, compute, cancel, warnLabel]);
+
+    return {
+        current,
+        shown,
+        failed,
+        setPreview,
+        clearFailed: useCallback(() => setFailedKey(null), []),
+    };
 }

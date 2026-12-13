@@ -1,8 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
-import JSZip from 'jszip';
 import { inspectMeshIntegrity } from '../meshDiagnostics';
+import {
+    buildHistoryCount,
+    downloadModelFile,
+    lastBuildRecord,
+    parse3mfMeshXml,
+    read3mfModelXml,
+} from './helpers/model3d';
+import { currentSize, testAssetPath, TWO_COLOR_PROFILE_PATH } from './helpers/workspace';
 
 type Reads = { bitmaps: number; closes: number; images: number };
 type Build = {
@@ -72,19 +77,13 @@ async function importFixture(page: Page, bits: number) {
     // swatches with an <img> geometry decode assigns both halves to one layer.
     await page
         .getByTestId('image-file-input')
-        .setInputFiles(
-            fileURLToPath(new URL(`../assets/close-colors-display-p3-${bits}.png`, import.meta.url))
-        );
-    await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('32x32');
+        .setInputFiles(testAssetPath(`close-colors-display-p3-${bits}.png`));
+    await expect(currentSize(page)).toContainText('32x32');
     await expect(page.getByTestId('quantize-apply')).toBeEnabled();
 }
 
 async function build(page: Page) {
-    const before = await page.evaluate(
-        () =>
-            (window as unknown as { __KROMACUT_E2E: Diagnostics }).__KROMACUT_E2E.buildHistory
-                .length
-    );
+    const before = await buildHistoryCount(page);
     await expect(page.getByTestId('build-3d-model')).toBeEnabled();
     await page.getByTestId('build-3d-model').click();
     await expect
@@ -98,9 +97,7 @@ async function build(page: Page) {
             )
         )
         .toBeGreaterThan(before);
-    return page.evaluate(
-        () => (window as unknown as { __KROMACUT_E2E: Diagnostics }).__KROMACUT_E2E.lastBuild!
-    );
+    return (await lastBuildRecord<Build>(page))!;
 }
 
 async function expectLayers(page: Page) {
@@ -110,24 +107,11 @@ async function expectLayers(page: Page) {
 }
 
 async function expectExportedLayers(page: Page) {
-    await page.getByTestId('download-3d-model').click();
-    const pending = page.waitForEvent('download');
-    await page.getByTestId('download-3mf').click();
-    const bytes = await readFile((await (await pending).path())!);
-    const zip = await JSZip.loadAsync(bytes);
-    const xml = await zip.file('3D/3dmodel.model')!.async('string');
+    const xml = await read3mfModelXml((await downloadModelFile(page, '3mf')).bytes);
     const meshes = xml.match(/<mesh>[\s\S]*?<\/mesh>/g)!;
     expect(meshes).toHaveLength(2);
     for (const [index, mesh] of meshes.entries()) {
-        const positions = Float32Array.from(
-            [...mesh.matchAll(/<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"\s*\/>/g)].flatMap(
-                (vertex) => vertex.slice(1).map(Number)
-            )
-        );
-        const indices = [
-            ...mesh.matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"[^>]*\/>/g),
-        ].flatMap((triangle) => triangle.slice(1).map(Number));
-        const report = inspectMeshIntegrity({ positions, indices });
+        const report = inspectMeshIntegrity(parse3mfMeshXml(mesh));
         expect(report.isValid, JSON.stringify(report)).toBe(true);
         expect(report.signedVolume).toBeCloseTo(
             (index === 0 ? 1024 : 512) * 0.2 * 0.2 * (index === 0 ? 0.2 : 0.12),
@@ -198,11 +182,7 @@ test('@smoke Auto-paint analysis and Palette Proof read the shared profiled pixe
         .evaluateAll((elements) => elements.map((element) => element.getAttribute('title')!));
     expect(colors).toHaveLength(2);
     await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
-    await page
-        .getByTestId('autopaint-profile-import-input')
-        .setInputFiles(
-            fileURLToPath(new URL('../assets/filament-profiles/2_Colors.kapp', import.meta.url))
-        );
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
     await expect(page.getByTestId('build-3d-model')).toBeEnabled({ timeout: 60_000 });
     await page.getByRole('button', { name: 'Preview', exact: true }).click();
     const preview = page.getByRole('alertdialog');

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
+import { makeRectsPngFile } from './helpers/testImages';
+import { currentSize, redoButton, resizeApply, undoButton } from './helpers/workspace';
 
 interface ObjectUrls {
     imports: string[];
@@ -7,13 +9,6 @@ interface ObjectUrls {
     revoked: string[];
 }
 
-const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
-const resizeApply = (page: Page) =>
-    page
-        .getByTestId('image-resize-percent-slider')
-        .locator('..')
-        .locator('..')
-        .getByRole('button', { name: 'Apply', exact: true });
 const objectUrls = (page: Page) =>
     page.evaluate(() => (window as unknown as { objectUrls: ObjectUrls }).objectUrls);
 /** Whether the URL still resolves to its blob, i.e. the browser still holds the image. */
@@ -27,19 +22,11 @@ const readable = (page: Page, url: string) =>
         url
     );
 
-async function image(page: Page, size: number) {
-    const png = await page.evaluate((size) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = size;
-        const ctx = canvas.getContext('2d')!;
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 0, size, size);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(size / 2, 0, size / 2, size);
-        return canvas.toDataURL().split(',')[1];
-    }, size);
-    return { name: `${size}.png`, mimeType: 'image/png', buffer: Buffer.from(png, 'base64') };
-}
+const image = (page: Page, size: number) =>
+    makeRectsPngFile(page, `${size}.png`, size, size, [
+        [0, 0, size, size, '#000000'],
+        [size / 2, 0, size / 2, size, '#ffffff'],
+    ]);
 
 /** Applies the resize and returns the URL it committed to history. */
 async function resize(page: Page, size: number) {
@@ -79,8 +66,8 @@ test.beforeEach(async ({ page }) => {
 test('@smoke a discarded redo image is released and kept images stay readable', async ({
     page,
 }) => {
-    const undo = page.getByRole('button', { name: 'Undo', exact: true });
-    const redo = page.getByRole('button', { name: 'Redo', exact: true });
+    const undo = undoButton(page);
+    const redo = redoButton(page);
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 64));
     await expect(currentSize(page)).toContainText('64x64');
     await expect(resizeApply(page)).toBeEnabled();
@@ -127,7 +114,7 @@ test('@smoke a discarded redo image is released and kept images stay readable', 
 });
 
 test('@smoke removing an image releases it but keeps the images below it', async ({ page }) => {
-    const undo = page.getByRole('button', { name: 'Undo', exact: true });
+    const undo = undoButton(page);
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 64));
     await expect(currentSize(page)).toContainText('64x64');
     await expect(resizeApply(page)).toBeEnabled();

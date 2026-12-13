@@ -1,6 +1,8 @@
 // Fixed-palette mapping helpers: palette color parsing, sRGB to Lab, the "Keep detail" assignment
 // and the palette gap measurement. React-free; `mapImageToPalette` in algorithms.ts uses these.
 
+import { paletteColorLab as srgbToLab } from './colorSpace.ts';
+
 export type Lab = [number, number, number];
 export type Rgb = [number, number, number];
 
@@ -68,27 +70,7 @@ export function parsePaletteColor(s: string): Rgb {
     return [0, 0, 0];
 }
 
-/** sRGB (0..255) to CIE Lab (D65). */
-export function srgbToLab(r: number, g: number, b: number): Lab {
-    let R = r / 255,
-        G = g / 255,
-        B = b / 255;
-    const toLin = (u: number) => (u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4));
-    R = toLin(R);
-    G = toLin(G);
-    B = toLin(B);
-    const X = R * 0.4124564 + G * 0.3575761 + B * 0.1804375;
-    const Y = R * 0.2126729 + G * 0.7151522 + B * 0.072175;
-    const Z = R * 0.0193339 + G * 0.119192 + B * 0.9503041;
-    const Xn = 0.95047,
-        Yn = 1,
-        Zn = 1.08883;
-    const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-    const fx = f(X / Xn),
-        fy = f(Y / Yn),
-        fz = f(Z / Zn);
-    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
-}
+export { srgbToLab };
 
 const keyLab = (key: number) => srgbToLab((key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff);
 

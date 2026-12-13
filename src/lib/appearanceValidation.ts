@@ -4,22 +4,22 @@ import {
     fitAppearanceRankModel,
     resolveAppearanceRankModel,
     type AppearanceFitContext,
-} from './appearanceModel';
+} from './appearanceModel.ts';
 import {
     createEmptyAppearanceProfile,
     fingerprintAppearanceFilaments,
     type AppearanceProfileV1,
     type StackMatrixCalibrationV1,
-} from './appearanceProfile';
+} from './appearanceProfile.ts';
 import {
     createPriorEffectiveOpticsModel,
     minimumOpaqueFoundationThickness,
     predictEffectiveAutoPaintColor,
     predictEffectiveRecipeColor,
     resolveEffectiveTransitionOptics,
-} from './effectiveOptics';
-import { deltaE2000Lab, labToRgb, rgbToLab, type Lab } from './colorDifference';
-import { fingerprintJson } from './fingerprint';
+} from './effectiveOptics.ts';
+import { deltaE2000Lab, labToRgb, rgbToLab, type Lab } from './colorDifference.ts';
+import { fingerprintJson } from './fingerprint.ts';
 import type { AppearanceAnchorLayer } from '../types/appearance';
 
 export type AppearanceValidationScenario = 'recipe' | 'interaction' | 'board';

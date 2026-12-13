@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import {
+    CONTACT_EMAIL,
+    expectKeyboardEmailRevealAndCopy,
+    expectNoContactEmailInDist,
+    expectTocLinksMatchHeadings,
+    scrollToLandingFooterAndCheckLinks,
+} from './helpers/legalNotice';
 import { requirePlaywrightConfig } from './helpers/playwrightConfig';
 
 requirePlaywrightConfig('playwright.terms.config.ts', 'test:e2e:terms');
@@ -21,17 +28,8 @@ type TermsNotice = {
 };
 
 const notice = JSON.parse(readFileSync(path.resolve('src/data/termsNotice.json'), 'utf8')) as TermsNotice;
-// Keep the complete contact address out of test source as well as public assets.
-const contactEmail = ['vycdev', ['gmail', 'com'].join('.')].join('@');
+const contactEmail = CONTACT_EMAIL;
 const termsPaths = ['/terms', '/terms/', '/terms/index.html'];
-
-function builtJavaScriptFiles(directory: string): string[] {
-    return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
-        const filename = path.join(directory, entry.name);
-        if (entry.isDirectory()) return builtJavaScriptFiles(filename);
-        return entry.isFile() && entry.name.endsWith('.js') ? [filename] : [];
-    });
-}
 
 async function expectTermsPage(page: Page) {
     const terms = page.getByTestId('terms-page');
@@ -96,30 +94,11 @@ test.describe('public terms and conditions @terms', () => {
     test('table of contents links match every section and reach contact controls', async ({ page }) => {
         await page.goto('/terms');
         await expectTermsPage(page);
-        const contents = page.getByRole('navigation', { name: 'On this page' });
-        await expect(contents).toBeVisible();
-        const links = contents.getByRole('link');
-        await expect(links).toHaveCount(notice.sections.length + 1);
-        for (const link of await links.all()) {
-            const href = await link.getAttribute('href');
-            expect(href).toMatch(/^#/);
-            await expect(page.locator(href!)).toHaveText(await link.innerText());
-        }
-        await contents.getByRole('link', { name: notice.contactTitle, exact: true }).click();
-        await expect(page.locator('#terms-contact-heading')).toBeInViewport();
-        await expect(page.getByRole('button', { name: 'Reveal email address', exact: true })).toBeInViewport();
+        await expectTocLinksMatchHeadings(page, notice.sections.length + 1, notice.contactTitle, '#terms-contact-heading');
     });
 
     test('complete email is absent from generated terms HTML and built JavaScript', async () => {
-        const outputDirectory = path.resolve('dist');
-        const html = readFileSync(path.join(outputDirectory, 'terms', 'index.html'), 'utf8');
-        expect(html.toLowerCase()).not.toContain(contactEmail);
-        const files = builtJavaScriptFiles(outputDirectory);
-        expect(files.length).toBeGreaterThan(0);
-        for (const filename of files) {
-            expect(readFileSync(filename, 'utf8').toLowerCase(), path.relative(outputDirectory, filename))
-                .not.toContain(contactEmail);
-        }
+        expectNoContactEmailInDist('terms');
     });
 
     test('terms and privacy crosslinks work without JavaScript and no active email link leaks', async ({ browser, baseURL }) => {
@@ -150,26 +129,7 @@ test.describe('public terms and conditions @terms', () => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await page.goto('/terms');
         await expectTermsPage(page);
-        await expect(page.locator('body')).not.toContainText(contactEmail);
-        await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
-        await expect(page.getByRole('button', { name: 'Copy email address', exact: true })).toHaveCount(0);
-        const reveal = page.getByRole('button', { name: 'Reveal email address', exact: true });
-        await expect(reveal).toHaveAttribute('aria-expanded', 'false');
-        await reveal.focus();
-        await page.keyboard.press('Enter');
-        await expect(reveal).toHaveCount(0);
-        await expect(page.getByText('Reveal the email address, then open it in your email app or copy it.', { exact: true }))
-            .toHaveCount(0);
-        const email = page.getByRole('link', { name: contactEmail, exact: true });
-        await expect(email).toHaveAttribute('href', `mailto:${contactEmail}`);
-        await expect(email).toBeVisible();
-        await expect(email).toBeFocused();
-        const copy = page.getByRole('button', { name: 'Copy email address', exact: true });
-        await page.keyboard.press('Tab');
-        await expect(copy).toBeFocused();
-        await page.keyboard.press('Enter');
-        await expect(page.getByRole('status')).toContainText(/copied/i);
-        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(contactEmail);
+        await expectKeyboardEmailRevealAndCopy(page, { checkPromptRemoved: true });
     });
 
     test('returning users can open terms and use homepage, docs, editor, and privacy links', async ({ page }) => {
@@ -206,30 +166,7 @@ test.describe('public terms and conditions @terms', () => {
                 await page.setViewportSize({ width, height: 844 });
                 await page.addInitScript(value => localStorage.setItem('theme', value), theme);
                 await page.goto('/?landing=1');
-                const landing = page.getByTestId('landing-page');
-                await expect(landing).toBeVisible();
-                await page.evaluate(() => document.fonts.ready);
-                await landing.evaluate(element => { element.scrollTop = element.scrollHeight; });
-                await expect.poll(() => landing.evaluate(element => element.scrollHeight - element.scrollTop - element.clientHeight))
-                    .toBeLessThanOrEqual(1);
-                const sticky = page.getByTestId('landing-sticky-cta');
-                await expect(sticky).toBeVisible();
-                const stickyBounds = await sticky.boundingBox();
-                expect(stickyBounds).not.toBeNull();
-                const footer = page.getByRole('navigation', { name: 'Footer navigation' });
-                const footerLinks = footer.getByRole('link');
-                await expect(footerLinks).toHaveCount(8);
-                for (const link of await footerLinks.all()) {
-                    await expect(link).toBeInViewport({ ratio: 1 });
-                    const bounds = await link.boundingBox();
-                    expect(bounds).not.toBeNull();
-                    expect(bounds!.height).toBeGreaterThanOrEqual(44);
-                    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(stickyBounds!.y);
-                    expect(await link.evaluate(element => {
-                        const box = element.getBoundingClientRect();
-                        return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-                    })).toBe(true);
-                }
+                const { footer } = await scrollToLandingFooterAndCheckLinks(page);
                 const termsLink = footer.getByTestId('landing-terms-link');
                 await expect(termsLink).toHaveAccessibleName('Terms');
                 await expect(termsLink).toHaveAttribute('href', '/terms');

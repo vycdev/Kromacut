@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
 import { storedProfiles } from './helpers/appStorage';
-
-const repoRoot = path.resolve(fileURLToPath(new URL('../../', import.meta.url)));
-const assetRoot = path.join(repoRoot, 'tests', 'assets');
+import {
+    FOUR_COLOR_PROFILE_PATH,
+    importFilamentProfile,
+    openAutoPaintTab,
+    testAssetPath,
+} from './helpers/workspace';
 
 test('@smoke Palette Proof stays usable, persists results, and downloads its frozen 3MF', async ({
     page,
@@ -14,17 +15,11 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     testInfo.setTimeout(3 * 60 * 1000);
     await page.addInitScript(() => localStorage.clear());
     await page.goto('/app');
-    await page
-        .getByTestId('image-file-input')
-        .setInputFiles(path.join(assetRoot, '1024x1024p.png'));
+    await page.getByTestId('image-file-input').setInputFiles(testAssetPath('1024x1024p.png'));
     await expect(page.locator('body')).toContainText('Image: 1024', { timeout: 60_000 });
 
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint' }).click();
-    await page
-        .getByTestId('autopaint-profile-import-input')
-        .setInputFiles(path.join(assetRoot, 'filament-profiles', '4_Colors.kapp'));
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible({ timeout: 30_000 });
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, FOUR_COLOR_PROFILE_PATH, { timeout: 30_000 });
     await expect(page.getByTestId('build-3d-model')).toBeEnabled({ timeout: 90_000 });
 
     await page.getByRole('button', { name: 'Calibrate', exact: true }).click();

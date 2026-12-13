@@ -86,12 +86,17 @@ export function usePaletteManager() {
         return [...ALL_BUILTIN_PALETTES, ...customs];
     }, [customPalettes]);
 
-    // Resolve a palette ID → Palette (works for both built-in and custom)
-    const findPalette = useCallback(
-        (id: string): MergedPalette | undefined => {
-            return allPalettes.find((p) => p.id === id);
+    const commitPalettes = useCallback(
+        (updated: CustomPalette[], failureSubject: string, feedback: string | null = null) => {
+            if (!saveCustomPalettes(updated)) {
+                setImportFeedback(paletteStorageFailure(failureSubject));
+                return false;
+            }
+            setCustomPalettes(updated);
+            setImportFeedback(feedback);
+            return true;
         },
-        [allPalettes]
+        [setCustomPalettes]
     );
 
     // ---- CRUD ----
@@ -100,17 +105,11 @@ export function usePaletteManager() {
         (name: string, colors: string[], disabledColors?: number[], colorNames?: string[]) => {
             if (!name.trim() || colors.length === 0) return;
             const newPal = createCustomPalette(name, colors, disabledColors, colorNames);
-            const updated = [...customPalettes, newPal];
-            if (!saveCustomPalettes(updated)) {
-                setImportFeedback(paletteStorageFailure('The new palette'));
-                return;
+            if (commitPalettes([...customPalettes, newPal], 'The new palette')) {
+                setSelectedPalette(newPal.id);
             }
-            setCustomPalettes(updated);
-            setImportFeedback(null);
-            // Auto-select the new palette
-            setSelectedPalette(newPal.id);
         },
-        [customPalettes, setCustomPalettes, setSelectedPalette]
+        [customPalettes, commitPalettes, setSelectedPalette]
     );
 
     const handleUpdatePalette = useCallback(
@@ -123,21 +122,13 @@ export function usePaletteManager() {
                 colorNames?: string[];
             }
         ) => {
-            const updated = updateCustomPalette(customPalettes, id, patch);
-            if (!saveCustomPalettes(updated)) {
-                setImportFeedback(paletteStorageFailure('Palette changes'));
-                return;
-            }
-            setCustomPalettes(updated);
-            setImportFeedback(null);
+            commitPalettes(updateCustomPalette(customPalettes, id, patch), 'Palette changes');
         },
-        [customPalettes, setCustomPalettes]
+        [customPalettes, commitPalettes]
     );
 
     const handleClonePalette = useCallback(
         (id: string) => {
-            // Prefer the custom palette so disabled flags survive; otherwise
-            // fall back to built-ins (whose colors may need hex normalization).
             const cp = customPalettes.find((p) => p.id === id);
             const builtIn = cp ? undefined : ALL_BUILTIN_PALETTES.find((p) => p.id === id);
             const source = cp
@@ -158,32 +149,29 @@ export function usePaletteManager() {
 
             const clone = clonePalette(source, customPalettes);
             if (!clone) return;
-            const updated = [...customPalettes, clone];
-            if (!saveCustomPalettes(updated)) {
-                setImportFeedback(paletteStorageFailure('The cloned palette'));
-                return;
+            if (
+                commitPalettes(
+                    [...customPalettes, clone],
+                    'The cloned palette',
+                    `Cloned as "${clone.name}"`
+                )
+            ) {
+                setSelectedPalette(clone.id);
             }
-            setCustomPalettes(updated);
-            setSelectedPalette(clone.id);
-            setImportFeedback(`Cloned as "${clone.name}"`);
         },
-        [customPalettes, setCustomPalettes, setSelectedPalette]
+        [customPalettes, commitPalettes, setSelectedPalette]
     );
 
     const handleDeletePalette = useCallback(
         (id: string) => {
-            const updated = deleteFromList(customPalettes, id);
-            if (!saveCustomPalettes(updated)) {
-                setImportFeedback(paletteStorageFailure('Palette deletion'));
-                return;
-            }
-            setCustomPalettes(updated);
-            setImportFeedback(null);
-            if (selectedPaletteIds.includes(id)) {
+            if (
+                commitPalettes(deleteFromList(customPalettes, id), 'Palette deletion') &&
+                selectedPaletteIds.includes(id)
+            ) {
                 setSelectedPaletteIds(selectedPaletteIds.filter((selected) => selected !== id));
             }
         },
-        [customPalettes, selectedPaletteIds, setCustomPalettes, setSelectedPaletteIds]
+        [customPalettes, selectedPaletteIds, commitPalettes, setSelectedPaletteIds]
     );
 
     // ---- Import / Export ----
@@ -345,7 +333,6 @@ export function usePaletteManager() {
         setSelectedPaletteIds,
         restoreProjectPalettes,
         paletteSelectionGeneration: () => selectionGeneration.current,
-        findPalette,
         importFeedback,
         importInputRef,
         handleCreatePalette,
@@ -357,3 +344,5 @@ export function usePaletteManager() {
         importText,
     };
 }
+
+export type PaletteManagerState = ReturnType<typeof usePaletteManager>;

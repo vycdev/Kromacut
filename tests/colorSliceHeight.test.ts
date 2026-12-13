@@ -10,7 +10,7 @@ import {
     snapColorSliceHeight,
 } from '../src/lib/colorSliceHeight.ts';
 import { reconcileColorOrder } from '../src/lib/colorOrder.ts';
-import { withViteTestServer } from './helpers/viteModule.ts';
+import { useSwapPlan } from '../src/hooks/useSwapPlan.ts';
 
 const cases = [
     { layer: 0.08, first: 0.2, height: 0.28, swapLayer: 3 },
@@ -120,113 +120,100 @@ test('snapping keeps ordinary rounding and each grid minimum', () => {
     assert.equal(snapColorSliceHeight(0.35, 0.2, 0.1, true), 0.4);
 });
 
-test('manual swap plans stay on the layer following the preserved first color', async () => {
-    await withViteTestServer(async (server) => {
-        const { useSwapPlan } = (await server.ssrLoadModule(
-            '/src/hooks/useSwapPlan.ts'
-        )) as typeof import('../src/hooks/useSwapPlan.ts');
-        for (const { layer, first, height, swapLayer } of cases) {
-            let plan!: ReturnType<typeof useSwapPlan>;
-            function Probe() {
-                plan = useSwapPlan({
-                    colorOrder: [1, 0],
-                    colorSliceHeights: [
-                        layer,
-                        reconcileColorSliceHeight(height, layer, first, true),
-                    ],
-                    filtered: [
-                        { hex: '#000000', a: 255 },
-                        { hex: '#ffffff', a: 255 },
-                    ],
-                    layerHeight: layer,
-                    slicerFirstLayerHeight: first,
-                    paintMode: 'manual',
-                });
-                return null;
-            }
-            renderToStaticMarkup(createElement(Probe));
-            const swap = plan.swapPlan[1];
-            assert.equal(swap.type, 'swap');
-            if (swap.type !== 'swap') throw new Error('Missing swap');
-            assert.equal(swap.layer, swapLayer);
-            assert.ok(Math.abs(swap.height - (height + layer)) < 1e-8);
-            assert.equal(swap.swatch.hex, '#000000');
+test('manual swap plans stay on the layer following the preserved first color', () => {
+    for (const { layer, first, height, swapLayer } of cases) {
+        let plan!: ReturnType<typeof useSwapPlan>;
+        function Probe() {
+            plan = useSwapPlan({
+                colorOrder: [1, 0],
+                colorSliceHeights: [layer, reconcileColorSliceHeight(height, layer, first, true)],
+                filtered: [
+                    { hex: '#000000', a: 255 },
+                    { hex: '#ffffff', a: 255 },
+                ],
+                layerHeight: layer,
+                slicerFirstLayerHeight: first,
+                paintMode: 'manual',
+            });
+            return null;
         }
-    });
+        renderToStaticMarkup(createElement(Probe));
+        const swap = plan.swapPlan[1];
+        assert.equal(swap.type, 'swap');
+        if (swap.type !== 'swap') throw new Error('Missing swap');
+        assert.equal(swap.layer, swapLayer);
+        assert.ok(Math.abs(swap.height - (height + layer)) < 1e-8);
+        assert.equal(swap.swatch.hex, '#000000');
+    }
 });
 
-test('a first layer thinner than the layer height keeps colors, the slicer grid and swaps aligned (#195)', async () => {
+test('a first layer thinner than the layer height keeps colors, the slicer grid and swaps aligned (#195)', () => {
     const settings = [
         { layer: 0.3, first: 0.1 },
         { layer: 0.2, first: 0.08 },
         { layer: 0.12, first: 0 },
         { layer: 0.08, first: 0.2 },
     ];
-    await withViteTestServer(async (server) => {
-        const { useSwapPlan } = (await server.ssrLoadModule(
-            '/src/hooks/useSwapPlan.ts'
-        )) as typeof import('../src/hooks/useSwapPlan.ts');
-        const near = (a: number, b: number) => Math.abs(a - b) < 1e-8;
-        for (const { layer, first } of settings) {
-            // The first layer the model is built on and the 3MF gives the slicer.
-            const printable = printableFirstLayerHeight(layer, first);
-            assert.equal(printable, Math.max(layer, first));
-            // Slicer layer n (1-based) starts here.
-            const slicerLayerBottom = (n: number) => (n === 1 ? 0 : printable + (n - 2) * layer);
-            for (const requested of [0, 0.05, 0.3, 0.35, 0.62, 1.01]) {
-                const firstColor = reconcileColorSliceHeight(requested, layer, first, true);
-                // The color boundary is a slicer layer boundary.
-                const steps = (firstColor - printable) / layer;
-                assert.ok(steps > -1e-9 && near(steps, Math.round(steps)), `${layer}/${first}`);
-                const boundaries = [firstColor, firstColor + layer, firstColor + 3 * layer];
-                for (const boundary of boundaries) {
-                    const n = printLayerStartingAt(boundary, layer, first);
-                    assert.ok(near(slicerLayerBottom(n), boundary), `${boundary} → layer ${n}`);
+    const near = (a: number, b: number) => Math.abs(a - b) < 1e-8;
+    for (const { layer, first } of settings) {
+        // The first layer the model is built on and the 3MF gives the slicer.
+        const printable = printableFirstLayerHeight(layer, first);
+        assert.equal(printable, Math.max(layer, first));
+        // Slicer layer n (1-based) starts here.
+        const slicerLayerBottom = (n: number) => (n === 1 ? 0 : printable + (n - 2) * layer);
+        for (const requested of [0, 0.05, 0.3, 0.35, 0.62, 1.01]) {
+            const firstColor = reconcileColorSliceHeight(requested, layer, first, true);
+            // The color boundary is a slicer layer boundary.
+            const steps = (firstColor - printable) / layer;
+            assert.ok(steps > -1e-9 && near(steps, Math.round(steps)), `${layer}/${first}`);
+            const boundaries = [firstColor, firstColor + layer, firstColor + 3 * layer];
+            for (const boundary of boundaries) {
+                const n = printLayerStartingAt(boundary, layer, first);
+                assert.ok(near(slicerLayerBottom(n), boundary), `${boundary} → layer ${n}`);
+            }
+            for (const paintMode of ['manual', 'autopaint'] as const) {
+                let plan!: ReturnType<typeof useSwapPlan>;
+                function Probe() {
+                    plan = useSwapPlan({
+                        colorOrder: [0, 1, 2],
+                        colorSliceHeights: [firstColor, layer, 2 * layer],
+                        filtered: ['#000000', '#ffffff', '#ff0000'].map((hex) => ({
+                            hex,
+                            a: 255,
+                        })),
+                        layerHeight: layer,
+                        slicerFirstLayerHeight: first,
+                        paintMode,
+                        autoPaintResult:
+                            paintMode === 'autopaint'
+                                ? ({
+                                      layers: [
+                                          [0, firstColor],
+                                          [firstColor, firstColor + layer],
+                                          [firstColor + layer, firstColor + 3 * layer],
+                                      ].map(([startHeight, endHeight], i) => ({
+                                          filamentColor: ['#000000', '#ffffff', '#ff0000'][i],
+                                          startHeight,
+                                          endHeight,
+                                      })),
+                                  } as never)
+                                : undefined,
+                    });
+                    return null;
                 }
-                for (const paintMode of ['manual', 'autopaint'] as const) {
-                    let plan!: ReturnType<typeof useSwapPlan>;
-                    function Probe() {
-                        plan = useSwapPlan({
-                            colorOrder: [0, 1, 2],
-                            colorSliceHeights: [firstColor, layer, 2 * layer],
-                            filtered: ['#000000', '#ffffff', '#ff0000'].map((hex) => ({
-                                hex,
-                                a: 255,
-                            })),
-                            layerHeight: layer,
-                            slicerFirstLayerHeight: first,
-                            paintMode,
-                            autoPaintResult:
-                                paintMode === 'autopaint'
-                                    ? ({
-                                          layers: [
-                                              [0, firstColor],
-                                              [firstColor, firstColor + layer],
-                                              [firstColor + layer, firstColor + 3 * layer],
-                                          ].map(([startHeight, endHeight], i) => ({
-                                              filamentColor: ['#000000', '#ffffff', '#ff0000'][i],
-                                              startHeight,
-                                              endHeight,
-                                          })),
-                                      } as never)
-                                    : undefined,
-                        });
-                        return null;
-                    }
-                    renderToStaticMarkup(createElement(Probe));
-                    const swaps = plan.swapPlan.filter((entry) => entry.type === 'swap');
-                    assert.deepEqual(
-                        swaps.map((swap) => slicerLayerBottom(swap.layer).toFixed(6)),
-                        boundaries.slice(0, 2).map((b) => b.toFixed(6)),
-                        `${paintMode} ${layer}/${first}: swap layers start at the boundaries`
-                    );
-                }
+                renderToStaticMarkup(createElement(Probe));
+                const swaps = plan.swapPlan.filter((entry) => entry.type === 'swap');
+                assert.deepEqual(
+                    swaps.map((swap) => slicerLayerBottom(swap.layer).toFixed(6)),
+                    boundaries.slice(0, 2).map((b) => b.toFixed(6)),
+                    `${paintMode} ${layer}/${first}: swap layers start at the boundaries`
+                );
             }
         }
-        // The issue's example: a 0.10 mm first layer under 0.30 mm layers. The slicer now
-        // starts at 0.30 mm, the first color ends there, and the swap is at layer 2.
-        assert.equal(reconcileColorSliceHeight(undefined, 0.3, 0.1, true), 0.3);
-        assert.equal(printLayerStartingAt(0.3, 0.3, 0.1), 2);
-        assert.equal(printLayerStartingAt(0.6, 0.3, 0.1), 3);
-    });
+    }
+    // The issue's example: a 0.10 mm first layer under 0.30 mm layers. The slicer now
+    // starts at 0.30 mm, the first color ends there, and the swap is at layer 2.
+    assert.equal(reconcileColorSliceHeight(undefined, 0.3, 0.1, true), 0.3);
+    assert.equal(printLayerStartingAt(0.3, 0.3, 0.1), 2);
+    assert.equal(printLayerStartingAt(0.6, 0.3, 0.1), 3);
 });

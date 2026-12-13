@@ -28,14 +28,14 @@ import {
     resolveAppearanceRankModel,
     type AppearanceLocalPreferenceMatch,
     type ResolvedAppearancePrediction,
-} from './appearanceModel';
-import { printableFirstLayerHeight } from './colorSliceHeight';
+} from './appearanceModel.ts';
+import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import {
     optimizeFilamentOrder,
     type OptimizerOptions,
     type OptimizerResult,
     type ScoringContext,
-} from './optimizer';
+} from './optimizer.ts';
 import {
     activeFrontlitCalibration,
     channelHds,
@@ -44,8 +44,13 @@ import {
     frontlitOpticsSourceForSubstrate,
     type CalibrationRgb,
     type FrontlitOpticsSource,
-} from './calibration';
-import { blendSrgbChannel } from './colorSpace';
+} from './calibration.ts';
+import {
+    deltaE2000Lab as sharedDeltaE2000Lab,
+    deltaE2000LabWithChroma,
+    srgbChannelsToLab,
+} from './colorDifference.ts';
+import { blendSrgbChannel } from './colorSpace.ts';
 import {
     createPriorEffectiveOpticsModel,
     blendEffectiveTransition,
@@ -55,10 +60,10 @@ import {
     type EffectiveTransitionOptics,
     effectiveTransmission,
     resolveEffectiveFilamentOptics,
-} from './effectiveOptics';
-import { fingerprintJson } from './fingerprint';
+} from './effectiveOptics.ts';
+import { fingerprintJson } from './fingerprint.ts';
 
-export { LAYER_ACTIVATION_EPSILON } from './layerActivation';
+export { LAYER_ACTIVATION_EPSILON } from './layerActivation.ts';
 
 /** RGB color representation (0-255 range) */
 export interface RGB {
@@ -206,46 +211,7 @@ export function rgbToHex(rgb: RGB): string {
  * Convert RGB (0-255) to Lab color space for perceptual color difference
  */
 export function rgbToLab(rgb: RGB): Lab {
-    // First convert RGB to XYZ
-    let r = rgb.r / 255;
-    let g = rgb.g / 255;
-    let b = rgb.b / 255;
-
-    // sRGB gamma correction
-    r = r > 0.04045 ? Math.pow((r + 0.055) / 1.055, 2.4) : r / 12.92;
-    g = g > 0.04045 ? Math.pow((g + 0.055) / 1.055, 2.4) : g / 12.92;
-    b = b > 0.04045 ? Math.pow((b + 0.055) / 1.055, 2.4) : b / 12.92;
-
-    r *= 100;
-    g *= 100;
-    b *= 100;
-
-    // RGB to XYZ (D65 illuminant)
-    const x = r * 0.4124564 + g * 0.3575761 + b * 0.1804375;
-    const y = r * 0.2126729 + g * 0.7151522 + b * 0.072175;
-    const z = r * 0.0193339 + g * 0.119192 + b * 0.9503041;
-
-    // XYZ to Lab (D65 reference white)
-    const refX = 95.047;
-    const refY = 100.0;
-    const refZ = 108.883;
-
-    let xr = x / refX;
-    let yr = y / refY;
-    let zr = z / refZ;
-
-    const epsilon = 0.008856;
-    const kappa = 903.3;
-
-    xr = xr > epsilon ? Math.cbrt(xr) : (kappa * xr + 16) / 116;
-    yr = yr > epsilon ? Math.cbrt(yr) : (kappa * yr + 16) / 116;
-    zr = zr > epsilon ? Math.cbrt(zr) : (kappa * zr + 16) / 116;
-
-    return {
-        L: 116 * yr - 16,
-        a: 500 * (xr - yr),
-        b: 200 * (yr - zr),
-    };
+    return srgbChannelsToLab(rgb.r, rgb.g, rgb.b);
 }
 
 /**
@@ -264,9 +230,10 @@ export function deltaE(color1: RGB, color2: RGB): number {
  * Calculate Delta E (CIE76) directly from Lab values
  */
 export function deltaELab(lab1: Lab, lab2: Lab): number {
-    return Math.sqrt(
-        Math.pow(lab1.L - lab2.L, 2) + Math.pow(lab1.a - lab2.a, 2) + Math.pow(lab1.b - lab2.b, 2)
-    );
+    const dL = lab1.L - lab2.L;
+    const da = lab1.a - lab2.a;
+    const db = lab1.b - lab2.b;
+    return Math.sqrt(dL * dL + da * da + db * db);
 }
 
 /**
@@ -338,69 +305,7 @@ export function blendColors(
 
 /** Calculate Delta E (CIEDE2000) directly from Lab values. */
 export function deltaE2000Lab(lab1: Lab, lab2: Lab): number {
-    return deltaE2000LabWithChroma(
-        lab1,
-        lab2,
-        Math.hypot(lab1.a, lab1.b),
-        Math.hypot(lab2.a, lab2.b)
-    );
-}
-
-/** Reuse exact, unrounded chromas when reranking many pairs from one palette. */
-function deltaE2000LabWithChroma(lab1: Lab, lab2: Lab, chroma1: number, chroma2: number): number {
-    const averageChroma = (chroma1 + chroma2) / 2;
-    const g = 0.5 * (1 - Math.sqrt(averageChroma ** 7 / (averageChroma ** 7 + 25 ** 7)));
-    const a1 = (1 + g) * lab1.a;
-    const a2 = (1 + g) * lab2.a;
-    const adjustedChroma1 = Math.hypot(a1, lab1.b);
-    const adjustedChroma2 = Math.hypot(a2, lab2.b);
-    const hue = (a: number, b: number) => ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
-    const hue1 = hue(a1, lab1.b);
-    const hue2 = hue(a2, lab2.b);
-    const deltaL = lab2.L - lab1.L;
-    const deltaChroma = adjustedChroma2 - adjustedChroma1;
-    const hueDifference =
-        adjustedChroma1 * adjustedChroma2 === 0
-            ? 0
-            : Math.abs(hue2 - hue1) <= 180
-              ? hue2 - hue1
-              : hue2 <= hue1
-                ? hue2 - hue1 + 360
-                : hue2 - hue1 - 360;
-    const deltaHue =
-        2 *
-        Math.sqrt(adjustedChroma1 * adjustedChroma2) *
-        Math.sin(((hueDifference / 2) * Math.PI) / 180);
-    const meanL = (lab1.L + lab2.L) / 2;
-    const meanChroma = (adjustedChroma1 + adjustedChroma2) / 2;
-    const meanHue =
-        adjustedChroma1 * adjustedChroma2 === 0
-            ? hue1 + hue2
-            : Math.abs(hue1 - hue2) <= 180
-              ? (hue1 + hue2) / 2
-              : hue1 + hue2 < 360
-                ? (hue1 + hue2 + 360) / 2
-                : (hue1 + hue2 - 360) / 2;
-    const hueWeight =
-        1 -
-        0.17 * Math.cos(((meanHue - 30) * Math.PI) / 180) +
-        0.24 * Math.cos((2 * meanHue * Math.PI) / 180) +
-        0.32 * Math.cos(((3 * meanHue + 6) * Math.PI) / 180) -
-        0.2 * Math.cos(((4 * meanHue - 63) * Math.PI) / 180);
-    const lightnessScale = 1 + (0.015 * (meanL - 50) ** 2) / Math.sqrt(20 + (meanL - 50) ** 2);
-    const chromaScale = 1 + 0.045 * meanChroma;
-    const hueScale = 1 + 0.015 * meanChroma * hueWeight;
-    const rotation =
-        -2 *
-        Math.sqrt(meanChroma ** 7 / (meanChroma ** 7 + 25 ** 7)) *
-        Math.sin((60 * Math.exp(-(((meanHue - 275) / 25) ** 2)) * Math.PI) / 180);
-
-    return Math.sqrt(
-        (deltaL / lightnessScale) ** 2 +
-            (deltaChroma / chromaScale) ** 2 +
-            (deltaHue / hueScale) ** 2 +
-            rotation * (deltaChroma / chromaScale) * (deltaHue / hueScale)
-    );
+    return sharedDeltaE2000Lab(lab1, lab2);
 }
 
 const OPTIMIZER_DISTANCE_METRIC: ColorDistanceMetric = 'cie76';
@@ -1822,8 +1727,6 @@ export interface ColorSeparationMapping {
 
 interface DistinctPrintableColor {
     lab: Lab;
-    height: number;
-    paletteIndex: number;
     members: number[];
 }
 
@@ -1843,7 +1746,7 @@ export interface SequenceScoringWorkspace {
         visitedGeneration: Uint32Array;
         assignment: number[];
         mappedTargets: MappedTarget[];
-        assignedDistinct: Set<number>;
+        preservedMembers: Map<number, number>;
     };
     errorSamples: Array<{ value: number; weight: number }>;
     realizedErrors: number[];
@@ -1864,7 +1767,7 @@ export function createSequenceScoringWorkspace(): SequenceScoringWorkspace {
             visitedGeneration: new Uint32Array(0),
             assignment: [],
             mappedTargets: [],
-            assignedDistinct: new Set<number>(),
+            preservedMembers: new Map<number, number>(),
         },
         errorSamples: [],
         realizedErrors: [],
@@ -1951,13 +1854,14 @@ function minimumCostAssignment(costs: readonly (readonly number[])[]): number[] 
     const columnPotential = new Float64Array(columnCount + 1);
     const matchedRow = new Int32Array(columnCount + 1);
     const previousColumn = new Int32Array(columnCount + 1);
+    const minimum = new Float64Array(columnCount + 1);
+    const used = new Uint8Array(columnCount + 1);
 
     for (let row = 1; row <= rowCount; row++) {
         matchedRow[0] = row;
         let currentColumn = 0;
-        const minimum = new Float64Array(columnCount + 1);
         minimum.fill(Infinity);
-        const used = new Uint8Array(columnCount + 1);
+        used.fill(0);
 
         do {
             used[currentColumn] = 1;
@@ -2095,6 +1999,13 @@ function maximumAcceptableMatching(
     return assignment;
 }
 
+function preferTiedMember(candidate: AchievableColor, best: AchievableColor): boolean {
+    if (Boolean(candidate.exactAnchorId) !== Boolean(best.exactAnchorId)) {
+        return Boolean(candidate.exactAnchorId);
+    }
+    return predictionConfidenceValue(candidate) > predictionConfidenceValue(best);
+}
+
 /**
  * Globally assign source colors to distinct printable colors. Unlike the old
  * dominant-first greedy mapper, this considers every collision together and
@@ -2106,45 +2017,10 @@ export function mapTargetsWithSeparation(
     requestedMaximumDeltaE: number = SEPARATION_MAX_DELTA_E,
     workspace?: SequenceScoringWorkspace['separation']
 ): ColorSeparationMapping {
-    if (palette.some((entry) => entry.surfaceEligible === false)) {
-        const indices = palette.flatMap((entry, index) =>
-            entry.surfaceEligible === false ? [] : [index]
-        );
-        const result = mapTargetsWithSeparation(
-            indices.map((index) => palette[index]),
-            imageTargets,
-            requestedMaximumDeltaE,
-            workspace
-        );
-        for (const mapped of result.mappedTargets)
-            mapped.paletteIndex = indices[mapped.paletteIndex];
-        return result;
-    }
     const maximumAllowedDeltaE = normalizeSeparationMaxDeltaE(requestedMaximumDeltaE);
-    if (imageTargets.length === 0) {
-        return {
-            mappedTargets: [],
-            report: {
-                requestedColorCount: 0,
-                printableColorCount: 0,
-                assignedDistinctColorCount: 0,
-                uniquelyPreservedWithinThresholdCount: 0,
-                unacceptableColorCount: 0,
-                mappedWithinThresholdCount: 0,
-                overThresholdColorCount: 0,
-                unmappedColorCount: 0,
-                reusedPrintableColorCount: 0,
-                maximumDeltaE: 0,
-                maximumPreservedDeltaE: 0,
-                preservedTargetWeight: 0,
-                preservedWeightedMeanDeltaE: 0,
-                mergedColorCount: 0,
-                maximumAllowedDeltaE,
-                satisfied: true,
-            },
-        };
-    }
-    if (palette.length === 0) {
+    if (imageTargets.length === 0 || palette.length === 0) {
+        const satisfied = imageTargets.length === 0;
+        const error = satisfied ? 0 : Infinity;
         return {
             mappedTargets: [],
             report: {
@@ -2157,13 +2033,13 @@ export function mapTargetsWithSeparation(
                 overThresholdColorCount: 0,
                 unmappedColorCount: imageTargets.length,
                 reusedPrintableColorCount: 0,
-                maximumDeltaE: Infinity,
-                maximumPreservedDeltaE: Infinity,
+                maximumDeltaE: error,
+                maximumPreservedDeltaE: error,
                 preservedTargetWeight: 0,
-                preservedWeightedMeanDeltaE: Infinity,
+                preservedWeightedMeanDeltaE: error,
                 mergedColorCount: 0,
                 maximumAllowedDeltaE,
-                satisfied: false,
+                satisfied,
             },
         };
     }
@@ -2174,16 +2050,18 @@ export function mapTargetsWithSeparation(
     distinct.length = 0;
     for (let i = 0; i < palette.length; i++) {
         const entry = palette[i];
+        if (entry.surfaceEligible === false) continue;
         const existingIndex = distinct.findIndex(
             (candidate) => optimizerColorDistance(candidate.lab, entry.lab) < SEPARATION_MIN_DE
         );
         if (existingIndex < 0) {
-            distinct.push({ lab: entry.lab, height: entry.height, paletteIndex: i, members: [i] });
+            distinct.push({ lab: entry.lab, members: [i] });
         } else {
             distinct[existingIndex].members.push(i);
         }
     }
 
+    const paletteChromas = palette.map(({ lab }) => Math.hypot(lab.a, lab.b));
     const distances = workspace?.distances ?? [];
     while (distances.length < imageTargets.length) distances.push([]);
     distances.length = imageTargets.length;
@@ -2194,20 +2072,23 @@ export function mapTargetsWithSeparation(
         const row = distances[targetIndex];
         row.length = distinct.length;
         const target = imageTargets[targetIndex];
+        const targetChroma = Math.hypot(target.a, target.b);
         memberIndices[targetIndex].length = distinct.length;
         for (let candidate = 0; candidate < distinct.length; candidate++) {
-            let bestIndex = distinct[candidate].members[0];
+            const members = distinct[candidate].members;
+            let bestIndex = members[0];
             let bestError = Infinity;
-            for (const index of distinct[candidate].members) {
-                const error = realizedColorError(palette[index].lab, target);
-                const preferredTie =
-                    Number(Boolean(palette[index].exactAnchorId)) >
-                        Number(Boolean(palette[bestIndex].exactAnchorId)) ||
-                    (Boolean(palette[index].exactAnchorId) ===
-                        Boolean(palette[bestIndex].exactAnchorId) &&
-                        predictionConfidenceValue(palette[index]) >
-                            predictionConfidenceValue(palette[bestIndex]));
-                if (error < bestError || (error === bestError && preferredTie)) {
+            for (const index of members) {
+                const error = deltaE2000LabWithChroma(
+                    palette[index].lab,
+                    target,
+                    paletteChromas[index],
+                    targetChroma
+                );
+                if (
+                    error < bestError ||
+                    (error === bestError && preferTiedMember(palette[index], palette[bestIndex]))
+                ) {
                     bestIndex = index;
                     bestError = error;
                 }
@@ -2220,24 +2101,21 @@ export function mapTargetsWithSeparation(
     uncertaintyPenalties.length = distinct.length;
     for (let candidate = 0; candidate < distinct.length; candidate++) {
         uncertaintyPenalties[candidate] =
-            (1 - predictionConfidenceValue(palette[distinct[candidate].paletteIndex])) *
+            (1 - predictionConfidenceValue(palette[distinct[candidate].members[0]])) *
             PREDICTION_UNCERTAINTY_PENALTY;
     }
-    const acceptableAssignment = maximumAcceptableMatching(
+    const assignment = maximumAcceptableMatching(
         distances,
         maximumAllowedDeltaE,
         uncertaintyPenalties,
         imageTargets,
         workspace
     );
-    const acceptableMatchCount = acceptableAssignment.reduce(
-        (count, candidate) => count + (candidate >= 0 ? 1 : 0),
-        0
-    );
-    const preservedTargetIndices = acceptableAssignment
-        .map((candidate, targetIndex) => (candidate >= 0 ? targetIndex : -1))
-        .filter((targetIndex) => targetIndex >= 0);
-    const assignment = [...acceptableAssignment];
+    const preservedTargetIndices: number[] = [];
+    for (let index = 0; index < assignment.length; index++) {
+        if (assignment[index] >= 0) preservedTargetIndices.push(index);
+    }
+    const acceptableMatchCount = preservedTargetIndices.length;
 
     // The sparse matcher establishes the maximum cardinality and which weighted
     // targets survive. Refine only that feasible subset globally so its unique
@@ -2271,15 +2149,11 @@ export function mapTargetsWithSeparation(
         }
     }
 
-    const preservedColumns = workspace?.assignedDistinct ?? new Set<number>();
-    preservedColumns.clear();
-    const preservedMembers = new Map<number, number>();
-    for (let targetIndex = 0; targetIndex < assignment.length; targetIndex++) {
+    const preservedMembers = workspace?.preservedMembers ?? new Map<number, number>();
+    preservedMembers.clear();
+    for (const targetIndex of preservedTargetIndices) {
         const candidateColumn = assignment[targetIndex];
-        if (candidateColumn >= 0) {
-            preservedColumns.add(candidateColumn);
-            preservedMembers.set(candidateColumn, memberIndices[targetIndex][candidateColumn]);
-        }
+        preservedMembers.set(candidateColumn, memberIndices[targetIndex][candidateColumn]);
     }
 
     const mappedTargets = workspace?.mappedTargets ?? [];
@@ -2292,15 +2166,22 @@ export function mapTargetsWithSeparation(
 
     for (let index = 0; index < imageTargets.length; index++) {
         const target = imageTargets[index];
-        const preservedWithinThreshold = assignment[index] >= 0;
         let candidateColumn = assignment[index];
-        if (!preservedWithinThreshold) {
-            candidateColumn = -1;
+        const preservedWithinThreshold = candidateColumn >= 0;
+        let deltaE = Infinity;
+        if (preservedWithinThreshold) {
+            deltaE = distances[index][candidateColumn];
+        } else {
             let nearestDistance = Infinity;
-            for (const column of preservedColumns) {
-                const member = palette[preservedMembers.get(column)!];
+            for (const [column, memberIndex] of preservedMembers) {
+                const member = palette[memberIndex];
+                // A merged target must reuse the physical member selected for the surviving color.
+                const error =
+                    memberIndices[index][column] === memberIndex
+                        ? distances[index][column]
+                        : realizedColorError(member.lab, target);
                 const distance =
-                    realizedColorError(member.lab, target) +
+                    error +
                     (1 - predictionConfidenceValue(member)) * PREDICTION_UNCERTAINTY_PENALTY;
                 if (
                     distance < nearestDistance ||
@@ -2308,13 +2189,13 @@ export function mapTargetsWithSeparation(
                 ) {
                     nearestDistance = distance;
                     candidateColumn = column;
+                    deltaE = error;
                 }
             }
         }
         if (candidateColumn < 0) continue;
         const paletteIndex = preservedMembers.get(candidateColumn)!;
         const candidate = palette[paletteIndex];
-        const deltaE = realizedColorError(candidate.lab, target);
         maximumDeltaE = Math.max(maximumDeltaE, deltaE);
         if (deltaE <= maximumAllowedDeltaE) mappedWithinThresholdCount++;
         if (preservedWithinThreshold) {
@@ -2332,7 +2213,8 @@ export function mapTargetsWithSeparation(
     }
 
     const unmatchedColorCount = imageTargets.length - acceptableMatchCount;
-    const unmappedColorCount = preservedColumns.size === 0 ? imageTargets.length : 0;
+    const unmappedColorCount = preservedMembers.size === 0 ? imageTargets.length : 0;
+    const mergedColorCount = unmatchedColorCount - unmappedColorCount;
     return {
         mappedTargets,
         report: {
@@ -2344,7 +2226,7 @@ export function mapTargetsWithSeparation(
             mappedWithinThresholdCount,
             overThresholdColorCount: mappedTargets.length - mappedWithinThresholdCount,
             unmappedColorCount,
-            reusedPrintableColorCount: preservedColumns.size > 0 ? unmatchedColorCount : 0,
+            reusedPrintableColorCount: mergedColorCount,
             maximumDeltaE: mappedTargets.length > 0 ? maximumDeltaE : Infinity,
             maximumPreservedDeltaE: acceptableMatchCount > 0 ? maximumPreservedDeltaE : Infinity,
             preservedTargetWeight,
@@ -2352,7 +2234,7 @@ export function mapTargetsWithSeparation(
                 preservedTargetWeight > 0
                     ? preservedWeightedError / preservedTargetWeight
                     : Infinity,
-            mergedColorCount: preservedColumns.size > 0 ? unmatchedColorCount : 0,
+            mergedColorCount,
             maximumAllowedDeltaE,
             satisfied: acceptableMatchCount === imageTargets.length,
         },
@@ -3256,42 +3138,7 @@ export function generateAutoLayers(
     appearanceModel: AppearanceRankModelV1 = createIdentityAppearanceRankModel()
 ): AutoPaintResult {
     // --- STEP 1: VALIDATION ---
-    if (filaments.length === 0) {
-        const finalStack = buildFinalPrintableStackSnapshot(
-            { layers: [], zones: [], totalHeight: 0, truncated: false },
-            imageSwatches,
-            {
-                layerHeight,
-                firstLayerHeight,
-                requestedMaxHeight: maxHeight,
-                printableMaxHeight: 0,
-                transitionOpacity: optimizerOptions?.transitionOpacity,
-                compressionRatio: 1,
-                preserveSeparation: optimizerOptions?.preserveSeparation,
-                separationMaxDeltaE: optimizerOptions?.separationMaxDeltaE,
-                failOnSeparationError: optimizerOptions?.failOnSeparationError,
-                appearanceModel,
-            }
-        );
-        return {
-            layers: [],
-            totalHeight: 0,
-            idealHeight: 0,
-            autoHeight: 0,
-            compressionRatio: 1,
-            filamentOrder: [],
-            transitionZones: [],
-            finalStack,
-            confidence: 0,
-            confidenceFactors: {
-                calibrationQuality: 0,
-                filamentCoverage: 0,
-                compressionImpact: 1,
-            },
-        };
-    }
-
-    if (imageSwatches.length === 0) {
+    if (filaments.length === 0 || imageSwatches.length === 0) {
         const finalStack = buildFinalPrintableStackSnapshot(
             { layers: [], zones: [], totalHeight: 0, truncated: false },
             imageSwatches,
@@ -3512,28 +3359,6 @@ export function generateAutoLayers(
     return result;
 }
 
-/**
- * Calculate the recommended model height based on filaments.
- * This is a quick estimate before the full zone calculation.
- *
- * @param filaments - Array of filaments
- * @returns Recommended model height in mm
- */
-export function calculateRecommendedHeight(
-    filaments: Array<{ color: string; td: number }>
-): number {
-    if (filaments.length === 0) return 2.0;
-
-    // Sum of hiding distances gives a rough estimate of transition space needed
-    const totalTD = filaments.reduce((sum, f) => sum + f.td, 0);
-
-    // Typically need about 0.8x to 1.2x the sum of TDs
-    const estimated = totalTD * 0.9;
-
-    // Clamp to reasonable bounds
-    return Math.max(1.0, Math.min(15, estimated));
-}
-
 // =============================================================================
 // SLICE HEIGHT CONVERSION (for ThreeDView)
 // =============================================================================
@@ -3749,51 +3574,4 @@ function calculateAutoConfidence(
             compressionImpact,
         },
     };
-}
-
-// =============================================================================
-// DEBUG UTILITIES
-// =============================================================================
-
-/**
- * Debug helper: simulate and log the optical stacking at each layer
- */
-export function debugAutoPaint(
-    filaments: Filament[],
-    imageSwatches: Array<{ hex: string }>,
-    layerHeight: number,
-    firstLayerHeight: number,
-    maxHeight?: number
-): void {
-    const result = generateAutoLayers(
-        filaments,
-        imageSwatches,
-        layerHeight,
-        firstLayerHeight,
-        maxHeight
-    );
-
-    console.group('🎨 Auto-Paint Debug');
-    console.log('Input filaments:', filaments);
-    console.log('Max height constraint:', maxHeight ?? 'auto');
-    console.log('---');
-    console.log('Ideal height:', result.idealHeight.toFixed(2), 'mm');
-    console.log('Actual height:', result.totalHeight.toFixed(2), 'mm');
-    console.log(
-        'Compression:',
-        result.compressionRatio < 1
-            ? `${((1 - result.compressionRatio) * 100).toFixed(1)}% compressed`
-            : 'None'
-    );
-    console.log('Filament order (dark→light):', result.filamentOrder);
-    console.log('---');
-    console.log('Transition Zones:');
-    result.transitionZones.forEach((zone, i) => {
-        const status = zone.actualThickness < zone.idealThickness ? '⚠️ compressed' : '✓';
-        console.log(
-            `  ${i + 1}. ${zone.filamentColor} | ${zone.startHeight.toFixed(2)}mm → ${zone.endHeight.toFixed(2)}mm | ` +
-                `Ideal: ${zone.idealThickness.toFixed(2)}mm, Actual: ${zone.actualThickness.toFixed(2)}mm ${status}`
-        );
-    });
-    console.groupEnd();
 }

@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import {
+    importFilamentProfile,
+    openAutoPaintTab,
+    testAssetPath,
+    TWO_COLOR_PROFILE_PATH,
+} from './helpers/workspace';
 
-const twoColorProfile = fileURLToPath(
-    new URL('../assets/filament-profiles/2_Colors.kapp', import.meta.url)
-);
-const squarePhoto = fileURLToPath(new URL('../assets/1024x1024p.png', import.meta.url));
-const rocco = readFileSync(fileURLToPath(new URL('../assets/rocco__source.png', import.meta.url)));
+const squarePhoto = testAssetPath('1024x1024p.png');
+const rocco = readFileSync(testAssetPath('rocco__source.png'));
 
 test('@smoke unreadable and truncated Stack Matrix photos report an error and keep the current photo', async ({
     page,
@@ -26,10 +28,8 @@ test('@smoke unreadable and truncated Stack Matrix photos report an error and ke
     });
     await page.goto('/app');
     await expect(page.getByTestId('image-file-input')).toBeAttached();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible();
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, TWO_COLOR_PROFILE_PATH);
     await page.getByRole('button', { name: 'Calibrate', exact: true }).click();
     const dialog = page.getByRole('alertdialog');
     await dialog.getByRole('tab', { name: 'Stack Matrix', exact: true }).click();

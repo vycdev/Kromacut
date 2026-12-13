@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MINIMAL_PROJECT_SETTINGS, KROMACUT_CONFIG } from './slicerDefaults';
+import { MINIMAL_PROJECT_SETTINGS, KROMACUT_CONFIG } from './slicerDefaults.ts';
 import {
     clampProgress,
     exportBuildProgress,
@@ -7,10 +7,10 @@ import {
     exportMeshProgress,
     exportZipProgress,
     progressInSpan,
-} from './progress';
-import { normalizeHexColor } from './colorUtils';
-import { escapeXmlAttribute } from './xml';
-import { StreamingZipWriter } from './zipWriter';
+} from './progress.ts';
+import { normalizeHexColor } from './colorUtils.ts';
+import { escapeXmlAttribute } from './xml.ts';
+import { StreamingZipWriter } from './zipWriter.ts';
 import type { SmoothMeshingStrength } from '../types';
 
 export interface Export3MFOptions {

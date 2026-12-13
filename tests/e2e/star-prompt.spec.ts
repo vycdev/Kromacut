@@ -1,51 +1,31 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fakeDesktopBeforeLoad, fakeDesktopCalls } from './helpers/fakeDesktop';
+import {
+    fakeDesktopBeforeLoad,
+    fakeDesktopCalls,
+    installDesktopSaveMock,
+} from './helpers/fakeDesktop';
+import { build3DModel } from './helpers/model3d';
 import { chooseManualPaint } from './helpers/paintMode';
-
-type StarTestWindow = Window & {
-    __KROMACUT_E2E: { buildHistory: unknown[] };
-    saveTest: { cancel: boolean };
-};
+import { uploadStripesPng } from './helpers/testImages';
+import { initAppStorage } from './helpers/workspace';
 
 const PROMPT_KEY = 'kromacut:github-star-prompt-shown';
 
 async function openApp(page: Page) {
-    await page.addInitScript(() => {
-        // Start clean once per test, but keep storage across reloads.
-        if (!sessionStorage.getItem('star-prompt-test')) {
-            localStorage.clear();
-            localStorage.setItem('kromacut.language.v1', 'en');
-            sessionStorage.setItem('star-prompt-test', 'started');
-        }
-        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
+    await initAppStorage(page, {
+        onceKey: 'star-prompt-test',
+        storage: { 'kromacut.language.v1': 'en' },
+        e2eHook: true,
     });
     await page.goto('/app');
 }
 
 /** Imports a small image into the open app and builds its 3D model. */
 async function buildModel(page: Page) {
-    const png = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 16;
-        canvas.height = 8;
-        const ctx = canvas.getContext('2d')!;
-        ['#000000', '#ffffff'].forEach((color, i) => {
-            ctx.fillStyle = color;
-            ctx.fillRect(i * 8, 0, 8, 8);
-        });
-        return canvas.toDataURL().split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'star-prompt.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
+    await uploadStripesPng(page, 'star-prompt.png', 16, 8, ['#000000', '#ffffff']);
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await chooseManualPaint(page);
-    await page.getByTestId('build-3d-model').click();
-    await page.waitForFunction(
-        () => (window as unknown as StarTestWindow).__KROMACUT_E2E.buildHistory.length > 0
-    );
+    await build3DModel(page);
     await expect(page.getByTestId('download-3d-model')).toBeEnabled();
 }
 
@@ -105,25 +85,12 @@ test('@smoke Star on GitHub opens the repository in a new tab and closes the pro
 });
 
 test('@smoke a cancelled desktop save does not use up the star prompt', async ({ page }) => {
+    const desktopSave = await installDesktopSaveMock(page, {
+        selectedPath: '/mock/model.stl',
+        rid: 7,
+        beforeLoad: true,
+    });
     await fakeDesktopBeforeLoad(page, (desktop) => {
-        const host = window as unknown as StarTestWindow;
-        host.saveTest = { cancel: true };
-        desktop.handle(
-            [
-                'plugin:dialog|save',
-                'plugin:fs|open',
-                'plugin:fs|write',
-                'plugin:resources|close',
-                'plugin:dialog|message',
-            ],
-            (args: { data: Uint8Array }, command) => {
-                if (command === 'plugin:dialog|save')
-                    return host.saveTest.cancel ? null : '/mock/model.stl';
-                if (command === 'plugin:fs|open') return 7;
-                if (command === 'plugin:fs|write') return args.data.byteLength;
-                if (command === 'plugin:dialog|message') return 'Ok';
-            }
-        );
         desktop.handle('open_repository_page', () => undefined);
     });
     await openApp(page);
@@ -137,9 +104,7 @@ test('@smoke a cancelled desktop save does not use up the star prompt', async ({
     await expect(prompt(page)).toHaveCount(0);
     expect(await page.evaluate((key) => localStorage.getItem(key), PROMPT_KEY)).toBeNull();
 
-    await page.evaluate(() => {
-        (window as unknown as StarTestWindow).saveTest.cancel = false;
-    });
+    await desktopSave.reset('success');
     await exportModel(page, 'stl', false);
     await expect(prompt(page)).toBeVisible();
 

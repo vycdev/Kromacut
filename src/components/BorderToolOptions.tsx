@@ -1,11 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
-import { Check, Loader, Pipette, Plus, X } from 'lucide-react';
-import { HexColorPicker } from '@/components/ui/localized-color-picker';
+import { Pipette, Plus } from 'lucide-react';
+import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { BORDER_WIDTH_MAX, BORDER_WIDTH_MIN } from '../lib/shapeBorder';
@@ -14,16 +12,12 @@ import {
     normalizeBorderHex,
     type BorderToolState,
 } from '../hooks/useBorderTool';
+import { ShapeEdgeOptionsShell } from './RoundEdgesToolOptions';
 
 interface Props {
     border: BorderToolState;
     disabled: boolean;
     onCancel: () => void;
-}
-
-interface SegmentOption<T extends string> {
-    value: T;
-    label: string;
 }
 
 function Segmented<T extends string>({
@@ -36,7 +30,7 @@ function Segmented<T extends string>({
 }: {
     label: string;
     value: T;
-    options: SegmentOption<T>[];
+    options: Array<{ value: T; label: string }>;
     onChange: (value: T) => void;
     testId: string;
     disabled: boolean;
@@ -74,7 +68,6 @@ export const BorderToolOptions: React.FC<Props> = ({ border, disabled, onCancel 
     const [draft, setDraft] = useState(border.color ?? '#000000');
     const { prefs } = border;
     const chips = border.imageColors.slice(0, BORDER_CHIP_COUNT);
-    // A chosen image color past the chips shows in the "+" button instead.
     const colorInChips = !!border.color && chips.includes(border.color);
     const number = new Intl.NumberFormat(i18n.resolvedLanguage);
 
@@ -101,33 +94,29 @@ export const BorderToolOptions: React.FC<Props> = ({ border, disabled, onCancel 
                       : t('borderTool.changes', { pixels: number.format(border.changedPixels) });
 
     return (
-        <div
-            className="flex w-[25rem] max-w-full flex-col gap-2.5 p-2.5 rounded-md border border-border/40 bg-card shadow-md text-left"
-            data-testid="border-tool-options"
-            role="group"
-            aria-label={t('borderTool.title')}
+        <ShapeEdgeOptionsShell
+            testIdPrefix="border-tool"
+            containerTestId="border-tool-options"
+            title={t('borderTool.title')}
+            slider={{
+                value: prefs.width,
+                min: BORDER_WIDTH_MIN,
+                max: BORDER_WIDTH_MAX,
+                label: t('borderTool.width'),
+                testId: 'border-tool-width',
+                onChange: border.setWidth,
+            }}
+            status={status}
+            failed={border.status === 'failed'}
+            onRetry={border.retry}
+            cancelLabel={t('borderTool.cancel')}
+            applyLabel={t('borderTool.apply')}
+            disabled={disabled}
+            applying={border.applying}
+            canApply={border.canApply}
+            onCancel={onCancel}
+            onApply={() => void border.apply()}
         >
-            <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-foreground">
-                    {t('borderTool.title')}
-                </span>
-                <span className="flex-1" />
-                <Slider
-                    value={[prefs.width]}
-                    min={BORDER_WIDTH_MIN}
-                    max={BORDER_WIDTH_MAX}
-                    step={1}
-                    onValueChange={([v]) => border.setWidth(v)}
-                    aria-label={t('borderTool.width')}
-                    className="w-32 cursor-pointer"
-                    data-testid="border-tool-width"
-                    disabled={disabled}
-                />
-                <div className="flex-shrink-0 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold whitespace-nowrap">
-                    {t('previewActions.pixelSize', { size: prefs.width })}
-                </div>
-            </div>
-
             <div className="flex flex-wrap items-center gap-1.5" data-testid="border-tool-colors">
                 <span className="mr-1 text-xs text-muted-foreground">{t('borderTool.color')}</span>
                 {chips.map((hex) => (
@@ -202,43 +191,17 @@ export const BorderToolOptions: React.FC<Props> = ({ border, disabled, onCancel 
                         align="end"
                         onEscapeKeyDown={(e) => e.stopPropagation()}
                     >
-                        <div className="space-y-3">
-                            <h4 className="font-medium text-sm">{t('borderTool.otherColor')}</h4>
-                            <HexColorPicker color={draft} onChange={setDraft} />
-                            {border.imageColors.length > 0 && (
-                                <div className="space-y-1.5">
-                                    <span className="text-xs text-muted-foreground">
-                                        {t('previewActions.imageColors')}
-                                    </span>
-                                    <div className="grid grid-cols-8 gap-1.5 max-h-24 overflow-y-auto pr-1">
-                                        {border.imageColors.map((hex) => (
-                                            <button
-                                                key={hex}
-                                                type="button"
-                                                title={hex}
-                                                aria-label={t('previewActions.useColor', {
-                                                    color: hex,
-                                                })}
-                                                onClick={() => setDraft(hex)}
-                                                className="w-5 h-5 rounded-full border border-border shadow-sm cursor-pointer transition-transform hover:scale-110"
-                                                style={{ backgroundColor: hex }}
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                            <div className="flex gap-2 items-center">
-                                <span className="text-xs text-muted-foreground">
-                                    {t('previewActions.hex')}
-                                </span>
-                                <Input
-                                    value={draft}
-                                    onChange={(e) => setDraft(e.target.value)}
-                                    className="h-7 text-xs font-mono"
-                                    data-testid="border-tool-hex"
-                                />
-                            </div>
-                        </div>
+                        <HexColorPickerBody
+                            title={t('borderTool.otherColor')}
+                            color={draft}
+                            onPickerChange={setDraft}
+                            onHexChange={setDraft}
+                            hexLabel={t('previewActions.hex')}
+                            hexTestId="border-tool-hex"
+                            paletteColors={border.imageColors}
+                            paletteLabel={t('previewActions.imageColors')}
+                            paletteChipLabel={(hex) => t('previewActions.useColor', { color: hex })}
+                        />
                     </PopoverContent>
                 </Popover>
             </div>
@@ -287,55 +250,7 @@ export const BorderToolOptions: React.FC<Props> = ({ border, disabled, onCancel 
                     {t('borderTool.holes')}
                 </Label>
             </div>
-
-            <div className="flex items-center gap-2 border-t border-border/40 pt-2">
-                <p
-                    className="flex-1 text-[11px] leading-snug text-muted-foreground"
-                    aria-live="polite"
-                    data-testid="border-tool-status"
-                >
-                    {status}
-                    {border.status === 'failed' && (
-                        <>
-                            {' '}
-                            <button
-                                type="button"
-                                onClick={border.retry}
-                                className="font-medium text-primary hover:underline cursor-pointer"
-                            >
-                                {t('colorCleanup.retry')}
-                            </button>
-                        </>
-                    )}
-                </p>
-                <Button
-                    size="icon"
-                    title={t('borderTool.cancel')}
-                    aria-label={t('borderTool.cancel')}
-                    onClick={onCancel}
-                    disabled={border.applying}
-                    className="h-8 w-8 bg-destructive hover:bg-destructive/80 text-destructive-foreground"
-                    data-testid="border-tool-cancel"
-                >
-                    <X className="w-4 h-4" />
-                </Button>
-                <Button
-                    size="icon"
-                    title={t('borderTool.apply')}
-                    aria-label={t('borderTool.apply')}
-                    onClick={() => void border.apply()}
-                    disabled={disabled || !border.canApply}
-                    className="h-8 w-8 bg-green-600 hover:bg-green-700 text-white disabled:opacity-50"
-                    data-testid="border-tool-apply"
-                >
-                    {border.applying ? (
-                        <Loader className="w-4 h-4 animate-spin" />
-                    ) : (
-                        <Check className="w-4 h-4" />
-                    )}
-                </Button>
-            </div>
-        </div>
+        </ShapeEdgeOptionsShell>
     );
 };
 

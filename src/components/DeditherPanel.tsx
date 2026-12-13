@@ -3,12 +3,13 @@ import React, { useCallback, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
-import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
-import { RotateCcw, Check, Loader } from 'lucide-react';
+import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
+import { Check, Loader } from 'lucide-react';
 import type { CanvasPreviewHandle } from './CanvasPreview';
 import { deditherRowProgress } from '../lib/progress';
 import { decodeImage } from '../lib/decodeImage';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import { canvasToPngBlob } from '../hooks/canvasTools';
 import { useDeditherWorker } from '../hooks/useDeditherWorker';
 
 interface Props {
@@ -108,9 +109,7 @@ export const DeditherPanel: React.FC<Props> = ({
             const outData = new ImageData(current, w, h);
             ctx.putImageData(outData, 0, 0);
             onProgress?.(0.95);
-            const outBlob = await new Promise<Blob | null>((res) =>
-                c.toBlob((b) => res(b), 'image/png')
-            );
+            const outBlob = await canvasToPngBlob(c);
             if (!outBlob || !isCurrent()) return;
             onProgress?.(1);
             const url = createHistoryImageUrl(outBlob);
@@ -158,94 +157,76 @@ export const DeditherPanel: React.FC<Props> = ({
                 ) : undefined
             }
             actions={
-                <button
-                    type="button"
+                <ResetButton
                     onClick={handleResetAll}
                     disabled={allDefault}
                     title={t('deditherPanel.resetAllDeditherSettingsToDefault')}
-                    aria-label={t('deditherPanel.resetAllDeditherSettings')}
-                    className="h-7 w-7 flex-shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-amber-600 hover:bg-amber-600/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground select-none cursor-pointer"
-                >
-                    <RotateCcw className="w-4 h-4" />
-                </button>
+                    ariaLabel={t('deditherPanel.resetAllDeditherSettings')}
+                />
             }
         >
             <div className="space-y-4">
-                <div className="space-y-2">
-                    <div className="flex justify-between items-center text-sm gap-2">
-                        <Label htmlFor="weight-slider" className="font-medium">
-                            {t('deditherPanel.weight')}
-                        </Label>
-                        <div className="flex items-center gap-2">
-                            <span className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold">
-                                {weight}
-                            </span>
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setWeight(DEFAULT_WEIGHT);
-                                }}
-                                disabled={weight === DEFAULT_WEIGHT}
-                                title={t('deditherPanel.resetWeightToDefault')}
-                                aria-label={t('deditherPanel.resetWeight')}
-                                className="h-5 w-5 flex-shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-amber-600 hover:bg-amber-600/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground select-none cursor-pointer"
-                            >
-                                <RotateCcw className="w-3.5 h-3.5" />
-                            </button>
+                {[
+                    {
+                        id: 'weight-slider',
+                        testId: 'dedither-weight-slider',
+                        label: t('deditherPanel.weight'),
+                        ariaLabel: t('deditherPanel.deditherWeight'),
+                        resetTitle: t('deditherPanel.resetWeightToDefault'),
+                        resetAriaLabel: t('deditherPanel.resetWeight'),
+                        value: weight,
+                        defaultValue: DEFAULT_WEIGHT,
+                        max: 9,
+                        onChange: setWeight,
+                    },
+                    {
+                        id: 'passes-slider',
+                        testId: 'dedither-passes-slider',
+                        label: t('deditherPanel.passes'),
+                        ariaLabel: t('deditherPanel.deditherPasses'),
+                        resetTitle: t('deditherPanel.resetPassesToDefault'),
+                        resetAriaLabel: t('deditherPanel.resetPasses'),
+                        value: passes,
+                        defaultValue: DEFAULT_PASSES,
+                        max: 10,
+                        onChange: setPasses,
+                    },
+                ].map((slider) => (
+                    <div key={slider.id} className="space-y-2">
+                        <div className="flex justify-between items-center text-sm gap-2">
+                            <Label htmlFor={slider.id} className="font-medium">
+                                {slider.label}
+                            </Label>
+                            <div className="flex items-center gap-2">
+                                <span className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold">
+                                    {slider.value}
+                                </span>
+                                <ResetButton
+                                    size="sm"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        slider.onChange(slider.defaultValue);
+                                    }}
+                                    disabled={slider.value === slider.defaultValue}
+                                    title={slider.resetTitle}
+                                    ariaLabel={slider.resetAriaLabel}
+                                />
+                            </div>
                         </div>
+                        <Slider
+                            id={slider.id}
+                            data-testid={slider.testId}
+                            aria-label={slider.ariaLabel}
+                            min={1}
+                            max={slider.max}
+                            step={1}
+                            value={[slider.value]}
+                            onValueChange={(value) => slider.onChange(value[0])}
+                            className="w-full"
+                        />
                     </div>
-                    <Slider
-                        id="weight-slider"
-                        data-testid="dedither-weight-slider"
-                        aria-label={t('deditherPanel.deditherWeight')}
-                        min={1}
-                        max={9}
-                        step={1}
-                        value={[weight]}
-                        onValueChange={(value) => setWeight(value[0])}
-                        className="w-full"
-                    />
-                </div>
-
-                <div className="space-y-2">
-                    <div className="flex justify-between items-center text-sm gap-2">
-                        <Label htmlFor="passes-slider" className="font-medium">
-                            {t('deditherPanel.passes')}
-                        </Label>
-                        <div className="flex items-center gap-2">
-                            <span className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold">
-                                {passes}
-                            </span>
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setPasses(DEFAULT_PASSES);
-                                }}
-                                disabled={passes === DEFAULT_PASSES}
-                                title={t('deditherPanel.resetPassesToDefault')}
-                                aria-label={t('deditherPanel.resetPasses')}
-                                className="h-5 w-5 flex-shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-amber-600 hover:bg-amber-600/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground select-none cursor-pointer"
-                            >
-                                <RotateCcw className="w-3.5 h-3.5" />
-                            </button>
-                        </div>
-                    </div>
-                    <Slider
-                        id="passes-slider"
-                        data-testid="dedither-passes-slider"
-                        aria-label={t('deditherPanel.deditherPasses')}
-                        min={1}
-                        max={10}
-                        step={1}
-                        value={[passes]}
-                        onValueChange={(value) => setPasses(value[0])}
-                        className="w-full"
-                    />
-                </div>
+                ))}
 
                 <div className="h-px bg-border/50" />
 

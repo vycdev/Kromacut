@@ -129,3 +129,113 @@ export async function fakeDesktopAfterLoad<Arg = undefined>(
 /** Command names the page has invoked so far. */
 export const fakeDesktopCalls = (page: Page) =>
     page.evaluate(() => (window as unknown as FakeDesktopWindow).__kromacutFakeDesktop.calls);
+
+type DesktopSaveOutcome = 'cancel' | 'failure' | 'success';
+
+interface DesktopSaveCall {
+    command: string;
+    args: unknown;
+}
+
+export interface DesktopSaveState {
+    outcome: DesktopSaveOutcome;
+    calls: DesktopSaveCall[];
+    chunks: number[][];
+    closed: boolean;
+}
+
+interface DesktopSaveMockOptions {
+    selectedPath: string;
+    /** Error message thrown from `plugin:fs|write` when outcome is `'failure'`. */
+    failureMessage?: string;
+    /** Outcome active before `reset()` is called. Defaults to `'cancel'`. */
+    initialOutcome?: DesktopSaveOutcome;
+    /** When true, `plugin:dialog|save` waits until `finishDialog()` is called. */
+    holdSaveDialog?: boolean;
+    /** Resource ID returned by `plugin:fs|open`. Defaults to `91`. */
+    rid?: number;
+    /** When true, registers via `fakeDesktopBeforeLoad` instead of `fakeDesktopAfterLoad`. */
+    beforeLoad?: boolean;
+}
+
+type DesktopSaveMockWindow = Window & {
+    __kromacutDesktopSave: DesktopSaveState;
+    __kromacutFinishDesktopSave?: () => void;
+};
+
+/**
+ * Installs standard desktop Save As handlers (`plugin:dialog|save`, `plugin:fs|open`,
+ * `plugin:fs|write`, `plugin:resources|close`, `plugin:dialog|message`) and returns controls
+ * to switch outcomes and inspect recorded calls and written bytes.
+ */
+export async function installDesktopSaveMock(page: Page, options: DesktopSaveMockOptions) {
+    const config = {
+        selectedPath: options.selectedPath,
+        failureMessage: options.failureMessage ?? 'Mock disk failure',
+        initialOutcome: options.initialOutcome ?? ('cancel' as DesktopSaveOutcome),
+        holdSaveDialog: options.holdSaveDialog ?? false,
+        rid: options.rid ?? 91,
+    };
+    const install = options.beforeLoad ? fakeDesktopBeforeLoad : fakeDesktopAfterLoad;
+    await install(
+        page,
+        (desktop, cfg) => {
+            const host = window as unknown as DesktopSaveMockWindow;
+            host.__kromacutDesktopSave = {
+                outcome: cfg.initialOutcome,
+                calls: [],
+                chunks: [],
+                closed: false,
+            };
+            const commands = [
+                'plugin:dialog|save',
+                'plugin:fs|open',
+                'plugin:fs|write',
+                'plugin:resources|close',
+                'plugin:dialog|message',
+            ];
+            desktop.handle(commands, (args: { rid: number; data: Uint8Array }, command) => {
+                const state = host.__kromacutDesktopSave;
+                if (command === 'plugin:fs|write') {
+                    const { rid, data } = args;
+                    state.calls.push({ command, args: { rid, byteLength: data.byteLength } });
+                    if (state.outcome === 'failure') throw new Error(cfg.failureMessage);
+                    state.chunks.push(Array.from(data));
+                    return data.byteLength;
+                }
+                state.calls.push({ command, args });
+                if (command === 'plugin:dialog|save') {
+                    if (cfg.holdSaveDialog) {
+                        return new Promise((resolve) => {
+                            host.__kromacutFinishDesktopSave = () =>
+                                resolve(state.outcome === 'cancel' ? null : cfg.selectedPath);
+                        });
+                    }
+                    return state.outcome === 'cancel' ? null : cfg.selectedPath;
+                }
+                if (command === 'plugin:fs|open') return cfg.rid;
+                if (command === 'plugin:resources|close') state.closed = true;
+                if (command === 'plugin:dialog|message') return 'Ok';
+            });
+        },
+        config
+    );
+
+    return {
+        reset: (outcome: DesktopSaveOutcome) =>
+            page.evaluate((nextOutcome) => {
+                (window as unknown as DesktopSaveMockWindow).__kromacutDesktopSave = {
+                    outcome: nextOutcome,
+                    calls: [],
+                    chunks: [],
+                    closed: false,
+                };
+            }, outcome),
+        state: () =>
+            page.evaluate(() => (window as unknown as DesktopSaveMockWindow).__kromacutDesktopSave),
+        finishDialog: () =>
+            page.evaluate(() =>
+                (window as unknown as DesktopSaveMockWindow).__kromacutFinishDesktopSave?.()
+            ),
+    };
+}

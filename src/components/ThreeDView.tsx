@@ -1,3 +1,4 @@
+import { createHeightProjector, getLuminance } from '../lib/colorHeight';
 import type { RegionStackPlan, SmoothMeshingStrength } from '../types';
 import { buildRegionStackLayout, regionStackLabels } from '../lib/regionStacks';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +24,7 @@ import {
 import { translate } from '../lib/i18n';
 import { quantizeHeightMap } from '../lib/heightDithering';
 import { normalizeHexColor as normalizeHexColorValue } from '../lib/colorUtils';
+import { srgbChannelsToLab } from '../lib/colorDifference';
 import {
     buildFlatPaintLayout,
     heightMapToFlatPaintLayerCounts,
@@ -42,7 +44,11 @@ import {
     type WeightedLab,
 } from '../lib/autoPaint';
 import { clampProgress, layeredBuildScanProgress, progressInSpan } from '../lib/progress';
-import { applyPreviewRenderMode, createPreviewMaterialBaselines } from '../lib/previewRenderMode';
+import {
+    applyPreviewRenderMode,
+    createPreviewMaterialBaselines,
+    disposePreviewModel,
+} from '../lib/previewRenderMode';
 import { applyPreviewColorMode } from '../lib/previewColorMode';
 import { applyPreviewLayerRange, previewLayerHeights } from '../lib/previewLayerRange';
 import {
@@ -64,7 +70,6 @@ import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSli
 interface ThreeDViewProps {
     imageSrc?: string | null;
     imageCanvas: HTMLCanvasElement | null;
-    baseSliceHeight: number; // mm
     layerHeight: number; // mm (granularity)
     slicerFirstLayerHeight?: number; // mm
     colorSliceHeights: number[]; // per color height increments (mm)
@@ -73,8 +78,6 @@ interface ThreeDViewProps {
     filamentSwatches?: { hex: string; a: number }[]; // physical filament colors for preview/export overlays
     pixelSize?: number; // mm per pixel horizontally (X & Z). Default 0.01 => 100px = 1mm
     heightScale?: number; // vertical exaggeration (1 = real scale)
-    stepped?: boolean; // if true, flatten each cell to a uniform height (square plateaus instead of spikes)
-    pixelColumns?: boolean; // if true, final build uses one plateau per image pixel (rectangular towers)
     rebuildSignal?: number;
     // Auto-paint mode props
     autoPaintEnabled?: boolean;
@@ -114,11 +117,6 @@ function hexToRGB(hex: string): [number, number, number] {
     const g = parseInt(h.slice(2, 4), 16) || 0;
     const b = parseInt(h.slice(4, 6), 16) || 0;
     return [r, g, b];
-}
-
-// Calculate perceived luminance (0-1 range)
-function getLuminance(r: number, g: number, b: number): number {
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 }
 
 // Nearest-color match with small cache to avoid exact equality issues
@@ -356,8 +354,8 @@ function clearLastMeshRef(modelGroup: THREE.Object3D) {
     // Export geometry belongs to the cleared build.
     delete modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES];
     if (typeof window === 'undefined') return;
-    (window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D }).__KROMACUT_LAST_MESH =
-        undefined;
+    const target = window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D };
+    if (target.__KROMACUT_LAST_MESH === modelGroup) target.__KROMACUT_LAST_MESH = undefined;
 }
 
 function collectMeshStats(root: THREE.Object3D) {
@@ -385,7 +383,6 @@ function collectMeshStats(root: THREE.Object3D) {
 export default function ThreeDView({
     imageSrc,
     imageCanvas,
-    baseSliceHeight,
     layerHeight,
     slicerFirstLayerHeight: requestedFirstLayerHeight = 0,
     colorSliceHeights,
@@ -394,8 +391,6 @@ export default function ThreeDView({
     filamentSwatches,
     pixelSize = 0.01,
     heightScale = 1,
-    stepped = false,
-    pixelColumns = true,
     rebuildSignal = 0,
     autoPaintEnabled = false,
     autoPaintTotalHeight,
@@ -450,16 +445,8 @@ export default function ThreeDView({
         xPercent: number;
     } | null>(null);
     const previewTrackRef = useRef<HTMLDivElement | null>(null);
-    const {
-        sceneRef,
-        controlsRef,
-        modelGroupRef,
-        materialRef,
-        requestRender,
-        switchCamera,
-        frameModel,
-        sceneReady,
-    } = useThreeScene(mountRef, setIsBuilding, active);
+    const buildTokenRef = useRef(0);
+    const debounceTimerRef = useRef<number | null>(null);
     const previewRenderModeRef = useRef(previewRenderMode);
     const previewColorModeRef = useRef(previewColorMode);
     const previewMaterialBaselinesRef = useRef(createPreviewMaterialBaselines());
@@ -473,6 +460,38 @@ export default function ThreeDView({
         const overlay = wireframeOverlayRef.current;
         if (overlay) clearPreviewWireframeOverlay(overlay);
     }, []);
+
+    const clearModel = useCallback(
+        (group: THREE.Group) => {
+            clearWireframeOverlay();
+            disposePreviewModel(group, previewMaterialBaselinesRef.current);
+            clearLastMeshRef(group);
+        },
+        [clearWireframeOverlay]
+    );
+
+    // A project switch can unmount the entire scene without another build effect.
+    const discardModel = useCallback(
+        (group: THREE.Group) => {
+            buildTokenRef.current++;
+            if (debounceTimerRef.current !== null) {
+                window.clearTimeout(debounceTimerRef.current);
+                debounceTimerRef.current = null;
+            }
+            clearModel(group);
+        },
+        [clearModel]
+    );
+
+    const {
+        sceneRef,
+        controlsRef,
+        modelGroupRef,
+        requestRender,
+        switchCamera,
+        frameModel,
+        sceneReady,
+    } = useThreeScene(mountRef, setIsBuilding, discardModel, active);
 
     const ensureWireframeOverlay = useCallback(() => {
         const existing = wireframeOverlayRef.current;
@@ -778,19 +797,8 @@ export default function ThreeDView({
     };
 
     // 2. Rebuild mesh geometry only when the parent sends an explicit build signal.
-    const buildTokenRef = useRef(0);
-    const debounceTimerRef = useRef<number | null>(null);
     const lastRebuildRef = useRef<number>(rebuildSignal);
     const lastImageSrcRef = useRef<string | null | undefined>(imageSrc);
-
-    useEffect(() => {
-        return () => {
-            if (debounceTimerRef.current !== null) {
-                window.clearTimeout(debounceTimerRef.current);
-                debounceTimerRef.current = null;
-            }
-        };
-    }, []);
 
     useEffect(() => {
         const modelGroup = modelGroupRef.current;
@@ -806,43 +814,26 @@ export default function ThreeDView({
         const imageChanged = imageSrc !== lastImageSrcRef.current;
         lastImageSrcRef.current = imageSrc;
 
-        if (!imageSrc || !imageCanvas) {
-            setBuildError(null);
-            buildTokenRef.current++;
-            if (debounceTimerRef.current !== null) {
-                window.clearTimeout(debounceTimerRef.current);
-                debounceTimerRef.current = null;
-            }
-            clearWireframeOverlay();
-            modelGroup.clear();
-            clearLastMeshRef(modelGroup);
+        const resetModelScene = (clearError: boolean, resetDimensions = true) => {
+            if (clearError) setBuildError(null);
+            discardModel(modelGroup);
             setIsBuilding(false);
-            setModelDimensions(null);
-            setMaxModelHeight(0);
-            setPreviewMinHeight(0);
-            setPreviewHeight(null);
+            if (resetDimensions) {
+                setModelDimensions(null);
+                setMaxModelHeight(0);
+                setPreviewMinHeight(0);
+                setPreviewHeight(null);
+            }
             requestRender();
+        };
+
+        if (!imageSrc || !imageCanvas) {
+            resetModelScene(true);
             acknowledgeRejectedBuild();
             return;
         }
 
-        if (imageChanged) {
-            setBuildError(null);
-            buildTokenRef.current++;
-            if (debounceTimerRef.current !== null) {
-                window.clearTimeout(debounceTimerRef.current);
-                debounceTimerRef.current = null;
-            }
-            clearWireframeOverlay();
-            modelGroup.clear();
-            clearLastMeshRef(modelGroup);
-            setIsBuilding(false);
-            setModelDimensions(null);
-            setMaxModelHeight(0);
-            setPreviewMinHeight(0);
-            setPreviewHeight(null);
-            requestRender();
-        }
+        if (imageChanged) resetModelScene(true);
 
         if (!rebuildRequested) return;
 
@@ -850,25 +841,26 @@ export default function ThreeDView({
 
         // Don't build if there are no layers configured
         if (!colorOrder || colorOrder.length === 0 || !swatches || swatches.length === 0) {
-            buildTokenRef.current++;
-            if (debounceTimerRef.current !== null) {
-                window.clearTimeout(debounceTimerRef.current);
-                debounceTimerRef.current = null;
-            }
-            clearWireframeOverlay();
-            modelGroup.clear();
-            clearLastMeshRef(modelGroup);
-            setIsBuilding(false);
+            resetModelScene(false, false);
             onBuildStarted?.();
             return;
         }
 
         const buildSmoothMeshingStrength = smoothMeshingStrength;
         const buildSmoothMeshing = buildSmoothMeshingStrength !== 'none';
+        const e2eBuildSettings: NonNullable<E2EBuildMetrics['settings']> = {
+            pixelSize,
+            layerHeight,
+            slicerFirstLayerHeight,
+            smoothMeshingStrength: buildSmoothMeshingStrength,
+            autoPaintEnabled,
+            enhancedColorMatch,
+            heightDithering,
+            flatPaint,
+            flatPaintFaceUp,
+            regionStacks: !!regionStackPlan,
+        };
 
-        // The build signal already guards against incidental rerenders. Every
-        // explicit Build must regenerate geometry and reset the inspection cut,
-        // even with identical settings (including after a development update).
         // Coalesce rapidly repeated build requests.
         if (debounceTimerRef.current !== null) window.clearTimeout(debounceTimerRef.current);
         const token = ++buildTokenRef.current;
@@ -876,7 +868,6 @@ export default function ThreeDView({
         debounceTimerRef.current = window.setTimeout(() => {
             debounceTimerRef.current = null;
             const buildStartedAt = performance.now();
-            // mark that a build is in progress for the overlay
             setIsBuilding(true);
             setBuildError(null);
             setModelDimensions(null);
@@ -889,18 +880,7 @@ export default function ThreeDView({
             updateE2EBuild({
                 status: 'building',
                 startedAt: buildStartedAt,
-                settings: {
-                    pixelSize,
-                    layerHeight,
-                    slicerFirstLayerHeight,
-                    smoothMeshingStrength: buildSmoothMeshingStrength,
-                    autoPaintEnabled,
-                    enhancedColorMatch,
-                    heightDithering,
-                    flatPaint,
-                    flatPaintFaceUp,
-                    regionStacks: !!regionStackPlan,
-                },
+                settings: e2eBuildSettings,
             });
 
             const requestIdle = (fn: () => void) => {
@@ -926,9 +906,7 @@ export default function ThreeDView({
                 const { minX, minY, boxW, boxH } = bbox;
 
                 // Clear current model
-                clearWireframeOverlay();
-                modelGroup.clear();
-                clearLastMeshRef(modelGroup);
+                clearModel(modelGroup);
 
                 const YIELD_MS = 12;
                 let lastYield = performance.now();
@@ -972,21 +950,127 @@ export default function ThreeDView({
                         );
                     };
 
+                const cumulativeHeights: number[] = [];
+                let runningHeight = 0;
+                colorOrder.forEach((fi, pos) => {
+                    const h = colorSliceHeights[fi] || 0;
+                    runningHeight += pos === 0 ? Math.max(h, slicerFirstLayerHeight) : h;
+                    cumulativeHeights[pos] = runningHeight;
+                });
+
+                const buildReliefLayerMeshes = async (
+                    fillActiveMask: (
+                        layerIndex: number,
+                        topZ: number,
+                        activePixels: Uint8Array,
+                        y: number
+                    ) => number,
+                    options: { attachPreviewHexes: boolean; scaleTopZ: boolean }
+                ) => {
+                    const builtLayerMeshes: Array<THREE.Mesh | undefined> = new Array(
+                        colorOrder.length
+                    );
+                    for (let i = 0; i < colorOrder.length; i++) {
+                        if (token !== buildTokenRef.current) return false;
+                        const swatchIdx = colorOrder[i];
+                        if (!swatches[swatchIdx]) continue;
+                        const colorHex = swatches[swatchIdx].hex;
+                        const thickness =
+                            i === 0
+                                ? Math.max(
+                                      colorSliceHeights[swatchIdx] || 0,
+                                      slicerFirstLayerHeight
+                                  )
+                                : colorSliceHeights[swatchIdx] || 0;
+                        if (thickness <= 0.0001) continue;
+
+                        const baseZ = i === 0 ? 0 : cumulativeHeights[i - 1];
+                        const topZ = options.scaleTopZ
+                            ? baseZ + thickness * heightScale
+                            : cumulativeHeights[i];
+
+                        const activePixels = new Uint8Array(boxW * boxH);
+                        let activeCount = 0;
+                        for (let y = 0; y < boxH; y++) {
+                            activeCount += fillActiveMask(i, topZ, activePixels, y);
+                            pushLayerDetail(
+                                i,
+                                'Selecting active pixels',
+                                progressInSpan(0, 0.35, (y + 1) / boxH)
+                            );
+                            if (performance.now() - lastYield > YIELD_MS) {
+                                await new Promise((r) => requestAnimationFrame(r));
+                                if (token !== buildTokenRef.current) return false;
+                                lastYield = performance.now();
+                            }
+                        }
+                        if (activeCount === 0) continue;
+
+                        const generatedMesh = await (
+                            buildSmoothMeshing ? generateSmoothMesh : generateGreedyMesh
+                        )(activePixels, boxW, boxH, thickness, baseZ, pixelSize, heightScale, {
+                            yieldIntervalMs: 8,
+                            strength: buildSmoothMeshingStrength,
+                            onProgress: meshProgressReporter(i),
+                        });
+                        meshBuildMetrics.push({
+                            layerIndex: i,
+                            swatchIndex: swatchIdx,
+                            activePixelCount: activeCount,
+                            vertexCount: generatedMesh.positions.length / 3,
+                            triangleCount: generatedMesh.indices.length / 3,
+                            metrics: generatedMesh.metrics,
+                        });
+
+                        const geom = createFlatShadedGeometry(
+                            generatedMesh.positions,
+                            generatedMesh.indices,
+                            {
+                                activePixels,
+                                width: boxW,
+                                height: boxH,
+                                pixelSize,
+                                topZ: (baseZ + thickness) * heightScale,
+                                baseZ: baseZ * heightScale,
+                                compactHeightfield: !buildSmoothMeshing,
+                                smoothReliefStrength: buildSmoothMeshing
+                                    ? buildSmoothMeshingStrength
+                                    : undefined,
+                            }
+                        );
+                        pushLayerDetail(i, 'Preparing preview geometry', 0.96);
+                        const mat = new THREE.MeshStandardMaterial({
+                            color: colorHex,
+                            side: THREE.FrontSide,
+                            metalness: 0,
+                            roughness: 0.7,
+                            flatShading: true,
+                        });
+                        const mesh = new THREE.Mesh(geom, mat);
+                        mesh.userData.baseZ = baseZ;
+                        mesh.userData.topZ = topZ;
+                        if (options.attachPreviewHexes) {
+                            mesh.userData.kromacutPreviewVirtualHex = colorHex;
+                            mesh.userData.kromacutPreviewFilamentHex =
+                                filamentSwatches?.[swatchIdx]?.hex ?? colorHex;
+                        }
+                        builtLayerMeshes[i] = mesh;
+                        pushLayerDetail(i, 'Layer mesh complete', 1);
+
+                        if (performance.now() - lastYield > YIELD_MS) {
+                            await new Promise((r) => requestAnimationFrame(r));
+                            if (token !== buildTokenRef.current) return false;
+                            lastYield = performance.now();
+                        }
+                    }
+                    for (const mesh of builtLayerMeshes) {
+                        if (mesh) modelGroup.add(mesh);
+                    }
+                    return true;
+                };
+
                 if (autoPaintEnabled && autoPaintTotalHeight && autoPaintTotalHeight > 0) {
                     // === AUTO-PAINT MODE ===
-
-                    // Build layers from the colorSliceHeights
-                    const cumulativeHeights: number[] = [];
-                    let running = 0;
-                    colorOrder.forEach((fi, pos) => {
-                        const h = colorSliceHeights[fi] || 0;
-                        const eff = pos === 0 ? Math.max(h, slicerFirstLayerHeight) : h;
-                        running += eff;
-                        cumulativeHeights[pos] = running;
-                    });
-
-                    // Precompute pixel height map (same size as image crop)
-                    // This avoids recomputing per-layer
                     const pixelHeightMap = new Float32Array(boxW * boxH);
                     const minimumSurfaceHeight =
                         autoPaintFinalStack?.palette.find(
@@ -1008,9 +1092,7 @@ export default function ThreeDView({
                             multiHeadPlan.colorLayerFilaments.keys(),
                             minimumSurfaceHeight,
                             maxHeight,
-                            heightDithering && !preserveSeparation
-                                ? { layerHeight }
-                                : undefined
+                            heightDithering && !preserveSeparation ? { layerHeight } : undefined
                         );
                         for (let y = 0; y < boxH; y++) {
                             for (let x = 0; x < boxW; x++) {
@@ -1021,7 +1103,8 @@ export default function ThreeDView({
                                     (data[source + 1] << 8) |
                                     data[source + 2];
                                 const height = targets.get(key);
-                                if (height === undefined) throw new Error(translate('printing:multiHead.invalidPlan'));
+                                if (height === undefined)
+                                    throw new Error(translate('printing:multiHead.invalidPlan'));
                                 pixelHeightMap[y * boxW + x] = height;
                             }
                             pushScanDetail(
@@ -1044,51 +1127,6 @@ export default function ThreeDView({
                             pixelSize,
                         });
                     } else if (enhancedColorMatch) {
-                        // === ENHANCED: Polyline projection in Lab color space ===
-                        // The virtual swatches trace a path (polyline) through
-                        // CIE-Lab space, parameterized by height.  For each image
-                        // pixel we find the nearest point on this polyline via
-                        // segment projection, yielding a continuous height that
-                        // varies smoothly even among similar colors.
-                        //
-                        // Flat zones (consecutive identical-color swatches from
-                        // the same filament) are collapsed into single nodes with
-                        // a height *range*.  Within these ranges we fall back to
-                        // luminance-based sub-detail, preserving surface texture
-                        // without affecting color accuracy (the printed color is
-                        // constant across the flat zone).
-
-                        // Inline sRGB -> Lab conversion helper
-                        const toLab = (
-                            sr: number,
-                            sg: number,
-                            sb: number
-                        ): { L: number; a: number; b: number } => {
-                            let rr = sr / 255,
-                                gg = sg / 255,
-                                bb = sb / 255;
-                            rr = rr > 0.04045 ? Math.pow((rr + 0.055) / 1.055, 2.4) : rr / 12.92;
-                            gg = gg > 0.04045 ? Math.pow((gg + 0.055) / 1.055, 2.4) : gg / 12.92;
-                            bb = bb > 0.04045 ? Math.pow((bb + 0.055) / 1.055, 2.4) : bb / 12.92;
-                            rr *= 100;
-                            gg *= 100;
-                            bb *= 100;
-                            let x = rr * 0.4124564 + gg * 0.3575761 + bb * 0.1804375;
-                            let y = rr * 0.2126729 + gg * 0.7151522 + bb * 0.072175;
-                            let z = rr * 0.0193339 + gg * 0.119192 + bb * 0.9503041;
-                            x /= 95.047;
-                            y /= 100.0;
-                            z /= 108.883;
-                            x = x > 0.008856 ? Math.cbrt(x) : (903.3 * x + 16) / 116;
-                            y = y > 0.008856 ? Math.cbrt(y) : (903.3 * y + 16) / 116;
-                            z = z > 0.008856 ? Math.cbrt(z) : (903.3 * z + 16) / 116;
-                            return {
-                                L: 116 * y - 16,
-                                a: 500 * (x - y),
-                                b: 200 * (y - z),
-                            };
-                        };
-
                         // Pre-compute Lab + cumulative height for every virtual swatch
                         const swatchEntries: Array<{
                             lab: { L: number; a: number; b: number };
@@ -1106,86 +1144,9 @@ export default function ThreeDView({
                                           a: entry.predictedLab[1],
                                           b: entry.predictedLab[2],
                                       }
-                                    : toLab(rgb[0], rgb[1], rgb[2]),
+                                    : srgbChannelsToLab(rgb[0], rgb[1], rgb[2]),
                                 rgb: { r: rgb[0], g: rgb[1], b: rgb[2] },
                                 height: cumulativeHeights[si] || 0,
-                            });
-                        }
-
-                        // --- Collapse consecutive same-color runs into polyline nodes ---
-                        // Only truly identical colors collapse (DeltaE < 0.5).
-                        // Each node keeps its height range so flat zones can use
-                        // luminance for sub-detail.
-                        const polyNodes: Array<{
-                            lab: { L: number; a: number; b: number };
-                            minHeight: number;
-                            maxHeight: number;
-                        }> = [];
-                        const COLLAPSE_DE_SQ = 0.25; // 0.5^2 -- very conservative
-                        if (swatchEntries.length > 0) {
-                            let runStart = 0;
-                            for (let si = 1; si <= swatchEntries.length; si++) {
-                                let split = si === swatchEntries.length;
-                                if (!split) {
-                                    const ref = swatchEntries[runStart].lab;
-                                    const cur = swatchEntries[si].lab;
-                                    const deSq =
-                                        (cur.L - ref.L) ** 2 +
-                                        (cur.a - ref.a) ** 2 +
-                                        (cur.b - ref.b) ** 2;
-                                    split = deSq >= COLLAPSE_DE_SQ;
-                                }
-                                if (split) {
-                                    // Average Lab over the run
-                                    let sL = 0,
-                                        sa = 0,
-                                        sb = 0;
-                                    const cnt = si - runStart;
-                                    for (let j = runStart; j < si; j++) {
-                                        sL += swatchEntries[j].lab.L;
-                                        sa += swatchEntries[j].lab.a;
-                                        sb += swatchEntries[j].lab.b;
-                                    }
-                                    polyNodes.push({
-                                        lab: { L: sL / cnt, a: sa / cnt, b: sb / cnt },
-                                        minHeight: swatchEntries[runStart].height,
-                                        maxHeight: swatchEntries[si - 1].height,
-                                    });
-                                    runStart = si;
-                                }
-                            }
-                        }
-
-                        // --- Pre-compute transition segments between consecutive nodes ---
-                        // A segment connects the END of one flat zone to the START of
-                        // the next, tracing the color-blend path through Lab space.
-                        const polySegs: Array<{
-                            aL: number;
-                            aa: number;
-                            ab: number;
-                            dL: number;
-                            da: number;
-                            db: number;
-                            lenSq: number;
-                            hStart: number;
-                            hEnd: number;
-                        }> = [];
-                        for (let ni = 0; ni < polyNodes.length - 1; ni++) {
-                            const A = polyNodes[ni],
-                                B = polyNodes[ni + 1];
-                            const dL = B.lab.L - A.lab.L;
-                            const da = B.lab.a - A.lab.a;
-                            const db = B.lab.b - A.lab.b;
-                            polySegs.push({
-                                aL: A.lab.L,
-                                aa: A.lab.a,
-                                ab: A.lab.b,
-                                dL,
-                                da,
-                                db,
-                                lenSq: dL * dL + da * da + db * db,
-                                hStart: A.maxHeight, // transition begins at end of A
-                                hEnd: B.minHeight, // transition ends at start of B
                             });
                         }
 
@@ -1216,7 +1177,7 @@ export default function ThreeDView({
                                     if (existing) existing.weight++;
                                     else
                                         sepColors.set(key, {
-                                            lab: toLab(pr0, pg0, pb0),
+                                            lab: srgbChannelsToLab(pr0, pg0, pb0),
                                             weight: 1,
                                         });
                                 }
@@ -1227,6 +1188,13 @@ export default function ThreeDView({
 
                         const maxModelH = cumulativeHeights[cumulativeHeights.length - 1] || 1;
                         const minModelH = minimumSurfaceHeight;
+                        const projectHeight = createHeightProjector(
+                            swatchEntries,
+                            imgMinLum,
+                            imgLumRange,
+                            minModelH,
+                            maxModelH
+                        );
 
                         // Separation mode: assign each distinct image color to a
                         // DISTINCT printable color through the shared mapper, so no
@@ -1294,64 +1262,7 @@ export default function ThreeDView({
                                     continue;
                                 }
 
-                                const pLab = toLab(pr, pg, pb);
-
-                                let bestDist = Infinity;
-                                let targetHeight = 0;
-
-                                // --- Match against flat-zone nodes ---
-                                for (let ni = 0; ni < polyNodes.length; ni++) {
-                                    const nd = polyNodes[ni];
-                                    const dist = Math.sqrt(
-                                        (pLab.L - nd.lab.L) ** 2 +
-                                            (pLab.a - nd.lab.a) ** 2 +
-                                            (pLab.b - nd.lab.b) ** 2
-                                    );
-                                    if (dist < bestDist) {
-                                        bestDist = dist;
-                                        const range = nd.maxHeight - nd.minHeight;
-                                        if (range > 1e-6) {
-                                            const lum = getLuminance(pr, pg, pb);
-                                            const lumT = (lum - imgMinLum) / imgLumRange;
-                                            targetHeight = nd.minHeight + lumT * range;
-                                        } else {
-                                            targetHeight = (nd.minHeight + nd.maxHeight) * 0.5;
-                                        }
-                                    }
-                                }
-
-                                // --- Match against transition segments ---
-                                for (let si = 0; si < polySegs.length; si++) {
-                                    const seg = polySegs[si];
-                                    if (seg.lenSq < 0.01) continue;
-
-                                    const pL = pLab.L - seg.aL;
-                                    const pa = pLab.a - seg.aa;
-                                    const pba = pLab.b - seg.ab;
-                                    let t = (pL * seg.dL + pa * seg.da + pba * seg.db) / seg.lenSq;
-                                    t = Math.max(0, Math.min(1, t));
-
-                                    const projL = seg.aL + t * seg.dL;
-                                    const proja = seg.aa + t * seg.da;
-                                    const projb = seg.ab + t * seg.db;
-                                    const dist = Math.sqrt(
-                                        (pLab.L - projL) ** 2 +
-                                            (pLab.a - proja) ** 2 +
-                                            (pLab.b - projb) ** 2
-                                    );
-
-                                    if (dist < bestDist) {
-                                        bestDist = dist;
-                                        targetHeight = seg.hStart + t * (seg.hEnd - seg.hStart);
-                                    }
-                                }
-
-                                // Clamp to model bounds (continuous, no grid snap)
-                                targetHeight = Math.max(
-                                    minModelH,
-                                    Math.min(maxModelH, targetHeight)
-                                );
-
+                                const targetHeight = projectHeight(pr, pg, pb);
                                 pixelHeightMap[mapIdx] = targetHeight;
                                 colorHeightCache.set(cacheKey, targetHeight);
                             }
@@ -1729,151 +1640,29 @@ export default function ThreeDView({
                             });
                         }
                     } else {
-                        // Build each layer once; smooth meshing does not run overhang repair passes.
-                        const layerBuildOrder = Array.from(
-                            { length: colorOrder.length },
-                            (_, layerIndex) => layerIndex
-                        );
-                        const builtLayerMeshes: Array<THREE.Mesh | undefined> = new Array(
-                            colorOrder.length
-                        );
-
-                        for (
-                            let buildLayerIndex = 0;
-                            buildLayerIndex < layerBuildOrder.length;
-                            buildLayerIndex++
-                        ) {
-                            const i = layerBuildOrder[buildLayerIndex];
-                            if (token !== buildTokenRef.current) return;
-
-                            const swatchIdx = colorOrder[i];
-                            if (!swatches[swatchIdx]) continue;
-                            const colorHex = swatches[swatchIdx].hex;
-                            const filamentColorHex = filamentSwatches?.[swatchIdx]?.hex ?? colorHex;
-                            const thickness =
-                                i === 0
-                                    ? Math.max(
-                                          colorSliceHeights[swatchIdx] || 0,
-                                          slicerFirstLayerHeight
-                                      )
-                                    : colorSliceHeights[swatchIdx] || 0;
-                            if (thickness <= 0.0001) continue;
-
-                            const topZ = i === 0 ? cumulativeHeights[0] : cumulativeHeights[i];
-                            const baseZ = i === 0 ? 0 : cumulativeHeights[i - 1];
-
-                            // Identify active pixels for this layer using precomputed height map
-                            const activePixels = new Uint8Array(boxW * boxH);
-                            let activeCount = 0;
-
-                            for (let y = 0; y < boxH; y++) {
+                        const ok = await buildReliefLayerMeshes(
+                            (_layerIndex, topZ, activePixels, y) => {
+                                let count = 0;
+                                const flippedRow = (boxH - 1 - y) * boxW;
                                 for (let x = 0; x < boxW; x++) {
-                                    const mapIdx = y * boxW + x;
-                                    const pixelHeight = pixelHeightMap[mapIdx];
-
+                                    const pixelHeight = pixelHeightMap[y * boxW + x];
                                     if (
                                         pixelHeight > 0 &&
                                         pixelHeight >= topZ - LAYER_ACTIVATION_EPSILON
                                     ) {
-                                        activePixels[(boxH - 1 - y) * boxW + x] = 1;
-                                        activeCount++;
+                                        activePixels[flippedRow + x] = 1;
+                                        count++;
                                     }
                                 }
-
-                                pushLayerDetail(
-                                    buildLayerIndex,
-                                    'Selecting active pixels',
-                                    progressInSpan(0, 0.35, (y + 1) / boxH)
-                                );
-
-                                if (performance.now() - lastYield > YIELD_MS) {
-                                    await new Promise((r) => requestAnimationFrame(r));
-                                    if (token !== buildTokenRef.current) return;
-                                    lastYield = performance.now();
-                                }
-                            }
-
-                            if (activeCount === 0) continue;
-
-                            // Generate mesh for this layer
-                            const generatedMesh = await (
-                                buildSmoothMeshing ? generateSmoothMesh : generateGreedyMesh
-                            )(activePixels, boxW, boxH, thickness, baseZ, pixelSize, heightScale, {
-                                yieldIntervalMs: 8,
-                                strength: buildSmoothMeshingStrength,
-                                onProgress: meshProgressReporter(buildLayerIndex),
-                            });
-                            meshBuildMetrics.push({
-                                layerIndex: i,
-                                swatchIndex: swatchIdx,
-                                activePixelCount: activeCount,
-                                vertexCount: generatedMesh.positions.length / 3,
-                                triangleCount: generatedMesh.indices.length / 3,
-                                metrics: generatedMesh.metrics,
-                            });
-
-                            const geom = createFlatShadedGeometry(
-                                generatedMesh.positions,
-                                generatedMesh.indices,
-                                {
-                                    activePixels,
-                                    width: boxW,
-                                    height: boxH,
-                                    pixelSize,
-                                    topZ: (baseZ + thickness) * heightScale,
-                                    baseZ: baseZ * heightScale,
-                                    compactHeightfield: !buildSmoothMeshing,
-                                    smoothReliefStrength: buildSmoothMeshing
-                                        ? buildSmoothMeshingStrength
-                                        : undefined,
-                                }
-                            );
-                            pushLayerDetail(buildLayerIndex, 'Preparing preview geometry', 0.96);
-                            const mat = new THREE.MeshStandardMaterial({
-                                color: colorHex,
-                                side: THREE.FrontSide,
-                                metalness: 0,
-                                roughness: 0.7,
-                                flatShading: true,
-                            });
-
-                            const mesh = new THREE.Mesh(geom, mat);
-                            // Store layer Z range for preview slider
-                            mesh.userData.baseZ = baseZ;
-                            mesh.userData.topZ = topZ;
-                            // Preview-only color-mode toggle (never read by export).
-                            mesh.userData.kromacutPreviewVirtualHex = colorHex;
-                            mesh.userData.kromacutPreviewFilamentHex = filamentColorHex;
-                            builtLayerMeshes[i] = mesh;
-                            pushLayerDetail(buildLayerIndex, 'Layer mesh complete', 1);
-
-                            if (performance.now() - lastYield > YIELD_MS) {
-                                await new Promise((r) => requestAnimationFrame(r));
-                                if (token !== buildTokenRef.current) return;
-                                lastYield = performance.now();
-                            }
-                        }
-
-                        for (const mesh of builtLayerMeshes) {
-                            if (mesh) {
-                                modelGroup.add(mesh);
-                            }
-                        }
+                                return count;
+                            },
+                            { attachPreviewHexes: true, scaleTopZ: false }
+                        );
+                        if (!ok) return;
                     }
                 } else {
                     // === STANDARD MODE ===
-                    // Prepare layers
-                    const cumulativeHeights: number[] = [];
-                    let running = 0;
-                    colorOrder.forEach((fi, pos) => {
-                        const h = colorSliceHeights[fi] || 0;
-                        const eff = pos === 0 ? Math.max(h, slicerFirstLayerHeight) : h;
-                        running += eff;
-                        cumulativeHeights[pos] = running;
-                    });
-
-                    const layerIndexBySwatch = new Int32Array(swatches.length);
-                    layerIndexBySwatch.fill(-1);
+                    const layerIndexBySwatch = new Int32Array(swatches.length).fill(-1);
                     colorOrder.forEach((swatchIdx, pos) => {
                         if (swatchIdx >= 0 && swatchIdx < layerIndexBySwatch.length) {
                             layerIndexBySwatch[swatchIdx] = pos;
@@ -1881,20 +1670,15 @@ export default function ThreeDView({
                     });
 
                     // Precompute each pixel's swatch layer position once.
-                    // This avoids re-running nearest-color matching for every layer.
-                    const pixelLayerPos = new Int16Array(boxW * boxH);
-                    pixelLayerPos.fill(-1);
+                    const pixelLayerPos = new Int16Array(boxW * boxH).fill(-1);
 
                     for (let y = 0; y < boxH; y++) {
-                        const py = minY + y;
-                        const rowOffset = py * fullW;
+                        const rowOffset = (minY + y) * fullW;
                         const flippedRowOffset = (boxH - 1 - y) * boxW;
 
                         for (let x = 0; x < boxW; x++) {
-                            const px = minX + x;
-                            const idx = (rowOffset + px) * 4;
-                            const a = data[idx + 3];
-                            if (a === 0) continue;
+                            const idx = (rowOffset + minX + x) * 4;
+                            if (data[idx + 3] === 0) continue;
 
                             const sIdx = nearestSwatchIndex(
                                 data[idx],
@@ -1903,8 +1687,7 @@ export default function ThreeDView({
                             );
                             if (sIdx === -1) continue;
 
-                            const layerPos = layerIndexBySwatch[sIdx];
-                            pixelLayerPos[flippedRowOffset + x] = layerPos;
+                            pixelLayerPos[flippedRowOffset + x] = layerIndexBySwatch[sIdx];
                         }
 
                         pushScanDetail('Reading image color layers', (y + 1) / boxH);
@@ -1916,129 +1699,21 @@ export default function ThreeDView({
                         }
                     }
 
-                    // Build each layer once; smooth meshing does not run overhang repair passes.
-                    const layerBuildOrder = Array.from(
-                        { length: colorOrder.length },
-                        (_, layerIndex) => layerIndex
-                    );
-                    const builtLayerMeshes: Array<THREE.Mesh | undefined> = new Array(
-                        colorOrder.length
-                    );
-
-                    for (
-                        let buildLayerIndex = 0;
-                        buildLayerIndex < layerBuildOrder.length;
-                        buildLayerIndex++
-                    ) {
-                        const i = layerBuildOrder[buildLayerIndex];
-                        if (token !== buildTokenRef.current) return;
-
-                        const swatchIdx = colorOrder[i];
-                        if (!swatches[swatchIdx]) continue;
-                        const colorHex = swatches[swatchIdx].hex;
-                        const thickness =
-                            i === 0
-                                ? Math.max(
-                                      colorSliceHeights[swatchIdx] || 0,
-                                      slicerFirstLayerHeight
-                                  )
-                                : colorSliceHeights[swatchIdx] || 0;
-                        if (thickness <= 0.0001) continue; // Skip empty layers
-
-                        const baseZ = i === 0 ? 0 : cumulativeHeights[i - 1];
-                        const topZ = baseZ + thickness * heightScale;
-
-                        // Identify active pixels for this layer
-                        // Pixel is active if its color index maps to a layer >= i
-                        const activePixels = new Uint8Array(boxW * boxH);
-                        let activeCount = 0;
-
-                        for (let y = 0; y < boxH; y++) {
+                    const ok = await buildReliefLayerMeshes(
+                        (layerIndex, _topZ, activePixels, y) => {
+                            let count = 0;
                             const rowOffset = y * boxW;
                             for (let x = 0; x < boxW; x++) {
-                                const mapIdx = rowOffset + x;
-                                if (pixelLayerPos[mapIdx] >= i) {
-                                    activePixels[mapIdx] = 1;
-                                    activeCount++;
+                                if (pixelLayerPos[rowOffset + x] >= layerIndex) {
+                                    activePixels[rowOffset + x] = 1;
+                                    count++;
                                 }
                             }
-                            pushLayerDetail(
-                                buildLayerIndex,
-                                'Selecting active pixels',
-                                progressInSpan(0, 0.35, (y + 1) / boxH)
-                            );
-                            if (performance.now() - lastYield > YIELD_MS) {
-                                await new Promise((r) => requestAnimationFrame(r));
-                                if (token !== buildTokenRef.current) return;
-                                lastYield = performance.now();
-                            }
-                        }
-
-                        if (activeCount === 0) continue;
-
-                        // Generate Optimized Greedy Mesh
-                        const generatedMesh = await (
-                            buildSmoothMeshing ? generateSmoothMesh : generateGreedyMesh
-                        )(activePixels, boxW, boxH, thickness, baseZ, pixelSize, heightScale, {
-                            yieldIntervalMs: 8,
-                            strength: buildSmoothMeshingStrength,
-                            onProgress: meshProgressReporter(buildLayerIndex),
-                        });
-                        meshBuildMetrics.push({
-                            layerIndex: i,
-                            swatchIndex: swatchIdx,
-                            activePixelCount: activeCount,
-                            vertexCount: generatedMesh.positions.length / 3,
-                            triangleCount: generatedMesh.indices.length / 3,
-                            metrics: generatedMesh.metrics,
-                        });
-
-                        const geom = createFlatShadedGeometry(
-                            generatedMesh.positions,
-                            generatedMesh.indices,
-                            {
-                                activePixels,
-                                width: boxW,
-                                height: boxH,
-                                pixelSize,
-                                topZ: (baseZ + thickness) * heightScale,
-                                baseZ: baseZ * heightScale,
-                                compactHeightfield: !buildSmoothMeshing,
-                                smoothReliefStrength: buildSmoothMeshing
-                                    ? buildSmoothMeshingStrength
-                                    : undefined,
-                            }
-                        );
-                        pushLayerDetail(buildLayerIndex, 'Preparing preview geometry', 0.96);
-                        const mat = new THREE.MeshStandardMaterial({
-                            color: colorHex,
-                            side: THREE.FrontSide,
-                            metalness: 0,
-                            roughness: 0.7,
-                            flatShading: true,
-                        });
-
-                        // Note: generateGreedyMesh returns world-space coordinates (scaled by pixelSize/heightScale)
-                        // so we do not need to apply scale/position to the mesh itself.
-                        const mesh = new THREE.Mesh(geom, mat);
-                        // Store layer Z range for preview slider
-                        mesh.userData.baseZ = baseZ;
-                        mesh.userData.topZ = topZ;
-                        builtLayerMeshes[i] = mesh;
-                        pushLayerDetail(buildLayerIndex, 'Layer mesh complete', 1);
-
-                        if (performance.now() - lastYield > YIELD_MS) {
-                            await new Promise((r) => requestAnimationFrame(r));
-                            if (token !== buildTokenRef.current) return;
-                            lastYield = performance.now();
-                        }
-                    }
-
-                    for (const mesh of builtLayerMeshes) {
-                        if (mesh) {
-                            modelGroup.add(mesh);
-                        }
-                    }
+                            return count;
+                        },
+                        { attachPreviewHexes: false, scaleTopZ: true }
+                    );
+                    if (!ok) return;
                 }
 
                 if (token !== buildTokenRef.current) return;
@@ -2117,18 +1792,7 @@ export default function ThreeDView({
                     ...collectMeshStats(modelGroup),
                     layerMetrics: meshBuildMetrics,
                     dimensions: nextModelDimensions,
-                    settings: {
-                        pixelSize,
-                        layerHeight,
-                        slicerFirstLayerHeight,
-                        smoothMeshingStrength: buildSmoothMeshingStrength,
-                        autoPaintEnabled,
-                        enhancedColorMatch,
-                        heightDithering,
-                        flatPaint,
-                        flatPaintFaceUp,
-                        regionStacks: !!regionStackPlan,
-                    },
+                    settings: e2eBuildSettings,
                 });
 
                 frameModel(box);
@@ -2196,9 +1860,7 @@ export default function ThreeDView({
                             resolve();
                             return;
                         }
-                        void (async () => {
-                            if (pixelColumns) await buildPixelGeometry(img, bbox, imgd);
-                        })().then(resolve, reject);
+                        void buildPixelGeometry(img, bbox, imgd).then(resolve, reject);
                     });
                 });
                 if (token === buildTokenRef.current) {
@@ -2210,17 +1872,7 @@ export default function ThreeDView({
                 console.error('[ThreeDView] build failed:', buildError);
                 // Parts are rendered progressively. Never leave an unfinished
                 // backing on screen or expose it as a completed export.
-                clearWireframeOverlay();
-                modelGroup.traverse((object) => {
-                    if (!(object instanceof THREE.Mesh)) return;
-                    object.geometry.dispose();
-                    const materials = Array.isArray(object.material)
-                        ? object.material
-                        : [object.material];
-                    materials.forEach((material) => material.dispose());
-                });
-                modelGroup.clear();
-                clearLastMeshRef(modelGroup);
+                clearModel(modelGroup);
                 setModelDimensions(null);
                 setMaxModelHeight(0);
                 setPreviewMinHeight(0);
@@ -2239,7 +1891,6 @@ export default function ThreeDView({
     }, [
         imageSrc,
         imageCanvas,
-        baseSliceHeight,
         layerHeight,
         slicerFirstLayerHeight,
         colorSliceHeights,
@@ -2248,8 +1899,6 @@ export default function ThreeDView({
         filamentSwatches,
         pixelSize,
         heightScale,
-        stepped,
-        pixelColumns,
         rebuildSignal,
         autoPaintEnabled,
         autoPaintTotalHeight,
@@ -2267,9 +1916,10 @@ export default function ThreeDView({
         flatPaintFaceUp,
         regionStackPlan,
         frameModel,
-        materialRef,
         modelGroupRef,
         requestRender,
+        clearModel,
+        discardModel,
         clearWireframeOverlay,
         rebuildWireframeOverlay,
         onBuildStarted,
@@ -2403,7 +2053,9 @@ export default function ThreeDView({
                                     }
                                     onValueChange={handlePreviewRangeChange}
                                     min={0}
-                                    max={slabLayout ? flatPreviewHeights.length - 1 : maxModelHeight}
+                                    max={
+                                        slabLayout ? flatPreviewHeights.length - 1 : maxModelHeight
+                                    }
                                     step={slabLayout ? 1 : 0.01}
                                     minStepsBetweenThumbs={0}
                                     className="relative flex h-4 w-full touch-none select-none items-center"
@@ -2413,60 +2065,9 @@ export default function ThreeDView({
                                         ref={previewTrackRef}
                                         className="relative h-1.5 w-full grow rounded-full bg-primary/15"
                                     >
-                                        <div className="absolute inset-0 overflow-hidden rounded-full border border-border/40">
-                                            {layerPreviewSegments.map((segment, idx) => {
-                                                const left = heightToPercent(
-                                                    segment.startHeight,
-                                                    maxModelHeight
-                                                );
-                                                const right = heightToPercent(
-                                                    segment.endHeight,
-                                                    maxModelHeight
-                                                );
-                                                return (
-                                                    <div
-                                                        key={`${segment.color}-${idx}-${segment.startHeight}`}
-                                                        data-testid="layer-preview-filament-segment"
-                                                        className="absolute inset-y-0 cursor-help transition-[filter] hover:brightness-110"
-                                                        style={{
-                                                            left: sliderCenterPercentCss(left),
-                                                            width: sliderSpanPercentCss(
-                                                                left,
-                                                                right
-                                                            ),
-                                                            backgroundColor: segment.color,
-                                                            filter: 'grayscale(1)',
-                                                            opacity: 0.45,
-                                                        }}
-                                                        title={t(
-                                                            segment.isBase
-                                                                ? 'threeDView.startSegment'
-                                                                : 'threeDView.swapSegment',
-                                                            {
-                                                                layer: segment.transitionLayer,
-                                                                color: segment.color,
-                                                                height: segment.startHeight.toFixed(
-                                                                    2
-                                                                ),
-                                                            }
-                                                        )}
-                                                        onPointerEnter={(event) =>
-                                                            updateHoveredSegment(segment, event)
-                                                        }
-                                                        onPointerMove={(event) =>
-                                                            updateHoveredSegment(segment, event)
-                                                        }
-                                                        onPointerLeave={() =>
-                                                            setHoveredSegment(null)
-                                                        }
-                                                    />
-                                                );
-                                            })}
-                                            <div
-                                                className="pointer-events-none absolute inset-0"
-                                                style={{ clipPath: previewSelectionClip }}
-                                            >
-                                                {layerPreviewSegments.map((segment, idx) => {
+                                        {(() => {
+                                            const renderSegments = (active: boolean) =>
+                                                layerPreviewSegments.map((segment, idx) => {
                                                     const left = heightToPercent(
                                                         segment.startHeight,
                                                         maxModelHeight
@@ -2477,8 +2078,17 @@ export default function ThreeDView({
                                                     );
                                                     return (
                                                         <div
-                                                            key={`visible-${segment.color}-${idx}-${segment.startHeight}`}
-                                                            className="absolute inset-y-0"
+                                                            key={`${active ? 'visible-' : ''}${segment.color}-${idx}-${segment.startHeight}`}
+                                                            data-testid={
+                                                                active
+                                                                    ? undefined
+                                                                    : 'layer-preview-filament-segment'
+                                                            }
+                                                            className={
+                                                                active
+                                                                    ? 'absolute inset-y-0'
+                                                                    : 'absolute inset-y-0 cursor-help transition-[filter] hover:brightness-110'
+                                                            }
                                                             style={{
                                                                 left: sliderCenterPercentCss(left),
                                                                 width: sliderSpanPercentCss(
@@ -2486,61 +2096,108 @@ export default function ThreeDView({
                                                                     right
                                                                 ),
                                                                 backgroundColor: segment.color,
+                                                                ...(active
+                                                                    ? undefined
+                                                                    : {
+                                                                          filter: 'grayscale(1)',
+                                                                          opacity: 0.45,
+                                                                      }),
                                                             }}
+                                                            title={
+                                                                active
+                                                                    ? undefined
+                                                                    : t(
+                                                                          segment.isBase
+                                                                              ? 'threeDView.startSegment'
+                                                                              : 'threeDView.swapSegment',
+                                                                          {
+                                                                              layer: segment.transitionLayer,
+                                                                              color: segment.color,
+                                                                              height: segment.startHeight.toFixed(
+                                                                                  2
+                                                                              ),
+                                                                          }
+                                                                      )
+                                                            }
+                                                            onPointerEnter={
+                                                                active
+                                                                    ? undefined
+                                                                    : (e) =>
+                                                                          updateHoveredSegment(
+                                                                              segment,
+                                                                              e
+                                                                          )
+                                                            }
+                                                            onPointerMove={
+                                                                active
+                                                                    ? undefined
+                                                                    : (e) =>
+                                                                          updateHoveredSegment(
+                                                                              segment,
+                                                                              e
+                                                                          )
+                                                            }
+                                                            onPointerLeave={
+                                                                active
+                                                                    ? undefined
+                                                                    : () => setHoveredSegment(null)
+                                                            }
                                                         />
                                                     );
-                                                })}
-                                            </div>
-                                        </div>
-                                        {layerPreviewSegments.slice(1).map((segment, idx) => {
-                                            const left = heightToPercent(
-                                                segment.startHeight,
-                                                maxModelHeight
-                                            );
-                                            return (
-                                                <div
-                                                    key={`marker-${segment.color}-${idx}-${segment.startHeight}`}
-                                                    className="pointer-events-none absolute top-1/2 h-3.5 w-px -translate-y-1/2 bg-foreground/30"
-                                                    style={{ left: sliderCenterPercentCss(left) }}
-                                                >
-                                                    <span
-                                                        className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-background shadow-sm"
-                                                        style={{
-                                                            backgroundColor: segment.color,
-                                                            filter: 'grayscale(1)',
-                                                            opacity: 0.55,
-                                                        }}
-                                                    />
-                                                </div>
-                                            );
-                                        })}
-                                        <div
-                                            className="pointer-events-none absolute inset-0"
-                                            style={{ clipPath: previewSelectionClip }}
-                                        >
-                                            {layerPreviewSegments.slice(1).map((segment, idx) => {
-                                                const left = heightToPercent(
-                                                    segment.startHeight,
-                                                    maxModelHeight
-                                                );
-                                                return (
-                                                    <div
-                                                        key={`visible-marker-${segment.color}-${idx}-${segment.startHeight}`}
-                                                        className="absolute top-1/2 h-3.5 w-px -translate-y-1/2 bg-foreground/40"
-                                                        style={{
-                                                            left: sliderCenterPercentCss(left),
-                                                        }}
-                                                    >
-                                                        <span
-                                                            className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-background shadow-sm"
+                                                });
+                                            const renderMarkers = (active: boolean) =>
+                                                layerPreviewSegments
+                                                    .slice(1)
+                                                    .map((segment, idx) => (
+                                                        <div
+                                                            key={`${active ? 'visible-' : ''}marker-${segment.color}-${idx}-${segment.startHeight}`}
+                                                            className={`pointer-events-none absolute top-1/2 h-3.5 w-px -translate-y-1/2 ${active ? 'bg-foreground/40' : 'bg-foreground/30'}`}
                                                             style={{
-                                                                backgroundColor: segment.color,
+                                                                left: sliderCenterPercentCss(
+                                                                    heightToPercent(
+                                                                        segment.startHeight,
+                                                                        maxModelHeight
+                                                                    )
+                                                                ),
                                                             }}
-                                                        />
+                                                        >
+                                                            <span
+                                                                className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-background shadow-sm"
+                                                                style={{
+                                                                    backgroundColor: segment.color,
+                                                                    ...(active
+                                                                        ? undefined
+                                                                        : {
+                                                                              filter: 'grayscale(1)',
+                                                                              opacity: 0.55,
+                                                                          }),
+                                                                }}
+                                                            />
+                                                        </div>
+                                                    ));
+                                            return (
+                                                <>
+                                                    <div className="absolute inset-0 overflow-hidden rounded-full border border-border/40">
+                                                        {renderSegments(false)}
+                                                        <div
+                                                            className="pointer-events-none absolute inset-0"
+                                                            style={{
+                                                                clipPath: previewSelectionClip,
+                                                            }}
+                                                        >
+                                                            {renderSegments(true)}
+                                                        </div>
                                                     </div>
-                                                );
-                                            })}
-                                        </div>
+                                                    {renderMarkers(false)}
+                                                    <div
+                                                        className="pointer-events-none absolute inset-0"
+                                                        style={{ clipPath: previewSelectionClip }}
+                                                    >
+                                                        {renderMarkers(true)}
+                                                    </div>
+                                                </>
+                                            );
+                                        })()}
                                         <SliderPrimitive.Range className="pointer-events-none absolute h-full rounded-full bg-transparent ring-1 ring-primary/70" />
                                     </SliderPrimitive.Track>
                                     <SliderPrimitive.Thumb

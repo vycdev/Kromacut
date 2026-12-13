@@ -378,21 +378,18 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                 }
             };
 
-            workerRef.current.onerror = (err) => {
+            const handleWorkerFailure = (message: string) => {
                 if (workerRef.current !== worker) return;
                 const id = activeRequestIdRef.current;
                 workerRef.current?.terminate();
                 workerRef.current = null;
-                finishRequest(id, err.message || 'Auto-paint worker failed');
+                finishRequest(id, message);
             };
 
-            workerRef.current.onmessageerror = () => {
-                if (workerRef.current !== worker) return;
-                const id = activeRequestIdRef.current;
-                workerRef.current?.terminate();
-                workerRef.current = null;
-                finishRequest(id, 'Auto-paint worker returned an unreadable result');
-            };
+            workerRef.current.onerror = (err) =>
+                handleWorkerFailure(err.message || 'Auto-paint worker failed');
+            workerRef.current.onmessageerror = () =>
+                handleWorkerFailure('Auto-paint worker returned an unreadable result');
         }
 
         return workerRef.current;
@@ -418,20 +415,29 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         isCancelled ||
         (needsSearchGuidance && !(decision?.key === requestKey && decision.action === 'run'));
     const start = useCallback(() => setDecision({ key: requestKey, action: 'run' }), [requestKey]);
+    const resetWorkerRequest = useCallback(
+        (reason: string, nextProgress = 0, clearResult = false) => {
+            activeRequestIdRef.current = 0;
+            activeRequestKeyRef.current = null;
+            cancelWorker(reason);
+            if (clearResult) {
+                completedRequestKeyRef.current = null;
+                setAutoPaintResult(undefined);
+            }
+            setIsComputing(false);
+            setProgress(nextProgress);
+            setError(undefined);
+        },
+        [cancelWorker]
+    );
+
     const cancel = useCallback(() => {
         // Invalidate first: delayed progress/results and an async diagnostic start
         // must not resurrect a cancelled request, including during the debounce.
-        activeRequestIdRef.current = 0;
-        activeRequestKeyRef.current = null;
-        completedRequestKeyRef.current = null;
         clearTimers();
-        cancelWorker('user-cancelled');
         setDecision({ key: requestKey, action: 'cancel' });
-        setAutoPaintResult(undefined);
-        setIsComputing(false);
-        setProgress(0);
-        setError(undefined);
-    }, [cancelWorker, clearTimers, requestKey]);
+        resetWorkerRequest('user-cancelled', 0, true);
+    }, [clearTimers, requestKey, resetWorkerRequest]);
 
     useEffect(() => {
         return () => {
@@ -445,40 +451,21 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
 
         const ready = paintMode === 'autopaint' && filaments.length > 0 && filtered.length > 0;
         if (!shouldRunThreeDBackgroundWork(active, ready)) {
-            activeRequestIdRef.current = 0;
-            activeRequestKeyRef.current = null;
-            cancelWorker('auto-paint-inactive-or-inputs-unavailable');
-            if (
+            resetWorkerRequest(
+                'auto-paint-inactive-or-inputs-unavailable',
+                0,
                 !shouldRetainCompletedThreeDWork(active, completedRequestKeyRef.current, requestKey)
-            ) {
-                completedRequestKeyRef.current = null;
-                setAutoPaintResult(undefined);
-            }
-            setIsComputing(false);
-            setProgress(0);
-            setError(undefined);
+            );
             return;
         }
 
         if (completedRequestKeyRef.current === requestKey) {
-            activeRequestIdRef.current = 0;
-            activeRequestKeyRef.current = null;
-            cancelWorker('completed-result-reused');
-            setIsComputing(false);
-            setProgress(1);
-            setError(undefined);
+            resetWorkerRequest('completed-result-reused', 1, false);
             return;
         }
 
         if (isAwaitingStart) {
-            activeRequestIdRef.current = 0;
-            activeRequestKeyRef.current = null;
-            cancelWorker('awaiting-user-start');
-            completedRequestKeyRef.current = null;
-            setAutoPaintResult(undefined);
-            setIsComputing(false);
-            setProgress(0);
-            setError(undefined);
+            resetWorkerRequest('awaiting-user-start', 0, true);
             return;
         }
 
@@ -624,6 +611,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         serializedAppearance,
         clearTimers,
         cancelWorker,
+        resetWorkerRequest,
         finishRequest,
     ]);
 

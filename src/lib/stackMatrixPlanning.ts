@@ -1,11 +1,11 @@
 import type { Filament } from '../types';
 import type { CanonicalSrgbColor } from '../types/appearance';
-import { fingerprintAppearanceFilaments, type StackMatrixCalibrationV1 } from './appearanceProfile';
-import { rgbToLab, type Lab } from './colorDifference';
+import { fingerprintAppearanceFilaments, type StackMatrixCalibrationV1 } from './appearanceProfile.ts';
+import { rgbToLab, type Lab } from './colorDifference.ts';
 import {
     createPriorEffectiveOpticsModel,
     minimumOpaqueFoundationThickness,
-} from './effectiveOptics';
+} from './effectiveOptics.ts';
 
 type SelectionReason = 'coverage' | 'exploration' | 'reference';
 

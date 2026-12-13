@@ -4,9 +4,9 @@ import type {
     FinalStackTargetMappingSnapshot,
     TargetSampleContext,
 } from '../types/appearance';
-import { CALIBRATION_CORNER_RADIUS_MM } from './calibrationGeometry';
-import { deltaE2000Lab, type Lab } from './autoPaint';
-import { fingerprintJson } from './fingerprint';
+import { CALIBRATION_CORNER_RADIUS_MM } from './calibrationGeometry.ts';
+import { deltaE2000Lab, type Lab } from './autoPaint.ts';
+import { fingerprintJson } from './fingerprint.ts';
 
 export const PALETTE_PROOF_PATCH_SIZE_MM = 8;
 export const PALETTE_PROOF_GAP_MM = 0;

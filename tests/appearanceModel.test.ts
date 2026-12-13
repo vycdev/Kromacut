@@ -13,55 +13,95 @@ import {
     rgbToLab,
 } from '../src/lib/colorDifference.ts';
 import { buildPaletteProofSnapshot } from './helpers/paletteProofFixture.ts';
-import { withViteTestServer } from './helpers/viteModule.ts';
+import * as modelModule from '../src/lib/appearanceModel.ts';
+import * as profile from '../src/lib/appearanceProfile.ts';
+import * as proof from '../src/lib/paletteProof.ts';
+import * as history from '../src/lib/paletteProofHistory.ts';
 import {
     adaptiveMatrixFilaments,
     adaptiveStackMatrixFixture,
 } from './helpers/adaptiveStackMatrixFixture.ts';
+import {
+    makeEmpiricalLut,
+    makeExactAnchor,
+    makeLocalEvidence,
+} from './helpers/appearanceFixtures.ts';
 
-type AppearanceModelModule = typeof import('../src/lib/appearanceModel.ts');
-type AppearanceProfileModule = typeof import('../src/lib/appearanceProfile.ts');
-type PaletteProofModule = typeof import('../src/lib/paletteProof.ts');
-type PaletteProofHistoryModule = typeof import('../src/lib/paletteProofHistory.ts');
-
-async function loadModules(): Promise<{
-    model: AppearanceModelModule;
-    profile: AppearanceProfileModule;
-    proof: PaletteProofModule;
-    history: PaletteProofHistoryModule;
-}> {
-    return withViteTestServer(async (server) => {
-        return {
-            model: (await server.ssrLoadModule(
-                '/src/lib/appearanceModel.ts'
-            )) as AppearanceModelModule,
-            profile: (await server.ssrLoadModule(
-                '/src/lib/appearanceProfile.ts'
-            )) as AppearanceProfileModule,
-            proof: (await server.ssrLoadModule('/src/lib/paletteProof.ts')) as PaletteProofModule,
-            history: (await server.ssrLoadModule(
-                '/src/lib/paletteProofHistory.ts'
-            )) as PaletteProofHistoryModule,
-        };
-    });
-}
-
-const modules = loadModules();
-
-test('flat adaptive Matrix samples resolve at their useful recipe depth above an opaque foundation', async () => {
-    const { model, profile } = await modules;
-    const fingerprint = profile.fingerprintAppearanceFilaments(adaptiveMatrixFilaments);
-    const record = adaptiveStackMatrixFixture(fingerprint);
-    const fitted = model.fitAppearanceRankModel(
-        { ...profile.createEmptyAppearanceProfile(), stackMatrices: [record] },
+function fitAdaptiveMatrix(
+    stackMatrices: ReturnType<typeof adaptiveStackMatrixFixture>[],
+    targetFilaments = adaptiveMatrixFilaments
+) {
+    return modelModule.fitAppearanceRankModel(
+        { ...profile.createEmptyAppearanceProfile(), stackMatrices },
         {
-            filamentProfileFingerprint: fingerprint,
+            filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(targetFilaments),
             layerHeight: 0.04,
             firstLayerHeight: 0.1,
             transitionOpacity: 0.9,
-            filaments: adaptiveMatrixFilaments,
+            filaments: targetFilaments,
         }
     );
+}
+
+function fitProofAppearance(
+    appearance: ReturnType<typeof profile.createEmptyAppearanceProfile>,
+    overrides: Partial<Parameters<typeof modelModule.fitAppearanceRankModel>[1]> = {},
+    targetFilaments = filaments
+) {
+    return modelModule.fitAppearanceRankModel(appearance, {
+        filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(targetFilaments),
+        layerHeight: 0.08,
+        firstLayerHeight: 0.16,
+        transitionOpacity: 0.9,
+        ...overrides,
+    });
+}
+
+function evaluateProofSpec(
+    appearance: ReturnType<typeof profile.createEmptyAppearanceProfile>,
+    targetFilaments: Filament[],
+    snapshot: FinalPrintableStackSnapshot,
+    spec: ReturnType<typeof proof.buildPaletteProofSpec>,
+    responseForColumn: (
+        column: ReturnType<typeof proof.buildPaletteProofSpec>['columns'][number]
+    ) => Parameters<typeof profile.setPaletteTargetResponse>[3],
+    timestamps: {
+        createdAt: string;
+        responseAt?: (column: number) => string;
+        completedAt: string;
+    }
+) {
+    let next = profile.upsertPaletteProofRecord(
+        appearance,
+        profile.buildPaletteProofRecord(targetFilaments, snapshot, spec, timestamps.createdAt)
+    );
+    for (const column of spec.columns) {
+        next = profile.setPaletteTargetResponse(
+            next,
+            spec.id,
+            column.column,
+            responseForColumn(column),
+            timestamps.responseAt ? timestamps.responseAt(column.column) : timestamps.createdAt
+        );
+    }
+    return profile.completePaletteProofEvaluation(next, spec.id, timestamps.completedAt);
+}
+
+const SAMPLE_LABS = [
+    { L: 0, a: 0, b: 0 },
+    { L: 8, a: 70, b: -90 },
+    { L: 24, a: -110, b: 45 },
+    { L: 42, a: 35, b: 100 },
+    { L: 50, a: -75, b: -60 },
+    { L: 68, a: 95, b: 15 },
+    { L: 84, a: -30, b: 75 },
+    { L: 100, a: 0, b: 0 },
+];
+
+test('flat adaptive Matrix samples resolve at their useful recipe depth above an opaque foundation', () => {
+    const fingerprint = profile.fingerprintAppearanceFilaments(adaptiveMatrixFilaments);
+    const record = adaptiveStackMatrixFixture(fingerprint);
+    const fitted = fitAdaptiveMatrix([record]);
     assert.deepEqual(
         fitted.empiricalLuts.map((lut) => lut.stackLayerCount).sort((a, b) => a - b),
         [1, 2, 20]
@@ -82,18 +122,18 @@ test('flat adaptive Matrix samples resolve at their useful recipe depth above an
     }));
     const shortArtwork = [...foundation, ...anchor.suffixLayers];
     const base = { L: 50, a: 0, b: 0 };
-    const shortResult = model.resolveAppearanceRankModel(base, fitted, shortArtwork);
+    const shortResult = modelModule.resolveAppearanceRankModel(base, fitted, shortArtwork);
     assert.equal(shortResult.exactAnchor?.id, anchorId);
     assert.equal(shortResult.predictionConfidence.method, 'exact');
     assert.deepEqual([shortResult.lab.L, shortResult.lab.a, shortResult.lab.b], anchor.targetLab);
 
     const physicalBoard = [...lut.foundationLayers, ...anchor.suffixLayers];
-    const boardResult = model.resolveAppearanceRankModel(base, fitted, physicalBoard);
+    const boardResult = modelModule.resolveAppearanceRankModel(base, fitted, physicalBoard);
     assert.equal(boardResult.exactAnchor?.id, anchorId);
     assert.deepEqual(boardResult.lab, shortResult.lab);
 
     const tooThin = [{ ...foundation[0], thickness: 0.04 }, ...anchor.suffixLayers];
-    assert.equal(model.resolveAppearanceRankModel(base, fitted, tooThin).exactAnchor, undefined);
+    assert.equal(modelModule.resolveAppearanceRankModel(base, fitted, tooThin).exactAnchor, undefined);
     const wrongBacking = [
         ...foundation.map((layer) => ({
             ...layer,
@@ -103,13 +143,12 @@ test('flat adaptive Matrix samples resolve at their useful recipe depth above an
         ...anchor.suffixLayers,
     ];
     assert.equal(
-        model.resolveAppearanceRankModel(base, fitted, wrongBacking).exactAnchor,
+        modelModule.resolveAppearanceRankModel(base, fitted, wrongBacking).exactAnchor,
         undefined
     );
 });
 
-test('thin Matrix foundations retain physical matches without entering an opaque-backing fit', async () => {
-    const { model, profile } = await modules;
+test('thin Matrix foundations retain physical matches without entering an opaque-backing fit', () => {
     for (const [backingHd, expectedFitSamples] of [
         [0.8, 0],
         [0.1, 2],
@@ -121,16 +160,7 @@ test('thin Matrix foundations retain physical matches without entering an opaque
         const fingerprint = profile.fingerprintAppearanceFilaments(filaments);
         const record = adaptiveStackMatrixFixture(fingerprint);
         record.foundationLayerThicknesses = [0.1];
-        const fitted = model.fitAppearanceRankModel(
-            { ...profile.createEmptyAppearanceProfile(), stackMatrices: [record] },
-            {
-                filamentProfileFingerprint: fingerprint,
-                layerHeight: 0.04,
-                firstLayerHeight: 0.1,
-                transitionOpacity: 0.9,
-                filaments,
-            }
-        );
+        const fitted = fitAdaptiveMatrix([record], filaments);
         assert.equal(fitted.effectiveOptics?.sampleCount, expectedFitSamples);
         assert.equal(fitted.effectiveOptics?.matrixCount, expectedFitSamples > 0 ? 1 : 0);
         assert.equal(fitted.exactAnchors.length, record.samples.length);
@@ -150,14 +180,14 @@ test('thin Matrix foundations retain physical matches without entering an opaque
                 { ...foundation, thickness: 0.06 },
             ],
         ]) {
-            const actual = model.resolveAppearanceRankModel(base, fitted, [
+            const actual = modelModule.resolveAppearanceRankModel(base, fitted, [
                 ...physicalFoundation,
                 ...anchor.suffixLayers,
             ]);
             assert.equal(actual.exactAnchor?.id, anchorId);
             assert.deepEqual([actual.lab.L, actual.lab.a, actual.lab.b], anchor.targetLab);
         }
-        const thickArtwork = model.resolveAppearanceRankModel(base, fitted, [
+        const thickArtwork = modelModule.resolveAppearanceRankModel(base, fitted, [
             { ...foundation, thickness: 1.5 },
             ...anchor.suffixLayers,
         ]);
@@ -170,26 +200,16 @@ test('thin Matrix foundations retain physical matches without entering an opaque
     }
 });
 
-test('saved opaque Matrix foundations keep their original geometry and transferable evidence', async () => {
-    const { model, profile } = await modules;
+test('saved opaque Matrix foundations keep their original geometry and transferable evidence', () => {
     const fingerprint = profile.fingerprintAppearanceFilaments(adaptiveMatrixFilaments);
     const record = adaptiveStackMatrixFixture(fingerprint);
     record.schemaVersion = 1;
     record.samples = [record.samples[1]];
     const original = JSON.stringify(record);
-    const fitted = model.fitAppearanceRankModel(
-        { ...profile.createEmptyAppearanceProfile(), stackMatrices: [record] },
-        {
-            filamentProfileFingerprint: fingerprint,
-            layerHeight: 0.04,
-            firstLayerHeight: 0.1,
-            transitionOpacity: 0.9,
-            filaments: adaptiveMatrixFilaments,
-        }
-    );
+    const fitted = fitAdaptiveMatrix([record]);
     assert.equal(fitted.effectiveOptics?.sampleCount, 1);
     const anchor = fitted.exactAnchors[0];
-    const actual = model.resolveAppearanceRankModel({ L: 50, a: 0, b: 0 }, fitted, [
+    const actual = modelModule.resolveAppearanceRankModel({ L: 50, a: 0, b: 0 }, fitted, [
         {
             filamentId: adaptiveMatrixFilaments[0].id,
             filamentColor: adaptiveMatrixFilaments[0].color,
@@ -201,8 +221,7 @@ test('saved opaque Matrix foundations keep their original geometry and transfera
     assert.equal(JSON.stringify(record), original);
 });
 
-test('Matrix agreement preserves translucent foundation thickness in replicate identity', async () => {
-    const { model, profile } = await modules;
+test('Matrix agreement preserves translucent foundation thickness in replicate identity', () => {
     const fingerprint = profile.fingerprintAppearanceFilaments(adaptiveMatrixFilaments);
     const fit = (thicknesses: number[]) => {
         const records = thicknesses.map((thickness, index) => {
@@ -213,16 +232,7 @@ test('Matrix agreement preserves translucent foundation thickness in replicate i
             record.samples[0].measuredColor!.rgb = index === 2 ? [230, 220, 210] : [30, 20, 10];
             return record;
         });
-        return model.fitAppearanceRankModel(
-            { ...profile.createEmptyAppearanceProfile(), stackMatrices: records },
-            {
-                filamentProfileFingerprint: fingerprint,
-                layerHeight: 0.04,
-                firstLayerHeight: 0.1,
-                transitionOpacity: 0.9,
-                filaments: adaptiveMatrixFilaments,
-            }
-        );
+        return fitAdaptiveMatrix(records);
     };
     assert.ok(fit([0.1, 0.1, 0.11]).empiricalLuts.every((lut) => lut.agreementWeight === 1));
     assert.ok(
@@ -233,8 +243,7 @@ test('Matrix agreement preserves translucent foundation thickness in replicate i
     );
 });
 
-test('adaptive Matrix continuation preserves every supported depth without repeated prefix copies', async () => {
-    const { model, profile } = await modules;
+test('adaptive Matrix continuation preserves every supported depth without repeated prefix copies', () => {
     const fingerprint = profile.fingerprintAppearanceFilaments(adaptiveMatrixFilaments);
     const record = adaptiveStackMatrixFixture(fingerprint);
     const depth = 64;
@@ -276,16 +285,7 @@ test('adaptive Matrix continuation preserves every supported depth without repea
         };
     });
     record.cornerStacks = record.cornerStacks.map((stack) => Array<number>(depth).fill(stack[0]));
-    const fitted = model.fitAppearanceRankModel(
-        { ...profile.createEmptyAppearanceProfile(), stackMatrices: [record] },
-        {
-            filamentProfileFingerprint: fingerprint,
-            layerHeight: 0.04,
-            firstLayerHeight: 0.1,
-            transitionOpacity: 0.9,
-            filaments: adaptiveMatrixFilaments,
-        }
-    );
+    const fitted = fitAdaptiveMatrix([record]);
     assert.equal(fitted.empiricalLuts.length, depth);
     const layer = (filamentId: string, thickness = 0.04) => ({
         filamentId,
@@ -391,7 +391,7 @@ test('adaptive Matrix continuation preserves every supported depth without repea
                 return Reflect.get(target, key, receiver);
             },
         });
-        const result = model.resolveAppearanceRankModel(
+        const result = modelModule.resolveAppearanceRankModel(
             { L: 50, a: 10, b: 5 },
             fitted,
             trackedLayers,
@@ -427,18 +427,8 @@ test('adaptive Matrix continuation preserves every supported depth without repea
 });
 
 test('CIEDE2000 lightness lower bound never exceeds the full distance', () => {
-    const labs = [
-        { L: 0, a: 0, b: 0 },
-        { L: 8, a: 70, b: -90 },
-        { L: 24, a: -110, b: 45 },
-        { L: 42, a: 35, b: 100 },
-        { L: 50, a: -75, b: -60 },
-        { L: 68, a: 95, b: 15 },
-        { L: 84, a: -30, b: 75 },
-        { L: 100, a: 0, b: 0 },
-    ];
-    for (const left of labs) {
-        for (const right of labs) {
+    for (const left of SAMPLE_LABS) {
+        for (const right of SAMPLE_LABS) {
             assert.ok(
                 deltaE2000LightnessLowerBound(left, right) <= deltaE2000Lab(left, right) + 1e-12
             );
@@ -447,18 +437,8 @@ test('CIEDE2000 lightness lower bound never exceeds the full distance', () => {
 });
 
 test('CIEDE2000 radius rejection preserves every surviving distance exactly', () => {
-    const labs = [
-        { L: 0, a: 0, b: 0 },
-        { L: 8, a: 70, b: -90 },
-        { L: 24, a: -110, b: 45 },
-        { L: 42, a: 35, b: 100 },
-        { L: 50, a: -75, b: -60 },
-        { L: 68, a: 95, b: 15 },
-        { L: 84, a: -30, b: 75 },
-        { L: 100, a: 0, b: 0 },
-    ];
-    for (const left of labs) {
-        for (const right of labs) {
+    for (const left of SAMPLE_LABS) {
+        for (const right of SAMPLE_LABS) {
             const fullDistance = deltaE2000Lab(left, right);
             for (const radius of [6, 12, 20, 40]) {
                 const boundedDistance = deltaE2000LabWithinRadius(left, right, radius);
@@ -559,54 +539,37 @@ async function buildSyntheticAppearance(
     targetCounts: readonly number[] = [10, 10, 10],
     matchQuality: PaletteTargetMatchQuality = 'best-available'
 ) {
-    const {
-        buildPaletteProofRecord,
-        completePaletteProofEvaluation,
-        createEmptyAppearanceProfile,
-        setPaletteTargetResponse,
-        upsertPaletteProofRecord,
-    } = (await modules).profile;
-    const { buildPaletteProofSpec } = (await modules).proof;
-    let appearance = createEmptyAppearanceProfile();
+    let appearance = profile.createEmptyAppearanceProfile();
 
     for (let group = 0; group < targetCounts.length; group++) {
         const snapshot = shiftedProofSnapshot(group);
-        const proof = buildPaletteProofSpec(snapshot, {
+        const spec = proof.buildPaletteProofSpec(snapshot, {
             targetCount: targetCounts[group],
             candidateCount: 5,
         });
-        const timestamp = `2026-07-1${group + 1}T12:00:00.000Z`;
-        appearance = upsertPaletteProofRecord(
+        appearance = evaluateProofSpec(
             appearance,
-            buildPaletteProofRecord(filaments, snapshot, proof, timestamp)
-        );
-        for (const column of proof.columns) {
-            const target = snapshot.targetMappings.find(
-                (mapping) => mapping.id === column.targetMappingId
-            )!;
-            const winner = proof.cells.find(
-                (cell) =>
-                    cell.column === column.column &&
-                    cell.canonicalStackKey === target.canonicalStackKey
-            )!;
-            appearance = setPaletteTargetResponse(
-                appearance,
-                proof.id,
-                column.column,
-                response === 'none'
-                    ? { response: 'none' }
-                    : {
-                          response: 'closest',
-                          closestCellIds: [winner.id],
-                          matchQuality,
-                      },
-                `2026-07-1${group + 1}T12:${String(column.column).padStart(2, '0')}:00.000Z`
-            );
-        }
-        appearance = completePaletteProofEvaluation(
-            appearance,
-            proof.id,
-            `2026-07-1${group + 1}T13:00:00.000Z`
+            filaments,
+            snapshot,
+            spec,
+            (column) => {
+                if (response === 'none') return { response: 'none' };
+                const target = snapshot.targetMappings.find(
+                    (mapping) => mapping.id === column.targetMappingId
+                )!;
+                const winner = spec.cells.find(
+                    (cell) =>
+                        cell.column === column.column &&
+                        cell.canonicalStackKey === target.canonicalStackKey
+                )!;
+                return { response: 'closest', closestCellIds: [winner.id], matchQuality };
+            },
+            {
+                createdAt: `2026-07-1${group + 1}T12:00:00.000Z`,
+                responseAt: (column) =>
+                    `2026-07-1${group + 1}T12:${String(column).padStart(2, '0')}:00.000Z`,
+                completedAt: `2026-07-1${group + 1}T13:00:00.000Z`,
+            }
         );
     }
     return appearance;
@@ -632,9 +595,7 @@ test('Lab conversion round-trips representative sRGB colors', () => {
 });
 
 test('appearance transforms score the same gamut-mapped color they render', async () => {
-    const { appearanceLabToRgb, applyAppearanceRankModel, createIdentityAppearanceRankModel } = (
-        await modules
-    ).model;
+    const { appearanceLabToRgb, applyAppearanceRankModel, createIdentityAppearanceRankModel } = modelModule;
     const base = rgbToLab([255, 0, 0]);
     const model = {
         ...createIdentityAppearanceRankModel(),
@@ -654,39 +615,36 @@ test('appearance transforms score the same gamut-mapped color they render', asyn
     assert.ok(Math.abs(corrected.b - realized.b) < 1e-12);
 });
 
-test('conflicting exact anchors prefer reviewed Palette Proof evidence over simulator proximity', async () => {
-    const { model } = await modules;
+test('conflicting exact anchors prefer reviewed Palette Proof evidence over simulator proximity', () => {
     const suffixLayers = [{ filamentId: 'purple', filamentColor: '#663399', thickness: 0.08 }];
-    const identity = model.createIdentityAppearanceRankModel();
+    const identity = modelModule.createIdentityAppearanceRankModel();
     const withAnchors = {
         ...identity,
         exactAnchors: [
-            {
+            makeExactAnchor({
                 id: 'matrix-newer',
                 proofId: 'matrix-proof',
-                source: 'stack-matrix' as const,
+                source: 'stack-matrix',
                 sourceStackKey: 'matrix-stack',
-                targetLab: [50, 1, 1] as [number, number, number],
+                targetLab: [50, 1, 1],
                 suffixLayers,
-                maxSubstrateTransmission: 0,
                 observedAt: '2026-08-08T12:00:00.000Z',
                 confidence: 0.99,
-            },
-            {
+            }),
+            makeExactAnchor({
                 id: 'palette-reviewed',
                 proofId: 'palette-proof',
-                source: 'palette-proof' as const,
+                source: 'palette-proof',
                 sourceStackKey: 'proof-stack',
-                targetLab: [72, 30, -20] as [number, number, number],
+                targetLab: [72, 30, -20],
                 suffixLayers,
-                maxSubstrateTransmission: 0,
                 observedAt: '2026-08-07T12:00:00.000Z',
                 confidence: 1,
-            },
+            }),
         ],
     };
 
-    const resolved = model.resolveAppearanceRankModel(
+    const resolved = modelModule.resolveAppearanceRankModel(
         { L: 50, a: 0, b: 0 },
         withAnchors,
         suffixLayers
@@ -695,14 +653,13 @@ test('conflicting exact anchors prefer reviewed Palette Proof evidence over simu
     assert.deepEqual(resolved.lab, { L: 72, a: 30, b: -20 });
 });
 
-test('deep Palette Proof exact-anchor suffixes retain confidence precedence after indexing', async () => {
-    const { model } = await modules;
+test('deep Palette Proof exact-anchor suffixes retain confidence precedence after indexing', () => {
     const suffixLayers = [
         { filamentId: 'black', filamentColor: '#000000', thickness: 0.08 },
         { filamentId: 'cyan', filamentColor: '#00b8c4', thickness: 0.08 },
         { filamentId: 'purple', filamentColor: '#663399', thickness: 0.08 },
     ];
-    const identity = model.createIdentityAppearanceRankModel();
+    const identity = modelModule.createIdentityAppearanceRankModel();
     const anchor = (id: string, confidence: number, targetLab: [number, number, number]) => ({
         id,
         proofId: `proof-${id}`,
@@ -722,7 +679,7 @@ test('deep Palette Proof exact-anchor suffixes retain confidence precedence afte
         ],
     };
 
-    const resolved = model.resolveAppearanceRankModel({ L: 50, a: 0, b: 0 }, withAnchors, [
+    const resolved = modelModule.resolveAppearanceRankModel({ L: 50, a: 0, b: 0 }, withAnchors, [
         { filamentId: 'foundation', filamentColor: '#ffffff', thickness: 0.4 },
         ...suffixLayers,
     ]);
@@ -731,9 +688,8 @@ test('deep Palette Proof exact-anchor suffixes retain confidence precedence afte
     assert.deepEqual(resolved.lab, { L: 65, a: -5, b: 20 });
 });
 
-test('every prediction reports ordered exact, interpolated, fitted, or simulated confidence', async () => {
-    const { model } = await modules;
-    const identity = model.createIdentityAppearanceRankModel();
+test('every prediction reports ordered exact, interpolated, fitted, or simulated confidence', () => {
+    const identity = modelModule.createIdentityAppearanceRankModel();
     const sample = (
         id: string,
         recipeFilamentIds: readonly string[],
@@ -760,7 +716,7 @@ test('every prediction reports ordered exact, interpolated, fitted, or simulated
         { filamentId: 'foundation', filamentColor: '#ffffff', thickness: 0.4 },
     ];
     const matrixLayers = (ids: readonly string[]) => [...foundationLayers, ...layers(ids)];
-    const empiricalLut = {
+    const empiricalLut = makeEmpiricalLut({
         id: 'empirical-confidence',
         sourceMatrixId: 'matrix-confidence',
         observedAt: '2026-08-16T12:00:00.000Z',
@@ -770,8 +726,6 @@ test('every prediction reports ordered exact, interpolated, fitted, or simulated
         foundationLayers,
         filamentIds: ['a', 'b'],
         alignmentWeight: 0.9,
-        coverageWeight: 1,
-        recencyWeight: 1,
         agreementWeight: 0.9,
         matrixWeight: 0.9,
         coverageRadius: 30,
@@ -779,42 +733,43 @@ test('every prediction reports ordered exact, interpolated, fitted, or simulated
         crossValidationP90DeltaE: 3,
         crossValidationSampleCount: 3,
         samples: empiricalSamples,
-    };
+    });
     const withMatrix = {
         ...identity,
-        exactAnchors: empiricalSamples.map((entry) => ({
-            id: entry.exactAnchorId,
-            proofId: empiricalLut.sourceMatrixId,
-            source: 'stack-matrix' as const,
-            sourceStackKey: entry.sourceStackKey,
-            targetLab: entry.measuredLab,
-            suffixLayers: layers(entry.recipeFilamentIds),
-            maxSubstrateTransmission: 0,
-        })),
+        exactAnchors: empiricalSamples.map((entry) =>
+            makeExactAnchor({
+                id: entry.exactAnchorId,
+                proofId: empiricalLut.sourceMatrixId,
+                source: 'stack-matrix',
+                sourceStackKey: entry.sourceStackKey,
+                targetLab: entry.measuredLab,
+                suffixLayers: layers(entry.recipeFilamentIds),
+            })
+        ),
         empiricalLuts: [empiricalLut],
     };
-    const exact = model.resolveAppearanceRankModel(
+    const exact = modelModule.resolveAppearanceRankModel(
         { L: 49, a: 0, b: 0 },
         withMatrix,
         matrixLayers(['b', 'a', 'a'])
     );
-    const interpolated = model.resolveAppearanceRankModel(
+    const interpolated = modelModule.resolveAppearanceRankModel(
         { L: 50, a: 0, b: 0 },
         withMatrix,
         matrixLayers(['a', 'a', 'a'])
     );
-    const explainedInterpolation = model.resolveAppearanceRankModel(
+    const explainedInterpolation = modelModule.resolveAppearanceRankModel(
         { L: 50, a: 0, b: 0 },
         withMatrix,
         matrixLayers(['a', 'a', 'a']),
         { includeContributions: true }
     );
-    const fitted = model.resolveAppearanceRankModel(
+    const fitted = modelModule.resolveAppearanceRankModel(
         { L: 50, a: 0, b: 0 },
         { ...identity, applied: true, gateReason: 'applied', confidence: 0.8, deltaL: 1 },
         matrixLayers(['a', 'a', 'a'])
     );
-    const simulated = model.resolveAppearanceRankModel(
+    const simulated = modelModule.resolveAppearanceRankModel(
         { L: 50, a: 0, b: 0 },
         identity,
         matrixLayers(['a', 'a', 'a'])
@@ -846,9 +801,8 @@ test('every prediction reports ordered exact, interpolated, fitted, or simulated
     assert.ok(fitted.predictionConfidence.confidence > simulated.predictionConfidence.confidence);
 });
 
-test('repeated nearby recipe losses reinforce one target-local uncertainty signal', async () => {
-    const { model } = await modules;
-    const identity = model.createIdentityAppearanceRankModel();
+test('repeated nearby recipe losses reinforce one target-local uncertainty signal', () => {
+    const identity = modelModule.createIdentityAppearanceRankModel();
     const base = { L: 50, a: -30, b: 10 };
     const targetLab = [50, -30, 10] as const;
     const queryLayers = [
@@ -856,33 +810,28 @@ test('repeated nearby recipe losses reinforce one target-local uncertainty signa
         { filamentId: 'green', filamentColor: '#16834a', thickness: 0.08 },
         { filamentId: 'white', filamentColor: '#f4f4f4', thickness: 0.08 },
     ];
-    const rejectedEvidence = (id: string, suffixLayers: typeof queryLayers) => ({
-        id,
-        proofIds: [`proof-${id}`],
-        judgmentIds: [`judgment-${id}`],
-        sourceStackKey: `stack-${id}`,
-        baseLab: [base.L, base.a, base.b] as const,
-        targetLab,
-        suffixLayers,
-        observedAt: '2026-08-16T12:00:00.000Z',
-        winnerCount: 0,
-        loserCount: 1,
-        noneCount: 0,
-        tieWinnerCount: 0,
-        supportWeight: 0,
-        rejectionWeight: 0.8,
-        preference: 0.44,
-        confidence: 0.7,
-        correctionStrength: 0,
-    });
+    const rejectedEvidence = (id: string, suffixLayers: typeof queryLayers) =>
+        makeLocalEvidence({
+            id,
+            sourceStackKey: `stack-${id}`,
+            baseLab: [base.L, base.a, base.b],
+            targetLab,
+            suffixLayers,
+            winnerCount: 0,
+            loserCount: 1,
+            supportWeight: 0,
+            rejectionWeight: 0.8,
+            preference: 0.44,
+            confidence: 0.7,
+        });
     const first = rejectedEvidence('green-loss-a', queryLayers);
     const second = rejectedEvidence('green-loss-b', queryLayers.slice(1));
-    const single = model.resolveAppearanceRankModel(
+    const single = modelModule.resolveAppearanceRankModel(
         base,
         { ...identity, localEvidence: [first] },
         queryLayers
     );
-    const repeated = model.resolveAppearanceRankModel(
+    const repeated = modelModule.resolveAppearanceRankModel(
         base,
         { ...identity, localEvidence: [first, second] },
         queryLayers
@@ -899,21 +848,9 @@ test('repeated nearby recipe losses reinforce one target-local uncertainty signa
 });
 
 test('appearance fit is deterministic and only applies after held-out improvement', async () => {
-    const { model, profile } = await modules;
-    const { fitAppearanceRankModel } = model;
-    const { fingerprintAppearanceFilaments } = profile;
     const appearance = await buildSyntheticAppearance('closest');
-    const context = {
-        filamentProfileFingerprint: fingerprintAppearanceFilaments(filaments),
-        layerHeight: 0.08,
-        firstLayerHeight: 0.16,
-        transitionOpacity: 0.9,
-    };
-    const first = fitAppearanceRankModel(appearance, context);
-    const second = fitAppearanceRankModel(
-        { ...appearance, proofs: [...appearance.proofs].reverse() },
-        context
-    );
+    const first = fitProofAppearance(appearance);
+    const second = fitProofAppearance({ ...appearance, proofs: [...appearance.proofs].reverse() });
 
     assert.equal(first.applied, true);
     assert.ok(first.deltaL > 0);
@@ -927,24 +864,14 @@ test('appearance fit is deterministic and only applies after held-out improvemen
 });
 
 test('match quality participates in deterministic absolute color anchoring', async () => {
-    const { model, profile } = await modules;
-    const context = {
-        filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(filaments),
-        layerHeight: 0.08,
-        firstLayerHeight: 0.16,
-        transitionOpacity: 0.9,
-    };
-    const bestAvailable = model.fitAppearanceRankModel(
-        await buildSyntheticAppearance('closest', [10, 10, 10], 'best-available'),
-        context
+    const bestAvailable = fitProofAppearance(
+        await buildSyntheticAppearance('closest', [10, 10, 10], 'best-available')
     );
-    const close = model.fitAppearanceRankModel(
-        await buildSyntheticAppearance('closest', [10, 10, 10], 'close'),
-        context
+    const close = fitProofAppearance(
+        await buildSyntheticAppearance('closest', [10, 10, 10], 'close')
     );
-    const exact = model.fitAppearanceRankModel(
-        await buildSyntheticAppearance('closest', [10, 10, 10], 'exact'),
-        context
+    const exact = fitProofAppearance(
+        await buildSyntheticAppearance('closest', [10, 10, 10], 'exact')
     );
 
     assert.equal(bestAvailable.modelVersion, 'lab-rank-local-v10');
@@ -989,12 +916,12 @@ test('match quality participates in deterministic absolute color anchoring', asy
         );
         return {
             base,
-            noLocal: model.resolveAppearanceRankModel(
+            noLocal: modelModule.resolveAppearanceRankModel(
                 base,
                 { ...isolated, localEvidence: [] },
                 suffixLayers
             ),
-            local: model.resolveAppearanceRankModel(base, isolated, suffixLayers),
+            local: modelModule.resolveAppearanceRankModel(base, isolated, suffixLayers),
         };
     };
 
@@ -1030,7 +957,7 @@ test('match quality participates in deterministic absolute color anchoring', asy
         'Dead-on should transfer a stronger correction to a nearby physical recipe'
     );
 
-    const unrelated = model.resolveAppearanceRankModel(bestResolved.base, bestAvailable, [
+    const unrelated = modelModule.resolveAppearanceRankModel(bestResolved.base, bestAvailable, [
         { filamentId: 'unrelated', filamentColor: '#123456', thickness: 0.08 },
     ]);
     assert.equal(
@@ -1038,7 +965,7 @@ test('match quality participates in deterministic absolute color anchoring', asy
         undefined,
         'local evidence must not leak to unrelated recipes'
     );
-    const unrelatedColor = model.resolveAppearanceRankModel(
+    const unrelatedColor = modelModule.resolveAppearanceRankModel(
         { L: 5, a: 90, b: -90 },
         bestAvailable,
         bestWinner.suffixLayers
@@ -1050,8 +977,7 @@ test('match quality participates in deterministic absolute color anchoring', asy
     );
 });
 
-test('Dead-on evidence transfers through the complete opaque top run without pinning the foundation', async () => {
-    const { model, profile, proof } = await modules;
+test('Dead-on evidence transfers through the complete opaque top run without pinning the foundation', () => {
     const proofFilaments: Filament[] = [
         { id: 'foundation', color: '#111111', td: 0.08 },
         { id: 'purple', color: '#4a2378', td: 0.16 },
@@ -1093,37 +1019,25 @@ test('Dead-on evidence transfers through the complete opaque top run without pin
     const winner = spec.cells.find(
         (cell) => cell.canonicalStackKey === selected.canonicalStackKey
     )!;
-    let appearance = profile.upsertPaletteProofRecord(
+    const appearance = evaluateProofSpec(
         profile.createEmptyAppearanceProfile(),
-        profile.buildPaletteProofRecord(proofFilaments, snapshot, spec, '2026-07-20T12:00:00.000Z')
-    );
-    appearance = profile.setPaletteTargetResponse(
-        appearance,
-        spec.id,
-        0,
-        { response: 'closest', closestCellIds: [winner.id], matchQuality: 'exact' },
-        '2026-07-20T12:01:00.000Z'
-    );
-    appearance = profile.completePaletteProofEvaluation(
-        appearance,
-        spec.id,
-        '2026-07-20T12:02:00.000Z'
+        proofFilaments,
+        snapshot,
+        spec,
+        () => ({ response: 'closest', closestCellIds: [winner.id], matchQuality: 'exact' }),
+        {
+            createdAt: '2026-07-20T12:00:00.000Z',
+            responseAt: () => '2026-07-20T12:01:00.000Z',
+            completedAt: '2026-07-20T12:02:00.000Z',
+        }
     );
 
-    const fitted = model.fitAppearanceRankModel(appearance, {
-        filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(proofFilaments),
-        layerHeight: 0.08,
-        firstLayerHeight: 0.16,
-        transitionOpacity: 0.9,
-        filaments: proofFilaments,
-    });
-    const differentTransitionDetail = model.fitAppearanceRankModel(appearance, {
-        filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(proofFilaments),
-        layerHeight: 0.08,
-        firstLayerHeight: 0.16,
-        transitionOpacity: 0.95,
-        filaments: proofFilaments,
-    });
+    const fitted = fitProofAppearance(appearance, { filaments: proofFilaments }, proofFilaments);
+    const differentTransitionDetail = fitProofAppearance(
+        appearance,
+        { transitionOpacity: 0.95, filaments: proofFilaments },
+        proofFilaments
+    );
 
     assert.equal(fitted.applied, false, 'a local anchor must not bypass the global-fit gate');
     assert.equal(fitted.exactAnchors.length, 1);
@@ -1142,11 +1056,11 @@ test('Dead-on evidence transfers through the complete opaque top run without pin
     };
     const purpleLayers = fitted.exactAnchors[0].suffixLayers;
     const base = rgbToLab([80, 40, 120]);
-    const transferred = model.resolveAppearanceRankModel(base, fitted, [
+    const transferred = modelModule.resolveAppearanceRankModel(base, fitted, [
         differentFoundation,
         ...purpleLayers,
     ]);
-    const tooShort = model.resolveAppearanceRankModel(base, fitted, [
+    const tooShort = modelModule.resolveAppearanceRankModel(base, fitted, [
         differentFoundation,
         ...purpleLayers.slice(1),
     ]);
@@ -1157,30 +1071,14 @@ test('Dead-on evidence transfers through the complete opaque top run without pin
 });
 
 test('held-out split chooses the proof closest to the validation target', async () => {
-    const { model, profile } = await modules;
-    const appearance = await buildSyntheticAppearance('closest', [10, 2]);
-    const fitted = model.fitAppearanceRankModel(appearance, {
-        filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(filaments),
-        layerHeight: 0.08,
-        firstLayerHeight: 0.16,
-        transitionOpacity: 0.9,
-    });
+    const fitted = fitProofAppearance(await buildSyntheticAppearance('closest', [10, 2]));
 
     assert.equal(fitted.trainingObservationCount, 10);
     assert.equal(fitted.heldOutCount, 2);
 });
 
 test('none answers add uncertainty but never direct the fitted correction', async () => {
-    const { model: modelModule, profile } = await modules;
-    const { fitAppearanceRankModel } = modelModule;
-    const { fingerprintAppearanceFilaments } = profile;
-    const appearance = await buildSyntheticAppearance('none');
-    const model = fitAppearanceRankModel(appearance, {
-        filamentProfileFingerprint: fingerprintAppearanceFilaments(filaments),
-        layerHeight: 0.08,
-        firstLayerHeight: 0.16,
-        transitionOpacity: 0.9,
-    });
+    const model = fitProofAppearance(await buildSyntheticAppearance('none'));
 
     assert.equal(model.applied, false);
     assert.equal(model.deltaL, 0);
@@ -1212,13 +1110,8 @@ test('none answers add uncertainty but never direct the fitted correction', asyn
 });
 
 test('appearance evidence does not transfer across a changed print process', async () => {
-    const { fitAppearanceRankModel } = (await modules).model;
-    const appearance = await buildSyntheticAppearance('closest');
-    const model = fitAppearanceRankModel(appearance, {
+    const model = fitProofAppearance(await buildSyntheticAppearance('closest'), {
         filamentProfileFingerprint: 'different-filaments',
-        layerHeight: 0.08,
-        firstLayerHeight: 0.16,
-        transitionOpacity: 0.9,
     });
 
     assert.equal(model.applied, false);
@@ -1226,25 +1119,20 @@ test('appearance evidence does not transfer across a changed print process', asy
     assert.equal(model.comparedStackKeys.length, 0);
 });
 
-test('proof history counts target visits and rejects evidence from another filament profile', async () => {
-    const { profile, proof, history } = await modules;
+test('proof history counts target visits and rejects evidence from another filament profile', () => {
     const snapshot = buildPaletteProofSnapshot(8, 1);
     const spec = proof.buildPaletteProofSpec(snapshot, { targetCount: 1, candidateCount: 2 });
-    let appearance = profile.upsertPaletteProofRecord(
+    const appearance = evaluateProofSpec(
         profile.createEmptyAppearanceProfile(),
-        profile.buildPaletteProofRecord(filaments, snapshot, spec, '2026-07-18T12:00:00.000Z')
-    );
-    appearance = profile.setPaletteTargetResponse(
-        appearance,
-        spec.id,
-        0,
-        { response: 'none' },
-        '2026-07-18T12:01:00.000Z'
-    );
-    appearance = profile.completePaletteProofEvaluation(
-        appearance,
-        spec.id,
-        '2026-07-18T12:02:00.000Z'
+        filaments,
+        snapshot,
+        spec,
+        () => ({ response: 'none' }),
+        {
+            createdAt: '2026-07-18T12:00:00.000Z',
+            responseAt: () => '2026-07-18T12:01:00.000Z',
+            completedAt: '2026-07-18T12:02:00.000Z',
+        }
     );
 
     const result = history.buildPaletteProofHistory(appearance, {
@@ -1308,25 +1196,20 @@ test('proof history counts target visits and rejects evidence from another filam
 });
 
 test('proof history preserves tied previous-best stacks as the continuation anchor set', async () => {
-    const { profile, proof, history } = await modules;
     const snapshot = buildPaletteProofSnapshot(8, 1);
     const spec = proof.buildPaletteProofSpec(snapshot, { targetCount: 1, candidateCount: 3 });
     const tiedCellIds = spec.columns[0].cellIds.slice(0, 2);
-    let appearance = profile.upsertPaletteProofRecord(
+    const appearance = evaluateProofSpec(
         profile.createEmptyAppearanceProfile(),
-        profile.buildPaletteProofRecord(filaments, snapshot, spec, '2026-07-18T12:00:00.000Z')
-    );
-    appearance = profile.setPaletteTargetResponse(
-        appearance,
-        spec.id,
-        0,
-        { response: 'closest', closestCellIds: [...tiedCellIds] },
-        '2026-07-18T12:01:00.000Z'
-    );
-    appearance = profile.completePaletteProofEvaluation(
-        appearance,
-        spec.id,
-        '2026-07-18T12:02:00.000Z'
+        filaments,
+        snapshot,
+        spec,
+        () => ({ response: 'closest', closestCellIds: [...tiedCellIds] }),
+        {
+            createdAt: '2026-07-18T12:00:00.000Z',
+            responseAt: () => '2026-07-18T12:01:00.000Z',
+            completedAt: '2026-07-18T12:02:00.000Z',
+        }
     );
 
     const result = history.buildPaletteProofHistory(appearance, snapshot);
@@ -1340,12 +1223,7 @@ test('proof history preserves tied previous-best stacks as the continuation anch
         tiedCellIds.map((cellId) => cellsById.get(cellId)!.canonicalStackKey)
     );
 
-    const fitted = (await modules).model.fitAppearanceRankModel(appearance, {
-        filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(filaments),
-        layerHeight: 0.08,
-        firstLayerHeight: 0.16,
-        transitionOpacity: 0.9,
-    });
+    const fitted = fitProofAppearance(appearance);
     const tiedStackKeys = new Set(
         tiedCellIds.map((cellId) => cellsById.get(cellId)!.canonicalStackKey)
     );
@@ -1370,25 +1248,20 @@ test('proof history preserves tied previous-best stacks as the continuation anch
     );
 });
 
-test('proof history ignores tested stacks that are absent from the current printable stack', async () => {
-    const { profile, proof, history } = await modules;
+test('proof history ignores tested stacks that are absent from the current printable stack', () => {
     const snapshot = buildPaletteProofSnapshot(8, 1);
     const spec = proof.buildPaletteProofSpec(snapshot, { targetCount: 1, candidateCount: 2 });
-    let appearance = profile.upsertPaletteProofRecord(
+    const appearance = evaluateProofSpec(
         profile.createEmptyAppearanceProfile(),
-        profile.buildPaletteProofRecord(filaments, snapshot, spec, '2026-07-18T12:00:00.000Z')
-    );
-    appearance = profile.setPaletteTargetResponse(
-        appearance,
-        spec.id,
-        0,
-        { response: 'none' },
-        '2026-07-18T12:01:00.000Z'
-    );
-    appearance = profile.completePaletteProofEvaluation(
-        appearance,
-        spec.id,
-        '2026-07-18T12:02:00.000Z'
+        filaments,
+        snapshot,
+        spec,
+        () => ({ response: 'none' }),
+        {
+            createdAt: '2026-07-18T12:00:00.000Z',
+            responseAt: () => '2026-07-18T12:01:00.000Z',
+            completedAt: '2026-07-18T12:02:00.000Z',
+        }
     );
 
     const palette = snapshot.palette.map((entry, index) => ({
@@ -1416,8 +1289,7 @@ test('proof history ignores tested stacks that are absent from the current print
     assert.equal(result.hasUnseenEvidence, true);
 });
 
-test('new-target history does not repeat the immediately previous target set', async () => {
-    const { profile, proof, history } = await modules;
+test('new-target history does not repeat the immediately previous target set', () => {
     const snapshot = buildPaletteProofSnapshot(8, 12);
     let appearance = profile.createEmptyAppearanceProfile();
 
@@ -1426,20 +1298,10 @@ test('new-target history does not repeat the immediately previous target set', a
         hour: number
     ) => {
         const baseTime = `2026-07-18T${String(hour).padStart(2, '0')}:00:00.000Z`;
-        appearance = profile.upsertPaletteProofRecord(
-            appearance,
-            profile.buildPaletteProofRecord(filaments, snapshot, spec, baseTime)
-        );
-        for (const column of spec.columns) {
-            appearance = profile.setPaletteTargetResponse(
-                appearance,
-                spec.id,
-                column.column,
-                { response: 'none' },
-                baseTime
-            );
-        }
-        appearance = profile.completePaletteProofEvaluation(appearance, spec.id, baseTime);
+        appearance = evaluateProofSpec(appearance, filaments, snapshot, spec, () => ({ response: 'none' }), {
+            createdAt: baseTime,
+            completedAt: baseTime,
+        });
     };
 
     const first = proof.buildPaletteProofSpec(snapshot, { targetCount: 4, candidateCount: 2 });

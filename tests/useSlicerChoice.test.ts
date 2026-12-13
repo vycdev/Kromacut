@@ -1,32 +1,12 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { SlicerApp } from '../src/lib/desktopSlicer.ts';
 import { loadViteModule } from './helpers/viteModule.ts';
-
-if (!('localStorage' in globalThis)) {
-    const store: Record<string, string> = {};
-    Object.defineProperty(globalThis, 'localStorage', {
-        value: {
-            getItem: (key: string) => store[key] ?? null,
-            setItem: (key: string, value: string) => {
-                store[key] = value;
-            },
-            removeItem: (key: string) => {
-                delete store[key];
-            },
-            clear: () => {
-                for (const key of Object.keys(store)) delete store[key];
-            },
-        },
-    });
-}
-
+import { testWithStorage } from './helpers/memoryStorage.ts';
 type SlicerChoiceModule = typeof import('../src/hooks/useSlicerChoice.ts');
 
-const { loadSlicerPreference, saveSlicerPreference } =
-    await import('../src/lib/slicerPreference.ts');
+import { loadSlicerPreference, saveSlicerPreference } from '../src/lib/slicerPreference.ts';
 
 const bambu: SlicerApp = { name: 'Bambu Studio', path: '/Applications/BambuStudio.app' };
 const orca: SlicerApp = { name: 'Orca Slicer', path: '/Applications/OrcaSlicer.app' };
@@ -112,64 +92,79 @@ const saveDuringSlowCheck = (found: SlicerApp | null) =>
         choice.onChooserConfirm(orca, true);
     }).then(({ opened }) => opened);
 
-test('a missing saved slicer found late does not forget the slicer saved in Settings', async () => {
-    await saveDuringSlowCheck(null);
-    assert.deepEqual(loadSlicerPreference(), { kind: 'app', app: orca });
-});
-
-test('a saved slicer found late does not open the model after Settings changed it', async () => {
-    const opened = await saveDuringSlowCheck(bambu);
-    assert.ok(!opened.includes(bambu), 'the model must not open in the replaced slicer');
-    assert.deepEqual(loadSlicerPreference(), { kind: 'app', app: orca });
-});
-
-test('a saved slicer found late exports with the build that finished during the check', async () => {
-    const { useSlicerChoice } = await loadViteModule<SlicerChoiceModule>(
-        '/src/hooks/useSlicerChoice.ts'
-    );
-    const { release, restore } = holdSavedSlicerLookup();
-
-    // Each export callback carries the settings of the build it was rendered with, as the
-    // App's 3MF options do, while the exported mesh is always the latest one.
-    const exported: { build: number; slicer: SlicerApp | null }[] = [];
-    try {
-        let open: Promise<void> | undefined;
-        function Probe() {
-            const [build, setBuild] = useState(1);
-            const choice = useSlicerChoice(async (slicer) => {
-                exported.push({ build, slicer });
-            });
-            if (!open) {
-                // Click Open in Slicer with build 1, then let build 2 finish during the check.
-                // A render-phase update re-renders this same instance with the new export.
-                open = choice.onOpenInSlicer();
-                setBuild(2);
-            }
-            return null;
-        }
-        renderToStaticMarkup(createElement(Probe));
-
-        release(bambu);
-        await open;
-    } finally {
-        restore();
+testWithStorage(
+    'a missing saved slicer found late does not forget the slicer saved in Settings',
+    async () => {
+        await saveDuringSlowCheck(null);
+        assert.deepEqual(loadSlicerPreference(), { kind: 'app', app: orca });
     }
-    assert.deepEqual(exported, [{ build: 2, slicer: bambu }]);
-});
+);
 
-test('a saved slicer found late does not open the model over the Settings chooser', async () => {
-    const { opened } = await duringSlowCheck(bambu, (choice) => choice.onChangeSavedSlicer());
-    assert.deepEqual(opened, []);
-    assert.deepEqual(loadSlicerPreference(), { kind: 'app', app: bambu });
-});
+testWithStorage(
+    'a saved slicer found late does not open the model after Settings changed it',
+    async () => {
+        const opened = await saveDuringSlowCheck(bambu);
+        assert.ok(!opened.includes(bambu), 'the model must not open in the replaced slicer');
+        assert.deepEqual(loadSlicerPreference(), { kind: 'app', app: orca });
+    }
+);
 
-test('a missing saved slicer found late leaves the Settings chooser and the slicer alone', async () => {
-    const { opened } = await duringSlowCheck(null, (choice) => choice.onChangeSavedSlicer());
-    assert.deepEqual(opened, []);
-    assert.deepEqual(loadSlicerPreference(), { kind: 'app', app: bambu });
-});
+testWithStorage(
+    'a saved slicer found late exports with the build that finished during the check',
+    async () => {
+        const { useSlicerChoice } = await loadViteModule<SlicerChoiceModule>(
+            '/src/hooks/useSlicerChoice.ts'
+        );
+        const { release, restore } = holdSavedSlicerLookup();
 
-test('a failed saved-slicer check ignores a chooser opened meanwhile', async () => {
+        // Each export callback carries the settings of the build it was rendered with, as the
+        // App's 3MF options do, while the exported mesh is always the latest one.
+        const exported: { build: number; slicer: SlicerApp | null }[] = [];
+        try {
+            let open: Promise<void> | undefined;
+            function Probe() {
+                const [build, setBuild] = useState(1);
+                const choice = useSlicerChoice(async (slicer) => {
+                    exported.push({ build, slicer });
+                });
+                if (!open) {
+                    // Click Open in Slicer with build 1, then let build 2 finish during the check.
+                    // A render-phase update re-renders this same instance with the new export.
+                    open = choice.onOpenInSlicer();
+                    setBuild(2);
+                }
+                return null;
+            }
+            renderToStaticMarkup(createElement(Probe));
+
+            release(bambu);
+            await open;
+        } finally {
+            restore();
+        }
+        assert.deepEqual(exported, [{ build: 2, slicer: bambu }]);
+    }
+);
+
+testWithStorage(
+    'a saved slicer found late does not open the model over the Settings chooser',
+    async () => {
+        const { opened } = await duringSlowCheck(bambu, (choice) => choice.onChangeSavedSlicer());
+        assert.deepEqual(opened, []);
+        assert.deepEqual(loadSlicerPreference(), { kind: 'app', app: bambu });
+    }
+);
+
+testWithStorage(
+    'a missing saved slicer found late leaves the Settings chooser and the slicer alone',
+    async () => {
+        const { opened } = await duringSlowCheck(null, (choice) => choice.onChangeSavedSlicer());
+        assert.deepEqual(opened, []);
+        assert.deepEqual(loadSlicerPreference(), { kind: 'app', app: bambu });
+    }
+);
+
+testWithStorage('a failed saved-slicer check ignores a chooser opened meanwhile', async () => {
     const { opened, warnings } = await duringSlowCheck(new Error('lookup failed'), (choice) =>
         choice.onChangeSavedSlicer()
     );
@@ -178,21 +173,27 @@ test('a failed saved-slicer check ignores a chooser opened meanwhile', async () 
     assert.deepEqual(loadSlicerPreference(), { kind: 'app', app: bambu });
 });
 
-test('a saved slicer found late does not open the model after a chooser was closed', async () => {
-    const { opened } = await duringSlowCheck(bambu, (choice) => {
-        choice.onChangeSavedSlicer();
-        choice.onChooserCancel();
-    });
-    assert.deepEqual(opened, []);
-});
+testWithStorage(
+    'a saved slicer found late does not open the model after a chooser was closed',
+    async () => {
+        const { opened } = await duringSlowCheck(bambu, (choice) => {
+            choice.onChangeSavedSlicer();
+            choice.onChooserCancel();
+        });
+        assert.deepEqual(opened, []);
+    }
+);
 
-test('a saved slicer found without interruption still opens the model', async () => {
+testWithStorage('a saved slicer found without interruption still opens the model', async () => {
     const { opened } = await duringSlowCheck(bambu, () => {});
     assert.deepEqual(opened, [bambu]);
 });
 
-test('a saved slicer found late does not open the model after Settings forgot it', async () => {
-    const { opened } = await duringSlowCheck(bambu, (choice) => choice.onForgetSlicer());
-    assert.deepEqual(opened, []);
-    assert.equal(loadSlicerPreference(), null);
-});
+testWithStorage(
+    'a saved slicer found late does not open the model after Settings forgot it',
+    async () => {
+        const { opened } = await duringSlowCheck(bambu, (choice) => choice.onForgetSlicer());
+        assert.deepEqual(opened, []);
+        assert.equal(loadSlicerPreference(), null);
+    }
+);

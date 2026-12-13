@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { trySample } from './helpers/sampleImage';
+import { initAppStorage } from './helpers/workspace';
 
 const AUTOPAINT_KEY = 'kromacut.autopaint.v1';
 
@@ -8,17 +9,13 @@ const manualTab = (page: Page) => page.getByRole('tab', { name: 'Manual', exact:
 
 /** Opens the app once with empty storage; later reloads keep what the app saved. */
 async function openFresh(page: Page, saved?: Record<string, unknown>) {
-    await page.addInitScript(
-        ({ key, saved }) => {
-            if (!sessionStorage.getItem('autopaint-default-test')) {
-                localStorage.clear();
-                localStorage.setItem('kromacut.language.v1', 'en');
-                if (saved) localStorage.setItem(key, JSON.stringify(saved));
-                sessionStorage.setItem('autopaint-default-test', 'started');
-            }
+    await initAppStorage(page, {
+        onceKey: 'autopaint-default-test',
+        storage: {
+            'kromacut.language.v1': 'en',
+            ...(saved ? { [AUTOPAINT_KEY]: saved } : {}),
         },
-        { key: AUTOPAINT_KEY, saved }
-    );
+    });
     await page.goto('/app');
 }
 

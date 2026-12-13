@@ -5,15 +5,15 @@ import type {
     AppearanceRankModelV1,
     FinalPrintableStackSnapshot,
 } from '../types/appearance';
-import { resolveAppearanceRankModel, type AppearanceFitContext } from './appearanceModel';
-import { fingerprintAppearanceFilaments } from './appearanceProfile';
+import { resolveAppearanceRankModel, type AppearanceFitContext } from './appearanceModel.ts';
+import { fingerprintAppearanceFilaments } from './appearanceProfile.ts';
 import {
     createPriorEffectiveOpticsModel,
     minimumOpaqueFoundationThickness,
     predictEffectiveAutoPaintColor,
-} from './effectiveOptics';
-import { labToRgb, rgbToLab } from './colorDifference';
-import { exportObjectTo3MFBlob } from './export3mf';
+} from './effectiveOptics.ts';
+import { labToRgb, rgbToLab } from './colorDifference.ts';
+import { exportObjectTo3MFBlob } from './export3mf.ts';
 
 export interface DiagnosticStripDesign {
     id: string;

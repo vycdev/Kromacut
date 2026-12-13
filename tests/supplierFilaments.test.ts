@@ -21,7 +21,7 @@ import {
     createProfile,
     importProfiles,
 } from '../src/lib/profileManager.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
+import {compatibleStackMatrices} from '../src/lib/appearanceModel.ts';
 
 // Pinned against Bambu Lab's official "Filament Hex Code Table" PDF
 // (retrieved 2026-08-05, 30 colors). A typo or dropped color fails loudly.
@@ -180,10 +180,7 @@ test('reference palettes add no optical data and preserve the existing Bambu tem
     );
 });
 
-test('the U1 template fits all four measured backings at the calibrated layer height', async () => {
-    const { compatibleStackMatrices } = await loadViteModule<
-        typeof import('../src/lib/appearanceModel.ts')
-    >('/src/lib/appearanceModel.ts');
+test('the U1 template fits all four measured backings at the calibrated layer height', () => {
     const { filaments } = SNAPMAKER_U1;
     assert.deepEqual(
         filaments.map((f) => f.color),

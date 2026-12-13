@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
-
-const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
+import { makeRectsPngFile } from './helpers/testImages';
+import { currentSize } from './helpers/workspace';
 
 /** Hex codes of the swatches in display order. */
 const order = (page: Page, testId: 'swatch-grid' | 'swatch-list') =>
@@ -17,12 +17,8 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
 }) => {
     await openWithSample(page);
     // 40x10: red 200 px, blue 120, green 60, white 20.
-    const png = await fourColors(page);
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'shares.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
+    const shares = await fourColors(page);
+    await page.getByTestId('image-file-input').setInputFiles(shares);
     await expect(currentSize(page)).toContainText('40x10');
 
     const mostUsed = page.getByRole('button', { name: 'Most used', exact: true });
@@ -59,11 +55,7 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
 
     // Both choices survive a reload, for the next image too.
     await page.reload();
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'shares.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
+    await page.getByTestId('image-file-input').setInputFiles(shares);
     await expect(currentSize(page)).toContainText('40x10');
     await expect(page.getByRole('button', { name: 'Hue', exact: true })).toHaveAttribute(
         'aria-pressed',
@@ -89,11 +81,7 @@ test('@smoke sorting the panel leaves 3D color order and heights alone', async (
         );
     });
     await openWithSample(page);
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'shares.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(await fourColors(page), 'base64'),
-    });
+    await page.getByTestId('image-file-input').setInputFiles(await fourColors(page));
     await expect(currentSize(page)).toContainText('40x10');
     // Switch the panel before 3D mounts for the first time.
     await page.getByRole('button', { name: 'Hue', exact: true }).click();
@@ -138,20 +126,10 @@ test('@smoke sorting the panel leaves 3D color order and heights alone', async (
 });
 
 async function fourColors(page: Page) {
-    return page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 40;
-        canvas.height = 10;
-        const ctx = canvas.getContext('2d')!;
-        for (const [x, w, color] of [
-            [0, 20, '#ff0000'],
-            [20, 12, '#0000ff'],
-            [32, 6, '#00ff00'],
-            [38, 2, '#ffffff'],
-        ] as const) {
-            ctx.fillStyle = color;
-            ctx.fillRect(x, 0, w, 10);
-        }
-        return canvas.toDataURL().split(',')[1];
-    });
+    return makeRectsPngFile(page, 'shares.png', 40, 10, [
+        [0, 0, 20, 10, '#ff0000'],
+        [20, 0, 12, 10, '#0000ff'],
+        [32, 0, 6, 10, '#00ff00'],
+        [38, 0, 2, 10, '#ffffff'],
+    ]);
 }

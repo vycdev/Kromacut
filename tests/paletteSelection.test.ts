@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { resolve } from 'node:path';
 import test from 'node:test';
 import { kmeansImageData, mapImageToPalette } from '../src/lib/algorithms.ts';
 import { ALL_BUILTIN_PALETTES, findBuiltInPalette } from '../src/data/palettes.ts';
@@ -14,9 +12,12 @@ import {
 } from '../src/lib/paletteSelection.ts';
 import type { PaletteGap } from '../src/lib/paletteMapping.ts';
 import type { CustomPalette } from '../src/types/index.ts';
-import { readPngFixture, testAssetsRoot } from './imageFixtures.ts';
-
-const sha256 = (data: Uint8ClampedArray) => createHash('sha256').update(data).digest('hex');
+import {
+    copyImageData as copy,
+    imageFrom,
+    roccoImageData as roccoImage,
+    sha256Rgba as sha256,
+} from './helpers/imageDataFixtures.ts';
 
 const BAMBU_ID = 'sup_bambu-pla-basic';
 
@@ -44,34 +45,6 @@ function developPaletteColors(selectedPalette: string): string[] | undefined {
               (customPalette ? enabledColors(customPalette) : undefined))
         : undefined;
 }
-
-function roccoImage(): ImageData {
-    const png = readPngFixture(resolve(testAssetsRoot, 'rocco__source.png'));
-    return {
-        data: new Uint8ClampedArray(png.rgba),
-        width: png.width,
-        height: png.height,
-    } as ImageData;
-}
-
-function imageFrom(
-    width: number,
-    height: number,
-    pixel: (x: number, y: number) => [number, number, number, number]
-): ImageData {
-    const data = new Uint8ClampedArray(width * height * 4);
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) data.set(pixel(x, y), (y * width + x) * 4);
-    }
-    return { data, width, height } as ImageData;
-}
-
-const copy = (image: ImageData) =>
-    ({
-        data: new Uint8ClampedArray(image.data),
-        width: image.width,
-        height: image.height,
-    }) as ImageData;
 
 test('one checked palette maps to exactly the colors a single selection used', () => {
     for (const palette of pickerPalettes) {

@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { resolve } from 'node:path';
 import test from 'node:test';
 import {
     KMEANS_SEED,
@@ -10,41 +8,12 @@ import {
 } from '../src/lib/algorithms.ts';
 import { autoAlgorithmWeight } from '../src/lib/algorithmWeight.ts';
 import { ROCCO_INPUT, ROCCO_KMEANS_16 } from './e2e/helpers/quantizeGoldens.ts';
-import { readPngFixture, testAssetsRoot } from './imageFixtures.ts';
-
-function createGradientImageData(width = 128, height = 128): ImageData {
-    const data = new Uint8ClampedArray(width * height * 4);
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            const offset = (y * width + x) * 4;
-            data[offset] = Math.round((x / (width - 1)) * 255);
-            data[offset + 1] = Math.round((y / (height - 1)) * 255);
-            data[offset + 2] = Math.round(((x + y) / (width + height - 2)) * 255);
-            data[offset + 3] = 255;
-        }
-    }
-    return { data, width, height } as ImageData;
-}
-
-function roccoImageData(): ImageData {
-    const png = readPngFixture(resolve(testAssetsRoot, 'rocco__source.png'));
-    return {
-        data: new Uint8ClampedArray(png.rgba),
-        width: png.width,
-        height: png.height,
-    } as ImageData;
-}
-
-function countColors(data: Uint8ClampedArray): number {
-    const colors = new Set<number>();
-    for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 3] === 0) continue;
-        colors.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
-    }
-    return colors.size;
-}
-
-const sha256 = (data: Uint8ClampedArray) => createHash('sha256').update(data).digest('hex');
+import {
+    countVisibleColors as countColors,
+    createGradientImageData,
+    roccoImageData,
+    sha256Rgba as sha256,
+} from './helpers/imageDataFixtures.ts';
 
 /** Run with Math.random replaced by a thrower, proving K-means never reaches for it. */
 async function withoutMathRandom<T>(run: () => Promise<T>): Promise<T> {

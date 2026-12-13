@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { loadViteModule } from './helpers/viteModule.ts';
+import { generateAutoLayers } from '../src/lib/autoPaint.ts';
+import { deltaE2000Lab, rgbToLab } from '../src/lib/colorDifference.ts';
+import {
+    MAX_NEXT_STEP_COLORS,
+    resultPredictionBasis,
+    summarizeAutoPaintResult,
+    weightedPercentile,
+} from '../src/lib/autoPaintResultSummary.ts';
 import type { AppearancePredictionMethod } from '../src/types/appearance.ts';
 
-type SummaryModule = typeof import('../src/lib/autoPaintResultSummary.ts');
-type AutoPaintModule = typeof import('../src/lib/autoPaint.ts');
-type ColorDifferenceModule = typeof import('../src/lib/colorDifference.ts');
-type SummaryInput = Parameters<SummaryModule['summarizeAutoPaintResult']>[0];
-
-const loadSummary = () => loadViteModule<SummaryModule>('/src/lib/autoPaintResultSummary.ts');
+type SummaryInput = Parameters<typeof summarizeAutoPaintResult>[0];
 
 interface MappingSpec {
     id: string;
@@ -54,8 +56,7 @@ function resultWith(
     } as unknown as SummaryInput;
 }
 
-test('weighted percentiles follow image area, not color count', async () => {
-    const { weightedPercentile } = await loadSummary();
+test('weighted percentiles follow image area, not color count', () => {
     const entries = [
         { value: 1, weight: 0.9 },
         { value: 10, weight: 0.05 },
@@ -69,11 +70,7 @@ test('weighted percentiles follow image area, not color count', async () => {
     assert.equal(weightedPercentile([{ value: 3, weight: 0 }], 0.5), 0);
 });
 
-test('summary uses CIEDE2000 per color, normalizes area, and sorts by area', async () => {
-    const { summarizeAutoPaintResult } = await loadSummary();
-    const { deltaE2000Lab } = await loadViteModule<ColorDifferenceModule>(
-        '/src/lib/colorDifference.ts'
-    );
+test('summary uses CIEDE2000 per color, normalizes area, and sorts by area', () => {
     const summary = summarizeAutoPaintResult(
         resultWith([
             { id: 'small', target: [50, 0, 0], predicted: [60, 0, 0], weight: 1 },
@@ -97,8 +94,7 @@ test('summary uses CIEDE2000 per color, normalizes area, and sorts by area', asy
     assert.equal(summary.qualityLabel, 'Good');
 });
 
-test('certainty is area weighted and counts each prediction method', async () => {
-    const { summarizeAutoPaintResult } = await loadSummary();
+test('certainty is area weighted and counts each prediction method', () => {
     const summary = summarizeAutoPaintResult(
         resultWith([
             {
@@ -133,8 +129,7 @@ test('certainty is area weighted and counts each prediction method', async () =>
     assert.deepEqual(summary.methodCounts, { exact: 1, interpolated: 0, fitted: 0, simulated: 2 });
 });
 
-test('certainty is unknown for snapshots without prediction confidence', async () => {
-    const { summarizeAutoPaintResult } = await loadSummary();
+test('certainty is unknown for snapshots without prediction confidence', () => {
     const summary = summarizeAutoPaintResult(
         resultWith([{ id: 'a', target: [50, 0, 0], predicted: [52, 0, 0], weight: 1 }])
     );
@@ -143,8 +138,7 @@ test('certainty is unknown for snapshots without prediction confidence', async (
     assert.equal(summary.colors[0].method, null);
 });
 
-test('next step asks to measure the largest simulated colors first', async () => {
-    const { summarizeAutoPaintResult, MAX_NEXT_STEP_COLORS } = await loadSummary();
+test('next step asks to measure the largest simulated colors first', () => {
     const mappings: MappingSpec[] = [5, 4, 3, 2, 1].map((weight) => ({
         id: `s${weight}`,
         target: [50, 0, 0],
@@ -171,8 +165,7 @@ test('next step asks to measure the largest simulated colors first', async () =>
     assert.ok(Math.abs(step.share - 12 / 25) < 1e-9);
 });
 
-test('next step falls back to validation, then to adding a filament, then to nothing', async () => {
-    const { summarizeAutoPaintResult } = await loadSummary();
+test('next step falls back to validation, then to adding a filament, then to nothing', () => {
     const measured: MappingSpec[] = [
         { id: 'a', target: [50, 0, 0], predicted: [50, 0, 0], weight: 1, method: 'exact' },
     ];
@@ -188,9 +181,7 @@ test('next step falls back to validation, then to adding a filament, then to not
     assert.equal(summarizeAutoPaintResult(resultWith(measured)).nextStep.kind, 'none');
 });
 
-test('summary of a real Auto-paint result covers every target and matches its predictions', async () => {
-    const { summarizeAutoPaintResult } = await loadSummary();
-    const { generateAutoLayers } = await loadViteModule<AutoPaintModule>('/src/lib/autoPaint.ts');
+test('summary of a real Auto-paint result covers every target and matches its predictions', () => {
     const result = generateAutoLayers(
         [
             { id: 'black', color: '#000000', td: 0.05 },
@@ -205,9 +196,6 @@ test('summary of a real Auto-paint result covers every target and matches its pr
         0.2
     );
     const summary = summarizeAutoPaintResult(result);
-    const { deltaE2000Lab, rgbToLab } = await loadViteModule<ColorDifferenceModule>(
-        '/src/lib/colorDifference.ts'
-    );
     const rgb = (hex: string) =>
         [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)) as [
             number,
@@ -236,8 +224,7 @@ test('summary of a real Auto-paint result covers every target and matches its pr
     assert.equal(summary.quality, result.confidence);
 });
 
-test('pixel counts set the shares even when region priority reweights the targets', async () => {
-    const { summarizeAutoPaintResult } = await loadSummary();
+test('pixel counts set the shares even when region priority reweights the targets', () => {
     // Center priority gave the small color most of the optimizer weight.
     const result = resultWith([
         { id: '111111', target: [20, 0, 0], predicted: [20, 0, 0], weight: 9, method: 'simulated' },
@@ -261,8 +248,7 @@ test('pixel counts set the shares even when region priority reweights the target
     assert.equal(partial.colors[0].share, 0.9);
 });
 
-test('next step never names colors that cover none of the image', async () => {
-    const { summarizeAutoPaintResult } = await loadSummary();
+test('next step never names colors that cover none of the image', () => {
     const step = summarizeAutoPaintResult(
         resultWith([
             {
@@ -289,8 +275,7 @@ test('next step never names colors that cover none of the image', async () => {
     );
 });
 
-test('colors without a prediction keep their area, so the others are not inflated', async () => {
-    const { summarizeAutoPaintResult } = await loadSummary();
+test('colors without a prediction keep their area, so the others are not inflated', () => {
     // Edge priority gave the center color no weight, so the optimizer left it out.
     const summary = summarizeAutoPaintResult(
         resultWith([{ id: 'aaaaaa', target: [70, 0, 0], predicted: [70, 0, 0], weight: 1 }]),
@@ -308,8 +293,7 @@ test('colors without a prediction keep their area, so the others are not inflate
     assert.ok(Math.abs(summary.unmappedColors[0].share - 1 / 3) < 1e-9);
 });
 
-test('routed builds take precedence over brightness mapping in the prediction basis', async () => {
-    const { resultPredictionBasis } = await loadSummary();
+test('routed builds take precedence over brightness mapping in the prediction basis', () => {
     const basis = (enhancedColorMatch: boolean, multiHeadActive: boolean, regionStacks: boolean) =>
         resultPredictionBasis({ enhancedColorMatch, multiHeadActive, regionStacks });
     assert.equal(basis(true, false, false), 'match');

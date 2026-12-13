@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Trash2, Wand2, ArrowRightLeft, ChevronDown, FlaskConical } from 'lucide-react';
-import { HexColorPicker } from '@/components/ui/localized-color-picker';
+import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import type { Filament } from '../types';
@@ -294,20 +294,13 @@ const FilamentRow = React.memo(function FilamentRow({
                         />
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-3" align="start">
-                        <div className="space-y-3">
-                            <h4 className="font-medium text-sm">{t('filamentRow.pickColor')}</h4>
-                            <HexColorPicker color={localColor} onChange={setLocalColor} />
-                            <div className="flex gap-2 items-center">
-                                <span className="text-xs text-muted-foreground">
-                                    {t('filamentRow.hex')}
-                                </span>
-                                <Input
-                                    value={localColor}
-                                    onChange={(e) => setLocalColor(e.target.value)}
-                                    className="h-7 text-xs font-mono"
-                                />
-                            </div>
-                        </div>
+                        <HexColorPickerBody
+                            title={t('filamentRow.pickColor')}
+                            color={localColor}
+                            onPickerChange={setLocalColor}
+                            onHexChange={setLocalColor}
+                            hexLabel={t('filamentRow.hex')}
+                        />
                     </PopoverContent>
                 </Popover>
 

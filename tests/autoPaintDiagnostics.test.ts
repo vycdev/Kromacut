@@ -1,22 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { withViteTestServer } from './helpers/viteModule.ts';
+import * as autoPaint from '../src/lib/autoPaint.ts';
+import * as diagnostics from '../src/lib/autoPaintDiagnostics.ts';
+import * as appearance from '../src/lib/appearanceModel.ts';
+import * as optimizer from '../src/lib/optimizer.ts';
 
-type AutoPaintModule = typeof import('../src/lib/autoPaint.ts');
-type DiagnosticsModule = typeof import('../src/lib/autoPaintDiagnostics.ts');
-type AppearanceModule = typeof import('../src/lib/appearanceModel.ts');
-type OptimizerModule = typeof import('../src/lib/optimizer.ts');
 type OptimizerDiagnosticEvent = import('../src/lib/optimizer.ts').OptimizerDiagnosticEvent;
 
-const modules = withViteTestServer(async (server) => ({
-    autoPaint: (await server.ssrLoadModule('/src/lib/autoPaint.ts')) as AutoPaintModule,
-    diagnostics: (await server.ssrLoadModule(
-        '/src/lib/autoPaintDiagnostics.ts'
-    )) as DiagnosticsModule,
-    appearance: (await server.ssrLoadModule('/src/lib/appearanceModel.ts')) as AppearanceModule,
-    optimizer: (await server.ssrLoadModule('/src/lib/optimizer.ts')) as OptimizerModule,
-}));
 
 const filaments = [
     { id: 'black', color: '#000000', td: 0.4 },
@@ -30,8 +21,7 @@ const swatches = [
     { hex: '#F4E8C8', count: 10 },
 ];
 
-test('diagnostic result explains every final target against every printable candidate', async () => {
-    const { autoPaint, diagnostics, appearance } = await modules;
+test('diagnostic result explains every final target against every printable candidate', () => {
     const result = autoPaint.generateAutoLayers(
         filaments,
         swatches,
@@ -81,8 +71,7 @@ test('diagnostic result explains every final target against every printable cand
     assert.ok(trace.analysis.objective.coverageWithinDeltaE6 <= 1);
 });
 
-test('optimizer diagnostics are bounded to decisions and do not change the selected result', async () => {
-    const { autoPaint, optimizer } = await modules;
+test('optimizer diagnostics are bounded to decisions and do not change the selected result', () => {
     const events: OptimizerDiagnosticEvent[] = [];
     const context = {
         imageColors: swatches.map((swatch) => ({

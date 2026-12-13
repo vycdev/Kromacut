@@ -4,47 +4,33 @@ import type { AutoPaintResult } from '../src/lib/autoPaint.ts';
 import type { ThreeDControlsStateShape } from '../src/types/index.ts';
 import type { MultiHeadMeshPart } from '../src/lib/multiHeadGeometry.ts';
 import { inspectMeshIntegrity } from './meshDiagnostics.ts';
-import { withViteTestServer } from './helpers/viteModule.ts';
 import type { Rgb } from '../src/lib/colorDifference.ts';
-
-const {
-    deltaE2000,
+import {
     generateAutoLayers,
     createFinalStackTargetHeightCache,
     rgbToHex,
     rgbToLab,
+} from '../src/lib/autoPaint.ts';
+import { deltaE2000 } from '../src/lib/colorDifference.ts';
+import {
     expandZonesToPrinterLayers,
     buildColorStack,
     buildPixelData,
-    runMultiHeadLayerAnalysisColorFirst,
+} from '../src/lib/multiHeadAnalysis.ts';
+import { runMultiHeadLayerAnalysisColorFirst } from '../src/lib/multiHeadAnalysisColorFirst.ts';
+import {
     multiHeadBuildSnapshot,
     multiHeadPredictedGain,
-    buildPerColorLayerColors,
     getMultiHeadRoutingPlan,
     multiHeadExportOptions,
-    buildMultiHeadSchedule,
+} from '../src/lib/multiHeadBuild.ts';
+import { buildPerColorLayerColors } from '../src/lib/patchedLayersToPlan.ts';
+import { buildMultiHeadSchedule } from '../src/lib/multiHeadSchedule.ts';
+import {
     createMultiHeadTargetHeightCache,
     generateMultiHeadMeshes,
-    quantizeHeightMap,
-} = (await withViteTestServer(async (server) => ({
-    ...(await server.ssrLoadModule('/src/lib/autoPaint.ts')),
-    deltaE2000: (await server.ssrLoadModule('/src/lib/colorDifference.ts')).deltaE2000,
-    ...(await server.ssrLoadModule('/src/lib/multiHeadAnalysis.ts')),
-    ...(await server.ssrLoadModule('/src/lib/multiHeadAnalysisColorFirst.ts')),
-    ...(await server.ssrLoadModule('/src/lib/multiHeadBuild.ts')),
-    ...(await server.ssrLoadModule('/src/lib/patchedLayersToPlan.ts')),
-    ...(await server.ssrLoadModule('/src/lib/multiHeadSchedule.ts')),
-    ...(await server.ssrLoadModule('/src/lib/multiHeadGeometry.ts')),
-    ...(await server.ssrLoadModule('/src/lib/heightDithering.ts')),
-}))) as typeof import('../src/lib/autoPaint.ts') &
-    Pick<typeof import('../src/lib/colorDifference.ts'), 'deltaE2000'> &
-    typeof import('../src/lib/multiHeadAnalysis.ts') &
-    typeof import('../src/lib/multiHeadAnalysisColorFirst.ts') &
-    typeof import('../src/lib/multiHeadBuild.ts') &
-    typeof import('../src/lib/patchedLayersToPlan.ts') &
-    typeof import('../src/lib/multiHeadSchedule.ts') &
-    typeof import('../src/lib/multiHeadGeometry.ts') &
-    typeof import('../src/lib/heightDithering.ts');
+} from '../src/lib/multiHeadGeometry.ts';
+import { quantizeHeightMap } from '../src/lib/heightDithering.ts';
 
 function improvingAnalysisFixture() {
     const filaments = [
