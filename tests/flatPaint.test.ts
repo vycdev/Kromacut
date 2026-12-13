@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import JSZip from 'jszip';
 import {
     buildFlatPaintLayout,
     heightMapToFlatPaintLayerCounts,
@@ -16,49 +15,15 @@ import { generateGreedyMesh } from '../src/lib/meshing.ts';
 import { createFlatPaintMesher } from '../src/lib/flatPaintMeshing.ts';
 import type { SmoothMeshingStrength } from '../src/types/index.ts';
 import { exportObjectToStlBlob } from '../src/lib/exportStl.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
-import { assertHealthyMesh } from './helpers/meshAssertions.ts';
-
-type Export3mfModule = typeof import('../src/lib/export3mf.ts');
-
-let export3mfModule: Promise<Export3mfModule> | null = null;
-
-async function loadExport3mfModule(): Promise<Export3mfModule> {
-    export3mfModule ??= loadViteModule<Export3mfModule>('/src/lib/export3mf.ts');
-
-    return export3mfModule;
-}
-
-const noYieldOptions = {
-    yieldIntervalMs: Infinity,
-    onYield: async () => undefined,
-};
-
-class NodeFileReader {
-    error: Error | null = null;
-    onerror: ((event: { target: NodeFileReader }) => void) | null = null;
-    onload: ((event: { target: NodeFileReader }) => void) | null = null;
-    result: ArrayBuffer | null = null;
-
-    readAsArrayBuffer(blob: Blob) {
-        void blob
-            .arrayBuffer()
-            .then((buffer) => {
-                this.result = buffer;
-                this.onload?.({ target: this });
-            })
-            .catch((error: unknown) => {
-                this.error = error instanceof Error ? error : new Error(String(error));
-                this.onerror?.({ target: this });
-            });
-    }
-}
-
-function installFileReaderPolyfill() {
-    if (typeof globalThis.FileReader === 'undefined') {
-        globalThis.FileReader = NodeFileReader as unknown as typeof FileReader;
-    }
-}
+import {
+    export3mfArchive,
+    parseBaseMaterialNames,
+    parseMeshObjects,
+    parseModelSettingsPartExtruders,
+    parseSingleBinaryStlMesh,
+    tagPartExportUserData,
+} from './helpers/archive3mf.ts';
+import { assertHealthyMesh, NO_YIELD_OPTIONS as noYieldOptions } from './helpers/meshAssertions.ts';
 
 /**
  * Shared fixture: 3×2 oriented layer-count grid with one transparent pixel.
@@ -431,8 +396,7 @@ async function buildFixturePartMeshes(
     for (const part of layout.parts) {
         const meshData = await meshMask(part.mask, noYieldOptions);
         for (let i = 2; i < meshData.positions.length; i += 3) {
-            meshData.positions[i] =
-                part.baseZ + meshData.positions[i] * (part.topZ - part.baseZ);
+            meshData.positions[i] = part.baseZ + meshData.positions[i] * (part.topZ - part.baseZ);
         }
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.BufferAttribute(meshData.positions, 3));
@@ -448,14 +412,13 @@ async function buildFixturePartMeshes(
             compactHeightfield: legacyCompactStl,
         };
 
-        const mesh = new THREE.Mesh(
-            geometry,
-            new THREE.MeshBasicMaterial({ color: Number.parseInt(part.previewHex.slice(1), 16) })
+        const mesh = tagPartExportUserData(
+            new THREE.Mesh(
+                geometry,
+                new THREE.MeshBasicMaterial({ color: Number.parseInt(part.previewHex.slice(1), 16) })
+            ),
+            part
         );
-        mesh.userData.kromacutExportGroup = part.exportGroup;
-        mesh.userData.kromacutFilamentHex = part.filamentHex;
-        mesh.userData.kromacutMaterialKey = part.exportGroup;
-        mesh.userData.kromacutPartName = part.partName;
         root.add(mesh);
     }
 
@@ -465,30 +428,8 @@ async function buildFixturePartMeshes(
 test('Flat Paint parts compact into a manifold uniform-height STL slab', async () => {
     const { layout, root } = await buildFixturePartMeshes(undefined, 'none', undefined, true);
 
-    const blob = await exportObjectToStlBlob(root);
-    const buffer = await blob.arrayBuffer();
-    const view = new DataView(buffer);
-    const triangleCount = view.getUint32(80, true);
-
-    const positions = new Float32Array(triangleCount * 9);
-    const indices: number[] = new Array(triangleCount * 3);
-    let offset = 84;
-    let positionOffset = 0;
-    for (let triangle = 0; triangle < triangleCount; triangle++) {
-        offset += 12;
-        for (let vertex = 0; vertex < 3; vertex++) {
-            const vertexIndex = triangle * 3 + vertex;
-            positions[positionOffset++] = view.getFloat32(offset, true);
-            positions[positionOffset++] = view.getFloat32(offset + 4, true);
-            positions[positionOffset++] = view.getFloat32(offset + 8, true);
-            indices[vertexIndex] = vertexIndex;
-            offset += 12;
-        }
-        offset += 2;
-    }
-    assert.equal(offset, buffer.byteLength, 'STL parser should consume the whole binary file');
-
-    const report = assertHealthyMesh('Flat Paint compact STL slab', { positions, indices });
+    const { mesh } = await parseSingleBinaryStlMesh(await exportObjectToStlBlob(root));
+    const report = assertHealthyMesh('Flat Paint compact STL slab', mesh);
 
     assert.ok(report.bounds, 'compact STL slab should have bounds');
     assert.ok(
@@ -498,81 +439,11 @@ test('Flat Paint parts compact into a manifold uniform-height STL slab', async (
     assert.equal(report.bounds!.minZ, 0, 'slab should start at the plate');
 });
 
-function getAttribute(source: string, name: string) {
-    const match = new RegExp(`${name}="([^"]*)"`).exec(source);
-    return match?.[1] ?? '';
-}
-
-interface ParsedExportObject {
-    id: string;
-    name: string;
-    materialIndex: number;
-    triangleCount: number;
-    badEdgeCount: number;
-}
-
-function parse3mfMeshObjects(modelXml: string): ParsedExportObject[] {
-    const objects: ParsedExportObject[] = [];
-    const objectPattern = /<object\b([^>]*)>([\s\S]*?)<\/object>/g;
-
-    for (const match of modelXml.matchAll(objectPattern)) {
-        const body = match[2];
-        if (!body.includes('<mesh>')) continue;
-
-        const edges = new Map<string, number>();
-        const addEdge = (a: number, b: number) => {
-            const key = a < b ? `${a}|${b}` : `${b}|${a}`;
-            edges.set(key, (edges.get(key) ?? 0) + 1);
-        };
-
-        let triangleCount = 0;
-        const trianglePattern = /<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)" \/>/g;
-        for (const triangleMatch of body.matchAll(trianglePattern)) {
-            const a = Number(triangleMatch[1]);
-            const b = Number(triangleMatch[2]);
-            const c = Number(triangleMatch[3]);
-            addEdge(a, b);
-            addEdge(b, c);
-            addEdge(c, a);
-            triangleCount++;
-        }
-
-        let badEdgeCount = 0;
-        for (const count of edges.values()) {
-            if (count !== 2) badEdgeCount++;
-        }
-
-        objects.push({
-            id: getAttribute(match[1], 'id'),
-            name: getAttribute(match[1], 'name'),
-            materialIndex: Number(getAttribute(match[1], 'pindex')),
-            triangleCount,
-            badEdgeCount,
-        });
-    }
-
-    return objects;
-}
-
 test('3MF export merges Flat Paint parts into one object per filament', async () => {
-    installFileReaderPolyfill();
-    const { exportObjectTo3MFBlob } = await loadExport3mfModule();
     const { layout, root } = await buildFixturePartMeshes();
 
-    const blob = await exportObjectTo3MFBlob(root);
-    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
-    const modelFile = zip.file('3D/3dmodel.model');
-    const settingsFile = zip.file('Metadata/model_settings.config');
-    const projectFile = zip.file('Metadata/project_settings.config');
-    assert.ok(modelFile && settingsFile && projectFile, '3MF archive should contain model files');
-
-    const modelXml = await modelFile.async('string');
-    const modelSettingsXml = await settingsFile.async('string');
-    const projectSettings = JSON.parse(await projectFile.async('string')) as {
-        filament_colour: string[];
-    };
-
-    const objects = parse3mfMeshObjects(modelXml);
+    const { modelXml, modelSettingsXml, projectSettings } = await export3mfArchive(root);
+    const objects = parseMeshObjects(modelXml);
     const distinctGroups = new Set(layout.parts.map((part) => part.exportGroup));
 
     assert.equal(
@@ -593,8 +464,7 @@ test('3MF export merges Flat Paint parts into one object per filament', async ()
 
     // Base materials hold physical filament colors. The clear carrier has its
     // own material slot so slicers do not merge it with a real white filament.
-    const baseMaterials = Array.from(modelXml.matchAll(/<base name="([0-9A-F]{6})"/g), (m) => m[1]);
-    assert.deepEqual(baseMaterials, ['D8FFF8', '000000', 'FFFFFF']);
+    assert.deepEqual(parseBaseMaterialNames(modelXml), ['D8FFF8', '000000', 'FFFFFF']);
     assert.deepEqual(
         objects.map((object) => object.materialIndex),
         [0, 1, 2],
@@ -603,12 +473,7 @@ test('3MF export merges Flat Paint parts into one object per filament', async ()
     assert.deepEqual(projectSettings.filament_colour, ['#D8FFF8', '#000000', '#FFFFFF']);
 
     // Slicer metadata: one part entry per object with matching extruders.
-    const partExtruders = Array.from(
-        modelSettingsXml.matchAll(
-            /<part\b[^>]*id="(\d+)"[^>]*>[\s\S]*?<metadata key="extruder" value="(\d+)"/g
-        ),
-        (m) => [m[1], Number(m[2])] as const
-    );
+    const partExtruders = [...parseModelSettingsPartExtruders(modelSettingsXml)];
     assert.deepEqual(
         partExtruders.map(([, extruder]) => extruder),
         [1, 2, 3],
@@ -624,7 +489,7 @@ test('3MF export merges Flat Paint parts into one object per filament', async ()
     for (const object of objects) {
         assert.ok(object.triangleCount > 0, `${object.name} should contain triangles`);
         assert.equal(
-            object.badEdgeCount,
+            object.topology.badEdgeCount,
             0,
             `${object.name} should consist of closed shells (bad edges found)`
         );
@@ -632,8 +497,6 @@ test('3MF export merges Flat Paint parts into one object per filament', async ()
 });
 
 test('face-up Flat Paint 3MF omits the transparent carrier object and material', async () => {
-    installFileReaderPolyfill();
-    const { exportObjectTo3MFBlob } = await loadExport3mfModule();
     const layout = buildFlatPaintLayout({
         ...FIXTURE,
         orientation: 'face-up',
@@ -641,32 +504,25 @@ test('face-up Flat Paint 3MF omits the transparent carrier object and material',
     });
     const { root } = await buildFixturePartMeshes(layout);
 
-    const blob = await exportObjectTo3MFBlob(root);
-    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
-    const modelFile = zip.file('3D/3dmodel.model');
-    assert.ok(modelFile, '3MF archive should contain a model file');
-
-    const modelXml = await modelFile.async('string');
-    const objects = parse3mfMeshObjects(modelXml);
-    const baseMaterials = Array.from(
-        modelXml.matchAll(/<base name="([0-9A-F]{6})"/g),
-        (match) => match[1]
-    );
+    const { modelXml } = await export3mfArchive(root);
+    const objects = parseMeshObjects(modelXml);
 
     assert.deepEqual(
         objects.map((object) => object.name),
         ['Flat Paint filament (#000000)', 'Flat Paint filament (#FFFFFF)']
     );
-    assert.deepEqual(baseMaterials, ['000000', 'FFFFFF']);
+    assert.deepEqual(parseBaseMaterialNames(modelXml), ['000000', 'FFFFFF']);
     assert.equal(modelXml.includes('transparent carrier'), false);
     for (const object of objects) {
-        assert.equal(object.badEdgeCount, 0, `${object.name} should contain only closed shells`);
+        assert.equal(
+            object.topology.badEdgeCount,
+            0,
+            `${object.name} should contain only closed shells`
+        );
     }
 });
 
 test('smooth Flat Paint exports closed filament shells at every strength and orientation', async (t) => {
-    installFileReaderPolyfill();
-    const { exportObjectTo3MFBlob } = await loadExport3mfModule();
     for (const orientation of ['face-up', 'face-down'] as const) {
         for (const strength of ['none', 'minimal', 'medium', 'aggressive'] as const) {
             await t.test(`${orientation}, ${strength}`, async () => {
@@ -679,10 +535,10 @@ test('smooth Flat Paint exports closed filament shells at every strength and ori
                     firstLayerThickness: 0.2,
                 });
                 const { root } = await buildFixturePartMeshes(layout, strength, layerCounts);
-                const blob = await exportObjectTo3MFBlob(root, { smoothMeshingStrength: strength });
-                const zip = await JSZip.loadAsync(await blob.arrayBuffer());
-                const xml = await zip.file('3D/3dmodel.model')!.async('string');
-                const objects = parse3mfMeshObjects(xml);
+                const { modelXml: xml } = await export3mfArchive(root, {
+                    smoothMeshingStrength: strength,
+                });
+                const objects = parseMeshObjects(xml);
                 assert.equal(objects.length, new Set(layout.parts.map((p) => p.exportGroup)).size);
                 assert.equal(xml.includes('transparent carrier'), orientation === 'face-down');
                 assert.ok(
@@ -690,7 +546,8 @@ test('smooth Flat Paint exports closed filament shells at every strength and ori
                         `<metadata name="Kromacut:SmoothMeshingStrength">${strength}</metadata>`
                     )
                 );
-                for (const object of objects) assert.equal(object.badEdgeCount, 0, object.name);
+                for (const object of objects)
+                    assert.equal(object.topology.badEdgeCount, 0, object.name);
                 const expectedTriangles = root.children.reduce(
                     (sum, child) => sum + (child as THREE.Mesh).geometry.getIndex()!.count / 3,
                     0

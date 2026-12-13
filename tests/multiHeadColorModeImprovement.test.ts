@@ -1,31 +1,29 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { loadViteModule } from './helpers/viteModule.ts';
 import { readPngFixture, testAssetsRoot } from './imageFixtures.ts';
 import type { PrinterLayer } from '../src/lib/multiHeadAnalysis.ts';
 import type { ThreeDControlsStateShape } from '../src/types/index.ts';
 import { buildMultiHeadSchedule } from '../src/lib/multiHeadSchedule.ts';
+import * as autoPaint from '../src/lib/autoPaint.ts';
+import {
+    expandZonesToPrinterLayers,
+    buildColorStack,
+    buildPixelData,
+} from '../src/lib/multiHeadAnalysis.ts';
+import { runMultiHeadLayerAnalysisColorFirst } from '../src/lib/multiHeadAnalysisColorFirst.ts';
+import { buildPerColorLayerColors } from '../src/lib/patchedLayersToPlan.ts';
+import { deltaE2000 } from '../src/lib/colorDifference.ts';
+import {
+    multiHeadBuildSnapshot,
+    getMultiHeadRoutingPlan,
+    MIN_MULTI_HEAD_PREDICTED_GAIN,
+} from '../src/lib/multiHeadBuild.ts';
+import { fitAppearanceRankModel } from '../src/lib/appearanceModel.ts';
+import { fingerprintAppearanceFilaments } from '../src/lib/appearanceProfile.ts';
+import { parseProfileFile, importProfiles } from '../src/lib/profileManager.ts';
 
 // Real Palette Proof and Matrix evidence, both grouping modes, original surfaces.
-
-const autoPaint =
-    await loadViteModule<typeof import('../src/lib/autoPaint.ts')>('/src/lib/autoPaint.ts');
-const { expandZonesToPrinterLayers, buildColorStack, buildPixelData } =
-    await loadViteModule<typeof import('../src/lib/multiHeadAnalysis.ts')>(
-        '/src/lib/multiHeadAnalysis.ts'
-    );
-const { runMultiHeadLayerAnalysisColorFirst } = await loadViteModule<
-    typeof import('../src/lib/multiHeadAnalysisColorFirst.ts')
->('/src/lib/multiHeadAnalysisColorFirst.ts');
-const { buildPerColorLayerColors } = await loadViteModule<
-    typeof import('../src/lib/patchedLayersToPlan.ts')
->('/src/lib/patchedLayersToPlan.ts');
-const { deltaE2000 } = await loadViteModule<typeof import('../src/lib/colorDifference.ts')>(
-    '/src/lib/colorDifference.ts'
-);
-const { multiHeadBuildSnapshot, getMultiHeadRoutingPlan, MIN_MULTI_HEAD_PREDICTED_GAIN } =
-    await loadViteModule<typeof import('../src/lib/multiHeadBuild.ts')>('/src/lib/multiHeadBuild.ts');
 
 const LAYER_HEIGHT = 0.08;
 const FIRST_LAYER_HEIGHT = 0.4;
@@ -62,9 +60,6 @@ function paletteFromImage(path: string): Array<{ hex: string; count: number }> {
 }
 
 const colors = paletteFromImage(`${testAssetsRoot}/rocco__source.png`);
-const { fitAppearanceRankModel } = await loadViteModule<typeof import('../src/lib/appearanceModel.ts')>('/src/lib/appearanceModel.ts');
-const { fingerprintAppearanceFilaments } = await loadViteModule<typeof import('../src/lib/appearanceProfile.ts')>('/src/lib/appearanceProfile.ts');
-const { parseProfileFile, importProfiles } = await loadViteModule<typeof import('../src/lib/profileManager.ts')>('/src/lib/profileManager.ts');
 const parsed = parseProfileFile(readFileSync(`${testAssetsRoot}/performance/8-colors-frontlit-2026-08-26/profile.kfil`, 'utf8'));
 assert.ok(parsed);
 const profile = importProfiles([], parsed).imported[0];

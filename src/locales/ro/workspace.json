@@ -280,9 +280,6 @@
     "multiPlateOnline": "MOD CU MAI MULTE PLĂCI ACTIV",
     "experimentalFeature": "funcție experimentală"
   },
-  "multiImageMode": {
-    "multiImageModeComingSoon": "Mod cu mai multe imagini — în curând."
-  },
   "adjustments": {
     "exposure": "Expunere",
     "contrast": "Contrast",
@@ -309,9 +306,7 @@
     "droppedAtPosition": "Elementul reordonabil „{{item}}” a fost plasat la poziția {{position}} din {{total}}.",
     "droppedUnchanged": "Elementul reordonabil „{{item}}” a fost plasat. Nu s-a efectuat nicio modificare.",
     "cancelled": "Reordonarea a fost anulată. Elementul reordonabil „{{item}}” a revenit la poziția {{position}} din {{total}}.",
-    "instructionsVertical": "Pentru a prelua un element reordonabil, apasă Spațiu sau Enter. În timpul tragerii, folosește săgețile Sus și Jos pentru a-l muta. Apasă din nou Spațiu sau Enter pentru a-l plasa în noua poziție, ori Escape pentru a anula.",
-    "instructionsHorizontal": "Pentru a prelua un element reordonabil, apasă Spațiu sau Enter. În timpul tragerii, folosește săgețile Stânga și Dreapta pentru a-l muta. Apasă din nou Spațiu sau Enter pentru a-l plasa în noua poziție, ori Escape pentru a anula.",
-    "instructionsGrid": "Pentru a prelua un element reordonabil, apasă Spațiu sau Enter. În timpul tragerii, folosește săgețile pentru a-l muta. Apasă din nou Spațiu sau Enter pentru a-l plasa în noua poziție, ori Escape pentru a anula."
+    "instructionsVertical": "Pentru a prelua un element reordonabil, apasă Spațiu sau Enter. În timpul tragerii, folosește săgețile Sus și Jos pentru a-l muta. Apasă din nou Spațiu sau Enter pentru a-l plasa în noua poziție, ori Escape pentru a anula."
   },
   "startScreen": {
     "title": "Plasează o imagine pentru a începe",

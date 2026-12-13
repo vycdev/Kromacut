@@ -1,14 +1,14 @@
-import JSZip from 'jszip';
 import type { StackMatrixCalibrationV1 } from './appearanceProfile';
-import { normalizeHexColor } from './colorUtils';
-import { MINIMAL_PROJECT_SETTINGS, KROMACUT_CONFIG } from './slicerDefaults';
-import { stackMatrixPhysicalSize } from './stackMatrixCalibration';
-import { escapeXmlAttribute } from './xml';
-
-interface Mesh {
-    vertices: number[];
-    triangles: number[];
-}
+import { stackMatrixPhysicalSize } from './stackMatrixCalibration.ts';
+import {
+    calibrationArchive,
+    calibrationAssembly,
+    calibrationPart,
+    materialXml,
+    meshXml,
+    uuid,
+    type IndexedMesh as Mesh,
+} from './calibration3mf.ts';
 
 interface MeshPart {
     filamentIndex: number;
@@ -66,40 +66,6 @@ function appendBox(
         0, 4, 3, 4, 7,
     ];
     for (const index of faces) mesh.triangles.push(base + index);
-}
-
-function materialColor(hex: string): string {
-    return `${normalizeHexColor(hex, '#808080').toUpperCase()}FF`;
-}
-
-function uuid(): string {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-        return crypto.randomUUID();
-    }
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
-        const random = (Math.random() * 16) | 0;
-        return (character === 'x' ? random : (random & 0x3) | 0x8).toString(16);
-    });
-}
-
-async function meshXml(mesh: Mesh, yieldIfNeeded?: () => Promise<void>): Promise<string> {
-    const vertices: string[] = ['<vertices>'];
-    for (let index = 0; index < mesh.vertices.length; index += 3) {
-        if (yieldIfNeeded && index > 0 && index % 24_576 === 0) await yieldIfNeeded();
-        vertices.push(
-            `<vertex x="${mesh.vertices[index].toFixed(6)}" y="${mesh.vertices[index + 1].toFixed(6)}" z="${mesh.vertices[index + 2].toFixed(6)}"/>`
-        );
-    }
-    vertices.push('</vertices>');
-    const triangles: string[] = ['<triangles>'];
-    for (let index = 0; index < mesh.triangles.length; index += 3) {
-        if (yieldIfNeeded && index > 0 && index % 24_576 === 0) await yieldIfNeeded();
-        triangles.push(
-            `<triangle v1="${mesh.triangles[index]}" v2="${mesh.triangles[index + 1]}" v3="${mesh.triangles[index + 2]}"/>`
-        );
-    }
-    triangles.push('</triangles>');
-    return `<mesh>${vertices.join('')}${triangles.join('')}</mesh>`;
 }
 
 function cellOrigin(
@@ -236,45 +202,30 @@ export async function generateStackMatrix3mf(record: StackMatrixCalibrationV1): 
         });
     });
 
-    const materialId = 1;
-    let nextObjectId = 2;
-    const partObjectIds: number[] = [];
     const objects: string[] = [];
     const partSettings: string[] = [];
-    for (const part of meshParts) {
+    const partIds: number[] = [];
+    for (const { mesh, filamentIndex, name } of meshParts) {
         if (yieldIfNeeded) await yieldIfNeeded();
-        const objectId = nextObjectId++;
-        partObjectIds.push(objectId);
-        const geometryXml = await meshXml(part.mesh, yieldIfNeeded);
-        objects.push(
-            `<object id="${objectId}" p:UUID="${uuid()}" type="model" pid="${materialId}" pindex="${part.filamentIndex}" name="${escapeXmlAttribute(part.name)}">${geometryXml}</object>`
+        const id = partIds.length + 2;
+        partIds.push(id);
+        const part = calibrationPart(
+            id,
+            name,
+            filamentIndex + 1,
+            await meshXml(mesh, 6, yieldIfNeeded)
         );
-        partSettings.push(
-            `  <part id="${objectId}" subtype="normal_part">\n` +
-                `   <metadata key="name" value="${escapeXmlAttribute(part.name)}"/>\n` +
-                `   <metadata key="extruder" value="${part.filamentIndex + 1}"/>\n` +
-                `  </part>\n`
-        );
+        objects.push(part.object);
+        partSettings.push(part.settings);
     }
-    const parentId = nextObjectId++;
-    objects.push(
-        `<object id="${parentId}" p:UUID="${uuid()}" type="model" name="Kromacut Stack Matrix"><components>` +
-            partObjectIds
-                .map((objectId) => `<component objectid="${objectId}" p:UUID="${uuid()}"/>`)
-                .join('') +
-            `</components></object>`
-    );
-    const materials = record.filaments
-        .map(
-            (filament) =>
-                `<base name="${escapeXmlAttribute(filament.name)}" displaycolor="${materialColor(filament.color)}"/>`
-        )
-        .join('');
+    const parentId = partIds.length + 2;
+    objects.push(calibrationAssembly(parentId, 'Kromacut Stack Matrix', partIds));
+    const materials = record.filaments.map((f) => materialXml(f.name, f.color)).join('');
     const model =
         `<?xml version="1.0" encoding="UTF-8"?>\n` +
         `<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p">` +
         `<metadata name="BambuStudio:3mfVersion">1</metadata>` +
-        `<resources><basematerials id="${materialId}">${materials}</basematerials>${objects.join('')}</resources>` +
+        `<resources><basematerials id="1">${materials}</basematerials>${objects.join('')}</resources>` +
         `<build p:UUID="${uuid()}"><item objectid="${parentId}" p:UUID="${uuid()}"/></build>` +
         `</model>`;
     const modelSettings =
@@ -289,41 +240,12 @@ export async function generateStackMatrix3mf(record: StackMatrixCalibrationV1): 
         `  <model_instance><metadata key="object_id" value="${parentId}"/><metadata key="instance_id" value="0"/></model_instance>\n` +
         ` </plate>\n` +
         `</config>`;
-    const filamentCount = record.filaments.length;
-    const expand = <T>(value: T): T[] => Array(filamentCount).fill(value);
-    const projectSettings = {
-        ...MINIMAL_PROJECT_SETTINGS,
-        layer_height: String(record.process.layerHeight),
-        initial_layer_print_height: String(record.process.firstLayerHeight),
-        filament_colour: record.filaments.map((filament) => filament.color),
-        filament_type: expand('PLA'),
-        filament_settings_id: expand('Generic PLA @Kromacut 0.4 nozzle'),
-        filament_vendor: expand('Generic'),
-    };
-
-    const zip = new JSZip();
-    zip.file(
-        '[Content_Types].xml',
-        `<?xml version="1.0" encoding="UTF-8"?>\n` +
-            `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
-            `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
-            `<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>` +
-            `<Default Extension="config" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>` +
-            `<Default Extension="json" ContentType="application/json"/>` +
-            `</Types>`
+    return calibrationArchive(
+        model,
+        modelSettings,
+        record.filaments.map((f) => f.color),
+        record.process.layerHeight,
+        record.process.firstLayerHeight,
+        record
     );
-    zip.file(
-        '_rels/.rels',
-        `<?xml version="1.0" encoding="UTF-8"?>\n` +
-            `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-            `<Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>` +
-            `<Relationship Target="/Metadata/model_settings.config" Id="rel1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>` +
-            `</Relationships>`
-    );
-    zip.file('3D/3dmodel.model', model);
-    zip.file('Metadata/model_settings.config', modelSettings);
-    zip.file('Metadata/project_settings.config', JSON.stringify(projectSettings, null, 4));
-    zip.file('Metadata/kromacut-stack-matrix.json', JSON.stringify(record, null, 2));
-    zip.file('Metadata/kromacut.config', KROMACUT_CONFIG);
-    return zip.generateAsync({ type: 'blob', mimeType: 'model/3mf' });
 }

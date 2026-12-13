@@ -1,36 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import JSZip from 'jszip';
 
 import { assertValidXml10Members } from './helpers/xml.ts';
-import { withViteTestServer } from './helpers/viteModule.ts';
+import { load3mfZip } from './helpers/archive3mf.ts';
+import * as matrix from '../src/lib/stackMatrixCalibration.ts';
+import * as exporter from '../src/lib/stackMatrixExport.ts';
+import * as profile from '../src/lib/appearanceProfile.ts';
+import * as model from '../src/lib/appearanceModel.ts';
+import * as alignment from '../src/lib/stackMatrixPhotoAlignment.ts';
 import { deltaE2000Lab } from '../src/lib/colorDifference.ts';
 import { fingerprintJson } from '../src/lib/fingerprint.ts';
 import { adaptiveStackMatrixFixture } from './helpers/adaptiveStackMatrixFixture.ts';
 
-type MatrixModule = typeof import('../src/lib/stackMatrixCalibration.ts');
-type ExportModule = typeof import('../src/lib/stackMatrixExport.ts');
-type ProfileModule = typeof import('../src/lib/appearanceProfile.ts');
-type ModelModule = typeof import('../src/lib/appearanceModel.ts');
-type AlignmentModule = typeof import('../src/lib/stackMatrixPhotoAlignment.ts');
-
-async function loadModules(): Promise<
-    [MatrixModule, ExportModule, ProfileModule, ModelModule, AlignmentModule]
-> {
-    return withViteTestServer(async (server) => {
-        return [
-            (await server.ssrLoadModule('/src/lib/stackMatrixCalibration.ts')) as MatrixModule,
-            (await server.ssrLoadModule('/src/lib/stackMatrixExport.ts')) as ExportModule,
-            (await server.ssrLoadModule('/src/lib/appearanceProfile.ts')) as ProfileModule,
-            (await server.ssrLoadModule('/src/lib/appearanceModel.ts')) as ModelModule,
-            (await server.ssrLoadModule(
-                '/src/lib/stackMatrixPhotoAlignment.ts'
-            )) as AlignmentModule,
-        ];
-    });
-}
-
-const modules = loadModules();
+const CREATED_AT = '2026-08-07T10:00:00.000Z';
+const COMPLETED_AT = '2026-08-07T11:00:00.000Z';
 
 const filaments = [
     { id: 'black', color: '#101010', td: 0.45, name: 'Black' },
@@ -38,8 +21,76 @@ const filaments = [
     { id: 'white', color: '#f4f2ea', td: 1.2, name: 'White' },
 ];
 
-test('Stack Matrix backing defaults to the lightest selected filament', async () => {
-    const [matrix] = await modules;
+const labObj = (lab: readonly [number, number, number]) => ({ L: lab[0], a: lab[1], b: lab[2] });
+
+type StackMatrixRecord = ReturnType<typeof matrix.buildStackMatrixCalibration>;
+
+function planMatrix(
+    maximumSamples = 8,
+    overrides: Partial<Parameters<typeof matrix.buildStackMatrixCalibration>[1]> = {},
+    targetFilaments = filaments,
+    createdAt = CREATED_AT
+) {
+    return matrix.buildStackMatrixCalibration(
+        targetFilaments,
+        { ...options(maximumSamples), ...overrides },
+        createdAt
+    );
+}
+
+function completeMatrix(
+    planned: StackMatrixRecord,
+    colors:
+        | Array<[number, number, number]>
+        | ((sample: StackMatrixRecord['samples'][number], index: number) => [number, number, number]) = (
+        sample
+    ) => [...sample.predictedColor.rgb],
+    extra: {
+        photoName?: string;
+        completedAt?: string;
+        alignment?: Parameters<typeof matrix.completeStackMatrixCalibration>[5];
+    } = {}
+) {
+    const resolved =
+        typeof colors === 'function' ? planned.samples.map((sample, i) => colors(sample, i)) : colors;
+    return matrix.completeStackMatrixCalibration(
+        planned,
+        resolved,
+        extra.photoName ?? 'matrix.jpg',
+        false,
+        extra.completedAt ?? COMPLETED_AT,
+        extra.alignment
+    );
+}
+
+function appearanceWithMatrices(records: readonly StackMatrixRecord[]) {
+    let appearance = profile.createEmptyAppearanceProfile();
+    for (const record of records) {
+        appearance = profile.upsertStackMatrixCalibration(appearance, record);
+    }
+    return appearance;
+}
+
+function fitMatrices(
+    records: readonly StackMatrixRecord[],
+    targetFilaments = filaments,
+    contextOverrides: Partial<Parameters<typeof model.fitAppearanceRankModel>[1]> = {}
+) {
+    return model.fitAppearanceRankModel(appearanceWithMatrices(records), {
+        filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(targetFilaments),
+        layerHeight: 0.08,
+        firstLayerHeight: 0.2,
+        transitionOpacity: 0.9,
+        filaments: targetFilaments,
+        ...contextOverrides,
+    });
+}
+
+async function exportMatrix3mfZip(record: StackMatrixRecord) {
+    return load3mfZip(await exporter.generateStackMatrix3mf(record));
+}
+
+test('Stack Matrix backing defaults to the lightest selected filament', () => {
     assert.equal(
         matrix.lightestStackMatrixFilamentId([
             { id: 'dark', color: '#101010' },
@@ -85,8 +136,7 @@ function matrixPrefix(
     ];
 }
 
-test('Stack Matrix enumerates every recipe when it fits and builds a printable foundation', async () => {
-    const [matrix] = await modules;
+test('Stack Matrix enumerates every recipe when it fits and builds a printable foundation', () => {
     const record = matrix.buildStackMatrixCalibration(
         filaments,
         options(64),
@@ -104,8 +154,7 @@ test('Stack Matrix enumerates every recipe when it fits and builds a printable f
     assert.equal(record.grid.gap, 0);
 });
 
-test('HD-gamut selection is deterministic and retains every pure-filament recipe', async () => {
-    const [matrix] = await modules;
+test('HD-gamut selection is deterministic and retains every pure-filament recipe', () => {
     const first = matrix.buildStackMatrixCalibration(
         filaments,
         options(8),
@@ -130,8 +179,7 @@ test('HD-gamut selection is deterministic and retains every pure-filament recipe
     }
 });
 
-test('Stack Matrix supports a 45 by 45 board capacity', async () => {
-    const [matrix] = await modules;
+test('Stack Matrix supports a 45 by 45 board capacity', () => {
     const expandedFilaments = [
         ...filaments,
         { id: 'blue', color: '#2050df', td: 0.65, name: 'Blue' },
@@ -152,8 +200,7 @@ test('Stack Matrix supports a 45 by 45 board capacity', async () => {
     assert.deepEqual(matrix.stackMatrixPhysicalSize(record), { width: 235, height: 235 });
 });
 
-test('maximum Stack Matrix planning stays bounded for eight filaments and six layers', async () => {
-    const [matrix] = await modules;
+test('maximum Stack Matrix planning stays bounded for eight filaments and six layers', () => {
     const expandedFilaments = [
         ...filaments,
         { id: 'blue', color: '#2050df', td: 0.65, name: 'Blue' },
@@ -179,8 +226,7 @@ test('maximum Stack Matrix planning stays bounded for eight filaments and six la
     }
 });
 
-test('Stack Matrix normalizes a zero or undersized first layer before geometry and metadata', async () => {
-    const [matrix, , profile] = await modules;
+test('Stack Matrix normalizes a zero or undersized first layer before geometry and metadata', () => {
     for (const firstLayerHeight of [0, 0.04]) {
         const record = matrix.buildStackMatrixCalibration(
             filaments,
@@ -217,8 +263,7 @@ test('Stack Matrix normalizes a zero or undersized first layer before geometry a
     );
 });
 
-test('photo sampling reads perspective-addressed cells and completes the persisted LUT', async () => {
-    const [matrix] = await modules;
+test('photo sampling reads perspective-addressed cells and completes the persisted LUT', () => {
     const record = matrix.buildStackMatrixCalibration(
         filaments.slice(0, 2),
         options(64),
@@ -266,8 +311,7 @@ test('photo sampling reads perspective-addressed cells and completes the persist
     );
 });
 
-test('photo sampling keeps every inset inside its own cell under strong perspective', async () => {
-    const [matrix, , , , alignment] = await modules;
+test('photo sampling keeps every inset inside its own cell under strong perspective', () => {
     const record = matrix.buildStackMatrixCalibration(
         filaments.slice(0, 2),
         options(8),
@@ -319,8 +363,7 @@ test('photo sampling keeps every inset inside its own cell under strong perspect
     );
 });
 
-test('Stack Matrix photo rotation preserves pixels and swaps image dimensions', async () => {
-    const [, , , , alignment] = await modules;
+test('Stack Matrix photo rotation preserves pixels and swaps image dimensions', () => {
     const pixels = new Uint8ClampedArray([
         1, 0, 0, 255, 2, 0, 0, 255, 3, 0, 0, 255, 4, 0, 0, 255, 5, 0, 0, 255, 6, 0, 0, 255,
     ]);
@@ -348,8 +391,7 @@ test('Stack Matrix photo rotation preserves pixels and swaps image dimensions', 
     assert.deepEqual(channelValues(counterclockwise.pixels), [2, 4, 6, 1, 3, 5]);
 });
 
-test('photo alignment expands marker centers into the exact board template', async () => {
-    const [, , , , alignment] = await modules;
+test('photo alignment expands marker centers into the exact board template', () => {
     const corners = [
         { x: 50, y: 40 },
         { x: 350, y: 60 },
@@ -374,8 +416,7 @@ test('photo alignment expands marker centers into the exact board template', asy
     assert.ok(outer[2].y > corners[2].y);
 });
 
-test('photo alignment constrains dragged corners before the projected grid can diverge', async () => {
-    const [, , , , alignment] = await modules;
+test('photo alignment constrains dragged corners before the projected grid can diverge', () => {
     const corners = [
         { x: 50, y: 50 },
         { x: 450, y: 50 },
@@ -400,8 +441,7 @@ test('photo alignment constrains dragged corners before the projected grid can d
     );
 });
 
-test('constrained corner dragging smoothly catches up without path-dependent validity', async () => {
-    const [, , , , alignment] = await modules;
+test('constrained corner dragging smoothly catches up without path-dependent validity', () => {
     let corners = [
         { x: 50, y: 50 },
         { x: 450, y: 50 },
@@ -441,8 +481,7 @@ test('constrained corner dragging smoothly catches up without path-dependent val
     assert.deepEqual(corners[1], validTarget);
 });
 
-test('photo alignment auto-detects a contrasting matrix board and falls back safely', async () => {
-    const [, , , , alignment] = await modules;
+test('photo alignment auto-detects a contrasting matrix board and falls back safely', () => {
     const width = 320;
     const height = 260;
     const pixels = new Uint8ClampedArray(width * height * 4);
@@ -477,8 +516,7 @@ test('photo alignment auto-detects a contrasting matrix board and falls back saf
     assert.equal(fallback.corners.length, 4);
 });
 
-test('photo alignment rectifies the full board around its marker centers', async () => {
-    const [, , , , alignment] = await modules;
+test('photo alignment rectifies the full board around its marker centers', () => {
     const width = 240;
     const height = 180;
     const pixels = new Uint8ClampedArray(width * height * 4);
@@ -518,14 +556,8 @@ test('photo alignment rectifies the full board around its marker centers', async
 });
 
 test('Stack Matrix 3MF keeps every mesh object manifold and embeds its immutable plan', async () => {
-    const [matrix, exporter] = await modules;
-    const record = matrix.buildStackMatrixCalibration(
-        filaments,
-        options(8),
-        '2026-08-07T10:00:00.000Z'
-    );
-    const blob = await exporter.generateStackMatrix3mf(record);
-    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+    const record = planMatrix(8);
+    const zip = await exportMatrix3mfZip(record);
     const model = await zip.file('3D/3dmodel.model')?.async('string');
     const metadata = await zip.file('Metadata/kromacut-stack-matrix.json')?.async('string');
 
@@ -574,7 +606,6 @@ test('Stack Matrix 3MF keeps every mesh object manifold and embeds its immutable
 });
 
 test('Stack Matrix 3MF sanitizes arbitrary names in every XML member', async () => {
-    const [matrix, exporter] = await modules;
     const unsafeName = `Black\u0001 & < > " ' \ud800 \u{1f308}`;
     const safeName = `Black\uFFFD &amp; &lt; &gt; &quot; &apos; \uFFFD \u{1f308}`;
     const record = matrix.buildStackMatrixCalibration(
@@ -583,8 +614,7 @@ test('Stack Matrix 3MF sanitizes arbitrary names in every XML member', async () 
         '2026-08-07T10:00:00.000Z'
     );
 
-    const blob = await exporter.generateStackMatrix3mf(record);
-    const members = await assertValidXml10Members(await JSZip.loadAsync(await blob.arrayBuffer()));
+    const members = await assertValidXml10Members(await exportMatrix3mfZip(record));
 
     assert.ok(members['3D/3dmodel.model'].includes(safeName));
     assert.ok(members['Metadata/model_settings.config'].includes(safeName));
@@ -652,7 +682,6 @@ function assertClosedOutwardMatrixMeshes(meshes: ReturnType<typeof matrixMeshObj
 }
 
 async function paddedMatrixExportFixture(depth: number) {
-    const [matrix] = await modules;
     const record = matrix.buildStackMatrixCalibration(
         filaments,
         { ...options(8), layerHeight: 0.04 },
@@ -705,11 +734,9 @@ async function paddedMatrixExportFixture(depth: number) {
 }
 
 test('adaptive Stack Matrix 3MF keeps padded recipes flat, correctly colored, and manifold at 64 layers', async () => {
-    const [matrix, exporter] = await modules;
     for (const depth of [12, 64]) {
         const record = await paddedMatrixExportFixture(depth);
-        const blob = await exporter.generateStackMatrix3mf(record);
-        const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+        const zip = await exportMatrix3mfZip(record);
         const model = await zip.file('3D/3dmodel.model')!.async('string');
         const metadata = JSON.parse(
             await zip.file('Metadata/kromacut-stack-matrix.json')!.async('string')
@@ -791,7 +818,6 @@ test('adaptive Stack Matrix 3MF keeps padded recipes flat, correctly colored, an
 });
 
 test('a 0.40 mm Matrix with a 0.10 mm first layer exports exactly 0.50 mm of closed geometry', async () => {
-    const [matrix, exporter] = await modules;
     const record = matrix.buildStackMatrixCalibration(filaments, {
         layerHeight: 0.04,
         firstLayerHeight: 0.1,
@@ -801,9 +827,7 @@ test('a 0.40 mm Matrix with a 0.10 mm first layer exports exactly 0.50 mm of clo
     });
     assert.deepEqual(record.foundationLayerThicknesses, [0.1]);
     assert.equal(record.stackLayerCount, 10);
-    const zip = await JSZip.loadAsync(
-        await (await exporter.generateStackMatrix3mf(record)).arrayBuffer()
-    );
+    const zip = await exportMatrix3mfZip(record);
     const meshes = matrixMeshObjects(await zip.file('3D/3dmodel.model')!.async('string'));
     assertClosedOutwardMatrixMeshes(meshes);
     assert.equal(
@@ -819,7 +843,6 @@ test('a 0.40 mm Matrix with a 0.10 mm first layer exports exactly 0.50 mm of clo
 });
 
 test('saved thick Matrix foundations and ungrouped cell positions survive import and re-export unchanged', async () => {
-    const [, exporter, profile] = await modules;
     const original = adaptiveStackMatrixFixture();
     const appearance = { ...profile.createEmptyAppearanceProfile(), stackMatrices: [original] };
     const restored = profile.sanitizeAppearanceProfile(structuredClone(appearance))!
@@ -830,21 +853,16 @@ test('saved thick Matrix foundations and ungrouped cell positions survive import
         restored.samples.map((sample) => sample.recipeLayerCount),
         [2, 20, 1]
     );
-    const modelXml = async (record: typeof original) => {
-        const zip = await JSZip.loadAsync(
-            await (await exporter.generateStackMatrix3mf(record)).arrayBuffer()
-        );
-        return (await zip.file('3D/3dmodel.model')!.async('string')).replace(
+    const modelXml = async (record: typeof original) =>
+        (await (await exportMatrix3mfZip(record)).file('3D/3dmodel.model')!.async('string')).replace(
             / p:UUID="[^"]*"/g,
             ''
         );
-    };
     assert.equal(await modelXml(restored), await modelXml(original));
     assert.deepEqual(appearance.stackMatrices[0], original);
 });
 
 test('adaptive Stack Matrix 3MF coalesces padding and pure references without changing legacy cubes', async () => {
-    const [matrix, exporter] = await modules;
     const adaptive = await paddedMatrixExportFixture(64);
     const expectedRuns = adaptive.samples.reduce(
         (sum, sample) =>
@@ -853,9 +871,7 @@ test('adaptive Stack Matrix 3MF coalesces padding and pure references without ch
                 .length,
         0
     );
-    const zip = await JSZip.loadAsync(
-        await (await exporter.generateStackMatrix3mf(adaptive)).arrayBuffer()
-    );
+    const zip = await exportMatrix3mfZip(adaptive);
     const adaptiveMeshes = matrixMeshObjects(await zip.file('3D/3dmodel.model')!.async('string'));
     assert.equal(
         adaptiveMeshes.reduce((sum, mesh) => sum + mesh.vertices.length / 8, 0),
@@ -865,9 +881,7 @@ test('adaptive Stack Matrix 3MF coalesces padding and pure references without ch
 
     const legacy = matrix.buildStackMatrixCalibration(filaments, options(8));
     assert.equal(legacy.schemaVersion, 1);
-    const legacyZip = await JSZip.loadAsync(
-        await (await exporter.generateStackMatrix3mf(legacy)).arrayBuffer()
-    );
+    const legacyZip = await exportMatrix3mfZip(legacy);
     const legacyMeshes = matrixMeshObjects(
         await legacyZip.file('3D/3dmodel.model')!.async('string')
     );
@@ -878,39 +892,13 @@ test('adaptive Stack Matrix 3MF coalesces padding and pure references without ch
     );
 });
 
-test('completed Stack Matrix samples become measured anchors without global fit observations', async () => {
-    const [matrix, , profile, model] = await modules;
-    const planned = matrix.buildStackMatrixCalibration(
-        filaments,
-        options(8),
-        '2026-08-07T10:00:00.000Z'
-    );
-    const colors = planned.samples.map(
-        (sample, index) =>
-            [
-                sample.predictedColor.rgb[0],
-                Math.min(255, sample.predictedColor.rgb[1] + index + 1),
-                sample.predictedColor.rgb[2],
-            ] as [number, number, number]
-    );
-    const completed = matrix.completeStackMatrixCalibration(
-        planned,
-        colors,
-        'matrix.jpg',
-        false,
-        '2026-08-07T11:00:00.000Z'
-    );
-    const appearance = profile.upsertStackMatrixCalibration(
-        profile.createEmptyAppearanceProfile(),
-        completed
-    );
-    const fitted = model.fitAppearanceRankModel(appearance, {
-        filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(filaments),
-        layerHeight: 0.08,
-        firstLayerHeight: 0.2,
-        transitionOpacity: 0.9,
-        filaments,
-    });
+test('completed Stack Matrix samples become measured anchors without global fit observations', () => {
+    const completed = completeMatrix(planMatrix(8), (sample, index) => [
+        sample.predictedColor.rgb[0],
+        Math.min(255, sample.predictedColor.rgb[1] + index + 1),
+        sample.predictedColor.rgb[2],
+    ]);
+    const fitted = fitMatrices([completed]);
 
     assert.equal(fitted.observationCount, 0);
     assert.equal(fitted.applied, false);
@@ -940,37 +928,13 @@ test('completed Stack Matrix samples become measured anchors without global fit 
     assert.equal(resolved.predictionConfidence.nearestMeasuredDeltaE, 0);
 });
 
-test('conditional Matrix validation uses the deployed neighbor selection and support fade', async () => {
-    const [matrix, , profile, model] = await modules;
-    const planned = matrix.buildStackMatrixCalibration(
-        filaments,
-        options(64),
-        '2026-08-07T10:00:00.000Z'
-    );
-    const completed = matrix.completeStackMatrixCalibration(
-        planned,
-        planned.samples.map(
-            (sample, index) =>
-                [
-                    sample.predictedColor.rgb[0],
-                    Math.min(255, sample.predictedColor.rgb[1] + index + 1),
-                    sample.predictedColor.rgb[2],
-                ] as [number, number, number]
-        ),
-        'matrix.jpg',
-        false,
-        '2026-08-07T11:00:00.000Z'
-    );
-    const fitted = model.fitAppearanceRankModel(
-        profile.upsertStackMatrixCalibration(profile.createEmptyAppearanceProfile(), completed),
-        {
-            filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(filaments),
-            layerHeight: 0.08,
-            firstLayerHeight: 0.2,
-            transitionOpacity: 0.9,
-            filaments,
-        }
-    );
+test('conditional Matrix validation uses the deployed neighbor selection and support fade', () => {
+    const completed = completeMatrix(planMatrix(64), (sample, index) => [
+        sample.predictedColor.rgb[0],
+        Math.min(255, sample.predictedColor.rgb[1] + index + 1),
+        sample.predictedColor.rgb[2],
+    ]);
+    const fitted = fitMatrices([completed]);
     const lut = fitted.empiricalLuts[0];
     for (const heldOut of lut.samples) {
         const withheld = {
@@ -984,47 +948,25 @@ test('conditional Matrix validation uses the deployed neighbor selection and sup
             ),
         };
         const resolved = model.resolveAppearanceRankModel(
-            { L: heldOut.predictedLab[0], a: heldOut.predictedLab[1], b: heldOut.predictedLab[2] },
+            labObj(heldOut.predictedLab),
             withheld,
             matrixPrefix(completed, heldOut.recipeFilamentIds)
         );
-        const error = deltaE2000Lab(resolved.lab, {
-            L: heldOut.measuredLab[0],
-            a: heldOut.measuredLab[1],
-            b: heldOut.measuredLab[2],
-        });
+        const error = deltaE2000Lab(resolved.lab, labObj(heldOut.measuredLab));
         assert.ok(Math.abs(error - heldOut.crossValidationDeltaE!) < 1e-8, heldOut.id);
     }
 });
 
-test('all compatible Stack Matrix samples jointly refit physical optics without crossing process boundaries', async () => {
-    const [matrix, , profile, model] = await modules;
+test('all compatible Stack Matrix samples jointly refit physical optics without crossing process boundaries', () => {
     // This fitter test requires an opaque base; new boards no longer add it
     // automatically when their selected first layer would be translucent.
-    const planned = matrix.buildStackMatrixCalibration(
-        filaments,
-        { ...options(64), firstLayerHeight: 0.6 },
-        '2026-08-07T10:00:00.000Z'
-    );
-    const measuredColors = planned.samples.map(
-        (sample) =>
-            [
-                Math.max(0, Math.min(255, Math.round(sample.predictedColor.rgb[0] * 0.88 + 7))),
-                Math.max(0, Math.min(255, Math.round(sample.predictedColor.rgb[1] * 0.78 + 12))),
-                Math.max(0, Math.min(255, Math.round(sample.predictedColor.rgb[2] * 1.08 - 5))),
-            ] as [number, number, number]
-    );
-    const completed = matrix.completeStackMatrixCalibration(
-        planned,
-        measuredColors,
-        'matrix.jpg',
-        false,
-        '2026-08-07T11:00:00.000Z'
-    );
-    const appearance = profile.upsertStackMatrixCalibration(
-        profile.createEmptyAppearanceProfile(),
-        completed
-    );
+    const planned = planMatrix(64, { firstLayerHeight: 0.6 });
+    const completed = completeMatrix(planned, (sample) => [
+        Math.max(0, Math.min(255, Math.round(sample.predictedColor.rgb[0] * 0.88 + 7))),
+        Math.max(0, Math.min(255, Math.round(sample.predictedColor.rgb[1] * 0.78 + 12))),
+        Math.max(0, Math.min(255, Math.round(sample.predictedColor.rgb[2] * 1.08 - 5))),
+    ]);
+    const appearance = appearanceWithMatrices([completed]);
     const context = {
         filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(filaments),
         layerHeight: 0.08,
@@ -1062,33 +1004,13 @@ test('all compatible Stack Matrix samples jointly refit physical optics without 
     assert.equal(wrongProfile.effectiveOptics?.sampleCount, 0);
 });
 
-test('Stack Matrix LUT uses an exact photographed recipe only with its measured substrate', async () => {
-    const [matrix, , profile, model] = await modules;
-    const planned = matrix.buildStackMatrixCalibration(
-        filaments,
-        options(8),
-        '2026-08-07T10:00:00.000Z'
-    );
-    const measuredColors = planned.samples.map(
-        (_, index) => [30 + index, 150 + index, 45 + index] as [number, number, number]
-    );
-    const completed = matrix.completeStackMatrixCalibration(
-        planned,
-        measuredColors,
-        'matrix.jpg',
-        false,
-        '2026-08-07T11:00:00.000Z'
-    );
-    const fitted = model.fitAppearanceRankModel(
-        profile.upsertStackMatrixCalibration(profile.createEmptyAppearanceProfile(), completed),
-        {
-            filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(filaments),
-            layerHeight: 0.08,
-            firstLayerHeight: 0.2,
-            transitionOpacity: 0.9,
-            filaments,
-        }
-    );
+test('Stack Matrix LUT uses an exact photographed recipe only with its measured substrate', () => {
+    const completed = completeMatrix(planMatrix(8), (_, index) => [
+        30 + index,
+        150 + index,
+        45 + index,
+    ]);
+    const fitted = fitMatrices([completed]);
     const lut = fitted.empiricalLuts[0];
     const sample = lut.samples.find((candidate) => new Set(candidate.recipeFilamentIds).size > 1)!;
     const bareRecipe = sample.recipeFilamentIds.map((filamentId) => ({
@@ -1106,48 +1028,24 @@ test('Stack Matrix LUT uses an exact photographed recipe only with its measured 
 
     assert.equal(resolved.empiricalMatch?.kind, 'exact');
     assert.deepEqual(resolved.empiricalMatch?.sampleIds, [sample.id]);
-    assert.deepEqual(resolved.lab, {
-        L: sample.measuredLab[0],
-        a: sample.measuredLab[1],
-        b: sample.measuredLab[2],
-    });
+    assert.deepEqual(resolved.lab, labObj(sample.measuredLab));
     assert.equal(resolved.exactAnchor?.id, sample.exactAnchorId);
     assert.equal(mismatched.empiricalMatch, undefined);
     assert.equal(mismatched.exactAnchor, undefined);
     assert.notDeepEqual(mismatched.lab, resolved.lab);
 });
 
-test('Stack Matrix exact colors require their measured or optically equivalent backing', async () => {
-    const [matrix, , profile, model] = await modules;
+test('Stack Matrix exact colors require their measured or optically equivalent backing', () => {
     const opaqueFilaments = [
         { id: 'backing', color: '#f4f2ea', td: 1.2, name: 'Backing' },
         { id: 'opaque', color: '#202020', td: 0.01, name: 'Opaque' },
     ];
-    const planned = matrix.buildStackMatrixCalibration(
-        opaqueFilaments,
-        {
-            ...options(8),
-            backingFilamentId: 'backing',
-        },
-        '2026-08-07T10:00:00.000Z'
+    const completed = completeMatrix(
+        planMatrix(8, { backingFilamentId: 'backing' }, opaqueFilaments),
+        undefined,
+        { photoName: 'opaque-matrix.jpg' }
     );
-    const completed = matrix.completeStackMatrixCalibration(
-        planned,
-        planned.samples.map((sample) => [...sample.predictedColor.rgb]),
-        'opaque-matrix.jpg',
-        false,
-        '2026-08-07T11:00:00.000Z'
-    );
-    const fitted = model.fitAppearanceRankModel(
-        profile.upsertStackMatrixCalibration(profile.createEmptyAppearanceProfile(), completed),
-        {
-            filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(opaqueFilaments),
-            layerHeight: 0.08,
-            firstLayerHeight: 0.2,
-            transitionOpacity: 0.9,
-            filaments: opaqueFilaments,
-        }
-    );
+    const fitted = fitMatrices([completed], opaqueFilaments);
     const lut = fitted.empiricalLuts[0];
     const sample = lut.samples.find((candidate) =>
         candidate.recipeFilamentIds.every((filamentId) => filamentId === 'opaque')
@@ -1182,31 +1080,28 @@ test('Stack Matrix exact colors require their measured or optically equivalent b
         },
     ];
 
-    const mismatched = model.resolveAppearanceRankModel(
-        { L: sample.predictedLab[0], a: sample.predictedLab[1], b: sample.predictedLab[2] },
-        fitted,
-        [...wrongFoundation, ...bareRecipe]
-    );
+    const predicted = labObj(sample.predictedLab);
+    const mismatched = model.resolveAppearanceRankModel(predicted, fitted, [
+        ...wrongFoundation,
+        ...bareRecipe,
+    ]);
     const resolved = model.resolveAppearanceRankModel(
-        { L: sample.predictedLab[0], a: sample.predictedLab[1], b: sample.predictedLab[2] },
+        predicted,
         fitted,
         matrixPrefix(completed, sample.recipeFilamentIds)
     );
-    const equivalent = model.resolveAppearanceRankModel(
-        { L: sample.predictedLab[0], a: sample.predictedLab[1], b: sample.predictedLab[2] },
-        fitted,
-        [...equivalentFoundation, ...bareRecipe]
-    );
-    const translucentMismatch = model.resolveAppearanceRankModel(
-        { L: sample.predictedLab[0], a: sample.predictedLab[1], b: sample.predictedLab[2] },
-        fitted,
-        [...translucentBackingOverWrongSubstrate, ...bareRecipe]
-    );
-    const thinNominalBacking = model.resolveAppearanceRankModel(
-        { L: sample.predictedLab[0], a: sample.predictedLab[1], b: sample.predictedLab[2] },
-        fitted,
-        [{ filamentId: 'backing', filamentColor: '#f4f2ea', thickness: 0.08 }, ...bareRecipe]
-    );
+    const equivalent = model.resolveAppearanceRankModel(predicted, fitted, [
+        ...equivalentFoundation,
+        ...bareRecipe,
+    ]);
+    const translucentMismatch = model.resolveAppearanceRankModel(predicted, fitted, [
+        ...translucentBackingOverWrongSubstrate,
+        ...bareRecipe,
+    ]);
+    const thinNominalBacking = model.resolveAppearanceRankModel(predicted, fitted, [
+        { filamentId: 'backing', filamentColor: '#f4f2ea', thickness: 0.08 },
+        ...bareRecipe,
+    ]);
     assert.equal(thinNominalBacking.empiricalMatch, undefined);
 
     assert.equal(anchor.suffixLayers.length, lut.stackLayerCount);
@@ -1223,53 +1118,23 @@ test('Stack Matrix exact colors require their measured or optically equivalent b
     assert.equal(translucentMismatch.empiricalMatch, undefined);
     assert.equal(translucentMismatch.exactAnchor, undefined);
     assert.equal(resolved.empiricalMatch?.kind, 'exact');
-    assert.deepEqual(resolved.lab, {
-        L: sample.measuredLab[0],
-        a: sample.measuredLab[1],
-        b: sample.measuredLab[2],
-    });
+    assert.deepEqual(resolved.lab, labObj(sample.measuredLab));
     assert.equal(equivalent.empiricalMatch?.kind, 'exact');
     assert.deepEqual(equivalent.lab, resolved.lab);
 });
 
-test('Stack Matrix LUT keeps exact recipes recovered by earlier compatible matrices', async () => {
-    const [matrix, , profile, model] = await modules;
-    const olderPlan = matrix.buildStackMatrixCalibration(
-        filaments,
-        options(64),
-        '2026-07-01T10:00:00.000Z'
+test('Stack Matrix LUT keeps exact recipes recovered by earlier compatible matrices', () => {
+    const older = completeMatrix(
+        planMatrix(64, {}, filaments, '2026-07-01T10:00:00.000Z'),
+        (_, index) => [40 + index, 90 + index, 120],
+        { photoName: 'older.jpg', completedAt: '2026-07-01T11:00:00.000Z' }
     );
-    const older = matrix.completeStackMatrixCalibration(
-        olderPlan,
-        olderPlan.samples.map(
-            (_, index) => [40 + index, 90 + index, 120] as [number, number, number]
-        ),
-        'older.jpg',
-        false,
-        '2026-07-01T11:00:00.000Z'
+    const newer = completeMatrix(
+        planMatrix(8, {}, filaments, '2026-08-01T10:00:00.000Z'),
+        undefined,
+        { photoName: 'newer.jpg', completedAt: '2026-08-01T11:00:00.000Z' }
     );
-    const newerPlan = matrix.buildStackMatrixCalibration(
-        filaments,
-        options(8),
-        '2026-08-01T10:00:00.000Z'
-    );
-    const newer = matrix.completeStackMatrixCalibration(
-        newerPlan,
-        newerPlan.samples.map((sample) => [...sample.predictedColor.rgb]),
-        'newer.jpg',
-        false,
-        '2026-08-01T11:00:00.000Z'
-    );
-    let appearance = profile.createEmptyAppearanceProfile();
-    appearance = profile.upsertStackMatrixCalibration(appearance, older);
-    appearance = profile.upsertStackMatrixCalibration(appearance, newer);
-    const fitted = model.fitAppearanceRankModel(appearance, {
-        filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(filaments),
-        layerHeight: 0.08,
-        firstLayerHeight: 0.2,
-        transitionOpacity: 0.9,
-        filaments,
-    });
+    const fitted = fitMatrices([older, newer]);
 
     assert.equal(fitted.empiricalLuts.length, 2);
     assert.equal(fitted.exactAnchors.length, older.samples.length + newer.samples.length);
@@ -1282,49 +1147,27 @@ test('Stack Matrix LUT keeps exact recipes recovered by earlier compatible matri
     assert.ok(recovered, 'the exhaustive earlier matrix should contain a recipe absent later');
     const prefix = matrixPrefix(older, recovered.recipeFilamentIds);
 
-    const resolved = model.resolveAppearanceRankModel(
-        {
-            L: recovered.predictedLab[0],
-            a: recovered.predictedLab[1],
-            b: recovered.predictedLab[2],
-        },
-        fitted,
-        prefix
-    );
+    const resolved = model.resolveAppearanceRankModel(labObj(recovered.predictedLab), fitted, prefix);
 
     assert.equal(resolved.empiricalMatch?.kind, 'exact');
     assert.deepEqual(resolved.empiricalMatch?.lutIds, [`empirical-lut:${older.id}`]);
     assert.deepEqual(resolved.empiricalMatch?.sampleIds, [recovered.id]);
-    assert.deepEqual(resolved.lab, {
-        L: recovered.measuredLab[0],
-        a: recovered.measuredLab[1],
-        b: recovered.measuredLab[2],
-    });
+    assert.deepEqual(resolved.lab, labObj(recovered.measuredLab));
 });
 
-test('Stack Matrix aggregation weights alignment, coverage, recency, and cross-matrix agreement', async () => {
-    const [matrix, , profile, model] = await modules;
+test('Stack Matrix aggregation weights alignment, coverage, recency, and cross-matrix agreement', () => {
     const makeCompleted = (
         maximumSamples: number,
         createdAt: string,
         completedAt: string,
         colors: (index: number) => [number, number, number],
-        alignment: { alignmentConfidence: number; alignmentMethod: 'detected' | 'manual' }
-    ) => {
-        const planned = matrix.buildStackMatrixCalibration(
-            filaments,
-            options(maximumSamples),
-            createdAt
-        );
-        return matrix.completeStackMatrixCalibration(
-            planned,
-            planned.samples.map((_, index) => colors(index)),
-            `${createdAt}.jpg`,
-            false,
+        alignmentInfo: { alignmentConfidence: number; alignmentMethod: 'detected' | 'manual' }
+    ) =>
+        completeMatrix(planMatrix(maximumSamples, {}, filaments, createdAt), (_, i) => colors(i), {
+            photoName: `${createdAt}.jpg`,
             completedAt,
-            { ...alignment, alignmentVerified: true }
-        );
-    };
+            alignment: { ...alignmentInfo, alignmentVerified: true },
+        });
     const agreeingColor = (index: number): [number, number, number] => [80 + index, 100, 125];
     const oldest = makeCompleted(
         64,
@@ -1347,17 +1190,7 @@ test('Stack Matrix aggregation weights alignment, coverage, recency, and cross-m
         () => [230, 20, 220],
         { alignmentConfidence: 0.2, alignmentMethod: 'detected' }
     );
-    let appearance = profile.createEmptyAppearanceProfile();
-    for (const completed of [oldest, agreeing, outlier]) {
-        appearance = profile.upsertStackMatrixCalibration(appearance, completed);
-    }
-    const fitted = model.fitAppearanceRankModel(appearance, {
-        filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(filaments),
-        layerHeight: 0.08,
-        firstLayerHeight: 0.2,
-        transitionOpacity: 0.9,
-        filaments,
-    });
+    const fitted = fitMatrices([oldest, agreeing, outlier]);
     const byMatrixId = new Map(fitted.empiricalLuts.map((lut) => [lut.sourceMatrixId, lut]));
     const oldestLut = byMatrixId.get(oldest.id)!;
     const agreeingLut = byMatrixId.get(agreeing.id)!;
@@ -1375,11 +1208,7 @@ test('Stack Matrix aggregation weights alignment, coverage, recency, and cross-m
     )!;
     const prefix = matrixPrefix(agreeing, agreeingSample.recipeFilamentIds);
     const resolved = model.resolveAppearanceRankModel(
-        {
-            L: agreeingSample.predictedLab[0],
-            a: agreeingSample.predictedLab[1],
-            b: agreeingSample.predictedLab[2],
-        },
+        labObj(agreeingSample.predictedLab),
         fitted,
         prefix
     );
@@ -1402,45 +1231,24 @@ test('Stack Matrix aggregation weights alignment, coverage, recency, and cross-m
     ]);
 });
 
-test('Stack Matrix aggregation combines overlapping interpolation from every compatible board', async () => {
-    const [matrix, , profile, model] = await modules;
-    const exhaustive = matrix.buildStackMatrixCalibration(
-        filaments,
-        options(64),
-        '2026-06-01T09:00:00.000Z'
-    );
+test('Stack Matrix aggregation combines overlapping interpolation from every compatible board', () => {
+    const exhaustive = planMatrix(64, {}, filaments, '2026-06-01T09:00:00.000Z');
     const inputs: Array<[string, readonly [number, number, number]]> = [
         ['2026-07-01T10:00:00.000Z', [35, 120, 70]],
         ['2026-08-01T10:00:00.000Z', [55, 145, 90]],
     ];
-    const completed = inputs.map(([createdAt, baseColor], matrixIndex) => {
-        const planned = matrix.buildStackMatrixCalibration(filaments, options(8), createdAt);
-        return matrix.completeStackMatrixCalibration(
-            planned,
-            planned.samples.map(
-                (_, sampleIndex) =>
-                    [
-                        baseColor[0] + sampleIndex,
-                        baseColor[1] + sampleIndex,
-                        baseColor[2] + sampleIndex,
-                    ] as [number, number, number]
-            ),
-            `matrix-${matrixIndex}.jpg`,
-            false,
-            createdAt.replace('10:00', '11:00')
-        );
-    });
-    let appearance = profile.createEmptyAppearanceProfile();
-    for (const record of completed) {
-        appearance = profile.upsertStackMatrixCalibration(appearance, record);
-    }
-    const fitted = model.fitAppearanceRankModel(appearance, {
-        filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(filaments),
-        layerHeight: 0.08,
-        firstLayerHeight: 0.2,
-        transitionOpacity: 0.9,
-        filaments,
-    });
+    const completed = inputs.map(([createdAt, baseColor], matrixIndex) =>
+        completeMatrix(
+            planMatrix(8, {}, filaments, createdAt),
+            (_, sampleIndex) => [
+                baseColor[0] + sampleIndex,
+                baseColor[1] + sampleIndex,
+                baseColor[2] + sampleIndex,
+            ],
+            { photoName: `matrix-${matrixIndex}.jpg`, completedAt: createdAt.replace('10:00', '11:00') }
+        )
+    );
+    const fitted = fitMatrices(completed);
     const firstLut = fitted.empiricalLuts[0];
     const measuredRecipes = new Set(
         firstLut.samples.map((sample) => sample.recipeFilamentIds.join())
@@ -1451,11 +1259,7 @@ test('Stack Matrix aggregation combines overlapping interpolation from every com
     const prefix = matrixPrefix(completed[0], missing);
     const nearbyBase = firstLut.samples[0].predictedLab;
 
-    const resolved = model.resolveAppearanceRankModel(
-        { L: nearbyBase[0], a: nearbyBase[1], b: nearbyBase[2] },
-        fitted,
-        prefix
-    );
+    const resolved = model.resolveAppearanceRankModel(labObj(nearbyBase), fitted, prefix);
 
     assert.equal(resolved.empiricalMatch?.kind, 'interpolated');
     assert.equal(resolved.empiricalMatch?.lutIds.length, 2);
@@ -1468,37 +1272,14 @@ test('Stack Matrix aggregation combines overlapping interpolation from every com
     );
 });
 
-test('Stack Matrix LUT interpolates nearby photographed recipes and falls back outside coverage', async () => {
-    const [matrix, , profile, model] = await modules;
-    const exhaustive = matrix.buildStackMatrixCalibration(
-        filaments,
-        options(64),
-        '2026-08-07T09:00:00.000Z'
-    );
-    const planned = matrix.buildStackMatrixCalibration(
-        filaments,
-        options(8),
-        '2026-08-07T10:00:00.000Z'
-    );
-    const completed = matrix.completeStackMatrixCalibration(
-        planned,
-        planned.samples.map(
-            (_, index) => [25 + index * 2, 145 + index * 3, 35 + index] as [number, number, number]
-        ),
-        'matrix.jpg',
-        false,
-        '2026-08-07T11:00:00.000Z'
-    );
-    const fitted = model.fitAppearanceRankModel(
-        profile.upsertStackMatrixCalibration(profile.createEmptyAppearanceProfile(), completed),
-        {
-            filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(filaments),
-            layerHeight: 0.08,
-            firstLayerHeight: 0.2,
-            transitionOpacity: 0.9,
-            filaments,
-        }
-    );
+test('Stack Matrix LUT interpolates nearby photographed recipes and falls back outside coverage', () => {
+    const exhaustive = planMatrix(64, {}, filaments, '2026-08-07T09:00:00.000Z');
+    const completed = completeMatrix(planMatrix(8), (_, index) => [
+        25 + index * 2,
+        145 + index * 3,
+        35 + index,
+    ]);
+    const fitted = fitMatrices([completed]);
     const lut = fitted.empiricalLuts[0];
     const measuredRecipeKeys = new Set(
         lut.samples.map((sample) => sample.recipeFilamentIds.join())
@@ -1519,15 +1300,11 @@ test('Stack Matrix LUT interpolates nearby photographed recipes and falls back o
         )!;
     assert.ok(missing, 'the sparse matrix should leave an interpolatable recipe unmeasured');
     const prefix = matrixPrefix(completed, missing);
-    const nearbyBase = lut.samples[0].predictedLab;
+    const nearbyBase = labObj(lut.samples[0].predictedLab);
 
-    const interpolated = model.resolveAppearanceRankModel(
-        { L: nearbyBase[0], a: nearbyBase[1], b: nearbyBase[2] },
-        fitted,
-        prefix
-    );
+    const interpolated = model.resolveAppearanceRankModel(nearbyBase, fitted, prefix);
     const mismatchedSubstrate = model.resolveAppearanceRankModel(
-        { L: nearbyBase[0], a: nearbyBase[1], b: nearbyBase[2] },
+        nearbyBase,
         fitted,
         prefix.slice(-lut.stackLayerCount)
     );
@@ -1535,111 +1312,53 @@ test('Stack Matrix LUT interpolates nearby photographed recipes and falls back o
 
     assert.equal(interpolated.empiricalMatch?.kind, 'interpolated');
     assert.ok((interpolated.empiricalMatch?.sampleIds.length ?? 0) >= 2);
-    assert.notDeepEqual(interpolated.lab, {
-        L: nearbyBase[0],
-        a: nearbyBase[1],
-        b: nearbyBase[2],
-    });
+    assert.notDeepEqual(interpolated.lab, nearbyBase);
     assert.equal(mismatchedSubstrate.empiricalMatch, undefined);
-    assert.deepEqual(mismatchedSubstrate.lab, {
-        L: nearbyBase[0],
-        a: nearbyBase[1],
-        b: nearbyBase[2],
-    });
+    assert.deepEqual(mismatchedSubstrate.lab, nearbyBase);
     assert.equal(outside.empiricalMatch, undefined);
     assert.deepEqual(outside.lab, { L: 100, a: 200, b: 200 });
 });
 
-test('Stack Matrix subset evidence applies to its full owner profile and legacy subset plans', async () => {
-    const [matrix, , profile, model] = await modules;
+test('Stack Matrix subset evidence applies to its full owner profile and legacy subset plans', () => {
     const subset = filaments.slice(0, 2);
     const fullFingerprint = profile.fingerprintAppearanceFilaments(filaments);
     for (const ownerProfileFingerprint of [fullFingerprint, undefined]) {
-        const planned = matrix.buildStackMatrixCalibration(
-            subset,
-            { ...options(8), ownerProfileFingerprint },
-            '2026-08-07T10:00:00.000Z'
-        );
-        const completed = matrix.completeStackMatrixCalibration(
-            planned,
-            planned.samples.map((sample) => [...sample.predictedColor.rgb]),
-            'matrix.jpg',
-            false,
-            '2026-08-07T11:00:00.000Z',
+        const completed = completeMatrix(
+            planMatrix(8, { ownerProfileFingerprint }, subset),
+            undefined,
             {
-                alignmentConfidence: 0.9,
-                alignmentMethod: 'detected',
-                alignmentVerified: true,
+                alignment: {
+                    alignmentConfidence: 0.9,
+                    alignmentMethod: 'detected',
+                    alignmentVerified: true,
+                },
             }
         );
-        const appearance = profile.upsertStackMatrixCalibration(
-            profile.createEmptyAppearanceProfile(),
-            completed
-        );
-        const fitted = model.fitAppearanceRankModel(appearance, {
+        const fitted = fitMatrices([completed], filaments, {
             filamentProfileFingerprint: fullFingerprint,
-            layerHeight: 0.08,
-            firstLayerHeight: 0.2,
-            transitionOpacity: 0.9,
-            filaments,
         });
         assert.equal(fitted.exactAnchors.length, completed.samples.length);
         assert.equal(fitted.empiricalLuts[0].samples.length, completed.samples.length);
     }
 });
 
-test('Stack Matrix anchors ignore alignments explicitly saved as unverified', async () => {
-    const [matrix, , profile, model] = await modules;
-    const planned = matrix.buildStackMatrixCalibration(
-        filaments,
-        options(8),
-        '2026-08-07T10:00:00.000Z'
-    );
-    const completed = matrix.completeStackMatrixCalibration(
-        planned,
-        planned.samples.map((sample) => [...sample.predictedColor.rgb]),
-        'matrix.jpg',
-        false,
-        '2026-08-07T11:00:00.000Z',
-        {
+test('Stack Matrix anchors ignore alignments explicitly saved as unverified', () => {
+    const completed = completeMatrix(planMatrix(8), undefined, {
+        alignment: {
             alignmentConfidence: 0.2,
             alignmentMethod: 'detected',
             alignmentVerified: false,
-        }
-    );
-    const fitted = model.fitAppearanceRankModel(
-        profile.upsertStackMatrixCalibration(profile.createEmptyAppearanceProfile(), completed),
-        {
-            filamentProfileFingerprint: profile.fingerprintAppearanceFilaments(filaments),
-            layerHeight: 0.08,
-            firstLayerHeight: 0.2,
-            transitionOpacity: 0.9,
-            filaments,
-        }
-    );
+        },
+    });
+    const fitted = fitMatrices([completed]);
 
     assert.equal(fitted.exactAnchors.length, 0);
     assert.equal(fitted.empiricalLuts.length, 0);
 });
 
-test('Stack Matrix profile sanitation preserves bounded evidence and drops invalid recipes', async () => {
-    const [matrix, , profile] = await modules;
-    const planned = matrix.buildStackMatrixCalibration(
-        filaments,
-        options(8),
-        '2026-08-07T10:00:00.000Z'
-    );
-    const completed = matrix.completeStackMatrixCalibration(
-        planned,
-        planned.samples.map((sample) => [...sample.predictedColor.rgb]),
-        'matrix.jpg',
-        false,
-        '2026-08-07T11:00:00.000Z'
-    );
-    const appearance = profile.upsertStackMatrixCalibration(
-        profile.createEmptyAppearanceProfile(),
-        completed
-    );
+test('Stack Matrix profile sanitation preserves bounded evidence and drops invalid recipes', () => {
+    const completed = completeMatrix(planMatrix(8));
+    const appearance = appearanceWithMatrices([completed]);
     const sanitized = profile.sanitizeAppearanceProfile(JSON.parse(JSON.stringify(appearance)));
     assert.deepEqual(sanitized?.stackMatrices, [completed]);
 
@@ -1648,30 +1367,18 @@ test('Stack Matrix profile sanitation preserves bounded evidence and drops inval
     assert.deepEqual(profile.sanitizeAppearanceProfile(tampered)?.stackMatrices, []);
 });
 
-test('Stack Matrix retention never evicts completed evidence when a new plan is added', async () => {
-    const [matrix, , profile] = await modules;
-    let appearance = profile.createEmptyAppearanceProfile();
-    for (let index = 0; index < 4; index++) {
-        const planned = matrix.buildStackMatrixCalibration(
-            filaments,
-            options(8),
-            `2026-08-0${index + 1}T10:00:00.000Z`
-        );
-        appearance = profile.upsertStackMatrixCalibration(
-            appearance,
-            matrix.completeStackMatrixCalibration(
-                planned,
-                planned.samples.map((sample) => [...sample.predictedColor.rgb]),
-                `matrix-${index}.jpg`,
-                false,
-                `2026-08-0${index + 1}T11:00:00.000Z`
-            )
-        );
-    }
-    appearance = profile.upsertStackMatrixCalibration(
-        appearance,
-        matrix.buildStackMatrixCalibration(filaments, options(8), '2026-08-07T10:00:00.000Z')
+test('Stack Matrix retention never evicts completed evidence when a new plan is added', () => {
+    const completed = Array.from({ length: 4 }, (_, index) =>
+        completeMatrix(
+            planMatrix(8, {}, filaments, `2026-08-0${index + 1}T10:00:00.000Z`),
+            undefined,
+            {
+                photoName: `matrix-${index}.jpg`,
+                completedAt: `2026-08-0${index + 1}T11:00:00.000Z`,
+            }
+        )
     );
+    const appearance = appearanceWithMatrices([...completed, planMatrix(8)]);
 
     assert.equal(appearance.stackMatrices?.length, 5);
     assert.equal(
@@ -1690,29 +1397,15 @@ test('Stack Matrix retention never evicts completed evidence when a new plan is 
     );
 });
 
-test('Stack Matrix completion preserves reviewed alignment evidence through sanitation', async () => {
-    const [matrix, , profile] = await modules;
-    const planned = matrix.buildStackMatrixCalibration(
-        filaments,
-        options(8),
-        '2026-08-07T10:00:00.000Z'
-    );
-    const completed = matrix.completeStackMatrixCalibration(
-        planned,
-        planned.samples.map((sample) => [...sample.predictedColor.rgb]),
-        'matrix.jpg',
-        false,
-        '2026-08-07T11:00:00.000Z',
-        {
+test('Stack Matrix completion preserves reviewed alignment evidence through sanitation', () => {
+    const completed = completeMatrix(planMatrix(8), undefined, {
+        alignment: {
             alignmentConfidence: 0.63,
             alignmentMethod: 'manual',
             alignmentVerified: true,
-        }
-    );
-    const appearance = profile.upsertStackMatrixCalibration(
-        profile.createEmptyAppearanceProfile(),
-        completed
-    );
+        },
+    });
+    const appearance = appearanceWithMatrices([completed]);
     const sanitized = profile.sanitizeAppearanceProfile(structuredClone(appearance));
 
     assert.equal(sanitized?.stackMatrices?.[0].alignmentConfidence, 0.63);

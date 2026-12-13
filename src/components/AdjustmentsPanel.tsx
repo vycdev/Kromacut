@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
-import { Check, RotateCcw } from 'lucide-react';
+import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
+import { Check } from 'lucide-react';
 import type { SliderDef } from '@/lib/sliderDefs';
 
 interface Props {
@@ -146,16 +146,12 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                     ) : undefined
                 }
                 actions={
-                    <button
-                        type="button"
+                    <ResetButton
                         onClick={handleResetAll}
                         disabled={allDefault}
                         title={t('adjustmentsPanel.resetAllAdjustmentsToDefault')}
-                        aria-label={t('adjustmentsPanel.resetAllAdjustments')}
-                        className="h-7 w-7 flex-shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-amber-600 hover:bg-amber-600/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground select-none cursor-pointer"
-                    >
-                        <RotateCcw className="w-4 h-4" />
-                    </button>
+                        ariaLabel={t('adjustmentsPanel.resetAllAdjustments')}
+                    />
                 }
             >
                 <div className="space-y-4">
@@ -177,8 +173,8 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                                   ? ` ${s.unit}`
                                                   : ''}
                                         </span>
-                                        <button
-                                            type="button"
+                                        <ResetButton
+                                            size="sm"
                                             onClick={(e) => {
                                                 e.preventDefault();
                                                 e.stopPropagation();
@@ -188,13 +184,10 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                             title={t('adjustmentsPanel.resetSettingDefault', {
                                                 setting: t(s.labelKey),
                                             })}
-                                            aria-label={t('adjustmentsPanel.resetSetting', {
+                                            ariaLabel={t('adjustmentsPanel.resetSetting', {
                                                 setting: t(s.labelKey),
                                             })}
-                                            className="h-5 w-5 flex-shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-amber-600 hover:bg-amber-600/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground select-none cursor-pointer"
-                                        >
-                                            <RotateCcw className="w-3.5 h-3.5" />
-                                        </button>
+                                        />
                                     </div>
                                 </div>
                                 <Slider

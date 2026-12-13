@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { canvasToPngBlob } from './canvasTools';
 import { createImageCanvas, validateCanvasImageFile } from '../lib/imageCanvas';
 import {
     fitsProjectImage,
@@ -32,9 +33,7 @@ export function useProjectWorkspace({
         // Reject an oversized image before encoding all of it.
         if (!fitsProjectImage(imageCanvas.width, imageCanvas.height)) throw new Error('tooLarge');
         const state = { ...captureSettings(), name };
-        const image = await new Promise<Blob | null>((resolve) =>
-            imageCanvas.toBlob(resolve, 'image/png')
-        );
+        const image = await canvasToPngBlob(imageCanvas);
         if (!image) throw new Error('image');
         await inspectProjectImage(image);
         return { state, image };

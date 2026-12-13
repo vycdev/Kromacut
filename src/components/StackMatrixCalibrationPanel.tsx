@@ -32,7 +32,9 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { hexLuminance } from '@/lib/colorUtils';
 import { saveBlobToFile } from '@/hooks/saveBlobToFile';
+import type { ProfileManagerState } from '@/hooks/useProfileManager';
 import type { Filament } from '@/types';
 import type { AutoPaintProfile } from '@/lib/profileManager';
 import {
@@ -79,9 +81,7 @@ interface StackMatrixCalibrationPanelProps {
     layerHeight: number;
     firstLayerHeight: number;
     profile?: AutoPaintProfile;
-    profileDirty?: boolean;
-    onUpsert?: (record: StackMatrixCalibrationV1) => void;
-    onDelete?: (matrixId: string) => void;
+    profileManager: ProfileManagerState;
 }
 
 interface LoadedPhoto {
@@ -145,14 +145,6 @@ function formatMatrixThickness(thickness: number): string {
     });
 }
 
-function swatchLuminance(hex: string): number {
-    const value = hex.replace(/^#/, '');
-    const channels = [0, 2, 4].map((offset) =>
-        Number.parseInt(value.slice(offset, offset + 2), 16)
-    );
-    return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
-}
-
 function stacksEqual(left: readonly number[], right: readonly number[]): boolean {
     return left.length === right.length && left.every((value, index) => value === right[index]);
 }
@@ -170,22 +162,61 @@ function cornerMarkerColor(record: StackMatrixCalibrationV1, cornerIndex: number
     );
 }
 
-function recordLabel(record: StackMatrixCalibrationV1): string {
-    const date = new Date(record.createdAt).toLocaleString(i18n.resolvedLanguage, {
+function formatCalibrationTimestamp(iso: string): string {
+    return new Date(iso).toLocaleString(i18n.resolvedLanguage, {
         month: 'short',
         day: 'numeric',
         hour: 'numeric',
         minute: '2-digit',
     });
+}
+
+function recordLabel(record: StackMatrixCalibrationV1): string {
     return translate('calibration:matrix.recordLabel', {
         count: record.samples.length,
-        date,
+        date: formatCalibrationTimestamp(record.createdAt),
         status: translate(
             record.status === 'complete'
                 ? 'calibration:matrix.calibrated'
                 : 'calibration:matrix.awaitingPhoto'
         ),
     });
+}
+
+function isAutoDetectedEstimate(estimate: MatrixCornerEstimate | null): boolean {
+    return Boolean(estimate && estimate.method === 'detected' && estimate.confidence >= 0.55);
+}
+
+function MatrixSwitchCard({
+    id,
+    label,
+    description,
+    checked,
+    onCheckedChange,
+    disabled,
+    highlight,
+}: {
+    id: string;
+    label: string;
+    description?: string;
+    checked: boolean;
+    onCheckedChange: (checked: boolean) => void;
+    disabled?: boolean;
+    highlight?: boolean;
+}) {
+    return (
+        <div
+            className={`flex items-center justify-between gap-3 rounded-md border p-3 ${highlight ? 'border-amber-500/40 bg-amber-500/5' : 'border-border/60'}`}
+        >
+            <div>
+                <Label htmlFor={id} className="text-xs">
+                    {label}
+                </Label>
+                {description && <p className="mt-0.5 text-[11px] text-muted-foreground">{description}</p>}
+            </div>
+            <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+        </div>
+    );
 }
 
 function copyPoints(points: readonly MatrixPhotoPoint[]): MatrixPhotoPoint[] {
@@ -229,15 +260,31 @@ function clipToPolygon(context: CanvasRenderingContext2D, points: readonly Matri
     context.clip();
 }
 
+function FilamentSwatchLabel({ filament }: { filament: Filament }) {
+    return (
+        <span className="flex min-w-0 items-center gap-2">
+            <span
+                className="h-4 w-4 flex-none rounded-sm border border-border"
+                style={{ backgroundColor: filament.color }}
+                aria-hidden="true"
+            />
+            <span className="truncate">{filamentLabel(filament)}</span>
+        </span>
+    );
+}
+
 export default function StackMatrixCalibrationPanel({
     filaments,
     layerHeight,
     firstLayerHeight,
     profile,
-    profileDirty,
-    onUpsert,
-    onDelete,
+    profileManager,
 }: StackMatrixCalibrationPanelProps) {
+    const {
+        isDirty: profileDirty,
+        handleUpsertStackMatrixCalibration: onUpsert,
+        handleDeleteStackMatrixCalibration: onDelete,
+    } = profileManager;
     const { t } = useTranslation('calibration');
     const records = useMemo(
         () => profile?.appearance?.stackMatrices ?? [],
@@ -416,38 +463,41 @@ export default function StackMatrixCalibrationPanel({
         setBackingId(lightestStackMatrixFilamentId(filaments.slice(0, 8)));
     }, [cancelGenerationWorker, filaments, profileId]);
 
-    useEffect(() => {
-        photoLoadGenerationRef.current += 1;
-        setPhoto(null);
-        setPhotoZoom(1);
-        setCorners([]);
-        setCornerEstimate(null);
-        setAlignmentAdjusted(false);
-        setAlignmentConfirmed(false);
+    const clearCornerDragState = useCallback(() => {
         setDraggingCorner(null);
         setSelectedCorner(null);
         setPhotoLoupe(null);
-        setMeasuredColors([]);
-        initialCornersRef.current = [];
-        liveCornersRef.current = [];
         draggingCornerRef.current = null;
         pendingCornerDragRef.current = null;
         if (cornerDragFrameRef.current !== null) {
             cancelAnimationFrame(cornerDragFrameRef.current);
             cornerDragFrameRef.current = null;
         }
-    }, [activeRecordId, profileId]);
+    }, []);
+
+    const resetPhotoSession = useCallback(() => {
+        setPhoto(null);
+        setPhotoZoom(1);
+        setCorners([]);
+        setCornerEstimate(null);
+        setAlignmentAdjusted(false);
+        setAlignmentConfirmed(false);
+        setMeasuredColors([]);
+        initialCornersRef.current = [];
+        liveCornersRef.current = [];
+        clearCornerDragState();
+    }, [clearCornerDragState]);
+
+    useEffect(() => {
+        photoLoadGenerationRef.current += 1;
+        resetPhotoSession();
+    }, [activeRecordId, profileId, resetPhotoSession]);
 
     const activeRecord = useMemo(() => {
         if (localRecord?.id === activeRecordId) return localRecord;
         return records.find((record) => record.id === activeRecordId) ?? null;
     }, [activeRecordId, localRecord, records]);
-    const alignmentAutoAccepted = Boolean(
-        cornerEstimate &&
-        !alignmentAdjusted &&
-        cornerEstimate.method === 'detected' &&
-        cornerEstimate.confidence >= 0.55
-    );
+    const alignmentAutoAccepted = !alignmentAdjusted && isAutoDetectedEstimate(cornerEstimate);
     const alignmentReady = alignmentAutoAccepted || alignmentConfirmed;
     const selectedFilaments = useMemo(
         () => filaments.filter((filament) => selectedIds.has(filament.id)).slice(0, 8),
@@ -482,7 +532,6 @@ export default function StackMatrixCalibrationPanel({
     const canCreate = Boolean(
         profile &&
         !profileDirty &&
-        onUpsert &&
         selectedFilaments.length >= 2 &&
         thicknessValid &&
         backingFilament
@@ -501,15 +550,64 @@ export default function StackMatrixCalibrationPanel({
         });
     };
 
-    const handleCreateAndDownload = useCallback(async () => {
+    const runMatrixExportJob = useCallback(
+        async ({
+            job,
+            initialPhase,
+            persistenceWarningPrefix,
+            failureFallback,
+            onSaved,
+        }: {
+            job: StackMatrixWorkerJob;
+            initialPhase: 'planning' | 'exporting';
+            persistenceWarningPrefix: string;
+            failureFallback: string;
+            onSaved: (requestProfileId: string | null, exported: StackMatrixCalibrationV1) => void;
+        }) => {
+            const requestProfileId = profileId;
+            const requestGeneration = ++generationRequestRef.current;
+            const isCurrent = () =>
+                panelMountedRef.current &&
+                generationRequestRef.current === requestGeneration &&
+                activePhotoOwnerRef.current.profileId === requestProfileId;
+            setBusy(true);
+            setGenerationPhase(initialPhase);
+            setError(null);
+            try {
+                const { record: exported, blob } = await runGenerationWorker(job);
+                if (!isCurrent()) return;
+                setGenerationPhase('saving');
+                const savedPath = await saveBlobToFile(blob, {
+                    defaultFileName: `kromacut-stack-matrix-${exported.samples.length}.3mf`,
+                    extension: '3mf',
+                    filterName: translate('calibration:matrix.saveDialogFormat'),
+                });
+                if (savedPath === null || !isCurrent()) return;
+                let persistenceWarning: string | null = null;
+                try {
+                    onUpsert(exported);
+                } catch (caught) {
+                    persistenceWarning = `${persistenceWarningPrefix}: ${caught instanceof Error ? caught.message : 'profile storage failed'}`;
+                }
+                onSaved(requestProfileId, exported);
+                setError(persistenceWarning);
+            } catch (caught) {
+                if (!isCurrent()) return;
+                setError(caught instanceof Error ? caught.message : failureFallback);
+            } finally {
+                if (isCurrent()) {
+                    setBusy(false);
+                    setGenerationPhase(null);
+                }
+            }
+        },
+        [onUpsert, profileId, runGenerationWorker]
+    );
+
+    const handleCreateAndDownload = useCallback(() => {
         if (!canCreate) return;
-        const requestProfileId = profileId;
-        const requestGeneration = ++generationRequestRef.current;
-        setBusy(true);
-        setGenerationPhase('planning');
-        setError(null);
-        try {
-            const { record: exported, blob } = await runGenerationWorker({
+        return runMatrixExportJob({
+            job: {
                 type: 'create',
                 filaments: selectedFilaments,
                 options: {
@@ -524,64 +622,20 @@ export default function StackMatrixCalibrationPanel({
                         ? fingerprintAppearanceFilaments(profile.filaments)
                         : undefined,
                 },
-            });
-            if (
-                !panelMountedRef.current ||
-                generationRequestRef.current !== requestGeneration ||
-                activePhotoOwnerRef.current.profileId !== requestProfileId
-            )
-                return;
-            setGenerationPhase('saving');
-            const savedPath = await saveBlobToFile(blob, {
-                defaultFileName: `kromacut-stack-matrix-${exported.samples.length}.3mf`,
-                extension: '3mf',
-                filterName: translate('calibration:matrix.saveDialogFormat'),
-            });
-            if (
-                savedPath === null ||
-                !panelMountedRef.current ||
-                generationRequestRef.current !== requestGeneration ||
-                activePhotoOwnerRef.current.profileId !== requestProfileId
-            )
-                return;
-            let persistenceWarning: string | null = null;
-            try {
-                onUpsert?.(exported);
-            } catch (caught) {
-                persistenceWarning = `3MF saved, but its plan is only available in this session: ${caught instanceof Error ? caught.message : 'profile storage failed'}`;
-            }
-            updateOwnerState(requestProfileId, (current) => ({
-                ...current,
-                localRecord: exported,
-                activeRecordId: exported.id,
-                creatingNew: false,
-            }));
-            setPhoto(null);
-            setPhotoZoom(1);
-            setCorners([]);
-            setCornerEstimate(null);
-            setAlignmentAdjusted(false);
-            setAlignmentConfirmed(false);
-            setMeasuredColors([]);
-            setError(persistenceWarning);
-        } catch (caught) {
-            if (
-                !panelMountedRef.current ||
-                generationRequestRef.current !== requestGeneration ||
-                activePhotoOwnerRef.current.profileId !== requestProfileId
-            )
-                return;
-            setError(caught instanceof Error ? caught.message : 'Could not create Stack Matrix');
-        } finally {
-            if (
-                panelMountedRef.current &&
-                generationRequestRef.current === requestGeneration &&
-                activePhotoOwnerRef.current.profileId === requestProfileId
-            ) {
-                setBusy(false);
-                setGenerationPhase(null);
-            }
-        }
+            },
+            initialPhase: 'planning',
+            persistenceWarningPrefix: '3MF saved, but its plan is only available in this session',
+            failureFallback: 'Could not create Stack Matrix',
+            onSaved: (requestProfileId, exported) => {
+                updateOwnerState(requestProfileId, (current) => ({
+                    ...current,
+                    localRecord: exported,
+                    activeRecordId: exported.id,
+                    creatingNew: false,
+                }));
+                resetPhotoSession();
+            },
+        });
     }, [
         backingId,
         canCreate,
@@ -590,76 +644,40 @@ export default function StackMatrixCalibrationPanel({
         maximumSamples,
         maximumRecipeThickness,
         maximumSwapCycles,
-        onUpsert,
         profile,
-        profileId,
         records,
-        runGenerationWorker,
+        resetPhotoSession,
+        runMatrixExportJob,
         selectedFilaments,
         updateOwnerState,
     ]);
 
-    const handleDownloadAgain = useCallback(async () => {
+    const handleDownloadAgain = useCallback(() => {
         if (!activeRecord) return;
-        const requestProfileId = profileId;
-        const requestGeneration = ++generationRequestRef.current;
-        setBusy(true);
-        setGenerationPhase('exporting');
-        setError(null);
-        try {
-            const { record: exported, blob } = await runGenerationWorker({
-                type: 'export',
-                record: activeRecord,
-            });
-            if (
-                !panelMountedRef.current ||
-                generationRequestRef.current !== requestGeneration ||
-                activePhotoOwnerRef.current.profileId !== requestProfileId
-            )
-                return;
-            setGenerationPhase('saving');
-            const savedPath = await saveBlobToFile(blob, {
-                defaultFileName: `kromacut-stack-matrix-${exported.samples.length}.3mf`,
-                extension: '3mf',
-                filterName: translate('calibration:matrix.saveDialogFormat'),
-            });
-            if (
-                savedPath === null ||
-                !panelMountedRef.current ||
-                generationRequestRef.current !== requestGeneration ||
-                activePhotoOwnerRef.current.profileId !== requestProfileId
-            )
-                return;
-            let persistenceWarning: string | null = null;
-            try {
-                onUpsert?.(exported);
-            } catch (caught) {
-                persistenceWarning = `3MF saved, but its refreshed export metadata was not saved: ${caught instanceof Error ? caught.message : 'profile storage failed'}`;
-            }
-            updateOwnerState(requestProfileId, (current) => ({
-                ...current,
-                localRecord: exported,
-            }));
-            setError(persistenceWarning);
-        } catch (caught) {
-            if (
-                !panelMountedRef.current ||
-                generationRequestRef.current !== requestGeneration ||
-                activePhotoOwnerRef.current.profileId !== requestProfileId
-            )
-                return;
-            setError(caught instanceof Error ? caught.message : 'Could not export Stack Matrix');
-        } finally {
-            if (
-                panelMountedRef.current &&
-                generationRequestRef.current === requestGeneration &&
-                activePhotoOwnerRef.current.profileId === requestProfileId
-            ) {
-                setBusy(false);
-                setGenerationPhase(null);
-            }
-        }
-    }, [activeRecord, onUpsert, profileId, runGenerationWorker, updateOwnerState]);
+        return runMatrixExportJob({
+            job: { type: 'export', record: activeRecord },
+            initialPhase: 'exporting',
+            persistenceWarningPrefix: '3MF saved, but its refreshed export metadata was not saved',
+            failureFallback: 'Could not export Stack Matrix',
+            onSaved: (requestProfileId, exported) =>
+                updateOwnerState(requestProfileId, (current) => ({
+                    ...current,
+                    localRecord: exported,
+                })),
+        });
+    }, [activeRecord, runMatrixExportJob, updateOwnerState]);
+
+    const applyInitialAlignment = useCallback(
+        (nextCorners: readonly MatrixPhotoPoint[], estimate: MatrixCornerEstimate | null) => {
+            const copied = copyPoints(nextCorners);
+            liveCornersRef.current = copyPoints(copied);
+            setCorners(copied);
+            setAlignmentAdjusted(false);
+            setAlignmentConfirmed(isAutoDetectedEstimate(estimate));
+            clearCornerDragState();
+        },
+        [clearCornerDragState]
+    );
 
     const detectPhotoAlignment = useCallback(
         (loadedPhoto: LoadedPhoto) => {
@@ -671,24 +689,22 @@ export default function StackMatrixCalibrationPanel({
                 activeRecord.grid.rows,
                 activeRecord.grid.columns
             );
-            const nextCorners = copyPoints(estimate.corners);
-            initialCornersRef.current = copyPoints(nextCorners);
-            liveCornersRef.current = copyPoints(nextCorners);
-            setCorners(nextCorners);
+            initialCornersRef.current = copyPoints(estimate.corners);
             setCornerEstimate(estimate);
-            setAlignmentAdjusted(false);
-            setAlignmentConfirmed(estimate.method === 'detected' && estimate.confidence >= 0.55);
-            setDraggingCorner(null);
-            setSelectedCorner(null);
-            setPhotoLoupe(null);
-            draggingCornerRef.current = null;
-            pendingCornerDragRef.current = null;
-            if (cornerDragFrameRef.current !== null) {
-                cancelAnimationFrame(cornerDragFrameRef.current);
-                cornerDragFrameRef.current = null;
-            }
+            applyInitialAlignment(estimate.corners, estimate);
         },
-        [activeRecord]
+        [activeRecord, applyInitialAlignment]
+    );
+
+    const activateLoadedPhoto = useCallback(
+        (loadedPhoto: LoadedPhoto) => {
+            setPhoto(loadedPhoto);
+            setPhotoZoom(1);
+            detectPhotoAlignment(loadedPhoto);
+            setMeasuredColors([]);
+            setError(null);
+        },
+        [detectPhotoAlignment]
     );
 
     const handlePhotoFile = useCallback(
@@ -739,7 +755,7 @@ export default function StackMatrixCalibrationPanel({
                 context.imageSmoothingQuality = 'medium';
                 context.drawImage(image.source, 0, 0, width, height);
                 const pixels = context.getImageData(0, 0, width, height).data;
-                const loadedPhoto = {
+                activateLoadedPhoto({
                     sourceCanvas: scratch,
                     pixels: new Uint8ClampedArray(pixels),
                     width,
@@ -747,18 +763,13 @@ export default function StackMatrixCalibrationPanel({
                     fileName: file.name,
                     profileId: photoProfileId,
                     recordId,
-                };
-                setPhoto(loadedPhoto);
-                setPhotoZoom(1);
-                detectPhotoAlignment(loadedPhoto);
-                setMeasuredColors([]);
-                setError(null);
+                });
             } finally {
                 image.close();
                 URL.revokeObjectURL(url);
             }
         },
-        [activeRecord, detectPhotoAlignment, profileId]
+        [activateLoadedPhoto, activeRecord, profileId]
     );
 
     const handleRotatePhoto = useCallback(
@@ -783,18 +794,13 @@ export default function StackMatrixCalibrationPanel({
                 0,
                 0
             );
-            const rotatedPhoto: LoadedPhoto = {
+            activateLoadedPhoto({
                 ...photo,
                 ...rotated,
                 sourceCanvas: scratch,
-            };
-            setPhoto(rotatedPhoto);
-            setPhotoZoom(1);
-            detectPhotoAlignment(rotatedPhoto);
-            setMeasuredColors([]);
-            setError(null);
+            });
         },
-        [detectPhotoAlignment, photo]
+        [activateLoadedPhoto, photo]
     );
 
     const handlePhotoDragEnter = (event: React.DragEvent<HTMLElement>) => {
@@ -830,6 +836,36 @@ export default function StackMatrixCalibrationPanel({
         void handlePhotoFile(file);
     };
 
+    const drawProjectedTemplate = useCallback(
+        (
+            context: CanvasRenderingContext2D,
+            points: readonly MatrixPhotoPoint[],
+            lineScale: number,
+            mapPoint: (point: MatrixPhotoPoint) => MatrixPhotoPoint = (point) => point
+        ) => {
+            if (!showTemplate || !activeRecord || points.length !== 4) return;
+            try {
+                const lines = stackMatrixTemplateLines(
+                    points,
+                    activeRecord.grid.rows,
+                    activeRecord.grid.columns
+                );
+                const outer = stackMatrixOuterCorners(
+                    points,
+                    activeRecord.grid.rows,
+                    activeRecord.grid.columns
+                );
+                context.save();
+                clipToPolygon(context, outer.map(mapPoint));
+                drawTemplateSegments(context, lines, lineScale, mapPoint);
+                context.restore();
+            } catch {
+                // Keep drawing even while a drag crosses a degenerate corner position.
+            }
+        },
+        [activeRecord, showTemplate]
+    );
+
     const drawPhotoOverlay = useCallback(
         (points: readonly MatrixPhotoPoint[], activeCorner: number | null) => {
             const canvas = overlayCanvasRef.current;
@@ -840,26 +876,7 @@ export default function StackMatrixCalibrationPanel({
             if (!context) return;
             context.clearRect(0, 0, canvas.width, canvas.height);
             const displayScale = photo.width / Math.max(1, canvas.getBoundingClientRect().width);
-            if (showTemplate && activeRecord && points.length === 4) {
-                try {
-                    const lines = stackMatrixTemplateLines(
-                        points,
-                        activeRecord.grid.rows,
-                        activeRecord.grid.columns
-                    );
-                    const outer = stackMatrixOuterCorners(
-                        points,
-                        activeRecord.grid.rows,
-                        activeRecord.grid.columns
-                    );
-                    context.save();
-                    clipToPolygon(context, outer);
-                    drawTemplateSegments(context, lines, displayScale);
-                    context.restore();
-                } catch {
-                    // A constrained drag keeps the previous valid layout until geometry recovers.
-                }
-            }
+            drawProjectedTemplate(context, points, displayScale);
             points.forEach((point, index) => {
                 context.beginPath();
                 context.arc(
@@ -881,7 +898,7 @@ export default function StackMatrixCalibrationPanel({
                 context.fillText(String(index + 1), point.x, point.y);
             });
         },
-        [activeRecord, photo, showTemplate]
+        [drawProjectedTemplate, photo]
     );
 
     const drawPhotoLoupe = useCallback(
@@ -908,31 +925,11 @@ export default function StackMatrixCalibrationPanel({
                 size,
                 size
             );
-            if (showTemplate && activeRecord && points.length === 4) {
-                try {
-                    const lines = stackMatrixTemplateLines(
-                        points,
-                        activeRecord.grid.rows,
-                        activeRecord.grid.columns
-                    );
-                    const outer = stackMatrixOuterCorners(
-                        points,
-                        activeRecord.grid.rows,
-                        activeRecord.grid.columns
-                    );
-                    const loupeScale = size / (radius * 2);
-                    const mapPoint = (point: MatrixPhotoPoint) => ({
-                        x: (point.x - loupe.point.x) * loupeScale + size / 2,
-                        y: (point.y - loupe.point.y) * loupeScale + size / 2,
-                    });
-                    context.save();
-                    clipToPolygon(context, outer.map(mapPoint));
-                    drawTemplateSegments(context, lines, 1, mapPoint);
-                    context.restore();
-                } catch {
-                    // Keep the magnified photo useful even if template geometry is unavailable.
-                }
-            }
+            const loupeScale = size / (radius * 2);
+            drawProjectedTemplate(context, points, 1, (point) => ({
+                x: (point.x - loupe.point.x) * loupeScale + size / 2,
+                y: (point.y - loupe.point.y) * loupeScale + size / 2,
+            }));
             context.strokeStyle = 'rgba(255,255,255,0.95)';
             context.lineWidth = 1;
             context.beginPath();
@@ -947,7 +944,7 @@ export default function StackMatrixCalibrationPanel({
             context.arc(size / 2, size / 2, 8, 0, Math.PI * 2);
             context.stroke();
         },
-        [activeRecord, photo, showTemplate]
+        [drawProjectedTemplate, photo]
     );
 
     useEffect(() => {
@@ -1247,22 +1244,7 @@ export default function StackMatrixCalibrationPanel({
 
     const handleResetAlignment = () => {
         if (initialCornersRef.current.length !== 4) return;
-        const nextCorners = copyPoints(initialCornersRef.current);
-        liveCornersRef.current = copyPoints(nextCorners);
-        setCorners(nextCorners);
-        setAlignmentAdjusted(false);
-        setAlignmentConfirmed(
-            cornerEstimate?.method === 'detected' && cornerEstimate.confidence >= 0.55
-        );
-        setDraggingCorner(null);
-        setSelectedCorner(null);
-        setPhotoLoupe(null);
-        draggingCornerRef.current = null;
-        pendingCornerDragRef.current = null;
-        if (cornerDragFrameRef.current !== null) {
-            cancelAnimationFrame(cornerDragFrameRef.current);
-            cornerDragFrameRef.current = null;
-        }
+        applyInitialAlignment(initialCornersRef.current, cornerEstimate);
     };
 
     const handleSave = () => {
@@ -1292,7 +1274,7 @@ export default function StackMatrixCalibrationPanel({
                     alignmentVerified: true,
                 }
             );
-            onUpsert?.(completed);
+            onUpsert(completed);
             updateOwnerState(profileId, (current) => ({
                 ...current,
                 localRecord: completed,
@@ -1304,7 +1286,7 @@ export default function StackMatrixCalibrationPanel({
     };
 
     const handleDelete = () => {
-        if (!activeRecord || !onDelete || busy) return;
+        if (!activeRecord || busy) return;
         try {
             onDelete(activeRecord.id);
         } catch (caught) {
@@ -1318,13 +1300,30 @@ export default function StackMatrixCalibrationPanel({
             activeRecordId: remaining.at(-1)?.id ?? null,
             creatingNew: remaining.length === 0,
         }));
-        setPhoto(null);
-        setCorners([]);
-        setCornerEstimate(null);
-        setAlignmentAdjusted(false);
-        setAlignmentConfirmed(false);
-        setMeasuredColors([]);
+        resetPhotoSession();
     };
+
+    const renderDownloadButton = (
+        onClick: () => void,
+        disabled: boolean,
+        label: string,
+        variant?: 'outline'
+    ) => (
+        <Button variant={variant} onClick={onClick} disabled={disabled}>
+            {busy ? (
+                <LoaderCircle className="mr-1.5 h-4 w-4 animate-spin" />
+            ) : (
+                <Download className="mr-1.5 h-4 w-4" />
+            )}
+            <span aria-live="polite">{label}</span>
+        </Button>
+    );
+
+    const errorBanner = error ? (
+        <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            {translateRuntimeMessage(error)}
+        </p>
+    ) : null;
 
     if (!creatingNew && activeRecord) {
         const physicalSize = stackMatrixPhysicalSize(activeRecord);
@@ -1479,20 +1478,16 @@ export default function StackMatrixCalibrationPanel({
                                 {t('matrix.calibrated')}
                             </span>
                         )}
-                        <Button variant="outline" onClick={handleDownloadAgain} disabled={busy}>
-                            {busy ? (
-                                <LoaderCircle className="mr-1.5 h-4 w-4 animate-spin" />
-                            ) : (
-                                <Download className="mr-1.5 h-4 w-4" />
-                            )}
-                            <span aria-live="polite">
-                                {generationPhase === 'saving'
-                                    ? t('matrix.saving3MF')
-                                    : busy
-                                      ? t('matrix.building3MF')
-                                      : t('matrix.download3MF')}
-                            </span>
-                        </Button>
+                        {renderDownloadButton(
+                            handleDownloadAgain,
+                            busy,
+                            generationPhase === 'saving'
+                                ? t('matrix.saving3MF')
+                                : busy
+                                  ? t('matrix.building3MF')
+                                  : t('matrix.download3MF'),
+                            'outline'
+                        )}
                     </div>
                 </Card>
 
@@ -1629,7 +1624,7 @@ export default function StackMatrixCalibrationPanel({
                                         marker.cornerIndex
                                     );
                                     const textColor =
-                                        swatchLuminance(color) < 140 ? '#ffffff' : '#000000';
+                                        hexLuminance(color) < 140 / 255 ? '#ffffff' : '#000000';
                                     return (
                                         <div
                                             key={marker.number}
@@ -1774,12 +1769,11 @@ export default function StackMatrixCalibrationPanel({
                                 </div>
                                 {photo && cornerEstimate && (
                                     <span
-                                        className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-medium ${cornerEstimate.method === 'detected' && cornerEstimate.confidence >= 0.55 ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600' : 'border-amber-500/40 bg-amber-500/10 text-amber-600'}`}
+                                        className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-medium ${isAutoDetectedEstimate(cornerEstimate) ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600' : 'border-amber-500/40 bg-amber-500/10 text-amber-600'}`}
                                     >
                                         {alignmentAdjusted
                                             ? t('matrix.adjusted')
-                                            : cornerEstimate.method === 'detected' &&
-                                                cornerEstimate.confidence >= 0.55
+                                            : isAutoDetectedEstimate(cornerEstimate)
                                               ? t('matrix.autoDetected')
                                               : t('matrix.reviewAlignment')}
                                     </span>
@@ -1806,40 +1800,25 @@ export default function StackMatrixCalibrationPanel({
                                 </Button>
                             </div>
                         </div>
-                        <div className="flex items-center justify-between gap-3 rounded-md border border-border/60 p-3">
-                            <div>
-                                <Label htmlFor="matrix-template-grid" className="text-xs">
-                                    {t('matrix.showTemplateGrid')}
-                                </Label>
-                                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                    {t('matrix.exactCellBoundariesProjectedOntoThePhoto')}
-                                </p>
-                            </div>
-                            <Switch
-                                id="matrix-template-grid"
-                                checked={showTemplate}
-                                onCheckedChange={setShowTemplate}
-                                disabled={!photo}
-                            />
-                        </div>
+                        <MatrixSwitchCard
+                            id="matrix-template-grid"
+                            label={t('matrix.showTemplateGrid')}
+                            description={t('matrix.exactCellBoundariesProjectedOntoThePhoto')}
+                            checked={showTemplate}
+                            onCheckedChange={setShowTemplate}
+                            disabled={!photo}
+                        />
                         {photo && cornerEstimate && !alignmentAutoAccepted && (
-                            <div className="flex items-center justify-between gap-3 rounded-md border border-amber-500/40 bg-amber-500/5 p-3">
-                                <div>
-                                    <Label htmlFor="matrix-alignment-confirmed" className="text-xs">
-                                        {t('matrix.iVerifiedEveryGridLineAndMarkerCenter')}
-                                    </Label>
-                                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                        {t(
-                                            'matrix.requiredForAdjustedOrLowConfidenceAlignmentBefore'
-                                        )}
-                                    </p>
-                                </div>
-                                <Switch
-                                    id="matrix-alignment-confirmed"
-                                    checked={alignmentConfirmed}
-                                    onCheckedChange={setAlignmentConfirmed}
-                                />
-                            </div>
+                            <MatrixSwitchCard
+                                id="matrix-alignment-confirmed"
+                                label={t('matrix.iVerifiedEveryGridLineAndMarkerCenter')}
+                                description={t(
+                                    'matrix.requiredForAdjustedOrLowConfidenceAlignmentBefore'
+                                )}
+                                checked={alignmentConfirmed}
+                                onCheckedChange={setAlignmentConfirmed}
+                                highlight
+                            />
                         )}
                         {photo && corners.length === 4 && (
                             <div>
@@ -1865,16 +1844,12 @@ export default function StackMatrixCalibrationPanel({
                                 {t('matrix.rawSamplingKeepsTheCameraSColorCast')}
                             </p>
                         </div>
-                        <div className="flex items-center justify-between gap-3 rounded-md border border-border/60 p-3">
-                            <Label htmlFor="matrix-reference-correction" className="text-xs">
-                                {t('matrix.referenceMarkerCorrection')}
-                            </Label>
-                            <Switch
-                                id="matrix-reference-correction"
-                                checked={referenceCorrection}
-                                onCheckedChange={setReferenceCorrection}
-                            />
-                        </div>
+                        <MatrixSwitchCard
+                            id="matrix-reference-correction"
+                            label={t('matrix.referenceMarkerCorrection')}
+                            checked={referenceCorrection}
+                            onCheckedChange={setReferenceCorrection}
+                        />
                         {measuredColors.length > 0 && (
                             <div>
                                 <div className="overflow-hidden rounded border border-border bg-black">
@@ -1919,11 +1894,7 @@ export default function StackMatrixCalibrationPanel({
                                 </p>
                             </div>
                         )}
-                        {error && (
-                            <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                                {translateRuntimeMessage(error)}
-                            </p>
-                        )}
+                        {errorBanner}
                         <Button
                             onClick={handleSave}
                             disabled={
@@ -2121,32 +2092,14 @@ export default function StackMatrixCalibrationPanel({
                             <SelectTrigger id="matrix-backing-filament">
                                 <SelectValue>
                                     {backingFilament && (
-                                        <span className="flex min-w-0 items-center gap-2">
-                                            <span
-                                                className="h-4 w-4 flex-none rounded-sm border border-border"
-                                                style={{ backgroundColor: backingFilament.color }}
-                                                aria-hidden="true"
-                                            />
-                                            <span className="truncate">
-                                                {filamentLabel(backingFilament)}
-                                            </span>
-                                        </span>
+                                        <FilamentSwatchLabel filament={backingFilament} />
                                     )}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {selectedFilaments.map((filament) => (
                                     <SelectItem key={filament.id} value={filament.id}>
-                                        <span className="flex min-w-0 items-center gap-2">
-                                            <span
-                                                className="h-4 w-4 flex-none rounded-sm border border-border"
-                                                style={{ backgroundColor: filament.color }}
-                                                aria-hidden="true"
-                                            />
-                                            <span className="truncate">
-                                                {filamentLabel(filament)}
-                                            </span>
-                                        </span>
+                                        <FilamentSwatchLabel filament={filament} />
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -2156,22 +2109,24 @@ export default function StackMatrixCalibrationPanel({
                         </p>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                        <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-2">
-                            <div className="text-[11px] text-muted-foreground">
-                                {t('matrix.layerHeight')}
+                        {(
+                            [
+                                ['matrix.layerHeight', layerHeight],
+                                ['matrix.firstLayerHeight', firstLayerHeight],
+                            ] as const
+                        ).map(([labelKey, value]) => (
+                            <div
+                                key={labelKey}
+                                className="rounded-md border border-border/60 bg-muted/20 px-3 py-2"
+                            >
+                                <div className="text-[11px] text-muted-foreground">
+                                    {t(labelKey)}
+                                </div>
+                                <div className="mt-0.5 text-sm font-medium tabular-nums">
+                                    {value.toFixed(2)} mm
+                                </div>
                             </div>
-                            <div className="mt-0.5 text-sm font-medium tabular-nums">
-                                {layerHeight.toFixed(2)} mm
-                            </div>
-                        </div>
-                        <div className="rounded-md border border-border/60 bg-muted/20 px-3 py-2">
-                            <div className="text-[11px] text-muted-foreground">
-                                {t('matrix.firstLayerHeight')}
-                            </div>
-                            <div className="mt-0.5 text-sm font-medium tabular-nums">
-                                {firstLayerHeight.toFixed(2)} mm
-                            </div>
-                        </div>
+                        ))}
                     </div>
                 </Card>
             </div>
@@ -2217,31 +2172,19 @@ export default function StackMatrixCalibrationPanel({
                         {t('matrix.previousCompletedMeasurementsAreConsideredWhenTheirProfile')}
                     </div>
                 </div>
-                <Button
-                    onClick={handleCreateAndDownload}
-                    disabled={!canCreate || busy || !selectedIds.has(backingId)}
-                >
-                    {busy ? (
-                        <LoaderCircle className="mr-1.5 h-4 w-4 animate-spin" />
-                    ) : (
-                        <Download className="mr-1.5 h-4 w-4" />
-                    )}
-                    <span aria-live="polite">
-                        {generationPhase === 'planning'
-                            ? t('matrix.planningRecipes')
-                            : generationPhase === 'exporting'
-                              ? t('matrix.building3MF')
-                              : generationPhase === 'saving'
-                                ? t('matrix.saving3MF')
-                                : t('matrix.createAndDownload3MF')}
-                    </span>
-                </Button>
+                {renderDownloadButton(
+                    handleCreateAndDownload,
+                    !canCreate || busy || !selectedIds.has(backingId),
+                    generationPhase === 'planning'
+                        ? t('matrix.planningRecipes')
+                        : generationPhase === 'exporting'
+                          ? t('matrix.building3MF')
+                          : generationPhase === 'saving'
+                            ? t('matrix.saving3MF')
+                            : t('matrix.createAndDownload3MF')
+                )}
             </Card>
-            {error && (
-                <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                    {translateRuntimeMessage(error)}
-                </p>
-            )}
+            {errorBanner}
         </div>
     );
 }

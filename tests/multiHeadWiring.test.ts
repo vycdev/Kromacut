@@ -12,12 +12,9 @@ import type {
     MultiHeadWorkerRequest,
     MultiHeadWorkerResponse,
 } from '../src/workers/multiHead.worker.ts';
-import { loadViteModule, withViteTestServer } from './helpers/viteModule.ts';
+import { withViteTestServer } from './helpers/viteModule.ts';
 import { multiHeadFixture } from './helpers/multiHeadFixture.ts';
-
-const { multiHeadBuildSnapshot } = await loadViteModule<
-    typeof import('../src/lib/multiHeadBuild.ts')
->('/src/lib/multiHeadBuild.ts');
+import { multiHeadBuildSnapshot } from '../src/lib/multiHeadBuild.ts';
 
 function fallbackSnapshot() {
     // The swap hook only reads these physical material runs from the result.
@@ -277,9 +274,8 @@ test('fallback instructions show the original start color and swaps in every lan
                 const pendingHtml = render(
                     createElement(PrintInstructions, { ...props, ...plan, multiHeadMode: true })
                 );
-                const action = catalog.multiHead.buildSchedulePrompt.match(
-                    /<action>(.*)<\/action>/
-                )[1];
+                const action =
+                    catalog.multiHead.buildSchedulePrompt.match(/<action>(.*)<\/action>/)[1];
                 assert.ok(pendingHtml.includes(action), language);
                 assert.ok(!pendingHtml.includes(catalog.printInstructions.colorSwapPlan), language);
                 await plan.copyToClipboard();
@@ -387,8 +383,11 @@ test('multi-head worker cancellation settles old requests and ignores late repli
             colorMode: 'color' as const,
             heightDithering: true,
             ditherContext: {
-                pixels: Object.defineProperty({ width: 1, height: 1, data: new Uint8ClampedArray([16, 16, 16, 255]) },
-                    'data', { enumerable: false }),
+                pixels: Object.defineProperty(
+                    { width: 1, height: 1, data: new Uint8ClampedArray([16, 16, 16, 255]) },
+                    'data',
+                    { enumerable: false }
+                ),
                 pixelSize: 0.1,
                 ditherLineWidth: 0.4,
             },
@@ -399,9 +398,16 @@ test('multi-head worker cancellation settles old requests and ignores late repli
             const oldWorker = FakeWorker.instances.at(-1)!;
             assert.equal(oldWorker.request.colorMode, 'color');
             assert.equal(oldWorker.request.heightDithering, true);
-            assert.deepEqual(structuredClone(oldWorker.request).ditherContext?.pixels.data,
-                params.ditherContext.pixels.data, 'the concealed source buffer must reach the worker');
-            assert.equal(params.ditherContext.pixels.data.byteLength, 4, 'retain the preview source buffer');
+            assert.deepEqual(
+                structuredClone(oldWorker.request).ditherContext?.pixels.data,
+                params.ditherContext.pixels.data,
+                'the concealed source buffer must reach the worker'
+            );
+            assert.equal(
+                params.ditherContext.pixels.data.byteLength,
+                4,
+                'retain the preview source buffer'
+            );
             const latest = hook.run(params);
             assert.equal(await old, null);
             assert.equal(oldWorker.terminated, true);

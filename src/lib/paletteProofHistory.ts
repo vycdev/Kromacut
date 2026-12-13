@@ -3,7 +3,7 @@ import {
     getPaletteProofEvaluationState,
     type AppearanceProfileV1,
     type PaletteProofRecord,
-} from './appearanceProfile';
+} from './appearanceProfile.ts';
 import type {
     PaletteProofCandidateHistory,
     PaletteProofSelectionHistory,

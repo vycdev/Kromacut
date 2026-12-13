@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { resolve } from 'node:path';
 import test from 'node:test';
 import { kmeansImageData, mapImageToPalette } from '../src/lib/algorithms.ts';
 import { SUPPLIER_PALETTES } from '../src/data/supplierFilaments.ts';
@@ -21,9 +19,12 @@ import {
     type AppliedPaletteGap,
     type PaletteGap,
 } from '../src/lib/paletteMapping.ts';
-import { readPngFixture, testAssetsRoot } from './imageFixtures.ts';
-
-const sha256 = (data: Uint8ClampedArray) => createHash('sha256').update(data).digest('hex');
+import {
+    copyImageData as copy,
+    imageFrom,
+    roccoImageData as roccoImage,
+    sha256Rgba as sha256,
+} from './helpers/imageDataFixtures.ts';
 
 const BAMBU = SUPPLIER_PALETTES.find((p) => p.id.endsWith('bambu-pla-basic'))!.colors;
 
@@ -38,35 +39,6 @@ function patternImage(width = 97, height = 61): ImageData {
             data[o + 2] = (x * y * 3) & 255;
             data[o + 3] = (x + y) % 17 === 0 ? 0 : (x + y) % 13 === 0 ? 128 : 255;
         }
-    }
-    return { data, width, height } as ImageData;
-}
-
-function roccoImage(): ImageData {
-    const png = readPngFixture(resolve(testAssetsRoot, 'rocco__source.png'));
-    return {
-        data: new Uint8ClampedArray(png.rgba),
-        width: png.width,
-        height: png.height,
-    } as ImageData;
-}
-
-const copy = (image: ImageData) =>
-    ({
-        data: new Uint8ClampedArray(image.data),
-        width: image.width,
-        height: image.height,
-    }) as ImageData;
-
-/** Fill an image from a function returning [r, g, b, a] per pixel. */
-function imageFrom(
-    width: number,
-    height: number,
-    pixel: (x: number, y: number) => [number, number, number, number]
-): ImageData {
-    const data = new Uint8ClampedArray(width * height * 4);
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) data.set(pixel(x, y), (y * width + x) * 4);
     }
     return { data, width, height } as ImageData;
 }

@@ -1,18 +1,46 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
 
-import { loadViteModule } from './helpers/viteModule.ts';
-
-type AutoPaintModule = typeof import('../src/lib/autoPaint.ts');
+import {
+    HYBRID_RERANK_MAX_CANDIDATES,
+    SEPARATION_MAX_DELTA_E,
+    autoPaintResultMatchesSliceGrid,
+    autoPaintToSliceHeights,
+    blendColors,
+    buildAchievableColorPalette,
+    buildOptimizerImageTargets,
+    calculateIdealHeight,
+    calculateTransitionThickness,
+    collectHybridPrintableCandidateIndices,
+    compressZones,
+    createFinalStackTargetHeightCache,
+    createSequenceScoringWorkspace,
+    deltaE2000Lab,
+    floorAutoPaintHeightToPrintableStack,
+    freezeFinalPrintableStackSnapshot,
+    generateAutoLayers,
+    hexToRgb,
+    mapTargetsToPrintablePalette,
+    mapTargetsWithSeparation,
+    normalizeSeparationMaxDeltaE,
+    rgbToHex,
+    rgbToLab,
+    scoreSequenceAgainstImage,
+    selectHybridPrintableCandidateIndex,
+} from '../src/lib/autoPaint.ts';
+import {
+    makeAppliedAppearanceRankModel,
+    makeEffectiveFilamentOptics,
+    makeEffectiveOpticsModel,
+    makeEmpiricalLut,
+    makeExactAnchor,
+    makeFrontlitCalibration,
+    makeLocalEvidence,
+} from './helpers/appearanceFixtures.ts';
 
 const EPSILON = 1e-9;
-let autoPaintModule: Promise<AutoPaintModule> | null = null;
-
-async function loadAutoPaintModule(): Promise<AutoPaintModule> {
-    autoPaintModule ??= loadViteModule<AutoPaintModule>('/src/lib/autoPaint.ts');
-    return autoPaintModule;
-}
 
 function assertAlmostEqual(actual: number, expected: number, message?: string) {
     assert.ok(
@@ -21,15 +49,40 @@ function assertAlmostEqual(actual: number, expected: number, message?: string) {
     );
 }
 
-test('CIEDE2000 distance matches the published reference pair', async () => {
-    const { deltaE2000Lab } = await loadAutoPaintModule();
+const grayLab = (L: number) => ({ L, a: 0, b: 0 });
+const grayTarget = (L: number, weight: number) => ({ L, a: 0, b: 0, weight });
+const grayPaletteEntry = <T extends Record<string, unknown>>(
+    height: number,
+    L: number,
+    v = 119,
+    extra?: T
+) => ({ height, lab: grayLab(L), rgb: { r: v, g: v, b: v }, ...extra });
+
+function generateWithAppearance(
+    filaments: Parameters<typeof generateAutoLayers>[0],
+    swatches: Parameters<typeof generateAutoLayers>[1],
+    appearanceModel: Parameters<typeof generateAutoLayers>[8]
+) {
+    return generateAutoLayers(
+        filaments,
+        swatches,
+        0.08,
+        0.16,
+        undefined,
+        false,
+        false,
+        undefined,
+        appearanceModel
+    );
+}
+
+test('CIEDE2000 distance matches the published reference pair', () => {
     const distance = deltaE2000Lab({ L: 50, a: 2.6772, b: -79.7751 }, { L: 50, a: 0, b: -82.7485 });
 
     assert.ok(Math.abs(distance - 2.0425) < 0.0001);
 });
 
-test('enhanced matching keeps every color from the processed 2D palette', async () => {
-    const { buildOptimizerImageTargets } = await loadAutoPaintModule();
+test('enhanced matching keeps every color from the processed 2D palette', () => {
     const targets = buildOptimizerImageTargets([
         { hex: '#ff0000', count: 6 },
         { hex: '#00ff00', count: 3 },
@@ -46,25 +99,10 @@ test('enhanced matching keeps every color from the processed 2D palette', async 
     assertAlmostEqual(targets[2].weight, 0.1);
 });
 
-test('color separation assigns colliding colors globally instead of greedily', async () => {
-    const { mapTargetsWithSeparation } = await loadAutoPaintModule();
+test('color separation assigns colliding colors globally instead of greedily', () => {
     const result = mapTargetsWithSeparation(
-        [
-            {
-                height: 0.16,
-                lab: { L: 52, a: 0, b: 0 },
-                rgb: { r: 124, g: 124, b: 124 },
-            },
-            {
-                height: 0.24,
-                lab: { L: 47, a: 0, b: 0 },
-                rgb: { r: 110, g: 110, b: 110 },
-            },
-        ],
-        [
-            { L: 50, a: 0, b: 0, weight: 0.9 },
-            { L: 54, a: 0, b: 0, weight: 0.1 },
-        ]
+        [grayPaletteEntry(0.16, 52, 124), grayPaletteEntry(0.24, 47, 110)],
+        [grayTarget(50, 0.9), grayTarget(54, 0.1)]
     );
 
     assert.equal(result.report.satisfied, true);
@@ -80,83 +118,43 @@ test('color separation assigns colliding colors globally instead of greedily', a
     );
 });
 
-test('color separation merges a colliding source color into the preserved printable color', async () => {
-    const { mapTargetsWithSeparation } = await loadAutoPaintModule();
-    const result = mapTargetsWithSeparation(
-        [
-            {
-                height: 0.16,
-                lab: { L: 50, a: 0, b: 0 },
-                rgb: { r: 119, g: 119, b: 119 },
-            },
-        ],
-        [
+test('merged colors reuse the surviving layer and report its actual error', () => {
+    // L=54 is buried. L=50 and L=51 share one printable color, but different heights.
+    const palette = [54, 50, 51].map((L, index) => ({
+        height: 0.16 + index * 0.08,
+        lab: { L, a: 0, b: 0 },
+        rgb: { r: L * 2, g: L * 2, b: L * 2 },
+        surfaceEligible: index !== 0,
+    }));
+    for (const L of [54, 70]) {
+        const targets = [
             { L: 50, a: 0, b: 0, weight: 0.5 },
-            { L: 54, a: 0, b: 0, weight: 0.5 },
-        ],
-        6
-    );
-
-    assert.equal(result.report.satisfied, false);
-    assert.equal(result.report.assignedDistinctColorCount, 1);
-    assert.equal(result.report.uniquelyPreservedWithinThresholdCount, 1);
-    assert.equal(result.report.unacceptableColorCount, 1);
-    assert.equal(result.report.mappedWithinThresholdCount, 2);
-    assert.equal(result.report.overThresholdColorCount, 0);
-    assert.equal(result.report.reusedPrintableColorCount, 1);
-    assert.equal(result.report.mergedColorCount, 1);
-    assert.ok(result.report.maximumDeltaE <= result.report.maximumAllowedDeltaE);
-    assert.deepEqual(
-        result.mappedTargets.map((mapping) => mapping.preservedWithinThreshold),
-        [true, false]
-    );
+            { L, a: 0, b: 0, weight: 0.5 },
+        ];
+        const { report, mappedTargets } = mapTargetsWithSeparation(palette, targets, 6);
+        assert.equal(report.satisfied, false);
+        assert.equal(report.assignedDistinctColorCount, 1);
+        assert.equal(report.uniquelyPreservedWithinThresholdCount, 1);
+        assert.equal(report.unacceptableColorCount, 1);
+        assert.equal(report.mappedWithinThresholdCount, L === 54 ? 2 : 1);
+        assert.equal(report.overThresholdColorCount, L === 54 ? 0 : 1);
+        assert.equal(report.reusedPrintableColorCount, 1);
+        assert.equal(report.mergedColorCount, 1);
+        assertAlmostEqual(report.maximumDeltaE, deltaE2000Lab(palette[1].lab, targets[1]));
+        assert.deepEqual(
+            mappedTargets.map((m) => [m.paletteIndex, m.preservedWithinThreshold]),
+            [
+                [1, true],
+                [1, false],
+            ]
+        );
+    }
 });
 
-test('color separation does not preserve an above-limit source color as a distinct output', async () => {
-    const { mapTargetsWithSeparation } = await loadAutoPaintModule();
+test('color separation keeps the maximum-weight target when unique capacity collides', () => {
     const result = mapTargetsWithSeparation(
-        [
-            {
-                height: 0.16,
-                lab: { L: 50, a: 0, b: 0 },
-                rgb: { r: 119, g: 119, b: 119 },
-            },
-        ],
-        [
-            { L: 50, a: 0, b: 0, weight: 0.5 },
-            { L: 70, a: 0, b: 0, weight: 0.5 },
-        ],
-        6
-    );
-
-    assert.equal(result.report.assignedDistinctColorCount, 1);
-    assert.equal(result.report.uniquelyPreservedWithinThresholdCount, 1);
-    assert.equal(result.report.mappedWithinThresholdCount, 1);
-    assert.equal(result.report.overThresholdColorCount, 1);
-    assert.equal(result.report.reusedPrintableColorCount, 1);
-    assert.equal(result.report.mergedColorCount, 1);
-    assert.ok(result.report.maximumDeltaE > result.report.maximumAllowedDeltaE);
-    assert.equal(new Set(result.mappedTargets.map((mapping) => mapping.paletteIndex)).size, 1);
-    assert.deepEqual(
-        result.mappedTargets.map((mapping) => mapping.preservedWithinThreshold),
-        [true, false]
-    );
-});
-
-test('color separation keeps the maximum-weight target when unique capacity collides', async () => {
-    const { mapTargetsWithSeparation } = await loadAutoPaintModule();
-    const result = mapTargetsWithSeparation(
-        [
-            {
-                height: 0.16,
-                lab: { L: 50, a: 0, b: 0 },
-                rgb: { r: 119, g: 119, b: 119 },
-            },
-        ],
-        [
-            { L: 50, a: 0, b: 0, weight: 0.1 },
-            { L: 51, a: 0, b: 0, weight: 0.9 },
-        ],
+        [grayPaletteEntry(0.16, 50)],
+        [grayTarget(50, 0.1), grayTarget(51, 0.9)],
         6
     );
 
@@ -168,8 +166,7 @@ test('color separation keeps the maximum-weight target when unique capacity coll
     );
 });
 
-test('partial separation exposes only in-limit matches as distinct printable colors', async () => {
-    const { mapTargetsWithSeparation } = await loadAutoPaintModule();
+test('partial separation exposes only in-limit matches as distinct printable colors', () => {
     const palette = [10, 20, 70, 80].map((L, index) => ({
         height: 0.16 + index * 0.08,
         lab: { L, a: 0, b: 0 },
@@ -195,40 +192,18 @@ test('partial separation exposes only in-limit matches as distinct printable col
     );
 });
 
-test('color separation applies the realized CIEDE2000 hard limit', async () => {
-    const { mapTargetsWithSeparation } = await loadAutoPaintModule();
-    const result = mapTargetsWithSeparation(
-        [
-            {
-                height: 0.16,
-                lab: { L: 20, a: 0, b: 0 },
-                rgb: { r: 48, g: 48, b: 48 },
-            },
-        ],
-        [{ L: 26, a: 0, b: 0, weight: 1 }],
-        5.9
-    );
+test('color separation applies the realized CIEDE2000 hard limit', () => {
+    const result = mapTargetsWithSeparation([grayPaletteEntry(0.16, 20, 48)], [grayTarget(26, 1)], 5.9);
 
     assert.equal(result.report.uniquelyPreservedWithinThresholdCount, 1);
     assert.equal(result.report.preservedTargetWeight, 1);
     assert.ok(result.report.maximumPreservedDeltaE < 5.9);
 });
 
-test('color separation reports realized error for an in-limit mapping', async () => {
-    const { deltaE2000Lab, mapTargetsWithSeparation } = await loadAutoPaintModule();
-    const printable = { L: 50, a: 0, b: 0 };
-    const target = { L: 56, a: 0, b: 0, weight: 1 };
-    const result = mapTargetsWithSeparation(
-        [
-            {
-                height: 0.16,
-                lab: printable,
-                rgb: { r: 119, g: 119, b: 119 },
-            },
-        ],
-        [target],
-        6
-    );
+test('color separation reports realized error for an in-limit mapping', () => {
+    const printable = grayLab(50);
+    const target = grayTarget(56, 1);
+    const result = mapTargetsWithSeparation([grayPaletteEntry(0.16, 50)], [target], 6);
 
     assert.equal(result.report.satisfied, true);
     assert.equal(result.report.uniquelyPreservedWithinThresholdCount, 1);
@@ -237,27 +212,16 @@ test('color separation reports realized error for an in-limit mapping', async ()
     assert.equal(result.report.maximumDeltaE, deltaE2000Lab(printable, target));
 });
 
-test('hard separation limit overrides anchor preference when a feasible mapping exists', async () => {
-    const { mapTargetsWithSeparation } = await loadAutoPaintModule();
+test('hard separation limit overrides anchor preference when a feasible mapping exists', () => {
     const result = mapTargetsWithSeparation(
         [
-            {
-                height: 0.16,
-                lab: { L: 50, a: 0, b: 0 },
-                rgb: { r: 119, g: 119, b: 119 },
+            grayPaletteEntry(0.16, 50, 119, {
                 exactAnchorId: 'measured-gray',
-                exactAnchorTargetLab: { L: 50, a: 0, b: 0 },
-            },
-            {
-                height: 0.24,
-                lab: { L: 44, a: 0, b: 0 },
-                rgb: { r: 105, g: 105, b: 105 },
-            },
+                exactAnchorTargetLab: grayLab(50),
+            }),
+            grayPaletteEntry(0.24, 44, 105),
         ],
-        [
-            { L: 50, a: 0, b: 0, weight: 0.5 },
-            { L: 56, a: 0, b: 0, weight: 0.5 },
-        ],
+        [grayTarget(50, 0.5), grayTarget(56, 0.5)],
         6
     );
 
@@ -269,8 +233,7 @@ test('hard separation limit overrides anchor preference when a feasible mapping 
     assert.equal(result.report.satisfied, true);
 });
 
-test('color separation reports empty targets and an empty printable palette explicitly', async () => {
-    const { mapTargetsWithSeparation } = await loadAutoPaintModule();
+test('color separation reports empty targets and an empty printable palette explicitly', () => {
     const noTargets = mapTargetsWithSeparation([], [], 6);
     const noPalette = mapTargetsWithSeparation([], [{ L: 50, a: 0, b: 0, weight: 1 }], 6);
 
@@ -296,25 +259,10 @@ test('color separation reports empty targets and an empty printable palette expl
     );
 });
 
-test('color separation reports distant unique assignments as unsatisfied', async () => {
-    const { mapTargetsWithSeparation, SEPARATION_MAX_DELTA_E } = await loadAutoPaintModule();
+test('color separation reports distant unique assignments as unsatisfied', () => {
     const result = mapTargetsWithSeparation(
-        [
-            {
-                height: 0.16,
-                lab: { L: 50, a: 0, b: 0 },
-                rgb: { r: 119, g: 119, b: 119 },
-            },
-            {
-                height: 0.24,
-                lab: { L: 55, a: 0, b: 0 },
-                rgb: { r: 132, g: 132, b: 132 },
-            },
-        ],
-        [
-            { L: 50, a: 0, b: 0, weight: 0.5 },
-            { L: 50, a: 60, b: -50, weight: 0.5 },
-        ]
+        [grayPaletteEntry(0.16, 50), grayPaletteEntry(0.24, 55, 132)],
+        [grayTarget(50, 0.5), { L: 50, a: 60, b: -50, weight: 0.5 }]
     );
 
     assert.equal(result.report.satisfied, false);
@@ -322,24 +270,9 @@ test('color separation reports distant unique assignments as unsatisfied', async
     assert.ok(result.report.maximumDeltaE > SEPARATION_MAX_DELTA_E);
 });
 
-test('color separation honors a configurable maximum color error', async () => {
-    const { mapTargetsWithSeparation, normalizeSeparationMaxDeltaE } = await loadAutoPaintModule();
-    const palette = [
-        {
-            height: 0.16,
-            lab: { L: 50, a: 0, b: 0 },
-            rgb: { r: 119, g: 119, b: 119 },
-        },
-        {
-            height: 0.24,
-            lab: { L: 55, a: 0, b: 0 },
-            rgb: { r: 132, g: 132, b: 132 },
-        },
-    ];
-    const targets = [
-        { L: 50, a: 0, b: 0, weight: 0.5 },
-        { L: 70, a: 0, b: 0, weight: 0.5 },
-    ];
+test('color separation honors a configurable maximum color error', () => {
+    const palette = [grayPaletteEntry(0.16, 50), grayPaletteEntry(0.24, 55, 132)];
+    const targets = [grayTarget(50, 0.5), grayTarget(70, 0.5)];
 
     const strict = mapTargetsWithSeparation(palette, targets, 6);
     const permissive = mapTargetsWithSeparation(palette, targets, 20);
@@ -357,9 +290,7 @@ test('color separation honors a configurable maximum color error', async () => {
     assert.equal(normalizeSeparationMaxDeltaE(27.2), 27.2);
 });
 
-test('reused scoring workspaces preserve separation mappings and exact scores', async () => {
-    const { createSequenceScoringWorkspace, mapTargetsWithSeparation, scoreSequenceAgainstImage } =
-        await loadAutoPaintModule();
+test('reused scoring workspaces preserve separation mappings and exact scores', () => {
     const targets = [
         { L: 48, a: 2, b: -1, weight: 0.6 },
         { L: 57, a: 8, b: 4, weight: 0.3 },
@@ -396,8 +327,7 @@ test('reused scoring workspaces preserve separation mappings and exact scores', 
     }
 });
 
-test('color separation refuses to build when distinct acceptable matches are impossible', async () => {
-    const { generateAutoLayers } = await loadAutoPaintModule();
+test('color separation refuses to build when distinct acceptable matches are impossible', () => {
 
     assert.throws(
         () =>
@@ -423,8 +353,7 @@ test('color separation refuses to build when distinct acceptable matches are imp
     );
 });
 
-test('non-strict color separation builds by merging only the missed colors', async () => {
-    const { generateAutoLayers } = await loadAutoPaintModule();
+test('non-strict color separation builds by merging only the missed colors', () => {
     const result = generateAutoLayers(
         [{ id: 'black', color: '#000000', td: 0.1 }],
         [
@@ -467,8 +396,7 @@ test('non-strict color separation builds by merging only the missed colors', asy
     );
 });
 
-test('non-strict separation removes filament zones used only by discarded colors', async () => {
-    const { generateAutoLayers } = await loadAutoPaintModule();
+test('non-strict separation removes filament zones used only by discarded colors', () => {
     const result = generateAutoLayers(
         [
             { id: 'black', color: '#000000', td: 0.1 },
@@ -510,8 +438,7 @@ test('non-strict separation removes filament zones used only by discarded colors
     assert.equal(result.optimizerMetadata?.usedPrintableLayerCount, 1);
 });
 
-test('non-strict color separation rejects a build when no source color survives the limit', async () => {
-    const { generateAutoLayers } = await loadAutoPaintModule();
+test('non-strict color separation rejects a build when no source color survives the limit', () => {
 
     assert.throws(
         () =>
@@ -536,8 +463,7 @@ test('non-strict color separation rejects a build when no source color survives 
     );
 });
 
-test('color separation returns a verified report without spending the repeat allowance', async () => {
-    const { generateAutoLayers } = await loadAutoPaintModule();
+test('color separation returns a verified report without spending the repeat allowance', () => {
     const result = generateAutoLayers(
         [
             { id: 'black', color: '#000000', td: 0.1 },
@@ -565,9 +491,7 @@ test('color separation returns a verified report without spending the repeat all
     assert.equal(result.finalStack.settings.separationMaxDeltaE, 12);
 });
 
-test('hybrid candidate collection is bounded and keeps the snapped layer and neighbors', async () => {
-    const { collectHybridPrintableCandidateIndices, HYBRID_RERANK_MAX_CANDIDATES } =
-        await loadAutoPaintModule();
+test('hybrid candidate collection is bounded and keeps the snapped layer and neighbors', () => {
 
     const indices = collectHybridPrintableCandidateIndices(
         40,
@@ -581,8 +505,7 @@ test('hybrid candidate collection is bounded and keeps the snapped layer and nei
     assert.ok(indices.every((index) => index >= 0 && index < 40));
 });
 
-test('hybrid reranking resolves equal costs by printable palette index', async () => {
-    const { selectHybridPrintableCandidateIndex } = await loadAutoPaintModule();
+test('hybrid reranking resolves equal costs by printable palette index', () => {
     const target = { L: 50, a: 0, b: 0, weight: 1 };
     const palette = [0.16, 0.24].map((height) => ({
         height,
@@ -593,8 +516,7 @@ test('hybrid reranking resolves equal costs by printable palette index', async (
     assert.equal(selectHybridPrintableCandidateIndex(palette, target, [1, 0]), 0);
 });
 
-test('final preview height cache preserves every shared final-stack target mapping', async () => {
-    const { createFinalStackTargetHeightCache } = await loadAutoPaintModule();
+test('final preview height cache preserves every shared final-stack target mapping', () => {
     const cache = createFinalStackTargetHeightCache(
         [
             { targetColor: { rgb: [12, 34, 56] as const }, projectedHeight: 0.24 },
@@ -609,8 +531,7 @@ test('final preview height cache preserves every shared final-stack target mappi
     assert.equal(cache.size, 2);
 });
 
-test('hybrid mapping reranks the selected snapped neighbor with realized CIEDE2000', async () => {
-    const { mapTargetsToPrintablePalette } = await loadAutoPaintModule();
+test('hybrid mapping reranks the selected snapped neighbor with realized CIEDE2000', () => {
     const target = {
         L: 42.716051216730946,
         a: 39.37686515739248,
@@ -636,8 +557,7 @@ test('hybrid mapping reranks the selected snapped neighbor with realized CIEDE20
     assert.equal(mapped[0].projectedHeight, palette[2].height);
 });
 
-test('hybrid mapping considers globally close flat zones outside the projected neighborhood', async () => {
-    const { deltaE2000Lab, mapTargetsToPrintablePalette, rgbToLab } = await loadAutoPaintModule();
+test('hybrid mapping considers globally close flat zones outside the projected neighborhood', () => {
     const targetRgb = { r: 200, g: 158, b: 207 };
     const paletteRgb = [
         { r: 105, g: 240, b: 230 },
@@ -672,8 +592,7 @@ test('hybrid mapping considers globally close flat zones outside the projected n
     );
 });
 
-test('Dead-on palette anchors win over an earlier uncalibrated color tie', async () => {
-    const { mapTargetsToPrintablePalette } = await loadAutoPaintModule();
+test('Dead-on palette anchors win over an earlier uncalibrated color tie', () => {
     const target = { L: 40, a: 12, b: -18, weight: 1 };
     const mapped = mapTargetsToPrintablePalette(
         [
@@ -702,8 +621,7 @@ test('Dead-on palette anchors win over an earlier uncalibrated color tie', async
     assert.equal(mapped[0].projectedHeight, 0.32);
 });
 
-test('uncertainty makes a supported near-match beat a speculative exact-looking color', async () => {
-    const { mapTargetsToPrintablePalette, scoreSequenceAgainstImage } = await loadAutoPaintModule();
+test('uncertainty makes a supported near-match beat a speculative exact-looking color', () => {
     const target = { L: 50, a: 0, b: 0, weight: 1 };
     const confidence = (
         method: 'exact' | 'interpolated' | 'fitted' | 'simulated',
@@ -742,8 +660,7 @@ test('uncertainty makes a supported near-match beat a speculative exact-looking 
     );
 });
 
-test('optimizer scoring penalizes dropping a Dead-on suffix for a calibrated target', async () => {
-    const { scoreSequenceAgainstImage } = await loadAutoPaintModule();
+test('optimizer scoring penalizes dropping a Dead-on suffix for a calibrated target', () => {
     const target = { L: 40, a: 12, b: -18, weight: 1 };
     const unanchored = [
         {
@@ -768,8 +685,7 @@ test('optimizer scoring penalizes dropping a Dead-on suffix for a calibrated tar
     );
 });
 
-test('optimizer scoring applies Palette Proof preferences only near their reviewed target', async () => {
-    const { scoreSequenceAgainstImage } = await loadAutoPaintModule();
+test('optimizer scoring applies Palette Proof preferences only near their reviewed target', () => {
     const target = { L: 50, a: -30, b: 10, weight: 1 };
     const baseEntry = {
         height: 0.16,
@@ -801,8 +717,7 @@ test('optimizer scoring applies Palette Proof preferences only near their review
     );
 });
 
-test('transition thickness follows the selected Beer-Lambert opacity endpoint', async () => {
-    const { calculateTransitionThickness, hexToRgb } = await loadAutoPaintModule();
+test('transition thickness follows the selected Beer-Lambert opacity endpoint', () => {
     const layerHeight = 0.1;
     const td = 1;
     const compact = calculateTransitionThickness(
@@ -846,8 +761,7 @@ test('transition thickness follows the selected Beer-Lambert opacity endpoint', 
     );
 });
 
-test('calibrated channel TDs determine transition thickness', async () => {
-    const { calculateTransitionThickness, hexToRgb } = await loadAutoPaintModule();
+test('calibrated channel TDs determine transition thickness', () => {
     const layerHeight = 0.1;
     const scalarThickness = calculateTransitionThickness(
         hexToRgb('#000000'),
@@ -872,8 +786,7 @@ test('calibrated channel TDs determine transition thickness', async () => {
     );
 });
 
-test('transition thickness bounds malformed enormous hiding distances', async () => {
-    const { calculateTransitionThickness, hexToRgb } = await loadAutoPaintModule();
+test('transition thickness bounds malformed enormous hiding distances', () => {
     const layerHeight = 0.1;
     const thickness = calculateTransitionThickness(
         hexToRgb('#000000'),
@@ -884,8 +797,7 @@ test('transition thickness bounds malformed enormous hiding distances', async ()
     assert.equal(thickness, layerHeight * 500);
 });
 
-test('transition-thickness cache distinguishes calibrated channel TDs', async () => {
-    const { calculateIdealHeight } = await loadAutoPaintModule();
+test('transition-thickness cache distinguishes calibrated channel TDs', () => {
     const cache = new Map<string, number>();
     const baseStack = [
         { id: 'black', color: '#000000', td: 0.2 },
@@ -893,21 +805,7 @@ test('transition-thickness cache distinguishes calibrated channel TDs', async ()
     ];
     const calibratedStack = [
         baseStack[0],
-        {
-            ...baseStack[1],
-            calibration: {
-                opacityLayers: 6,
-                layerHeight: 0.1,
-                firstLayerHeight: 0.2,
-                td: [0.5, 1, 2] as [number, number, number],
-                tdSingleValue: 1,
-                jnd: 2,
-                baseColor: '#000000',
-                confidence: 1,
-                basis: 'frontlit' as const,
-                calibrationDate: '2026-01-01T00:00:00.000Z',
-            },
-        },
+        { ...baseStack[1], calibration: makeFrontlitCalibration([0.5, 1, 2]) },
     ];
 
     const scalar = calculateIdealHeight(baseStack, 0.1, 0.2, cache);
@@ -920,8 +818,7 @@ test('transition-thickness cache distinguishes calibrated channel TDs', async ()
     assert.equal(cache.size, 2, 'scalar and calibrated transition calculations need distinct keys');
 });
 
-test('calibrated per-channel TDs tint blends without changing scalar TD behavior', async () => {
-    const { blendColors } = await loadAutoPaintModule();
+test('calibrated per-channel TDs tint blends without changing scalar TD behavior', () => {
     const background = { r: 0, g: 0, b: 0 };
     const filament = { r: 200, g: 200, b: 200 };
 
@@ -940,31 +837,25 @@ test('calibrated per-channel TDs tint blends without changing scalar TD behavior
     );
 });
 
-test('a one-layer Matrix interaction cannot extrapolate the legacy orange-over-white red shift', async () => {
-    const { calculateIdealHeight, generateAutoLayers } = await loadAutoPaintModule();
+test('a one-layer Matrix interaction cannot extrapolate the legacy orange-over-white red shift', () => {
     const white = { id: 'white', color: '#ffffff', td: 0.5 };
     const orange = {
         id: 'orange',
         color: '#d83400',
         td: 0.3947626,
-        calibration: {
-            opacityLayers: 6,
+        calibration: makeFrontlitCalibration([0.3947626, 0.1105588, 0.0696702], {
             layerHeight: 0.08,
             firstLayerHeight: 0.4,
-            td: [0.3947626, 0.1105588, 0.0696702] as [number, number, number],
             tdSingleValue: 0.3947626,
-            jnd: 2,
-            baseColor: '#000000',
             confidence: 0.9,
-            basis: 'frontlit' as const,
             calibrationDate: '2026-08-30T00:00:00.000Z',
             reads: [
                 { baseColor: '#000000', opacityLayers: 6, mergeLayers: 5 },
                 { baseColor: '#f7d000', opacityLayers: 3, mergeLayers: 2 },
             ],
-            channelSource: 'measured' as const,
+            channelSource: 'measured',
             filamentColor: '#d83400',
-        },
+        }),
     };
     const prior = generateAutoLayers(
         [white, orange],
@@ -975,39 +866,23 @@ test('a one-layer Matrix interaction cannot extrapolate the legacy orange-over-w
         0.08,
         0.4
     ).finalStack.appearanceModel;
-    const effectiveOptics = {
-        schemaVersion: 1 as const,
-        modelVersion: 'matrix-effective-optics-v3' as const,
+    const effectiveOptics = makeEffectiveOpticsModel({
         fingerprint: 'one-layer-orange-white',
-        applied: true,
-        gateReason: 'applied' as const,
-        matrixCount: 1,
-        sampleCount: 64,
         baselineMeanDeltaE: 18,
         fittedMeanDeltaE: 9,
         crossValidationMeanDeltaE: 10,
         crossValidationP90DeltaE: 14,
-        crossValidationSampleCount: 64,
         confidence: 0.8,
         filaments: [
-            {
-                filamentId: 'white',
-                priorHdChannels: [0.5, 0.5, 0.5] as const,
-                effectiveHdChannels: [0.5, 0.5, 0.5] as const,
-                priorOpaqueColor: [255, 255, 255] as const,
-                effectiveOpaqueColor: [250, 250, 250] as const,
-                transmissionExponent: 1,
-                sampleCount: 64,
-            },
-            {
-                filamentId: 'orange',
-                priorHdChannels: [0.3947626, 0.1105588, 0.0696702] as const,
-                effectiveHdChannels: [0.47, 0.111, 0.069] as const,
-                priorOpaqueColor: [216, 52, 0] as const,
-                effectiveOpaqueColor: [205, 52, 0] as const,
-                transmissionExponent: 1.21,
-                sampleCount: 64,
-            },
+            makeEffectiveFilamentOptics('white', 0.5, [0.5, 0.5, 0.5], [255, 255, 255], [250, 250, 250]),
+            makeEffectiveFilamentOptics(
+                'orange',
+                [0.3947626, 0.1105588, 0.0696702],
+                [0.47, 0.111, 0.069],
+                [216, 52, 0],
+                [205, 52, 0],
+                1.21
+            ),
         ],
         substrateInteractions: [
             {
@@ -1018,7 +893,7 @@ test('a one-layer Matrix interaction cannot extrapolate the legacy orange-over-w
                 maxObservedThickness: 0.08,
             },
         ],
-    };
+    });
 
     const result = calculateIdealHeight([white, orange], 0.08, 0.4, undefined, 0.9, {
         ...prior,
@@ -1036,8 +911,7 @@ test('a one-layer Matrix interaction cannot extrapolate the legacy orange-over-w
     );
 });
 
-test('legacy photo calibrations are ignored and blend like uncalibrated filaments', async () => {
-    const { generateAutoLayers } = await loadAutoPaintModule();
+test('legacy photo calibrations are ignored and blend like uncalibrated filaments', () => {
     const filaments = [
         { id: 'black', color: '#000000', td: 1 },
         { id: 'white', color: '#ffffff', td: 16 },
@@ -1073,8 +947,7 @@ test('legacy photo calibrations are ignored and blend like uncalibrated filament
     );
 });
 
-test('Beer-Lambert blends operate in linear light before returning sRGB', async () => {
-    const { blendColors } = await loadAutoPaintModule();
+test('Beer-Lambert blends operate in linear light before returning sRGB', () => {
     const halfTransmissionThickness = Math.log10(2);
     const blended = blendColors(
         { r: 0, g: 0, b: 0 },
@@ -1090,29 +963,14 @@ test('Beer-Lambert blends operate in linear light before returning sRGB', async 
     assert.ok(blended.r > 180, 'a 50% linear-light blend must not be gamma-space mid-gray');
 });
 
-test('calibrated channel TDs flow through generated auto-paint preview slices', async () => {
-    const { autoPaintToSliceHeights, generateAutoLayers, hexToRgb } = await loadAutoPaintModule();
+test('calibrated channel TDs flow through generated auto-paint preview slices', () => {
     const baseFilaments = [
         { id: 'black', color: '#000000', td: 1 },
         { id: 'white', color: '#ffffff', td: 4 },
     ];
     const calibratedFilaments = [
         baseFilaments[0],
-        {
-            ...baseFilaments[1],
-            calibration: {
-                opacityLayers: 6,
-                layerHeight: 0.1,
-                firstLayerHeight: 0.2,
-                td: [2, 4, 8] as [number, number, number],
-                tdSingleValue: 4,
-                jnd: 2,
-                baseColor: '#000000',
-                confidence: 1,
-                basis: 'frontlit' as const,
-                calibrationDate: '2026-01-01T00:00:00.000Z',
-            },
-        },
+        { ...baseFilaments[1], calibration: makeFrontlitCalibration([2, 4, 8]) },
     ];
     const swatches = [
         { hex: '#000000', count: 1 },
@@ -1155,8 +1013,7 @@ test('calibrated channel TDs flow through generated auto-paint preview slices', 
     );
 });
 
-test('ideal-height zones include a foundation and remain contiguous when compressed', async () => {
-    const { calculateIdealHeight, compressZones } = await loadAutoPaintModule();
+test('ideal-height zones include a foundation and remain contiguous when compressed', () => {
     const layerHeight = 0.1;
     const baseThickness = 0.6;
     const { idealHeight, zones } = calculateIdealHeight(
@@ -1209,9 +1066,7 @@ test('ideal-height zones include a foundation and remain contiguous when compres
     assert.deepEqual(noCompression.compressedZones, zones);
 });
 
-test('transition planning carries the actual prior end color into the next zone', async () => {
-    const { blendColors, calculateIdealHeight, calculateTransitionThickness, hexToRgb } =
-        await loadAutoPaintModule();
+test('transition planning carries the actual prior end color into the next zone', () => {
     const layerHeight = 0.02;
     const foundation = hexToRgb('#ffffff');
     const middle = hexToRgb('#000000');
@@ -1243,9 +1098,7 @@ test('transition planning carries the actual prior end color into the next zone'
     );
 });
 
-test('preview slices blend each zone over the actual prior end color', async () => {
-    const { autoPaintToSliceHeights, blendColors, hexToRgb, rgbToHex } =
-        await loadAutoPaintModule();
+test('preview slices blend each zone over the actual prior end color', () => {
     const first = hexToRgb('#ff0000');
     const middle = hexToRgb('#ff8800');
     const final = hexToRgb('#ff0000');
@@ -1301,13 +1154,7 @@ test('preview slices blend each zone over the actual prior end color', async () 
     assert.notEqual(expectedFinal, pureMiddleFinal, 'the fixture must expose chained blending');
 });
 
-test('auto-paint slice data stays synchronized and uses print-layer heights', async () => {
-    const {
-        autoPaintResultMatchesSliceGrid,
-        autoPaintToSliceHeights,
-        freezeFinalPrintableStackSnapshot,
-        generateAutoLayers,
-    } = await loadAutoPaintModule();
+test('auto-paint slice data stays synchronized and uses print-layer heights', () => {
     const layerHeight = 0.1;
     const firstLayerHeight = 0.2;
     const result = generateAutoLayers(
@@ -1396,14 +1243,7 @@ test('auto-paint slice data stays synchronized and uses print-layer heights', as
     assert.ok(Object.isFrozen(workerClone.layers));
 });
 
-test('auto-paint caps and optimizer palettes use the same discrete printable stack', async () => {
-    const {
-        autoPaintToSliceHeights,
-        buildAchievableColorPalette,
-        floorAutoPaintHeightToPrintableStack,
-        generateAutoLayers,
-        rgbToHex,
-    } = await loadAutoPaintModule();
+test('auto-paint caps and optimizer palettes use the same discrete printable stack', () => {
     const layerHeight = 0.1;
     const firstLayerHeight = 0.2;
     const maxHeight = 0.35;
@@ -1467,8 +1307,7 @@ test('auto-paint caps and optimizer palettes use the same discrete printable sta
     );
 });
 
-test('enhanced repeated-swap search keeps the printable red-to-pink transition', async () => {
-    const { autoPaintToSliceHeights, generateAutoLayers, hexToRgb } = await loadAutoPaintModule();
+test('enhanced repeated-swap search keeps the printable red-to-pink transition', () => {
     const layerHeight = 0.08;
     const firstLayerHeight = 0.16;
     const result = generateAutoLayers(
@@ -1508,25 +1347,18 @@ test('enhanced repeated-swap search keeps the printable red-to-pink transition',
     );
 });
 
-test('auto-paint confidence scores only the printed optimized sequence', async () => {
-    const { generateAutoLayers } = await loadAutoPaintModule();
+test('auto-paint confidence scores only the printed optimized sequence', () => {
     const calibratedWhite = {
         id: 'white',
         color: '#ffffff',
         td: 0.51,
-        calibration: {
+        calibration: makeFrontlitCalibration([0.49, 0.51, 0.5], {
             opacityLayers: 7,
             layerHeight: 0.08,
             firstLayerHeight: 0.16,
-            td: [0.49, 0.51, 0.5] as [number, number, number],
-            tdSingleValue: 0.51,
-            jnd: 2,
-            baseColor: '#000000',
-            confidence: 1,
-            basis: 'frontlit' as const,
             calibrationDate: new Date().toISOString(),
             filamentColor: '#ffffff',
-        },
+        }),
     };
     const unusedNearWhite = { id: 'near-white', color: '#fefefe', td: 0.5 };
 
@@ -1546,8 +1378,7 @@ test('auto-paint confidence scores only the printed optimized sequence', async (
     assert.equal(result.confidenceFactors.filamentCoverage, 0.5);
 });
 
-test('auto-paint slice data never returns more than 500 layers', async () => {
-    const { autoPaintToSliceHeights } = await loadAutoPaintModule();
+test('auto-paint slice data never returns more than 500 layers', () => {
     const tallResult = {
         layers: [
             {
@@ -1586,11 +1417,9 @@ test('auto-paint slice data never returns more than 500 layers', async () => {
     assert.equal(slices.colorSliceHeights.length, 500);
 });
 
-test('legacy calibrated profiles produce deterministic output after the constrained-fit upgrade', async () => {
+test('legacy calibrated profiles produce deterministic output after the constrained-fit upgrade', () => {
     // The legacy profile keeps its stored shape, while runtime resolution safely
     // upgrades its old free-channel wedge fit to the constrained model.
-    const { generateAutoLayers } = await loadAutoPaintModule();
-    const { readFileSync } = await import('node:fs');
     const profile = JSON.parse(
         readFileSync(
             resolve(process.cwd(), 'tests/assets/filament-profiles/8_Colors_Calibrated_New.kfil'),
@@ -1645,8 +1474,7 @@ test('legacy calibrated profiles produce deterministic output after the constrai
     assert.deepEqual(normalize(enhanced), baseline.enhancedFast);
 });
 
-test('a fitted appearance model changes preview colors without changing physical layers', async () => {
-    const { autoPaintToSliceHeights, generateAutoLayers } = await loadAutoPaintModule();
+test('a fitted appearance model changes preview colors without changing physical layers', () => {
     const filaments = [
         { id: 'black', color: '#101010', td: 0.2 },
         { id: 'red', color: '#d3422e', td: 0.35 },
@@ -1660,31 +1488,12 @@ test('a fitted appearance model changes preview colors without changing physical
     const baseline = generateAutoLayers(filaments, swatches, 0.08, 0.16);
     const appearanceModel = {
         ...baseline.finalStack.appearanceModel,
-        fingerprint: 'fitted-preview-test',
-        applied: true,
-        gateReason: 'applied' as const,
-        deltaL: 4,
-        confidence: 0.8,
-        observationCount: 20,
-        trainingObservationCount: 16,
-        trainingDistinctStackCount: 8,
-        distinctStackCount: 10,
-        heldOutCount: 4,
-        heldOutDistinctStackCount: 4,
-        baselineAgreement: 0.5,
-        fittedAgreement: 0.8,
+        ...makeAppliedAppearanceRankModel({
+            fingerprint: 'fitted-preview-test',
+            deltaL: 4,
+        }),
     };
-    const corrected = generateAutoLayers(
-        filaments,
-        swatches,
-        0.08,
-        0.16,
-        undefined,
-        false,
-        false,
-        undefined,
-        appearanceModel
-    );
+    const corrected = generateWithAppearance(filaments, swatches, appearanceModel);
 
     assert.deepEqual(corrected.layers, baseline.layers);
     assert.deepEqual(
@@ -1706,9 +1515,7 @@ test('a fitted appearance model changes preview colors without changing physical
     );
 });
 
-test('matrix-fitted optics drive the same optimizer palette and final preview while retaining physical filament colors', async () => {
-    const { buildAchievableColorPalette, generateAutoLayers, rgbToHex } =
-        await loadAutoPaintModule();
+test('matrix-fitted optics drive the same optimizer palette and final preview while retaining physical filament colors', () => {
     const filaments = [
         { id: 'black', color: '#16191d', td: 0.24 },
         { id: 'green', color: '#278a52', td: 0.39 },
@@ -1720,48 +1527,12 @@ test('matrix-fitted optics drive the same optimizer palette and final preview wh
         { hex: '#e9e4db', count: 10 },
     ];
     const baseline = generateAutoLayers(filaments, swatches, 0.08, 0.16);
-    const effectiveOptics = {
-        schemaVersion: 1 as const,
-        modelVersion: 'matrix-effective-optics-v3' as const,
+    const effectiveOptics = makeEffectiveOpticsModel({
         fingerprint: 'effective-optics-preview-test',
-        applied: true,
-        gateReason: 'applied' as const,
-        matrixCount: 1,
-        sampleCount: 64,
-        baselineMeanDeltaE: 14,
-        fittedMeanDeltaE: 4,
-        crossValidationMeanDeltaE: 5,
-        crossValidationP90DeltaE: 8,
-        crossValidationSampleCount: 64,
-        confidence: 0.9,
         filaments: [
-            {
-                filamentId: 'black',
-                priorHdChannels: [0.24, 0.24, 0.24] as const,
-                effectiveHdChannels: [0.2, 0.27, 0.3] as const,
-                priorOpaqueColor: [22, 25, 29] as const,
-                effectiveOpaqueColor: [18, 23, 30] as const,
-                transmissionExponent: 1.15,
-                sampleCount: 64,
-            },
-            {
-                filamentId: 'green',
-                priorHdChannels: [0.39, 0.39, 0.39] as const,
-                effectiveHdChannels: [0.46, 0.34, 0.41] as const,
-                priorOpaqueColor: [39, 138, 82] as const,
-                effectiveOpaqueColor: [34, 128, 75] as const,
-                transmissionExponent: 0.82,
-                sampleCount: 64,
-            },
-            {
-                filamentId: 'white',
-                priorHdChannels: [0.56, 0.56, 0.56] as const,
-                effectiveHdChannels: [0.62, 0.53, 0.48] as const,
-                priorOpaqueColor: [241, 238, 231] as const,
-                effectiveOpaqueColor: [235, 231, 222] as const,
-                transmissionExponent: 1.3,
-                sampleCount: 64,
-            },
+            makeEffectiveFilamentOptics('black', 0.24, [0.2, 0.27, 0.3], [22, 25, 29], [18, 23, 30], 1.15),
+            makeEffectiveFilamentOptics('green', 0.39, [0.46, 0.34, 0.41], [39, 138, 82], [34, 128, 75], 0.82),
+            makeEffectiveFilamentOptics('white', 0.56, [0.62, 0.53, 0.48], [241, 238, 231], [235, 231, 222], 1.3),
         ],
         substrateInteractions: [
             {
@@ -1779,23 +1550,13 @@ test('matrix-fitted optics drive the same optimizer palette and final preview wh
                 maxObservedThickness: 2,
             },
         ],
-    };
+    });
     const appearanceModel = {
         ...baseline.finalStack.appearanceModel,
         fingerprint: 'matrix-physical-preview-test',
         effectiveOptics,
     };
-    const corrected = generateAutoLayers(
-        filaments,
-        swatches,
-        0.08,
-        0.16,
-        undefined,
-        false,
-        false,
-        undefined,
-        appearanceModel
-    );
+    const corrected = generateWithAppearance(filaments, swatches, appearanceModel);
     const optimizerPalette = buildAchievableColorPalette(
         corrected.filamentOrder.map((id) => filaments.find((filament) => filament.id === id)!),
         0.08,
@@ -1845,9 +1606,7 @@ test('matrix-fitted optics drive the same optimizer palette and final preview wh
     );
 });
 
-test('a local Palette Proof correction changes optimizer and preview colors without changing layers', async () => {
-    const { autoPaintToSliceHeights, buildAchievableColorPalette, generateAutoLayers } =
-        await loadAutoPaintModule();
+test('a local Palette Proof correction changes optimizer and preview colors without changing layers', () => {
     const filaments = [
         { id: 'black', color: '#101010', td: 0.2 },
         { id: 'green', color: '#178341', td: 0.35 },
@@ -1877,7 +1636,7 @@ test('a local Palette Proof correction changes optimizer and preview colors with
         ...baseline.finalStack.appearanceModel,
         fingerprint: 'local-proof-preview-test',
         localEvidence: [
-            {
+            makeLocalEvidence({
                 id: 'local-green-close',
                 proofIds: ['proof-green'],
                 judgmentIds: ['judgment-green'],
@@ -1885,31 +1644,12 @@ test('a local Palette Proof correction changes optimizer and preview colors with
                 baseLab: sourceLayer.basePredictedLab,
                 targetLab,
                 suffixLayers,
-                observedAt: '2026-08-16T12:00:00.000Z',
-                winnerCount: 1,
-                loserCount: 0,
-                noneCount: 0,
-                tieWinnerCount: 0,
-                supportWeight: 0.8,
-                rejectionWeight: 0,
-                preference: -0.44,
-                confidence: 0.8,
                 correctionTargetLab: targetLab,
                 correctionStrength: 0.65,
-            },
+            }),
         ],
     };
-    const corrected = generateAutoLayers(
-        filaments,
-        swatches,
-        0.08,
-        0.16,
-        undefined,
-        false,
-        false,
-        undefined,
-        appearanceModel
-    );
+    const corrected = generateWithAppearance(filaments, swatches, appearanceModel);
 
     assert.deepEqual(corrected.layers, baseline.layers);
     assert.deepEqual(
@@ -1959,9 +1699,7 @@ test('a local Palette Proof correction changes optimizer and preview colors with
     );
 });
 
-test('an empirical Stack Matrix recipe drives the final preview without changing physical layers', async () => {
-    const { autoPaintToSliceHeights, buildAchievableColorPalette, generateAutoLayers } =
-        await loadAutoPaintModule();
+test('an empirical Stack Matrix recipe drives the final preview without changing physical layers', () => {
     const filaments = [
         { id: 'black', color: '#101010', td: 0.2 },
         { id: 'green', color: '#178341', td: 0.35 },
@@ -1992,10 +1730,10 @@ test('an empirical Stack Matrix recipe drives the final preview without changing
         ...baseline.finalStack.appearanceModel,
         fingerprint: 'empirical-preview-test',
         exactAnchors: [
-            {
+            makeExactAnchor({
                 id: anchorId,
                 proofId: 'matrix-proof',
-                source: 'stack-matrix' as const,
+                source: 'stack-matrix',
                 sourceStackKey: sampleLayer.canonicalStackKey,
                 targetLab: measuredLab,
                 suffixLayers: recipeLayers.map((layer) => ({
@@ -2003,14 +1741,12 @@ test('an empirical Stack Matrix recipe drives the final preview without changing
                     filamentColor: layer.filamentColor,
                     thickness: layer.thickness,
                 })),
-                maxSubstrateTransmission: 0,
-            },
+            }),
         ],
         empiricalLuts: [
-            {
+            makeEmpiricalLut({
                 id: 'empirical-lut:matrix-proof',
                 sourceMatrixId: 'matrix-proof',
-                observedAt: '2026-08-14T12:00:00.000Z',
                 layerHeight: 0.08,
                 stackLayerCount: 3,
                 backingFilamentId: foundationLayers.at(-1)!.filamentId,
@@ -2020,12 +1756,6 @@ test('an empirical Stack Matrix recipe drives the final preview without changing
                     thickness: layer.thickness,
                 })),
                 filamentIds: filaments.map((filament) => filament.id),
-                alignmentWeight: 1,
-                coverageWeight: 1,
-                recencyWeight: 1,
-                agreementWeight: 1,
-                matrixWeight: 1,
-                coverageRadius: 10,
                 samples: [
                     {
                         id: anchorId,
@@ -2037,20 +1767,10 @@ test('an empirical Stack Matrix recipe drives the final preview without changing
                         exactAnchorId: anchorId,
                     },
                 ],
-            },
+            }),
         ],
     };
-    const corrected = generateAutoLayers(
-        filaments,
-        swatches,
-        0.08,
-        0.16,
-        undefined,
-        false,
-        false,
-        undefined,
-        empiricalModel
-    );
+    const corrected = generateWithAppearance(filaments, swatches, empiricalModel);
     const correctedLayer = corrected.finalStack.layers[sampleLayerIndex];
     const optimizerPalette = buildAchievableColorPalette(
         filaments,

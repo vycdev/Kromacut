@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
+import { uploadRectsPng } from './helpers/testImages';
+import { currentSize } from './helpers/workspace';
 
-const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
 const colorCount = (page: Page) =>
     page.getByTitle('Number of opaque color swatches (transparent excluded)', { exact: true });
 
@@ -81,11 +82,7 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
     page,
 }) => {
     await openWithSample(page);
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'merge.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(await mergeFixture(page), 'base64'),
-    });
+    await uploadMergeFixture(page);
     await expect(currentSize(page)).toContainText('40x10');
     await expect(colorCount(page)).toHaveText('6');
     const before = await swatchTitles(page);
@@ -185,11 +182,7 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
 
 test('@smoke The merge popover works in the list view and keeps Recolor', async ({ page }) => {
     await openWithSample(page);
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'merge.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(await mergeFixture(page), 'base64'),
-    });
+    await uploadMergeFixture(page);
     await expect(currentSize(page)).toContainText('40x10');
     await page.getByRole('button', { name: 'List view', exact: true }).click();
     const row = page.getByTestId('swatch-list').getByTitle(/^#ffffff /);
@@ -276,23 +269,13 @@ test('@smoke The merge popover works in the list view and keeps Recolor', async 
  * semi-transparent yellow 20 (alpha 128; 0/255 channels survive premultiplication), green 20,
  * white 20.
  */
-async function mergeFixture(page: Page) {
-    return page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 40;
-        canvas.height = 10;
-        const ctx = canvas.getContext('2d')!;
-        for (const [x, w, color] of [
-            [0, 20, 'rgb(255, 0, 0)'],
-            [20, 2, 'rgb(128, 0, 0)'],
-            [22, 12, 'rgb(0, 0, 255)'],
-            [34, 2, 'rgba(255, 255, 0, 0.5)'],
-            [36, 2, 'rgb(0, 255, 0)'],
-            [38, 2, 'rgb(255, 255, 255)'],
-        ] as const) {
-            ctx.fillStyle = color;
-            ctx.fillRect(x, 0, w, 10);
-        }
-        return canvas.toDataURL().split(',')[1];
-    });
+async function uploadMergeFixture(page: Page) {
+    await uploadRectsPng(page, 'merge.png', 40, 10, [
+        [0, 0, 20, 10, 'rgb(255, 0, 0)'],
+        [20, 0, 2, 10, 'rgb(128, 0, 0)'],
+        [22, 0, 12, 10, 'rgb(0, 0, 255)'],
+        [34, 0, 2, 10, 'rgba(255, 255, 0, 0.5)'],
+        [36, 0, 2, 10, 'rgb(0, 255, 0)'],
+        [38, 0, 2, 10, 'rgb(255, 255, 255)'],
+    ]);
 }

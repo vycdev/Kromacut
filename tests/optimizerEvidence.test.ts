@@ -1,9 +1,10 @@
+import * as auto from '../src/lib/autoPaint.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadViteModule } from './helpers/viteModule.ts';
+
 import {
     measurementSummary,
     captureOptimizerProvenance,
@@ -13,8 +14,6 @@ import {
 import { imageSwatches } from './helpers/calibratedSwatches.ts';
 
 test('full optimizer evidence survives a failed golden assertion and refuses replacement', async () => {
-    const auto =
-        await loadViteModule<typeof import('../src/lib/autoPaint.ts')>('/src/lib/autoPaint.ts');
     const directory = mkdtempSync(join(tmpdir(), 'kromacut-evidence-'));
     try {
         const fixture = join(directory, 'case.json');
@@ -77,8 +76,6 @@ test('cats reconstruction retains all opaque pixel weights in canonical swatch o
 });
 
 test('completed results save with the original provenance after source files disappear', async () => {
-    const auto =
-        await loadViteModule<typeof import('../src/lib/autoPaint.ts')>('/src/lib/autoPaint.ts');
     const directory = mkdtempSync(join(tmpdir(), 'kromacut-provenance-'));
     try {
         const fixture = join(directory, 'case.json');

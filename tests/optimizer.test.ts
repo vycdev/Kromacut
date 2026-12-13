@@ -1,15 +1,44 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { loadViteModule } from './helpers/viteModule.ts';
+import {
+    clearOptimizerCache,
+    compareSeparationSequenceEvaluations,
+    countExtraFilamentOccurrences,
+    createSequenceScorer,
+    getExactBaseOrderCount,
+    getOptimizerCacheStats,
+    isWithinTotalRepeatLimit,
+    normalizeOptimizerTier,
+    optimizeFilamentOrder,
+    scoreFilamentSequence,
+} from '../src/lib/optimizer.ts';
+import {
+    makeAppliedAppearanceRankModel,
+    makeFrontlitCalibration,
+} from './helpers/appearanceFixtures.ts';
 
-type OptimizerModule = typeof import('../src/lib/optimizer.ts');
+const ALL_ALGORITHMS = [
+    'exhaustive',
+    'simulated-annealing',
+    'fast',
+    'balanced',
+    'thorough',
+    'deep',
+    'exact',
+] as const;
 
 const filaments = [
     { id: 'black', color: '#101010', td: 0.8 },
     { id: 'blue', color: '#2557a7', td: 1.4 },
     { id: 'red', color: '#bb4b3b', td: 1.8 },
     { id: 'white', color: '#eeeeee', td: 2.2 },
+];
+const mediumProfile = [
+    ...filaments,
+    { id: 'green', color: '#42a85f', td: 1.6 },
+    { id: 'yellow', color: '#e7cd38', td: 1.7 },
+    { id: 'purple', color: '#7545a8', td: 1.9 },
 ];
 const context = {
     imageColors: [
@@ -21,26 +50,9 @@ const context = {
     layerHeight: 0.08,
     firstLayerHeight: 0.16,
 };
-let optimizerModule: Promise<OptimizerModule> | null = null;
-
-async function loadOptimizerModule(): Promise<OptimizerModule> {
-    optimizerModule ??= loadViteModule<OptimizerModule>('/src/lib/optimizer.ts');
-    return optimizerModule;
-}
 
 test('each optimizer produces the same result for the same seed', async (t) => {
-    const { optimizeFilamentOrder } = await loadOptimizerModule();
-    const algorithms = [
-        'exhaustive',
-        'simulated-annealing',
-        'fast',
-        'balanced',
-        'thorough',
-        'deep',
-        'exact',
-    ] as const;
-
-    for (const algorithm of algorithms) {
+    for (const algorithm of ALL_ALGORITHMS) {
         await t.test(algorithm, () => {
             const options = {
                 algorithm,
@@ -58,8 +70,7 @@ test('each optimizer produces the same result for the same seed', async (t) => {
     }
 });
 
-test('sequence scoring retains only bounded scalar results without changing scores', async () => {
-    const { createSequenceScorer } = await loadOptimizerModule();
+test('sequence scoring retains only bounded scalar results without changing scores', () => {
     const uncached = createSequenceScorer(context, 0);
     const bounded = createSequenceScorer(context, 2);
     const sequences = [
@@ -83,8 +94,7 @@ test('sequence scoring retains only bounded scalar results without changing scor
     assert.equal(bounded.cacheSize(), 2);
 });
 
-test('separation candidate comparison follows the explicit lexicographic priorities', async () => {
-    const { compareSeparationSequenceEvaluations } = await loadOptimizerModule();
+test('separation candidate comparison follows the explicit lexicographic priorities', () => {
     const evaluation = (
         preserved: number,
         weight: number,
@@ -174,33 +184,14 @@ test('separation candidate comparison follows the explicit lexicographic priorit
     );
 });
 
-test('evidence-aware prefix caching is bounded and preserves exact sequence scores', async () => {
-    const { createSequenceScorer } = await loadOptimizerModule();
-    const appearanceModel = {
-        schemaVersion: 1 as const,
-        modelVersion: 'lab-rank-local-v9' as const,
+test('evidence-aware prefix caching is bounded and preserves exact sequence scores', () => {
+    const appearanceModel = makeAppliedAppearanceRankModel({
+        modelVersion: 'lab-rank-local-v9',
         fingerprint: 'optimizer-prefix-cache-test',
         contextFingerprint: 'optimizer-prefix-cache-context',
-        applied: true,
-        gateReason: 'applied' as const,
-        deltaL: 2,
         logChromaScale: 0.04,
-        confidence: 0.8,
-        observationCount: 20,
-        trainingObservationCount: 16,
-        trainingDistinctStackCount: 8,
-        noneCount: 0,
-        distinctStackCount: 10,
-        heldOutCount: 4,
-        heldOutDistinctStackCount: 4,
-        baselineAgreement: 0.5,
-        fittedAgreement: 0.8,
         sourceProofIds: ['proof-a'],
-        comparedStackKeys: [],
-        exactAnchors: [],
-        localEvidence: [],
-        empiricalLuts: [],
-    };
+    });
     const evidenceContext = { ...context, appearanceModel };
     const uncached = createSequenceScorer(evidenceContext, 0, 0);
     const bounded = createSequenceScorer(evidenceContext, 0, 3);
@@ -221,18 +212,7 @@ test('evidence-aware prefix caching is bounded and preserves exact sequence scor
 });
 
 test('optimizer progress is monotonic and completes for every algorithm', async (t) => {
-    const { optimizeFilamentOrder } = await loadOptimizerModule();
-    const algorithms = [
-        'exhaustive',
-        'simulated-annealing',
-        'fast',
-        'balanced',
-        'thorough',
-        'deep',
-        'exact',
-    ] as const;
-
-    for (const algorithm of algorithms) {
+    for (const algorithm of ALL_ALGORITHMS) {
         await t.test(algorithm, () => {
             const samples: number[] = [];
             optimizeFilamentOrder(filaments, context, {
@@ -281,9 +261,7 @@ function withoutCacheState<T extends { cacheHit?: boolean }>(result: T): Omit<T,
     return outcome as Omit<T, 'cacheHit'>;
 }
 
-test('cache keys include all weighted clusters and optimizer tuning', async () => {
-    const { clearOptimizerCache, getOptimizerCacheStats, optimizeFilamentOrder } =
-        await loadOptimizerModule();
+test('cache keys include all weighted clusters and optimizer tuning', () => {
     clearOptimizerCache();
 
     const manyClusters = {
@@ -331,18 +309,9 @@ test('cache keys include all weighted clusters and optimizer tuning', async () =
         index === 2
             ? {
                   ...filament,
-                  calibration: {
-                      opacityLayers: 6,
-                      layerHeight: 0.1,
-                      firstLayerHeight: 0.2,
-                      td: [1.2, 1.8, 2.4] as [number, number, number],
+                  calibration: makeFrontlitCalibration([1.2, 1.8, 2.4], {
                       tdSingleValue: filament.td,
-                      jnd: 2,
-                      baseColor: '#000000',
-                      confidence: 1,
-                      basis: 'frontlit' as const,
-                      calibrationDate: '2026-01-01T00:00:00.000Z',
-                  },
+                  }),
               }
             : filament
     );
@@ -378,31 +347,12 @@ test('cache keys include all weighted clusters and optimizer tuning', async () =
     );
     assert.equal(getOptimizerCacheStats().size, 6);
 
-    const appearanceModel = {
-        schemaVersion: 1 as const,
-        modelVersion: 'lab-rank-local-v9' as const,
+    const appearanceModel = makeAppliedAppearanceRankModel({
+        modelVersion: 'lab-rank-local-v9',
         fingerprint: 'appearance-fit-a',
         contextFingerprint: 'appearance-context',
-        applied: true,
-        gateReason: 'applied' as const,
-        deltaL: 2,
-        logChromaScale: 0,
-        confidence: 0.8,
-        observationCount: 20,
-        trainingObservationCount: 16,
-        trainingDistinctStackCount: 8,
-        noneCount: 0,
-        distinctStackCount: 10,
-        heldOutCount: 4,
-        heldOutDistinctStackCount: 4,
-        baselineAgreement: 0.5,
-        fittedAgreement: 0.8,
         sourceProofIds: ['proof-a'],
-        comparedStackKeys: [],
-        exactAnchors: [],
-        localEvidence: [],
-        empiricalLuts: [],
-    };
+    });
     const changedAppearance = optimizeFilamentOrder(
         filaments,
         { ...manyClusters, appearanceModel },
@@ -422,22 +372,14 @@ test('cache keys include all weighted clusters and optimizer tuning', async () =
     assert.equal(getOptimizerCacheStats().size, 7);
 });
 
-test('cache keys distinguish active and inactive calibrated swatch colors', async () => {
-    const { clearOptimizerCache, optimizeFilamentOrder } = await loadOptimizerModule();
+test('cache keys distinguish active and inactive calibrated swatch colors', () => {
     clearOptimizerCache();
 
-    const calibration = {
+    const calibration = makeFrontlitCalibration([2, 2, 2], {
         opacityLayers: 5,
-        layerHeight: 0.1,
-        firstLayerHeight: 0.2,
-        td: [2, 2, 2] as [number, number, number],
         tdSingleValue: 0.5,
-        jnd: 2,
-        baseColor: '#000000',
-        confidence: 1,
-        basis: 'frontlit' as const,
         calibrationDate: '2026-07-02T00:00:00.000Z',
-    };
+    });
     const activeFilaments = [
         {
             id: 'white',
@@ -482,8 +424,7 @@ test('cache keys distinguish active and inactive calibrated swatch colors', asyn
     assert.notEqual(active.score, inactive.score);
 });
 
-test('default optimizer seeds are stable and cacheable', async () => {
-    const { clearOptimizerCache, optimizeFilamentOrder } = await loadOptimizerModule();
+test('default optimizer seeds are stable and cacheable', () => {
     clearOptimizerCache();
 
     const options = {
@@ -499,8 +440,7 @@ test('default optimizer seeds are stable and cacheable', async () => {
     assert.deepEqual(withoutCacheState(second), withoutCacheState(first));
 });
 
-test('optimizer scores its selected order with the shared build-model scorer', async () => {
-    const { optimizeFilamentOrder, scoreFilamentSequence } = await loadOptimizerModule();
+test('optimizer scores its selected order with the shared build-model scorer', () => {
     const result = optimizeFilamentOrder(filaments, context, {
         algorithm: 'exhaustive',
         seed: 99,
@@ -510,8 +450,7 @@ test('optimizer scores its selected order with the shared build-model scorer', a
     assert.equal(result.score, scoreFilamentSequence(result.order, context));
 });
 
-test('the shared scorer evaluates the compressed stack when Max Height is set', async () => {
-    const { optimizeFilamentOrder, scoreFilamentSequence } = await loadOptimizerModule();
+test('the shared scorer evaluates the compressed stack when Max Height is set', () => {
     const compressedContext = { ...context, maxHeight: 0.24 };
     const options = {
         algorithm: 'exhaustive' as const,
@@ -531,8 +470,7 @@ test('the shared scorer evaluates the compressed stack when Max Height is set', 
     assert.equal(result.score, scoreFilamentSequence(result.order, compressedContext));
 });
 
-test('exhaustive search evaluates ordered subsets and drops a strictly worse filament', async () => {
-    const { optimizeFilamentOrder } = await loadOptimizerModule();
+test('exhaustive search evaluates ordered subsets and drops a strictly worse filament', () => {
     const candidates = [
         { id: 'black', color: '#000000', td: 0.8 },
         { id: 'white', color: '#ffffff', td: 1.2 },
@@ -556,8 +494,7 @@ test('exhaustive search evaluates ordered subsets and drops a strictly worse fil
     );
 });
 
-test('repeat-enabled RGB search keeps the best safe path without forcing redundant swaps', async () => {
-    const { optimizeFilamentOrder } = await loadOptimizerModule();
+test('repeat-enabled RGB search keeps the best safe path without forcing redundant swaps', () => {
     const primaries = [
         { id: 'red', color: '#ff0000', td: 1.2 },
         { id: 'green', color: '#00ff00', td: 1.2 },
@@ -600,19 +537,8 @@ test('repeat-enabled RGB search keeps the best safe path without forcing redunda
 });
 
 test('variable-length optimizers preserve sequence safety invariants', async (t) => {
-    const { countExtraFilamentOccurrences, optimizeFilamentOrder } = await loadOptimizerModule();
-    const algorithms = [
-        'exhaustive',
-        'simulated-annealing',
-        'fast',
-        'balanced',
-        'thorough',
-        'deep',
-        'exact',
-    ] as const;
-
     for (const allowRepeatedSwaps of [false, true]) {
-        for (const algorithm of algorithms) {
+        for (const algorithm of ALL_ALGORITHMS) {
             await t.test(`${algorithm} / repeats=${allowRepeatedSwaps}`, () => {
                 const result = optimizeFilamentOrder(filaments, context, {
                     algorithm,
@@ -637,9 +563,7 @@ test('variable-length optimizers preserve sequence safety invariants', async (t)
     }
 });
 
-test('maxExtraRepeats supports the full user-facing repeat-limit range', async () => {
-    const { countExtraFilamentOccurrences, isWithinTotalRepeatLimit, optimizeFilamentOrder } =
-        await loadOptimizerModule();
+test('maxExtraRepeats supports the full user-facing repeat-limit range', () => {
 
     const omittedFilamentSequence = [filaments[0], filaments[1], filaments[0], filaments[1]];
     assert.equal(countExtraFilamentOccurrences(omittedFilamentSequence), 2);
@@ -669,8 +593,7 @@ test('maxExtraRepeats supports the full user-facing repeat-limit range', async (
     }
 });
 
-test('color separation does not add repeated filament runs when the base sequence is sufficient', async () => {
-    const { optimizeFilamentOrder } = await loadOptimizerModule();
+test('color separation does not add repeated filament runs when the base sequence is sufficient', () => {
     const progress: number[] = [];
     const result = optimizeFilamentOrder(
         filaments,
@@ -704,8 +627,7 @@ test('color separation does not add repeated filament runs when the base sequenc
     );
 });
 
-test('discarded separation targets do not retain their candidate filament runs', async () => {
-    const { optimizeFilamentOrder } = await loadOptimizerModule();
+test('discarded separation targets do not retain their candidate filament runs', () => {
     const result = optimizeFilamentOrder(
         [
             { id: 'black', color: '#000000', td: 1 },
@@ -741,8 +663,7 @@ test('discarded separation targets do not retain their candidate filament runs',
     assert.equal(result.singleRemovalMinimal, true);
 });
 
-test('incomplete separation exhausts every configured repeat tier', async () => {
-    const { optimizeFilamentOrder } = await loadOptimizerModule();
+test('incomplete separation exhausts every configured repeat tier', () => {
     const impossibleContext = {
         imageColors: [
             { L: 0, a: 0, b: 0, weight: 0.5 },
@@ -780,15 +701,7 @@ test('incomplete separation exhausts every configured repeat tier', async () => 
     );
 });
 
-test('fast uses a narrow beam while explicit exhaustive remains exact', async () => {
-    const { optimizeFilamentOrder } = await loadOptimizerModule();
-    const mediumProfile = [
-        ...filaments,
-        { id: 'green', color: '#42a85f', td: 1.6 },
-        { id: 'yellow', color: '#e7cd38', td: 1.7 },
-        { id: 'purple', color: '#7545a8', td: 1.9 },
-    ];
-
+test('fast uses a narrow beam while explicit exhaustive remains exact', () => {
     const fast = optimizeFilamentOrder(mediumProfile, context, {
         algorithm: 'fast',
         seed: 7,
@@ -813,16 +726,7 @@ test('fast uses a narrow beam while explicit exhaustive remains exact', async ()
     assert.equal(new Set(fast.order.map((filament) => filament.id)).size, fast.order.length);
 });
 
-test('effort tiers are deterministic and preserve the previous tier best result', async () => {
-    const { getExactBaseOrderCount, normalizeOptimizerTier, optimizeFilamentOrder } =
-        await loadOptimizerModule();
-    const mediumProfile = [
-        ...filaments,
-        { id: 'green', color: '#42a85f', td: 1.6 },
-        { id: 'yellow', color: '#e7cd38', td: 1.7 },
-        { id: 'purple', color: '#7545a8', td: 1.9 },
-    ];
-
+test('effort tiers are deterministic and preserve the previous tier best result', () => {
     const options = { seed: 7, cachingEnabled: false, maxIterations: 30 };
     const fast = optimizeFilamentOrder(mediumProfile, context, {
         ...options,

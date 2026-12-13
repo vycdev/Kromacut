@@ -1,32 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-
-if (!('localStorage' in globalThis)) {
-    const store: Record<string, string> = {};
-    Object.defineProperty(globalThis, 'localStorage', {
-        value: {
-            getItem: (key: string) => store[key] ?? null,
-            setItem: (key: string, value: string) => {
-                store[key] = value;
-            },
-            removeItem: (key: string) => {
-                delete store[key];
-            },
-            clear: () => {
-                for (const key of Object.keys(store)) delete store[key];
-            },
-        },
-    });
-}
-
-const {
+import { testWithStorage } from './helpers/memoryStorage.ts';
+import {
     DEFAULT_SWATCH_VIEW,
     SWATCH_VIEW_STORAGE_KEY,
     formatShare,
     loadSwatchViewPrefs,
     orderSwatches,
     saveSwatchViewPrefs,
-} = await import('../src/lib/swatchView.ts');
+} from '../src/lib/swatchView.ts';
 
 const sw = (hex: string, count: number, a = 255) => ({
     hex,
@@ -142,7 +124,7 @@ test('formatShare keeps small colors visible and never shows 0% for a present co
     assert.equal(formatShare(0.0512, 'de').replace(/\s/g, ' '), '5,1 %');
 });
 
-test('view preferences round-trip and ignore damaged storage', () => {
+testWithStorage('view preferences round-trip and ignore damaged storage', () => {
     localStorage.removeItem(SWATCH_VIEW_STORAGE_KEY);
     assert.deepEqual(loadSwatchViewPrefs(), DEFAULT_SWATCH_VIEW);
     saveSwatchViewPrefs({ sort: 'hue', layout: 'list' });

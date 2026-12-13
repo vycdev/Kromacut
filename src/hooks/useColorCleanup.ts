@@ -16,6 +16,12 @@ import {
     type MergeSmallColorsPlan,
 } from '../lib/mergeSmallColors';
 import { TooManyColorsError, useColorCleanupWorker } from './useColorCleanupWorker';
+import {
+    canvasSnapshotId,
+    canvasToPngBlob,
+    pixelsToCanvas,
+    readCanvasPixels,
+} from './canvasTools';
 
 export const MERGE_THRESHOLD_DEFAULT = 0.5;
 export const MERGE_THRESHOLD_MIN = 0.01;
@@ -48,33 +54,12 @@ export interface CleanEdgesResult extends EdgeCleanStats {
     url: string;
 }
 
-// A small id per snapshot, so cached results never hold on to a full-size canvas.
-const snapshotIds = new WeakMap<HTMLCanvasElement, number>();
-let nextSnapshotId = 1;
-function snapshotId(canvas: HTMLCanvasElement | null): number {
-    if (!canvas) return 0;
-    let id = snapshotIds.get(canvas);
-    if (id === undefined) {
-        id = nextSnapshotId++;
-        snapshotIds.set(canvas, id);
-    }
-    return id;
-}
-
-function readPixels(canvas: HTMLCanvasElement) {
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) throw new Error('Canvas 2D context unavailable');
-    return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-}
-
 function encodePixels(pixels: ArrayBuffer, width: number, height: number) {
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return Promise.resolve(null);
-    ctx.putImageData(new ImageData(new Uint8ClampedArray(pixels), width, height), 0, 0);
-    return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    try {
+        return canvasToPngBlob(pixelsToCanvas(pixels, width, height));
+    } catch {
+        return Promise.resolve(null);
+    }
 }
 
 export function useColorCleanup({
@@ -108,7 +93,7 @@ export function useColorCleanup({
     // A snapshot the worker refused for having too many colors (the swatch list is capped).
     const [refusedSnapshot, setRefusedSnapshot] = useState(0);
 
-    const snapshot = snapshotId(imageCanvas);
+    const snapshot = canvasSnapshotId(imageCanvas);
     const opaqueColors = useMemo(() => swatches.filter((s) => s.a === 255).length, [swatches]);
     // Semi-transparent colors take no part but still count in the swatch badge.
     const otherColors = useMemo(
@@ -137,7 +122,7 @@ export function useColorCleanup({
         if (!statsWanted || !imageCanvas) return;
         let cancelled = false;
         const detectLines = keepThinLines;
-        const id = snapshotId(imageCanvas);
+        const id = canvasSnapshotId(imageCanvas);
         const { width, height } = imageCanvas;
         const failed = (err: unknown) => {
             if (cancelled) return;
@@ -154,7 +139,7 @@ export function useColorCleanup({
             try {
                 runStats(
                     { kind: 'mergeStats', width, height, detectLines },
-                    readPixels(imageCanvas)
+                    readCanvasPixels(imageCanvas)
                 )
                     .then((result) => {
                         if (!cancelled && result)
@@ -204,7 +189,7 @@ export function useColorCleanup({
                 await new Promise((r) => requestAnimationFrame(r));
                 if (!isCurrent()) return null;
                 const { width, height } = source;
-                const result = await work(readPixels(source), width, height);
+                const result = await work(readCanvasPixels(source), width, height);
                 if (!result || !isCurrent()) return null;
                 if (!result.pixels) {
                     onProgress(1);
@@ -218,7 +203,7 @@ export function useColorCleanup({
                 commitImage(url);
                 return { url, value: result.value };
             } catch (err) {
-                if (err instanceof TooManyColorsError) setRefusedSnapshot(snapshotId(source));
+                if (err instanceof TooManyColorsError) setRefusedSnapshot(canvasSnapshotId(source));
                 else if (isCurrent()) console.warn(`${label} failed`, err);
                 return null;
             } finally {

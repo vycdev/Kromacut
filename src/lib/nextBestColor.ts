@@ -70,15 +70,9 @@ const LAB_INV_CBRT = 6 / 29; // cbrt(LAB_EPSILON) — Lab→XYZ cube-root thresh
 const SRGB_LINEAR_THRESHOLD = SRGB_LINEARISE_THRESHOLD / SRGB_LINEARISE_SCALE;
 
 function rgbToLab(rgb: RGB): Lab {
-    const linearise = (v: number) => {
-        const s = v / 255;
-        return s <= SRGB_LINEARISE_THRESHOLD
-            ? s / SRGB_LINEARISE_SCALE
-            : Math.pow((s + SRGB_LINEARISE_OFFSET) / SRGB_LINEARISE_DENOM, SRGB_LINEARISE_GAMMA);
-    };
-    const r = linearise(rgb.r),
-        g = linearise(rgb.g),
-        b = linearise(rgb.b);
+    const r = srgbChannelToLinear(rgb.r);
+    const g = srgbChannelToLinear(rgb.g);
+    const b = srgbChannelToLinear(rgb.b);
 
     const fx = (r * M_RX + g * M_GX + b * M_BX) / D65_X;
     const fy = (r * M_RY + g * M_GY + b * M_BY) / D65_Y;
@@ -98,33 +92,15 @@ function labToHex(lab: Lab): string {
     const Y = D65_Y * invF(fy);
     const Z = D65_Z * invF(fz);
 
-    // XYZ → linear sRGB (clamp to [0,1] to handle out-of-gamut Lab values)
-    const rl = Math.max(0, Math.min(1, M_INV_XR * X + M_INV_YR * Y + M_INV_ZR * Z));
-    const gl = Math.max(0, Math.min(1, M_INV_XG * X + M_INV_YG * Y + M_INV_ZG * Z));
-    const bl = Math.max(0, Math.min(1, M_INV_XB * X + M_INV_YB * Y + M_INV_ZB * Z));
-
-    // Linear → sRGB
-    const delinearise = (c: number) =>
-        c <= SRGB_LINEAR_THRESHOLD
-            ? c * SRGB_LINEARISE_SCALE
-            : SRGB_LINEARISE_DENOM * Math.pow(c, 1 / SRGB_LINEARISE_GAMMA) - SRGB_LINEARISE_OFFSET;
-
-    const r = Math.round(delinearise(rl) * 255);
-    const g = Math.round(delinearise(gl) * 255);
-    const b = Math.round(delinearise(bl) * 255);
+    const r = Math.round(linearChannelToSrgb(M_INV_XR * X + M_INV_YR * Y + M_INV_ZR * Z));
+    const g = Math.round(linearChannelToSrgb(M_INV_XG * X + M_INV_YG * Y + M_INV_ZG * Z));
+    const b = Math.round(linearChannelToSrgb(M_INV_XB * X + M_INV_YB * Y + M_INV_ZB * Z));
     return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
 }
 
 function deltaELab(a: Lab, b: Lab): number {
     return Math.sqrt((a.L - b.L) ** 2 + (a.a - b.a) ** 2 + (a.b - b.b) ** 2);
 }
-
-/** Convert a hex color string to its CIE L*a*b* representation. */
-export function hexToLab(hex: string): Lab {
-    return rgbToLab(hexToRgb(hex));
-}
-
-export { labToHex };
 
 // sRGB [0-255] channel <-> linear light, matching colorSpace.ts semantics.
 function srgbChannelToLinear(channel: number): number {
@@ -474,25 +450,6 @@ export function nextBestColor(
 
     const isolationScore = winner.nearestFilamentDE / maxIsolation;
     const improvementPct = (winner.rawGain / baselineTotal) * 100;
-
-    console.group(
-        `[NextBestColor] ${filaments.length} filament${filaments.length !== 1 ? 's' : ''} → ` +
-            `${imageSwatches.length} image colors | ${totalPixels.toLocaleString()} px | ` +
-            `${pool.length} candidates (${scores.length} scored)`
-    );
-    console.log(`  Baseline avg ΔE:  ${baselineAvgDeltaE.toFixed(2)}  (blend-aware)`);
-    console.log(`  Suggestion:       ${winner.hex.toUpperCase()}  HD ${recommendedTd.toFixed(2)}`);
-    console.log(
-        `  Accuracy gain:    +${improvementPct.toFixed(1)}%  ` +
-            `(${pixelsCaptured.toLocaleString()} px / ` +
-            `${((pixelsCaptured / totalPixels) * 100).toFixed(1)}% of image improve)`
-    );
-    console.log(
-        `  Isolation:        ${isolationScore.toFixed(3)}  ` +
-            `(nearest filament ΔE ${winner.nearestFilamentDE.toFixed(1)} / ` +
-            `max ${maxIsolation.toFixed(1)})`
-    );
-    console.groupEnd();
 
     return {
         candidate: {

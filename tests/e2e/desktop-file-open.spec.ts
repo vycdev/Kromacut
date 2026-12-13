@@ -6,6 +6,7 @@ import {
     fakeDesktopCalls,
     type FakeDesktopWindow,
 } from './helpers/fakeDesktop';
+import { collectPageErrors } from './helpers/workspace';
 
 const legacyContent = readFileSync('tests/assets/filament-profiles/2_Colors.kapp', 'utf8');
 const legacy = JSON.parse(legacyContent);
@@ -115,6 +116,33 @@ const savedPalettes = (page: Page) =>
 const workingFilaments = (page: Page) =>
     page.evaluate(() => JSON.parse(localStorage.getItem('kromacut.autopaint.v1')!).filaments);
 
+const lastProfileId = (page: Page) =>
+    page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'));
+
+const setFailWrites = (page: Page, fail: boolean) =>
+    page.evaluate((value) => {
+        (window as unknown as MockDesktop).fileOpenTest.failWrites = value;
+    }, fail);
+
+const incomingProfileFile = (
+    base: Record<string, unknown>,
+    id = 'incoming-profile'
+): DesktopOpenedFile => ({
+    ...currentFile,
+    content: JSON.stringify({
+        ...base,
+        id,
+        name: 'Incoming spools',
+        filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
+    }),
+});
+
+async function loadSingleProfile(page: Page, file: DesktopOpenedFile = currentFile) {
+    await mockDesktop(page, [file]);
+    await expect.poll(async () => (await profiles(page)).length).toBe(1);
+    return (await profiles(page))[0];
+}
+
 // Wait for the mocked native queue to deliver the first request to React.
 async function expectPendingFiles(page: Page, count: number) {
     await expect
@@ -137,15 +165,7 @@ for (const kind of ['profile', 'palette'] as const) {
         const initial = kind === 'profile' ? currentFile : paletteFile('Original palette');
         const incoming: DesktopOpenedFile =
             kind === 'profile'
-                ? {
-                      ...currentFile,
-                      content: JSON.stringify({
-                          ...JSON.parse(currentFile.content!),
-                          id: 'incoming-profile',
-                          name: 'Incoming spools',
-                          filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
-                      }),
-                  }
+                ? incomingProfileFile(JSON.parse(currentFile.content!))
                 : paletteFile('Second palette');
         const manual = {
             name: `Pending manual.${kind === 'profile' ? 'kfil' : 'kpal'}`,
@@ -205,11 +225,7 @@ for (const kind of ['profile', 'palette'] as const) {
         expect(after.slice(0, 2)).toEqual(beforeReadFinished);
         expect(after[2].id).toBe('manual-import');
         if (kind === 'profile') {
-            await expect
-                .poll(() =>
-                    page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'))
-                )
-                .toBe('manual-import');
+            await expect.poll(() => lastProfileId(page)).toBe('manual-import');
             expect((await workingFilaments(page))[0].color).toBe('#00ffff');
         } else {
             await expect(page.locator('#palette-select')).toContainText('Manual import');
@@ -221,9 +237,7 @@ for (const source of ['desktop', 'manual'] as const) {
     test(`@smoke ${source} profile batches select the final saved version after duplicate resolution`, async ({
         page,
     }) => {
-        await mockDesktop(page, [currentFile]);
-        await expect.poll(async () => (await profiles(page)).length).toBe(1);
-        const original = (await profiles(page))[0];
+        const original = await loadSingleProfile(page);
         const updated = {
             ...original,
             name: 'Updated spools',
@@ -249,9 +263,7 @@ for (const source of ['desktop', 'manual'] as const) {
         await expect.poll(() => workingFilaments(page)).toEqual(updated.filaments);
         await expect(page.getByText('Unsaved changes', { exact: true })).not.toBeVisible();
         expect((await profiles(page)).length).toBe(1);
-        expect(
-            await page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'))
-        ).toBe(original.id);
+        expect(await lastProfileId(page)).toBe(original.id);
     });
 }
 
@@ -263,9 +275,7 @@ for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as con
             ...legacyFile,
             content: readFileSync('tests/assets/filament-profiles/4_Colors.kapp', 'utf8'),
         };
-        await mockDesktop(page, [firstFile]);
-        await expect.poll(async () => (await profiles(page)).length).toBe(1);
-        const owner = (await profiles(page))[0];
+        const owner = await loadSingleProfile(page, firstFile);
         await page.getByRole('button', { name: '2D', exact: true }).click();
         await page.getByTestId('image-file-input').setInputFiles('tests/assets/1024x1024p.png');
         await expect(page.locator('body')).toContainText('Image: 1024', { timeout: 60_000 });
@@ -288,15 +298,10 @@ for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as con
             )
             .toBe(true);
 
-        const incoming = {
-            ...currentFile,
-            content: JSON.stringify({
-                ...JSON.parse(currentFile.content!),
-                id: ownerChange === 'replaced' ? owner.id : 'incoming-profile',
-                name: 'Incoming spools',
-                filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
-            }),
-        };
+        const incoming = incomingProfileFile(
+            JSON.parse(currentFile.content!),
+            ownerChange === 'replaced' ? owner.id : 'incoming-profile'
+        );
         // Cover an already queued open, plus edits/deletion after the exporting dialog closes.
         if (ownerChange === 'unchanged' || ownerChange === 'replaced') {
             await openFiles(page, [incoming]);
@@ -325,11 +330,7 @@ for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as con
                 .click();
         }
         const incomingId = ownerChange === 'replaced' ? owner.id : 'incoming-profile';
-        await expect
-            .poll(() =>
-                page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'))
-            )
-            .toBe(incomingId);
+        await expect.poll(() => lastProfileId(page)).toBe(incomingId);
         const beforeSaveFinished = await profiles(page);
         const incomingProfile = beforeSaveFinished.find(
             (profile: { id: string }) => profile.id === incomingId
@@ -354,9 +355,7 @@ for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as con
         } else {
             expect(after).toEqual(beforeSaveFinished);
         }
-        expect(
-            await page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'))
-        ).toBe(incomingId);
+        expect(await lastProfileId(page)).toBe(incomingId);
         expect((await workingFilaments(page))[0].color).toBe('#ffffff');
     });
 }
@@ -365,19 +364,10 @@ for (const field of ['name', 'hiding distance'] as const) {
     test(`@smoke desktop imports wait for a focused filament ${field} draft before protecting its edits`, async ({
         page,
     }) => {
-        await mockDesktop(page, [currentFile]);
-        await expect.poll(async () => (await profiles(page)).length).toBe(1);
-        const originalProfiles = await profiles(page);
+        const original = await loadSingleProfile(page);
+        const originalProfiles = [original];
         const originalFilaments = await workingFilaments(page);
-        const replacement = {
-            ...currentFile,
-            content: JSON.stringify({
-                ...originalProfiles[0],
-                id: 'incoming-profile',
-                name: 'Incoming spools',
-                filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
-            }),
-        };
+        const replacement = incomingProfileFile(original);
         const row = page.getByTestId('filament-row').first();
         const draft =
             field === 'name'
@@ -422,11 +412,7 @@ for (const field of ['name', 'hiding distance'] as const) {
         await openFiles(page, [replacement]);
         await expect(dialog).toContainText('Unsaved filament edits');
         await dialog.getByRole('button', { name: 'Open profile', exact: true }).click();
-        await expect
-            .poll(() =>
-                page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'))
-            )
-            .toBe('incoming-profile');
+        await expect.poll(() => lastProfileId(page)).toBe('incoming-profile');
         expect((await workingFilaments(page))[0]).toEqual({
             id: 'white',
             color: '#ffffff',
@@ -439,18 +425,8 @@ for (const outcome of ['unchanged focus', 'row removal'] as const) {
     test(`@smoke desktop imports resume when filament editing ends by ${outcome}`, async ({
         page,
     }) => {
-        await mockDesktop(page, [currentFile]);
-        await expect.poll(async () => (await profiles(page)).length).toBe(1);
-        const original = (await profiles(page))[0];
-        const replacement = {
-            ...currentFile,
-            content: JSON.stringify({
-                ...original,
-                id: 'incoming-profile',
-                name: 'Incoming spools',
-                filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
-            }),
-        };
+        const original = await loadSingleProfile(page);
+        const replacement = incomingProfileFile(original);
         const name = page.getByPlaceholder('Name', { exact: true }).first();
         const row = page.getByTestId('filament-row').first();
         if (outcome === 'row removal') await name.fill('Draft spool');
@@ -475,11 +451,7 @@ for (const outcome of ['unchanged focus', 'row removal'] as const) {
             expect(await workingFilaments(page)).toEqual([]);
         } else {
             await name.press('Enter');
-            await expect
-                .poll(() =>
-                    page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'))
-                )
-                .toBe('incoming-profile');
+            await expect.poll(() => lastProfileId(page)).toBe('incoming-profile');
             await expect(page.getByRole('alertdialog')).not.toBeVisible();
             expect((await workingFilaments(page))[0].color).toBe('#ffffff');
         }
@@ -490,18 +462,8 @@ for (const outcome of ['convert', 'dismiss'] as const) {
     test(`@smoke desktop imports wait for a filament TD conversion draft to ${outcome}`, async ({
         page,
     }) => {
-        await mockDesktop(page, [currentFile]);
-        await expect.poll(async () => (await profiles(page)).length).toBe(1);
-        const original = (await profiles(page))[0];
-        const replacement = {
-            ...currentFile,
-            content: JSON.stringify({
-                ...original,
-                id: 'incoming-profile',
-                name: 'Incoming spools',
-                filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
-            }),
-        };
+        const original = await loadSingleProfile(page);
+        const replacement = incomingProfileFile(original);
         await page.getByTestId('filament-status-chip').first().click();
         await page.getByRole('menuitem', { name: 'Convert from TD…', exact: true }).click();
         const draft = page.getByPlaceholder('e.g. 4.0', { exact: true });
@@ -525,11 +487,7 @@ for (const outcome of ['convert', 'dismiss'] as const) {
         } else {
             // A discarded local conversion has no committed edit to protect and must not block.
             await draft.press('Escape');
-            await expect
-                .poll(() =>
-                    page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'))
-                )
-                .toBe('incoming-profile');
+            await expect.poll(() => lastProfileId(page)).toBe('incoming-profile');
             await expect(page.getByRole('alertdialog')).not.toBeVisible();
             expect((await profiles(page)).length).toBe(2);
             expect((await workingFilaments(page))[0].color).toBe('#ffffff');
@@ -540,18 +498,8 @@ for (const outcome of ['convert', 'dismiss'] as const) {
 test('@smoke desktop imports wait for an open filament color picker before protecting its edits', async ({
     page,
 }) => {
-    await mockDesktop(page, [currentFile]);
-    await expect.poll(async () => (await profiles(page)).length).toBe(1);
-    const original = (await profiles(page))[0];
-    const replacement = {
-        ...currentFile,
-        content: JSON.stringify({
-            ...original,
-            id: 'incoming-profile',
-            name: 'Incoming spools',
-            filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
-        }),
-    };
+    const original = await loadSingleProfile(page);
+    const replacement = incomingProfileFile(original);
     await page.getByTitle('Change filament color', { exact: true }).first().click();
     const picker = page.getByRole('dialog');
     const hex = picker.getByRole('textbox');
@@ -577,18 +525,8 @@ test('@smoke desktop imports wait for a closed filament color picker debounce to
     page,
 }) => {
     await page.clock.install({ time: new Date('2026-09-30T12:00:00Z') });
-    await mockDesktop(page, [currentFile]);
-    await expect.poll(async () => (await profiles(page)).length).toBe(1);
-    const original = (await profiles(page))[0];
-    const replacement = {
-        ...currentFile,
-        content: JSON.stringify({
-            ...original,
-            id: 'incoming-profile',
-            name: 'Incoming spools',
-            filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
-        }),
-    };
+    const original = await loadSingleProfile(page);
+    const replacement = incomingProfileFile(original);
     await page.clock.pauseAt(new Date('2026-09-30T13:00:00Z'));
     await page.getByTitle('Change filament color', { exact: true }).first().click();
     const hex = page.getByRole('dialog').getByRole('textbox');
@@ -600,9 +538,7 @@ test('@smoke desktop imports wait for a closed filament color picker debounce to
     await expect(page.getByRole('alertdialog')).not.toBeVisible();
     expect(await profiles(page)).toEqual([original]);
     expect((await workingFilaments(page))[0].color).toBe(original.filaments[0].color);
-    expect(
-        await page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'))
-    ).toBe(original.id);
+    expect(await lastProfileId(page)).toBe(original.id);
 
     await page.clock.runFor(1);
     const dialog = page.getByRole('alertdialog');
@@ -610,9 +546,7 @@ test('@smoke desktop imports wait for a closed filament color picker debounce to
     expect((await workingFilaments(page))[0].color).toBe('#123456');
     await page.clock.resume();
     await dialog.getByRole('button', { name: 'Open profile', exact: true }).click();
-    await expect
-        .poll(() => page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId')))
-        .toBe('incoming-profile');
+    await expect.poll(() => lastProfileId(page)).toBe('incoming-profile');
     expect((await workingFilaments(page))[0].color).toBe('#ffffff');
 });
 
@@ -666,9 +600,7 @@ test('@smoke desktop imports wait for calibration and protect the resulting unsa
 
     await dialog.getByRole('button', { name: 'Save Calibration', exact: true }).click();
     await expect(dialog).toContainText('Unsaved filament edits');
-    expect(
-        await page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'))
-    ).toBe(original.id);
+    expect(await lastProfileId(page)).toBe(original.id);
     const calibratedWhite = (await workingFilaments(page))[0];
     expect(calibratedWhite.color).toBe('#ffffff');
     expect(calibratedWhite.calibration).toBeDefined();
@@ -682,9 +614,7 @@ test('@smoke desktop imports wait for calibration and protect the resulting unsa
     await openFiles(page, [replacement]);
     await expect(dialog).toContainText('Unsaved filament edits');
     await dialog.getByRole('button', { name: 'Open profile', exact: true }).click();
-    await expect
-        .poll(() => page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId')))
-        .toBe('calibration-replacement');
+    await expect.poll(() => lastProfileId(page)).toBe('calibration-replacement');
     const magenta = (await workingFilaments(page))[0];
     expect(magenta.color).toBe('#ff00ff');
     expect(magenta.td).toBe(0.8);
@@ -752,11 +682,7 @@ for (const editor of ['Rename', 'Save New'] as const) {
             page,
         }) => {
             await mockDesktop(page, [currentFile]);
-            await expect
-                .poll(() =>
-                    page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'))
-                )
-                .toBe('new-profile');
+            await expect.poll(() => lastProfileId(page)).toBe('new-profile');
             await page
                 .getByRole('button', {
                     name: editor === 'Rename' ? 'Rename selected profile' : 'Save as new profile',
@@ -768,15 +694,7 @@ for (const editor of ['Rename', 'Save New'] as const) {
             await draft.fill(draftName);
             const originalProfiles = await profiles(page);
             const originalFilaments = await workingFilaments(page);
-            const replacement = {
-                ...currentFile,
-                content: JSON.stringify({
-                    ...originalProfiles[0],
-                    id: 'incoming-profile',
-                    name: 'Incoming spools',
-                    filaments: [{ id: 'white', color: '#ffffff', td: 0.8 }],
-                }),
-            };
+            const replacement = incomingProfileFile(originalProfiles[0]);
             // Cover a profile replacement and a palette workspace switch arriving first.
             const queuedPalette = paletteFile('After profile editor');
             await openFiles(
@@ -788,31 +706,21 @@ for (const editor of ['Rename', 'Save New'] as const) {
             expect(await profiles(page)).toEqual(originalProfiles);
             expect(await savedPalettes(page)).toEqual([]);
             expect(await workingFilaments(page)).toEqual(originalFilaments);
-            expect(
-                await page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'))
-            ).toBe('new-profile');
+            expect(await lastProfileId(page)).toBe('new-profile');
 
             if (editor === 'Save New' && outcome === 'save') {
-                await page.evaluate(() => {
-                    (window as unknown as MockDesktop).fileOpenTest.failWrites = true;
-                });
+                await setFailWrites(page, true);
                 await draft.press('Enter');
                 await expect(page.getByText(/Profile changes could not be saved/)).toBeVisible();
                 await expect(draft).toHaveValue(draftName);
                 expect(await profiles(page)).toEqual(originalProfiles);
                 expect(await savedPalettes(page)).toEqual([]);
-                await page.evaluate(() => {
-                    (window as unknown as MockDesktop).fileOpenTest.failWrites = false;
-                });
+                await setFailWrites(page, false);
             }
 
             await draft.press(outcome === 'save' ? 'Enter' : 'Escape');
             await expect(draft).not.toBeVisible();
-            await expect
-                .poll(() =>
-                    page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'))
-                )
-                .toBe('incoming-profile');
+            await expect.poll(() => lastProfileId(page)).toBe('incoming-profile');
             const after = await profiles(page);
             const original = after.find((profile: { id: string }) => profile.id === 'new-profile');
             expect(original.filaments).toEqual(originalProfiles[0].filaments);
@@ -839,8 +747,7 @@ for (const editor of ['Rename', 'Save New'] as const) {
 test('@smoke desktop startup imports legacy profiles; warm batches import/select profiles and palettes', async ({
     page,
 }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = collectPageErrors(page);
     await mockDesktop(page, [legacyFile], '/docs/overview');
     await expect(page).toHaveURL(/:\d+\/$/);
     await expect(page.getByRole('tab', { name: 'Auto-paint', exact: true })).toHaveAttribute(
@@ -863,16 +770,14 @@ test('@smoke desktop startup imports legacy profiles; warm batches import/select
     await expect(page.locator('#palette-select')).toContainText('Second palette');
     await expect(page.locator('#final-colors')).toHaveValue('1');
     expect((await profiles(page)).length).toBe(2);
-    const savedPalettes = await page.evaluate(() =>
-        JSON.parse(localStorage.getItem('kromacut.palettes') ?? '[]')
-    );
-    expect(savedPalettes.length).toBe(2);
-    expect(savedPalettes[1].disabledColors).toEqual([1]);
-    expect(savedPalettes[1].colorNames).toEqual(['Red', 'Blue']);
+    const palettes = await savedPalettes(page);
+    expect(palettes.length).toBe(2);
+    expect(palettes[1].disabledColors).toEqual([1]);
+    expect(palettes[1].colorNames).toEqual(['Red', 'Blue']);
     const duplicatePalette = {
         ...paletteFile('Second palette'),
         content: JSON.stringify({
-            ...savedPalettes[1],
+            ...palettes[1],
             id: 'duplicate-palette',
             name: 'Duplicate palette',
         }),
@@ -884,9 +789,7 @@ test('@smoke desktop startup imports legacy profiles; warm batches import/select
         )
         .toBe(0);
     await expect(page.locator('#palette-select')).toContainText('Second palette');
-    expect(
-        await page.evaluate(() => JSON.parse(localStorage.getItem('kromacut.palettes')!).length)
-    ).toBe(2);
+    expect((await savedPalettes(page)).length).toBe(2);
     expect(errors).toEqual([]);
 });
 
@@ -899,39 +802,25 @@ test('@smoke desktop profile opens protect unsaved edits and resolve existing co
         'active'
     );
     await page.getByRole('button', { name: /add filament/i }).click();
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () => JSON.parse(localStorage.getItem('kromacut.autopaint.v1')!).filaments.length
-            )
-        )
-        .toBe(3);
+    await expect.poll(async () => (await workingFilaments(page)).length).toBe(3);
     await openFiles(page, [currentFile]);
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText('Unsaved filament edits');
     await dialog.getByRole('button', { name: 'Keep edits', exact: true }).click();
     await expect(dialog).not.toBeVisible();
     expect((await profiles(page)).length).toBe(1);
-    expect(
-        await page.evaluate(
-            () => JSON.parse(localStorage.getItem('kromacut.autopaint.v1')!).filaments.length
-        )
-    ).toBe(3);
+    expect((await workingFilaments(page)).length).toBe(3);
     await openFiles(page, [currentFile]);
     await dialog.getByRole('button', { name: 'Open profile', exact: true }).click();
     await expect(dialog).not.toBeVisible();
-    await expect
-        .poll(() => page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId')))
-        .toBe('new-profile');
+    await expect.poll(() => lastProfileId(page)).toBe('new-profile');
     expect((await profiles(page)).length).toBe(2);
     const duplicate = {
         ...legacyFile,
         content: JSON.stringify({ ...legacy, id: 'content-duplicate', name: 'Same spools' }),
     };
     await openFiles(page, [duplicate]);
-    await expect
-        .poll(() => page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId')))
-        .toBe(legacy.id);
+    await expect.poll(() => lastProfileId(page)).toBe(legacy.id);
     expect((await profiles(page)).length).toBe(2);
 });
 
@@ -955,9 +844,7 @@ test('@smoke invalid and unreadable desktop files leave saved data intact and al
     await expect(dialog).not.toBeVisible();
     await expect(page.locator('#palette-select')).toContainText('After errors');
     const palettesBefore = await page.evaluate(() => localStorage.getItem('kromacut.palettes'));
-    await page.evaluate(() => {
-        (window as unknown as MockDesktop).fileOpenTest.failWrites = true;
-    });
+    await setFailWrites(page, true);
     await openFiles(page, [currentFile]);
     await expect(dialog).toContainText('New spools.kfil');
     expect(await profiles(page)).toEqual([]);
@@ -968,11 +855,7 @@ test('@smoke invalid and unreadable desktop files leave saved data intact and al
         palettesBefore
     );
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-    await page.evaluate(() => {
-        (window as unknown as MockDesktop).fileOpenTest.failWrites = false;
-    });
+    await setFailWrites(page, false);
     await openFiles(page, [currentFile]);
-    await expect
-        .poll(() => page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId')))
-        .toBe('new-profile');
+    await expect.poll(() => lastProfileId(page)).toBe('new-profile');
 });

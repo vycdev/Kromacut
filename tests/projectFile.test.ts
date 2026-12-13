@@ -7,7 +7,7 @@ import {
     encodeProject,
     readProjectState,
 } from '../src/lib/projectFile.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
+import {MAX_MAX_FILAMENTS_PER_LAYER, MIN_MAX_FILAMENTS_PER_LAYER} from '../src/lib/regionStacks.ts';
 
 const image = new Blob(
     [
@@ -101,9 +101,6 @@ test('Per-region stacks and its filament limit round-trip within their bounds', 
     assert.equal(reopened.state.working3D.regionStacksMaxFilaments, 3);
     const clamped = readProjectState({ working3D: { regionStacksMaxFilaments: 99 } });
     assert.equal(clamped.working3D.regionStacksMaxFilaments, undefined);
-    const { MIN_MAX_FILAMENTS_PER_LAYER, MAX_MAX_FILAMENTS_PER_LAYER } = await loadViteModule<
-        typeof import('../src/lib/regionStacks.ts')
-    >('/src/lib/regionStacks.ts');
     for (const [limit, kept] of [
         [MIN_MAX_FILAMENTS_PER_LAYER, true],
         [MAX_MAX_FILAMENTS_PER_LAYER, true],

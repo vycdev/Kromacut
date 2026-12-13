@@ -1,6 +1,68 @@
 import assert from 'node:assert/strict';
-import type { MeshData } from '../../src/lib/meshing.ts';
+import { generateGreedyMesh, generateSmoothMesh, type MeshData } from '../../src/lib/meshing.ts';
+import type { RasterMask } from '../imageFixtures.ts';
 import { inspectMeshIntegrity, type MeshIntegrityReport } from '../meshDiagnostics.ts';
+
+export type MeshGenerator = typeof generateSmoothMesh;
+
+export const NO_YIELD_OPTIONS = {
+    yieldIntervalMs: Infinity,
+    onYield: async () => undefined,
+};
+
+export const EXPORT_MESHERS: Array<{ name: string; generate: MeshGenerator }> = [
+    { name: 'greedy', generate: generateGreedyMesh },
+    { name: 'smooth', generate: generateSmoothMesh },
+    ...(['minimal', 'aggressive'] as const).map((strength) => ({
+        name: `smooth ${strength}`,
+        generate: (...args: Parameters<typeof generateSmoothMesh>) => {
+            const [pixels, width, height, thickness, zOffset, pixelSize, heightScale, options] =
+                args;
+            return generateSmoothMesh(
+                pixels,
+                width,
+                height,
+                thickness,
+                zOffset,
+                pixelSize,
+                heightScale,
+                { ...options, strength }
+            );
+        },
+    })),
+];
+
+export function maskFromRows(rows: string[]): RasterMask {
+    const width = rows[0]?.length ?? 0;
+    const height = rows.length;
+    const activePixels = new Uint8Array(width * height);
+    let activeCount = 0;
+
+    for (let y = 0; y < height; y++) {
+        assert.equal(rows[y].length, width, 'All mask rows must be the same width');
+        for (let x = 0; x < width; x++) {
+            if (rows[y][x] === '#') {
+                activePixels[y * width + x] = 1;
+                activeCount++;
+            }
+        }
+    }
+
+    return { activePixels, width, height, activeCount };
+}
+
+export function hasFractionalXY(mesh: MeshData, pixelSize: number): boolean {
+    for (let i = 0; i + 2 < mesh.positions.length; i += 3) {
+        const x = mesh.positions[i] / pixelSize;
+        const y = mesh.positions[i + 1] / pixelSize;
+
+        if (Math.abs(x - Math.round(x)) > 1e-4 || Math.abs(y - Math.round(y)) > 1e-4) {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 /** The integrity counts and bounds that explain a failed mesh assertion. */
 export function reportForMessage(report: MeshIntegrityReport) {
@@ -28,7 +90,7 @@ export function reportForMessage(report: MeshIntegrityReport) {
  * way: top caps must wind counter-clockwise seen from above, bottom caps
  * clockwise.
  */
-export function inspectCapWinding(mesh: MeshData) {
+function inspectCapWinding(mesh: MeshData) {
     let minZ = Infinity;
     let maxZ = -Infinity;
     for (let offset = 2; offset < mesh.positions.length; offset += 3) {
@@ -92,66 +154,50 @@ export function assertHealthyMesh(
     return report;
 }
 
-/**
- * Asserts that a mesh's indexed triangles form closed surfaces: every edge has
- * exactly two faces with opposite winding, each vertex has a single triangle
- * fan, and no triangle is degenerate or duplicated. Coordinate welding would
- * hide the difference between independently closed shells that touch at an
- * edge or vertex, so this checks the index topology itself.
- *
- * Also asserts that the enclosed volume equals `volume` when given, and is
- * positive otherwise. `label` prefixes every failure message.
- */
-export function assertClosedIndexedSurface(
+export function assertExportLayerIsManifold(
     mesh: MeshData,
-    options: { label?: string; volume?: number } = {}
-) {
-    const prefix = options.label ? `${options.label}: ` : '';
-    const edges = new Map<string, { count: number; direction: number }>();
-    const links = new Map<number, Map<number, number[]>>();
-    for (let i = 0; i < mesh.indices.length; i += 3) {
-        const face = mesh.indices.slice(i, i + 3);
-        for (let j = 0; j < 3; j++) {
-            const a = face[j],
-                b = face[(j + 1) % 3],
-                c = face[(j + 2) % 3];
-            const key = a < b ? `${a},${b}` : `${b},${a}`;
-            const edge = edges.get(key) ?? { count: 0, direction: 0 };
-            edge.count++;
-            edge.direction += a < b ? 1 : -1;
-            edges.set(key, edge);
-            let link = links.get(a);
-            if (!link) links.set(a, (link = new Map()));
-            link.set(b, [...(link.get(b) ?? []), c]);
-            link.set(c, [...(link.get(c) ?? []), b]);
-        }
-    }
-    for (const [key, edge] of edges) {
-        assert.equal(edge.count, 2, `${prefix}edge ${key} must have two faces`);
-        assert.equal(edge.direction, 0, `${prefix}edge ${key} must have opposite winding`);
-    }
-    for (const [vertex, link] of links) {
-        const pending = [link.keys().next().value!];
-        const seen = new Set<number>();
-        while (pending.length) {
-            const neighbor = pending.pop()!;
-            if (seen.has(neighbor)) continue;
-            seen.add(neighbor);
-            const adjacent = link.get(neighbor)!;
-            assert.equal(adjacent.length, 2, `${prefix}vertex ${vertex} link degree`);
-            pending.push(...adjacent);
-        }
-        assert.equal(seen.size, link.size, `${prefix}vertex ${vertex} must have one surface fan`);
-    }
-    const report = inspectMeshIntegrity(mesh);
-    assert.equal(report.degenerateTriangleCount, 0, `${prefix}degenerate triangles`);
-    assert.equal(report.duplicateTriangleCount, 0, `${prefix}duplicate triangles`);
-    if (options.volume === undefined) {
-        assert.ok(report.signedVolume > 0, `${prefix}enclosed volume must be positive`);
-    } else {
-        assert.ok(
-            Math.abs(report.signedVolume - options.volume) < 1e-6,
-            `${prefix}enclosed volume ${report.signedVolume} must be ${options.volume}`
-        );
-    }
+    label: string,
+    edgeEpsilon = 1e-5
+): MeshIntegrityReport {
+    const report = inspectMeshIntegrity(mesh, { edgeEpsilon });
+
+    assert.ok(report.vertexCount > 0, `${label} should contain vertices`);
+    assert.ok(report.triangleCount > 0, `${label} should contain triangles`);
+    const details = reportForMessage(report);
+    assert.equal(report.invalidPositionCount, 0, `${label} invalid positions:\n${details}`);
+    assert.equal(report.invalidIndexCount, 0, `${label} invalid indices:\n${details}`);
+    assert.equal(report.degenerateTriangleCount, 0, `${label} degenerate triangles:\n${details}`);
+    assert.equal(report.boundaryEdgeCount, 0, `${label} boundary edges:\n${details}`);
+    assert.equal(report.nonManifoldEdgeCount, 0, `${label} non-manifold edges:\n${details}`);
+    assert.equal(
+        report.inconsistentWindingEdgeCount,
+        0,
+        `${label} inconsistent winding:\n${details}`
+    );
+    return report;
+}
+
+export function assertExportLayerHasOutwardNormals(
+    mesh: MeshData,
+    label: string,
+    edgeEpsilon = 1e-5
+): MeshIntegrityReport {
+    const report = inspectMeshIntegrity(mesh, { edgeEpsilon });
+
+    assert.equal(
+        report.inconsistentWindingEdgeCount,
+        0,
+        `${label} should have consistently wound normals:\n${reportForMessage(report)}`
+    );
+    assert.equal(
+        report.isOutwardFacing,
+        true,
+        `${label} should have outward-facing normals:\n${reportForMessage(report)}`
+    );
+    assert.ok(
+        report.signedVolume > 0,
+        `${label} should have positive signed volume:\n${reportForMessage(report)}`
+    );
+
+    return report;
 }

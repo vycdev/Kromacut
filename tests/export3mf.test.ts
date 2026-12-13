@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test, { type TestContext } from 'node:test';
-import JSZip from 'jszip';
 import * as THREE from 'three';
 import { exportObjectToStlBlob } from '../src/lib/exportStl.ts';
 import { exportBuildProgress } from '../src/lib/progress.ts';
@@ -17,69 +16,51 @@ import {
     type PngImage,
     type RasterMask,
 } from './imageFixtures.ts';
-import { reportForMessage } from './helpers/meshAssertions.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
-import { inspectMeshIntegrity } from './meshDiagnostics.ts';
-
-type Export3mfModule = typeof import('../src/lib/export3mf.ts');
-type Export3MFOptions = Parameters<Export3mfModule['exportObjectTo3MFBlob']>[1];
-type PreviewRenderModeModule = typeof import('../src/lib/previewRenderMode.ts');
-type MeshGenerator = typeof generateSmoothMesh;
-type OptimizerAlgorithm = 'fast' | 'balanced' | 'thorough';
-
-interface AutoPaintSliceData {
-    colorSliceHeights: number[];
-    colorOrder: number[];
-    virtualSwatches: Array<{ hex: string; a: number }>;
-    filamentSwatches: Array<{ hex: string; a: number }>;
-}
-
-interface AutoPaintModule {
-    generateAutoLayers(
-        filaments: FilamentProfileFixture['filaments'],
-        imageSwatches: Array<{ hex: string; count?: number }>,
-        layerHeight: number,
-        firstLayerHeight: number,
-        maxHeight?: number,
-        enhancedColorMatch?: boolean,
-        allowRepeatedSwaps?: boolean,
-        optimizerOptions?: { algorithm: OptimizerAlgorithm; seed?: number }
-    ): unknown;
-    autoPaintToSliceHeights(
-        result: unknown,
-        layerHeight: number,
-        firstLayerHeight: number
-    ): AutoPaintSliceData;
-}
-
-interface ExportedMeshObject {
-    id: string;
-    name: string;
-    materialIndex: number;
-    mesh: MeshData;
-    vertexCount: number;
-    triangleCount: number;
-    topology: RawTopologyReport;
-}
-
-interface RawTopologyReport {
-    boundaryEdgeCount: number;
-    overusedEdgeCount: number;
-    badEdgeCount: number;
-}
-
-interface ExportedResourceObject {
-    attributes: string;
-    id: string;
-    name: string;
-    body: string;
-}
-
-interface ExportedArchiveXml {
-    modelXml: string;
-    modelSettingsXml: string;
-    projectSettings: Record<string, unknown>;
-}
+import {
+    assertExportLayerHasOutwardNormals,
+    assertExportLayerIsManifold as assertStlLayerIsManifold,
+    EXPORT_MESHERS as exportTopologyMeshers,
+    hasFractionalXY,
+    maskFromRows,
+    NO_YIELD_OPTIONS,
+    type MeshGenerator,
+} from './helpers/meshAssertions.ts';
+import {
+    assertRawExportObjectIsManifold,
+    collectVisibleMeshTriangleCounts,
+    createMeshDataLayer,
+    export3mfArchive as exportArchiveXml,
+    load3mfZip,
+    parseAssemblyComponentIds,
+    parseBaseMaterialColors,
+    parseBinaryStlLayers,
+    parseBuildItemObjectIds,
+    parseMeshObjects,
+    parseModelSettingsPartExtruders,
+    parseModelSettingsPartIds,
+    parseResourceObjects,
+    parseSingleBinaryStlMesh,
+    type ExportedArchiveXml,
+    type ExportedMeshObject,
+} from './helpers/archive3mf.ts';
+import {
+    type Export3MFOptions,
+    exportObjectTo3MFBlob,
+    KROMACUT_BUILD_EXPORT_MESHES,
+    KROMACUT_LOAD_EXPORT_GEOMETRY,
+} from '../src/lib/export3mf.ts';
+import { createHeightProjector, getLuminance } from '../src/lib/colorHeight.ts';
+import { quantizeHeightMap } from '../src/lib/heightDithering.ts';
+import {
+    autoPaintToSliceHeights,
+    generateAutoLayers,
+    hexToRgb,
+    rgbToLab,
+} from '../src/lib/autoPaint.ts';
+import {
+    applyPreviewRenderMode,
+    createPreviewMaterialBaselines,
+} from '../src/lib/previewRenderMode.ts';
 
 interface FixtureLayerSpec {
     mask: RasterMask;
@@ -103,9 +84,6 @@ interface FilamentProfileFixture {
     }>;
 }
 
-let export3mfModule: Promise<Export3mfModule> | null = null;
-let previewRenderModeModule: Promise<PreviewRenderModeModule> | null = null;
-let autoPaintModule: Promise<AutoPaintModule> | null = null;
 const filamentProfilesRoot = resolve(testAssetsRoot, 'filament-profiles');
 
 function normalizeFixtureHex(value: string, label: string) {
@@ -159,27 +137,6 @@ const gh27Profile = loadFilamentProfileFixture('4_Colors.kapp', 4);
 const current8Profile = loadFilamentProfileFixture('8_Colors.kapp', 8);
 const current8NonmanifoldProfile = loadFilamentProfileFixture('8_Colors_nonmanifold.kapp', 8);
 const filamentProfileFixtures = [bwProfile, gh27Profile, current8Profile];
-const exportTopologyMeshers: Array<{ name: string; generate: MeshGenerator }> = [
-    { name: 'greedy', generate: generateGreedyMesh },
-    { name: 'smooth', generate: generateSmoothMesh },
-    ...(['minimal', 'aggressive'] as const).map((strength) => ({
-        name: `smooth ${strength}`,
-        generate: (...args: Parameters<typeof generateSmoothMesh>) => {
-            const [pixels, width, height, thickness, zOffset, pixelSize, heightScale, options] =
-                args;
-            return generateSmoothMesh(
-                pixels,
-                width,
-                height,
-                thickness,
-                zOffset,
-                pixelSize,
-                heightScale,
-                { ...options, strength }
-            );
-        },
-    })),
-];
 
 function profileColors(profile: FilamentProfileFixture) {
     return profile.filaments.map((filament) => filament.color);
@@ -226,52 +183,6 @@ function pickEvenly<T>(values: T[], count: number) {
     });
 }
 
-class NodeFileReader {
-    error: Error | null = null;
-    onerror: ((event: { target: NodeFileReader }) => void) | null = null;
-    onload: ((event: { target: NodeFileReader }) => void) | null = null;
-    result: ArrayBuffer | null = null;
-
-    readAsArrayBuffer(blob: Blob) {
-        void blob
-            .arrayBuffer()
-            .then((buffer) => {
-                this.result = buffer;
-                this.onload?.({ target: this });
-            })
-            .catch((error: unknown) => {
-                this.error = error instanceof Error ? error : new Error(String(error));
-                this.onerror?.({ target: this });
-            });
-    }
-}
-
-function installFileReaderPolyfill() {
-    if (typeof globalThis.FileReader === 'undefined') {
-        globalThis.FileReader = NodeFileReader as unknown as typeof FileReader;
-    }
-}
-
-async function loadExport3mfModule(): Promise<Export3mfModule> {
-    export3mfModule ??= loadViteModule<Export3mfModule>('/src/lib/export3mf.ts');
-
-    return export3mfModule;
-}
-
-async function loadPreviewRenderModeModule(): Promise<PreviewRenderModeModule> {
-    previewRenderModeModule ??= loadViteModule<PreviewRenderModeModule>(
-        '/src/lib/previewRenderMode.ts'
-    );
-
-    return previewRenderModeModule;
-}
-
-async function loadAutoPaintModule(): Promise<AutoPaintModule> {
-    autoPaintModule ??= loadViteModule<AutoPaintModule>('/src/lib/autoPaint.ts');
-
-    return autoPaintModule;
-}
-
 function createSharedCubeGeometry() {
     const geometry = new THREE.BufferGeometry();
 
@@ -293,14 +204,6 @@ function createSharedCubeGeometry() {
 
 function createLayerMesh(geometry: THREE.BufferGeometry, color: number) {
     return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color }));
-}
-
-function createMeshDataLayer(mesh: MeshData, color: number) {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
-    geometry.setIndex(mesh.indices);
-
-    return createLayerMesh(geometry, color);
 }
 
 function createCompactExportLayer(
@@ -361,24 +264,6 @@ function assertMonotonicProgress(samples: number[], label: string) {
     assert.equal(samples[samples.length - 1], 1, `${label} should finish at 100%`);
 }
 
-function maskFromRows(rows: string[]): RasterMask {
-    const width = rows[0]?.length ?? 0;
-    const height = rows.length;
-    const activePixels = new Uint8Array(width * height);
-    let activeCount = 0;
-
-    for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-            if (rows[y][x] === '#') {
-                activePixels[y * width + x] = 1;
-                activeCount++;
-            }
-        }
-    }
-
-    return { activePixels, width, height, activeCount };
-}
-
 async function buildLayer(
     mask: RasterMask,
     thickness: number,
@@ -394,7 +279,7 @@ async function buildLayer(
         zOffset,
         pixelSize,
         1,
-        { yieldIntervalMs: Infinity, onYield: async () => undefined }
+        NO_YIELD_OPTIONS
     );
 }
 
@@ -504,47 +389,6 @@ function imageSwatchesFromRgba(image: PngImage) {
         .map(([hex, count]) => ({ hex, count }));
 }
 
-function fixtureHexToRgb(hex: string): [number, number, number] {
-    const h = hex.replace(/^#/, '');
-    return [
-        Number.parseInt(h.slice(0, 2), 16) || 0,
-        Number.parseInt(h.slice(2, 4), 16) || 0,
-        Number.parseInt(h.slice(4, 6), 16) || 0,
-    ];
-}
-
-function rgbToLabFixture(r: number, g: number, b: number) {
-    let rr = r / 255;
-    let gg = g / 255;
-    let bb = b / 255;
-
-    rr = rr > 0.04045 ? Math.pow((rr + 0.055) / 1.055, 2.4) : rr / 12.92;
-    gg = gg > 0.04045 ? Math.pow((gg + 0.055) / 1.055, 2.4) : gg / 12.92;
-    bb = bb > 0.04045 ? Math.pow((bb + 0.055) / 1.055, 2.4) : bb / 12.92;
-
-    let x = (rr * 0.4124564 + gg * 0.3575761 + bb * 0.1804375) * 100;
-    let y = (rr * 0.2126729 + gg * 0.7151522 + bb * 0.072175) * 100;
-    let z = (rr * 0.0193339 + gg * 0.119192 + bb * 0.9503041) * 100;
-
-    x /= 95.047;
-    y /= 100.0;
-    z /= 108.883;
-
-    x = x > 0.008856 ? Math.cbrt(x) : (903.3 * x + 16) / 116;
-    y = y > 0.008856 ? Math.cbrt(y) : (903.3 * y + 16) / 116;
-    z = z > 0.008856 ? Math.cbrt(z) : (903.3 * z + 16) / 116;
-
-    return {
-        L: 116 * y - 16,
-        a: 500 * (x - y),
-        b: 200 * (y - z),
-    };
-}
-
-function fixtureLuminance(r: number, g: number, b: number) {
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-}
-
 function buildCumulativeHeights(
     colorSliceHeights: number[],
     colorOrder: number[],
@@ -570,203 +414,45 @@ function buildEnhancedHeightMap(
     layerHeight: number,
     firstLayerHeight: number
 ) {
-    const pixelHeightMap = new Float32Array(image.width * image.height);
-    const swatchEntries = swatches.map((swatch, index) => {
-        const [r, g, b] = fixtureHexToRgb(swatch.hex);
-        return {
-            lab: rgbToLabFixture(r, g, b),
-            height: cumulativeHeights[index] || 0,
-        };
+    const { width, height, rgba } = image;
+    const heights = new Float32Array(width * height);
+    const entries = swatches.map(({ hex }, index) => ({
+        lab: rgbToLab(hexToRgb(hex)),
+        height: cumulativeHeights[index],
+    }));
+    let min = 1,
+        max = 0;
+    for (let i = 0; i < rgba.length; i += 4) {
+        if (!rgba[i + 3]) continue;
+        const lum = getLuminance(rgba[i], rgba[i + 1], rgba[i + 2]);
+        min = Math.min(min, lum);
+        max = Math.max(max, lum);
+    }
+    const maxModelH = cumulativeHeights.at(-1)!;
+    const project = createHeightProjector(
+        entries,
+        min,
+        max > min ? max - min : 0.001,
+        cumulativeHeights[0],
+        maxModelH
+    );
+    const cache = new Map<number, number>();
+    for (let i = 0; i < rgba.length; i += 4) {
+        if (!rgba[i + 3]) continue;
+        const key = (rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2];
+        if (!cache.has(key)) cache.set(key, project(rgba[i], rgba[i + 1], rgba[i + 2]));
+        heights[i / 4] = cache.get(key)!;
+    }
+    quantizeHeightMap(heights, width, height, {
+        layerHeight,
+        slicerFirstLayerHeight: firstLayerHeight,
+        minModelH: firstLayerHeight,
+        maxModelH,
+        heightDithering: false,
+        ditherLineWidth: 0.4,
+        pixelSize: 0.1,
     });
-    const polyNodes: Array<{
-        lab: { L: number; a: number; b: number };
-        minHeight: number;
-        maxHeight: number;
-    }> = [];
-    const collapseDeltaESq = 0.25;
-
-    if (swatchEntries.length > 0) {
-        let runStart = 0;
-
-        for (let index = 1; index <= swatchEntries.length; index++) {
-            let split = index === swatchEntries.length;
-
-            if (!split) {
-                const ref = swatchEntries[runStart].lab;
-                const cur = swatchEntries[index].lab;
-                const deSq = (cur.L - ref.L) ** 2 + (cur.a - ref.a) ** 2 + (cur.b - ref.b) ** 2;
-                split = deSq >= collapseDeltaESq;
-            }
-
-            if (split) {
-                let sumL = 0;
-                let sumA = 0;
-                let sumB = 0;
-                const count = index - runStart;
-
-                for (let j = runStart; j < index; j++) {
-                    sumL += swatchEntries[j].lab.L;
-                    sumA += swatchEntries[j].lab.a;
-                    sumB += swatchEntries[j].lab.b;
-                }
-
-                polyNodes.push({
-                    lab: { L: sumL / count, a: sumA / count, b: sumB / count },
-                    minHeight: swatchEntries[runStart].height,
-                    maxHeight: swatchEntries[index - 1].height,
-                });
-                runStart = index;
-            }
-        }
-    }
-
-    const polySegments: Array<{
-        aL: number;
-        aa: number;
-        ab: number;
-        dL: number;
-        da: number;
-        db: number;
-        lenSq: number;
-        hStart: number;
-        hEnd: number;
-    }> = [];
-
-    for (let index = 0; index < polyNodes.length - 1; index++) {
-        const from = polyNodes[index];
-        const to = polyNodes[index + 1];
-        const dL = to.lab.L - from.lab.L;
-        const da = to.lab.a - from.lab.a;
-        const db = to.lab.b - from.lab.b;
-
-        polySegments.push({
-            aL: from.lab.L,
-            aa: from.lab.a,
-            ab: from.lab.b,
-            dL,
-            da,
-            db,
-            lenSq: dL * dL + da * da + db * db,
-            hStart: from.maxHeight,
-            hEnd: to.minHeight,
-        });
-    }
-
-    let minLuminance = 1;
-    let maxLuminance = 0;
-
-    for (let index = 0; index < image.rgba.length; index += 4) {
-        if (image.rgba[index + 3] === 0) continue;
-
-        const luminance = fixtureLuminance(
-            image.rgba[index],
-            image.rgba[index + 1],
-            image.rgba[index + 2]
-        );
-        minLuminance = Math.min(minLuminance, luminance);
-        maxLuminance = Math.max(maxLuminance, luminance);
-    }
-
-    if (maxLuminance <= minLuminance) {
-        maxLuminance = minLuminance + 0.001;
-    }
-
-    const luminanceRange = maxLuminance - minLuminance;
-    const maxModelHeight = cumulativeHeights[cumulativeHeights.length - 1] || 1;
-    const minModelHeight = cumulativeHeights[0] || 0;
-    const colorHeightCache = new Map<number, number>();
-
-    for (let y = 0; y < image.height; y++) {
-        for (let x = 0; x < image.width; x++) {
-            const pixelIndex = y * image.width + x;
-            const rgbaIndex = pixelIndex * 4;
-            const alpha = image.rgba[rgbaIndex + 3];
-
-            if (alpha === 0) {
-                pixelHeightMap[pixelIndex] = 0;
-                continue;
-            }
-
-            const r = image.rgba[rgbaIndex];
-            const g = image.rgba[rgbaIndex + 1];
-            const b = image.rgba[rgbaIndex + 2];
-            const cacheKey = ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff);
-            const cachedHeight = colorHeightCache.get(cacheKey);
-
-            if (cachedHeight !== undefined) {
-                pixelHeightMap[pixelIndex] = cachedHeight;
-                continue;
-            }
-
-            const pixelLab = rgbToLabFixture(r, g, b);
-            let bestDistance = Infinity;
-            let targetHeight = 0;
-
-            for (const node of polyNodes) {
-                const distance = Math.sqrt(
-                    (pixelLab.L - node.lab.L) ** 2 +
-                        (pixelLab.a - node.lab.a) ** 2 +
-                        (pixelLab.b - node.lab.b) ** 2
-                );
-
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    const range = node.maxHeight - node.minHeight;
-
-                    if (range > 1e-6) {
-                        const luminance = fixtureLuminance(r, g, b);
-                        const lumT = (luminance - minLuminance) / luminanceRange;
-                        targetHeight = node.minHeight + lumT * range;
-                    } else {
-                        targetHeight = (node.minHeight + node.maxHeight) * 0.5;
-                    }
-                }
-            }
-
-            for (const segment of polySegments) {
-                if (segment.lenSq < 0.01) continue;
-
-                const pL = pixelLab.L - segment.aL;
-                const pa = pixelLab.a - segment.aa;
-                const pb = pixelLab.b - segment.ab;
-                let t = (pL * segment.dL + pa * segment.da + pb * segment.db) / segment.lenSq;
-                t = Math.max(0, Math.min(1, t));
-
-                const projectedL = segment.aL + t * segment.dL;
-                const projectedA = segment.aa + t * segment.da;
-                const projectedB = segment.ab + t * segment.db;
-                const distance = Math.sqrt(
-                    (pixelLab.L - projectedL) ** 2 +
-                        (pixelLab.a - projectedA) ** 2 +
-                        (pixelLab.b - projectedB) ** 2
-                );
-
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    targetHeight = segment.hStart + t * (segment.hEnd - segment.hStart);
-                }
-            }
-
-            targetHeight = Math.max(minModelHeight, Math.min(maxModelHeight, targetHeight));
-            pixelHeightMap[pixelIndex] = targetHeight;
-            colorHeightCache.set(cacheKey, targetHeight);
-        }
-    }
-
-    if (layerHeight > 0) {
-        for (let index = 0; index < pixelHeightMap.length; index++) {
-            const height = pixelHeightMap[index];
-
-            if (height <= 0) continue;
-
-            const delta = Math.max(0, height - firstLayerHeight);
-            let snapped = firstLayerHeight + Math.round(delta / layerHeight) * layerHeight;
-            snapped = Math.max(firstLayerHeight, Math.min(maxModelHeight, snapped));
-            pixelHeightMap[index] = snapped;
-        }
-    }
-
-    return pixelHeightMap;
+    return heights;
 }
 
 async function buildAutoPaintLogoRegressionStack(
@@ -779,7 +465,6 @@ async function buildAutoPaintLogoRegressionStack(
     const pixelSize = 0.1;
     const image = cropPngToOpaqueBounds(readPngFixture(logoFixturePath), maxSide);
     const imageSwatches = imageSwatchesFromRgba(image);
-    const { generateAutoLayers, autoPaintToSliceHeights } = await loadAutoPaintModule();
     const autoPaintResult = generateAutoLayers(
         profile.filaments,
         imageSwatches,
@@ -877,293 +562,11 @@ async function buildAutoPaintLogoRegressionStack(
     };
 }
 
-function collectVisibleMeshTriangleCounts(root: THREE.Object3D) {
-    const triangleCounts: number[] = [];
-    root.updateMatrixWorld(true);
-
-    root.traverse((object) => {
-        if (!(object as THREE.Mesh).isMesh) {
-            return;
-        }
-
-        const mesh = object as THREE.Mesh;
-        if (!mesh.visible || !mesh.geometry) {
-            return;
-        }
-
-        const position = mesh.geometry.getAttribute('position');
-        const index = mesh.geometry.getIndex();
-        const elementCount = index ? index.count : position.count;
-
-        assert.equal(elementCount % 3, 0, 'exported layer geometry should contain whole triangles');
-        triangleCounts.push(elementCount / 3);
-    });
-
-    return triangleCounts;
-}
-
-function parseBinaryStlLayers(buffer: ArrayBuffer, triangleCounts: number[]) {
-    const view = new DataView(buffer);
-    const totalTriangles = view.getUint32(80, true);
-    const expectedTriangles = triangleCounts.reduce((sum, count) => sum + count, 0);
-
-    assert.equal(totalTriangles, expectedTriangles, 'STL triangle count should match layer meshes');
-
-    const layerMeshes: MeshData[] = [];
-    let offset = 84;
-
-    for (const triangleCount of triangleCounts) {
-        const positions = new Float32Array(triangleCount * 9);
-        const indices: number[] = new Array(triangleCount * 3);
-        let positionOffset = 0;
-
-        for (let triangle = 0; triangle < triangleCount; triangle++) {
-            offset += 12;
-
-            for (let vertex = 0; vertex < 3; vertex++) {
-                const vertexIndex = triangle * 3 + vertex;
-                positions[positionOffset++] = view.getFloat32(offset, true);
-                positions[positionOffset++] = view.getFloat32(offset + 4, true);
-                positions[positionOffset++] = view.getFloat32(offset + 8, true);
-                indices[vertexIndex] = vertexIndex;
-                offset += 12;
-            }
-
-            offset += 2;
-        }
-
-        layerMeshes.push({ positions, indices });
-    }
-
-    assert.equal(offset, buffer.byteLength, 'STL parser should consume the whole binary file');
-
-    return layerMeshes;
-}
-
 async function exportStlLayerMeshes(root: THREE.Object3D) {
     const triangleCounts = collectVisibleMeshTriangleCounts(root);
     const blob = await exportObjectToStlBlob(root);
 
     return parseBinaryStlLayers(await blob.arrayBuffer(), triangleCounts);
-}
-
-async function parseSingleBinaryStlMesh(blob: Blob) {
-    const buffer = await blob.arrayBuffer();
-    const totalTriangles = new DataView(buffer).getUint32(80, true);
-    const [mesh] = parseBinaryStlLayers(buffer, [totalTriangles]);
-    return { mesh, triangleCount: totalTriangles };
-}
-
-function assertRawExportObjectIsManifold(object: ExportedMeshObject, label: string) {
-    const topologyMessage = `${label} topology: ${JSON.stringify(object.topology)}`;
-
-    assert.ok(object.vertexCount > 0, `${label} should contain vertices`);
-    assert.ok(object.triangleCount > 0, `${label} should contain triangles`);
-    assert.equal(object.topology.badEdgeCount, 0, topologyMessage);
-    assert.equal(object.topology.boundaryEdgeCount, 0, topologyMessage);
-    assert.equal(object.topology.overusedEdgeCount, 0, topologyMessage);
-}
-
-function assertStlLayerIsManifold(mesh: MeshData, label: string) {
-    const report = inspectMeshIntegrity(mesh, { edgeEpsilon: 1e-5 });
-
-    assert.ok(report.vertexCount > 0, `${label} should contain vertices`);
-    assert.ok(report.triangleCount > 0, `${label} should contain triangles`);
-    assert.equal(
-        report.invalidPositionCount,
-        0,
-        `${label} invalid positions:\n${reportForMessage(report)}`
-    );
-    assert.equal(
-        report.invalidIndexCount,
-        0,
-        `${label} invalid indices:\n${reportForMessage(report)}`
-    );
-    assert.equal(
-        report.degenerateTriangleCount,
-        0,
-        `${label} degenerate triangles:\n${reportForMessage(report)}`
-    );
-    assert.equal(
-        report.boundaryEdgeCount,
-        0,
-        `${label} boundary edges:\n${reportForMessage(report)}`
-    );
-    assert.equal(
-        report.nonManifoldEdgeCount,
-        0,
-        `${label} non-manifold edges:\n${reportForMessage(report)}`
-    );
-    assert.equal(
-        report.inconsistentWindingEdgeCount,
-        0,
-        `${label} inconsistent winding:\n${reportForMessage(report)}`
-    );
-}
-
-function hasFractionalXY(mesh: MeshData, pixelSize: number) {
-    for (let i = 0; i + 2 < mesh.positions.length; i += 3) {
-        const x = mesh.positions[i] / pixelSize;
-        const y = mesh.positions[i + 1] / pixelSize;
-
-        if (Math.abs(x - Math.round(x)) > 1e-4 || Math.abs(y - Math.round(y)) > 1e-4) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-function assertExportLayerHasOutwardNormals(mesh: MeshData, label: string) {
-    const report = inspectMeshIntegrity(mesh, { edgeEpsilon: 1e-5 });
-
-    assert.equal(
-        report.inconsistentWindingEdgeCount,
-        0,
-        `${label} should have consistently wound normals:\n${reportForMessage(report)}`
-    );
-    assert.equal(
-        report.isOutwardFacing,
-        true,
-        `${label} should have outward-facing normals:\n${reportForMessage(report)}`
-    );
-    assert.ok(
-        report.signedVolume > 0,
-        `${label} should have positive signed volume:\n${reportForMessage(report)}`
-    );
-}
-
-function getAttribute(source: string, name: string) {
-    const match = new RegExp(`${name}="([^"]*)"`).exec(source);
-    return match?.[1] ?? '';
-}
-
-function addEdge(edges: Map<string, number>, a: number, b: number) {
-    const key = a < b ? `${a}|${b}` : `${b}|${a}`;
-    edges.set(key, (edges.get(key) ?? 0) + 1);
-}
-
-function inspectRawTopology(triangles: Array<[number, number, number]>): RawTopologyReport {
-    const edges = new Map<string, number>();
-
-    for (const [a, b, c] of triangles) {
-        addEdge(edges, a, b);
-        addEdge(edges, b, c);
-        addEdge(edges, c, a);
-    }
-
-    let boundaryEdgeCount = 0;
-    let overusedEdgeCount = 0;
-    let badEdgeCount = 0;
-
-    for (const count of edges.values()) {
-        if (count !== 2) {
-            badEdgeCount++;
-        }
-        if (count === 1) {
-            boundaryEdgeCount++;
-        } else if (count > 2) {
-            overusedEdgeCount++;
-        }
-    }
-
-    return {
-        boundaryEdgeCount,
-        overusedEdgeCount,
-        badEdgeCount,
-    };
-}
-
-function parseResourceObjects(modelXml: string): ExportedResourceObject[] {
-    const objects: ExportedResourceObject[] = [];
-    const objectPattern = /<object\b([^>]*)>([\s\S]*?)<\/object>/g;
-
-    for (const match of modelXml.matchAll(objectPattern)) {
-        objects.push({
-            attributes: match[1],
-            id: getAttribute(match[1], 'id'),
-            name: getAttribute(match[1], 'name'),
-            body: match[2],
-        });
-    }
-
-    return objects;
-}
-
-function parseMeshObjects(modelXml: string): ExportedMeshObject[] {
-    const objects: ExportedMeshObject[] = [];
-
-    for (const resourceObject of parseResourceObjects(modelXml)) {
-        const body = resourceObject.body;
-
-        if (!body.includes('<mesh>')) {
-            continue;
-        }
-
-        const vertices: number[] = [];
-        const vertexPattern = /<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)" \/>/g;
-        for (const vertexMatch of body.matchAll(vertexPattern)) {
-            vertices.push(Number(vertexMatch[1]), Number(vertexMatch[2]), Number(vertexMatch[3]));
-        }
-
-        const triangles: Array<[number, number, number]> = [];
-        const indices: number[] = [];
-        const trianglePattern = /<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)" \/>/g;
-
-        for (const triangleMatch of body.matchAll(trianglePattern)) {
-            const triangle = [
-                Number(triangleMatch[1]),
-                Number(triangleMatch[2]),
-                Number(triangleMatch[3]),
-            ] as [number, number, number];
-
-            triangles.push(triangle);
-            indices.push(...triangle);
-        }
-
-        objects.push({
-            id: resourceObject.id,
-            name: resourceObject.name,
-            materialIndex: Number(getAttribute(resourceObject.attributes, 'pindex')),
-            mesh: {
-                positions: Float32Array.from(vertices),
-                indices,
-            },
-            vertexCount: vertices.length / 3,
-            triangleCount: triangles.length,
-            topology: inspectRawTopology(triangles),
-        });
-    }
-
-    return objects;
-}
-
-function parseAssemblyComponentIds(assemblyBody: string): string[] {
-    return Array.from(assemblyBody.matchAll(/<component\b[^>]*objectid="(\d+)"/g)).map(
-        (match) => match[1]
-    );
-}
-
-function parseBuildItemObjectIds(modelXml: string): string[] {
-    return Array.from(modelXml.matchAll(/<item\b[^>]*objectid="(\d+)"/g)).map((match) => match[1]);
-}
-
-function parseModelSettingsPartIds(modelSettingsXml: string): string[] {
-    return Array.from(modelSettingsXml.matchAll(/<part\b[^>]*id="(\d+)"/g)).map(
-        (match) => match[1]
-    );
-}
-
-function parseModelSettingsPartExtruders(modelSettingsXml: string) {
-    const extruders = new Map<string, number>();
-    const partPattern =
-        /<part\b[^>]*id="(\d+)"[^>]*>[\s\S]*?<metadata key="extruder" value="(\d+)"/g;
-
-    for (const match of modelSettingsXml.matchAll(partPattern)) {
-        extruders.set(match[1], Number(match[2]));
-    }
-
-    return extruders;
 }
 
 function readProjectSettingsStringArray(
@@ -1272,33 +675,6 @@ function assertPhysicalFilamentColorResources(
     );
 }
 
-async function exportArchiveXml(
-    root: THREE.Object3D,
-    options?: Export3MFOptions
-): Promise<ExportedArchiveXml> {
-    installFileReaderPolyfill();
-
-    const { exportObjectTo3MFBlob } = await loadExport3mfModule();
-    const blob = await exportObjectTo3MFBlob(root, options);
-    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
-    const model = zip.file('3D/3dmodel.model');
-    const modelSettings = zip.file('Metadata/model_settings.config');
-    const projectSettings = zip.file('Metadata/project_settings.config');
-
-    assert.ok(model, '3MF archive should contain 3D/3dmodel.model');
-    assert.ok(modelSettings, '3MF archive should contain Metadata/model_settings.config');
-    assert.ok(projectSettings, '3MF archive should contain Metadata/project_settings.config');
-
-    return {
-        modelXml: await model.async('string'),
-        modelSettingsXml: await modelSettings.async('string'),
-        projectSettings: JSON.parse(await projectSettings.async('string')) as Record<
-            string,
-            unknown
-        >,
-    };
-}
-
 async function exportModelXml(root: THREE.Object3D, options?: Export3MFOptions): Promise<string> {
     return (await exportArchiveXml(root, options)).modelXml;
 }
@@ -1308,12 +684,6 @@ async function exportMeshObjects(
     options?: Export3MFOptions
 ): Promise<ExportedMeshObject[]> {
     return parseMeshObjects(await exportModelXml(root, options));
-}
-
-function parseBaseMaterialColors(modelXml: string) {
-    return Array.from(modelXml.matchAll(/<base\b[^>]*displaycolor="#([0-9A-Fa-f]{6})/g)).map(
-        (match) => match[1].toUpperCase()
-    );
 }
 
 const exportTopologyImageFixtures = [
@@ -1391,8 +761,6 @@ test('3MF export keeps generated meshes as separate layer objects', async () => 
 });
 
 test('preview inspection modes leave STL and 3MF export data unchanged', async () => {
-    const { applyPreviewRenderMode, createPreviewMaterialBaselines } =
-        await loadPreviewRenderModeModule();
     const root = new THREE.Group();
     root.add(createLayerMesh(createSharedCubeGeometry(), 0x2266aa));
     const carrier = createLayerMesh(createSharedCubeGeometry(), 0xeeddcc);
@@ -1428,7 +796,6 @@ test('preview inspection modes leave STL and 3MF export data unchanged', async (
 });
 
 test('3MF export streams generated model XML without FileReader', async () => {
-    const { exportObjectTo3MFBlob } = await loadExport3mfModule();
     const previousFileReader = globalThis.FileReader;
 
     class RejectingFileReader {
@@ -1461,7 +828,6 @@ test('3MF export compresses model XML chunk by chunk instead of keeping it whole
 });
 
 test('3MF export keeps a model XML that spans several chunks intact', async () => {
-    const { exportObjectTo3MFBlob } = await loadExport3mfModule();
     // A strip of quads big enough for its XML to pass the 8 MB chunk size.
     const quads = 120_000;
     const positions = new Float32Array((quads + 1) * 2 * 3);
@@ -1480,7 +846,7 @@ test('3MF export keeps a model XML that spans several chunks intact', async () =
     root.add(createLayerMesh(geometry, 0x336699));
 
     const blob = await exportObjectTo3MFBlob(root);
-    const zip = await JSZip.loadAsync(await blob.arrayBuffer(), { checkCRC32: true });
+    const zip = await load3mfZip(blob, { checkCRC32: true });
     const xml = await zip.file('3D/3dmodel.model')!.async('string');
 
     assert.ok(xml.length > 8 * 1024 * 1024, 'fixture should span more than one XML chunk');
@@ -1502,7 +868,6 @@ test('3MF export keeps a model XML that spans several chunks intact', async () =
 });
 
 test('3MF export reports progress while the model builds its export meshes', async () => {
-    const { exportObjectTo3MFBlob, KROMACUT_BUILD_EXPORT_MESHES } = await loadExport3mfModule();
     const root = new THREE.Group();
     root.add(createLayerMesh(createSharedCubeGeometry(), 0xff0000));
     const samples: number[] = [];
@@ -1526,8 +891,6 @@ test('3MF export reports progress while the model builds its export meshes', asy
 });
 
 test('3MF export makes deferred export geometry one mesh at a time, with the same files', async () => {
-    const { exportObjectTo3MFBlob, KROMACUT_BUILD_EXPORT_MESHES, KROMACUT_LOAD_EXPORT_GEOMETRY } =
-        await loadExport3mfModule();
     const colors = ['#FF0000', '#00FF00', '#0000FF'];
     const cube = (index: number) => {
         const geometry = createSharedCubeGeometry();
@@ -1582,7 +945,7 @@ test('3MF export makes deferred export geometry one mesh at a time, with the sam
 
     const samples: number[] = [];
     const normalize = async (blob: Blob) => {
-        const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+        const zip = await load3mfZip(blob);
         const files: Record<string, string> = {};
         for (const [name, entry] of Object.entries(zip.files)) {
             if (!entry.dir)
@@ -1627,7 +990,6 @@ test('exported filament colors are unaffected by the preview color-mode toggle',
     mesh.userData.kromacutPreviewFilamentHex = '#ff8800';
     root.add(mesh);
 
-    const { exportObjectTo3MFBlob } = await loadExport3mfModule();
     const exportOptions = { layerFilamentColors: ['#112233'] };
 
     const simulatedBlob = await exportObjectTo3MFBlob(root, exportOptions);
@@ -1637,7 +999,7 @@ test('exported filament colors are unaffected by the preview color-mode toggle',
     const physicalBlob = await exportObjectTo3MFBlob(root, exportOptions);
 
     const readModel = async (blob: Blob) =>
-        (await JSZip.loadAsync(await blob.arrayBuffer())).file('3D/3dmodel.model')?.async('string');
+        (await load3mfZip(blob)).file('3D/3dmodel.model')?.async('string');
     const simulatedModel = await readModel(simulatedBlob);
     const physicalModel = await readModel(physicalBlob);
 
@@ -1681,7 +1043,6 @@ test('exports include preview-hidden layers with their original filament colors'
 });
 
 test('3MF export progress stays monotonic for large indexed meshes', async () => {
-    const { exportObjectTo3MFBlob } = await loadExport3mfModule();
     const root = new THREE.Group();
     const progressSamples: number[] = [];
 
@@ -1727,19 +1088,22 @@ test('STL export compacts Kromacut layer metadata into a manifold heightfield', 
 });
 
 test('STL compact heightfield avoids T-junctions in stepped top surfaces', async () => {
-    const root = new THREE.Group();
-    const lowerMask = maskFromRows(['###', '#..']);
-    const upperMask = maskFromRows(['#..', '#..']);
-    const pixelSize = 0.1;
-    const firstLayer = await buildLayer(lowerMask, 0.16, 0, pixelSize, generateGreedyMesh);
-    const secondLayer = await buildLayer(upperMask, 0.08, 0.16, pixelSize, generateGreedyMesh);
+    // At 750 mm the model exceeds the exact triangulation range, forcing the
+    // rectangle fallback to preserve the same edge splits as the small model.
+    for (const pixelSize of [0.1, 250]) {
+        const root = new THREE.Group();
+        const lowerMask = maskFromRows(['###', '#..']);
+        const upperMask = maskFromRows(['#..', '#..']);
+        const firstLayer = await buildLayer(lowerMask, 0.16, 0, pixelSize, generateGreedyMesh);
+        const secondLayer = await buildLayer(upperMask, 0.08, 0.16, pixelSize, generateGreedyMesh);
 
-    root.add(createCompactExportLayer(firstLayer, lowerMask, pixelSize, 0.16, 0x111111));
-    root.add(createCompactExportLayer(secondLayer, upperMask, pixelSize, 0.24, 0xffffff));
+        root.add(createCompactExportLayer(firstLayer, lowerMask, pixelSize, 0.16, 0x111111));
+        root.add(createCompactExportLayer(secondLayer, upperMask, pixelSize, 0.24, 0xffffff));
 
-    const exported = await parseSingleBinaryStlMesh(await exportObjectToStlBlob(root));
+        const exported = await parseSingleBinaryStlMesh(await exportObjectToStlBlob(root));
 
-    assertStlLayerIsManifold(exported.mesh, 'stepped compact STL heightfield');
+        assertStlLayerIsManifold(exported.mesh, `stepped compact STL at ${pixelSize} mm per pixel`);
+    }
 });
 
 test('STL compact heightfield stays manifold for the large JPG 4-color stack', async () => {
@@ -2306,12 +1670,21 @@ interface MultiHeadArchive {
 async function createNozzleLayer(rows: string[], nozzle: number, baseZ = 0, topZ = 1) {
     const mask = maskFromRows(rows);
     const data = await generateGreedyMesh(
-        mask.activePixels, mask.width, mask.height, topZ - baseZ, baseZ, 1, 1,
+        mask.activePixels,
+        mask.width,
+        mask.height,
+        topZ - baseZ,
+        baseZ,
+        1,
+        1,
         { yieldIntervalMs: Infinity, onYield: async () => undefined }
     );
     // Match multi-head preview meshes, which carry only their tessellation.
     const mesh = createMeshDataLayer(data, 0x0000ff);
-    mesh.geometry.userData.kromacutExportGeometry = { positions: data.positions, indices: data.indices };
+    mesh.geometry.userData.kromacutExportGeometry = {
+        positions: data.positions,
+        indices: data.indices,
+    };
     mesh.userData = { nozzleIndex: nozzle, baseZ, topZ };
     return mesh;
 }
@@ -2335,7 +1708,9 @@ test('multi-head export preserves every source smoothing strength', async () => 
     const mask = maskFromRows(['#']);
     for (const strength of ['minimal', 'medium', 'aggressive'] as const) {
         const data = await generateSmoothMesh(mask.activePixels, 1, 1, 1, 0, 1, 1, {
-            strength, yieldIntervalMs: Infinity, onYield: async () => undefined,
+            strength,
+            yieldIntervalMs: Infinity,
+            onYield: async () => undefined,
         });
         const mesh = createCompactExportLayer(data, mask, 1, 1, 0x0000ff, false);
         mesh.userData = { nozzleIndex: 1, baseZ: 0, topZ: 1 };
@@ -2344,27 +1719,36 @@ test('multi-head export preserves every source smoothing strength', async () => 
         const [normal] = await exportMeshObjects(root, { smoothMeshingStrength: strength });
         for (const metadataStrength of [undefined, strength]) {
             const archive = await exportArchiveXml(root, {
-                extruderCount: 2, smoothMeshingStrength: metadataStrength,
+                extruderCount: 2,
+                smoothMeshingStrength: metadataStrength,
             });
             const [multiHead] = parseMeshObjects(archive.modelXml);
-            assert.deepEqual(multiHead.mesh, normal.mesh, `${strength} source shape must be preserved`);
+            assert.deepEqual(
+                multiHead.mesh,
+                normal.mesh,
+                `${strength} source shape must be preserved`
+            );
             assertRawExportObjectIsManifold(multiHead, `${strength} multi-head source`);
             if (metadataStrength) {
-                assert.ok(archive.modelXml.includes(
-                    `<metadata name="Kromacut:SmoothMeshingStrength">${strength}</metadata>`
-                ));
+                assert.ok(
+                    archive.modelXml.includes(
+                        `<metadata name="Kromacut:SmoothMeshingStrength">${strength}</metadata>`
+                    )
+                );
             }
         }
     }
 });
 
 test('multi-head export reports the same progress as single-head export', async () => {
-    const { exportObjectTo3MFBlob } = await loadExport3mfModule();
     const root = new THREE.Group();
     root.add(await createNozzleLayer(['##', '#.'], 1), await createNozzleLayer(['#.'], 2, 1, 2));
     const progressFor = async (extruderCount?: number) => {
         const samples: number[] = [];
-        await exportObjectTo3MFBlob(root, { extruderCount, onProgress: (value) => samples.push(value) });
+        await exportObjectTo3MFBlob(root, {
+            extruderCount,
+            onProgress: (value) => samples.push(value),
+        });
         return samples;
     };
     const meshPhase = (samples: number[]) => samples.filter((value) => value < 0.8);
@@ -2378,7 +1762,6 @@ async function exportMultiHead(
     nozzleIndices: number[],
     options: Export3MFOptions
 ): Promise<MultiHeadArchive> {
-    installFileReaderPolyfill();
     const root = new THREE.Group();
     nozzleIndices.forEach((nozzle, i) => {
         const geometry = new THREE.BoxGeometry(1, 1, 1);
@@ -2388,21 +1771,12 @@ async function exportMultiHead(
         root.add(mesh);
     });
 
-    const { exportObjectTo3MFBlob } = await loadExport3mfModule();
-    const blob = await exportObjectTo3MFBlob(root, options);
-    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
-    const read = async (name: string) => {
-        const file = zip.file(name);
-        return file ? file.async('string') : null;
-    };
-
+    const archive = await exportArchiveXml(root, options);
     return {
-        projectSettings: JSON.parse(
-            (await read('Metadata/project_settings.config'))!
-        ) as Record<string, unknown>,
-        modelSettingsXml: (await read('Metadata/model_settings.config'))!,
-        customGcodeXml: await read('Metadata/custom_gcode_per_layer.xml'),
-        contentTypesXml: (await read('[Content_Types].xml'))!,
+        projectSettings: archive.projectSettings,
+        modelSettingsXml: archive.modelSettingsXml,
+        customGcodeXml: await archive.readText('Metadata/custom_gcode_per_layer.xml'),
+        contentTypesXml: await archive.readRequiredText('[Content_Types].xml'),
     };
 }
 

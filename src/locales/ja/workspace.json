@@ -276,9 +276,6 @@
         "multiPlateOnline": "マルチプレート有効",
         "experimentalFeature": "試験的機能"
     },
-    "multiImageMode": {
-        "multiImageModeComingSoon": "複数画像モード — 今後対応予定です。"
-    },
     "adjustments": {
         "exposure": "露出",
         "contrast": "コントラスト",
@@ -305,9 +302,7 @@
         "droppedAtPosition": "項目「{{item}}」を {{total}} 項目中 {{position}} 番目に配置しました。",
         "droppedUnchanged": "項目「{{item}}」を離しました。変更はありません。",
         "cancelled": "並べ替えをキャンセルしました。項目「{{item}}」は {{total}} 項目中 {{position}} 番目に戻りました。",
-        "instructionsVertical": "項目を選択するにはスペースキーまたは Enter キーを押します。ドラッグ中は上下の矢印キーで移動します。スペースキーまたは Enter キーをもう一度押して配置を確定するか、Esc キーでキャンセルします。",
-        "instructionsHorizontal": "項目を選択するにはスペースキーまたは Enter キーを押します。ドラッグ中は左右の矢印キーで移動します。スペースキーまたは Enter キーをもう一度押して配置を確定するか、Esc キーでキャンセルします。",
-        "instructionsGrid": "項目を選択するにはスペースキーまたは Enter キーを押します。ドラッグ中は矢印キーで移動します。スペースキーまたは Enter キーをもう一度押して配置を確定するか、Esc キーでキャンセルします。"
+        "instructionsVertical": "項目を選択するにはスペースキーまたは Enter キーを押します。ドラッグ中は上下の矢印キーで移動します。スペースキーまたは Enter キーをもう一度押して配置を確定するか、Esc キーでキャンセルします。"
     },
     "startScreen": {
         "title": "画像をドロップして開始",

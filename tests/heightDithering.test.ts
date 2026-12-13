@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { quantizeHeightMap } from '../src/lib/heightDithering.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
+import { createHeightProjector } from '../src/lib/colorHeight.ts';
+import { srgbChannelsToLab } from '../src/lib/colorDifference.ts';
+import { createFinalStackTargetHeightCache, generateAutoLayers } from '../src/lib/autoPaint.ts';
 import { generateGreedyMesh, generateSmoothMesh } from '../src/lib/meshing.ts';
 import { inspectMeshIntegrity } from './meshDiagnostics.ts';
 
-type AutoPaint = typeof import('../src/lib/autoPaint.ts');
-let autoPaint: Promise<AutoPaint> | undefined;
-const loadAutoPaint = () => (autoPaint ??= loadViteModule<AutoPaint>('/src/lib/autoPaint.ts'));
 const options = {
     layerHeight: 0.08,
     slicerFirstLayerHeight: 0.16,
@@ -29,8 +28,28 @@ const mapping = {
 };
 const key = 0x464646;
 
-test('dithering recovers fractional heights without changing ordinary final-stack mappings', async () => {
-    const { createFinalStackTargetHeightCache } = await loadAutoPaint();
+test('height projection preserves flat-zone detail and interpolates between zones', () => {
+    const black = srgbChannelsToLab(0, 0, 0);
+    const white = srgbChannelsToLab(255, 255, 255);
+    const project = createHeightProjector(
+        [
+            { lab: black, height: 0.2 },
+            { lab: black, height: 0.4 },
+            { lab: white, height: 0.8 },
+            { lab: white, height: 1 },
+        ],
+        0,
+        1,
+        0.2,
+        1
+    );
+    assert.equal(project(0, 0, 0), 0.2);
+    assert.equal(project(255, 255, 255), 1);
+    // Middle gray is about L* 53.585. The transition goes from 0.4 to 0.8 mm.
+    assert.ok(Math.abs(project(128, 128, 128) - 0.61434) < 0.00001);
+});
+
+test('dithering recovers fractional heights without changing ordinary final-stack mappings', () => {
     const before = JSON.stringify({ palette, mapping });
     assert.equal(createFinalStackTargetHeightCache([mapping], 0.16, 0.32).get(key), 0.16);
     const dithered = createFinalStackTargetHeightCache([mapping], 0.16, 0.32, {
@@ -48,8 +67,7 @@ test('dithering recovers fractional heights without changing ordinary final-stac
     assert.equal(JSON.stringify({ palette, mapping }), before, 'never mutate the final stack');
 });
 
-test('dither targets preserve exact matches, calibration anchors and legacy snapshots', async () => {
-    const { createFinalStackTargetHeightCache } = await loadAutoPaint();
+test('dither targets preserve exact matches, calibration anchors and legacy snapshots', () => {
     const cache = (target: typeof mapping, entries = palette) =>
         createFinalStackTargetHeightCache([target], 0.16, 0.32, {
             palette: entries,
@@ -72,8 +90,7 @@ test('dither targets preserve exact matches, calibration anchors and legacy snap
     );
 });
 
-test('dither interpolation cannot jump gaps, expose foundation prefixes or leave the selected neighborhood', async () => {
-    const { createFinalStackTargetHeightCache } = await loadAutoPaint();
+test('dither interpolation cannot jump gaps, expose foundation prefixes or leave the selected neighborhood', () => {
     const cache = (entries: typeof palette, maximum = 0.4) =>
         createFinalStackTargetHeightCache([mapping], 0.16, maximum, {
             palette: entries,
@@ -150,8 +167,7 @@ test('dithering preserves transparency, protected boundaries and exact heights i
     }
 });
 
-test('real Auto-paint final-stack mappings retain fractional input through the height dither pipeline', async () => {
-    const { generateAutoLayers, createFinalStackTargetHeightCache } = await loadAutoPaint();
+test('real Auto-paint final-stack mappings retain fractional input through the height dither pipeline', () => {
     const result = generateAutoLayers(
         [
             { id: 'black', color: '#000000', td: 0.016 },

@@ -1,27 +1,25 @@
 import { expect, test, type Page } from '@playwright/test';
 import { estimateHidingDistanceFromColor } from '../../src/lib/colorUtils';
+import { initAppStorage } from './helpers/workspace';
 
 const AUTOPAINT_KEY = 'kromacut.autopaint.v1';
 
 /** Opens 3D Auto-paint once with two seeded filaments; reloads keep what the app saved. */
 async function openWithFilaments(page: Page) {
-    await page.addInitScript((key) => {
-        if (sessionStorage.getItem('filament-status-menu-test')) return;
-        localStorage.clear();
-        localStorage.setItem('kromacut.language.v1', 'en');
-        localStorage.setItem(
-            key,
-            JSON.stringify({
+    await initAppStorage(page, {
+        onceKey: 'filament-status-menu-test',
+        storage: {
+            'kromacut.language.v1': 'en',
+            [AUTOPAINT_KEY]: {
                 schemaVersion: 2,
                 paintMode: 'autopaint',
                 filaments: [
                     { id: 'red', color: '#e02020', td: 1.5 },
                     { id: 'white', color: '#ffffff', td: 0.6 },
                 ],
-            })
-        );
-        sessionStorage.setItem('filament-status-menu-test', 'started');
-    }, AUTOPAINT_KEY);
+            },
+        },
+    });
     await page.goto('/app');
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await expect(page.getByRole('tab', { name: 'Auto-paint', exact: true })).toHaveAttribute(

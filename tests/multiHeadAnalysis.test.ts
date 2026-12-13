@@ -1,26 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadViteModule } from './helpers/viteModule.ts';
 import type { PrinterLayer } from '../src/lib/multiHeadAnalysis.ts';
 import type { Filament } from '../src/types/index.ts';
-import type { AppearanceEffectiveOpticsModelV1, AppearanceRankModelV1 } from '../src/types/appearance.ts';
-
-// autoPaint + multiHeadAnalysis reach an extensionless-import graph, so load them
-// through Vite (matching the rest of the suite) rather than node's strip-types loader.
-const { generateAutoLayers, deltaE, hexToRgb, mapTargetsToPrintablePalette, rgbToLab } =
-    await loadViteModule<typeof import('../src/lib/autoPaint.ts')>('/src/lib/autoPaint.ts');
-const {
+import type { AppearanceEffectiveOpticsModelV1 } from '../src/types/appearance.ts';
+import {
+    generateAutoLayers,
+    deltaE,
+    hexToRgb,
+    mapTargetsToPrintablePalette,
+    rgbToLab,
+} from '../src/lib/autoPaint.ts';
+import {
     buildColorStack,
     expandZonesToPrinterLayers,
     buildPixelData,
     findLayerIdxAtHeight,
-} = await loadViteModule<typeof import('../src/lib/multiHeadAnalysis.ts')>(
-    '/src/lib/multiHeadAnalysis.ts'
-);
-const { createPriorEffectiveOpticsModel } =
-    await loadViteModule<typeof import('../src/lib/effectiveOptics.ts')>('/src/lib/effectiveOptics.ts');
-const { createIdentityAppearanceRankModel } =
-    await loadViteModule<typeof import('../src/lib/appearanceModel.ts')>('/src/lib/appearanceModel.ts');
+} from '../src/lib/multiHeadAnalysis.ts';
+import { createPriorEffectiveOpticsModel } from '../src/lib/effectiveOptics.ts';
+import { makeAppliedAppearanceRankModel, makeFilament } from './helpers/appearanceFixtures.ts';
 
 // ---------------------------------------------------------------------------
 // Shared fixture helpers
@@ -28,10 +25,6 @@ const { createIdentityAppearanceRankModel } =
 
 const LAYER_HEIGHT = 0.12;
 const FIRST_LAYER_HEIGHT = 0.20;
-
-function filament(id: string, color: string, td: number, name?: string): Filament {
-    return { id, color, td, name };
-}
 
 /** Build an AutoPaintResult for a set of filaments against some swatches. */
 function buildResult(filaments: Filament[], swatches: Array<{ hex: string }>) {
@@ -42,8 +35,8 @@ function buildResult(filaments: Filament[], swatches: Array<{ hex: string }>) {
 const SWATCHES_GREY = [{ hex: '#808080' }, { hex: '#e0e0e0' }];
 
 // Black and white filaments — high TD so the model is tall enough for windowed analysis
-const BLACK = filament('black', '#000000', 5.0, 'Black');
-const WHITE = filament('white', '#ffffff', 5.0, 'White');
+const BLACK = makeFilament('black', '#000000', 5.0, 'Black');
+const WHITE = makeFilament('white', '#ffffff', 5.0, 'White');
 
 test('printer layers match the final printable grid and filament boundaries', () => {
     for (const layerHeight of [0.12, 0.1]) {
@@ -116,16 +109,11 @@ test('unmapped swatches use the shared palette mapper and exact surface boundari
 
 function appearanceFixture() {
     const filaments = [
-        filament('black', '#000000', 0.05),
-        filament('grey', '#808080', 0.5),
-        filament('white', '#ffffff', 0.5),
+        makeFilament('black', '#000000', 0.05),
+        makeFilament('grey', '#808080', 0.5),
+        makeFilament('white', '#ffffff', 0.5),
     ];
-    const model: AppearanceRankModelV1 = {
-        ...createIdentityAppearanceRankModel(),
-        applied: true,
-        gateReason: 'applied',
-        deltaL: 6,
-    };
+    const model = makeAppliedAppearanceRankModel({ deltaL: 6 });
     const result = generateAutoLayers(filaments, SWATCHES_GREY, 0.08, 0.16,
         undefined, false, false, undefined, model);
     const layers = expandZonesToPrinterLayers(result, filaments, 0.08, 0.16);
@@ -144,9 +132,9 @@ test('baseline errors use appearance-corrected snapshot colors for mapped and ne
 
 function fittedFixture() {
     const filaments = [
-        filament('black', '#000000', 0.1),
-        filament('grey', '#888844', 0.3),
-        filament('white', '#ffffff', 0.5),
+        makeFilament('black', '#000000', 0.1),
+        makeFilament('grey', '#888844', 0.3),
+        makeFilament('white', '#ffffff', 0.5),
     ];
     const prior = createPriorEffectiveOpticsModel(filaments);
     const model: AppearanceEffectiveOpticsModelV1 = {

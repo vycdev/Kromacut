@@ -1,17 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { withViteTestServer } from './helpers/viteModule.ts';
+import * as matrix from '../src/lib/stackMatrixCalibration.ts';
+import * as planning from '../src/lib/stackMatrixPlanning.ts';
 import type { StackMatrixCalibrationV1 } from '../src/lib/appearanceProfile.ts';
 
-type MatrixModule = typeof import('../src/lib/stackMatrixCalibration.ts');
-type PlanningModule = typeof import('../src/lib/stackMatrixPlanning.ts');
-const modules = withViteTestServer(
-    async (server) =>
-        [
-            (await server.ssrLoadModule('/src/lib/stackMatrixCalibration.ts')) as MatrixModule,
-            (await server.ssrLoadModule('/src/lib/stackMatrixPlanning.ts')) as PlanningModule,
-        ] as const
-);
 
 const filaments = [
     { id: 'black', color: '#101010', td: 0.45, name: 'Black' },
@@ -34,7 +26,6 @@ const recipeKeys = (record: StackMatrixCalibrationV1) =>
     );
 
 function reviewed(
-    matrix: MatrixModule,
     planned: StackMatrixCalibrationV1
 ): StackMatrixCalibrationV1 {
     return matrix.completeStackMatrixCalibration(
@@ -47,8 +38,7 @@ function reviewed(
     );
 }
 
-test('adaptive Matrix caps physical recipe thickness and pads every shorter recipe to a flat top', async () => {
-    const [matrix] = await modules;
+test('adaptive Matrix caps physical recipe thickness and pads every shorter recipe to a flat top', () => {
     const record = matrix.buildStackMatrixCalibration(filaments, options);
     assert.equal(record.schemaVersion, 2);
     assert.equal(record.selection, 'adaptive-gamut');
@@ -80,10 +70,9 @@ test('adaptive Matrix caps physical recipe thickness and pads every shorter reci
     }
 });
 
-test('adaptive planning is deterministic and progresses beyond reviewed recipes with bounded repeats', async () => {
-    const [matrix] = await modules;
+test('adaptive planning is deterministic and progresses beyond reviewed recipes with bounded repeats', () => {
     const first = matrix.buildStackMatrixCalibration(filaments, options);
-    const completed = reviewed(matrix, first);
+    const completed = reviewed(first);
     const nextOptions = { ...options, previousMatrices: [completed] };
     const next = matrix.buildStackMatrixCalibration(filaments, nextOptions);
     const repeated = matrix.buildStackMatrixCalibration(filaments, nextOptions);
@@ -116,9 +105,8 @@ test('adaptive planning is deterministic and progresses beyond reviewed recipes 
     assert.ok(next.samples.some((sample) => sample.selectionReason === 'exploration'));
 });
 
-test('adaptive planning uses photographed color coverage, not only past recipe identifiers', async () => {
-    const [matrix] = await modules;
-    const first = reviewed(matrix, matrix.buildStackMatrixCalibration(filaments, options));
+test('adaptive planning uses photographed color coverage, not only past recipe identifiers', () => {
+    const first = reviewed(matrix.buildStackMatrixCalibration(filaments, options));
     const recolor = (rgb: [number, number, number]) => ({
         ...first,
         samples: first.samples.map((sample) => ({
@@ -137,9 +125,8 @@ test('adaptive planning uses photographed color coverage, not only past recipe i
     assert.notDeepEqual(recipeKeys(darkHistory), recipeKeys(lightHistory));
 });
 
-test('incompatible, unreviewed and unverified history cannot affect adaptive acquisition', async () => {
-    const [matrix] = await modules;
-    const first = reviewed(matrix, matrix.buildStackMatrixCalibration(filaments, options));
+test('incompatible, unreviewed and unverified history cannot affect adaptive acquisition', () => {
+    const first = reviewed(matrix.buildStackMatrixCalibration(filaments, options));
     const withoutHistory = matrix.buildStackMatrixCalibration(filaments, options);
     const invalid: StackMatrixCalibrationV1[] = [
         { ...first, status: 'planned' },
@@ -182,14 +169,11 @@ test('incompatible, unreviewed and unverified history cannot affect adaptive acq
     assert.equal(automaticallyReviewed.planning?.compatibleHistoryCount, 1);
 });
 
-test('history recipe identity survives a new thickness cap and material ordering', async () => {
-    const [matrix] = await modules;
+test('history recipe identity survives a new thickness cap and material ordering', () => {
     // Cross-thickness reuse requires a backing that is opaque at its selected
     // first-layer height; translucent backing is covered separately.
     const opaqueFilaments = [{ ...filaments[0], td: 0.05 }, ...filaments.slice(1)];
-    const first = reviewed(
-        matrix,
-        matrix.buildStackMatrixCalibration(opaqueFilaments, {
+    const first = reviewed(matrix.buildStackMatrixCalibration(opaqueFilaments, {
             ...options,
             maximumRecipeThickness: 0.24,
             ownerProfileFingerprint: 'owner',
@@ -211,8 +195,7 @@ test('history recipe identity survives a new thickness cap and material ordering
     });
 });
 
-test('material-change budget includes full-depth corners and never silently exceeds the cap', async () => {
-    const [matrix, planning] = await modules;
+test('material-change budget includes full-depth corners and never silently exceeds the cap', () => {
     const expanded = [...filaments, { id: 'blue', color: '#1234ef', td: 0.7 }];
     const record = matrix.buildStackMatrixCalibration(expanded, {
         ...options,
@@ -240,8 +223,7 @@ test('material-change budget includes full-depth corners and never silently exce
     );
 });
 
-test('full-owner history reuses only selected-material patches when narrowing eight filaments to two', async () => {
-    const [matrix] = await modules;
+test('full-owner history reuses only selected-material patches when narrowing eight filaments to two', () => {
     const expanded = [
         ...filaments,
         ...Array.from({ length: 5 }, (_, index) => ({
@@ -250,9 +232,7 @@ test('full-owner history reuses only selected-material patches when narrowing ei
             td: 0.5,
         })),
     ];
-    const older = reviewed(
-        matrix,
-        matrix.buildStackMatrixCalibration(expanded, {
+    const older = reviewed(matrix.buildStackMatrixCalibration(expanded, {
             layerHeight: 0.04,
             firstLayerHeight: 0.1,
             stackLayerCount: 3,
@@ -276,8 +256,7 @@ test('full-owner history reuses only selected-material patches when narrowing ei
     assert.equal(unavailableLegacy.planning?.compatibleHistoryCount, 0);
 });
 
-test('new Matrix foundations follow the first layer, independent of backing HD and color thickness', async () => {
-    const [matrix] = await modules;
+test('new Matrix foundations follow the first layer, independent of backing HD and color thickness', () => {
     for (const td of [0.01, 0.05, 0.45, 12]) {
         const record = matrix.buildStackMatrixCalibration(
             [{ ...filaments[0], td }, ...filaments.slice(1)],
@@ -296,8 +275,7 @@ test('new Matrix foundations follow the first layer, independent of backing HD a
     assert.deepEqual(thickerFirstLayer.foundationLayerThicknesses, [0.16]);
 });
 
-test('deep eight-material planning uses a bounded pool and a safe combination count', async () => {
-    const [matrix] = await modules;
+test('deep eight-material planning uses a bounded pool and a safe combination count', () => {
     const expanded = [
         ...filaments,
         { id: 'blue', color: '#2050df', td: 0.65 },
@@ -350,26 +328,24 @@ test('deep eight-material planning uses a bounded pool and a safe combination co
     }
 });
 
-test('exploration still probes unseen thicknesses when predicted colors coincide', async () => {
-    const [matrix] = await modules;
+test('exploration still probes unseen thicknesses when predicted colors coincide', () => {
     const sameColors = filaments.map((filament) => ({ ...filament, color: '#808080' }));
     const first = matrix.buildStackMatrixCalibration(sameColors, options);
     assert.ok(new Set(first.samples.map((sample) => sample.recipeLayerCount)).size > 8);
     const next = matrix.buildStackMatrixCalibration(sameColors, {
         ...options,
-        previousMatrices: [reviewed(matrix, first)],
+        previousMatrices: [reviewed(first)],
     });
     assert.ok(recipeKeys(next).filter((key) => !new Set(recipeKeys(first)).has(key)).length >= 28);
 });
 
-test('an exhausted small recipe space reports reference-only output instead of claiming new measurements', async () => {
-    const [matrix] = await modules;
+test('an exhausted small recipe space reports reference-only output instead of claiming new measurements', () => {
     const limited = { ...options, maximumRecipeThickness: 0.04, maximumSamples: 64 };
     const first = matrix.buildStackMatrixCalibration(filaments.slice(0, 2), limited);
     assert.equal(first.planning?.unmeasuredSampleCount, 2);
     const next = matrix.buildStackMatrixCalibration(filaments.slice(0, 2), {
         ...limited,
-        previousMatrices: [reviewed(matrix, first)],
+        previousMatrices: [reviewed(first)],
     });
     assert.equal(next.samples.length, 2);
     assert.equal(next.planning?.unmeasuredSampleCount, 0);

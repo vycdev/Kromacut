@@ -2,29 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import type { Filament } from '../src/types/index.ts';
-import { loadViteModule } from './helpers/viteModule.ts';
+import {estimateHidingDistanceFromColor} from '../src/lib/colorUtils.ts';
+import {FRONTLIT_TD_SCALE, MIN_HIDING_DISTANCE, activeFrontlitCalibration, channelHds, channelHdsForSubstrate, computeFrontlitCalibration, deriveChannelTds, quickFrontlitChannelHds} from '../src/lib/calibration.ts';
+import {colorEditUpdateForFilament} from '../src/lib/filamentUpdates.ts';
+import {migrateLegacyFilamentTd} from '../src/lib/profileManager.ts';
+import {blendColors} from '../src/lib/autoPaint.ts';
 
-type ColorUtilsModule = typeof import('../src/lib/colorUtils.ts');
-type CalibrationModule = typeof import('../src/lib/calibration.ts');
-type FilamentUpdatesModule = typeof import('../src/lib/filamentUpdates.ts');
-type ProfileManagerModule = typeof import('../src/lib/profileManager.ts');
-
-let colorUtilsModule: Promise<ColorUtilsModule> | null = null;
-let calibrationModule: Promise<CalibrationModule> | null = null;
-let filamentUpdatesModule: Promise<FilamentUpdatesModule> | null = null;
-let profileManagerModule: Promise<ProfileManagerModule> | null = null;
-
-const loadColorUtils = () =>
-    (colorUtilsModule ??= loadViteModule<ColorUtilsModule>('/src/lib/colorUtils.ts'));
-const loadCalibration = () =>
-    (calibrationModule ??= loadViteModule<CalibrationModule>('/src/lib/calibration.ts'));
-const loadFilamentUpdates = () =>
-    (filamentUpdatesModule ??= loadViteModule<FilamentUpdatesModule>('/src/lib/filamentUpdates.ts'));
-const loadProfileManager = () =>
-    (profileManagerModule ??= loadViteModule<ProfileManagerModule>('/src/lib/profileManager.ts'));
-
-test('estimateHidingDistanceFromColor returns frontlit-scale values', async () => {
-    const { estimateHidingDistanceFromColor } = await loadColorUtils();
+test('estimateHidingDistanceFromColor returns frontlit-scale values', () => {
     // Legacy backlit-TD shape × FRONTLIT_TD_SCALE, rounded to 2 decimals.
     assert.equal(estimateHidingDistanceFromColor('#ffffff'), 0.71);
     assert.equal(estimateHidingDistanceFromColor('#000000'), 0.08);
@@ -35,8 +19,7 @@ test('estimateHidingDistanceFromColor returns frontlit-scale values', async () =
     }
 });
 
-test('channelHds returns measured channels for calibrated filaments', async () => {
-    const { channelHds } = await loadCalibration();
+test('channelHds returns measured channels for calibrated filaments', () => {
     const filament: Filament = {
         id: 'cal',
         color: '#00b8c4',
@@ -57,8 +40,7 @@ test('channelHds returns measured channels for calibrated filaments', async () =
     assert.deepEqual(channelHds(filament), [0.068, 0.354, 0.373]);
 });
 
-test('channelHds derives color-shaped channels for uncalibrated filaments', async () => {
-    const { channelHds, deriveChannelTds } = await loadCalibration();
+test('channelHds derives color-shaped channels for uncalibrated filaments', () => {
     const filament: Filament = { id: 'uncal', color: '#ff0000', td: 0.4 };
     const channels = channelHds(filament);
     assert.deepEqual(channels, deriveChannelTds('#ff0000', 0.4));
@@ -67,8 +49,7 @@ test('channelHds derives color-shaped channels for uncalibrated filaments', asyn
     assert.ok(channels[1] < channels[0] && channels[2] < channels[0]);
 });
 
-test('channelHds ignores invalid calibration shapes and falls back to derivation', async () => {
-    const { channelHds, deriveChannelTds } = await loadCalibration();
+test('channelHds ignores invalid calibration shapes and falls back to derivation', () => {
     const filament = {
         id: 'legacy',
         color: '#ff0000',
@@ -78,8 +59,7 @@ test('channelHds ignores invalid calibration shapes and falls back to derivation
     assert.deepEqual(channelHds(filament), deriveChannelTds('#ff0000', 0.4));
 });
 
-test('editing the swatch color deactivates a calibration', async () => {
-    const { channelHds, activeFrontlitCalibration, deriveChannelTds } = await loadCalibration();
+test('editing the swatch color deactivates a calibration', () => {
     const calibration = {
         opacityLayers: 5,
         layerHeight: 0.08,
@@ -109,9 +89,7 @@ test('editing the swatch color deactivates a calibration', async () => {
     assert.deepEqual(channelHds(reverted), [0.068, 0.354, 0.373]);
 });
 
-test('color edits preserve calibration but re-anchor inactive scalar HDs', async () => {
-    const { estimateHidingDistanceFromColor } = await loadColorUtils();
-    const { colorEditUpdateForFilament } = await loadFilamentUpdates();
+test('color edits preserve calibration but re-anchor inactive scalar HDs', () => {
     const calibration = {
         opacityLayers: 7,
         layerHeight: 0.08,
@@ -144,8 +122,7 @@ test('color edits preserve calibration but re-anchor inactive scalar HDs', async
     assert.equal(reverted.td, calibration.tdSingleValue);
 });
 
-test('a calibration without a stored color still applies (legacy compatibility)', async () => {
-    const { activeFrontlitCalibration } = await loadCalibration();
+test('a calibration without a stored color still applies (legacy compatibility)', () => {
     const filament = {
         id: 'legacy',
         color: '#00b8c4',
@@ -166,8 +143,7 @@ test('a calibration without a stored color still applies (legacy compatibility)'
     assert.ok(activeFrontlitCalibration(filament));
 });
 
-test('computeFrontlitCalibration stamps the calibrated swatch color', async () => {
-    const { computeFrontlitCalibration } = await loadCalibration();
+test('computeFrontlitCalibration stamps the calibrated swatch color', () => {
     const result = computeFrontlitCalibration({
         filamentColor: '#ffd400',
         opacityLayers: 6,
@@ -179,9 +155,7 @@ test('computeFrontlitCalibration stamps the calibrated swatch color', async () =
     assert.equal(result.calibration.filamentColor, '#ffd400');
 });
 
-test('migrateLegacyFilamentTd scales uncalibrated tds and re-syncs calibrated ones', async () => {
-    const { migrateLegacyFilamentTd } = await loadProfileManager();
-    const { FRONTLIT_TD_SCALE } = await loadCalibration();
+test('migrateLegacyFilamentTd scales uncalibrated tds and re-syncs calibrated ones', () => {
     const uncalibrated: Filament = { id: 'a', color: '#ffffff', td: 4.0 };
     assert.ok(Math.abs(migrateLegacyFilamentTd(uncalibrated).td - 4.0 * FRONTLIT_TD_SCALE) < 1e-12);
 
@@ -205,9 +179,7 @@ test('migrateLegacyFilamentTd scales uncalibrated tds and re-syncs calibrated on
     assert.equal(migrateLegacyFilamentTd(calibrated).td, 0.51);
 });
 
-test('uncalibrated filaments use the typed HD below the calibration fit bound', async () => {
-    const { channelHds, quickFrontlitChannelHds, channelHdsForSubstrate, MIN_HIDING_DISTANCE } =
-        await loadCalibration();
+test('uncalibrated filaments use the typed HD below the calibration fit bound', () => {
     // The input minimum reaches the simulation unchanged; it is not raised to 0.05.
     const black: Filament = { id: 'black', color: '#000000', td: MIN_HIDING_DISTANCE };
     assert.deepEqual(channelHds(black), [0.01, 0.01, 0.01]);
@@ -226,11 +198,7 @@ test('uncalibrated filaments use the typed HD below the calibration fit bound', 
     assert.ok(channelHds(tooSmall).every((hd) => hd >= MIN_HIDING_DISTANCE));
 });
 
-test('one layer of a minimum-HD black hides a white base', async () => {
-    const { channelHds } = await loadCalibration();
-    const { blendColors } = await loadViteModule<typeof import('../src/lib/autoPaint.ts')>(
-        '/src/lib/autoPaint.ts'
-    );
+test('one layer of a minimum-HD black hides a white base', () => {
     const black: Filament = { id: 'black', color: '#000000', td: 0.01 };
     const over = blendColors(
         { r: 255, g: 255, b: 255 },

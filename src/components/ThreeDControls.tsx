@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
+import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import ThreeDColorRow from './ThreeDColorRow';
 import { Sortable, SortableContent, SortableOverlay } from '@/components/ui/sortable';
 import { Button } from '@/components/ui/button';
-import { Check, RotateCcw, Loader2 } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { multiHeadBuildSnapshot, singleHeadBuildSnapshot } from '../lib/multiHeadBuild';
 import {
@@ -230,9 +230,8 @@ export default function ThreeDControls({
     const [smoothMeshingStrength, setSmoothMeshingStrength] = useState<SmoothMeshingStrength>(
         initialPrintSettings.smoothMeshingStrength
     );
-    const [calibrationLayerHeight, setCalibrationLayerHeight] = useState<number>(
-        persisted?.calibrationLayerHeight ?? initialPrintSettings.layerHeight
-    );
+    const calibrationLayerHeight =
+        persisted?.calibrationLayerHeight ?? initialPrintSettings.layerHeight;
     const [paintMode, setPaintMode] = useState<'manual' | 'autopaint'>(initialPaintMode);
     const [autoPaintMaxHeight, setAutoPaintMaxHeight] = useState<number | undefined>(
         persisted?.autoPaintMaxHeight
@@ -325,10 +324,6 @@ export default function ThreeDControls({
 
     const flatPaintActive = paintMode === 'autopaint' && flatPaint;
 
-    const handleSmoothMeshingStrengthChange = useCallback((strength: SmoothMeshingStrength) => {
-        setSmoothMeshingStrength(strength);
-    }, []);
-
     // Flat Paint and Multi-head mode are mutually exclusive: the Flat Paint
     // geometry path ignores multi-head nozzle assignments, so a schedule built
     // for the stepped stack would misassign heads on export. Enabling either
@@ -361,9 +356,8 @@ export default function ThreeDControls({
         }
     }, []);
 
-    // Sync non-build settings to parent so persisted stays current across mode switches
-    useEffect(() => {
-        onSettingsChange?.({
+    const workingSettings = useMemo(
+        () => ({
             paintMode,
             filaments,
             autoPaintMaxHeight,
@@ -392,38 +386,44 @@ export default function ThreeDControls({
             multiHeadCount,
             multiHeadSearchDepth,
             multiHeadColorMode,
-        });
+        }),
+        [
+            paintMode,
+            filaments,
+            autoPaintMaxHeight,
+            calibrationLayerHeight,
+            enhancedColorMatch,
+            preserveSeparation,
+            separationMaxDeltaE,
+            failOnSeparationError,
+            maxRepeatedSwaps,
+            transitionOpacity,
+            heightDithering,
+            ditherLineWidth,
+            omitAtRiskPixels,
+            flatPaint,
+            flatPaintFaceUp,
+            regionStacks,
+            regionStacksMaxFilaments,
+            optimizerAlgorithm,
+            optimizerSeed,
+            regionWeightingMode,
+            layerHeight,
+            slicerFirstLayerHeight,
+            pixelSize,
+            smoothMeshingStrength,
+            multiHeadMode,
+            multiHeadCount,
+            multiHeadSearchDepth,
+            multiHeadColorMode,
+        ]
+    );
+
+    // Sync non-build settings to parent so persisted stays current across mode switches
+    useEffect(() => {
+        onSettingsChange?.(workingSettings);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
-        paintMode,
-        filaments,
-        autoPaintMaxHeight,
-        calibrationLayerHeight,
-        enhancedColorMatch,
-        preserveSeparation,
-        separationMaxDeltaE,
-        failOnSeparationError,
-        maxRepeatedSwaps,
-        transitionOpacity,
-        heightDithering,
-        ditherLineWidth,
-        omitAtRiskPixels,
-        flatPaint,
-        flatPaintFaceUp,
-        regionStacks,
-        regionStacksMaxFilaments,
-        optimizerAlgorithm,
-        optimizerSeed,
-        regionWeightingMode,
-        layerHeight,
-        slicerFirstLayerHeight,
-        pixelSize,
-        smoothMeshingStrength,
-        multiHeadMode,
-        multiHeadCount,
-        multiHeadSearchDepth,
-        multiHeadColorMode,
-    ]);
+    }, [workingSettings]);
 
     useEffect(() => {
         if (projectPrintSettings) return;
@@ -670,6 +670,23 @@ export default function ThreeDControls({
     const handleApply = useCallback(async () => {
         if (!onChange || !imageCanvas) return;
         const isCurrentBuild = buildRevision.begin();
+        const {
+            ditherLineWidth,
+            filaments,
+            flatPaint,
+            heightDithering,
+            layerHeight,
+            multiHeadColorMode,
+            multiHeadCount,
+            multiHeadMode,
+            multiHeadSearchDepth,
+            paintMode,
+            pixelSize,
+            preserveSeparation,
+            regionStacks,
+            regionStacksMaxFilaments,
+            slicerFirstLayerHeight,
+        } = workingSettings;
 
         setMultiHeadNotice(undefined);
         setRegionStacksNotice(false);
@@ -740,32 +757,11 @@ export default function ThreeDControls({
             }
             const snapshot = multiHeadBuildSnapshot(
                 {
-                    layerHeight,
-                    slicerFirstLayerHeight,
+                    ...workingSettings,
                     colorSliceHeights: autoPaintSliceData.colorSliceHeights,
                     colorOrder: autoPaintSliceData.colorOrder,
                     filteredSwatches: autoPaintSliceData.virtualSwatches,
-                    pixelSize,
-                    filaments,
-                    paintMode,
-                    autoPaintMaxHeight,
-                    enhancedColorMatch,
-                    preserveSeparation,
-                    separationMaxDeltaE,
-                    failOnSeparationError,
-                    maxRepeatedSwaps,
-                    transitionOpacity,
-                    heightDithering,
-                    ditherLineWidth,
-                    omitAtRiskPixels,
-                    flatPaint,
-                    flatPaintFaceUp,
-                    regionStacks,
-                    regionStacksMaxFilaments,
                     regionStackPlan: regionStackPlan ?? undefined,
-                    optimizerAlgorithm,
-                    optimizerSeed,
-                    regionWeightingMode,
                     autoPaintResult,
                     autoPaintSwatches: autoPaintSliceData.virtualSwatches,
                     autoPaintFilamentSwatches: autoPaintSliceData.filamentSwatches,
@@ -775,11 +771,6 @@ export default function ThreeDControls({
                         data: printableFeatureSimulation.data,
                         fingerprint: printableFeatureSimulation.fingerprint,
                     }),
-                    calibrationLayerHeight,
-                    smoothMeshingStrength,
-                    multiHeadCount,
-                    multiHeadSearchDepth,
-                    multiHeadColorMode,
                 },
                 activeResult
             );
@@ -797,70 +788,27 @@ export default function ThreeDControls({
 
         onChange(
             singleHeadBuildSnapshot({
-                layerHeight,
-                slicerFirstLayerHeight,
+                ...workingSettings,
                 colorSliceHeights,
                 colorOrder,
                 filteredSwatches: filtered,
-                pixelSize,
-                filaments,
-                paintMode,
-                flatPaint,
-                flatPaintFaceUp,
-                regionStacks,
-                regionStacksMaxFilaments,
-                optimizerAlgorithm,
-                optimizerSeed,
-                regionWeightingMode,
-                calibrationLayerHeight,
-                smoothMeshingStrength,
-                multiHeadCount,
-                multiHeadSearchDepth,
-                multiHeadColorMode,
             })
         );
     }, [
         onChange,
         imageCanvas,
         buildRevision,
-        layerHeight,
-        slicerFirstLayerHeight,
+        workingSettings,
         colorSliceHeights,
         colorOrder,
         filtered,
         autoPaintImageSwatches,
-        pixelSize,
-        filaments,
-        paintMode,
-        autoPaintMaxHeight,
-        enhancedColorMatch,
-        preserveSeparation,
-        separationMaxDeltaE,
-        failOnSeparationError,
-        maxRepeatedSwaps,
-        transitionOpacity,
-        heightDithering,
-        ditherLineWidth,
-        omitAtRiskPixels,
-        flatPaint,
-        flatPaintFaceUp,
-        optimizerAlgorithm,
-        optimizerSeed,
-        regionWeightingMode,
-        calibrationLayerHeight,
-        smoothMeshingStrength,
         autoPaintResult,
         autoPaintSliceData,
         printableFeatureSimulation,
         autoPaintError,
         isAutoPaintComputing,
-        multiHeadMode,
-        multiHeadCount,
-        multiHeadSearchDepth,
-        multiHeadColorMode,
         runMultiHead,
-        regionStacks,
-        regionStacksMaxFilaments,
         runRegionStacks,
     ]);
 
@@ -1127,7 +1075,7 @@ export default function ThreeDControls({
                 onSlicerFirstLayerHeightChange={setSlicerFirstLayerHeight}
                 onPixelSizeChange={setPixelSize}
                 onEffectiveLineWidthChange={setDitherLineWidth}
-                onSmoothMeshingStrengthChange={handleSmoothMeshingStrengthChange}
+                onSmoothMeshingStrengthChange={setSmoothMeshingStrength}
                 onReset={handleResetPrintSettings}
                 allDefault={
                     ditherLineWidth === DEFAULT_EFFECTIVE_LINE_WIDTH &&
@@ -1166,44 +1114,8 @@ export default function ThreeDControls({
                     addFilament={addFilament}
                     removeFilament={removeFilament}
                     updateFilament={updateFilament}
-                    profiles={profileManager.profiles}
-                    activeProfileId={profileManager.activeProfileId}
-                    templateLoading={profileManager.templateLoading}
-                    templateFailed={profileManager.templateFailed}
+                    profileManager={profileManager}
                     onLayerHeightChange={setLayerHeight}
-                    isDirty={profileManager.isDirty}
-                    showSaveNewPopover={profileManager.showSaveNewPopover}
-                    setShowSaveNewPopover={profileManager.setShowSaveNewPopover}
-                    saveProfileName={profileManager.saveProfileName}
-                    setSaveProfileName={profileManager.setSaveProfileName}
-                    showRenamePopover={profileManager.showRenamePopover}
-                    setShowRenamePopover={profileManager.setShowRenamePopover}
-                    renameProfileName={profileManager.renameProfileName}
-                    setRenameProfileName={profileManager.setRenameProfileName}
-                    importFeedback={profileManager.importFeedback}
-                    importInputRef={profileManager.importInputRef}
-                    handleSaveNewProfile={profileManager.handleSaveNewProfile}
-                    handleOverwriteProfile={profileManager.handleOverwriteProfile}
-                    handleRenameProfile={profileManager.handleRenameProfile}
-                    handleLoadProfile={profileManager.handleLoadProfile}
-                    handleDeleteProfile={profileManager.handleDeleteProfile}
-                    handleExportProfile={profileManager.handleExportProfile}
-                    handleImportFile={profileManager.handleImportFile}
-                    handleRegisterPaletteProof={profileManager.handleRegisterPaletteProof}
-                    handleSetPaletteTargetResponse={profileManager.handleSetPaletteTargetResponse}
-                    handleCompletePaletteProofEvaluation={
-                        profileManager.handleCompletePaletteProofEvaluation
-                    }
-                    handleReopenPaletteProofEvaluation={
-                        profileManager.handleReopenPaletteProofEvaluation
-                    }
-                    handleDeletePaletteProof={profileManager.handleDeletePaletteProof}
-                    handleUpsertStackMatrixCalibration={
-                        profileManager.handleUpsertStackMatrixCalibration
-                    }
-                    handleDeleteStackMatrixCalibration={
-                        profileManager.handleDeleteStackMatrixCalibration
-                    }
                     autoPaintMaxHeight={autoPaintMaxHeight}
                     setAutoPaintMaxHeight={setAutoPaintMaxHeight}
                     autoPaintResult={autoPaintResult}
@@ -1214,7 +1126,6 @@ export default function ThreeDControls({
                     printableFeatureIsComputing={isPrintableFeatureComputing}
                     printLayerHeight={layerHeight}
                     calibrationLayerHeight={calibrationLayerHeight}
-                    setCalibrationLayerHeight={setCalibrationLayerHeight}
                     firstLayerHeight={slicerFirstLayerHeight}
                     filteredCount={printableSwatches.length}
                     paletteProofImageCanvas={imageCanvas}
@@ -1281,16 +1192,12 @@ export default function ThreeDControls({
                         }
                         actions={
                             <>
-                                <button
-                                    type="button"
+                                <ResetButton
                                     onClick={handleResetHeights}
                                     disabled={isResetState}
                                     title={t('threeDControls.resetAllHeightsAndSortByLuminance')}
-                                    aria-label={t('threeDControls.resetAllHeightsAndSorting')}
-                                    className="h-7 w-7 flex-shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-amber-600 hover:bg-amber-600/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground select-none cursor-pointer"
-                                >
-                                    <RotateCcw className="w-4 h-4" />
-                                </button>
+                                    ariaLabel={t('threeDControls.resetAllHeightsAndSorting')}
+                                />
                                 <span className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
                                     {t('threeDControls.colorCount', { count: filtered.length })}
                                 </span>
@@ -1300,7 +1207,6 @@ export default function ThreeDControls({
                         <Sortable
                             value={displayOrder.map(String)}
                             onValueChange={handleColorOrderChange}
-                            orientation="vertical"
                         >
                             <SortableContent asChild>
                                 <div className="space-y-2">

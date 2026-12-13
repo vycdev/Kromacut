@@ -1,30 +1,25 @@
 import { expect, test, type Page } from '@playwright/test';
+import { initAppStorage } from './helpers/workspace';
 
 async function openPrintSettings(page: Page, lineWidth: number) {
-    await page.addInitScript((initialLineWidth) => {
-        // Seed once so reloads exercise the app's existing persistence boundary.
-        if (sessionStorage.getItem('print-line-width-seeded')) return;
-        localStorage.clear();
-        localStorage.setItem(
-            'kromacut.autopaint.v1',
-            JSON.stringify({
+    // Seed once so reloads exercise the app's existing persistence boundary.
+    await initAppStorage(page, {
+        onceKey: 'print-line-width-seeded',
+        storage: {
+            'kromacut.autopaint.v1': {
                 schemaVersion: 2,
                 filaments: [],
                 paintMode: 'manual',
-                ditherLineWidth: initialLineWidth,
-            })
-        );
-        localStorage.setItem(
-            'kromacut:3d-print-settings',
-            JSON.stringify({
+                ditherLineWidth: lineWidth,
+            },
+            'kromacut:3d-print-settings': {
                 layerHeight: 0.12,
                 slicerFirstLayerHeight: 0.2,
                 pixelSize: 0.1,
                 smoothMeshing: false,
-            })
-        );
-        sessionStorage.setItem('print-line-width-seeded', '1');
-    }, lineWidth);
+            },
+        },
+    });
     await page.goto('/app');
     await expect(page.getByTestId('image-file-input')).toBeAttached();
     await page.getByRole('button', { name: '3D', exact: true }).click();

@@ -58,6 +58,34 @@ const DOC_NAV_GROUPS = [
     },
 ] as const;
 
+function MobileCollapsibleHeading({
+    title,
+    panelId,
+    open,
+    onToggle,
+}: {
+    title: string;
+    panelId: string;
+    open: boolean;
+    onToggle: () => void;
+}) {
+    return (
+        <h2 className="text-sm font-semibold text-foreground">
+            <span className="hidden lg:block">{title}</span>
+            <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={onToggle}
+                className="flex min-h-11 w-full items-center justify-between rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+            >
+                {title}
+                <ChevronDown aria-hidden="true" className={`h-4 w-4 ${open ? 'rotate-180' : ''}`} />
+            </button>
+        </h2>
+    );
+}
+
 export default function DocsPage() {
     const { t, i18n } = useTranslation('public');
     const initialTarget = useMemo(getInitialTarget, []);
@@ -184,22 +212,12 @@ export default function DocsPage() {
                 aria-label={t('docs.label')}
                 className="max-h-48 flex-shrink-0 overflow-y-auto border-b border-border bg-card/70 px-4 py-2 lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r lg:py-4"
             >
-                <h2 className="text-sm font-semibold text-foreground">
-                    <span className="hidden lg:block">{t('docs.contents')}</span>
-                    <button
-                        type="button"
-                        aria-expanded={contentsOpen}
-                        aria-controls="docs-contents-panel"
-                        onClick={() => setContentsOpen((open) => !open)}
-                        className="flex min-h-11 w-full items-center justify-between rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
-                    >
-                        {t('docs.contents')}
-                        <ChevronDown
-                            aria-hidden="true"
-                            className={`h-4 w-4 ${contentsOpen ? 'rotate-180' : ''}`}
-                        />
-                    </button>
-                </h2>
+                <MobileCollapsibleHeading
+                    title={t('docs.contents')}
+                    panelId="docs-contents-panel"
+                    open={contentsOpen}
+                    onToggle={() => setContentsOpen((open) => !open)}
+                />
                 <div
                     id="docs-contents-panel"
                     className={`${contentsOpen ? 'block' : 'hidden'} lg:block`}
@@ -291,22 +309,12 @@ export default function DocsPage() {
 
             <aside className="max-h-44 flex-shrink-0 overflow-y-auto border-t border-border bg-card/70 px-4 py-2 lg:max-h-none lg:w-64 lg:border-l lg:border-t-0 lg:py-4">
                 <nav aria-label={t('docs.currentHeadings')}>
-                    <h2 className="text-sm font-semibold text-foreground">
-                        <span className="hidden lg:block">{t('docs.onThisPage')}</span>
-                        <button
-                            type="button"
-                            aria-expanded={headingsOpen}
-                            aria-controls="docs-headings-panel"
-                            onClick={() => setHeadingsOpen((open) => !open)}
-                            className="flex min-h-11 w-full items-center justify-between rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
-                        >
-                            {t('docs.onThisPage')}
-                            <ChevronDown
-                                aria-hidden="true"
-                                className={`h-4 w-4 ${headingsOpen ? 'rotate-180' : ''}`}
-                            />
-                        </button>
-                    </h2>
+                    <MobileCollapsibleHeading
+                        title={t('docs.onThisPage')}
+                        panelId="docs-headings-panel"
+                        open={headingsOpen}
+                        onToggle={() => setHeadingsOpen((open) => !open)}
+                    />
                     <div
                         id="docs-headings-panel"
                         className={`${headingsOpen ? 'block' : 'hidden'} lg:block`}

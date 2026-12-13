@@ -1,16 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { PROFILES_KEY, storedProfiles, storedProfilesText } from './helpers/appStorage';
-
-const fixture = (name: string) =>
-    fileURLToPath(new URL(`../assets/filament-profiles/${name}`, import.meta.url));
+import { filamentProfilePath, initAppStorage, openAutoPaintTab } from './helpers/workspace';
 
 async function openAutoPaint(page: Page) {
     await page.goto('/app');
     await expect(page.getByTestId('image-file-input')).toBeAttached();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await openAutoPaintTab(page);
 }
 
 const profileSelect = (page: Page) => page.getByRole('combobox', { name: /^Profiles\b/ });
@@ -21,18 +17,18 @@ const localProfiles = (page: Page) =>
 test('@smoke existing localStorage profiles move to IndexedDB once, unchanged', async ({
     page,
 }) => {
-    const profile = JSON.parse(await readFile(fixture('8_Colors_Calibrated_New.kfil'), 'utf8'));
-    const seeded = JSON.stringify([{ ...profile, id: 'kept-profile', name: 'Kept calibration' }]);
-    await page.addInitScript(
-        ({ key, seeded }) => {
-            // Seed the pre-IndexedDB storage once; later reloads must not re-seed it.
-            if (sessionStorage.getItem('seeded')) return;
-            sessionStorage.setItem('seeded', '1');
-            localStorage.setItem(key, seeded);
-            localStorage.setItem('kromacut.autopaint.lastProfileId', 'kept-profile');
-        },
-        { key: PROFILES_KEY, seeded }
+    const profile = JSON.parse(
+        await readFile(filamentProfilePath('8_Colors_Calibrated_New.kfil'), 'utf8')
     );
+    const seeded = JSON.stringify([{ ...profile, id: 'kept-profile', name: 'Kept calibration' }]);
+    await initAppStorage(page, {
+        clearStorage: false,
+        onceKey: 'seeded',
+        storage: {
+            [PROFILES_KEY]: seeded,
+            'kromacut.autopaint.lastProfileId': 'kept-profile',
+        },
+    });
     await openAutoPaint(page);
 
     await expect(profileSelect(page)).toContainText('Kept calibration');
@@ -44,8 +40,7 @@ test('@smoke existing localStorage profiles move to IndexedDB once, unchanged', 
     ).toBe('kept-profile');
 
     await page.reload();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await openAutoPaintTab(page);
     await expect(profileSelect(page)).toContainText('Kept calibration');
     expect(await localProfiles(page)).toBeNull();
     expect(await storedProfilesText(page)).toBe(seeded);
@@ -57,7 +52,7 @@ test('@smoke profiles larger than localStorage can hold are saved and survive a 
     await openAutoPaint(page);
     // About 12 MB of text, past every browser's localStorage cap for a site.
     const large = {
-        ...JSON.parse(await readFile(fixture('2_Colors.kapp'), 'utf8')),
+        ...JSON.parse(await readFile(filamentProfilePath('2_Colors.kapp'), 'utf8')),
         id: 'large-profile',
         name: 'Large profile',
     };
@@ -95,8 +90,7 @@ test('@smoke profiles larger than localStorage can hold are saved and survive a 
     expect(fitsLocalStorage).toBe(false);
 
     await page.reload();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await openAutoPaintTab(page);
     await expect(profileSelect(page)).toContainText('Large profile');
 });
 
@@ -107,14 +101,13 @@ test('@smoke without IndexedDB profiles keep saving to localStorage', async ({ p
     await openAutoPaint(page);
     await page
         .getByTestId('autopaint-profile-import-input')
-        .setInputFiles(fixture('2_Colors.kapp'));
+        .setInputFiles(filamentProfilePath('2_Colors.kapp'));
     await expect(page.getByText(/1 imported/)).toBeVisible();
     const saved = JSON.parse((await localProfiles(page))!);
     expect(saved.map((profile: { name: string }) => profile.name)).toEqual(['B&W']);
 
     await page.reload();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await openAutoPaintTab(page);
     await expect(profileSelect(page)).toContainText('B&W');
     expect(JSON.parse((await localProfiles(page))!)).toEqual(saved);
 });
@@ -125,7 +118,7 @@ test('@smoke a session that cannot open IndexedDB warns and leaves moved profile
     await openAutoPaint(page);
     await page
         .getByTestId('autopaint-profile-import-input')
-        .setInputFiles(fixture('2_Colors.kapp'));
+        .setInputFiles(filamentProfilePath('2_Colors.kapp'));
     await expect(page.getByText(/1 imported/)).toBeVisible();
     await expect.poll(() => storedProfilesText(page)).not.toBeNull();
     const saved = await storedProfilesText(page);
@@ -138,8 +131,7 @@ test('@smoke a session that cannot open IndexedDB warns and leaves moved profile
         Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
     });
     await page.reload();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await openAutoPaintTab(page);
     const warning = page.getByText(/Your saved profiles could not be loaded this time/);
     await expect(warning).toBeVisible();
     await page.waitForTimeout(4500);
@@ -147,7 +139,7 @@ test('@smoke a session that cannot open IndexedDB warns and leaves moved profile
     // Importing the same profile again is kept beside the saved one, not over it.
     await page
         .getByTestId('autopaint-profile-import-input')
-        .setInputFiles(fixture('2_Colors.kapp'));
+        .setInputFiles(filamentProfilePath('2_Colors.kapp'));
     await expect(page.getByText(/1 imported/)).toBeVisible();
 
     await page.reload();

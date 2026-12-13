@@ -3,8 +3,8 @@ import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
-import { Check, Loader, RotateCcw } from 'lucide-react';
+import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
+import { Check, Loader } from 'lucide-react';
 import type { ImageDimensions } from '../hooks/useSwatches';
 import {
     calculateImageResizeDimensions,
@@ -76,16 +76,12 @@ export const ImageResizePanel: React.FC<Props> = ({
                 ) : undefined
             }
             actions={
-                <button
-                    type="button"
+                <ResetButton
                     onClick={() => commitPercent(DEFAULT_IMAGE_RESIZE_PERCENT)}
                     disabled={allDefault || working}
                     title={t('imageResizePanel.resetResizePercentageToDefault')}
-                    aria-label={t('imageResizePanel.resetResizePercentage')}
-                    className="h-7 w-7 flex-shrink-0 flex items-center justify-center rounded-md text-muted-foreground hover:text-amber-600 hover:bg-amber-600/15 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-muted-foreground select-none cursor-pointer"
-                >
-                    <RotateCcw className="w-4 h-4" />
-                </button>
+                    ariaLabel={t('imageResizePanel.resetResizePercentage')}
+                />
             }
         >
             <div className="space-y-4">

@@ -276,9 +276,6 @@
         "multiPlateOnline": "MULTI-PLATE ONLINE",
         "experimentalFeature": "experimental feature"
     },
-    "multiImageMode": {
-        "multiImageModeComingSoon": "Multi-image mode — coming soon."
-    },
     "adjustments": {
         "exposure": "Exposure",
         "contrast": "Contrast",
@@ -305,9 +302,7 @@
         "droppedAtPosition": "Sortable item \"{{item}}\" dropped at position {{position}} of {{total}}.",
         "droppedUnchanged": "Sortable item \"{{item}}\" dropped. No changes were made.",
         "cancelled": "Sorting cancelled. Sortable item \"{{item}}\" returned to position {{position}} of {{total}}.",
-        "instructionsVertical": "To pick up a sortable item, press space or enter. While dragging, use the up and down keys to move the item. Press space or enter again to drop the item in its new position, or press escape to cancel.",
-        "instructionsHorizontal": "To pick up a sortable item, press space or enter. While dragging, use the left and right keys to move the item. Press space or enter again to drop the item in its new position, or press escape to cancel.",
-        "instructionsGrid": "To pick up a sortable item, press space or enter. While dragging, use the arrow keys to move the item. Press space or enter again to drop the item in its new position, or press escape to cancel."
+        "instructionsVertical": "To pick up a sortable item, press space or enter. While dragging, use the up and down keys to move the item. Press space or enter again to drop the item in its new position, or press escape to cancel."
     },
     "startScreen": {
         "title": "Drop an image to start",

@@ -1,44 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { openWithSample } from './helpers/sampleImage';
+import {
+    currentSize,
+    enableExperimentalWasm,
+    encodedCanvasDigests,
+    installEncodedCanvasDigests,
+} from './helpers/workspace';
 
 const { goldens } = JSON.parse(readFileSync('tests/assets/dedither-goldens.json', 'utf8')) as {
     goldens: Record<string, string>;
 };
-const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
-
-interface EncodedDigests {
-    encodedDigests: Promise<string>[];
-}
-
-/** SHA-256 of the RGBA pixels of every 1000x835 canvas the page encoded so far, oldest first. */
-const encodedDigests = (page: Page) =>
-    page.evaluate(() => Promise.all((window as unknown as EncodedDigests).encodedDigests));
 
 test.beforeEach(async ({ page }) => {
     // Dedither's input is captured and encoded in the image-editing worker, so the
     // page encodes only the 1000x835 result; record it.
-    await page.addInitScript(() => {
-        localStorage.clear();
-        const state = window as unknown as EncodedDigests;
-        state.encodedDigests = [];
-        const toBlob = HTMLCanvasElement.prototype.toBlob;
-        HTMLCanvasElement.prototype.toBlob = function (...args: Parameters<typeof toBlob>) {
-            if (this.width === 1000 && this.height === 835) {
-                const { data } = this.getContext('2d')!.getImageData(0, 0, 1000, 835);
-                state.encodedDigests.push(
-                    crypto.subtle
-                        .digest('SHA-256', data)
-                        .then((digest) =>
-                            [...new Uint8Array(digest)]
-                                .map((byte) => byte.toString(16).padStart(2, '0'))
-                                .join('')
-                        )
-                );
-            }
-            return toBlob.apply(this, args);
-        };
-    });
+    await installEncodedCanvasDigests(page, 1000, 835);
 });
 
 test('@smoke dedither applies the pinned deterministic result in the browser worker', async ({
@@ -55,11 +32,11 @@ test('@smoke dedither applies the pinned deterministic result in the browser wor
     const golden = goldens['rocco w4 p1'];
 
     for (const attempt of [1, 2]) {
-        const seen = (await encodedDigests(page)).length;
+        const seen = (await encodedCanvasDigests(page)).length;
         await apply.click();
-        await expect.poll(async () => (await encodedDigests(page)).length).toBe(seen + 1);
+        await expect.poll(async () => (await encodedCanvasDigests(page)).length).toBe(seen + 1);
         await expect(apply).toBeEnabled();
-        const [output] = (await encodedDigests(page)).slice(seen);
+        const [output] = (await encodedCanvasDigests(page)).slice(seen);
         expect(output, `output ${attempt}`).toBe(golden);
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
         await expect(apply).toBeEnabled();
@@ -97,10 +74,10 @@ test('@smoke a dedither started in 2D still commits after switching to 3D', asyn
                 check();
             })
     );
-    await expect.poll(async () => (await encodedDigests(page)).length).toBe(1);
+    await expect.poll(async () => (await encodedCanvasDigests(page)).length).toBe(1);
     await page.getByRole('button', { name: '2D', exact: true }).click();
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
-    expect((await encodedDigests(page))[0]).toBe(goldens['rocco w4 p3']);
+    expect((await encodedCanvasDigests(page))[0]).toBe(goldens['rocco w4 p3']);
     await expect(currentSize(page)).toContainText('1000x835');
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 });
@@ -109,22 +86,16 @@ test('@smoke a dedither started in 2D still commits after switching to 3D', asyn
 async function roccoWithWasm(page: Page) {
     await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');
-    await page.getByRole('button', { name: 'Open settings' }).click();
-    const wasmSwitch = page.getByTestId('settings-wasm-switch');
-    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'false');
-    await wasmSwitch.click();
-    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'true');
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toBeHidden();
+    await enableExperimentalWasm(page);
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
     await expect(currentSize(page)).toContainText('1000x835');
 }
 
 async function dedither(page: Page) {
     await page.getByTestId('dedither-apply').click();
-    await expect.poll(async () => (await encodedDigests(page)).length).toBe(1);
+    await expect.poll(async () => (await encodedCanvasDigests(page)).length).toBe(1);
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
-    return (await encodedDigests(page))[0];
+    return (await encodedCanvasDigests(page))[0];
 }
 
 test('@smoke experimental WebAssembly dedithers to the same pinned result', async ({ page }) => {
@@ -172,7 +143,7 @@ test('@smoke dedither falls back to JavaScript when the WebAssembly download sta
     });
     await roccoWithWasm(page);
     await page.getByTestId('dedither-apply').click();
-    await expect.poll(async () => (await encodedDigests(page)).length, { timeout: 60_000 }).toBe(1);
-    expect((await encodedDigests(page))[0]).toBe(goldens['rocco w4 p1']);
+    await expect.poll(async () => (await encodedCanvasDigests(page)).length, { timeout: 60_000 }).toBe(1);
+    expect((await encodedCanvasDigests(page))[0]).toBe(goldens['rocco w4 p1']);
     expect((await warning).text()).toContain('timed out');
 });

@@ -353,41 +353,42 @@ function OptimizerStats({ result }: { result: AutoPaintResult }) {
                 </span>
             </div>
             <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-md border border-border/60 bg-background p-2 text-center">
-                    <div className="mb-1 text-muted-foreground">{t('autoPaintTab.algorithm')}</div>
-                    <div className="font-semibold capitalize">
-                        {t(`autoPaintTab.algorithms.${metadata.algorithm}`, {
+                {[
+                    {
+                        label: t('autoPaintTab.algorithm'),
+                        value: t(`autoPaintTab.algorithms.${metadata.algorithm}`, {
                             defaultValue: metadata.algorithm.replace(/-/g, ' '),
-                        })}
-                    </div>
-                </div>
-                <div className="rounded-md border border-border/60 bg-background p-2 text-center">
-                    <div className="mb-1 text-muted-foreground">
-                        {t('autoPaintTab.qualityScore')}
-                    </div>
-                    <div
-                        className="font-semibold tabular-nums"
-                        title={
-                            partial
-                                ? t(
-                                      'autoPaintTab.someSourceColorsHadNoDistinctPrintableMatchInside'
-                                  )
-                                : t('autoPaintTab.lowerIsBetter')
-                        }
-                    >
-                        {partial
+                        }),
+                        className: 'font-semibold capitalize',
+                    },
+                    {
+                        label: t('autoPaintTab.qualityScore'),
+                        value: partial
                             ? t('autoPaintTab.partialPalette')
                             : Number.isFinite(metadata.score)
                               ? metadata.score.toFixed(2)
-                              : t('autoPaintTab.unavailable')}
+                              : t('autoPaintTab.unavailable'),
+                        title: partial
+                            ? t('autoPaintTab.someSourceColorsHadNoDistinctPrintableMatchInside')
+                            : t('autoPaintTab.lowerIsBetter'),
+                        className: 'font-semibold tabular-nums',
+                    },
+                    {
+                        label: t('autoPaintTab.iterations'),
+                        value: metadata.iterations.toLocaleString(i18n.resolvedLanguage),
+                        className: 'font-semibold tabular-nums',
+                    },
+                ].map((stat) => (
+                    <div
+                        key={stat.label}
+                        className="rounded-md border border-border/60 bg-background p-2 text-center"
+                    >
+                        <div className="mb-1 text-muted-foreground">{stat.label}</div>
+                        <div className={stat.className} title={stat.title}>
+                            {stat.value}
+                        </div>
                     </div>
-                </div>
-                <div className="rounded-md border border-border/60 bg-background p-2 text-center">
-                    <div className="mb-1 text-muted-foreground">{t('autoPaintTab.iterations')}</div>
-                    <div className="font-semibold tabular-nums">
-                        {metadata.iterations.toLocaleString(i18n.resolvedLanguage)}
-                    </div>
-                </div>
+                ))}
             </div>
         </div>
     );
@@ -489,7 +490,7 @@ function NextStepCard({
     const { t } = useTranslation('printing');
     let title: string;
     let body: React.ReactNode;
-    let action: React.ReactNode = null;
+    const showProofAction = step.kind === 'measure-colors' || step.kind === 'complete-validation';
     switch (step.kind) {
         case 'measure-colors':
             title = t('autoPaintResults.nextMeasureTitle');
@@ -512,22 +513,10 @@ function NextStepCard({
                     </span>
                 </>
             );
-            action = (
-                <Button size="sm" onClick={onOpenPaletteProof}>
-                    <FlaskConical className="h-3.5 w-3.5" />
-                    {t('autoPaintResults.openPaletteProof')}
-                </Button>
-            );
             break;
         case 'complete-validation':
             title = t('autoPaintResults.nextValidateTitle');
             body = t('autoPaintResults.nextValidateBody');
-            action = (
-                <Button size="sm" onClick={onOpenPaletteProof}>
-                    <FlaskConical className="h-3.5 w-3.5" />
-                    {t('autoPaintResults.openPaletteProof')}
-                </Button>
-            );
             break;
         case 'add-filament':
             title = t('autoPaintResults.nextAddFilamentTitle');
@@ -552,7 +541,12 @@ function NextStepCard({
                     {body}
                 </div>
             </div>
-            {action}
+            {showProofAction && (
+                <Button size="sm" onClick={onOpenPaletteProof}>
+                    <FlaskConical className="h-3.5 w-3.5" />
+                    {t('autoPaintResults.openPaletteProof')}
+                </Button>
+            )}
         </div>
     );
 }

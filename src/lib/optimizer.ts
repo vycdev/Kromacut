@@ -10,9 +10,10 @@
  * - Result Caching: Skip redundant computations
  */
 
+import { stableHash32 } from './fingerprint.ts';
 import type { Filament } from '../types';
 import type { AppearanceAnchorLayer, AppearanceRankModelV1 } from '../types/appearance';
-import type { ResolvedAppearancePrediction } from './appearanceModel';
+import type { ResolvedAppearancePrediction } from './appearanceModel.ts';
 import {
     buildAchievableColorPalette,
     createSequenceScoringWorkspace,
@@ -26,9 +27,9 @@ import {
     type Lab,
     type SequenceScoreEvaluation,
     type WeightedLab,
-} from './autoPaint';
-import { BoundedCache } from './boundedCache';
-import { activeFrontlitCalibration, channelHds } from './calibration';
+} from './autoPaint.ts';
+import { BoundedCache } from './boundedCache.ts';
+import { activeFrontlitCalibration, channelHds } from './calibration.ts';
 
 // ============================================================================
 // Type Definitions
@@ -392,14 +393,6 @@ function canonicalOptimizerInput(
         seed: seed ?? null,
         tuning: tuningFingerprint(options),
     });
-}
-
-function stableHash32(value: string): number {
-    let hash = 0x811c9dc5;
-    for (let index = 0; index < value.length; index++) {
-        hash = Math.imul(hash ^ value.charCodeAt(index), 0x01000193);
-    }
-    return hash >>> 0;
 }
 
 // ============================================================================

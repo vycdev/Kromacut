@@ -1,6 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { storedImageSession } from './helpers/appStorage';
 import { trySample } from './helpers/sampleImage';
+import {
+    collectPageErrors,
+    currentSize,
+    redoButton,
+    resizeApply,
+    undoButton,
+} from './helpers/workspace';
 
 // The size from the crash report in issue #228. Noise keeps the PNG large (several MB).
 const WIDTH = 736;
@@ -38,9 +45,8 @@ async function noisePng(page: Page, width: number, height: number, seed: number)
     return Buffer.from(base64, 'base64');
 }
 
-const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
-const undo = (page: Page) => page.getByRole('button', { name: 'Undo', exact: true });
-const redo = (page: Page) => page.getByRole('button', { name: 'Redo', exact: true });
+const undo = undoButton;
+const redo = redoButton;
 
 const startScreen = (page: Page) => page.getByTestId('image-start-screen');
 
@@ -61,9 +67,57 @@ async function upload(page: Page, name: string, width: number, height: number, s
 }
 
 async function resizeByHalf(page: Page, expected: string) {
-    const resize = page.getByTestId('image-resize-percent-slider').locator('..').locator('..');
-    await resize.getByRole('button', { name: 'Apply', exact: true }).click();
+    await resizeApply(page).click();
     await expect(currentSize(page)).toContainText(expected);
+}
+
+async function expectStoredSessionCleared(page: Page) {
+    await expect
+        .poll(async () => {
+            const session = await storedImageSession(page);
+            return session && { record: session.record, blobs: session.blobs.length };
+        })
+        .toEqual({ record: null, blobs: 0 });
+}
+
+async function mutateSessionDb(
+    page: Page,
+    mutation: 'delete-second-past' | 'corrupt-current' | 'orphan-blob'
+) {
+    await page.evaluate(async (kind) => {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const request = indexedDB.open('kromacut');
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+        const transaction = db.transaction(['imageSession', 'imageBlobs'], 'readwrite');
+        const sessions = transaction.objectStore('imageSession');
+        const blobs = transaction.objectStore('imageBlobs');
+        if (kind === 'orphan-blob') {
+            sessions.delete('current');
+            blobs.put({ kind: 'edit', bytes: new Uint8Array([1]).buffer, type: 'image/png' }, 'orphan');
+        } else {
+            const request = sessions.get('current');
+            request.onsuccess = () => {
+                const record = request.result;
+                if (kind === 'delete-second-past') {
+                    blobs.delete(record.past[1]);
+                } else {
+                    // Bytes, not a Blob: WebKit test sessions refuse Blobs in IndexedDB.
+                    blobs.put(
+                        {
+                            kind: 'edit',
+                            bytes: new Uint8Array([1, 2, 3, 4]).buffer,
+                            type: 'image/png',
+                        },
+                        record.current
+                    );
+                }
+            };
+        }
+        await new Promise((resolve) => (transaction.oncomplete = resolve));
+        db.close();
+    }, mutation);
 }
 
 /** Waits until the stored session lists exactly this many undo and redo steps. */
@@ -160,12 +214,7 @@ test('@smoke a removed image is not restored after a reload', async ({ page }) =
     await upload(page, 'removed.png', 50, 50, 3);
     await waitForStoredHistory(page, 1, 0);
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
-    await expect
-        .poll(async () => {
-            const session = await storedImageSession(page);
-            return session && { record: session.record, blobs: session.blobs.length };
-        })
-        .toEqual({ record: null, blobs: 0 });
+    await expectStoredSessionCleared(page);
 
     await page.reload();
     await expect(startScreen(page)).toBeVisible();
@@ -181,22 +230,7 @@ test('@smoke a corrupt or partial stored session falls back to the start screen'
     await waitForStoredHistory(page, 2, 0);
 
     // A missing undo step is dropped; the rest of the history still works.
-    await page.evaluate(async () => {
-        const db = await new Promise<IDBDatabase>((resolve, reject) => {
-            const request = indexedDB.open('kromacut');
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
-        const transaction = db.transaction(['imageSession', 'imageBlobs'], 'readwrite');
-        const sessions = transaction.objectStore('imageSession');
-        const request = sessions.get('current');
-        request.onsuccess = () => {
-            const record = request.result;
-            transaction.objectStore('imageBlobs').delete(record.past[1]);
-        };
-        await new Promise((resolve) => (transaction.oncomplete = resolve));
-        db.close();
-    });
+    await mutateSessionDb(page, 'delete-second-past');
     await page.reload();
     await expect(currentSize(page)).toContainText('15x10');
     await undo(page).click();
@@ -207,40 +241,14 @@ test('@smoke a corrupt or partial stored session falls back to the start screen'
     await waitForStoredHistory(page, 1, 0);
 
     // A current image that no longer decodes discards the whole record.
-    await page.evaluate(async () => {
-        const db = await new Promise<IDBDatabase>((resolve, reject) => {
-            const request = indexedDB.open('kromacut');
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
-        const transaction = db.transaction(['imageSession', 'imageBlobs'], 'readwrite');
-        const request = transaction.objectStore('imageSession').get('current');
-        request.onsuccess = () => {
-            const record = request.result;
-            // Bytes, not a Blob: WebKit test sessions refuse Blobs in IndexedDB.
-            transaction
-                .objectStore('imageBlobs')
-                .put(
-                    { kind: 'edit', bytes: new Uint8Array([1, 2, 3, 4]).buffer, type: 'image/png' },
-                    record.current
-                );
-        };
-        await new Promise((resolve) => (transaction.oncomplete = resolve));
-        db.close();
-    });
+    await mutateSessionDb(page, 'corrupt-current');
     await page.reload();
     await expect(startScreen(page)).toBeVisible();
-    await expect
-        .poll(async () => {
-            const session = await storedImageSession(page);
-            return session && { record: session.record, blobs: session.blobs.length };
-        })
-        .toEqual({ record: null, blobs: 0 });
+    await expectStoredSessionCleared(page);
 });
 
 test('@smoke without IndexedDB the app still edits images and starts fresh', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    const errors = collectPageErrors(page);
     await page.addInitScript(() => {
         Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined });
     });
@@ -313,20 +321,7 @@ test('@smoke snapshots left without a record are deleted at startup', async ({ p
     await upload(page, 'orphan.png', 12, 12, 11);
     await waitForStoredHistory(page, 1, 0);
     // A crash between storing a snapshot and writing its record leaves it orphaned.
-    await page.evaluate(async () => {
-        const db = await new Promise<IDBDatabase>((resolve, reject) => {
-            const request = indexedDB.open('kromacut');
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => reject(request.error);
-        });
-        const transaction = db.transaction(['imageSession', 'imageBlobs'], 'readwrite');
-        transaction.objectStore('imageSession').delete('current');
-        transaction
-            .objectStore('imageBlobs')
-            .put({ kind: 'edit', bytes: new Uint8Array([1]).buffer, type: 'image/png' }, 'orphan');
-        await new Promise((resolve) => (transaction.oncomplete = resolve));
-        db.close();
-    });
+    await mutateSessionDb(page, 'orphan-blob');
     await page.reload();
     await expect(startScreen(page)).toBeVisible();
     await expect.poll(async () => (await storedImageSession(page))?.blobs.length).toBe(0);

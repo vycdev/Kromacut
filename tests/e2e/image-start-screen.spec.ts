@@ -1,34 +1,43 @@
 import { expect, test, type Page } from '@playwright/test';
 import { storedImageSession } from './helpers/appStorage';
+import { dropFile, renderRectsPng } from './helpers/testImages';
+import { initAppStorage } from './helpers/workspace';
 
 const startScreen = (page: Page) => page.getByTestId('image-start-screen');
 const imageSize = (page: Page) => page.getByText(/^Image: \d+×\d+$/);
 
 async function openFresh(page: Page) {
-    await page.addInitScript(() => {
-        if (!sessionStorage.getItem('start-screen-test')) {
-            localStorage.clear();
-            localStorage.setItem('kromacut.language.v1', 'en');
-            sessionStorage.setItem('start-screen-test', 'started');
-        }
+    await initAppStorage(page, {
+        onceKey: 'start-screen-test',
+        storage: { 'kromacut.language.v1': 'en' },
     });
     await page.goto('/app');
 }
 
-async function smallPng(page: Page) {
-    const base64 = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 12;
-        canvas.height = 6;
-        const context = canvas.getContext('2d')!;
-        context.fillStyle = '#d02040';
-        context.fillRect(0, 0, 6, 6);
-        context.fillStyle = '#2040d0';
-        context.fillRect(6, 0, 6, 6);
-        return canvas.toDataURL().split(',')[1];
+const smallPng = (page: Page) =>
+    renderRectsPng(page, 12, 6, [
+        [0, 0, 6, 6, '#d02040'],
+        [6, 0, 6, 6, '#2040d0'],
+    ]);
+
+async function watchStartScreen(page: Page) {
+    await page.addInitScript(() => {
+        const seen = { startScreen: false };
+        Object.assign(window, { __startScreenSeen: seen });
+        new MutationObserver(() => {
+            if (document.querySelector('[data-testid="image-start-screen"]')) {
+                seen.startScreen = true;
+            }
+        }).observe(document, { childList: true, subtree: true });
     });
-    return Buffer.from(base64, 'base64');
 }
+
+const wasStartScreenSeen = (page: Page) =>
+    page.evaluate(
+        () =>
+            (window as unknown as { __startScreenSeen: { startScreen: boolean } }).__startScreenSeen
+                .startScreen
+    );
 
 test('@smoke a fresh start shows the drop zone, not a preloaded image', async ({ page }) => {
     await openFresh(page);
@@ -72,16 +81,12 @@ test('@smoke Choose image and dropping a file both load the image', async ({ pag
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
     await expect(startScreen(page)).toBeVisible();
 
-    const transfer = await page.evaluateHandle(
-        ({ bytes }) => {
-            const data = new DataTransfer();
-            data.items.add(new File([new Uint8Array(bytes)], 'dropped.png', { type: 'image/png' }));
-            return data;
-        },
-        { bytes: [...png] }
+    await dropFile(
+        page,
+        page.getByTestId('image-dropzone'),
+        { name: 'dropped.png', mimeType: 'image/png', buffer: png },
+        { dragover: true }
     );
-    await page.getByTestId('image-dropzone').dispatchEvent('dragover', { dataTransfer: transfer });
-    await page.getByTestId('image-dropzone').dispatchEvent('drop', { dataTransfer: transfer });
     await expect(imageSize(page)).toHaveText('Image: 12×6');
     await expect(startScreen(page)).toHaveCount(0);
 });
@@ -99,24 +104,10 @@ test('@smoke a stored session reopens its image without flashing the drop zone',
     await expect.poll(async () => (await storedImageSession(page))?.record ?? null).not.toBeNull();
 
     // Record whether the drop zone ever appears while the stored image is restored.
-    await page.addInitScript(() => {
-        const seen = { startScreen: false };
-        Object.assign(window, { __startScreenSeen: seen });
-        new MutationObserver(() => {
-            if (document.querySelector('[data-testid="image-start-screen"]')) {
-                seen.startScreen = true;
-            }
-        }).observe(document, { childList: true, subtree: true });
-    });
+    await watchStartScreen(page);
     await page.reload();
     await expect(imageSize(page)).toHaveText('Image: 12×6');
-    expect(
-        await page.evaluate(
-            () =>
-                (window as unknown as { __startScreenSeen: { startScreen: boolean } })
-                    .__startScreenSeen.startScreen
-        )
-    ).toBe(false);
+    expect(await wasStartScreenSeen(page)).toBe(false);
 });
 
 test('@smoke a stored session read slower than startup still never shows the drop zone', async ({
@@ -131,14 +122,8 @@ test('@smoke a stored session read slower than startup still never shows the dro
     await expect(imageSize(page)).toHaveText('Image: 12×6');
     await expect.poll(async () => (await storedImageSession(page))?.record ?? null).not.toBeNull();
 
+    await watchStartScreen(page);
     await page.addInitScript(() => {
-        const seen = { startScreen: false };
-        Object.assign(window, { __startScreenSeen: seen });
-        new MutationObserver(() => {
-            if (document.querySelector('[data-testid="image-start-screen"]')) {
-                seen.startScreen = true;
-            }
-        }).observe(document, { childList: true, subtree: true });
         // Hold the stored session's read past startup's 4 s wait: its transaction completes,
         // but the app hears about it only later.
         const transaction = IDBDatabase.prototype.transaction;
@@ -165,13 +150,7 @@ test('@smoke a stored session read slower than startup still never shows the dro
     });
     await page.reload();
     await expect(imageSize(page)).toHaveText('Image: 12×6', { timeout: 20_000 });
-    expect(
-        await page.evaluate(
-            () =>
-                (window as unknown as { __startScreenSeen: { startScreen: boolean } })
-                    .__startScreenSeen.startScreen
-        )
-    ).toBe(false);
+    expect(await wasStartScreenSeen(page)).toBe(false);
 });
 
 test('@smoke focus moves on when Remove image or Try a sample disappears', async ({ page }) => {

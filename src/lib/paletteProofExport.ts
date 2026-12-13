@@ -1,10 +1,10 @@
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
 import { translateRuntimeMessage } from './runtimeMessages.ts';
 import { translate } from './i18n.ts';
-import { exportObjectTo3MFBlob } from './export3mf';
-import { buildPaletteProofGeometry, disposePaletteProofGeometry } from './paletteProofGeometry';
+import { exportObjectTo3MFBlob } from './export3mf.ts';
+import { buildPaletteProofGeometry, disposePaletteProofGeometry } from './paletteProofGeometry.ts';
 import type { PaletteProofSpec } from './paletteProof';
-import { validatePaletteProofSpec } from './paletteProof';
+import { validatePaletteProofSpec } from './paletteProof.ts';
 
 export interface PaletteProofExportOptions {
     onProgress?: (progress: number) => void;

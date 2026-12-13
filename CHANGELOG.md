@@ -8,6 +8,17 @@ All notable changes to Kromacut are documented in this file.
 
 - **Community showcase** - Skelly, Pizza Cat, Red Portrait and Naruto on the Snapmaker U1 pair finished prints with their artwork or Kromacut previews. Open any photo at full size or follow the links to the print notes and artwork.
 
+### Changed
+
+- **Auto-paint** reuses color comparisons when merging image colors into a smaller set of printable colors. It also calculates center and edge weights in a single pass using squared distances.
+- **Smooth meshing** reuses vertex positions between smoothing passes to build detailed outlines faster.
+- **Wu quantization** now looks up each image color in a precomputed color cube and reuses variance estimates for unchanged palette regions.
+
+### Fixed
+
+- Rebuilding the same 3D preview releases the previous model's graphics resources, including materials used for color-accurate inspection.
+- Palette Proof and Stack Matrix edits now report an error if another tab has removed the active profile or changed its filaments before the edit is applied.
+
 ## v4.4.0 - 2026-12-12
 
 Save a design as a project, clean up its colors and outlines in 2D, and give each color its own filament stack in Auto-paint. Kromacut also uses less memory when exporting large 3MF files.

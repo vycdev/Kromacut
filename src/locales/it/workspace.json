@@ -280,9 +280,6 @@
     "multiPlateOnline": "MODALITÀ MULTIPIATTO ATTIVA",
     "experimentalFeature": "funzione sperimentale"
   },
-  "multiImageMode": {
-    "multiImageModeComingSoon": "Modalità multi-immagine — in arrivo."
-  },
   "adjustments": {
     "exposure": "Esposizione",
     "contrast": "Contrasto",
@@ -309,9 +306,7 @@
     "droppedAtPosition": "Elemento riordinabile \"{{item}}\" rilasciato alla posizione {{position}} di {{total}}.",
     "droppedUnchanged": "Elemento riordinabile \"{{item}}\" rilasciato. Nessuna modifica apportata.",
     "cancelled": "Riordinamento annullato. L’elemento \"{{item}}\" è tornato alla posizione {{position}} di {{total}}.",
-    "instructionsVertical": "Per prendere un elemento riordinabile, premi Spazio o Invio. Durante il trascinamento, usa le frecce Su e Giù per spostarlo. Premi di nuovo Spazio o Invio per rilasciarlo nella nuova posizione, oppure Esc per annullare.",
-    "instructionsHorizontal": "Per prendere un elemento riordinabile, premi Spazio o Invio. Durante il trascinamento, usa le frecce Sinistra e Destra per spostarlo. Premi di nuovo Spazio o Invio per rilasciarlo nella nuova posizione, oppure Esc per annullare.",
-    "instructionsGrid": "Per prendere un elemento riordinabile, premi Spazio o Invio. Durante il trascinamento, usa le frecce per spostarlo. Premi di nuovo Spazio o Invio per rilasciarlo nella nuova posizione, oppure Esc per annullare."
+    "instructionsVertical": "Per prendere un elemento riordinabile, premi Spazio o Invio. Durante il trascinamento, usa le frecce Su e Giù per spostarlo. Premi di nuovo Spazio o Invio per rilasciarlo nella nuova posizione, oppure Esc per annullare."
   },
   "startScreen": {
     "title": "Rilascia un’immagine per iniziare",

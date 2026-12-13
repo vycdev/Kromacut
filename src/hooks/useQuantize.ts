@@ -25,6 +25,7 @@ import {
     quantizeSwatchProgress,
 } from '../lib/progress';
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
+import { canvasToPngBlob } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { autoAlgorithmWeight } from '../lib/algorithmWeight';
 import type { AppliedPaletteGap, PaletteGap } from '../lib/paletteMapping';
@@ -78,14 +79,13 @@ function quantizeWasmPasses(): Promise<WasmColorPasses | undefined> {
     return colorPassesForApply(loadWasmKernels, retireWasmKernels, warnWasmFallback);
 }
 
-function quantizeAlgorithmLabel(algorithm: string) {
-    if (algorithm === 'median-cut') return 'Running median cut quantizer';
-    if (algorithm === 'kmeans') return 'Running k-means quantizer';
-    if (algorithm === 'octree') return 'Running octree quantizer';
-    if (algorithm === 'wu') return 'Running Wu quantizer';
-    if (algorithm === 'none') return 'Preparing source colors';
-    return 'Posterizing colors';
-}
+const QUANTIZERS = new Map<string, [string, typeof medianCutImageData | null]>([
+    ['median-cut', ['Running median cut quantizer', medianCutImageData]],
+    ['kmeans', ['Running k-means quantizer', kmeansImageData]],
+    ['octree', ['Running octree quantizer', octreeImageData]],
+    ['wu', ['Running Wu quantizer', wuImageData]],
+    ['none', ['Preparing source colors', null]],
+]);
 
 /** Where the quantized colors end up: a palette, or Auto's count. */
 type QuantizeTarget =
@@ -198,7 +198,10 @@ export function useQuantize({
         if (!current()) return;
         // Algorithm progress maps from 0.10 to 0.65.
         // The algorithm functions now accept { onProgress } and yield internally.
-        const algorithmLabel = quantizeAlgorithmLabel(algorithm);
+        const [algorithmLabel, runAlgorithm] = QUANTIZERS.get(algorithm) ?? [
+            'Posterizing colors',
+            posterizeImageData,
+        ];
         const algoEnd = quantizeAlgorithmProgress(1);
         const algoProgress = (f: number) => {
             reportStep(2, algorithmLabel, f);
@@ -206,17 +209,7 @@ export function useQuantize({
         };
         onStage?.('algorithm');
         reportStep(2, algorithmLabel, 0);
-        if (algorithm === 'none') {
-            // no algorithm pass, leave data as-is for postprocessing
-        } else if (algorithm === 'median-cut')
-            await medianCutImageData(data, weight, { onProgress: algoProgress, wasm });
-        else if (algorithm === 'kmeans')
-            await kmeansImageData(data, weight, { onProgress: algoProgress, wasm });
-        else if (algorithm === 'octree')
-            await octreeImageData(data, weight, { onProgress: algoProgress, wasm });
-        else if (algorithm === 'wu')
-            await wuImageData(data, weight, { onProgress: algoProgress, wasm });
-        else await posterizeImageData(data, weight, { onProgress: algoProgress, wasm });
+        if (runAlgorithm) await runAlgorithm(data, weight, { onProgress: algoProgress, wasm });
         reportStep(2, algorithmLabel, 1);
         bump(algoEnd);
         await yieldFrame();
@@ -321,9 +314,7 @@ export function useQuantize({
         bump(0.98);
         onStage?.('final');
         reportStep(5, 'Encoding processed image', 0);
-        const outBlob = await new Promise<Blob | null>((res) =>
-            c.toBlob((b) => res(b), 'image/png')
-        );
+        const outBlob = await canvasToPngBlob(c);
         if (!outBlob || !current()) return;
         reportStep(5, 'Encoding processed image', 1);
         bump(1);

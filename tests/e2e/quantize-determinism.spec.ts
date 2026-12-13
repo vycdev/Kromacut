@@ -1,39 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ROCCO_INPUT, ROCCO_KMEANS_16 } from './helpers/quantizeGoldens';
 import { openWithSample } from './helpers/sampleImage';
-
-const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
-
-interface EncodedDigests {
-    encodedDigests: Promise<string>[];
-}
-
-/** SHA-256 of the RGBA pixels of every 1000x835 canvas encoded so far, oldest first. */
-const encodedDigests = (page: Page) =>
-    page.evaluate(() => Promise.all((window as unknown as EncodedDigests).encodedDigests));
+import { uploadRectsPng, type CanvasRect } from './helpers/testImages';
+import {
+    currentSize,
+    enableExperimentalWasm,
+    encodedCanvasDigests,
+    installEncodedCanvasDigests,
+} from './helpers/workspace';
 
 test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-        localStorage.clear();
-        const state = window as unknown as EncodedDigests;
-        state.encodedDigests = [];
-        const toBlob = HTMLCanvasElement.prototype.toBlob;
-        HTMLCanvasElement.prototype.toBlob = function (...args: Parameters<typeof toBlob>) {
-            if (this.width === 1000 && this.height === 835) {
-                const { data } = this.getContext('2d')!.getImageData(0, 0, 1000, 835);
-                state.encodedDigests.push(
-                    crypto.subtle
-                        .digest('SHA-256', data)
-                        .then((digest) =>
-                            [...new Uint8Array(digest)]
-                                .map((byte) => byte.toString(16).padStart(2, '0'))
-                                .join('')
-                        )
-                );
-            }
-            return toBlob.apply(this, args);
-        };
-    });
+    await installEncodedCanvasDigests(page, 1000, 835);
     await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
@@ -50,11 +27,11 @@ test('@smoke K-means quantization repeats exactly and Algorithm Weight is automa
 
     const apply = page.getByTestId('quantize-apply');
     for (const attempt of [1, 2]) {
-        const seen = (await encodedDigests(page)).length;
+        const seen = (await encodedCanvasDigests(page)).length;
         await apply.click();
-        await expect.poll(async () => (await encodedDigests(page)).length).toBe(seen + 2);
+        await expect.poll(async () => (await encodedCanvasDigests(page)).length).toBe(seen + 2);
         await expect(apply).toBeEnabled();
-        const [input, output] = (await encodedDigests(page)).slice(seen);
+        const [input, output] = (await encodedCanvasDigests(page)).slice(seen);
         expect(input, `input ${attempt}`).toBe(ROCCO_INPUT);
         expect(output, `output ${attempt}`).toBe(ROCCO_KMEANS_16);
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -62,25 +39,14 @@ test('@smoke K-means quantization repeats exactly and Algorithm Weight is automa
     }
 });
 
-/** Turns on experimental WebAssembly in Settings. */
-async function enableWasm(page: Page) {
-    await page.getByRole('button', { name: 'Open settings' }).click();
-    const wasmSwitch = page.getByTestId('settings-wasm-switch');
-    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'false');
-    await wasmSwitch.click();
-    await expect(wasmSwitch).toHaveAttribute('aria-checked', 'true');
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toBeHidden();
-}
-
 /** Applies the default quantization once and returns the digest of its result. */
 async function applyOnce(page: Page) {
     const apply = page.getByTestId('quantize-apply');
-    const seen = (await encodedDigests(page)).length;
+    const seen = (await encodedCanvasDigests(page)).length;
     await apply.click();
-    await expect.poll(async () => (await encodedDigests(page)).length).toBe(seen + 2);
+    await expect.poll(async () => (await encodedCanvasDigests(page)).length).toBe(seen + 2);
     await expect(apply).toBeEnabled();
-    const [input, output] = (await encodedDigests(page)).slice(seen);
+    const [input, output] = (await encodedCanvasDigests(page)).slice(seen);
     expect(input).toBe(ROCCO_INPUT);
     return output;
 }
@@ -105,7 +71,7 @@ test('@smoke experimental WebAssembly quantizes to the same pinned result', asyn
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(page.getByTestId('quantize-apply')).toBeEnabled();
 
-    await enableWasm(page);
+    await enableExperimentalWasm(page);
     // The kernels are only fetched once an Apply asks for them.
     expect(wasmRequests).toEqual([]);
     expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
@@ -129,7 +95,7 @@ test('@smoke quantize falls back to JavaScript when WebAssembly fails to load', 
             message.type() === 'warning' &&
             message.text().startsWith('Quantize used JavaScript instead of WebAssembly')
     );
-    await enableWasm(page);
+    await enableExperimentalWasm(page);
     expect(await applyOnce(page)).toBe(ROCCO_KMEANS_16);
     expect((await warning).text()).toContain('404');
 });
@@ -162,26 +128,14 @@ test('@smoke a fixed palette without dark tones shows a gap note, and Keep detai
     // The 4-gray palette starts at 20% lightness: black is more than ΔE 20 from all of it, and
     // both grays are nearest to its darkest color. The white column keeps the black block from
     // touching the stripes, so only the stripes' own boundary matters.
-    const png = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 50;
-        canvas.height = 20;
-        const ctx = canvas.getContext('2d')!;
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 0, 20, 20);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(20, 0, 2, 20);
-        for (let x = 22; x < 50; x += 2) {
-            ctx.fillStyle = (x / 2) % 2 ? '#2e2e2e' : '#404040';
-            ctx.fillRect(x, 0, 2, 20);
-        }
-        return canvas.toDataURL().split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'gap.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
+    const rects: CanvasRect[] = [
+        [0, 0, 20, 20, '#000000'],
+        [20, 0, 2, 20, '#ffffff'],
+    ];
+    for (let x = 22; x < 50; x += 2) {
+        rects.push([x, 0, 2, 20, (x / 2) % 2 ? '#2e2e2e' : '#404040']);
+    }
+    await uploadRectsPng(page, 'gap.png', 50, 20, rects);
     await expect(currentSize(page)).toContainText('50x20');
     await page.evaluate(() => {
         const state = window as unknown as { stripes: string[][] };

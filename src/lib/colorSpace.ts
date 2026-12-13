@@ -7,11 +7,30 @@
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-export function srgbChannelToLinear(channel: number): number {
-    const normalized = clamp(channel, 0, 255) / 255;
+function linearize(channel: number): number {
+    const normalized = channel / 255;
     return normalized <= 0.04045
         ? normalized / 12.92
         : Math.pow((normalized + 0.055) / 1.055, 2.4);
+}
+
+export function srgbChannelToLinear(channel: number): number {
+    return linearize(clamp(channel, 0, 255));
+}
+
+const linearBytes = Float64Array.from({ length: 256 }, (_, i) => linearize(i));
+const labF = (t: number) => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+
+// Palette mapping and edge cleanup use 7.787 in the dark segment. Auto-paint
+// uses a slightly different D65 conversion, which can change near ties.
+export function paletteColorLab(red: number, green: number, blue: number): [number, number, number] {
+    const r = linearBytes[red] ?? linearize(red);
+    const g = linearBytes[green] ?? linearize(green);
+    const b = linearBytes[blue] ?? linearize(blue);
+    const fx = labF((r * 0.4124564 + g * 0.3575761 + b * 0.1804375) / 0.95047);
+    const fy = labF(r * 0.2126729 + g * 0.7151522 + b * 0.072175);
+    const fz = labF((r * 0.0193339 + g * 0.119192 + b * 0.9503041) / 1.08883);
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
 }
 
 export function linearChannelToSrgb(channel: number): number {

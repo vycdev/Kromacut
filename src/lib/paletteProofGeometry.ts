@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
-import { CALIBRATION_CORNER_SEGMENTS, roundedRectOutline } from './calibrationGeometry';
+import { CALIBRATION_CORNER_SEGMENTS, roundedRectOutline } from './calibrationGeometry.ts';
 import type { PaletteProofCell, PaletteProofSpec } from './paletteProof';
-import { validatePaletteProofSpec } from './paletteProof';
+import { validatePaletteProofSpec } from './paletteProof.ts';
 
 export interface PaletteProofCellBounds {
     x0: number;

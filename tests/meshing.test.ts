@@ -8,44 +8,22 @@ import {
     maskFromPngAlpha,
     type RasterMask,
 } from './imageFixtures.ts';
-import { assertHealthyMesh, reportForMessage } from './helpers/meshAssertions.ts';
+import {
+    assertHealthyMesh,
+    EXPORT_MESHERS as meshers,
+    hasFractionalXY,
+    maskFromRows,
+    NO_YIELD_OPTIONS as noYieldOptions,
+    reportForMessage,
+} from './helpers/meshAssertions.ts';
 import { printedShape } from './helpers/printedShape.ts';
 import { inspectMeshIntegrity, type MeshIntegrityReport } from './meshDiagnostics.ts';
-
-type MeshGenerator = typeof generateGreedyMesh;
 
 interface RoundedExportTopologyReport {
     boundaryEdgeCount: number;
     overusedEdgeCount: number;
     skippedTriangleCount: number;
 }
-
-const noYieldOptions = {
-    yieldIntervalMs: Infinity,
-    onYield: async () => undefined,
-};
-
-const meshers: Array<{ name: string; generate: MeshGenerator }> = [
-    { name: 'greedy', generate: generateGreedyMesh },
-    { name: 'smooth', generate: generateSmoothMesh },
-    ...(['minimal', 'aggressive'] as const).map((strength) => ({
-        name: `smooth ${strength}`,
-        generate: (...args: Parameters<typeof generateSmoothMesh>) => {
-            const [pixels, width, height, thickness, zOffset, pixelSize, heightScale, options] =
-                args;
-            return generateSmoothMesh(
-                pixels,
-                width,
-                height,
-                thickness,
-                zOffset,
-                pixelSize,
-                heightScale,
-                { ...options, strength }
-            );
-        },
-    })),
-];
 
 test('None matches greedy geometry and Medium preserves the original smooth default', async () => {
     const mask = maskFromRows(['##..', '###.', '####', '..##']);
@@ -276,26 +254,6 @@ test('aggressive smoothing triangulates a thin photo strip with nearly collinear
     });
 });
 
-function maskFromRows(rows: string[]): RasterMask {
-    const width = rows[0].length;
-    const height = rows.length;
-    const activePixels = new Uint8Array(width * height);
-    let activeCount = 0;
-
-    for (let y = 0; y < height; y++) {
-        assert.equal(rows[y].length, width, 'All mask rows must be the same width');
-
-        for (let x = 0; x < width; x++) {
-            if (rows[y][x] === '#') {
-                activePixels[y * width + x] = 1;
-                activeCount++;
-            }
-        }
-    }
-
-    return { activePixels, width, height, activeCount };
-}
-
 function inspectRoundedExportTopology(mesh: MeshData): RoundedExportTopologyReport {
     const vertexMap = new Map<string, number>();
     const exportVertices: Array<[number, number, number]> = [];
@@ -373,19 +331,6 @@ function inspectRoundedExportTopology(mesh: MeshData): RoundedExportTopologyRepo
         overusedEdgeCount,
         skippedTriangleCount,
     };
-}
-
-function hasFractionalXY(mesh: MeshData, pixelSize: number) {
-    for (let i = 0; i + 2 < mesh.positions.length; i += 3) {
-        const x = mesh.positions[i] / pixelSize;
-        const y = mesh.positions[i + 1] / pixelSize;
-
-        if (Math.abs(x - Math.round(x)) > 1e-4 || Math.abs(y - Math.round(y)) > 1e-4) {
-            return true;
-        }
-    }
-
-    return false;
 }
 
 function pointInsideMask(mask: RasterMask, x: number, y: number) {

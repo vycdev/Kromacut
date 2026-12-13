@@ -3,21 +3,30 @@ import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
 import { decodeProject } from '../../src/lib/projectFile';
 import { openWithSample } from './helpers/sampleImage';
+import { makeRectsPngFile } from './helpers/testImages';
+import { openAutoPaintTab } from './helpers/workspace';
 
-async function image(page: Page, width: number, height: number) {
-    const png = await page.evaluate(
-        ({ width, height }) => {
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d')!;
-            ctx.fillStyle = '#8848B1';
-            ctx.fillRect(0, 0, width, height);
-            return canvas.toDataURL().split(',')[1];
-        },
-        { width, height }
-    );
-    return { name: 'fixture.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') };
+const image = (page: Page, width: number, height: number) =>
+    makeRectsPngFile(page, 'fixture.png', width, height, [[0, 0, width, height, '#8848B1']]);
+
+async function openProjectArchive(
+    page: Page,
+    name: string,
+    state: Record<string, unknown>,
+    imageBytes: Buffer
+) {
+    const archive = new JSZip();
+    archive.file('project.json', JSON.stringify({ format: 'kromacut-project', version: 1, state }));
+    archive.file('image.png', imageBytes);
+    await page.getByTestId('project-file-input').setInputFiles({
+        name,
+        mimeType: 'application/zip',
+        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
+    });
+    await page
+        .getByRole('dialog', { name: 'Open project' })
+        .getByRole('button', { name: 'Open project', exact: true })
+        .click();
 }
 
 test('@smoke projects save the working image and settings and restore without changing print defaults', async ({
@@ -91,21 +100,7 @@ test('@smoke a corrupt project image leaves the current workspace and history in
     const source = await image(page, 15, 11);
     await page.getByTestId('image-file-input').setInputFiles(source);
     await expect(page.getByText('Image: 15×11', { exact: true })).toBeVisible();
-    const archive = new JSZip();
-    archive.file(
-        'project.json',
-        JSON.stringify({ format: 'kromacut-project', version: 1, state: { name: 'Corrupt' } })
-    );
-    archive.file('image.png', source.buffer.subarray(0, 24));
-    await page.getByTestId('project-file-input').setInputFiles({
-        name: 'corrupt.kproj',
-        mimeType: 'application/zip',
-        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
-    });
-    await page
-        .getByRole('dialog', { name: 'Open project' })
-        .getByRole('button', { name: 'Open project', exact: true })
-        .click();
+    await openProjectArchive(page, 'corrupt.kproj', { name: 'Corrupt' }, source.buffer.subarray(0, 24));
     await expect(page.getByRole('alert')).toContainText('Current session retained');
     await expect(page.getByText('Image: 15×11', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
@@ -132,25 +127,12 @@ test('@smoke project palette snapshots preserve existing palettes and keep suppl
     await page.goto('/app');
     const source = await image(page, 13, 11);
     const load = async (palette: { id: string; name: string; colors: string[] }) => {
-        const archive = new JSZip();
-        archive.file(
-            'project.json',
-            JSON.stringify({
-                format: 'kromacut-project',
-                version: 1,
-                state: { name: 'Palette project', quantize: { paletteId: palette.id, palette } },
-            })
+        await openProjectArchive(
+            page,
+            'palette.kproj',
+            { name: 'Palette project', quantize: { paletteId: palette.id, palette } },
+            source.buffer
         );
-        archive.file('image.png', source.buffer);
-        await page.getByTestId('project-file-input').setInputFiles({
-            name: 'palette.kproj',
-            mimeType: 'application/zip',
-            buffer: await archive.generateAsync({ type: 'nodebuffer' }),
-        });
-        await page
-            .getByRole('dialog', { name: 'Open project' })
-            .getByRole('button', { name: 'Open project', exact: true })
-            .click();
         await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
     };
     const storedPalettes = () =>
@@ -196,51 +178,37 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
     await exposure.press('Tab');
     await page.getByRole('button', { name: 'Reset all adjustments', exact: true }).click();
 
-    const archive = new JSZip();
-    archive.file(
-        'project.json',
-        JSON.stringify({
-            format: 'kromacut-project',
-            version: 1,
-            state: {
-                name: 'Options',
-                adjustments: { exposure: 2 },
-                quantize: {
-                    paletteIds: ['sup_bambu-pla-basic', 'g4', 'mine'],
-                    palettes: [{ id: 'mine', name: 'My spools', colors: ['#103050', '#e0c080'] }],
-                    keepDetail: true,
-                },
-                print: { layerHeight: 0.16, slicerFirstLayerHeight: 0.16, pixelSize: 0.3 },
-                working3D: {
-                    paintMode: 'autopaint',
-                    regionStacks: true,
-                    regionStacksMaxFilaments: 3,
-                    filaments: [
-                        { id: 'white', color: '#FFFFFF', td: 0.5 },
-                        { id: 'black', color: '#000000', td: 0.1 },
-                    ],
-                },
+    await openProjectArchive(
+        page,
+        'options.kproj',
+        {
+            name: 'Options',
+            adjustments: { exposure: 2 },
+            quantize: {
+                paletteIds: ['sup_bambu-pla-basic', 'g4', 'mine'],
+                palettes: [{ id: 'mine', name: 'My spools', colors: ['#103050', '#e0c080'] }],
+                keepDetail: true,
             },
-        })
+            print: { layerHeight: 0.16, slicerFirstLayerHeight: 0.16, pixelSize: 0.3 },
+            working3D: {
+                paintMode: 'autopaint',
+                regionStacks: true,
+                regionStacksMaxFilaments: 3,
+                filaments: [
+                    { id: 'white', color: '#FFFFFF', td: 0.5 },
+                    { id: 'black', color: '#000000', td: 0.1 },
+                ],
+            },
+        },
+        (await image(page, 23, 17)).buffer
     );
-    archive.file('image.png', (await image(page, 23, 17)).buffer);
-    await page.getByTestId('project-file-input').setInputFiles({
-        name: 'options.kproj',
-        mimeType: 'application/zip',
-        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
-    });
-    await page
-        .getByRole('dialog', { name: 'Open project' })
-        .getByRole('button', { name: 'Open project', exact: true })
-        .click();
     await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
     await expect(page.getByText('Image: 23×17', { exact: true })).toBeVisible();
     await expect(exposure).toHaveAttribute('aria-valuenow', '2');
     await expect(page.locator('#keep-detail')).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('#palette-select')).toContainText('3 palettes');
 
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await openAutoPaintTab(page);
     await expect(page.getByTestId('autopaint-region-stacks')).toHaveAttribute(
         'aria-checked',
         'true'
@@ -314,25 +282,12 @@ test('@smoke a palette file still being read when a project opens neither select
     });
     await expect.poll(() => page.evaluate(() => 'releaseRead' in window)).toBe(true);
 
-    const archive = new JSZip();
-    archive.file(
-        'project.json',
-        JSON.stringify({
-            format: 'kromacut-project',
-            version: 1,
-            state: { name: 'Palette project', quantize: { paletteId: 'late', palette: installed } },
-        })
+    await openProjectArchive(
+        page,
+        'late.kproj',
+        { name: 'Palette project', quantize: { paletteId: 'late', palette: installed } },
+        (await image(page, 23, 17)).buffer
     );
-    archive.file('image.png', (await image(page, 23, 17)).buffer);
-    await page.getByTestId('project-file-input').setInputFiles({
-        name: 'late.kproj',
-        mimeType: 'application/zip',
-        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
-    });
-    await page
-        .getByRole('dialog', { name: 'Open project' })
-        .getByRole('button', { name: 'Open project', exact: true })
-        .click();
     await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
     await expect(page.locator('#palette-select')).toContainText('Late palette');
 

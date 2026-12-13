@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { uploadStripesPng } from './helpers/testImages';
+import { initAppStorage, openAutoPaintTab } from './helpers/workspace';
 
 declare global {
     interface Window {
@@ -105,25 +107,17 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
             };
         }, outcome);
         await page.goto('/app');
-        const image = await page.evaluate(() => {
-            const canvas = document.createElement('canvas');
-            canvas.width = 32;
-            canvas.height = 16;
-            const context = canvas.getContext('2d')!;
-            for (let i = 0; i < 8; i++) {
+        await uploadStripesPng(
+            page,
+            'multi-head-settings.png',
+            32,
+            16,
+            Array.from({ length: 8 }, (_, i) => {
                 const value = Math.round((i * 255) / 7);
-                context.fillStyle = `rgb(${value},${value},${value})`;
-                context.fillRect(i * 4, 0, 4, 16);
-            }
-            return canvas.toDataURL().split(',')[1];
-        });
-        await page.getByTestId('image-file-input').setInputFiles({
-            name: 'multi-head-settings.png',
-            mimeType: 'image/png',
-            buffer: Buffer.from(image, 'base64'),
-        });
-        await page.getByRole('button', { name: '3D', exact: true }).click();
-        await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+                return `rgb(${value},${value},${value})`;
+            })
+        );
+        await openAutoPaintTab(page);
         await page.locator('#multi-head-color-mode').click();
         await page.getByRole('option', { name: 'Color-based (per-hue)', exact: true }).click();
         await expect
@@ -205,8 +199,7 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
             });
 
         await page.reload();
-        await page.getByRole('button', { name: '3D', exact: true }).click();
-        await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+        await openAutoPaintTab(page);
         await expect(page.getByTestId('autopaint-multi-head-mode')).toHaveAttribute(
             'data-state',
             'checked'
@@ -219,10 +212,10 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
 
 // This fixture's real analysis clears the multi-head gain gate and builds a routed model.
 async function loadRoutedMultiHeadImage(page: Page) {
-    await page.addInitScript(() => {
-        localStorage.setItem(
-            'kromacut.autopaint.v1',
-            JSON.stringify({
+    await initAppStorage(page, {
+        clearStorage: false,
+        storage: {
+            'kromacut.autopaint.v1': {
                 schemaVersion: 2,
                 paintMode: 'autopaint',
                 filaments: [
@@ -238,30 +231,22 @@ async function loadRoutedMultiHeadImage(page: Page) {
                 multiHeadCount: 3,
                 multiHeadSearchDepth: 'balanced',
                 multiHeadColorMode: 'luminance',
-            })
-        );
-        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
+            },
+        },
+        e2eHook: true,
     });
     await page.goto('/app');
-    const image = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 32;
-        canvas.height = 16;
-        const context = canvas.getContext('2d')!;
-        const bars = ['#f00', '#0f0', '#00f', '#ff0', '#0ff', '#f0f', '#fff', '#000'];
-        bars.forEach((color, i) => {
-            context.fillStyle = color;
-            context.fillRect(i * 4, 0, 4, 16);
-        });
-        return canvas.toDataURL().split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'multi-head-export.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(image, 'base64'),
-    });
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
+    await uploadStripesPng(page, 'multi-head-export.png', 32, 16, [
+        '#f00',
+        '#0f0',
+        '#00f',
+        '#ff0',
+        '#0ff',
+        '#f0f',
+        '#fff',
+        '#000',
+    ]);
+    await openAutoPaintTab(page);
 }
 
 async function buildModel(page: Page, buildCount: number) {

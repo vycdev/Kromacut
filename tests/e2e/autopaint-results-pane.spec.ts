@@ -1,52 +1,27 @@
 import { expect, test, type Page } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
+import { buildHistoryCount, waitForBuildAfter } from './helpers/model3d';
 import { chooseManualPaint } from './helpers/paintMode';
-
-type ResultsTestWindow = Window & { __KROMACUT_E2E: { buildHistory: unknown[] } };
-
-const twoColorProfile = fileURLToPath(
-    new URL('../assets/filament-profiles/2_Colors.kapp', import.meta.url)
-);
+import { uploadRectsPng } from './helpers/testImages';
+import { initAppStorage, TWO_COLOR_PROFILE_PATH } from './helpers/workspace';
 
 async function openApp(page: Page) {
-    await page.addInitScript(() => {
-        if (!sessionStorage.getItem('results-pane-test')) {
-            localStorage.clear();
-            localStorage.setItem('kromacut.language.v1', 'en');
-            sessionStorage.setItem('results-pane-test', 'started');
-        }
-        Object.assign(window, { __KROMACUT_E2E: { buildHistory: [] } });
+    await initAppStorage(page, {
+        onceKey: 'results-pane-test',
+        storage: { 'kromacut.language.v1': 'en' },
+        e2eHook: true,
     });
     await page.goto('/app');
 }
 
 async function loadTwoColorImage(page: Page) {
-    const png = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 16;
-        canvas.height = 8;
-        const ctx = canvas.getContext('2d')!;
-        ctx.fillStyle = '#202020';
-        ctx.fillRect(0, 0, 10, 8);
-        ctx.fillStyle = '#d8d8d8';
-        ctx.fillRect(10, 0, 6, 8);
-        return canvas.toDataURL().split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'results-pane.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(png, 'base64'),
-    });
+    await uploadRectsPng(page, 'results-pane.png', 16, 8, [
+        [0, 0, 10, 8, '#202020'],
+        [10, 0, 6, 8, '#d8d8d8'],
+    ]);
 }
 
-const buildCount = (page: Page) =>
-    page.evaluate(
-        () => (window as unknown as ResultsTestWindow).__KROMACUT_E2E.buildHistory.length
-    );
-
-async function waitForBuild(page: Page, previous: number) {
-    await expect.poll(() => buildCount(page), { timeout: 60_000 }).toBeGreaterThan(previous);
-}
+const waitForBuild = (page: Page, previous: number) =>
+    waitForBuildAfter(page, previous, { timeout: 60_000 });
 
 /** The model canvas is the topmost element at its own center: nothing covers or dims it. */
 async function expectModelUnobstructed(page: Page) {
@@ -81,7 +56,7 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await expect(page.getByTestId('preview-view-switch')).toHaveCount(0);
 
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
 
     // Results open by themselves the first time they appear, in the right pane.
     const results = page.getByTestId('autopaint-results');
@@ -139,9 +114,9 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await expect(modelPanel).not.toHaveAttribute('inert', '');
     await expect(results).toBeHidden();
     await expectModelUnobstructed(page);
-    const before = await buildCount(page);
+    const before = await buildHistoryCount(page);
     await page.waitForTimeout(500);
-    expect(await buildCount(page)).toBe(before);
+    expect(await buildHistoryCount(page)).toBe(before);
 
     // Rebuild is optional and brings the model up to date without leaving the view.
     await page.getByTestId('model-outdated-rebuild').click();
@@ -164,7 +139,7 @@ test('@smoke the Results next step opens the Palette Proof calibration tab', asy
     await loadTwoColorImage(page);
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
 
     const nextStep = page.getByTestId('autopaint-results-next-step');
     await expect(nextStep).toBeVisible({ timeout: 90_000 });
@@ -200,7 +175,7 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
     await loadTwoColorImage(page);
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await page.getByRole('tab', { name: 'Auto-paint' }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
+    await page.getByTestId('autopaint-profile-import-input').setInputFiles(TWO_COLOR_PROFILE_PATH);
     await expect(page.getByTestId('autopaint-results')).toBeVisible({ timeout: 90_000 });
     // The Simulated/Physical toggle recolors a built model, so it waits for one.
     await expect(page.getByTestId('preview-color-mode-toggle')).toHaveCount(0);

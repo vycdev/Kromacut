@@ -1,22 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
+import { uploadRectsPng } from './helpers/testImages';
+import { initAppStorage, swatchTitles, undoButton } from './helpers/workspace';
 
-/** Every swatch's color and pixel count, which pins the image's color histogram. */
-const swatchTitles = (page: Page) =>
-    page
-        .locator('button[title*="alpha:"][title*="count:"]')
-        .evaluateAll((buttons) => buttons.map((b) => b.getAttribute('title')).sort());
-const undo = (page: Page) => page.getByRole('button', { name: 'Undo', exact: true });
 const borderButton = (page: Page) => page.getByTestId('shape-edge-tool-border');
 const options = (page: Page) => page.getByTestId('border-tool-options');
 
 test.beforeEach(async ({ page }) => {
     // Clear storage once per test, so a reload keeps the saved border settings.
-    await page.addInitScript(() => {
-        if (sessionStorage.getItem('border-tool-test')) return;
-        localStorage.clear();
-        sessionStorage.setItem('border-tool-test', '1');
-    });
+    await initAppStorage(page, { onceKey: 'border-tool-test' });
     await openWithSample(page);
     await expect(page.locator('button[title*="count:"]').first()).toBeVisible();
 });
@@ -54,7 +46,7 @@ test('@smoke Border previews on the canvas and applies in one Undo step', async 
     expect(after).toHaveLength(before.length);
     await expect(page.getByText('Image: 1024×1024', { exact: true })).toBeVisible();
 
-    await undo(page).click();
+    await undoButton(page).click();
     await expect.poll(() => swatchTitles(page)).toEqual(before);
 });
 
@@ -118,22 +110,10 @@ test('@smoke Border and crop never run together', async ({ page }) => {
 
 test('@smoke Round corners round the inner corners of an opaque square frame', async ({ page }) => {
     // A light 64×64 square with a dark 8×8 block, so the dark color is the default border color.
-    const base64 = await page.evaluate(() => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 64;
-        canvas.height = 64;
-        const context = canvas.getContext('2d')!;
-        context.fillStyle = '#e0e0e0';
-        context.fillRect(0, 0, 64, 64);
-        context.fillStyle = '#202020';
-        context.fillRect(28, 28, 8, 8);
-        return canvas.toDataURL('image/png').split(',')[1];
-    });
-    await page.getByTestId('image-file-input').setInputFiles({
-        name: 'opaque-square.png',
-        mimeType: 'image/png',
-        buffer: Buffer.from(base64, 'base64'),
-    });
+    await uploadRectsPng(page, 'opaque-square.png', 64, 64, [
+        [0, 0, 64, 64, '#e0e0e0'],
+        [28, 28, 8, 8, '#202020'],
+    ]);
     await expect(page.getByText('Image: 64×64', { exact: true })).toBeVisible();
     await borderButton(page).click();
     const status = options(page).getByTestId('border-tool-status');

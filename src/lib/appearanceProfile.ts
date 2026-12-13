@@ -241,6 +241,29 @@ function isoTimestamp(value: unknown): string | null {
     return text && Number.isFinite(Date.parse(text)) ? text : null;
 }
 
+// Leaf validators use null for invalid input. Undefined is reserved for absent
+// optional fields, and zero is valid for indices and weights.
+function validFields<T extends object>(
+    fields: T
+): fields is T & {
+    [K in keyof T]: Exclude<T[K], null>;
+} {
+    return !Object.values(fields).includes(null);
+}
+
+function validItems<T>(items: (T | null)[]): items is T[] {
+    return !items.some((item) => item === null);
+}
+
+function processFields(value: unknown): string[] | null {
+    if (!Array.isArray(value) || value.length > UNKNOWN_PROCESS_FIELDS.length) return null;
+    const fields = value.map((field) => boundedString(field, 64));
+    if (!validItems(fields)) return null;
+    return fields.every((field) => UNKNOWN_PROCESS_FIELDS.some((key) => key === field))
+        ? fields
+        : null;
+}
+
 function dedupeLast<T>(values: T[], keyOf: (value: T) => string): T[] {
     const unique = new Map<string, T>();
     for (const value of values) {
@@ -414,82 +437,52 @@ function sanitizePaletteProofSpec(value: unknown): PaletteProofSpec | null {
     if (value.layout.foundationPrefixKey !== null && !foundationPrefixKey) return null;
 
     const targetPalette = value.targetPalette.map(sanitizeCanonicalColor);
-    if (targetPalette.some((color) => color === null)) return null;
+    if (!validItems(targetPalette)) return null;
 
     const columns: PaletteProofSpec['columns'][number][] = [];
     for (const raw of value.columns) {
         if (!isRecord(raw) || !Array.isArray(raw.cellIds)) return null;
-        const columnId = boundedString(raw.id, 64);
-        const column = integer(raw.column, 0, PALETTE_PROOF_MAX_TARGETS - 1);
-        const targetMappingId = boundedString(raw.targetMappingId, 128);
-        const targetColor = sanitizeCanonicalColor(raw.targetColor);
-        const targetLab = sanitizeLab(raw.targetLab);
-        const usageWeight = finiteNumber(raw.usageWeight, 0, 1);
-        const sampleContext = sanitizeSampleContext(raw.sampleContext);
         const cellIds = raw.cellIds.map((cellId) => boundedString(cellId, 16));
-        if (
-            !columnId ||
-            column === null ||
-            !targetMappingId ||
-            !targetColor ||
-            !targetLab ||
-            usageWeight === null ||
-            !sampleContext ||
-            cellIds.length !== rowCount ||
-            cellIds.some((cellId) => !cellId)
-        ) {
-            return null;
-        }
-        columns.push({
-            id: columnId,
-            column,
-            targetMappingId,
-            targetColor,
-            targetLab,
-            usageWeight,
-            sampleContext,
-            cellIds: cellIds as string[],
-        });
+        if (cellIds.length !== rowCount || !validItems(cellIds)) return null;
+        const column = {
+            id: boundedString(raw.id, 64),
+            column: integer(raw.column, 0, PALETTE_PROOF_MAX_TARGETS - 1),
+            targetMappingId: boundedString(raw.targetMappingId, 128),
+            targetColor: sanitizeCanonicalColor(raw.targetColor),
+            targetLab: sanitizeLab(raw.targetLab),
+            usageWeight: finiteNumber(raw.usageWeight, 0, 1),
+            sampleContext: sanitizeSampleContext(raw.sampleContext),
+            cellIds,
+        };
+        if (!validFields(column)) return null;
+        columns.push(column);
     }
 
     const cells: PaletteProofSpec['cells'][number][] = [];
     for (const raw of value.cells) {
         if (!isRecord(raw)) return null;
-        const cellId = boundedString(raw.id, 16);
-        const row = integer(raw.row, 0, PALETTE_PROOF_MAX_CANDIDATES - 1);
-        const column = integer(raw.column, 0, PALETTE_PROOF_MAX_TARGETS - 1);
-        const targetMappingId = boundedString(raw.targetMappingId, 128);
-        const physicalPatchId = boundedString(raw.physicalPatchId, 64);
-        const canonicalStackKey = boundedString(raw.canonicalStackKey, 128);
-        const prefixIndex = integer(raw.prefixIndex, 0, MAX_STACK_LAYERS - 1);
+        const { replacesRole } = raw;
         if (
-            !cellId ||
-            row === null ||
-            column === null ||
-            !targetMappingId ||
-            !physicalPatchId ||
-            !canonicalStackKey ||
-            prefixIndex === null ||
-            !CANDIDATE_ROLES.includes(raw.candidateRole as PaletteProofCandidateRole)
-        ) {
+            replacesRole !== undefined &&
+            replacesRole !== 'lower-neighbor' &&
+            replacesRole !== 'upper-neighbor'
+        )
             return null;
-        }
-        const replacesRole =
-            raw.replacesRole === 'lower-neighbor' || raw.replacesRole === 'upper-neighbor'
-                ? raw.replacesRole
-                : undefined;
-        if (raw.replacesRole !== undefined && replacesRole === undefined) return null;
-        cells.push({
-            id: cellId,
-            row,
-            column,
-            targetMappingId,
-            candidateRole: raw.candidateRole as PaletteProofCandidateRole,
+        const candidateRole = CANDIDATE_ROLES.find((role) => role === raw.candidateRole);
+        if (!candidateRole) return null;
+        const cell = {
+            id: boundedString(raw.id, 16),
+            row: integer(raw.row, 0, PALETTE_PROOF_MAX_CANDIDATES - 1),
+            column: integer(raw.column, 0, PALETTE_PROOF_MAX_TARGETS - 1),
+            targetMappingId: boundedString(raw.targetMappingId, 128),
+            candidateRole,
             replacesRole,
-            physicalPatchId,
-            canonicalStackKey,
-            prefixIndex,
-        });
+            physicalPatchId: boundedString(raw.physicalPatchId, 64),
+            canonicalStackKey: boundedString(raw.canonicalStackKey, 128),
+            prefixIndex: integer(raw.prefixIndex, 0, MAX_STACK_LAYERS - 1),
+        } as const;
+        if (!validFields(cell)) return null;
+        cells.push(cell);
     }
 
     const physicalPatches: PaletteProofSpec['physicalPatches'][number][] = [];
@@ -543,7 +536,7 @@ function sanitizePaletteProofSpec(value: unknown): PaletteProofSpec | null {
             foundationPrefixKey,
             orientationMarker: 'top-left-notch',
         },
-        targetPalette: targetPalette as CanonicalSrgbColor[],
+        targetPalette,
         columns,
         cells,
         physicalPatches,
@@ -1079,24 +1072,17 @@ export function reopenPaletteProofEvaluation(
 
 function sanitizeStoredPrefix(value: unknown): StoredPaletteProofPrefix | null {
     if (!isRecord(value)) return null;
-    const canonicalStackKey = boundedString(value.canonicalStackKey, 128);
-    const prefixIndex = integer(value.prefixIndex, 0, MAX_STACK_LAYERS - 1);
-    const predictedColor = sanitizeCanonicalColor(value.predictedColor);
-    const basePredictedColor =
-        value.basePredictedColor === undefined
-            ? undefined
-            : sanitizeCanonicalColor(value.basePredictedColor);
-    return canonicalStackKey &&
-        prefixIndex !== null &&
-        predictedColor &&
-        (value.basePredictedColor === undefined || basePredictedColor)
-        ? {
-              canonicalStackKey,
-              prefixIndex,
-              ...(basePredictedColor ? { basePredictedColor } : {}),
-              predictedColor,
-          }
-        : null;
+    const prefix = {
+        canonicalStackKey: boundedString(value.canonicalStackKey, 128),
+        prefixIndex: integer(value.prefixIndex, 0, MAX_STACK_LAYERS - 1),
+        ...(value.basePredictedColor === undefined
+            ? {}
+            : {
+                  basePredictedColor: sanitizeCanonicalColor(value.basePredictedColor),
+              }),
+        predictedColor: sanitizeCanonicalColor(value.predictedColor),
+    };
+    return validFields(prefix) ? prefix : null;
 }
 
 function sanitizeAppearanceStack(value: unknown): AppearanceStackLayer[] | null {
@@ -1104,18 +1090,13 @@ function sanitizeAppearanceStack(value: unknown): AppearanceStackLayer[] | null 
     const stack: AppearanceStackLayer[] = [];
     for (const raw of value) {
         if (!isRecord(raw)) return null;
-        const filamentId = boundedString(raw.filamentId, 128);
-        const filamentColor = boundedString(raw.filamentColor, 16);
-        const thickness = finiteNumber(raw.thickness, 0.0001, 100);
-        if (
-            !filamentId ||
-            !filamentColor ||
-            !/^#[0-9a-f]{6}$/i.test(filamentColor) ||
-            thickness === null
-        ) {
-            return null;
-        }
-        stack.push({ filamentId, filamentColor, thickness });
+        const layer = {
+            filamentId: boundedString(raw.filamentId, 128),
+            filamentColor: boundedString(raw.filamentColor, 16),
+            thickness: finiteNumber(raw.thickness, 0.0001, 100),
+        };
+        if (!validFields(layer) || !/^#[0-9a-f]{6}$/i.test(layer.filamentColor)) return null;
+        stack.push(layer);
     }
     return stack;
 }
@@ -1149,37 +1130,18 @@ function sanitizePaletteProofRecord(value: unknown): PaletteProofRecord | null {
     ) {
         return null;
     }
-    const prefixes = value.prefixes.map(sanitizeStoredPrefix);
-    if (prefixes.some((prefix) => prefix === null)) return null;
-    const layerHeight = finiteNumber(value.process.layerHeight, 0.001, 100);
-    const firstLayerHeight = finiteNumber(value.process.firstLayerHeight, 0.001, 100);
-    const transitionOpacity = finiteNumber(value.process.transitionOpacity, 0, 1);
-    const modelFingerprint = boundedString(value.process.modelFingerprint, 128);
-    const filamentProfileFingerprint = boundedString(value.process.filamentProfileFingerprint, 128);
-    if (
-        value.process.paintMode !== 'autopaint' ||
-        layerHeight === null ||
-        firstLayerHeight === null ||
-        transitionOpacity === null ||
-        !modelFingerprint ||
-        !filamentProfileFingerprint ||
-        !Array.isArray(value.process.unknownFields) ||
-        value.process.unknownFields.length > UNKNOWN_PROCESS_FIELDS.length
-    ) {
-        return null;
-    }
-    const unknownFields = value.process.unknownFields.map((field) => boundedString(field, 64));
-    if (
-        unknownFields.some(
-            (field) =>
-                !field ||
-                !UNKNOWN_PROCESS_FIELDS.includes(field as (typeof UNKNOWN_PROCESS_FIELDS)[number])
-        )
-    ) {
-        return null;
-    }
-
-    const prefixRecords = prefixes as StoredPaletteProofPrefix[];
+    const prefixRecords = value.prefixes.map(sanitizeStoredPrefix);
+    if (!validItems(prefixRecords) || value.process.paintMode !== 'autopaint') return null;
+    const process = {
+        paintMode: 'autopaint' as const,
+        layerHeight: finiteNumber(value.process.layerHeight, 0.001, 100),
+        firstLayerHeight: finiteNumber(value.process.firstLayerHeight, 0.001, 100),
+        transitionOpacity: finiteNumber(value.process.transitionOpacity, 0, 1),
+        modelFingerprint: boundedString(value.process.modelFingerprint, 128),
+        filamentProfileFingerprint: boundedString(value.process.filamentProfileFingerprint, 128),
+        unknownFields: processFields(value.process.unknownFields),
+    };
+    if (!validFields(process)) return null;
     const keys = new Set(prefixRecords.map((prefix) => prefix.canonicalStackKey));
     if (
         keys.size !== prefixRecords.length ||
@@ -1196,15 +1158,7 @@ function sanitizePaletteProofRecord(value: unknown): PaletteProofRecord | null {
         proof,
         stack,
         prefixes: prefixRecords,
-        process: {
-            paintMode: 'autopaint',
-            layerHeight,
-            firstLayerHeight,
-            transitionOpacity,
-            modelFingerprint,
-            filamentProfileFingerprint,
-            unknownFields: unknownFields as string[],
-        },
+        process,
         createdAt,
         exportedAt,
     };
@@ -1212,18 +1166,7 @@ function sanitizePaletteProofRecord(value: unknown): PaletteProofRecord | null {
 
 function sanitizeViewingSession(value: unknown): AppearanceViewingSession | null {
     if (!isRecord(value) || !isRecord(value.colorContract)) return null;
-    const id = boundedString(value.id, 128);
-    const proofId = boundedString(value.proofId, 128);
-    const createdAt = isoTimestamp(value.createdAt);
-    const updatedAt = isoTimestamp(value.updatedAt);
-    const completedAt =
-        value.completedAt === undefined ? undefined : isoTimestamp(value.completedAt);
     if (
-        !id ||
-        !proofId ||
-        !createdAt ||
-        !updatedAt ||
-        (value.completedAt !== undefined && !completedAt) ||
         value.reuseScope !== 'session-only' ||
         (value.status !== 'draft' && value.status !== 'complete') ||
         value.colorContract.space !== 'srgb' ||
@@ -1233,9 +1176,9 @@ function sanitizeViewingSession(value: unknown): AppearanceViewingSession | null
     ) {
         return null;
     }
-    return {
-        id,
-        proofId,
+    const session = {
+        id: boundedString(value.id, 128),
+        proofId: boundedString(value.proofId, 128),
         reuseScope: 'session-only',
         status: value.status,
         colorContract: {
@@ -1244,10 +1187,11 @@ function sanitizeViewingSession(value: unknown): AppearanceViewingSession | null
             whitePoint: 'D65',
             rendererVersion: APPEARANCE_RENDERER_VERSION,
         },
-        createdAt,
-        updatedAt,
-        completedAt: completedAt ?? undefined,
-    };
+        createdAt: isoTimestamp(value.createdAt),
+        updatedAt: isoTimestamp(value.updatedAt),
+        completedAt: value.completedAt === undefined ? undefined : isoTimestamp(value.completedAt),
+    } as const;
+    return validFields(session) ? session : null;
 }
 
 function sanitizeTargetJudgment(value: unknown): PaletteTargetJudgment | null {
@@ -1328,51 +1272,39 @@ function sanitizeStackMatrixFilament(value: unknown): StackMatrixFilamentV1 | nu
 
 function sanitizeStackMatrixPlanning(value: unknown): StackMatrixPlanningV2 | null {
     if (!isRecord(value)) return null;
-    const maximumRecipeThickness = finiteNumber(value.maximumRecipeThickness, 0.001, 640);
-    const candidateCount = integer(value.candidateCount, 1, Number.MAX_SAFE_INTEGER);
-    const compatibleHistoryCount = integer(
-        value.compatibleHistoryCount,
-        0,
-        Number.MAX_SAFE_INTEGER
-    );
-    const measuredRecipeCount = integer(value.measuredRecipeCount, 0, Number.MAX_SAFE_INTEGER);
-    const referenceSampleCount = integer(value.referenceSampleCount, 0, MAX_STACK_MATRIX_SAMPLES);
-    const unmeasuredSampleCount =
-        value.unmeasuredSampleCount === undefined
-            ? undefined
-            : integer(value.unmeasuredSampleCount, 0, MAX_STACK_MATRIX_SAMPLES);
-    const estimatedSwapCycles = integer(value.estimatedSwapCycles, 0, Number.MAX_SAFE_INTEGER);
-    const maximumSwapCycles =
-        value.maximumSwapCycles === undefined
-            ? undefined
-            : integer(value.maximumSwapCycles, 0, Number.MAX_SAFE_INTEGER);
+    const { totalCombinationCountCapped, unmeasuredSampleCount, maximumSwapCycles } = value;
     if (
-        maximumRecipeThickness === null ||
-        candidateCount === null ||
-        compatibleHistoryCount === null ||
-        measuredRecipeCount === null ||
-        referenceSampleCount === null ||
-        unmeasuredSampleCount === null ||
-        estimatedSwapCycles === null ||
-        maximumSwapCycles === null ||
-        (maximumSwapCycles !== undefined && estimatedSwapCycles > maximumSwapCycles) ||
-        (value.totalCombinationCountCapped !== undefined &&
-            typeof value.totalCombinationCountCapped !== 'boolean')
+        totalCombinationCountCapped !== undefined &&
+        typeof totalCombinationCountCapped !== 'boolean'
     )
         return null;
-    return {
-        maximumRecipeThickness,
-        candidateCount,
-        compatibleHistoryCount,
-        measuredRecipeCount,
-        referenceSampleCount,
-        ...(unmeasuredSampleCount === undefined ? {} : { unmeasuredSampleCount }),
-        estimatedSwapCycles,
-        ...(maximumSwapCycles === undefined ? {} : { maximumSwapCycles }),
-        ...(typeof value.totalCombinationCountCapped === 'boolean'
-            ? { totalCombinationCountCapped: value.totalCombinationCountCapped }
-            : {}),
+    const count = (n: unknown) => integer(n, 0, Number.MAX_SAFE_INTEGER);
+    const planning = {
+        maximumRecipeThickness: finiteNumber(value.maximumRecipeThickness, 0.001, 640),
+        candidateCount: integer(value.candidateCount, 1, Number.MAX_SAFE_INTEGER),
+        compatibleHistoryCount: count(value.compatibleHistoryCount),
+        measuredRecipeCount: count(value.measuredRecipeCount),
+        referenceSampleCount: integer(value.referenceSampleCount, 0, MAX_STACK_MATRIX_SAMPLES),
+        ...(unmeasuredSampleCount === undefined
+            ? {}
+            : {
+                  unmeasuredSampleCount: integer(
+                      unmeasuredSampleCount,
+                      0,
+                      MAX_STACK_MATRIX_SAMPLES
+                  ),
+              }),
+        estimatedSwapCycles: count(value.estimatedSwapCycles),
+        ...(maximumSwapCycles === undefined ? {} : { maximumSwapCycles: count(maximumSwapCycles) }),
+        ...(totalCombinationCountCapped === undefined ? {} : { totalCombinationCountCapped }),
     };
+    if (!validFields(planning)) return null;
+    if (
+        planning.maximumSwapCycles !== undefined &&
+        planning.estimatedSwapCycles > planning.maximumSwapCycles
+    )
+        return null;
+    return planning;
 }
 
 function sanitizeStackMatrixCalibration(value: unknown): StackMatrixCalibrationV1 | null {
@@ -1446,8 +1378,6 @@ function sanitizeStackMatrixCalibration(value: unknown): StackMatrixCalibrationV
         (adaptive
             ? value.selection !== 'adaptive-gamut' || !planning
             : value.selection !== 'exhaustive' && value.selection !== 'hd-gamut') ||
-        !Array.isArray(value.process.unknownFields) ||
-        value.process.unknownFields.length > UNKNOWN_PROCESS_FIELDS.length ||
         value.filaments.length < 2 ||
         value.filaments.length > 8 ||
         value.foundationLayerThicknesses.length < 1 ||
@@ -1471,20 +1401,12 @@ function sanitizeStackMatrixCalibration(value: unknown): StackMatrixCalibrationV
                 (totalCombinationCount === Number.MAX_SAFE_INTEGER))
     )
         return null;
-    const unknownFields = value.process.unknownFields.map((field) => boundedString(field, 64));
-    if (
-        unknownFields.some(
-            (field) =>
-                !field ||
-                !UNKNOWN_PROCESS_FIELDS.includes(field as (typeof UNKNOWN_PROCESS_FIELDS)[number])
-        )
-    ) {
-        return null;
-    }
+    const unknownFields = processFields(value.process.unknownFields);
+    if (!unknownFields) return null;
     const filaments = value.filaments.map(sanitizeStackMatrixFilament);
     if (
-        filaments.some((filament) => filament === null) ||
-        new Set(filaments.map((filament) => filament!.id)).size !== filaments.length ||
+        !validItems(filaments) ||
+        new Set(filaments.map((filament) => filament.id)).size !== filaments.length ||
         backingFilamentIndex >= filaments.length
     ) {
         return null;
@@ -1492,15 +1414,15 @@ function sanitizeStackMatrixCalibration(value: unknown): StackMatrixCalibrationV
     const foundationLayerThicknesses = value.foundationLayerThicknesses.map((thickness) =>
         finiteNumber(thickness, 0.001, 10)
     );
-    if (foundationLayerThicknesses.some((thickness) => thickness === null)) return null;
+    if (!validItems(foundationLayerThicknesses)) return null;
 
     const sanitizeStack = (raw: unknown): number[] | null => {
         if (!Array.isArray(raw) || raw.length !== stackLayerCount) return null;
         const stack = raw.map((index) => integer(index, 0, filaments.length - 1));
-        return stack.some((index) => index === null) ? null : (stack as number[]);
+        return validItems(stack) ? stack : null;
     };
     const cornerStacks = value.cornerStacks.map(sanitizeStack);
-    if (cornerStacks.some((stack) => stack === null)) return null;
+    if (!validItems(cornerStacks)) return null;
 
     const samples: StackMatrixSampleV1[] = [];
     for (const raw of value.samples) {
@@ -1513,51 +1435,49 @@ function sanitizeStackMatrixCalibration(value: unknown): StackMatrixCalibrationV
         const predictedColor = sanitizeCanonicalColor(raw.predictedColor);
         const measuredColor =
             raw.measuredColor === undefined ? undefined : sanitizeCanonicalColor(raw.measuredColor);
-        const recipeLayerCount: number | null | undefined = adaptive
-            ? integer(raw.recipeLayerCount, 1, stackLayerCount)
-            : undefined;
-        const backingPaddingLayerCount: number | null | undefined = adaptive
-            ? integer(raw.backingPaddingLayerCount, 0, stackLayerCount - 1)
-            : undefined;
-        const selectionReason =
-            adaptive &&
-            (raw.selectionReason === 'coverage' ||
-                raw.selectionReason === 'exploration' ||
-                raw.selectionReason === 'reference')
-                ? raw.selectionReason
-                : undefined;
         if (
             index === null ||
             row === null ||
             column === null ||
             !stack ||
             !canonicalStackKey ||
-            !predictedColor ||
-            (adaptive &&
-                (recipeLayerCount == null ||
-                    backingPaddingLayerCount == null ||
-                    recipeLayerCount + backingPaddingLayerCount !== stackLayerCount ||
-                    !selectionReason ||
-                    stack
-                        .slice(0, backingPaddingLayerCount)
-                        .some((entry) => entry !== backingFilamentIndex))) ||
-            (raw.measuredColor !== undefined && !measuredColor) ||
-            (value.status === 'complete' && !measuredColor)
-        ) {
+            !predictedColor
+        )
             return null;
+        if (!measuredColor && (raw.measuredColor !== undefined || value.status === 'complete'))
+            return null;
+        let recipe;
+        if (adaptive) {
+            const recipeLayerCount = integer(raw.recipeLayerCount, 1, stackLayerCount);
+            const backingPaddingLayerCount = integer(
+                raw.backingPaddingLayerCount,
+                0,
+                stackLayerCount - 1
+            );
+            const reason = raw.selectionReason;
+            if (reason !== 'coverage' && reason !== 'exploration' && reason !== 'reference')
+                return null;
+            if (
+                recipeLayerCount === null ||
+                backingPaddingLayerCount === null ||
+                recipeLayerCount + backingPaddingLayerCount !== stackLayerCount ||
+                stack
+                    .slice(0, backingPaddingLayerCount)
+                    .some((entry) => entry !== backingFilamentIndex)
+            )
+                return null;
+            recipe = {
+                recipeLayerCount,
+                backingPaddingLayerCount,
+                selectionReason: reason,
+            } as const;
         }
         samples.push({
             index,
             row,
             column,
             stack,
-            ...(adaptive
-                ? {
-                      recipeLayerCount: recipeLayerCount!,
-                      backingPaddingLayerCount: backingPaddingLayerCount!,
-                      selectionReason: selectionReason!,
-                  }
-                : {}),
+            ...recipe,
             canonicalStackKey,
             predictedColor,
             ...(measuredColor ? { measuredColor } : {}),
@@ -1585,18 +1505,18 @@ function sanitizeStackMatrixCalibration(value: unknown): StackMatrixCalibrationV
             filamentProfileFingerprint,
             layerHeight,
             firstLayerHeight: Math.max(layerHeight, firstLayerHeight),
-            unknownFields: unknownFields as string[],
+            unknownFields,
         },
-        filaments: filaments as StackMatrixFilamentV1[],
+        filaments,
         backingFilamentIndex,
-        foundationLayerThicknesses: foundationLayerThicknesses as number[],
+        foundationLayerThicknesses,
         stackLayerCount,
         grid: { rows, columns, patchSize, gap },
         totalCombinationCount,
         selection: value.selection as StackMatrixCalibrationV1['selection'],
         ...(planning ? { planning } : {}),
         samples,
-        cornerStacks: cornerStacks as number[][],
+        cornerStacks,
         createdAt,
         ...(exportedAt ? { exportedAt } : {}),
         ...(completedAt ? { completedAt } : {}),

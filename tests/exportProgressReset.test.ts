@@ -14,8 +14,6 @@ interface AppHandlersModule {
     useAppHandlers: (params: object) => AppHandlers;
 }
 
-const { useAppHandlers } = await loadViteModule<AppHandlersModule>('/src/hooks/useAppHandlers.ts');
-
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Replaces the browser globals an export touches, so it runs to a browser download. */
@@ -46,6 +44,9 @@ for (const [handler, title] of [
     ['onExport3MF', 'Exporting 3MF'],
 ] as const) {
     test(`${handler} started right after another export keeps its own progress title`, async () => {
+        const { useAppHandlers } = await loadViteModule<AppHandlersModule>(
+            '/src/hooks/useAppHandlers.ts'
+        );
         const restore = stubBrowser();
         try {
             const titles: string[] = [];

@@ -9,15 +9,13 @@ import type {
 } from '../src/types/appearance.ts';
 import { deltaE2000Lab, labToRgb, rgbToLab } from '../src/lib/colorDifference.ts';
 import { srgbChannelToLinear } from '../src/lib/colorSpace.ts';
-import { withViteTestServer } from './helpers/viteModule.ts';
-
-type ModelModule = typeof import('../src/lib/appearanceModel.ts');
-type OpticsModule = typeof import('../src/lib/effectiveOptics.ts');
-
-const modules = withViteTestServer(async (server) => ({
-    appearance: (await server.ssrLoadModule('/src/lib/appearanceModel.ts')) as ModelModule,
-    optics: (await server.ssrLoadModule('/src/lib/effectiveOptics.ts')) as OpticsModule,
-}));
+import * as appearance from '../src/lib/appearanceModel.ts';
+import * as optics from '../src/lib/effectiveOptics.ts';
+import {
+    makeEffectiveOpticsModel,
+    makeEmpiricalLut,
+    makeExactAnchor,
+} from './helpers/appearanceFixtures.ts';
 
 const colors = {
     substrate: '#202820',
@@ -36,15 +34,10 @@ const layer = (filamentId: Material, thickness: number): AppearanceAnchorLayer =
 });
 
 async function fixture(coverHd = 0.16) {
-    const { appearance, optics } = await modules;
     const identity = appearance.createIdentityAppearanceRankModel();
-    const effectiveOptics: AppearanceEffectiveOpticsModelV1 = {
-        schemaVersion: 1,
+    const effectiveOptics: AppearanceEffectiveOpticsModelV1 = makeEffectiveOpticsModel({
         modelVersion: 'matrix-effective-optics-v4',
         fingerprint: `prefix-optics-${coverHd}`,
-        applied: true,
-        gateReason: 'applied',
-        matrixCount: 1,
         sampleCount: 1,
         baselineMeanDeltaE: 12,
         fittedMeanDeltaE: 10,
@@ -84,7 +77,7 @@ async function fixture(coverHd = 0.16) {
                 maxObservedThickness: 0.4,
             },
         ],
-    };
+    });
     const recipe = [layer('cover', 0.08), layer('cover', 0.08), layer('cover', 0.08)];
     const foundation = [layer('substrate', 0.64)];
     const alternateFoundation = [layer('alternate', 0.64), layer('substrate', 0.08)];
@@ -102,7 +95,7 @@ async function fixture(coverHd = 0.16) {
         crossValidationDeltaE: 4,
         exactAnchorId: 'measured-green-anchor',
     };
-    const lut: AppearanceEmpiricalLutV1 = {
+    const lut: AppearanceEmpiricalLutV1 = makeEmpiricalLut({
         id: 'prefix-transfer-lut',
         sourceMatrixId: 'prefix-transfer-matrix',
         observedAt: '2026-09-05T10:00:00.000Z',
@@ -111,32 +104,26 @@ async function fixture(coverHd = 0.16) {
         backingFilamentId: 'substrate',
         foundationLayers: foundation,
         filamentIds: Object.keys(colors),
-        alignmentWeight: 1,
-        coverageWeight: 1,
-        recencyWeight: 1,
-        agreementWeight: 1,
-        matrixWeight: 1,
         coverageRadius: 30,
         crossValidationMeanDeltaE: 4,
         crossValidationP90DeltaE: 6,
         crossValidationSampleCount: 1,
         samples: [sample],
-    };
+    });
     const model: AppearanceRankModelV1 = {
         ...identity,
         effectiveOptics,
         empiricalLuts: [lut],
         exactAnchors: [
-            {
+            makeExactAnchor({
                 id: sample.exactAnchorId,
                 proofId: lut.sourceMatrixId,
                 source: 'stack-matrix',
                 sourceStackKey: sample.sourceStackKey,
                 targetLab: sample.measuredLab,
                 suffixLayers: recipe,
-                maxSubstrateTransmission: 0,
                 confidence: sample.confidence,
-            },
+            }),
         ],
     };
     const base = (layers: readonly AppearanceAnchorLayer[]) =>

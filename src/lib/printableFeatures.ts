@@ -1,3 +1,4 @@
+import { distanceTransformLine } from './distanceTransform.ts';
 import { createCenterEdgeWeight } from './regionWeighting.ts';
 
 /** Image-space detail warnings; neither value means the pixel must be removed. */
@@ -86,50 +87,6 @@ function rgbKey(data: Uint8ClampedArray, pixel: number): number {
 
 function keyToHex(key: number): string {
     return `#${key.toString(16).padStart(6, '0')}`;
-}
-
-/**
- * Felzenszwalb/Huttenlocher one-dimensional squared Euclidean distance transform.
- * `values` is reused by the caller so the two image passes do not allocate per row/column.
- */
-function distanceTransformLine(
-    values: Float64Array,
-    output: Float64Array,
-    locations: Int32Array,
-    intersections: Float64Array,
-    length: number
-): void {
-    let envelopeEnd = 0;
-    locations[0] = 0;
-    intersections[0] = -Infinity;
-    intersections[1] = Infinity;
-
-    for (let q = 1; q < length; q++) {
-        let previous = locations[envelopeEnd];
-        let intersection =
-            (values[q] + q * q - (values[previous] + previous * previous)) / (2 * (q - previous));
-
-        while (intersection <= intersections[envelopeEnd] && envelopeEnd > 0) {
-            envelopeEnd--;
-            previous = locations[envelopeEnd];
-            intersection =
-                (values[q] + q * q - (values[previous] + previous * previous)) /
-                (2 * (q - previous));
-        }
-
-        envelopeEnd++;
-        locations[envelopeEnd] = q;
-        intersections[envelopeEnd] = intersection;
-        intersections[envelopeEnd + 1] = Infinity;
-    }
-
-    envelopeEnd = 0;
-    for (let q = 0; q < length; q++) {
-        while (intersections[envelopeEnd + 1] < q) envelopeEnd++;
-        const nearest = locations[envelopeEnd];
-        const delta = q - nearest;
-        output[q] = delta * delta + values[nearest];
-    }
 }
 
 const COMPONENT_ENCLOSED = 1;

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import JSZip from 'jszip';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
@@ -10,62 +9,31 @@ import type { ThreeDControlsStateShape } from '../src/types/index.ts';
 import type { MultiHeadMeshPart } from '../src/lib/multiHeadGeometry.ts';
 import type { WindowResult } from '../src/lib/multiHeadAnalysis.ts';
 import { inspectMeshIntegrity } from './meshDiagnostics.ts';
-import { withViteTestServer } from './helpers/viteModule.ts';
-
-const {
-    generateAutoLayers,
-    rgbToHex,
-    hexToRgb,
-    rgbToLab,
-    expandZonesToPrinterLayers,
-    buildColorStack,
+import {
+    export3mfArchive,
+    parseModelSettingsPartExtruders,
+} from './helpers/archive3mf.ts';
+import { useSwapPlan } from '../src/hooks/useSwapPlan.ts';
+import { i18n } from '../src/lib/i18n.ts';
+import { generateAutoLayers, rgbToHex, hexToRgb, rgbToLab } from '../src/lib/autoPaint.ts';
+import { expandZonesToPrinterLayers, buildColorStack } from '../src/lib/multiHeadAnalysis.ts';
+import {
     runMultiHeadLayerAnalysisColorFirst,
-    buildMultiHeadSchedule,
     optimizeNozzleAssignments,
+} from '../src/lib/multiHeadAnalysisColorFirst.ts';
+import {
     multiHeadBuildSnapshot,
     getMultiHeadRoutingPlan,
     resolveNozzleIndex,
     multiHeadExportOptions,
+} from '../src/lib/multiHeadBuild.ts';
+import { buildMultiHeadSchedule } from '../src/lib/multiHeadSchedule.ts';
+import {
     generateMultiHeadMeshes,
     createMultiHeadTargetHeightCache,
-    multiHeadColorTopLayers,
-    exportObjectTo3MFBlob,
-    useSwapPlan,
-    i18n,
-    quantizeHeightMap,
-} = await withViteTestServer(async (server) => ({
-    ...((await server.ssrLoadModule(
-        '/src/lib/autoPaint.ts'
-    )) as typeof import('../src/lib/autoPaint.ts')),
-    ...((await server.ssrLoadModule(
-        '/src/lib/multiHeadAnalysis.ts'
-    )) as typeof import('../src/lib/multiHeadAnalysis.ts')),
-    ...((await server.ssrLoadModule(
-        '/src/lib/multiHeadAnalysisColorFirst.ts'
-    )) as typeof import('../src/lib/multiHeadAnalysisColorFirst.ts')),
-    ...((await server.ssrLoadModule(
-        '/src/lib/multiHeadSchedule.ts'
-    )) as typeof import('../src/lib/multiHeadSchedule.ts')),
-    ...((await server.ssrLoadModule(
-        '/src/lib/multiHeadBuild.ts'
-    )) as typeof import('../src/lib/multiHeadBuild.ts')),
-    ...((await server.ssrLoadModule(
-        '/src/lib/multiHeadGeometry.ts'
-    )) as typeof import('../src/lib/multiHeadGeometry.ts')),
-    ...((await server.ssrLoadModule(
-        '/src/lib/multiHeadColorHeights.ts'
-    )) as typeof import('../src/lib/multiHeadColorHeights.ts')),
-    ...((await server.ssrLoadModule(
-        '/src/lib/export3mf.ts'
-    )) as typeof import('../src/lib/export3mf.ts')),
-    ...((await server.ssrLoadModule(
-        '/src/hooks/useSwapPlan.ts'
-    )) as typeof import('../src/hooks/useSwapPlan.ts')),
-    ...((await server.ssrLoadModule('/src/lib/i18n.ts')) as typeof import('../src/lib/i18n.ts')),
-    ...((await server.ssrLoadModule(
-        '/src/lib/heightDithering.ts'
-    )) as typeof import('../src/lib/heightDithering.ts')),
-}));
+} from '../src/lib/multiHeadGeometry.ts';
+import { multiHeadColorTopLayers } from '../src/lib/multiHeadColorHeights.ts';
+import { quantizeHeightMap } from '../src/lib/heightDithering.ts';
 
 /** Three one-layer runs: reconciliation replaces the red run with white. */
 function unusedFilamentFixture(topLayer = 2, sequence = [0, 1, 2]) {
@@ -192,8 +160,13 @@ test('reconciled windows do not schedule a filament that no color prints', () =>
     assert.equal(legacy[1].startLayer, 2);
     assert.deepEqual(analysis.windowRunFilaments, [['white']]);
     assert.deepEqual(analysis.windows[0].filamentIds, ['unused-red', 'white']);
-    assert.deepEqual(analysis.colorLayerFilaments.get(swatches[0].hex)!.slice(1).map((fi) =>
-        analysis.windows[0].filamentIds.indexOf(filaments[fi].id)), [1, 1]);
+    assert.deepEqual(
+        analysis.colorLayerFilaments
+            .get(swatches[0].hex)!
+            .slice(1)
+            .map((fi) => analysis.windows[0].filamentIds.indexOf(filaments[fi].id)),
+        [1, 1]
+    );
     assert.deepEqual(analysis.nozzleAssignments, [[-1, 0]], 'nozzle slots index the pruned list');
     assert.ok(
         schedule.every((event) => event.nozzles.every((head) => head.filamentId !== 'unused-red'))
@@ -238,7 +211,11 @@ test('colors below a phase and unprinted path suffixes do not require filament l
         'retain complete paths, including their unused red suffix'
     );
     assert.deepEqual(analysis.windowRunFilaments, [['white']]);
-    assert.equal(analysis.colorLayerFilaments.get('#101010')![0], 0, 'the low region keeps its printed foundation');
+    assert.equal(
+        analysis.colorLayerFilaments.get('#101010')![0],
+        0,
+        'the low region keeps its printed foundation'
+    );
     assert.deepEqual(
         analysis.nonWindowedRanges.map((r) => [r.rangeStart, r.rangeEnd]),
         [
@@ -646,17 +623,13 @@ test('dither scheduling prunes suffixes using the actual cropped pixel blocks', 
     }
     const root = new THREE.Group();
     root.add(...parts.map((part) => part.mesh));
-    const zip = await JSZip.loadAsync(
-        await (
-            await exportObjectTo3MFBlob(root, {
-                ...multiHeadExportOptions(plan),
-                layerHeight: 0.25,
-                firstLayerHeight: 0.25,
-            })
-        ).arrayBuffer()
-    );
-    const model = await zip.file('3D/3dmodel.model')!.async('string');
-    const pauses = (await zip.file('Metadata/custom_gcode_per_layer.xml')?.async('string')) ?? '';
+    const archive = await export3mfArchive(root, {
+        ...multiHeadExportOptions(plan),
+        layerHeight: 0.25,
+        firstLayerHeight: 0.25,
+    });
+    const model = archive.modelXml;
+    const pauses = (await archive.readText('Metadata/custom_gcode_per_layer.xml')) ?? '';
     assert.ok(!model.includes('B81C1C'));
     assert.ok(!pauses.includes('M600'));
     parts.forEach((part) => part.mesh.geometry.dispose());
@@ -715,25 +688,19 @@ test('pruned real analysis keeps mesh heads, copied instructions, and physical 3
     }
     const root = new THREE.Group();
     root.add(...parts.map((part) => part.mesh));
-    const zip = await JSZip.loadAsync(
-        await (
-            await exportObjectTo3MFBlob(root, {
-                ...multiHeadExportOptions(plan),
-                layerHeight: 0.25,
-                firstLayerHeight: 0.25,
-            })
-        ).arrayBuffer()
-    );
-    const model = await zip.file('3D/3dmodel.model')!.async('string');
-    const settings = await zip.file('Metadata/model_settings.config')!.async('string');
-    const pauses = (await zip.file('Metadata/custom_gcode_per_layer.xml')?.async('string')) ?? '';
+    const archive = await export3mfArchive(root, {
+        ...multiHeadExportOptions(plan),
+        layerHeight: 0.25,
+        firstLayerHeight: 0.25,
+    });
+    const model = archive.modelXml;
+    const settings = archive.modelSettingsXml;
+    const pauses = (await archive.readText('Metadata/custom_gcode_per_layer.xml')) ?? '';
     assert.equal([...model.matchAll(/<mesh>/g)].length, 3, 'preserve all three physical layers');
     assert.ok(model.includes('101010') && model.includes('E8E8E8'));
     assert.ok(!model.includes('B81C1C'), 'no unprinted red material');
     assert.deepEqual(
-        [...settings.matchAll(/<part id="\d+"[\s\S]*?<metadata key="extruder" value="(\d+)"/g)].map(
-            (match) => Number(match[1])
-        ),
+        [...parseModelSettingsPartExtruders(settings).values()],
         parts.map((part) => part.mesh.userData.nozzleIndex)
     );
     assert.ok(!pauses.includes('M600'), 'removing the obsolete reload removes its pause');

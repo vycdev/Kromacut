@@ -1,87 +1,17 @@
-import { expect, test, type Page } from '@playwright/test';
-import { fileURLToPath } from 'node:url';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import JSZip from 'jszip';
-import { fakeDesktopAfterLoad } from './helpers/fakeDesktop';
 import type { StackMatrixCalibrationV1 } from '../../src/lib/appearanceProfile';
 import { storedProfilesText } from './helpers/appStorage';
+import { installDesktopSaveMock, type DesktopSaveState } from './helpers/fakeDesktop';
+import {
+    importFilamentProfile,
+    openAutoPaintTab,
+    TWO_COLOR_PROFILE_PATH,
+} from './helpers/workspace';
 
-const twoColorProfile = fileURLToPath(
-    new URL('../assets/filament-profiles/2_Colors.kapp', import.meta.url)
-);
 const chosenPath = 'C:\\mock-save-dialog\\white-backed-matrix.3mf';
-type SaveOutcome = 'cancel' | 'write-failure' | 'success';
-interface NativeSaveState {
-    outcome: SaveOutcome;
-    calls: Array<{ command: string; args: unknown }>;
-    chunks: number[][];
-    closed: boolean;
-}
-type MockDesktopWindow = Window & { __nativeSaveState: NativeSaveState };
 
-async function installDesktopSaveMock(page: Page) {
-    await fakeDesktopAfterLoad(
-        page,
-        (desktop, selectedPath) => {
-            const host = window as unknown as MockDesktopWindow;
-            host.__nativeSaveState = {
-                outcome: 'cancel',
-                calls: [],
-                chunks: [],
-                closed: false,
-            };
-            // Exercise the production save helper and plugin serialization without
-            // crossing into a real native dialog or filesystem.
-            const commands = [
-                'plugin:dialog|save',
-                'plugin:fs|open',
-                'plugin:fs|write',
-                'plugin:resources|close',
-                'plugin:dialog|message',
-            ];
-            desktop.handle(commands, (args: { rid: number; data: Uint8Array }, command) => {
-                const state = host.__nativeSaveState;
-                if (command === 'plugin:fs|write') {
-                    const { rid, data } = args;
-                    state.calls.push({ command, args: { rid, byteLength: data.byteLength } });
-                    if (state.outcome === 'write-failure') {
-                        throw new Error('Mock native disk write failed');
-                    }
-                    state.chunks.push(Array.from(data));
-                    return data.byteLength;
-                }
-                state.calls.push({ command, args });
-                if (command === 'plugin:dialog|save') {
-                    return state.outcome === 'cancel' ? null : selectedPath;
-                }
-                if (command === 'plugin:fs|open') return 91;
-                if (command === 'plugin:resources|close') state.closed = true;
-                if (command === 'plugin:dialog|message') return 'Ok';
-            });
-        },
-        chosenPath
-    );
-}
-
-async function resetNativeSave(page: Page, outcome: SaveOutcome) {
-    await page.evaluate((nextOutcome) => {
-        (window as unknown as MockDesktopWindow).__nativeSaveState = {
-            outcome: nextOutcome,
-            calls: [],
-            chunks: [],
-            closed: false,
-        };
-    }, outcome);
-}
-
-async function nativeSaveState(page: Page) {
-    return page.evaluate(() => (window as unknown as MockDesktopWindow).__nativeSaveState);
-}
-
-async function savedProfiles(page: Page) {
-    return storedProfilesText(page);
-}
-
-function expectSaveDialog(state: NativeSaveState) {
+function expectSaveDialog(state: DesktopSaveState) {
     expect(state.calls.filter((call) => call.command === 'plugin:dialog|save')).toEqual([
         {
             command: 'plugin:dialog|save',
@@ -96,7 +26,7 @@ function expectSaveDialog(state: NativeSaveState) {
     ]);
 }
 
-function expectClosedNativeFile(state: NativeSaveState) {
+function expectClosedNativeFile(state: DesktopSaveState) {
     expect(state.calls.filter((call) => call.command === 'plugin:fs|open')).toEqual([
         {
             command: 'plugin:fs|open',
@@ -113,7 +43,7 @@ function expectClosedNativeFile(state: NativeSaveState) {
     ]);
 }
 
-async function readNativeMatrix(state: NativeSaveState) {
+async function readNativeMatrix(state: DesktopSaveState) {
     expectSaveDialog(state);
     expectClosedNativeFile(state);
     expect(state.calls.at(-1)).toEqual({
@@ -128,6 +58,39 @@ async function readNativeMatrix(state: NativeSaveState) {
     return { record, model: model.replace(/ p:UUID="[^"]*"/g, '') };
 }
 
+async function expectAbortedSaves(
+    page: Page,
+    dialog: Locator,
+    button: Locator,
+    desktopSave: Awaited<ReturnType<typeof installDesktopSaveMock>>,
+    expectedProfiles: string | null,
+    expectNewMatrixHeading: boolean
+) {
+    for (const outcome of ['cancel', 'failure'] as const) {
+        await desktopSave.reset(outcome);
+        await button.click();
+        await expect.poll(async () => (await desktopSave.state()).calls.length).toBeGreaterThan(0);
+        await expect(button).toBeEnabled();
+        const state = await desktopSave.state();
+        expectSaveDialog(state);
+        if (outcome === 'cancel') {
+            expect(state.calls).toHaveLength(1);
+        } else {
+            expectClosedNativeFile(state);
+            await expect(
+                dialog.getByText('Mock native disk write failed', { exact: true })
+            ).toBeVisible();
+        }
+        expect(state.calls.some((call) => call.command === 'plugin:dialog|message')).toBe(false);
+        expect(await storedProfilesText(page)).toBe(expectedProfiles);
+        if (expectNewMatrixHeading) {
+            await expect(
+                dialog.getByRole('heading', { name: 'New Stack Matrix', exact: true })
+            ).toBeVisible();
+        }
+    }
+}
+
 test('@smoke @matrix Stack Matrix desktop saves use native Save As and preserve records on cancel or write failure', async ({
     page,
 }, testInfo) => {
@@ -137,80 +100,42 @@ test('@smoke @matrix Stack Matrix desktop saves use native Save As and preserve 
     await page.addInitScript(() => localStorage.clear());
     await page.goto('/app');
     await expect(page.getByTestId('image-file-input')).toBeAttached();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
-    await page.getByTestId('autopaint-profile-import-input').setInputFiles(twoColorProfile);
-    await expect(page.getByText(/1 imported|1 overwritten/)).toBeVisible();
+    await openAutoPaintTab(page);
+    await importFilamentProfile(page, TWO_COLOR_PROFILE_PATH);
     await page.getByRole('button', { name: 'Calibrate', exact: true }).click();
     const dialog = page.getByRole('alertdialog');
     await dialog.getByRole('tab', { name: 'Stack Matrix', exact: true }).click();
-    await installDesktopSaveMock(page);
-    const initialProfiles = await savedProfiles(page);
+    // Exercise the production save helper and plugin serialization without
+    // crossing into a real native dialog or filesystem.
+    const desktopSave = await installDesktopSaveMock(page, {
+        selectedPath: chosenPath,
+        failureMessage: 'Mock native disk write failed',
+    });
+    const initialProfiles = await storedProfilesText(page);
     const createButton = dialog.getByRole('button', {
         name: 'Create and download 3MF',
         exact: true,
     });
 
-    for (const outcome of ['cancel', 'write-failure'] as const) {
-        await resetNativeSave(page, outcome);
-        await createButton.click();
-        await expect
-            .poll(async () => (await nativeSaveState(page)).calls.length)
-            .toBeGreaterThan(0);
-        await expect(createButton).toBeEnabled();
-        const state = await nativeSaveState(page);
-        expectSaveDialog(state);
-        if (outcome === 'cancel') {
-            expect(state.calls).toHaveLength(1);
-        } else {
-            expectClosedNativeFile(state);
-            await expect(
-                dialog.getByText('Mock native disk write failed', { exact: true })
-            ).toBeVisible();
-        }
-        expect(state.calls.some((call) => call.command === 'plugin:dialog|message')).toBe(false);
-        expect(await savedProfiles(page)).toBe(initialProfiles);
-        await expect(
-            dialog.getByRole('heading', { name: 'New Stack Matrix', exact: true })
-        ).toBeVisible();
-    }
+    await expectAbortedSaves(page, dialog, createButton, desktopSave, initialProfiles, true);
 
-    await resetNativeSave(page, 'success');
+    await desktopSave.reset('success');
     await createButton.click();
     const downloadAgain = dialog.getByRole('button', { name: 'Download 3MF', exact: true });
     await expect(downloadAgain).toBeEnabled();
-    const first = await readNativeMatrix(await nativeSaveState(page));
-    const frozenProfiles = await savedProfiles(page);
+    const first = await readNativeMatrix(await desktopSave.state());
+    const frozenProfiles = await storedProfilesText(page);
     expect(frozenProfiles).not.toBe(initialProfiles);
 
-    for (const outcome of ['cancel', 'write-failure'] as const) {
-        await resetNativeSave(page, outcome);
-        await downloadAgain.click();
-        await expect
-            .poll(async () => (await nativeSaveState(page)).calls.length)
-            .toBeGreaterThan(0);
-        await expect(downloadAgain).toBeEnabled();
-        const state = await nativeSaveState(page);
-        expectSaveDialog(state);
-        if (outcome === 'cancel') {
-            expect(state.calls).toHaveLength(1);
-        } else {
-            expectClosedNativeFile(state);
-            await expect(
-                dialog.getByText('Mock native disk write failed', { exact: true })
-            ).toBeVisible();
-        }
-        expect(state.calls.some((call) => call.command === 'plugin:dialog|message')).toBe(false);
-        expect(await savedProfiles(page)).toBe(frozenProfiles);
-    }
+    await expectAbortedSaves(page, dialog, downloadAgain, desktopSave, frozenProfiles, false);
 
-    await resetNativeSave(page, 'success');
+    await desktopSave.reset('success');
     await downloadAgain.click();
     await expect
-        .poll(async () => (await nativeSaveState(page)).calls.at(-1)?.command)
+        .poll(async () => (await desktopSave.state()).calls.at(-1)?.command)
         .toBe('plugin:dialog|message');
     await expect(downloadAgain).toBeEnabled();
-    const repeated = await readNativeMatrix(await nativeSaveState(page));
+    const repeated = await readNativeMatrix(await desktopSave.state());
     expect(repeated.record.id).toBe(first.record.id);
     expect(repeated.record.process).toEqual(first.record.process);
     expect(repeated.record.samples).toEqual(first.record.samples);
