@@ -9,7 +9,8 @@
 //! Colors are packed as `r << 16 | g << 8 | b`.
 
 /// The most colors a run takes; must equal `KMEANS_MAX_COLORS` in TypeScript. A run keeps 13 bytes
-/// per color, and WebAssembly memory never shrinks, so this keeps it under 27 MiB.
+/// per color, and WebAssembly memory never shrinks, so this keeps it to about 28 MiB of instance
+/// memory.
 pub const MAX_COLORS: usize = 1 << 21;
 /// The most centroids; must equal the 256-color cap of the TypeScript quantizers.
 pub const MAX_CENTROIDS: usize = 256;
@@ -121,8 +122,8 @@ impl CentroidIndex {
 
     /// The nearest centroid of `color`. `hint`, a centroid likely to be near (such as the one
     /// the color had in the previous iteration), only makes the search shorter.
-    #[inline]
     /// Returns the centroid and how many centroids it compared.
+    #[inline]
     fn nearest(&self, color: [i32; 3], hint: Option<(usize, [i32; 3])>) -> (usize, u64) {
         let (mut best, mut best_dist) = match hint {
             Some((c, centroid)) => (c, dist2(color, centroid)),
@@ -196,7 +197,7 @@ pub struct KMeansRun {
 }
 
 impl KMeansRun {
-    /// A run for `len` colors (at most `MAX_COLORS`) and up to `weight` centroids (2 to
+    /// A run for `len` colors (at most `MAX_COLORS`) and up to `weight` centroids (1 to
     /// `MAX_CENTROIDS`), seeded like `createSeededRandom(seed)`.
     pub fn new(len: usize, weight: usize, seed: u32) -> Self {
         assert!(len <= MAX_COLORS, "too many colors for a k-means run");

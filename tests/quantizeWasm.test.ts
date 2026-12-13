@@ -465,7 +465,7 @@ test(
             2,
             1
         );
-        assert.deepEqual([...values], [0x010101, 0x010101, 0xfdfdfd, 0xfdfdfd]);
+        assert.deepEqual([...values!], [0x010101, 0x010101, 0xfdfdfd, 0xfdfdfd]);
         const ticks: number[] = [];
         const big = Array.from({ length: 50_000 }, (_, i) => i * 331);
         await wasmKMeans(
@@ -577,3 +577,66 @@ test(
         assert.deepEqual(fallbacks, ['unreachable']);
     }
 );
+
+test(
+    'K-means between COLOR_PASS_MAX_COLORS and KMEANS_MAX_COLORS chooses in WebAssembly',
+    { skip },
+    async () => {
+        const colors = 600_000;
+        assert.ok(colors > COLOR_PASS_MAX_COLORS && colors <= KMEANS_MAX_COLORS);
+        const fixture = distinctColors(colors);
+        const js = imageOf(fixture);
+        await kmeansImageData(js, 16);
+        const real = await instantiate('kmeans-range');
+        const { used, kernels } = counting(real);
+        const fallbacks: string[] = [];
+        const passes = new WasmColorPasses(kernels, (reason) => fallbacks.push(reason));
+        const fromWasm = imageOf(fixture);
+        await kmeansImageData(fromWasm, 16, { wasm: passes });
+        assert.deepEqual(fromWasm.data, js.data);
+        // Too many colors to count or recolor in WebAssembly, but not to choose there.
+        assert.equal(used.kmeans, 1);
+        assert.equal(used.lookups, 0);
+        assert.deepEqual(fallbacks, []);
+        assert.equal(passes.kernels, kernels);
+        assert.ok(
+            real.memory.buffer.byteLength <= 40 * 2 ** 20,
+            `${real.memory.buffer.byteLength} bytes of WebAssembly memory`
+        );
+    }
+);
+
+test(
+    'kernels without K-means choose in JavaScript and keep the other passes',
+    { skip },
+    async () => {
+        const real = await loadKernels();
+        const { used, kernels } = counting(real);
+        const stale = { ...kernels, KMeans: undefined } as unknown as ColorPassWasm;
+        const fallbacks: string[] = [];
+        const passes = new WasmColorPasses(stale, (reason) => fallbacks.push(reason));
+        assert.equal(await wasmKMeans(stale, [1, 2], [1, 1], 2, 1), null);
+        const c = cases.find((candidate) => candidate.key === 'noise kmeans w16')!;
+        const { digest } = await runQuantizeCase(c, { wasm: passes });
+        assert.equal(digest, goldens[c.key]);
+        assert.deepEqual(fallbacks, []);
+        assert.equal(passes.kernels, stale);
+        assert.ok(used.histograms > 0 && used.lookups > 0, JSON.stringify(used));
+    }
+);
+
+test('a K-means weight the kernel does not take is chosen in JavaScript', { skip }, async () => {
+    const real = await loadKernels();
+    const fixture = noisyFixture('weights', 41, 37, 0x6b6f, 12);
+    for (const weight of [Number.NaN, 2.5, 300, 0, -3]) {
+        const js = imageOf(fixture);
+        await kmeansImageData(js, weight);
+        const fallbacks: string[] = [];
+        const passes = new WasmColorPasses(real, (reason) => fallbacks.push(reason));
+        const fromWasm = imageOf(fixture);
+        await kmeansImageData(fromWasm, weight, { wasm: passes });
+        assert.deepEqual(fromWasm.data, js.data, `weight ${weight}`);
+        assert.deepEqual(fallbacks, [], `weight ${weight}`);
+        assert.equal(passes.kernels, real, `weight ${weight}`);
+    }
+});

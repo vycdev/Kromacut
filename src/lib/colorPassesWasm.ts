@@ -202,7 +202,8 @@ export async function wasmApplyLookup(
 
 /**
  * The most colors a WebAssembly K-means run takes; must equal `MAX_COLORS` in
- * `wasm/kromacut-wasm/src/kmeans.rs`. A run keeps 13 bytes per color, so this caps it near 27 MiB.
+ * `wasm/kromacut-wasm/src/kmeans.rs`. A run keeps 13 bytes per color, so this caps it at about
+ * 28 MiB of instance memory.
  * It is above `COLOR_PASS_MAX_COLORS` because K-means on photos with many colors is where most of
  * the time goes; above it, K-means runs in JavaScript.
  */
@@ -215,7 +216,9 @@ export const KMEANS_STEP_BUDGET = 1 << 22;
  * The K-means color choice of `kmeansLookup` in `algorithms.ts`, in WebAssembly: each color of
  * `keys` (packed RGB, `counts` pixels each) gets the packed RGB of its centroid. The same seed
  * gives the same centroids as JavaScript. Takes at most `KMEANS_MAX_COLORS` colors and 1 to 256
- * centroids; any failure of the kernel throws a `WasmPassError`.
+ * centroids; any failure of the kernel throws a `WasmPassError`. Returns null, without touching
+ * the kernels, when they have no `KMeans` (a package built before it), so JavaScript chooses and
+ * the other passes keep using WebAssembly.
  */
 export async function wasmKMeans(
     wasm: ColorPassWasm,
@@ -224,13 +227,15 @@ export async function wasmKMeans(
     weight: number,
     seed: number,
     tick?: PassTick
-): Promise<Uint32Array> {
+): Promise<Uint32Array | null> {
     const len = keys.length;
     if (counts.length !== len) throw new RangeError('Expected one count per color');
     if (len > KMEANS_MAX_COLORS) throw new RangeError('Too many K-means colors');
     if (!Number.isInteger(weight) || weight < 1 || weight > 256) {
         throw new RangeError('Expected 1 to 256 centroids');
     }
+    // A stale src/wasm/pkg from before the K-means kernel has the other classes but not this one.
+    if (typeof wasm.KMeans !== 'function') return null;
     let run: WasmKMeans | undefined;
     try {
         try {

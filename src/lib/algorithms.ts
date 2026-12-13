@@ -579,7 +579,9 @@ async function kmeansLookup(
 
 /**
  * `kmeansLookupJs` in WebAssembly, packed for the lookup pass, or null when JavaScript has to
- * choose: no kernels, too many colors for them, or a kernel failed (which drops the kernels).
+ * choose: no kernels or no K-means kernel, too many colors for them, a weight the kernel does not
+ * take (such as NaN, which JavaScript turns into one centroid), or a kernel failed (which drops
+ * the kernels).
  */
 async function wasmKMeansLookup(
     entries: HistogramEntry[],
@@ -589,6 +591,7 @@ async function wasmKMeansLookup(
     const wasm = opts?.wasm;
     const kernels = wasm?.kernels;
     if (!wasm || !kernels || entries.length > KMEANS_MAX_COLORS) return null;
+    if (!Number.isInteger(weight) || weight < 1 || weight > 256) return null;
     const keys = new Uint32Array(entries.length);
     const counts = new Uint32Array(entries.length);
     for (let i = 0; i < entries.length; i++) {
@@ -600,6 +603,7 @@ async function wasmKMeansLookup(
     try {
         const seed = opts?.seed ?? KMEANS_SEED;
         const values = await wasmKMeans(kernels, keys, counts, weight, seed, passTick(progress));
+        if (!values) return null;
         progress(1);
         return { keys, values };
     } catch (error) {
