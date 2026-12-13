@@ -12,6 +12,12 @@ import type { useQuantize } from './useQuantize';
 import { canvasToPngBlob } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 
+async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
+    await preview.settleTouchUps?.();
+    // Let React render the image those saves committed before taking the guard.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+}
+
 interface Params {
     imageSrc: string | null;
     workspaceLock?: { readonly current: boolean };
@@ -186,13 +192,7 @@ export function useImageEditingActions({
         setBakingAdjustments(true);
         let current: (() => boolean) | null = null;
         try {
-            if (preview.hasPendingTouchUps?.()) {
-                await preview.settleTouchUps?.();
-                // Let React render the image those saves committed before taking the guard.
-                await new Promise<void>((resolve) =>
-                    requestAnimationFrame(() => setTimeout(resolve, 0))
-                );
-            }
+            if (preview.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
             current = beginEdit();
             if (!current || !canvasPreviewRef.current) return;
             const blob = await canvasPreviewRef.current.exportAdjustedImageBlob?.(values);
@@ -206,6 +206,15 @@ export function useImageEditingActions({
         } finally {
             if (--baking.current === 0) setBakingAdjustments(false);
         }
+    };
+    const captureThresholdSnapshot = async (signal: AbortSignal) => {
+        const preview = canvasPreviewRef.current;
+        if (!preview || signal.aborted) return null;
+        if (preview.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        const current = beginEdit();
+        if (!current || signal.aborted) return null;
+        const blob = await canvasPreviewRef.current?.exportAdjustedImageBlob?.(undefined, signal);
+        return current() && !signal.aborted ? (blob ?? null) : null;
     };
     /** True while an Apply is rendering; slider commits wait for it. */
     const isBakingAdjustments = () => baking.current > 0;
@@ -288,6 +297,7 @@ export function useImageEditingActions({
         bakeAdjustments,
         bakingAdjustments,
         isBakingAdjustments,
+        captureThresholdSnapshot,
         commitAdjustedImage,
         saveCrop,
         cancelCrop,

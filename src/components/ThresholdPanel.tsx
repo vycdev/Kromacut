@@ -15,6 +15,7 @@ import { useImageEditGuard } from '../hooks/useImageEditGuard';
 interface Props {
     disabled: boolean;
     imageSrc: string | null;
+    imageLoading: boolean;
     currentColors: string[];
     getSnapshot: (signal: AbortSignal) => Promise<Blob | null>;
     palettes: { id: string; label: string; colors: string[] }[];
@@ -59,6 +60,7 @@ function ThresholdNumberInput({
 
 export default function ThresholdPanel({
     imageSrc,
+    imageLoading,
     disabled,
     palettes,
     currentColors,
@@ -78,12 +80,13 @@ export default function ThresholdPanel({
     const [original, setOriginal] = useState(false);
     const canvas = useRef<HTMLCanvasElement>(null);
     const dialog = useRef<HTMLDialogElement>(null);
-    const fullImage = useRef<Blob | null>(null);
+    const fullImage = useRef<{ src: string; blob: Blob } | null>(null);
     const applying = useRef<AbortController | null>(null);
-    const beginEdit = useImageEditGuard(imageSrc, disabled || !open);
+    const blocked = disabled || imageLoading;
+    const beginEdit = useImageEditGuard(imageSrc, blocked || !open);
     const settings = useMemo(() => ({ boundaries: thresholds, colors }), [thresholds, colors]);
     const { frame, error: previewError } = useThresholdPreview(
-        open && !disabled ? source : null,
+        open && !blocked ? source : null,
         settings,
         render
     );
@@ -98,10 +101,12 @@ export default function ThresholdPanel({
             if (disabled || !imageSrc) setOpen(false);
             return;
         }
+        if (dialog.current && !dialog.current.open) dialog.current.showModal();
+        // A queued touch-up can replace the source while the dialog is preparing its preview.
+        if (imageLoading) return;
         const current = beginEdit();
         const controller = new AbortController();
         setError(false);
-        dialog.current?.showModal();
         void (async () => {
             try {
                 // Allow a pending slider blur to publish its final value.
@@ -126,7 +131,7 @@ export default function ThresholdPanel({
                     if (!ctx) throw new Error('Cannot create the threshold preview');
                     ctx.imageSmoothingEnabled = false;
                     ctx.drawImage(decoded, 0, 0, thumbnail.width, thumbnail.height);
-                    fullImage.current = image;
+                    fullImage.current = { src: imageSrc, blob: image };
                     setSource(thumbnail);
                 } finally {
                     URL.revokeObjectURL(url);
@@ -142,7 +147,7 @@ export default function ThresholdPanel({
             applying.current = null;
             fullImage.current = null;
         };
-    }, [open, imageSrc, disabled, beginEdit]);
+    }, [open, imageSrc, imageLoading, disabled, beginEdit]);
 
     useEffect(() => {
         const image = original ? source : frame;
@@ -177,15 +182,15 @@ export default function ThresholdPanel({
         setThresholds((prev) => prev.map((threshold, i) => (i === index ? value : threshold)));
     }
     async function apply() {
-        const blob = fullImage.current;
+        const snapshot = fullImage.current;
         const current = beginEdit();
-        if (!blob || applying.current || !current) return;
+        if (!snapshot || snapshot.src !== imageSrc || applying.current || !current) return;
         const controller = new AbortController();
         applying.current = controller;
         setBusy(true);
         setError(false);
         try {
-            const result = await render(blob, settings, 'png', controller.signal);
+            const result = await render(snapshot.blob, settings, 'png', controller.signal);
             if (!(result instanceof Blob)) {
                 releaseThresholdPreview(result);
                 throw new Error('Invalid threshold image');
@@ -206,9 +211,9 @@ export default function ThresholdPanel({
             <p className="text-sm text-muted-foreground">{t('threshold.summary')}</p>
             <button
                 className={buttonStyle}
-                disabled={!imageSrc || disabled}
+                disabled={!imageSrc || blocked}
                 onClick={() => {
-                    if (disabled) return;
+                    if (blocked) return;
                     const current = [
                         ...new Set(
                             currentColors
@@ -241,7 +246,7 @@ export default function ThresholdPanel({
                     <h2 className="text-xl font-semibold">{t('threshold.title')}</h2>
                     <p className="text-sm my-2">{t('threshold.help')}</p>
                     <fieldset
-                        disabled={busy || disabled}
+                        disabled={busy || blocked}
                         className="grid md:grid-cols-[1fr_300px] gap-6"
                     >
                         <div className="min-w-0">
@@ -417,7 +422,7 @@ export default function ThresholdPanel({
                         </button>
                         <button
                             className={buttonStyle}
-                            disabled={!source || busy || disabled}
+                            disabled={!source || busy || blocked}
                             onClick={apply}
                         >
                             {t(busy ? 'threshold.applying' : 'threshold.apply')}

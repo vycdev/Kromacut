@@ -1241,8 +1241,11 @@ function App(): React.ReactElement | null {
                                                 <ColorCleanupActions cleanup={colorCleanup} />
                                             </SwatchesPanel>
                                             <ThresholdPanel
-                                                disabled={imageToolDisabled || isImporting}
+                                                disabled={
+                                                    isCropMode || imageEditBusy || isImporting
+                                                }
                                                 imageSrc={imageSrc}
+                                                imageLoading={imageCanvasLoading}
                                                 currentColors={swatches
                                                     .filter(
                                                         (swatch) =>
@@ -1250,12 +1253,7 @@ function App(): React.ReactElement | null {
                                                     )
                                                     .sort((a, b) => (b.count ?? 0) - (a.count ?? 0))
                                                     .map((swatch) => swatch.hex)}
-                                                getSnapshot={async (signal) =>
-                                                    (await canvasPreviewRef.current?.exportAdjustedImageBlob?.(
-                                                        undefined,
-                                                        signal
-                                                    )) ?? null
-                                                }
+                                                getSnapshot={imageActions.captureThresholdSnapshot}
                                                 render={renderThreshold}
                                                 palettes={allPalettes}
                                                 onApply={imageActions.commitAdjustedImage}
