@@ -7,15 +7,14 @@
  */
 
 import {
-    DEFAULT_TRANSITION_OPACITY,
     generateAutoLayers,
     type AutoPaintImageSwatch,
     type AutoPaintResult,
 } from '../lib/autoPaint';
 import type { AutoPaintRepeatLimit, Filament } from '../types';
 import type { OptimizerOptions } from '../lib/optimizer';
-import { fitAppearanceRankModel } from '../lib/appearanceModel';
-import { fingerprintAppearanceFilaments, type AppearanceProfileV1 } from '../lib/appearanceProfile';
+import { type AppearanceProfileV1 } from '../lib/appearanceProfile';
+import { fitAutoPaintAppearanceModel } from '../lib/autoPaintInputs';
 import {
     buildAutoPaintDiagnosticRunResult,
     type AutoPaintDiagnosticRunResultV1,
@@ -102,14 +101,7 @@ self.onmessage = (e: MessageEvent<AutoPaintWorkerRequest>) => {
             ? (JSON.parse(req.appearanceJson) as AppearanceProfileV1)
             : req.appearance;
         const fitStartedAt = performance.now();
-        const appearanceModel = fitAppearanceRankModel(appearance, {
-            filamentProfileFingerprint: fingerprintAppearanceFilaments(req.filaments),
-            layerHeight: req.layerHeight,
-            firstLayerHeight: Math.max(req.layerHeight, req.firstLayerHeight),
-            transitionOpacity:
-                req.optimizerOptions?.transitionOpacity ?? DEFAULT_TRANSITION_OPACITY,
-            filaments: req.filaments,
-        });
+        const appearanceModel = fitAutoPaintAppearanceModel({ ...req, appearance });
         const appearanceFitMs = performance.now() - fitStartedAt;
         if (req.diagnostics) {
             const diagnostic: AutoPaintWorkerDiagnostic = {
