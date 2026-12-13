@@ -12,6 +12,7 @@ import {
 export function useThreeScene(
     mountRef: React.RefObject<HTMLDivElement | null>,
     setIsBuilding: (v: boolean) => void,
+    discardModel: (group: THREE.Group) => void,
     active = true
 ) {
     const rafRef = useRef<number | null>(null);
@@ -228,6 +229,7 @@ export function useThreeScene(
             if (rafRef.current) cancelAnimationFrame(rafRef.current);
             ro.disconnect();
             themeObserver.disconnect();
+            discardModel(modelGroup);
             controls.dispose();
             material.dispose();
             renderer.dispose();
@@ -256,7 +258,7 @@ export function useThreeScene(
             if (secondFrame !== null) window.cancelAnimationFrame(secondFrame);
             disposeScene?.();
         };
-    }, [mountRef, setIsBuilding]);
+    }, [mountRef, setIsBuilding, discardModel]);
 
     return {
         rendererRef,

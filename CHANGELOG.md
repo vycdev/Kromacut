@@ -16,7 +16,7 @@ All notable changes to Kromacut are documented in this file.
 
 ### Fixed
 
-- Rebuilding the same 3D preview releases the previous model's graphics resources, including materials used for color-accurate inspection.
+- Rebuilding the 3D preview or opening another project releases the previous model's graphics resources, including materials used for color-accurate inspection.
 - Palette Proof and Stack Matrix edits now report an error if another tab has removed the active profile or changed its filaments before the edit is applied.
 
 ## v4.4.0 - 2026-12-12

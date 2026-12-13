@@ -354,8 +354,8 @@ function clearLastMeshRef(modelGroup: THREE.Object3D) {
     // Export geometry belongs to the cleared build.
     delete modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES];
     if (typeof window === 'undefined') return;
-    (window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D }).__KROMACUT_LAST_MESH =
-        undefined;
+    const target = window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D };
+    if (target.__KROMACUT_LAST_MESH === modelGroup) target.__KROMACUT_LAST_MESH = undefined;
 }
 
 function collectMeshStats(root: THREE.Object3D) {
@@ -445,15 +445,8 @@ export default function ThreeDView({
         xPercent: number;
     } | null>(null);
     const previewTrackRef = useRef<HTMLDivElement | null>(null);
-    const {
-        sceneRef,
-        controlsRef,
-        modelGroupRef,
-        requestRender,
-        switchCamera,
-        frameModel,
-        sceneReady,
-    } = useThreeScene(mountRef, setIsBuilding, active);
+    const buildTokenRef = useRef(0);
+    const debounceTimerRef = useRef<number | null>(null);
     const previewRenderModeRef = useRef(previewRenderMode);
     const previewColorModeRef = useRef(previewColorMode);
     const previewMaterialBaselinesRef = useRef(createPreviewMaterialBaselines());
@@ -467,6 +460,38 @@ export default function ThreeDView({
         const overlay = wireframeOverlayRef.current;
         if (overlay) clearPreviewWireframeOverlay(overlay);
     }, []);
+
+    const clearModel = useCallback(
+        (group: THREE.Group) => {
+            clearWireframeOverlay();
+            disposePreviewModel(group, previewMaterialBaselinesRef.current);
+            clearLastMeshRef(group);
+        },
+        [clearWireframeOverlay]
+    );
+
+    // A project switch can unmount the entire scene without another build effect.
+    const discardModel = useCallback(
+        (group: THREE.Group) => {
+            buildTokenRef.current++;
+            if (debounceTimerRef.current !== null) {
+                window.clearTimeout(debounceTimerRef.current);
+                debounceTimerRef.current = null;
+            }
+            clearModel(group);
+        },
+        [clearModel]
+    );
+
+    const {
+        sceneRef,
+        controlsRef,
+        modelGroupRef,
+        requestRender,
+        switchCamera,
+        frameModel,
+        sceneReady,
+    } = useThreeScene(mountRef, setIsBuilding, discardModel, active);
 
     const ensureWireframeOverlay = useCallback(() => {
         const existing = wireframeOverlayRef.current;
@@ -772,19 +797,8 @@ export default function ThreeDView({
     };
 
     // 2. Rebuild mesh geometry only when the parent sends an explicit build signal.
-    const buildTokenRef = useRef(0);
-    const debounceTimerRef = useRef<number | null>(null);
     const lastRebuildRef = useRef<number>(rebuildSignal);
     const lastImageSrcRef = useRef<string | null | undefined>(imageSrc);
-
-    useEffect(() => {
-        return () => {
-            if (debounceTimerRef.current !== null) {
-                window.clearTimeout(debounceTimerRef.current);
-                debounceTimerRef.current = null;
-            }
-        };
-    }, []);
 
     useEffect(() => {
         const modelGroup = modelGroupRef.current;
@@ -800,20 +814,9 @@ export default function ThreeDView({
         const imageChanged = imageSrc !== lastImageSrcRef.current;
         lastImageSrcRef.current = imageSrc;
 
-        const clearModel = () => {
-            clearWireframeOverlay();
-            disposePreviewModel(modelGroup, previewMaterialBaselinesRef.current);
-            clearLastMeshRef(modelGroup);
-        };
-
         const resetModelScene = (clearError: boolean, resetDimensions = true) => {
             if (clearError) setBuildError(null);
-            buildTokenRef.current++;
-            if (debounceTimerRef.current !== null) {
-                window.clearTimeout(debounceTimerRef.current);
-                debounceTimerRef.current = null;
-            }
-            clearModel();
+            discardModel(modelGroup);
             setIsBuilding(false);
             if (resetDimensions) {
                 setModelDimensions(null);
@@ -903,7 +906,7 @@ export default function ThreeDView({
                 const { minX, minY, boxW, boxH } = bbox;
 
                 // Clear current model
-                clearModel();
+                clearModel(modelGroup);
 
                 const YIELD_MS = 12;
                 let lastYield = performance.now();
@@ -1869,7 +1872,7 @@ export default function ThreeDView({
                 console.error('[ThreeDView] build failed:', buildError);
                 // Parts are rendered progressively. Never leave an unfinished
                 // backing on screen or expose it as a completed export.
-                clearModel();
+                clearModel(modelGroup);
                 setModelDimensions(null);
                 setMaxModelHeight(0);
                 setPreviewMinHeight(0);
@@ -1915,6 +1918,8 @@ export default function ThreeDView({
         frameModel,
         modelGroupRef,
         requestRender,
+        clearModel,
+        discardModel,
         clearWireframeOverlay,
         rebuildWireframeOverlay,
         onBuildStarted,

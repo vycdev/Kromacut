@@ -1,10 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import type { Group, Mesh } from 'three';
 import JSZip from 'jszip';
 import { decodeProject } from '../../src/lib/projectFile';
 import { openWithSample } from './helpers/sampleImage';
 import { makeRectsPngFile } from './helpers/testImages';
-import { openAutoPaintTab } from './helpers/workspace';
+import { initAppStorage, openAutoPaintTab } from './helpers/workspace';
+import { build3DModel } from './helpers/model3d';
+import { chooseManualPaint } from './helpers/paintMode';
 
 const image = (page: Page, width: number, height: number) =>
     makeRectsPngFile(page, 'fixture.png', width, height, [[0, 0, width, height, '#8848B1']]);
@@ -90,6 +93,39 @@ test('@smoke projects save the working image and settings and restore without ch
     await page.getByRole('button', { name: '3D', exact: true }).click();
     await expect(page.getByTestId('print-pixel-size')).toHaveValue('0.13');
     expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBe(otherDefaults);
+});
+
+test('@smoke opening another project releases the previous 3D preview', async ({ page }) => {
+    await initAppStorage(page, { e2eHook: true });
+    await page.goto('/app');
+    await page.getByTestId('image-file-input').setInputFiles(await image(page, 23, 17));
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await chooseManualPaint(page);
+    expect((await build3DModel(page)).status).toBe('complete');
+    const previous = await page.evaluateHandle(() => {
+        const group = (window as unknown as { __KROMACUT_LAST_MESH: Group }).__KROMACUT_LAST_MESH;
+        const mesh = group.getObjectByProperty('isMesh', true) as Mesh;
+        const state = { group, releases: 0 };
+        mesh.geometry.addEventListener('dispose', () => state.releases++);
+        return state;
+    });
+
+    const next = await image(page, 15, 11);
+    await openProjectArchive(page, 'next.kproj', { name: 'Next' }, next.buffer);
+    await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
+    await expect
+        .poll(() =>
+            previous.evaluate(({ group, releases }) => {
+                const app = window as unknown as { __KROMACUT_LAST_MESH?: Group };
+                return {
+                    releases,
+                    remaining: group.children.length,
+                    exported: app.__KROMACUT_LAST_MESH === group,
+                };
+            })
+        )
+        .toEqual({ releases: 1, remaining: 0, exported: false });
+    await previous.dispose();
 });
 
 test('@smoke a corrupt project image leaves the current workspace and history intact', async ({
