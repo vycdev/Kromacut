@@ -106,12 +106,14 @@ export function usePaletteManager() {
             name: string,
             colors: string[],
             disabledColors?: number[],
-            colorNames?: string[]
+            colorNames?: string[],
+            /** select: false saves it without checking it, leaving the checked palettes as they are. */
+            { select = true }: { select?: boolean } = {}
         ): boolean => {
             if (!name.trim() || colors.length === 0) return false;
             const newPal = createCustomPalette(name, colors, disabledColors, colorNames);
             if (!commitPalettes([...customPalettes, newPal], 'The new palette')) return false;
-            setSelectedPalette(newPal.id);
+            if (select) setSelectedPalette(newPal.id);
             return true;
         },
         [customPalettes, commitPalettes, setSelectedPalette]

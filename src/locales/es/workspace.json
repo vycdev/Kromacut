@@ -193,9 +193,10 @@
     "paletteName": "Nombre de la paleta",
     "defaultPaletteName": "Coincidencias de filamento",
     "savePalette": "Guardar como paleta",
-    "savedPalette": "Se guardó «{{name}}» y se seleccionó como paleta.",
+    "savedPalette": "Se guardó «{{name}}» como paleta personalizada. Márcala en la lista Paleta para usarla.",
     "savePaletteFailed": "No se pudo guardar la paleta. Libera almacenamiento del navegador e inténtalo de nuevo.",
     "previewCaption": "Vista previa en vivo con colores de filamentos de referencia · aún no aplicada",
+    "previewPaused": "Cierra la herramienta de retoque o de bordes para ver la vista previa de los filamentos elegidos y aplicarlos.",
     "applyFailed": "No se pudieron aplicar los colores de los filamentos. Inténtalo de nuevo."
   },
   "canvasPreview": {

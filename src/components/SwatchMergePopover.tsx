@@ -17,7 +17,7 @@ interface Props {
     target: PanelSwatch | null;
     onTarget: (swatch: PanelSwatch | null) => void;
     onRecolor: () => void;
-    /** Opens the closest reference filaments for this color; omitted for transparent pixels. */
+    /** Opens the closest reference filaments for this color; omitted unless it is fully opaque. */
     onFilaments?: () => void;
     onMerge: () => void;
     onClose: () => void;

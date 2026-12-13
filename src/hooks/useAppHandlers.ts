@@ -382,9 +382,10 @@ export function useAppHandlers(params: UseAppHandlersParams) {
     );
 
     /**
-     * Swap exact RGB colors throughout the image (the filament matcher's choices), as one Undo
-     * step. The shared image worker renders the full-resolution result; live adjustments stay
-     * live. Returns false when it can't start (another edit holds the lock or is being saved).
+     * Swap exact colors throughout the image (the filament matcher's choices), as one Undo step.
+     * The shared image worker renders the full-resolution result; live adjustments stay live.
+     * Returns false when it can't start (another edit holds the lock or is being saved). A render
+     * that fails, or yields nothing, while the image is still current shows an error.
      */
     const onApplyColorReplacements = useCallback(
         (replacements: Record<string, string>): boolean => {
@@ -406,8 +407,9 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 try {
                     // Default adjustments: only the replacements are baked in.
                     const blob = await preview.exportAdjustedImageBlob?.({}, replacements);
-                    // Null or a lost lock: the image changed meanwhile, so the result is stale.
-                    if (!blob || !current()) return;
+                    // A lost lock: the image changed meanwhile, so the result is stale.
+                    if (!current()) return;
+                    if (!blob) throw new Error('The image worker returned no image');
                     const url = createHistoryImageUrl(blob);
                     invalidate();
                     setImage(url, true);

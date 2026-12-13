@@ -341,7 +341,9 @@ export const SwatchesPanel: React.FC<Props> = ({
                                         select(null);
                                     }}
                                     onFilaments={
-                                        filamentMatch && inspector.selected.a !== 0
+                                        // Opaque colors only: Apply swaps exact opaque pixels, so
+                                        // a semi-transparent swatch of the same RGB stays its own.
+                                        filamentMatch && inspector.selected.a === 255
                                             ? () => {
                                                   // Focus moves to the suggestions instead.
                                                   skipReturnFocusRef.current = true;
@@ -379,12 +381,16 @@ export const SwatchesPanel: React.FC<Props> = ({
                             <FilamentMatchPanel
                                 match={filamentMatch}
                                 onApply={onApplyFilaments}
+                                // The applied colors are recounted and the panel closes; keep
+                                // focus in the card, as Recolor and Merge do.
+                                onApplied={() => panelRef.current?.focus()}
                                 onSavePalette={onSaveFilamentPalette}
                                 onClose={(color) => {
-                                    // Back to an opaque swatch of that color, if still listed.
+                                    // Back to the opaque swatch of that color, if still listed.
                                     const swatch = ordered.find(
                                         (e) =>
-                                            e.swatch.a !== 0 && e.swatch.hex.toLowerCase() === color
+                                            e.swatch.a === 255 &&
+                                            e.swatch.hex.toLowerCase() === color
                                     );
                                     focusSwatch(swatch ? swatchKey(swatch.swatch) : null);
                                 }}

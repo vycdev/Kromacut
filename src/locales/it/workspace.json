@@ -193,9 +193,10 @@
     "paletteName": "Nome della tavolozza",
     "defaultPaletteName": "Corrispondenze di filamento",
     "savePalette": "Salva come tavolozza",
-    "savedPalette": "“{{name}}” è stata salvata e selezionata come tavolozza.",
+    "savedPalette": "“{{name}}” è stata salvata come tavolozza personalizzata. Selezionala nell’elenco Tavolozza per usarla.",
     "savePaletteFailed": "Impossibile salvare la tavolozza. Libera spazio di archiviazione del browser e riprova.",
     "previewCaption": "Anteprima dal vivo con i colori dei filamenti di riferimento · non ancora applicata",
+    "previewPaused": "Chiudi lo strumento di ritocco o dei bordi per vedere l’anteprima dei filamenti scelti e applicarli.",
     "applyFailed": "Impossibile applicare i colori dei filamenti. Riprova."
   },
   "canvasPreview": {

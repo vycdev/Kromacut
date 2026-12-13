@@ -193,9 +193,10 @@
     "paletteName": "Numele paletei",
     "defaultPaletteName": "Potriviri de filament",
     "savePalette": "Salvează ca paletă",
-    "savedPalette": "„{{name}}” a fost salvată și selectată ca paletă.",
+    "savedPalette": "„{{name}}” a fost salvată ca paletă personalizată. Bifeaz-o în lista Paletă ca s-o folosești.",
     "savePaletteFailed": "Paleta nu a putut fi salvată. Eliberează spațiu de stocare în browser și încearcă din nou.",
     "previewCaption": "Previzualizare live cu culorile filamentelor de referință · încă neaplicată",
+    "previewPaused": "Închide unealta de retușare sau de margini ca să previzualizezi filamentele alese și să le aplici.",
     "applyFailed": "Culorile filamentelor nu au putut fi aplicate. Încearcă din nou."
   },
   "canvasPreview": {

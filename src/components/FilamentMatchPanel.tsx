@@ -17,6 +17,8 @@ interface Props {
     match: FilamentMatch;
     /** Bakes the chosen colors into the image; false when it can't start yet. */
     onApply?: (replacements: Record<string, string>) => boolean;
+    /** Apply started: the panel closes once the image changes, so focus must move first. */
+    onApplied?: () => void;
     /** Saves the chosen filament colors as a custom palette; false when it failed. */
     onSavePalette?: (name: string, colors: string[], names: string[]) => boolean;
     /** Suggestions closed with the close button or Escape: focus goes back to the swatch. */
@@ -43,6 +45,7 @@ const Chip: React.FC<{ color: string; className?: string }> = ({ color, classNam
 export const FilamentMatchPanel: React.FC<Props> = ({
     match,
     onApply,
+    onApplied,
     onSavePalette,
     onClose,
     locale,
@@ -50,14 +53,17 @@ export const FilamentMatchPanel: React.FC<Props> = ({
     const { t } = useTranslation('workspace');
     const sectionRef = useRef<HTMLElement | null>(null);
     const noteId = useId();
+    const pausedId = useId();
     const [paletteName, setPaletteName] = useState(() => t('filamentMatch.defaultPaletteName'));
     const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-    const { openColor, suggestions, choices, filters, enabled } = match;
+    const { openColor, suggestions, choices, filters, enabled, focusRequest, takeFocusRequest } =
+        match;
 
-    // Opening another color moves focus to its suggestions.
+    // Closest filaments… moves focus to the suggestions, even for the color already open. The
+    // panel reappearing on its own (after crop mode or the guide) leaves focus where it is.
     useEffect(() => {
-        if (openColor) sectionRef.current?.focus();
-    }, [openColor]);
+        if (openColor && takeFocusRequest()) sectionRef.current?.focus();
+    }, [openColor, focusRequest, takeFocusRequest]);
     // A new choice makes an earlier "saved" note out of date.
     useEffect(() => setFeedback(null), [choices]);
 
@@ -280,10 +286,13 @@ export const FilamentMatchPanel: React.FC<Props> = ({
                             type="button"
                             size="sm"
                             className="flex-1"
-                            disabled={!enabled || changed === 0 || !onApply}
+                            disabled={!enabled || match.previewPaused || changed === 0 || !onApply}
+                            aria-describedby={match.previewPaused ? pausedId : undefined}
                             data-testid="filament-apply"
                             onClick={() => {
-                                if (onApply?.(match.replacements)) setFeedback(null);
+                                if (!onApply?.(match.replacements)) return;
+                                setFeedback(null);
+                                onApplied?.();
                             }}
                         >
                             {t('filamentMatch.apply')}
@@ -298,6 +307,15 @@ export const FilamentMatchPanel: React.FC<Props> = ({
                             {t('filamentMatch.clear')}
                         </Button>
                     </div>
+                    {match.previewPaused && changed > 0 ? (
+                        <p
+                            id={pausedId}
+                            className="text-xs text-muted-foreground"
+                            data-testid="filament-preview-paused"
+                        >
+                            {t('filamentMatch.previewPaused')}
+                        </p>
+                    ) : null}
                     {onSavePalette ? (
                         <form
                             className="flex gap-2"

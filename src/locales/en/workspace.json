@@ -189,9 +189,10 @@
         "paletteName": "Palette name",
         "defaultPaletteName": "Filament matches",
         "savePalette": "Save as palette",
-        "savedPalette": "Saved “{{name}}” and selected it as the palette.",
+        "savedPalette": "Saved “{{name}}” as a custom palette. Check it in the Palette list to use it.",
         "savePaletteFailed": "The palette could not be saved. Free browser storage and try again.",
         "previewCaption": "Live preview with reference filament colors · not applied yet",
+        "previewPaused": "Close the touch-up or edge tool to preview the chosen filaments and apply them.",
         "applyFailed": "The filament colors could not be applied. Try again."
     },
     "canvasPreview": {

@@ -906,6 +906,7 @@ function App(): React.ReactElement | null {
         imageCanvas,
         enabled: imageColorToolsAvailable,
         busy: swatchRemapping || swatchesLoading,
+        previewPaused: !!(touchUpTool || shapeEdgeTool),
     });
     const swatchInspectorBusy = swatchInspector.pickActive || !!swatchInspector.selected;
     const resetSwatchInspector = swatchInspector.reset;
@@ -1240,11 +1241,14 @@ function App(): React.ReactElement | null {
                                                 filamentMatch={filamentMatch}
                                                 onApplyFilaments={onApplyColorReplacements}
                                                 onSaveFilamentPalette={(name, colors, names) =>
+                                                    // Saved for later: the checked palettes and
+                                                    // color count stay as they are.
                                                     paletteManager.handleCreatePalette(
                                                         name,
                                                         colors,
                                                         undefined,
-                                                        names
+                                                        names,
+                                                        { select: false }
                                                     )
                                                 }
                                             >
@@ -1349,11 +1353,7 @@ function App(): React.ReactElement | null {
                                             swatchPick={
                                                 borderTool.canvasPick ?? swatchInspector.canvasPick
                                             }
-                                            colorPreview={
-                                                touchUpTool || shapeEdgeTool
-                                                    ? null
-                                                    : filamentMatch.canvasPreview
-                                            }
+                                            colorPreview={filamentMatch.canvasPreview}
                                             toolPreview={
                                                 borderTool.canvasPreview ??
                                                 roundEdgesTool.canvasPreview

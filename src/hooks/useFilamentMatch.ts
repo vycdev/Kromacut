@@ -11,8 +11,10 @@ import {
     rankFilaments,
     resolveFilamentChoices,
     setFilamentChoice,
+    updateFilamentMatchState,
     type FilamentChoices,
     type FilamentFilters,
+    type FilamentMatchState,
     type FilamentSuggestion,
     type ResolvedFilamentChoice,
 } from '../lib/filamentMatch';
@@ -21,9 +23,17 @@ import type { ColorReplacementPreview, FilamentMaterial, ReferenceFilament } fro
 export interface FilamentMatch {
     /** Whether the matcher can be used right now. */
     enabled: boolean;
-    /** The image color whose suggestions are shown (`#rrggbb`), or null. */
+    /** The opaque image color whose suggestions are shown (`#rrggbb`), or null. */
     openColor: string | null;
+    /** Opens the suggestions for an opaque image color and asks the panel to take focus. */
     openFor: (hex: string) => void;
+    /**
+     * Counts `openFor` calls. The panel takes focus only when this grows, never because the
+     * suggestions reappear after crop mode, the guide or another pause.
+     */
+    focusRequest: number;
+    /** True once per new `focusRequest`, for whichever panel instance asks first. */
+    takeFocusRequest: () => boolean;
     close: () => void;
     filters: FilamentFilters;
     setFilters: (filters: FilamentFilters) => void;
@@ -39,10 +49,15 @@ export interface FilamentMatch {
     toggle: (hex: string, filamentId: string) => void;
     remove: (hex: string) => void;
     clear: () => void;
-    /** Image RGB → filament RGB, for Apply. */
+    /** Exact opaque image color (`#rrggbbff`) → filament RGB, for the preview and Apply. */
     replacements: Record<string, string>;
-    /** The chosen filaments once each, for Save as palette. */
+    /** The chosen filament colors, each hex once, for Save as palette. */
     palette: { colors: string[]; names: string[] };
+    /**
+     * A touch-up or shape-edge tool covers the canvas, so the choices can't be previewed: Apply
+     * waits until the tool closes instead of baking in colors the user can't see.
+     */
+    previewPaused: boolean;
     /** What the 2D canvas previews; null while nothing is chosen or the tools are paused. */
     canvasPreview: ColorReplacementPreview | null;
 }
@@ -56,6 +71,7 @@ export function useFilamentMatch({
     imageCanvas,
     enabled: available,
     busy = false,
+    previewPaused = false,
     catalog = REFERENCE_FILAMENTS,
 }: {
     /** The committed image the swatches were counted from. */
@@ -64,15 +80,15 @@ export function useFilamentMatch({
     enabled: boolean;
     /** An Apply or another color edit is being saved: keep the preview, pause the controls. */
     busy?: boolean;
+    /** A touch-up or shape-edge tool draws over the canvas instead of the preview. */
+    previewPaused?: boolean;
     catalog?: readonly ReferenceFilament[];
 }): FilamentMatch {
     const { t } = useTranslation('workspace');
     const enabled = available && !busy;
-    const [state, setState] = useState<{
-        image: HTMLCanvasElement | null;
-        choices: FilamentChoices;
-        open: string | null;
-    } | null>(null);
+    const [state, setState] = useState<FilamentMatchState<HTMLCanvasElement | null> | null>(null);
+    const [focusRequest, setFocusRequest] = useState(0);
+    const focusHandledRef = useRef(0);
     const [filters, setFilters] = useState<FilamentFilters>({});
     const current = state && state.image === imageCanvas ? state : null;
     // Free a previous image's state so it doesn't keep that canvas alive.
@@ -90,15 +106,7 @@ export function useFilamentMatch({
                 choices: FilamentChoices;
                 open: string | null;
             }
-        ) =>
-            setState((prev) => {
-                const image = imageRef.current;
-                const base =
-                    prev && prev.image === image
-                        ? prev
-                        : { image, choices: {} as FilamentChoices, open: null };
-                return { image, ...change(base) };
-            }),
+        ) => setState((prev) => updateFilamentMatchState(prev, imageRef.current, change)),
         []
     );
 
@@ -110,9 +118,15 @@ export function useFilamentMatch({
             const color = normalizeImageHex(hex);
             if (!color || !enabledRef.current) return;
             update((prev) => ({ ...prev, open: color }));
+            setFocusRequest((n) => n + 1);
         },
         [update]
     );
+    const takeFocusRequest = useCallback(() => {
+        if (focusHandledRef.current === focusRequest) return false;
+        focusHandledRef.current = focusRequest;
+        return true;
+    }, [focusRequest]);
     const close = useCallback(() => update((prev) => ({ ...prev, open: null })), [update]);
     const toggle = useCallback(
         (hex: string, filamentId: string) => {
@@ -162,19 +176,21 @@ export function useFilamentMatch({
     const changed = Object.keys(replacements).length;
     const canvasPreview = useMemo<ColorReplacementPreview | null>(
         () =>
-            available && changed > 0
+            available && !previewPaused && changed > 0
                 ? {
                       replacements,
                       caption: t('filamentMatch.previewCaption'),
                   }
                 : null,
-        [available, changed, replacements, t]
+        [available, previewPaused, changed, replacements, t]
     );
 
     return {
         enabled,
         openColor,
         openFor,
+        focusRequest,
+        takeFocusRequest,
         close,
         filters,
         setFilters,
@@ -188,6 +204,7 @@ export function useFilamentMatch({
         clear,
         replacements,
         palette,
+        previewPaused,
         canvasPreview,
     };
 }

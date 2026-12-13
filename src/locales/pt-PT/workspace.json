@@ -193,9 +193,10 @@
     "paletteName": "Nome da paleta",
     "defaultPaletteName": "Correspondências de filamento",
     "savePalette": "Guardar como paleta",
-    "savedPalette": "«{{name}}» foi guardada e selecionada como paleta.",
+    "savedPalette": "«{{name}}» foi guardada como paleta personalizada. Marque-a na lista Paleta para a usar.",
     "savePaletteFailed": "Não foi possível guardar a paleta. Liberte armazenamento do navegador e tente novamente.",
     "previewCaption": "Pré-visualização em direto com cores de filamentos de referência · ainda não aplicada",
+    "previewPaused": "Feche a ferramenta de retoque ou de bordas para pré-visualizar os filamentos escolhidos e aplicá-los.",
     "applyFailed": "Não foi possível aplicar as cores dos filamentos. Tente novamente."
   },
   "canvasPreview": {

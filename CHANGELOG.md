@@ -7,7 +7,7 @@ All notable changes to Kromacut are documented in this file.
 ### Added
 
 - **Community showcase** - Skelly, Pizza Cat, Red Portrait and Naruto on the Snapmaker U1 pair finished prints with their artwork or Kromacut previews. Open any photo at full size or follow the links to the print notes and artwork.
-- **Closest filaments** - Click an image color and choose **Closest filaments…** to see the ten nearest reference filaments by ΔE (CIEDE2000), filtered by brand and material. The image previews the chosen filament colors live. **Apply** recolors the image at full resolution as one Undo step, and **Save as palette** keeps the chosen colors as a custom palette. Choices are stored by each filament's catalog ID. Reference colors are approximate sRGB chart values, not calibrated print predictions (#169).
+- **Closest filaments** - Click an opaque image color and choose **Closest filaments…** to see the ten nearest reference filaments by ΔE (CIEDE2000), filtered by brand and material. The image previews the chosen filament colors live. **Apply** recolors that color's opaque pixels at full resolution as one Undo step, and **Save as palette** keeps the chosen colors as a custom palette without changing the checked palettes. Reference colors are approximate sRGB chart values, not calibrated print predictions (#169).
 
 ### Changed
 

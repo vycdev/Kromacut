@@ -189,9 +189,10 @@
         "paletteName": "パレット名",
         "defaultPaletteName": "フィラメント候補",
         "savePalette": "パレットとして保存",
-        "savedPalette": "「{{name}}」を保存し、パレットとして選択しました。",
+        "savedPalette": "「{{name}}」をカスタムパレットとして保存しました。使うにはパレットの一覧でチェックしてください。",
         "savePaletteFailed": "パレットを保存できませんでした。ブラウザーのストレージを空けてもう一度お試しください。",
         "previewCaption": "参照フィラメント色でのライブプレビュー · まだ適用されていません",
+        "previewPaused": "選んだフィラメントをプレビューして適用するには、修正ツールまたは縁ツールを閉じてください。",
         "applyFailed": "フィラメントの色を適用できませんでした。もう一度お試しください。"
     },
     "canvasPreview": {

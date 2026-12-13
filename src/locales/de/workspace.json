@@ -189,9 +189,10 @@
     "paletteName": "Name der Palette",
     "defaultPaletteName": "Filament-Treffer",
     "savePalette": "Als Palette speichern",
-    "savedPalette": "„{{name}}“ wurde gespeichert und als Palette ausgewählt.",
+    "savedPalette": "„{{name}}“ wurde als eigene Palette gespeichert. Hake sie in der Liste Palette an, um sie zu verwenden.",
     "savePaletteFailed": "Die Palette konnte nicht gespeichert werden. Gib Browserspeicher frei und versuche es erneut.",
     "previewCaption": "Live-Vorschau mit Referenzfilamentfarben · noch nicht angewendet",
+    "previewPaused": "Schließe das Ausbesserungs- oder Kantenwerkzeug, um die gewählten Filamente in der Vorschau zu sehen und anzuwenden.",
     "applyFailed": "Die Filamentfarben konnten nicht angewendet werden. Versuche es erneut."
   },
   "canvasPreview": {

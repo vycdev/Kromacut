@@ -193,9 +193,10 @@
     "paletteName": "Nom de la palette",
     "defaultPaletteName": "Correspondances de filaments",
     "savePalette": "Enregistrer comme palette",
-    "savedPalette": "« {{name}} » a été enregistrée et sélectionnée comme palette.",
+    "savedPalette": "« {{name}} » a été enregistrée comme palette personnalisée. Cochez-la dans la liste Palette pour l’utiliser.",
     "savePaletteFailed": "Impossible d’enregistrer la palette. Libérez de l’espace de stockage du navigateur et réessayez.",
     "previewCaption": "Aperçu en direct avec les couleurs des filaments de référence · pas encore appliqué",
+    "previewPaused": "Fermez l’outil de retouche ou de bord pour prévisualiser les filaments choisis et les appliquer.",
     "applyFailed": "Impossible d’appliquer les couleurs des filaments. Réessayez."
   },
   "canvasPreview": {

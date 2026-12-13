@@ -140,14 +140,18 @@ export function resolveFilamentChoices(
     return resolved;
 }
 
-/** The image-worker replacement map for the choices: image RGB → reference RGB, alpha kept. */
+/**
+ * The image-worker replacement map for the choices. Choices are made on opaque swatches, so each
+ * key is that exact opaque RGBA (`#rrggbbff`): semi-transparent pixels of the same RGB are other
+ * swatches and stay as they are, as with Recolor and Merge.
+ */
 export function filamentReplacements(
     choices: FilamentChoices,
     catalog: readonly ReferenceFilament[]
 ): Record<string, string> {
     const replacements: Record<string, string> = {};
     for (const { from, filament } of resolveFilamentChoices(choices, catalog)) {
-        if (from !== filament.hex.toLowerCase()) replacements[from] = filament.hex;
+        if (from !== filament.hex.toLowerCase()) replacements[`${from}ff`] = filament.hex;
     }
     return replacements;
 }
@@ -157,7 +161,11 @@ export function filamentDisplayName(filament: ReferenceFilament): string {
     return `${filament.brand} ${filament.line} · ${filament.name}`;
 }
 
-/** The chosen filaments as palette colors and names, once each, in the order chosen. */
+/**
+ * The chosen filaments as palette colors and names, in the order chosen. Each color is listed
+ * once: the same filament twice, or two filaments with the same hex (black in two brands), keep
+ * the first one's name.
+ */
 export function filamentChoicePalette(
     choices: FilamentChoices,
     catalog: readonly ReferenceFilament[]
@@ -166,8 +174,9 @@ export function filamentChoicePalette(
     const colors: string[] = [];
     const names: string[] = [];
     for (const { filament } of resolveFilamentChoices(choices, catalog)) {
-        if (seen.has(filament.id)) continue;
-        seen.add(filament.id);
+        const hex = filament.hex.toLowerCase();
+        if (seen.has(hex)) continue;
+        seen.add(hex);
         colors.push(filament.hex);
         names.push(filamentDisplayName(filament));
     }
@@ -183,4 +192,27 @@ export function choicesForImage<Image>(
     image: Image
 ): FilamentChoices {
     return state && state.image === image ? state.choices : {};
+}
+
+/** The matcher's per-image state: choices and the color whose suggestions are open. */
+export interface FilamentMatchState<Image> {
+    image: Image;
+    choices: FilamentChoices;
+    open: string | null;
+}
+
+/**
+ * Apply a change to the matcher state for `image`. State left from another image (a new file, an
+ * edit, Undo) is dropped first, so a change never carries old choices onto different pixels.
+ */
+export function updateFilamentMatchState<Image>(
+    prev: FilamentMatchState<Image> | null,
+    image: Image,
+    change: (base: { choices: FilamentChoices; open: string | null }) => {
+        choices: FilamentChoices;
+        open: string | null;
+    }
+): FilamentMatchState<Image> {
+    const base = prev && prev.image === image ? prev : { choices: {}, open: null };
+    return { image, ...change(base) };
 }

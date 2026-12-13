@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { REFERENCE_FILAMENTS, SUPPLIER_SETS } from '../src/data/supplierFilaments.ts';
 import { deltaE2000 } from '../src/lib/colorDifference.ts';
+import { replaceImageColors } from '../src/lib/replaceImageColors.ts';
 import {
     FILAMENT_SUGGESTION_LIMIT,
     choicesForImage,
@@ -14,6 +15,7 @@ import {
     rankFilaments,
     resolveFilamentChoices,
     setFilamentChoice,
+    updateFilamentMatchState,
 } from '../src/lib/filamentMatch.ts';
 import type { ReferenceFilament } from '../src/types/index.ts';
 
@@ -154,10 +156,11 @@ test('choices are stored by stable filament ID and survive a reordered or extend
     const stale = { ...choices, '#123456': 'retired-set/old-color' };
     assert.equal(resolveFilamentChoices(stale, REFERENCE_FILAMENTS).length, 3);
 
+    // Keyed by the exact opaque color the choice was made on.
     assert.deepEqual(filamentReplacements(choices, REFERENCE_FILAMENTS), {
-        '#ff0000': '#C12E1F',
-        '#00ff00': '#06924D',
-        '#0000ff': '#C12E1F',
+        '#ff0000ff': '#C12E1F',
+        '#00ff00ff': '#06924D',
+        '#0000ffff': '#C12E1F',
     });
     // The same filament twice is one palette color.
     assert.deepEqual(filamentChoicePalette(choices, REFERENCE_FILAMENTS), {
@@ -182,4 +185,64 @@ test('choices belong to the image they were made on', () => {
     assert.equal(choicesForImage({ image, choices }, image), choices);
     assert.deepEqual(choicesForImage({ image, choices }, {}), {});
     assert.deepEqual(choicesForImage(null, image), {});
+});
+
+test('the same hex from two brands is one saved palette color', () => {
+    const choices = {
+        '#101010': 'bambu-pla-basic/black',
+        '#050505': 'sunlu-pla-classic/black',
+        '#202020': 'elegoo-pla-rfid/black',
+        '#fafafa': 'sunlu-pla-classic/white',
+    };
+    assert.deepEqual(filamentChoicePalette(choices, REFERENCE_FILAMENTS), {
+        colors: ['#000000', '#FFFFFF'],
+        names: ['Bambu Lab PLA Basic · Black', 'SUNLU PLA Classic · White'],
+    });
+});
+
+test('Apply and the preview swap only the exact opaque color a choice was made on', () => {
+    const replacements = filamentReplacements(
+        { '#ff0000': 'bambu-pla-basic/blue' },
+        REFERENCE_FILAMENTS
+    );
+    // Opaque red, semi-transparent red (another swatch), transparent red, opaque green.
+    const pixels = new Uint8ClampedArray([
+        255, 0, 0, 255, 255, 0, 0, 128, 255, 0, 0, 0, 0, 255, 0, 255,
+    ]);
+    replaceImageColors(pixels, replacements);
+    assert.deepEqual(
+        [...pixels],
+        [10, 41, 137, 255, 255, 0, 0, 128, 255, 0, 0, 0, 0, 255, 0, 255]
+    );
+    // A 6-digit key still matches that RGB at any visible alpha, keeping each pixel's alpha.
+    const rgbOnly = new Uint8ClampedArray([255, 0, 0, 255, 255, 0, 0, 128, 255, 0, 0, 0]);
+    replaceImageColors(rgbOnly, { '#FF0000': '#0A2989' });
+    assert.deepEqual([...rgbOnly], [10, 41, 137, 255, 10, 41, 137, 128, 255, 0, 0, 0]);
+});
+
+test('matcher state from another image is dropped before any change', () => {
+    const first = {};
+    const second = {};
+    let state = updateFilamentMatchState(null, first, (prev) => ({
+        ...prev,
+        open: '#ff0000',
+    }));
+    state = updateFilamentMatchState(state, first, (prev) => ({
+        ...prev,
+        choices: setFilamentChoice(prev.choices, '#ff0000', 'bambu-pla-basic/red'),
+    }));
+    assert.deepEqual(state, {
+        image: first,
+        open: '#ff0000',
+        choices: { '#ff0000': 'bambu-pla-basic/red' },
+    });
+    // An edit, Undo or a new file is a new image: what a change sees starts empty and closed.
+    const seen: unknown[] = [];
+    const next = updateFilamentMatchState(state, second, (prev) => {
+        seen.push(prev);
+        return { ...prev, open: '#00ff00' };
+    });
+    assert.deepEqual(seen, [{ choices: {}, open: null }]);
+    assert.deepEqual(next, { image: second, open: '#00ff00', choices: {} });
+    assert.deepEqual(choicesForImage(state, second), {});
 });

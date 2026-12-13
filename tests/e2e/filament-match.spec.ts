@@ -74,6 +74,16 @@ test('@smoke Suggest the closest filaments, preview one live, apply it, undo, an
     await expect(page.getByTestId('filament-match-note')).toHaveText(
         'Reference colors are approximate sRGB swatches from brand color charts, not calibrated print predictions. A printed filament can look different.'
     );
+    // Choosing Closest filaments… again for the color already open still moves focus there.
+    await page
+        .getByTestId('swatch-grid')
+        .getByTitle(/^#c83228 /)
+        .click();
+    await expect(page.getByTestId('swatch-merge-popover')).toBeVisible();
+    await page.getByTestId('swatch-merge-popover').getByTestId('swatch-filaments').click();
+    await expect(page.getByTestId('swatch-merge-popover')).toHaveCount(0);
+    await expect(panel).toBeFocused();
+    await expect(panel).toContainText('Suggestions for #c83228');
 
     // Ten suggestions, closest first by ΔE.
     const suggestions = panel.getByTestId('filament-suggestion');
@@ -132,13 +142,14 @@ test('@smoke Suggest the closest filaments, preview one live, apply it, undo, an
     await closest.click();
     await expect.poll(() => shownPixel(page, 5, 5)).toEqual(rgba(filamentHex));
 
-    // Save as palette keeps the chosen filament color and selects the new palette.
+    // Save as palette keeps the chosen filament color; the checked palettes stay as they are.
+    const paletteBefore = await page.locator('#palette-select').textContent();
     await panel.getByTestId('filament-palette-name').fill('Brick picks');
     await panel.getByTestId('filament-save-palette').click();
     await expect(panel.getByTestId('filament-palette-feedback')).toHaveText(
-        'Saved “Brick picks” and selected it as the palette.'
+        'Saved “Brick picks” as a custom palette. Check it in the Palette list to use it.'
     );
-    await expect(page.locator('#palette-select')).toContainText('Brick picks');
+    await expect(page.locator('#palette-select')).toHaveText(paletteBefore ?? '');
     const saved = await page.evaluate(() => {
         for (let i = 0; i < localStorage.length; i++) {
             const value = localStorage.getItem(localStorage.key(i)!) ?? '';
@@ -152,8 +163,10 @@ test('@smoke Suggest the closest filaments, preview one live, apply it, undo, an
     await panel.getByTestId('filament-apply').click();
     const applied = [`${filamentHex.toLowerCase()}  alpha:255  count:240`, before[1]];
     await expect.poll(() => swatchTitles(page)).toEqual(applied);
-    // The choices belonged to the previous image, so the matcher and its preview close.
+    // The choices belonged to the previous image, so the matcher and its preview close, and
+    // focus stays in the Image colors card instead of falling back to the page.
     await expect(panel).toHaveCount(0);
+    await expect(page.getByTestId('swatch-panel')).toBeFocused();
     await expect(page.getByTestId('swatch-canvas-caption')).toHaveCount(0);
     await expect.poll(() => shownPixel(page, 5, 5)).toEqual(rgba(filamentHex));
     expect(await shownPixel(page, 30, 5)).toEqual([240, 240, 240, 255]);
@@ -183,4 +196,88 @@ test('@smoke Escape closes the filament suggestions and returns focus to the swa
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
     await expect(swatch).toBeFocused();
+});
+
+test('@smoke Closest filaments recolors only opaque pixels and leaves semi-transparent ones', async ({
+    page,
+}) => {
+    await openWithSample(page);
+    // The same RGB fully opaque and at alpha 153 (0.6), which round-trips exactly.
+    await uploadRectsPng(page, 'filaments-alpha.png', 40, 10, [
+        [0, 0, 24, 10, 'rgb(200, 50, 40)'],
+        [24, 0, 16, 10, 'rgba(200, 50, 40, 0.6)'],
+    ]);
+    await expect(currentSize(page)).toContainText('40x10');
+    const before = ['#c83228  alpha:255  count:240', '#c83228  alpha:153  count:160'];
+    await expect.poll(() => swatchTitles(page)).toEqual(before);
+
+    // A semi-transparent color doesn't offer reference filaments.
+    const grid = page.getByTestId('swatch-grid');
+    await grid.getByTitle(/alpha:153 /).click();
+    await expect(page.getByTestId('swatch-merge-popover')).toBeVisible();
+    await expect(page.getByTestId('swatch-filaments')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('swatch-merge-popover')).toHaveCount(0);
+
+    await grid.getByTitle(/alpha:255 /).click();
+    await page.getByTestId('swatch-filaments').click();
+    const panel = page.getByTestId('filament-match');
+    await expect(panel).toBeFocused();
+    const closest = panel.getByTestId('filament-suggestion').first();
+    const filamentHex = (await closest.getAttribute('data-color'))!.toLowerCase();
+    await closest.click();
+    await expect(page.getByTestId('swatch-canvas-caption')).toBeVisible();
+    await expect.poll(() => shownPixel(page, 5, 5)).toEqual(rgba(filamentHex));
+
+    // Escape goes back to the opaque swatch, not the semi-transparent one of the same RGB.
+    await page.keyboard.press('Escape');
+    await expect(grid.getByTitle(/alpha:255 /)).toBeFocused();
+
+    await panel.getByTestId('filament-apply').click();
+    await expect
+        .poll(() => swatchTitles(page))
+        .toEqual([`${filamentHex}  alpha:255  count:240`, before[1]]);
+    await expect(page.getByTestId('swatch-panel')).toBeFocused();
+});
+
+test('@smoke A palette save that fails says so and leaves the palettes unchanged', async ({
+    page,
+}) => {
+    await openWithSample(page);
+    await uploadRectsPng(page, 'filaments-save.png', 40, 10, [
+        [0, 0, 24, 10, 'rgb(200, 50, 40)'],
+        [24, 0, 16, 10, 'rgb(240, 240, 240)'],
+    ]);
+    await expect(currentSize(page)).toContainText('40x10');
+    await page
+        .getByTestId('swatch-grid')
+        .getByTitle(/^#c83228 /)
+        .click();
+    await page.getByTestId('swatch-filaments').click();
+    const panel = page.getByTestId('filament-match');
+    await panel.getByTestId('filament-suggestion').first().click();
+    await expect(panel.getByTestId('filament-choice')).toHaveCount(1);
+
+    // Browser storage is full: saving the custom palettes throws.
+    await page.evaluate(() => {
+        const setItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key: string, value: string) {
+            if (key === 'kromacut.palettes') {
+                throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+            }
+            return setItem.call(this, key, value);
+        };
+    });
+    const paletteBefore = await page.locator('#palette-select').textContent();
+    await panel.getByTestId('filament-palette-name').fill('Not saved');
+    await panel.getByTestId('filament-save-palette').click();
+    await expect(panel.getByTestId('filament-palette-feedback')).toHaveText(
+        'The palette could not be saved. Free browser storage and try again.'
+    );
+    await expect(page.locator('#palette-select')).toHaveText(paletteBefore ?? '');
+    expect(
+        await page.evaluate(() => localStorage.getItem('kromacut.palettes') ?? '')
+    ).not.toContain('Not saved');
+    // The choice is still there to apply or save again.
+    await expect(panel.getByTestId('filament-choice')).toHaveCount(1);
 });

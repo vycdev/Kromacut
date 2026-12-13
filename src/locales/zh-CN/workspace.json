@@ -189,9 +189,10 @@
         "paletteName": "调色板名称",
         "defaultPaletteName": "耗材匹配",
         "savePalette": "另存为调色板",
-        "savedPalette": "已保存“{{name}}”并将其选为调色板。",
+        "savedPalette": "已将“{{name}}”保存为自定义调色板。在调色板列表中勾选它即可使用。",
         "savePaletteFailed": "无法保存调色板。请释放浏览器存储空间后重试。",
         "previewCaption": "使用参考耗材颜色的实时预览 · 尚未应用",
+        "previewPaused": "关闭修饰或边缘工具后即可预览所选耗材并应用。",
         "applyFailed": "无法应用耗材颜色。请重试。"
     },
     "canvasPreview": {
