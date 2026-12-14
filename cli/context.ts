@@ -1,0 +1,113 @@
+/**
+ * Output and file access shared by every command. Results go to stdout (JSON with --json,
+ * text otherwise); progress, warnings and diagnostics go to stderr, so `--json` output is
+ * always exactly one JSON document.
+ */
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { ioError } from './errors.ts';
+
+export interface CliStreams {
+    stdout: (text: string) => void;
+    stderr: (text: string) => void;
+}
+
+export interface CommandContext {
+    json: boolean;
+    quiet: boolean;
+    cwd: string;
+    streams: CliStreams;
+    /** Warnings collected for the JSON envelope; also printed to stderr unless --quiet. */
+    warnings: string[];
+    /** Diagnostics and progress, on stderr unless --quiet. */
+    log(message: string): void;
+    warn(message: string): void;
+    /** Throttled progress line for long steps; silent with --quiet. */
+    progress(label: string, fraction: number): void;
+    resolvePath(path: string): string;
+    readBytes(path: string): Promise<Uint8Array>;
+    readText(path: string): Promise<string>;
+    /** Write a file, creating parent folders. Returns the absolute path written. */
+    writeBytes(path: string, bytes: Uint8Array | string): Promise<string>;
+}
+
+export function createContext(options: {
+    json: boolean;
+    quiet: boolean;
+    cwd?: string;
+    streams?: CliStreams;
+}): CommandContext {
+    const streams = options.streams ?? {
+        stdout: (text) => process.stdout.write(text),
+        stderr: (text) => process.stderr.write(text),
+    };
+    const cwd = options.cwd ?? process.cwd();
+    let lastProgress = '';
+    let lastProgressAt = 0;
+    const context: CommandContext = {
+        json: options.json,
+        quiet: options.quiet,
+        cwd,
+        streams,
+        warnings: [],
+        log(message) {
+            if (!options.quiet) streams.stderr(`${message}\n`);
+        },
+        warn(message) {
+            context.warnings.push(message);
+            if (!options.quiet) streams.stderr(`warning: ${message}\n`);
+        },
+        progress(label, fraction) {
+            if (options.quiet) return;
+            const percent = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
+            const line = `${label}: ${percent}%`;
+            const now = Date.now();
+            if (line === lastProgress || (percent < 100 && now - lastProgressAt < 1000)) return;
+            lastProgress = line;
+            lastProgressAt = now;
+            streams.stderr(`${line}\n`);
+        },
+        resolvePath(path) {
+            return resolve(cwd, path);
+        },
+        async readBytes(path) {
+            const absolute = context.resolvePath(path);
+            try {
+                return new Uint8Array(await readFile(absolute));
+            } catch (error) {
+                throw ioError(path, error, 'read');
+            }
+        },
+        async readText(path) {
+            return new TextDecoder().decode(await context.readBytes(path));
+        },
+        async writeBytes(path, bytes) {
+            const absolute = context.resolvePath(path);
+            try {
+                await mkdir(dirname(absolute), { recursive: true });
+                await writeFile(absolute, bytes);
+            } catch (error) {
+                throw ioError(path, error, 'write');
+            }
+            return absolute;
+        },
+    };
+    return context;
+}
+
+/** Stable JSON: two-space indented, numbers rounded to 6 decimals to avoid float noise. */
+export function toJson(value: unknown): string {
+    return JSON.stringify(
+        value,
+        (_key, item) => {
+            if (typeof item === 'number' && Number.isFinite(item) && !Number.isInteger(item)) {
+                return Number(item.toFixed(6));
+            }
+            if (typeof item === 'number' && !Number.isFinite(item)) return null;
+            if (item instanceof Map) return Object.fromEntries(item);
+            if (ArrayBuffer.isView(item)) return undefined;
+            return item;
+        },
+        2
+    );
+}

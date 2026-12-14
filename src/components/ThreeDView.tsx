@@ -1,6 +1,4 @@
-import { createHeightProjector, getLuminance } from '../lib/colorHeight';
 import type { RegionStackPlan, SmoothMeshingStrength } from '../types';
-import { buildRegionStackLayout, regionStackLabels } from '../lib/regionStacks';
 import { useTranslation } from 'react-i18next';
 import { translateRuntimeMessage } from '../lib/runtimeMessages';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -8,44 +6,17 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import * as THREE from 'three';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import useThreeScene from '../hooks/useThreeScene';
-import {
-    generateGreedyMesh,
-    generateSmoothMesh,
-    type MeshData,
-    type MeshMetrics,
-    type MeshProgress,
-} from '../lib/meshing';
-import { LAYER_ACTIVATION_EPSILON } from '../lib/layerActivation';
-import { createFlatPaintMesher, createFlatPaintSolidMesher } from '../lib/flatPaintMeshing';
-import {
-    createMultiHeadTargetHeightCache,
-    generateMultiHeadMeshes,
-} from '../lib/multiHeadGeometry';
-import { translate } from '../lib/i18n';
-import { quantizeHeightMap } from '../lib/heightDithering';
 import { normalizeHexColor as normalizeHexColorValue } from '../lib/colorUtils';
-import { srgbChannelsToLab } from '../lib/colorDifference';
-import {
-    buildFlatPaintLayout,
-    heightMapToFlatPaintLayerCounts,
-    heightMapToLayerCounts,
-    layoutFilamentColumns,
-    orientFlatPaintLayerCounts,
-} from '../lib/flatPaint';
-import {
-    KROMACUT_BUILD_EXPORT_MESHES,
-    KROMACUT_LOAD_EXPORT_GEOMETRY,
-    KROMACUT_SOURCE_IMAGE,
-    type BuildExportMeshes,
-    type LoadExportGeometry,
-} from '../lib/export3mf';
+import { KROMACUT_BUILD_EXPORT_MESHES, KROMACUT_SOURCE_IMAGE } from '../lib/export3mf';
 import type { RgbaRowSource } from '../lib/png';
 import {
-    createFinalStackTargetHeightCache,
-    mapTargetsToPrintablePalette,
-    type WeightedLab,
-} from '../lib/autoPaint';
-import { clampProgress, layeredBuildScanProgress, progressInSpan } from '../lib/progress';
+    buildModelMeshes,
+    modelStlUnavailable,
+    opaqueBounds,
+    type ModelBuildBounds,
+    type ModelLayerBuildMetrics,
+} from '../lib/modelBuild';
+import { clampProgress } from '../lib/progress';
 import {
     applyPreviewRenderMode,
     createPreviewMaterialBaselines,
@@ -66,7 +37,7 @@ import type {
 } from '../types';
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
 import { Layers } from 'lucide-react';
-import { summarizeLayoutFiller, type FillerModel } from '../lib/fillerFilament';
+import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
 import ProgressOverlay from './ProgressOverlay';
 import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
@@ -116,55 +87,6 @@ interface ThreeDViewProps {
     filler?: FillerModel;
     /** Reports what the built filler does, or null when the build has none. */
     onFillerSummary?: (summary: FillerSummary | null) => void;
-}
-
-// Convert hex color to RGB tuple
-function hexToRGB(hex: string): [number, number, number] {
-    const h = hex.replace(/^#/, '');
-    const r = parseInt(h.slice(0, 2), 16) || 0;
-    const g = parseInt(h.slice(2, 4), 16) || 0;
-    const b = parseInt(h.slice(4, 6), 16) || 0;
-    return [r, g, b];
-}
-
-// Nearest-color match with small cache to avoid exact equality issues
-function buildNearestSwatchFinder(swatches: { hex: string; a: number }[]) {
-    const rgb = swatches.map((s) => hexToRGB(s.hex));
-    const cache = new Map<number, number>(); // key = (r<<16)|(g<<8)|b -> swatch index
-    return (r: number, g: number, b: number) => {
-        const key = ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff);
-        const cached = cache.get(key);
-        if (cached !== undefined) return cached;
-        let best = -1;
-        let bestD = Infinity;
-        for (let i = 0; i < rgb.length; i++) {
-            const [sr, sg, sb] = rgb[i];
-            const dr = sr - r;
-            const dg = sg - g;
-            const db = sb - b;
-            const d = dr * dr + dg * dg + db * db;
-            if (d < bestD) {
-                bestD = d;
-                best = i;
-                if (d === 0) break; // exact match
-            }
-        }
-        cache.set(key, best);
-        return best;
-    };
-}
-
-interface KromacutExportLayerData {
-    activePixels: Uint8Array;
-    width: number;
-    height: number;
-    pixelSize: number;
-    topZ: number;
-    /** Layer bottom in output units, for the smoothed relief STL solid. */
-    baseZ?: number;
-    compactHeightfield?: boolean;
-    /** Smoothed relief layers export to STL as one solid (#111). */
-    smoothReliefStrength?: SmoothMeshingStrength;
 }
 
 interface LayerPreviewSegment {
@@ -248,50 +170,6 @@ function getBuildOverlayStep(progress: number, layerCount: number, autoPaintEnab
     };
 }
 
-function createFlatShadedGeometry(
-    positions: Float32Array,
-    indices: number[],
-    exportLayer?: KromacutExportLayerData
-) {
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geom.setIndex(indices);
-    geom.userData.kromacutExportGeometry = { positions, indices, ...exportLayer };
-    return geom;
-}
-
-function remapMeshZRange(
-    mesh: MeshData,
-    baseZ: number,
-    topZ: number,
-    heightScale: number
-): MeshData {
-    const positions = new Float32Array(mesh.positions.length);
-    let minZ = Infinity;
-    let maxZ = -Infinity;
-
-    for (let i = 2; i < mesh.positions.length; i += 3) {
-        minZ = Math.min(minZ, mesh.positions[i]);
-        maxZ = Math.max(maxZ, mesh.positions[i]);
-    }
-
-    const sourceSpan = maxZ - minZ || 1;
-    const targetBase = baseZ * heightScale;
-    const targetSpan = (topZ - baseZ) * heightScale;
-
-    for (let i = 0; i < mesh.positions.length; i += 3) {
-        positions[i] = mesh.positions[i];
-        positions[i + 1] = mesh.positions[i + 1];
-        positions[i + 2] = targetBase + ((mesh.positions[i + 2] - minZ) / sourceSpan) * targetSpan;
-    }
-
-    return {
-        positions,
-        indices: mesh.indices,
-        metrics: mesh.metrics,
-    };
-}
-
 interface E2EBuildMetrics {
     status: 'building' | 'complete' | 'failed';
     error?: string;
@@ -328,14 +206,7 @@ interface E2EBuildMetrics {
 
 type BuildOverlayStep = ReturnType<typeof getBuildOverlayStep>;
 
-interface E2ELayerBuildMetrics {
-    layerIndex: number;
-    swatchIndex: number;
-    activePixelCount: number;
-    vertexCount: number;
-    triangleCount: number;
-    metrics?: MeshMetrics;
-}
+type E2ELayerBuildMetrics = ModelLayerBuildMetrics;
 
 declare global {
     interface Window {
@@ -885,7 +756,6 @@ export default function ThreeDView({
         }
 
         const buildSmoothMeshingStrength = smoothMeshingStrength;
-        const buildSmoothMeshing = buildSmoothMeshingStrength !== 'none';
         const e2eBuildSettings: NonNullable<E2EBuildMetrics['settings']> = {
             pixelSize,
             layerHeight,
@@ -934,921 +804,60 @@ export default function ThreeDView({
             // Build multi-mesh geometry (one object per color layer)
             const buildPixelGeometry = async (
                 img: HTMLCanvasElement,
-                bbox: { minX: number; minY: number; boxW: number; boxH: number },
+                bbox: ModelBuildBounds,
                 data: Uint8ClampedArray
             ) => {
-                const nearestSwatchIndex = buildNearestSwatchFinder(swatches);
                 if (token !== buildTokenRef.current) return;
                 const fullW = img.width;
                 const fullH = img.height;
-                const { minX, minY, boxW, boxH } = bbox;
+                const { boxW, boxH } = bbox;
 
                 // Clear current model
                 clearModel(modelGroup);
 
-                const YIELD_MS = 12;
-                let lastYield = performance.now();
-                const meshBuildMetrics: E2ELayerBuildMetrics[] = [];
-                let flatModelHeight: number | undefined;
-                let fillerSummary: FillerSummary | null = null;
-                const buildStepCount = Math.max(1, colorOrder.length + 1);
-                const pushScanDetail = (label: string, progress: number) => {
-                    pushBuildOverlayStep({
-                        stepLabel: label,
-                        stepIndex: 1,
-                        stepCount: buildStepCount,
-                        stepProgress: progress,
-                    });
-                };
-                const pushLayerDetail = (
-                    buildLayerIndex: number,
-                    label: string,
-                    progress: number
-                ) => {
-                    const stepProgress = clampProgress(progress);
-                    pushBuildOverlayStep({
-                        stepLabel: `Layer ${buildLayerIndex + 1} of ${colorOrder.length}: ${label}`,
-                        stepIndex: Math.min(buildStepCount, buildLayerIndex + 2),
-                        stepCount: buildStepCount,
-                        stepProgress,
-                    });
-                    pushProgress(
-                        progressInSpan(
-                            (buildLayerIndex + 1) / buildStepCount,
-                            1 / buildStepCount,
-                            stepProgress
-                        )
-                    );
-                };
-                const meshProgressReporter =
-                    (buildLayerIndex: number) => (progress: MeshProgress) => {
-                        pushLayerDetail(
-                            buildLayerIndex,
-                            progress.label,
-                            progressInSpan(0.35, 0.55, progress.progress)
-                        );
-                    };
-
-                const cumulativeHeights: number[] = [];
-                let runningHeight = 0;
-                colorOrder.forEach((fi, pos) => {
-                    const h = colorSliceHeights[fi] || 0;
-                    runningHeight += pos === 0 ? Math.max(h, slicerFirstLayerHeight) : h;
-                    cumulativeHeights[pos] = runningHeight;
-                });
-
-                const buildReliefLayerMeshes = async (
-                    fillActiveMask: (
-                        layerIndex: number,
-                        topZ: number,
-                        activePixels: Uint8Array,
-                        y: number
-                    ) => number,
-                    options: { attachPreviewHexes: boolean; scaleTopZ: boolean }
-                ) => {
-                    const builtLayerMeshes: Array<THREE.Mesh | undefined> = new Array(
-                        colorOrder.length
-                    );
-                    for (let i = 0; i < colorOrder.length; i++) {
-                        if (token !== buildTokenRef.current) return false;
-                        const swatchIdx = colorOrder[i];
-                        if (!swatches[swatchIdx]) continue;
-                        const colorHex = swatches[swatchIdx].hex;
-                        const thickness =
-                            i === 0
-                                ? Math.max(
-                                      colorSliceHeights[swatchIdx] || 0,
-                                      slicerFirstLayerHeight
-                                  )
-                                : colorSliceHeights[swatchIdx] || 0;
-                        if (thickness <= 0.0001) continue;
-
-                        const baseZ = i === 0 ? 0 : cumulativeHeights[i - 1];
-                        const topZ = options.scaleTopZ
-                            ? baseZ + thickness * heightScale
-                            : cumulativeHeights[i];
-
-                        const activePixels = new Uint8Array(boxW * boxH);
-                        let activeCount = 0;
-                        for (let y = 0; y < boxH; y++) {
-                            activeCount += fillActiveMask(i, topZ, activePixels, y);
-                            pushLayerDetail(
-                                i,
-                                'Selecting active pixels',
-                                progressInSpan(0, 0.35, (y + 1) / boxH)
-                            );
-                            if (performance.now() - lastYield > YIELD_MS) {
-                                await new Promise((r) => requestAnimationFrame(r));
-                                if (token !== buildTokenRef.current) return false;
-                                lastYield = performance.now();
-                            }
-                        }
-                        if (activeCount === 0) continue;
-
-                        const generatedMesh = await (
-                            buildSmoothMeshing ? generateSmoothMesh : generateGreedyMesh
-                        )(activePixels, boxW, boxH, thickness, baseZ, pixelSize, heightScale, {
-                            yieldIntervalMs: 8,
-                            strength: buildSmoothMeshingStrength,
-                            onProgress: meshProgressReporter(i),
-                        });
-                        meshBuildMetrics.push({
-                            layerIndex: i,
-                            swatchIndex: swatchIdx,
-                            activePixelCount: activeCount,
-                            vertexCount: generatedMesh.positions.length / 3,
-                            triangleCount: generatedMesh.indices.length / 3,
-                            metrics: generatedMesh.metrics,
-                        });
-
-                        const geom = createFlatShadedGeometry(
-                            generatedMesh.positions,
-                            generatedMesh.indices,
-                            {
-                                activePixels,
-                                width: boxW,
-                                height: boxH,
-                                pixelSize,
-                                topZ: (baseZ + thickness) * heightScale,
-                                baseZ: baseZ * heightScale,
-                                compactHeightfield: !buildSmoothMeshing,
-                                smoothReliefStrength: buildSmoothMeshing
-                                    ? buildSmoothMeshingStrength
-                                    : undefined,
-                            }
-                        );
-                        pushLayerDetail(i, 'Preparing preview geometry', 0.96);
-                        const mat = new THREE.MeshStandardMaterial({
-                            color: colorHex,
-                            side: THREE.FrontSide,
-                            metalness: 0,
-                            roughness: 0.7,
-                            flatShading: true,
-                        });
-                        const mesh = new THREE.Mesh(geom, mat);
-                        mesh.userData.baseZ = baseZ;
-                        mesh.userData.topZ = topZ;
-                        if (options.attachPreviewHexes) {
-                            mesh.userData.kromacutPreviewVirtualHex = colorHex;
-                            mesh.userData.kromacutPreviewFilamentHex =
-                                filamentSwatches?.[swatchIdx]?.hex ?? colorHex;
-                        }
-                        builtLayerMeshes[i] = mesh;
-                        pushLayerDetail(i, 'Layer mesh complete', 1);
-
-                        if (performance.now() - lastYield > YIELD_MS) {
-                            await new Promise((r) => requestAnimationFrame(r));
-                            if (token !== buildTokenRef.current) return false;
-                            lastYield = performance.now();
-                        }
+                const built = await buildModelMeshes(
+                    { data, width: fullW, height: fullH },
+                    bbox,
+                    {
+                        layerHeight,
+                        slicerFirstLayerHeight,
+                        colorSliceHeights,
+                        colorOrder,
+                        swatches,
+                        filamentSwatches,
+                        pixelSize,
+                        heightScale,
+                        smoothMeshingStrength: buildSmoothMeshingStrength,
+                        autoPaintEnabled,
+                        autoPaintTotalHeight,
+                        autoPaintFinalStack,
+                        multiHeadPlan,
+                        enhancedColorMatch,
+                        preserveSeparation,
+                        separationMaxDeltaE,
+                        heightDithering,
+                        ditherLineWidth,
+                        flatPaint,
+                        flatPaintFaceUp,
+                        regionStackPlan,
+                        filler,
+                    },
+                    {
+                        isCurrent: () => token === buildTokenRef.current,
+                        yieldFrame: () =>
+                            new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+                        onStep: pushBuildOverlayStep,
+                        onProgress: pushProgress,
+                        // Slab and multi-head parts appear as they finish.
+                        onMesh: (mesh) => modelGroup.add(mesh),
                     }
-                    for (const mesh of builtLayerMeshes) {
-                        if (mesh) modelGroup.add(mesh);
-                    }
-                    return true;
-                };
-
-                if (autoPaintEnabled && autoPaintTotalHeight && autoPaintTotalHeight > 0) {
-                    // === AUTO-PAINT MODE ===
-                    const pixelHeightMap = new Float32Array(boxW * boxH);
-                    const minimumSurfaceHeight =
-                        autoPaintFinalStack?.palette.find(
-                            (entry) => entry.surfaceEligible !== false
-                        )?.height ??
-                        cumulativeHeights[0] ??
-                        0;
-
-                    if (regionStackPlan) {
-                        // Per-region stacks label pixels by target color below;
-                        // each region's own stack sets its height.
-                    } else if (multiHeadPlan && autoPaintFinalStack) {
-                        // Analysis uses the final printable target assignments,
-                        // including when enhanced matching is off. Preserve those
-                        // surface heights while changing each pixel's filament path.
-                        const maxHeight = cumulativeHeights[cumulativeHeights.length - 1];
-                        const targets = createMultiHeadTargetHeightCache(
-                            autoPaintFinalStack,
-                            multiHeadPlan.colorLayerFilaments.keys(),
-                            minimumSurfaceHeight,
-                            maxHeight,
-                            heightDithering && !preserveSeparation ? { layerHeight } : undefined
-                        );
-                        for (let y = 0; y < boxH; y++) {
-                            for (let x = 0; x < boxW; x++) {
-                                const source = ((minY + y) * fullW + minX + x) * 4;
-                                if (!data[source + 3]) continue;
-                                const key =
-                                    (data[source] << 16) |
-                                    (data[source + 1] << 8) |
-                                    data[source + 2];
-                                const height = targets.get(key);
-                                if (height === undefined)
-                                    throw new Error(translate('printing:multiHead.invalidPlan'));
-                                pixelHeightMap[y * boxW + x] = height;
-                            }
-                            pushScanDetail(
-                                'Mapping image colors to printable heights',
-                                (y + 1) / boxH
-                            );
-                            if (performance.now() - lastYield > YIELD_MS) {
-                                await new Promise((resolve) => requestAnimationFrame(resolve));
-                                if (token !== buildTokenRef.current) return;
-                                lastYield = performance.now();
-                            }
-                        }
-                        quantizeHeightMap(pixelHeightMap, boxW, boxH, {
-                            layerHeight,
-                            slicerFirstLayerHeight,
-                            minModelH: minimumSurfaceHeight,
-                            maxModelH: maxHeight,
-                            heightDithering: heightDithering && !preserveSeparation,
-                            ditherLineWidth,
-                            pixelSize,
-                        });
-                    } else if (enhancedColorMatch) {
-                        // Pre-compute Lab + cumulative height for every virtual swatch
-                        const swatchEntries: Array<{
-                            lab: { L: number; a: number; b: number };
-                            rgb: { r: number; g: number; b: number };
-                            height: number;
-                        }> = [];
-                        for (let si = 0; si < swatches.length; si++) {
-                            const entry = autoPaintFinalStack?.palette[si];
-                            if (entry?.surfaceEligible === false) continue;
-                            const rgb = hexToRGB(swatches[si].hex);
-                            swatchEntries.push({
-                                lab: entry
-                                    ? {
-                                          L: entry.predictedLab[0],
-                                          a: entry.predictedLab[1],
-                                          b: entry.predictedLab[2],
-                                      }
-                                    : srgbChannelsToLab(rgb[0], rgb[1], rgb[2]),
-                                rgb: { r: rgb[0], g: rgb[1], b: rgb[2] },
-                                height: cumulativeHeights[si] || 0,
-                            });
-                        }
-
-                        // Pre-scan image luminance range for flat-zone sub-detail,
-                        // and (in separation mode) the distinct image colors.
-                        let imgMinLum = 1,
-                            imgMaxLum = 0;
-                        const sepColors = preserveSeparation
-                            ? new Map<
-                                  number,
-                                  { lab: { L: number; a: number; b: number }; weight: number }
-                              >()
-                            : null;
-                        for (let py = minY; py < minY + boxH; py++) {
-                            for (let px = minX; px < minX + boxW; px++) {
-                                const idx = (py * fullW + px) * 4;
-                                if (data[idx + 3] === 0) continue;
-                                const pr0 = data[idx],
-                                    pg0 = data[idx + 1],
-                                    pb0 = data[idx + 2];
-                                const lum = getLuminance(pr0, pg0, pb0);
-                                if (lum < imgMinLum) imgMinLum = lum;
-                                if (lum > imgMaxLum) imgMaxLum = lum;
-                                if (sepColors) {
-                                    const key =
-                                        ((pr0 & 0xff) << 16) | ((pg0 & 0xff) << 8) | (pb0 & 0xff);
-                                    const existing = sepColors.get(key);
-                                    if (existing) existing.weight++;
-                                    else
-                                        sepColors.set(key, {
-                                            lab: srgbChannelsToLab(pr0, pg0, pb0),
-                                            weight: 1,
-                                        });
-                                }
-                            }
-                        }
-                        if (imgMaxLum <= imgMinLum) imgMaxLum = imgMinLum + 0.001;
-                        const imgLumRange = imgMaxLum - imgMinLum;
-
-                        const maxModelH = cumulativeHeights[cumulativeHeights.length - 1] || 1;
-                        const minModelH = minimumSurfaceHeight;
-                        const projectHeight = createHeightProjector(
-                            swatchEntries,
-                            imgMinLum,
-                            imgLumRange,
-                            minModelH,
-                            maxModelH
-                        );
-
-                        // Separation mode: assign each distinct image color to a
-                        // DISTINCT printable color through the shared mapper, so no
-                        // two image colors collapse onto the same surface color.
-                        const separationHeights = new Map<number, number>();
-                        if (sepColors && sepColors.size > 0) {
-                            const sepPalette = swatchEntries;
-                            const keys = [...sepColors.keys()];
-                            const sepTargets: WeightedLab[] = keys.map((key) => {
-                                const c = sepColors.get(key)!;
-                                return { L: c.lab.L, a: c.lab.a, b: c.lab.b, weight: c.weight };
-                            });
-                            const mapped = mapTargetsToPrintablePalette(sepPalette, sepTargets, {
-                                preserveSeparation: true,
-                                separationMaxDeltaE:
-                                    autoPaintFinalStack?.settings.separationMaxDeltaE ??
-                                    separationMaxDeltaE,
-                            });
-                            mapped.forEach((m, i) => {
-                                separationHeights.set(
-                                    keys[i],
-                                    Math.max(minModelH, Math.min(maxModelH, m.projectedHeight))
-                                );
-                            });
-                        }
-
-                        // --- Pass 1: Compute per-color height targets ---
-                        // Keep fractional targets until spatial dithering in Pass 2.
-                        // Without dithering, preserve the shared mapper's discrete
-                        // choices. With dithering, recover fractional targets only
-                        // between adjacent layers around those choices. Otherwise
-                        // this cache bypasses projection and makes dithering a no-op.
-                        const colorHeightCache = autoPaintFinalStack
-                            ? createFinalStackTargetHeightCache(
-                                  autoPaintFinalStack.targetMappings,
-                                  minModelH,
-                                  maxModelH,
-                                  heightDithering && !preserveSeparation
-                                      ? { palette: autoPaintFinalStack.palette, layerHeight }
-                                      : undefined
-                              )
-                            : new Map<number, number>();
-                        for (const [key, height] of separationHeights) {
-                            if (!colorHeightCache.has(key)) colorHeightCache.set(key, height);
-                        }
-
-                        for (let py = minY; py < minY + boxH; py++) {
-                            for (let px = minX; px < minX + boxW; px++) {
-                                const idx = (py * fullW + px) * 4;
-                                const a = data[idx + 3];
-                                const mapIdx = (py - minY) * boxW + (px - minX);
-                                if (a === 0) {
-                                    pixelHeightMap[mapIdx] = 0;
-                                    continue;
-                                }
-
-                                const pr = data[idx],
-                                    pg = data[idx + 1],
-                                    pb = data[idx + 2];
-                                const cacheKey =
-                                    ((pr & 0xff) << 16) | ((pg & 0xff) << 8) | (pb & 0xff);
-                                const cached = colorHeightCache.get(cacheKey);
-                                if (cached !== undefined) {
-                                    pixelHeightMap[mapIdx] = cached;
-                                    continue;
-                                }
-
-                                const targetHeight = projectHeight(pr, pg, pb);
-                                pixelHeightMap[mapIdx] = targetHeight;
-                                colorHeightCache.set(cacheKey, targetHeight);
-                            }
-                            pushScanDetail(
-                                'Mapping image colors to printable heights',
-                                (py - minY + 1) / boxH
-                            );
-                            pushProgress(
-                                layeredBuildScanProgress(py - minY, boxH, colorOrder.length)
-                            );
-                        }
-
-                        quantizeHeightMap(pixelHeightMap, boxW, boxH, {
-                            layerHeight,
-                            slicerFirstLayerHeight,
-                            minModelH,
-                            maxModelH,
-                            heightDithering: heightDithering && !preserveSeparation,
-                            ditherLineWidth,
-                            pixelSize,
-                        });
-                    } else {
-                        // === STANDARD: Luminance-based mapping ===
-                        // First, find the luminance range of the image
-                        let minLum = 1,
-                            maxLum = 0;
-                        for (let py = minY; py < minY + boxH; py++) {
-                            for (let px = minX; px < minX + boxW; px++) {
-                                const idx = (py * fullW + px) * 4;
-                                const a = data[idx + 3];
-                                if (a > 0) {
-                                    const lum = getLuminance(
-                                        data[idx],
-                                        data[idx + 1],
-                                        data[idx + 2]
-                                    );
-                                    minLum = Math.min(minLum, lum);
-                                    maxLum = Math.max(maxLum, lum);
-                                }
-                            }
-                        }
-                        if (maxLum <= minLum) maxLum = minLum + 0.001;
-
-                        for (let py = minY; py < minY + boxH; py++) {
-                            for (let px = minX; px < minX + boxW; px++) {
-                                const idx = (py * fullW + px) * 4;
-                                const a = data[idx + 3];
-                                const mapIdx = (py - minY) * boxW + (px - minX);
-                                if (a === 0) {
-                                    pixelHeightMap[mapIdx] = 0;
-                                    continue;
-                                }
-
-                                const lum = getLuminance(data[idx], data[idx + 1], data[idx + 2]);
-                                const normalizedLum = (lum - minLum) / (maxLum - minLum);
-
-                                const firstLayerH = Math.max(
-                                    minimumSurfaceHeight,
-                                    slicerFirstLayerHeight,
-                                    colorSliceHeights[colorOrder[0]] || slicerFirstLayerHeight
-                                );
-                                let pixelHeight =
-                                    firstLayerH +
-                                    normalizedLum * (autoPaintTotalHeight - firstLayerH);
-
-                                // Snap to layer height grid
-                                if (layerHeight > 0) {
-                                    const delta = Math.max(0, pixelHeight - slicerFirstLayerHeight);
-                                    pixelHeight =
-                                        slicerFirstLayerHeight +
-                                        Math.round(delta / layerHeight) * layerHeight;
-                                    pixelHeight = Math.max(minimumSurfaceHeight, pixelHeight);
-                                }
-
-                                pixelHeightMap[mapIdx] = pixelHeight;
-                            }
-                            pushScanDetail(
-                                'Mapping image luminance to printable heights',
-                                (py - minY + 1) / boxH
-                            );
-                            pushProgress(
-                                layeredBuildScanProgress(py - minY, boxH, colorOrder.length)
-                            );
-                        }
-                    }
-
-                    if (flatPaint || regionStackPlan) {
-                        // === SLAB LAYOUTS: several filaments side by side per layer ===
-                        // Flat Paint face-down reverses and mirrors each color stack
-                        // under a clear carrier. Face-up keeps the normal stack order,
-                        // does not mirror it, and fills beneath shorter columns.
-                        // Per-region stacks give each target color its own stack,
-                        // in relief or in either Flat Paint orientation.
-                        const flatPaintOrientation = flatPaintFaceUp ? 'face-up' : 'face-down';
-                        const carrierThickness = Math.max(slicerFirstLayerHeight, layerHeight);
-                        let labelGrid: Uint16Array;
-                        let layout: ReturnType<typeof buildFlatPaintLayout>;
-                        if (regionStackPlan) {
-                            const orientation = flatPaint ? flatPaintOrientation : 'relief';
-                            labelGrid = orientFlatPaintLayerCounts(
-                                regionStackLabels({
-                                    plan: regionStackPlan,
-                                    data,
-                                    imageWidth: fullW,
-                                    minX,
-                                    minY,
-                                    width: boxW,
-                                    height: boxH,
-                                }),
-                                boxW,
-                                boxH,
-                                orientation === 'face-down' ? 'face-down' : 'face-up'
-                            );
-                            const regionLayout = (withFiller: boolean) =>
-                                buildRegionStackLayout({
-                                    plan: regionStackPlan,
-                                    labels: labelGrid,
-                                    orientation,
-                                    carrierThickness,
-                                    filler:
-                                        withFiller && filler
-                                            ? {
-                                                  hex: filler.hex,
-                                                  key: filler.filamentId,
-                                                  hiddenLayers: filler.hiddenLayers,
-                                              }
-                                            : undefined,
-                                });
-                            layout = regionLayout(true);
-                            if (filler) {
-                                fillerSummary = summarizeLayoutFiller(
-                                    filler.filamentId,
-                                    layout,
-                                    regionLayout(false),
-                                    layerHeight,
-                                    regionStackPlan.maxFilamentsPerLayer
-                                );
-                            }
-                        } else {
-                            const rawCounts = flatPaintFaceUp
-                                ? heightMapToLayerCounts(pixelHeightMap, cumulativeHeights)
-                                : heightMapToFlatPaintLayerCounts(
-                                      pixelHeightMap,
-                                      cumulativeHeights,
-                                      layerHeight
-                                  );
-                            labelGrid = orientFlatPaintLayerCounts(
-                                rawCounts,
-                                boxW,
-                                boxH,
-                                flatPaintOrientation
-                            );
-                            const flatLayout = (withFiller: boolean) =>
-                                buildFlatPaintLayout({
-                                    layerCounts: labelGrid,
-                                    width: boxW,
-                                    height: boxH,
-                                    layerCount: colorOrder.length,
-                                    layerHeight,
-                                    carrierThickness,
-                                    orientation: flatPaintOrientation,
-                                    firstLayerThickness: carrierThickness,
-                                    layerVirtualHexes: colorOrder.map(
-                                        (swatchIdx) => swatches[swatchIdx]?.hex ?? '#888888'
-                                    ),
-                                    layerFilamentHexes: colorOrder.map(
-                                        (swatchIdx) =>
-                                            (filamentSwatches?.[swatchIdx] ?? swatches[swatchIdx])
-                                                ?.hex ?? '#888888'
-                                    ),
-                                    layerFilamentIds: autoPaintFinalStack
-                                        ? colorOrder.map(
-                                              (swatchIdx) =>
-                                                  autoPaintFinalStack.layers[swatchIdx]
-                                                      ?.filamentId ?? ''
-                                          )
-                                        : undefined,
-                                    filler: withFiller ? filler : undefined,
-                                });
-                            layout = flatLayout(true);
-                            if (filler) {
-                                fillerSummary = summarizeLayoutFiller(
-                                    filler.filamentId,
-                                    layout,
-                                    flatLayout(false),
-                                    layerHeight
-                                );
-                            }
-                        }
-
-                        const partCount = Math.max(1, layout.parts.length);
-                        flatModelHeight = layout.totalHeight;
-                        const scanSpanEnd = 1 / (colorOrder.length + 1);
-                        const pushPartDetail = (
-                            partIndex: number,
-                            label: string,
-                            progress: number
-                        ) => {
-                            const stepProgress = clampProgress(progress);
-                            pushBuildOverlayStep({
-                                stepLabel: `${regionStackPlan ? 'Region stack' : 'Flat Paint'} mesh part ${partIndex + 1} of ${partCount}: ${label}`,
-                                stepIndex: Math.min(partCount + 1, partIndex + 2),
-                                stepCount: partCount + 1,
-                                stepProgress,
-                            });
-                            pushProgress(
-                                progressInSpan(
-                                    scanSpanEnd,
-                                    1 - scanSpanEnd,
-                                    (partIndex + stepProgress) / partCount
-                                )
-                            );
-                        };
-
-                        const meshFlatMask = await createFlatPaintMesher(
-                            labelGrid,
-                            boxW,
-                            boxH,
-                            pixelSize,
-                            buildSmoothMeshingStrength
-                        );
-                        if (token !== buildTokenRef.current) return;
-                        const flatMeshCache = new WeakMap<Uint8Array, Promise<MeshData>>();
-                        const partIdxForProgress = (part: (typeof layout.parts)[number]) =>
-                            layout.parts.indexOf(part);
-                        const getFlatMaskMesh = (part: (typeof layout.parts)[number]) => {
-                            const cached = flatMeshCache.get(part.mask);
-                            if (cached) return cached;
-
-                            const promise = meshFlatMask(part.mask, {
-                                yieldIntervalMs: 8,
-                                onProgress: (progress: MeshProgress) => {
-                                    pushPartDetail(
-                                        partIdxForProgress(part),
-                                        progress.label,
-                                        progressInSpan(0, 0.9, progress.progress)
-                                    );
-                                },
-                            });
-                            flatMeshCache.set(part.mask, promise);
-                            return promise;
-                        };
-
-                        for (let partIdx = 0; partIdx < layout.parts.length; partIdx++) {
-                            const part = layout.parts[partIdx];
-                            if (token !== buildTokenRef.current) return;
-                            if (part.activeCount === 0) continue;
-
-                            // Reuse the shared XY tessellation at each slab Z range.
-                            const generatedMesh = remapMeshZRange(
-                                await getFlatMaskMesh(part),
-                                part.baseZ,
-                                part.topZ,
-                                heightScale
-                            );
-                            meshBuildMetrics.push({
-                                layerIndex: partIdx,
-                                swatchIndex: part.classIndex,
-                                activePixelCount: part.activeCount,
-                                vertexCount: generatedMesh.positions.length / 3,
-                                triangleCount: generatedMesh.indices.length / 3,
-                                metrics: generatedMesh.metrics,
-                            });
-
-                            const geom = createFlatShadedGeometry(
-                                generatedMesh.positions,
-                                generatedMesh.indices,
-                                {
-                                    activePixels: part.mask,
-                                    width: boxW,
-                                    height: boxH,
-                                    pixelSize,
-                                    topZ: part.topZ * heightScale,
-                                    compactHeightfield: false,
-                                }
-                            );
-                            const isCarrier = part.kind === 'carrier';
-                            const mat = new THREE.MeshStandardMaterial({
-                                color: part.previewHex,
-                                side: THREE.FrontSide,
-                                metalness: 0,
-                                roughness: isCarrier ? 0.3 : 0.7,
-                                flatShading: true,
-                                transparent: isCarrier,
-                                opacity: isCarrier ? 0.3 : 1,
-                            });
-
-                            const mesh = new THREE.Mesh(geom, mat);
-                            // Store slab Z range for the preview slider
-                            mesh.userData.baseZ = part.baseZ;
-                            mesh.userData.topZ = part.topZ;
-                            mesh.userData.kromacutFlatPaintHeightScale = heightScale;
-                            // Export metadata: one 3MF object per physical filament
-                            mesh.userData.kromacutExportGroup = part.exportGroup;
-                            mesh.userData.kromacutFilamentHex = part.filamentHex;
-                            mesh.userData.kromacutMaterialKey = part.exportGroup;
-                            mesh.userData.kromacutPartName = part.partName;
-                            // Preview-only color-mode toggle (never read by export).
-                            mesh.userData.kromacutPreviewVirtualHex = part.previewHex;
-                            mesh.userData.kromacutPreviewFilamentHex = part.filamentHex;
-                            modelGroup.add(mesh);
-                            pushPartDetail(partIdx, 'Part mesh complete', 1);
-
-                            if (performance.now() - lastYield > YIELD_MS) {
-                                await new Promise((r) => requestAnimationFrame(r));
-                                if (token !== buildTokenRef.current) return;
-                                lastYield = performance.now();
-                            }
-                        }
-
-                        // The preview keeps one part per class for its colors.
-                        // Export meshes each filament as one stepped solid:
-                        // touching shells make slicers trace walls.
-                        const exportParts = layout.parts;
-                        const exportGrid = labelGrid;
-                        const exportStrength = buildSmoothMeshingStrength;
-                        const exportHeightScale = heightScale;
-                        // Timers keep yielding while the window is hidden. Each
-                        // yield can wait for a preview frame, so yield rarely.
-                        const exportYield = {
-                            yieldIntervalMs: 100,
-                            onYield: () => new Promise<void>((r) => setTimeout(r, 0)),
-                        };
-                        const buildExportMeshes: BuildExportMeshes = async (onProgress) => {
-                            const meshSolid = await createFlatPaintSolidMesher(
-                                exportGrid,
-                                boxW,
-                                boxH,
-                                pixelSize,
-                                exportStrength,
-                                exportYield
-                            );
-                            const columns = layoutFilamentColumns(exportParts, boxW * boxH);
-                            const levels = columns.heights.map(
-                                (height) => height * exportHeightScale
-                            );
-                            onProgress?.(1);
-                            // Each solid is made as the export writes its object
-                            // and dropped after, so one is in memory at a time.
-                            // The last one also lets the tessellation and columns go.
-                            let shared:
-                                | {
-                                      meshSolid: typeof meshSolid;
-                                      profiles: Int32Array;
-                                      levels: number[];
-                                  }
-                                | undefined = { meshSolid, profiles: columns.profiles, levels };
-                            let unmade = columns.filaments.length;
-                            return columns.filaments.map((filament) => {
-                                const exportMesh = new THREE.Mesh();
-                                exportMesh.userData.kromacutExportGroup = filament.exportGroup;
-                                exportMesh.userData.kromacutFilamentHex = filament.filamentHex;
-                                exportMesh.userData.kromacutMaterialKey = filament.exportGroup;
-                                exportMesh.userData.kromacutPartName = filament.partName;
-                                // Self-contacts keep a vertex per side.
-                                exportMesh.userData.kromacutPreserveVertexIndices = true;
-                                const loadGeometry: LoadExportGeometry = async (onMeshProgress) => {
-                                    if (!shared) throw new Error('Export solids already made');
-                                    const data = await shared.meshSolid(
-                                        {
-                                            levels: shared.levels,
-                                            profiles: shared.profiles,
-                                            runs: filament.runs,
-                                        },
-                                        {
-                                            ...exportYield,
-                                            onProgress: (progress) =>
-                                                onMeshProgress?.(progress.progress),
-                                        }
-                                    );
-                                    if (--unmade === 0) shared = undefined;
-                                    return data;
-                                };
-                                exportMesh.userData[KROMACUT_LOAD_EXPORT_GEOMETRY] = loadGeometry;
-                                return exportMesh;
-                            });
-                        };
-                        modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES] = buildExportMeshes;
-                    } else if (multiHeadPlan) {
-                        let fillerVolume = 0;
-                        let totalVolume = 0;
-                        let fillerAlsoVisible = false;
-                        for await (const part of generateMultiHeadMeshes({
-                            plan: multiHeadPlan,
-                            data,
-                            imageWidth: fullW,
-                            minX,
-                            minY,
-                            width: boxW,
-                            height: boxH,
-                            pixelHeights: pixelHeightMap,
-                            pixelSize,
-                            heightScale,
-                            strength: buildSmoothMeshingStrength,
-                            yieldIntervalMs: 8,
-                            onYield: () =>
-                                new Promise((resolve) => requestAnimationFrame(() => resolve())),
-                            isCurrent: () => token === buildTokenRef.current,
-                            onLayerProgress: (layer, progress) =>
-                                pushLayerDetail(layer, progress.label, progress.progress),
-                            fillerLayers: filler?.colorLayers,
-                        })) {
-                            if (token !== buildTokenRef.current) {
-                                part.mesh.geometry.dispose();
-                                (part.mesh.material as THREE.Material).dispose();
-                                return;
-                            }
-                            modelGroup.add(part.mesh);
-                            meshBuildMetrics.push({
-                                layerIndex: part.layerIndex,
-                                swatchIndex: part.layerIndex,
-                                activePixelCount: part.activePixelCount,
-                                vertexCount: part.mesh.geometry.getAttribute('position').count,
-                                triangleCount: (part.mesh.geometry.index?.count ?? 0) / 3,
-                                metrics: part.metrics,
-                            });
-                            if (filler) {
-                                const volume =
-                                    part.activePixelCount *
-                                    (part.mesh.userData.topZ - part.mesh.userData.baseZ);
-                                totalVolume += volume;
-                                if (part.filler) fillerVolume += volume;
-                                else if (
-                                    normalizeHexColorValue(part.mesh.userData.kromacutFilamentHex, '') ===
-                                    filler.hex
-                                ) {
-                                    fillerAlsoVisible = true;
-                                }
-                            }
-                        }
-                        if (filler) {
-                            fillerSummary = {
-                                filamentId: filler.filamentId,
-                                share: totalVolume > 0 ? fillerVolume / totalVolume : 0,
-                                swapDelta: filler.swapDelta ?? 0,
-                                toolChangeDelta: filler.toolChangeDelta ?? 0,
-                                alsoVisible: fillerAlsoVisible,
-                                multiHead: true,
-                                ...(filler.noFreeHead ? { noFreeHead: true } : {}),
-                            };
-                        }
-                    } else {
-                        if (filler) {
-                            // Shared swap sequence: the bottom layers under every
-                            // column print in the filler.
-                            const sharedLayers = Math.min(
-                                filler.sharedLayers ?? 0,
-                                cumulativeHeights.length
-                            );
-                            const fillerTop =
-                                sharedLayers > 0 ? cumulativeHeights[sharedLayers - 1] : 0;
-                            let fillerVolume = 0;
-                            let totalVolume = 0;
-                            for (const height of pixelHeightMap) {
-                                if (!(height > 0)) continue;
-                                totalVolume += height;
-                                fillerVolume += Math.min(height, fillerTop);
-                            }
-                            fillerSummary = {
-                                filamentId: filler.filamentId,
-                                share: totalVolume > 0 ? fillerVolume / totalVolume : 0,
-                                // Absorbed runs or a filler that is also the next
-                                // filament can make this 0 or negative.
-                                swapDelta: sharedLayers > 0 ? (filler.swapDelta ?? 0) : 0,
-                                alsoVisible: !!autoPaintFinalStack?.layers.some(
-                                    (layer, index) =>
-                                        index >= sharedLayers &&
-                                        layer.filamentId === filler.filamentId
-                                ),
-                                sharedSwap: true,
-                            };
-                        }
-                        const ok = await buildReliefLayerMeshes(
-                            (_layerIndex, topZ, activePixels, y) => {
-                                let count = 0;
-                                const flippedRow = (boxH - 1 - y) * boxW;
-                                for (let x = 0; x < boxW; x++) {
-                                    const pixelHeight = pixelHeightMap[y * boxW + x];
-                                    if (
-                                        pixelHeight > 0 &&
-                                        pixelHeight >= topZ - LAYER_ACTIVATION_EPSILON
-                                    ) {
-                                        activePixels[flippedRow + x] = 1;
-                                        count++;
-                                    }
-                                }
-                                return count;
-                            },
-                            { attachPreviewHexes: true, scaleTopZ: false }
-                        );
-                        if (!ok) return;
-                    }
-                } else {
-                    // === STANDARD MODE ===
-                    const layerIndexBySwatch = new Int32Array(swatches.length).fill(-1);
-                    colorOrder.forEach((swatchIdx, pos) => {
-                        if (swatchIdx >= 0 && swatchIdx < layerIndexBySwatch.length) {
-                            layerIndexBySwatch[swatchIdx] = pos;
-                        }
-                    });
-
-                    // Precompute each pixel's swatch layer position once.
-                    const pixelLayerPos = new Int16Array(boxW * boxH).fill(-1);
-
-                    for (let y = 0; y < boxH; y++) {
-                        const rowOffset = (minY + y) * fullW;
-                        const flippedRowOffset = (boxH - 1 - y) * boxW;
-
-                        for (let x = 0; x < boxW; x++) {
-                            const idx = (rowOffset + minX + x) * 4;
-                            if (data[idx + 3] === 0) continue;
-
-                            const sIdx = nearestSwatchIndex(
-                                data[idx],
-                                data[idx + 1],
-                                data[idx + 2]
-                            );
-                            if (sIdx === -1) continue;
-
-                            pixelLayerPos[flippedRowOffset + x] = layerIndexBySwatch[sIdx];
-                        }
-
-                        pushScanDetail('Reading image color layers', (y + 1) / boxH);
-                        pushProgress(layeredBuildScanProgress(y, boxH, colorOrder.length));
-                        if (performance.now() - lastYield > YIELD_MS) {
-                            await new Promise((r) => requestAnimationFrame(r));
-                            if (token !== buildTokenRef.current) return;
-                            lastYield = performance.now();
-                        }
-                    }
-
-                    const ok = await buildReliefLayerMeshes(
-                        (layerIndex, _topZ, activePixels, y) => {
-                            let count = 0;
-                            const rowOffset = y * boxW;
-                            for (let x = 0; x < boxW; x++) {
-                                if (pixelLayerPos[rowOffset + x] >= layerIndex) {
-                                    activePixels[rowOffset + x] = 1;
-                                    count++;
-                                }
-                            }
-                            return count;
-                        },
-                        { attachPreviewHexes: false, scaleTopZ: true }
-                    );
-                    if (!ok) return;
+                );
+                if (!built) return;
+                if (built.buildExportMeshes) {
+                    modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES] = built.buildExportMeshes;
                 }
+                const flatModelHeight = built.slabHeight;
+                const meshBuildMetrics = built.layerMetrics;
 
                 if (token !== buildTokenRef.current) return;
 
@@ -1888,10 +897,13 @@ export default function ThreeDView({
 
                 // The STL export checks the mesh itself, because a newer build
                 // snapshot can be committed before this one is replaced.
-                modelGroup.userData.kromacutStlUnavailable =
-                    flatPaint || !!multiHeadPlan || !!regionStackPlan;
+                modelGroup.userData.kromacutStlUnavailable = modelStlUnavailable({
+                    flatPaint,
+                    multiHeadPlan,
+                    regionStackPlan,
+                });
                 modelGroup.userData[KROMACUT_SOURCE_IMAGE] = canvasSourceImage(img);
-                onFillerSummaryRef.current?.(autoPaintEnabled ? fillerSummary : null);
+                onFillerSummaryRef.current?.(autoPaintEnabled ? built.fillerSummary : null);
                 try {
                     (
                         window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D }
@@ -1962,30 +974,7 @@ export default function ThreeDView({
                     printableFeaturePixels.data.length === w * h * 4
                         ? printableFeaturePixels.data
                         : originalImageData;
-                let minX = w,
-                    minY = h,
-                    maxX = 0,
-                    maxY = 0;
-                for (let y = 0; y < h; y++) {
-                    for (let x = 0; x < w; x++) {
-                        const a = imgd[(y * w + x) * 4 + 3];
-                        if (a > 0) {
-                            if (x < minX) minX = x;
-                            if (y < minY) minY = y;
-                            if (x > maxX) maxX = x;
-                            if (y > maxY) maxY = y;
-                        }
-                    }
-                }
-                if (maxX < minX || maxY < minY) {
-                    minX = 0;
-                    minY = 0;
-                    maxX = w - 1;
-                    maxY = h - 1;
-                }
-                const boxW = maxX - minX + 1;
-                const boxH = maxY - minY + 1;
-                const bbox = { minX, minY, boxW, boxH };
+                const bbox = opaqueBounds({ data: imgd, width: w, height: h });
 
                 if (token !== buildTokenRef.current) return;
 

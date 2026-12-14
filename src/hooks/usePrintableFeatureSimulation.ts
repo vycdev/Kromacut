@@ -9,6 +9,7 @@ import {
     shouldRunThreeDBackgroundWork,
 } from '../lib/threeDWorkLifecycle.ts';
 import type { Swatch } from '../types';
+import { printableSwatchesFromSimulation } from '../lib/autoPaintInputs.ts';
 import type {
     PrintableFeatureWorkerRequest,
     PrintableFeatureWorkerResponse,
@@ -33,9 +34,7 @@ interface UsePrintableFeatureSimulationResult {
 }
 
 let nextPrintableFeatureRequestId = 1;
-let lastCompletedSimulation:
-    | { key: string; simulation: PrintableFeatureSimulation }
-    | undefined;
+let lastCompletedSimulation: { key: string; simulation: PrintableFeatureSimulation } | undefined;
 
 function simulationKey(
     imageSrc: string,
@@ -84,12 +83,7 @@ export function usePrintableFeatureSimulation(
         // `ready` guarantees this, while preserving the narrowed string type below.
         if (!imageSrc || !imageCanvas) return;
 
-        const cacheKey = simulationKey(
-            imageSrc,
-            pixelSizeMm,
-            lineWidthMm,
-            omitAtRiskPixels
-        );
+        const cacheKey = simulationKey(imageSrc, pixelSizeMm, lineWidthMm, omitAtRiskPixels);
         if (lastCompletedSimulation?.key === cacheKey) {
             completedKeyRef.current = cacheKey;
             setSimulation(lastCompletedSimulation.simulation);
@@ -150,14 +144,8 @@ export function usePrintableFeatureSimulation(
                         }
                     };
 
-                    worker.onmessage = (
-                        event: MessageEvent<PrintableFeatureWorkerResponse>
-                    ) => {
-                        if (
-                            cancelled ||
-                            activeWorker !== worker ||
-                            event.data.id !== requestId
-                        ) {
+                    worker.onmessage = (event: MessageEvent<PrintableFeatureWorkerResponse>) => {
+                        if (cancelled || activeWorker !== worker || event.data.id !== requestId) {
                             return;
                         }
                         worker.terminate();
@@ -167,9 +155,7 @@ export function usePrintableFeatureSimulation(
                             setSimulation(undefined);
                             setError(event.data.error ?? 'Printable-detail analysis failed');
                         } else {
-                            const simulation = concealPrintableFeatureBuffers(
-                                event.data.result
-                            );
+                            const simulation = concealPrintableFeatureBuffers(event.data.result);
                             lastCompletedSimulation = {
                                 key: cacheKey,
                                 simulation,
@@ -187,12 +173,7 @@ export function usePrintableFeatureSimulation(
                         retryOrFail('Printable-detail analysis returned an unreadable result');
                     };
 
-                    const imageData = context.getImageData(
-                        0,
-                        0,
-                        canvas.width,
-                        canvas.height
-                    );
+                    const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
                     const request: PrintableFeatureWorkerRequest = {
                         id: requestId,
                         width: canvas.width,
@@ -209,9 +190,7 @@ export function usePrintableFeatureSimulation(
             })
             .catch((loadError) => {
                 if (cancelled) return;
-                finishWithError(
-                    loadError instanceof Error ? loadError.message : String(loadError)
-                );
+                finishWithError(loadError instanceof Error ? loadError.message : String(loadError));
             });
 
         return () => {
@@ -221,38 +200,10 @@ export function usePrintableFeatureSimulation(
         };
     }, [active, enabled, imageSrc, imageCanvas, lineWidthMm, omitAtRiskPixels, pixelSizeMm]);
 
-    const printableSwatches = useMemo(() => {
-        if (!simulation) return [];
-        const sourceByHex = new Map<string, Swatch>();
-        const sourceOrder = new Map<string, number>();
-        for (const [index, swatch] of sourceSwatches.entries()) {
-            const hex = swatch.hex.toLowerCase();
-            if (!sourceByHex.has(hex)) {
-                sourceByHex.set(hex, swatch);
-                sourceOrder.set(hex, index);
-            }
-        }
-
-        return simulation.colorStats
-            .map((stat) => {
-                const source = sourceByHex.get(stat.hex);
-                return {
-                    hex: stat.hex,
-                    a: source?.a ?? 255,
-                    count: stat.count,
-                    centerWeight: stat.centerWeight,
-                    edgeWeight: stat.edgeWeight,
-                    sampleContext: source?.sampleContext,
-                } satisfies Swatch;
-            })
-            .sort((left, right) => {
-                const leftIndex = sourceOrder.get(left.hex) ?? Number.MAX_SAFE_INTEGER;
-                const rightIndex = sourceOrder.get(right.hex) ?? Number.MAX_SAFE_INTEGER;
-                return leftIndex === rightIndex
-                    ? left.hex.localeCompare(right.hex)
-                    : leftIndex - rightIndex;
-            });
-    }, [simulation, sourceSwatches]);
+    const printableSwatches = useMemo(
+        () => (simulation ? printableSwatchesFromSimulation(simulation, sourceSwatches) : []),
+        [simulation, sourceSwatches]
+    );
 
     return { simulation, printableSwatches, isComputing, error };
 }
