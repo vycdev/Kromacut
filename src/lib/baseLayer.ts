@@ -114,3 +114,25 @@ export function standardMappingFloor(
     }
     return darkest?.height ?? 0;
 }
+
+/**
+ * Highest end of standard (luminance) Auto-paint mapping: the top of the
+ * stack, where the lightest filament ends. When Max Height leaves the darkest
+ * surface at the top of a stack with a lighter base, the lightest surface
+ * below it is used instead, so light pixels map downward.
+ */
+export function standardMappingCeiling(
+    finalStack: Parameters<typeof standardMappingFloor>[0],
+    floor: number,
+    top: number
+): number {
+    if (!finalStack || !(floor > 0) || floor < top - 1e-9) return top;
+    let lightest: { height: number; L: number } | undefined;
+    for (const entry of finalStack.palette) {
+        if (entry.surfaceEligible === false) continue;
+        if (!lightest || entry.predictedLab[0] > lightest.L + 1e-9) {
+            lightest = { height: entry.height, L: entry.predictedLab[0] };
+        }
+    }
+    return lightest?.height ?? top;
+}

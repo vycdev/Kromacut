@@ -39,7 +39,8 @@ import {
     effectiveFillerFilamentId,
     resolveFillerChoice,
 } from '../lib/fillerFilament';
-import { describeBaseLayer, effectiveBaseFilamentId } from '../lib/baseLayer';
+import { baseLayerCount, describeBaseLayer, effectiveBaseFilamentId } from '../lib/baseLayer';
+import { faceDownBaseExtraThickness } from '../lib/flatPaint';
 import type {
     AutoPaintRepeatLimit,
     AutoPaintTransitionOpacity,
@@ -627,7 +628,13 @@ export default function ThreeDControls({
                           Math.max(0, activeFlatLayerCount - 1) * layerHeight
                         : 0
                     : Math.max(slicerFirstLayerHeight, layerHeight) +
-                      activeFlatLayerCount * layerHeight
+                      activeFlatLayerCount * layerHeight +
+                      (baseLayerCount(autoPaintResult?.finalStack) > 0
+                          ? faceDownBaseExtraThickness(
+                                Math.max(slicerFirstLayerHeight, layerHeight),
+                                layerHeight
+                            )
+                          : 0)
                 : estimateOrder.reduce((total, swatchIndex, position) => {
                       const height = estimateHeights[swatchIndex] ?? 0;
                       return (
@@ -642,6 +649,7 @@ export default function ThreeDControls({
             depth,
         };
     }, [
+        autoPaintResult,
         autoPaintSliceData,
         colorOrder,
         colorSliceHeights,

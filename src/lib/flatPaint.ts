@@ -279,6 +279,16 @@ export interface StackLayoutOptions {
     baseLayer?: boolean;
 }
 
+/**
+ * Face-down Flat Paint prints a base layer (#95) last, at the back. It keeps
+ * the first layer's thickness, rounded up to whole regular layers; this is
+ * how much that adds over one regular layer.
+ */
+export function faceDownBaseExtraThickness(firstLayerThickness: number, layerHeight: number) {
+    if (!(layerHeight > 0)) return 0;
+    return Math.max(0, Math.ceil(firstLayerThickness / layerHeight - 1e-6) - 1) * layerHeight;
+}
+
 const flatPaintFilamentGroup = (hex: string) => `flat-paint:filament:${hex}`;
 const flatPaintFilamentPartName = (hex: string) => `Flat Paint filament (${hex})`;
 
@@ -438,12 +448,9 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
         ...present.map((entry) => entry.layerFilamentHexes.length)
     );
 
-    // Face-down prints a base layer last, at the back. It keeps the first
-    // layer's thickness, rounded up to whole regular layers.
     const backBaseExtra =
         skip > 0 && orientation === 'face-down'
-            ? Math.max(0, Math.ceil(effectiveFirstLayerThickness / layerHeight - 1e-6) - 1) *
-              layerHeight
+            ? faceDownBaseExtraThickness(effectiveFirstLayerThickness, layerHeight)
             : 0;
     const levelBase = (level: number) => {
         if (orientation === 'face-down') {

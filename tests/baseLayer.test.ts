@@ -27,7 +27,11 @@ import {
     sharedFillerSwapLayers,
     type FillerLayer,
 } from '../src/lib/fillerFilament.ts';
-import { buildFlatPaintLayout, layoutFilamentColumns } from '../src/lib/flatPaint.ts';
+import {
+    buildFlatPaintLayout,
+    faceDownBaseExtraThickness,
+    layoutFilamentColumns,
+} from '../src/lib/flatPaint.ts';
 import { createFlatPaintSolidMesher } from '../src/lib/flatPaintMeshing.ts';
 import { getMultiHeadRoutingPlan, multiHeadBuildSnapshot } from '../src/lib/multiHeadBuild.ts';
 import { readProjectState } from '../src/lib/projectFile.ts';
@@ -570,3 +574,10 @@ for (const orientation of ['face-up', 'face-down'] as const) {
         }
     });
 }
+
+test('the face-down base keeps the first layer thickness on the regular-layer grid', () => {
+    assert.ok(Math.abs(faceDownBaseExtraThickness(0.16, 0.08) - 0.08) < 1e-9);
+    assert.ok(Math.abs(faceDownBaseExtraThickness(0.2, 0.12) - 0.12) < 1e-9);
+    assert.equal(faceDownBaseExtraThickness(0.08, 0.08), 0);
+    assert.equal(faceDownBaseExtraThickness(0.16, 0), 0);
+});

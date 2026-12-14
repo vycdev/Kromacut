@@ -49,7 +49,7 @@ import { clampProgress, layeredBuildScanProgress, progressInSpan } from './progr
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import { normalizeHexColor } from './colorUtils.ts';
 import { summarizeLayoutFiller, type FillerModel } from './fillerFilament.ts';
-import { baseLayerCount, standardMappingFloor } from './baseLayer.ts';
+import { baseLayerCount, standardMappingCeiling, standardMappingFloor } from './baseLayer.ts';
 
 export interface ModelBuildSwatch {
     hex: string;
@@ -676,6 +676,11 @@ export async function buildModelMeshes(
             if (maxLum <= minLum) maxLum = minLum + 0.001;
             // A base layer (#95) can be lighter than the colors over it.
             const luminanceFloor = standardMappingFloor(autoPaintFinalStack);
+            const luminanceCeiling = standardMappingCeiling(
+                autoPaintFinalStack,
+                luminanceFloor,
+                autoPaintTotalHeight
+            );
 
             for (let py = minY; py < minY + boxH; py++) {
                 for (let px = minX; px < minX + boxW; px++) {
@@ -697,7 +702,7 @@ export async function buildModelMeshes(
                         luminanceFloor
                     );
                     let pixelHeight =
-                        firstLayerH + normalizedLum * (autoPaintTotalHeight - firstLayerH);
+                        firstLayerH + normalizedLum * (luminanceCeiling - firstLayerH);
 
                     // Snap to layer height grid
                     if (layerHeight > 0) {
