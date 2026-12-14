@@ -112,8 +112,13 @@ export interface StackLayoutFiller {
     /**
      * How many bottom layers of a column, given bottom-up at their printed
      * thickness, the filler can print: -1 when it may not even back the column.
+     * With a base layer the column includes the base, and the count is of the
+     * layers above it.
      */
-    hiddenLayers: (layers: readonly { filamentId: string; thickness: number }[]) => number;
+    hiddenLayers: (
+        layers: readonly { filamentId: string; thickness: number }[],
+        backingThickness?: number
+    ) => number;
 }
 
 export const FLAT_PAINT_CARRIER_GROUP = 'flat-paint:carrier';
@@ -433,9 +438,20 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
         ...present.map((entry) => entry.layerFilamentHexes.length)
     );
 
+    // Face-down prints a base layer last, at the back. It keeps the first
+    // layer's thickness, rounded up to whole regular layers.
+    const backBaseExtra =
+        skip > 0 && orientation === 'face-down'
+            ? Math.max(0, Math.ceil(effectiveFirstLayerThickness / layerHeight - 1e-6) - 1) *
+              layerHeight
+            : 0;
     const levelBase = (level: number) => {
         if (orientation === 'face-down') {
-            return effectiveCarrierThickness + level * layerHeight;
+            return (
+                effectiveCarrierThickness +
+                level * layerHeight +
+                (level >= effectiveLayerCount ? backBaseExtra : 0)
+            );
         }
         if (level <= 0) return 0;
         return effectiveFirstLayerThickness + (level - 1) * layerHeight;
@@ -478,12 +494,19 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
         const ids = entry.layerFilamentIds;
         const k = entry.layerFilamentHexes.length;
         if (!filler || !ids || ids.length < k || k <= skip) return -1;
-        const layers = Array.from({ length: k - skip }, (_, offset) => {
-            const layer = skip + offset;
+        const layers = Array.from({ length: k }, (_, layer) => {
             const level = levelOfLayer(k, layer);
             return { filamentId: ids[layer], thickness: levelBase(level + 1) - levelBase(level) };
         });
-        return Math.min(k - 1 - skip, filler.hiddenLayers(layers));
+        // Over a base, the backing lies between it and the column, so the
+        // filler there is as thick as that backing plus the layers it takes.
+        const backing =
+            skip > 0 && orientation === 'face-up'
+                ? levelBase(effectiveLayerCount - k + 1) - levelBase(1)
+                : skip > 0 && orientation === 'face-down'
+                  ? levelBase(effectiveLayerCount - 1) - levelBase(k - 1)
+                  : 0;
+        return Math.min(k - 1 - skip, filler.hiddenLayers(layers, Math.max(0, backing)));
     };
 
     /**

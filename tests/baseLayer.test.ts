@@ -6,15 +6,22 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { generateAutoLayers, hexToRgb, rgbToLab } from '../src/lib/autoPaint.ts';
+import { deltaE2000 } from '../src/lib/colorDifference.ts';
+import {
+    createPriorEffectiveOpticsModel,
+    predictEffectiveAutoPaintColor,
+} from '../src/lib/effectiveOptics.ts';
+import { createHiddenLayerCounter } from '../src/lib/fillerFilament.ts';
 import {
     baseLayerCount,
     describeBaseLayer,
+    standardMappingFloor,
     effectiveBaseFilamentId,
     normalizeBaseFilamentId,
 } from '../src/lib/baseLayer.ts';
 import {
-    aboveBaseLayerCounter,
     applyMultiHeadFiller,
+    hiddenFillerLayers,
     resolveFillerChoice,
     sharedFillerLayers,
     sharedFillerSwapLayers,
@@ -139,6 +146,49 @@ test('Max Height includes the base layer', () => {
     assert.ok(capped.totalHeight <= 0.48 + 1e-9);
 });
 
+test('standard mapping puts the darkest pixels on the darkest surface above a light base', () => {
+    assert.equal(standardMappingFloor(run().finalStack), 0);
+    // A base that the sequence starts on anyway changes nothing.
+    assert.equal(run('black').finalStack.settings.baseZoneAdded, undefined);
+    assert.equal(standardMappingFloor(run('black').finalStack), 0);
+    assert.equal(run('white').finalStack.settings.baseZoneAdded, true);
+    // Red starts this sequence, and gray over it reads darker than red: picking
+    // red as the base must not lift every pixel onto the gray top.
+    const redGray = (base?: string) =>
+        generateAutoLayers(
+            [
+                { id: 'red', color: '#FF0000', td: 0.08 },
+                { id: 'gray', color: '#555555', td: 0.2 },
+            ],
+            [{ hex: '#FF0000' }, { hex: '#555555' }],
+            LAYER_HEIGHT,
+            FIRST_LAYER,
+            undefined,
+            false,
+            false,
+            { algorithm: 'balanced' },
+            undefined,
+            base
+        ).finalStack;
+    assert.equal(redGray().layers[0].filamentId, 'red');
+    assert.equal(redGray('red').settings.baseFilamentId, 'red');
+    assert.equal(standardMappingFloor(redGray('red')), 0);
+    assert.deepEqual(
+        redGray('red').layers.map((layer) => layer.filamentId),
+        redGray().layers.map((layer) => layer.filamentId)
+    );
+    const based = run('white').finalStack;
+    const floor = standardMappingFloor(based);
+    assert.ok(floor > FIRST_LAYER, `floor ${floor} is above the white base`);
+    const darkest = Math.min(
+        ...based.palette
+            .filter((entry) => entry.surfaceEligible !== false)
+            .map((e) => e.predictedLab[0])
+    );
+    const atFloor = based.palette.find((entry) => Math.abs(entry.height - floor) < 1e-9)!;
+    assert.equal(atFloor.predictedLab[0], darkest);
+});
+
 test('Print Instructions describe the base from the built stack', () => {
     const based = run('white');
     assert.deepEqual(describeBaseLayer(based.finalStack, FILAMENTS), {
@@ -159,7 +209,8 @@ test('stored base IDs are normalized; unknown or deleted IDs act as None', () =>
     assert.equal(normalizeBaseFilamentId(''), null);
     assert.equal(normalizeBaseFilamentId(7), null);
     assert.equal(normalizeBaseFilamentId(null), null);
-    assert.equal(normalizeBaseFilamentId('x'.repeat(300))!.length, 256);
+    // Long imported IDs are kept whole, so they never match another filament.
+    assert.equal(normalizeBaseFilamentId('x'.repeat(300))!.length, 300);
     assert.equal(effectiveBaseFilamentId('white', FILAMENTS), 'white');
     assert.equal(effectiveBaseFilamentId('deleted', FILAMENTS), null);
     assert.equal(effectiveBaseFilamentId(null, FILAMENTS), null);
@@ -186,27 +237,38 @@ test('projects save and reopen the base filament', () => {
 // Filler
 // ---------------------------------------------------------------------------
 
-test('the filler never judges or relabels the base layer', () => {
-    const seen: FillerLayer[][] = [];
-    const counter = aboveBaseLayerCounter((layers) => {
-        seen.push([...layers]);
-        return layers.length - 1;
-    }, 1);
-    assert.equal(counter([{ filamentId: 'white', thickness: 0.16 }]), -1);
-    assert.equal(
-        counter([
-            { filamentId: 'white', thickness: 0.16 },
-            { filamentId: 'black', thickness: 0.08 },
-            { filamentId: 'red', thickness: 0.08 },
-        ]),
-        1
-    );
-    assert.deepEqual(seen, [
-        [
-            { filamentId: 'black', thickness: 0.08 },
-            { filamentId: 'red', thickness: 0.08 },
-        ],
+test('the filler judges columns with their base and never relabels it', () => {
+    // Thin white layers over a black base: as an opaque backing a yellow
+    // filler looks hidden, but over the base it shifts the color by ΔE > 1.
+    const optics = createPriorEffectiveOpticsModel([
+        { id: 'black', color: '#111111', td: 0.08 },
+        { id: 'white', color: '#F4F4F4', td: 0.35 },
+        { id: 'red', color: '#D01C1C', td: 0.2 },
+        { id: 'yellow', color: '#E8D020', td: 0.6 },
     ]);
+    const column: FillerLayer[] = [
+        { filamentId: 'black', thickness: 0.16 },
+        { filamentId: 'white', thickness: 0.08 },
+        { filamentId: 'white', thickness: 0.08 },
+        { filamentId: 'red', thickness: 0.08 },
+        { filamentId: 'red', thickness: 0.08 },
+    ];
+    const original = predictEffectiveAutoPaintColor(optics, column)!;
+    const replaced = (n: number) => [
+        column[0],
+        ...column.slice(1, 1 + n).map((layer) => ({ ...layer, filamentId: 'yellow' })),
+        ...column.slice(1 + n),
+    ];
+    const shift = (n: number) =>
+        deltaE2000(original, predictEffectiveAutoPaintColor(optics, replaced(n))!);
+    // Judged without the base, two layers look hidden; over the base they are not.
+    assert.equal(hiddenFillerLayers(optics, 'yellow', column.slice(1)), 2);
+    assert.ok(shift(2) > 1, `ΔE ${shift(2)}`);
+    const hidden = hiddenFillerLayers(optics, 'yellow', column, 1, 1);
+    assert.ok(hidden < 2);
+    for (let n = 1; n <= hidden; n++) assert.ok(shift(n) <= 1, `n=${n} ΔE ${shift(n)}`);
+    // A base-only column has nothing to hide.
+    assert.equal(hiddenFillerLayers(optics, 'yellow', column.slice(0, 1), 1, 1), -1);
 
     // Shared swap: columns of only the base do not limit the filler, and it
     // is counted from the first layer above the base.
@@ -222,13 +284,13 @@ test('the filler never judges or relabels the base layer', () => {
     const calls: string[][] = [];
     const shared = sharedFillerLayers(stack, (layers) => {
         calls.push(layers.map((entry) => entry.filamentId));
-        return layers.length - 1;
+        return layers.length - 2;
     });
     assert.equal(shared, 1);
-    assert.ok(
-        calls.every((ids) => ids[0] === 'black'),
-        JSON.stringify(calls)
-    );
+    assert.deepEqual(calls, [
+        ['white', 'black', 'black'],
+        ['white', 'black', 'black', 'red'],
+    ]);
 });
 
 test('a filler may be the base filament; the first planned filament is still Auto', () => {
@@ -352,7 +414,8 @@ for (const orientation of ['face-up', 'face-down'] as const) {
             const layout = baseLayout(orientation, filler);
             const label = `${orientation}${filler ? ' with filler' : ''}`;
             const slab = layout.parts.filter((part) => part.kind !== 'carrier');
-            const bottom = orientation === 'face-up' ? 0 : layout.totalHeight - LAYER_HEIGHT;
+            // The base keeps the first layer's thickness, also at the back.
+            const bottom = orientation === 'face-up' ? 0 : layout.totalHeight - FIRST_LAYER;
             const top = orientation === 'face-up' ? FIRST_LAYER : layout.totalHeight;
             const outer = slab.filter(
                 (part) => Math.abs(part.baseZ - bottom) < 1e-9 || Math.abs(part.topZ - top) < 1e-9
@@ -367,6 +430,17 @@ for (const orientation of ['face-up', 'face-down'] as const) {
                 part.mask.forEach((value, i) => (covered[i] |= value));
             }
             assert.deepEqual([...covered], Array(WIDTH * HEIGHT).fill(1), label);
+            const baseSlabs = slab.filter(
+                (entry) => entry.kind === 'zone' && Math.abs(entry.baseZ - bottom) < 1e-9
+            );
+            assert.ok(baseSlabs.length > 0, `${label} has base slabs`);
+            for (const part of baseSlabs) {
+                assert.equal(part.filamentHex, '#F4F4F4');
+                assert.ok(
+                    Math.abs(part.topZ - part.baseZ - FIRST_LAYER) < 1e-9,
+                    `${label}: the base is one first layer thick, not ${part.topZ - part.baseZ}`
+                );
+            }
 
             // Each column tiles the slab with no gap or overlap.
             const start = orientation === 'face-down' ? CARRIER : 0;
@@ -432,6 +506,67 @@ for (const orientation of ['face-up', 'face-down'] as const) {
             assert.equal(object.topology.badEdgeCount, 0, `${object.name} closed`);
             assert.equal(object.topology.boundaryEdgeCount, 0, `${object.name} boundary`);
             assert.equal(object.topology.overusedEdgeCount, 0, `${object.name} overused`);
+        }
+    });
+}
+
+for (const orientation of ['face-up', 'face-down'] as const) {
+    test(`${orientation} Flat Paint filler over a base keeps each column within ΔE 1, backing included`, () => {
+        const filaments: Filament[] = [
+            { id: 'base', color: '#E7F8E6', td: 0.58 },
+            { id: 'green', color: '#09573A', td: 0.08 },
+            { id: 'purple', color: '#484098', td: 0.4 },
+        ];
+        const hex = new Map(filaments.map((filament) => [filament.color, filament.id]));
+        const optics = createPriorEffectiveOpticsModel(filaments);
+        const stack = ['base', ...Array(10).fill('green')];
+        const counts = Uint16Array.from([3, 11]);
+        const layout = buildFlatPaintLayout({
+            layerCounts: counts,
+            width: 2,
+            height: 1,
+            layerCount: stack.length,
+            layerHeight: LAYER_HEIGHT,
+            carrierThickness: CARRIER,
+            orientation,
+            firstLayerThickness: FIRST_LAYER,
+            layerVirtualHexes: stack.map((id) => filaments.find((f) => f.id === id)!.color),
+            layerFilamentHexes: stack.map((id) => filaments.find((f) => f.id === id)!.color),
+            layerFilamentIds: stack,
+            baseLayer: true,
+            filler: { hex: '#484098', hiddenLayers: createHiddenLayerCounter(optics, 'purple', 1) },
+        });
+        assert.ok(
+            layout.parts.some((part) => part.filler),
+            'the filler prints something'
+        );
+        for (let pixel = 0; pixel < counts.length; pixel++) {
+            // The printed column from the base side to the face.
+            const parts = layout.parts
+                .filter((part) => part.kind !== 'carrier' && part.mask[pixel])
+                .sort((a, b) => a.baseZ - b.baseZ);
+            if (orientation === 'face-down') parts.reverse();
+            const printed = parts.map((part) => ({
+                filamentId: part.filler ? 'purple' : hex.get(part.filamentHex.toUpperCase())!,
+                thickness: part.topZ - part.baseZ,
+            }));
+            // Without the filler, backing prints the base filament and
+            // hidden layers their own green.
+            const reference = printed.map((layer, index) => ({
+                ...layer,
+                filamentId:
+                    parts[index].kind === 'backing'
+                        ? 'base'
+                        : parts[index].filler
+                          ? 'green'
+                          : layer.filamentId,
+            }));
+            assert.ok(parts.length > 0);
+            const shift = deltaE2000(
+                predictEffectiveAutoPaintColor(optics, reference)!,
+                predictEffectiveAutoPaintColor(optics, printed)!
+            );
+            assert.ok(shift <= 1, `${orientation} pixel ${pixel}: ΔE ${shift.toFixed(3)}`);
         }
     });
 }

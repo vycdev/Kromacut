@@ -1033,6 +1033,7 @@ function buildFinalPrintableStackSnapshot(
         failOnSeparationError?: boolean;
         appearanceModel?: AppearanceRankModelV1;
         baseFilamentId?: string;
+        baseZoneAdded?: boolean;
     }
 ): FinalPrintableStackSnapshot {
     const appearanceModel = settings.appearanceModel ?? createIdentityAppearanceRankModel();
@@ -1340,7 +1341,10 @@ function buildFinalPrintableStackSnapshot(
                   }
                 : {}),
             ...(settings.baseFilamentId && stack.layers[0]?.filamentId === settings.baseFilamentId
-                ? { baseFilamentId: settings.baseFilamentId }
+                ? {
+                      baseFilamentId: settings.baseFilamentId,
+                      ...(settings.baseZoneAdded ? { baseZoneAdded: true as const } : {}),
+                  }
                 : {}),
         },
         totalHeight: stack.totalHeight,
@@ -3297,7 +3301,12 @@ export function generateAutoLayers(
         separationMaxDeltaE: optimizerOptions?.separationMaxDeltaE,
         failOnSeparationError: optimizerOptions?.failOnSeparationError,
         appearanceModel,
-        ...(baseFilament ? { baseFilamentId: baseFilament.id } : {}),
+        ...(baseFilament
+            ? {
+                  baseFilamentId: baseFilament.id,
+                  baseZoneAdded: sortedFilaments[0]?.id !== baseFilament.id,
+              }
+            : {}),
     });
     let colorSeparation: ColorSeparationReport | undefined;
     if (optimizerOptions?.preserveSeparation) {

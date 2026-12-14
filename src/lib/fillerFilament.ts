@@ -131,57 +131,82 @@ export function fillerOpticsModel(
  * filler backing under the column shows, otherwise 0 to layers.length - 1.
  * The top layer always stays. Hiding stops at the first layer that fails, so
  * every filler layer sits below every visible one.
+ *
+ * A column that starts with `baseLayers` fixed base layers (#95) keeps them:
+ * the count is of layers above the base, and the reference is the column's
+ * real color, base included. The filler then sits between the base and the
+ * rest, as thick as the layers it replaces plus `backingThickness`, the slab
+ * backing it also prints there.
  */
 export function hiddenFillerLayers(
     optics: AppearanceEffectiveOpticsModelV1,
     fillerFilamentId: string,
     layers: readonly FillerLayer[],
-    maxDeltaE: number = FILLER_MAX_DELTA_E
+    maxDeltaE: number = FILLER_MAX_DELTA_E,
+    baseLayers = 0,
+    backingThickness = 0
 ): number {
-    if (layers.length === 0) return -1;
+    if (layers.length <= baseLayers) return -1;
     const original = predictEffectiveAutoPaintColor(optics, layers);
     if (!original) return -1;
     let hidden = -1;
-    for (let n = 0; n < layers.length; n++) {
-        const color = predictEffectiveRecipeColor(optics, fillerFilamentId, layers.slice(n));
+    let fillerThickness = Math.max(0, backingThickness);
+    for (let n = 0; baseLayers + n < layers.length; n++) {
+        if (n > 0) fillerThickness += layers[baseLayers + n - 1].thickness;
+        const above = layers.slice(baseLayers + n);
+        const color =
+            baseLayers > 0
+                ? predictEffectiveAutoPaintColor(optics, [
+                      ...layers.slice(0, baseLayers),
+                      { filamentId: fillerFilamentId, thickness: fillerThickness },
+                      ...above,
+                  ])
+                : predictEffectiveRecipeColor(optics, fillerFilamentId, above);
         if (!color || deltaE2000(original, color) > maxDeltaE) break;
         hidden = n;
     }
     return hidden;
 }
 
-export type HiddenLayerCounter = (layers: readonly FillerLayer[]) => number;
+/**
+ * Counts a column's hidden layers (see hiddenFillerLayers). Slab layouts pass
+ * the backing the filler also prints between a base and the column.
+ */
+export type HiddenLayerCounter = (
+    layers: readonly FillerLayer[],
+    backingThickness?: number
+) => number;
 
-/** hiddenFillerLayers for one filler and model, cached per column. */
+/**
+ * hiddenFillerLayers for one filler and model, cached per column. Columns
+ * start with `baseLayers` base layers, which the count leaves out.
+ */
 export function createHiddenLayerCounter(
     optics: AppearanceEffectiveOpticsModelV1,
-    fillerFilamentId: string
+    fillerFilamentId: string,
+    baseLayers = 0
 ): HiddenLayerCounter {
     const cache = new Map<string, number>();
-    return (layers) => {
+    return (layers, backingThickness = 0) => {
         // Imported filament IDs may contain any character.
-        const key = JSON.stringify(layers.map((layer) => [layer.filamentId, layer.thickness]));
+        const key = JSON.stringify([
+            backingThickness,
+            layers.map((layer) => [layer.filamentId, layer.thickness]),
+        ]);
         let hidden = cache.get(key);
         if (hidden === undefined) {
-            hidden = hiddenFillerLayers(optics, fillerFilamentId, layers);
+            hidden = hiddenFillerLayers(
+                optics,
+                fillerFilamentId,
+                layers,
+                FILLER_MAX_DELTA_E,
+                baseLayers,
+                backingThickness
+            );
             cache.set(key, hidden);
         }
         return hidden;
     };
-}
-
-/**
- * A counter for columns that start with `baseLayers` fixed base layers: it
- * judges only the layers above the base, and returns how many of those the
- * filler can print (-1 when it may not even back them). A base-only column
- * has nothing to hide.
- */
-export function aboveBaseLayerCounter(
-    hiddenLayers: HiddenLayerCounter,
-    baseLayers: number
-): HiddenLayerCounter {
-    if (baseLayers <= 0) return hiddenLayers;
-    return (layers) => (layers.length <= baseLayers ? -1 : hiddenLayers(layers.slice(baseLayers)));
 }
 
 /** A filler ready for layout planning: its choice and hidden-layer counter. */
@@ -195,7 +220,10 @@ export function createFillerModel(
     filaments: readonly Filament[]
 ): FillerModel {
     const optics = fillerOpticsModel(finalStack, filaments, filler.filamentId);
-    return { ...filler, hiddenLayers: createHiddenLayerCounter(optics, filler.filamentId) };
+    return {
+        ...filler,
+        hiddenLayers: createHiddenLayerCounter(optics, filler.filamentId, filler.startLayer),
+    };
 }
 
 /**
@@ -220,7 +248,7 @@ export function sharedFillerLayers(
     let shared = Infinity;
     for (let top = start; top < layers.length && shared > 0; top++) {
         if (finalStack.layers[top].surfaceEligible === false) continue;
-        shared = Math.min(shared, Math.max(0, hiddenLayers(layers.slice(start, top + 1))));
+        shared = Math.min(shared, Math.max(0, hiddenLayers(layers.slice(0, top + 1))));
     }
     return Number.isFinite(shared) ? shared : 0;
 }
@@ -470,9 +498,9 @@ export function applyMultiHeadFiller(
         if (top < skip) continue;
         let count = Infinity;
         for (let t = Math.max(skip, bottoms.get(hex) ?? 0); t <= top && count > 0; t++) {
-            const layers = path.slice(skip, t + 1).map((filamentIndex, offset) => ({
+            const layers = path.slice(0, t + 1).map((filamentIndex, layer) => ({
                 filamentId: plan.filaments[filamentIndex]?.id ?? '',
-                thickness: thicknesses[skip + offset],
+                thickness: thicknesses[layer],
             }));
             count = Math.min(count, hiddenLayers(layers), t - skip);
         }
@@ -487,9 +515,7 @@ export function applyMultiHeadFiller(
             const top = tops.get(hex) ?? -1;
             const n = limits.get(hex) ?? 0;
             for (let layer = phase.start; layer <= Math.min(phase.end, top); layer++) {
-                needed.add(
-                    inFiller(layer, n) ? fillerId : (plan.filaments[path[layer]]?.id ?? '')
-                );
+                needed.add(inFiller(layer, n) ? fillerId : (plan.filaments[path[layer]]?.id ?? ''));
             }
         }
         return needed;
@@ -622,10 +648,10 @@ export function applyFillerToBuild(state: ThreeDControlsStateShape): ThreeDContr
     if (state.paintMode !== 'autopaint' || !finalStack) return base;
     const choice = resolveFillerChoice(fillerFilamentId, state.filaments, finalStack);
     if (!choice) return base;
-    const optics = fillerOpticsModel(finalStack, state.filaments, choice.filamentId);
-    const counter = createHiddenLayerCounter(optics, choice.filamentId);
     // A base layer (#95) keeps its filament; the filler starts above it.
     const startLayer = baseLayerCount(finalStack);
+    const optics = fillerOpticsModel(finalStack, state.filaments, choice.filamentId);
+    const counter = createHiddenLayerCounter(optics, choice.filamentId, startLayer);
     const started = startLayer > 0 ? { ...choice, startLayer } : choice;
 
     if (state.multiHeadMode) {
@@ -710,5 +736,7 @@ export function sharedFillerSwapDelta(
     fillerHex: string,
     fillerBottom = 0
 ): number {
-    return sharedFillerSwapLayers(layers, fillerTop, fillerHex, fillerBottom).length - layers.length;
+    return (
+        sharedFillerSwapLayers(layers, fillerTop, fillerHex, fillerBottom).length - layers.length
+    );
 }

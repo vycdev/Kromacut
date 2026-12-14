@@ -20,7 +20,7 @@ import { normalizeHexColor } from './colorUtils.ts';
  * Whether the ID is still in the profile is checked where it is used.
  */
 export function normalizeBaseFilamentId(value: unknown): string | null {
-    return typeof value === 'string' && value ? value.slice(0, 256) : null;
+    return typeof value === 'string' && value ? value : null;
 }
 
 /** The stored base ID when the profile still has it; None (null) otherwise. */
@@ -80,4 +80,37 @@ export function baseLayerInstructionKey(faceDown: boolean) {
     return faceDown
         ? ('printInstructions.baseBack' as const)
         : ('printInstructions.baseBottom' as const);
+}
+
+/**
+ * Lowest surface height for standard (luminance) Auto-paint mapping. Without
+ * a base the darkest pixels sit on the first surface, the darkest filament.
+ * A base can be lighter than the color planned over it, so the darkest
+ * pixels go to the darkest predicted surface instead; 0 means no floor.
+ * When the sequence itself starts on the base filament, nothing changes.
+ */
+export function standardMappingFloor(
+    finalStack:
+        | {
+              settings?: { baseFilamentId?: string; baseZoneAdded?: true };
+              layers: readonly { filamentId: string }[];
+              palette: readonly {
+                  surfaceEligible?: boolean;
+                  height: number;
+                  predictedLab: readonly [number, number, number];
+              }[];
+          }
+        | null
+        | undefined
+): number {
+    // A sequence that starts on the base filament plans as without a base.
+    if (!finalStack?.settings?.baseZoneAdded || baseLayerCount(finalStack) === 0) return 0;
+    let darkest: { height: number; L: number } | undefined;
+    for (const entry of finalStack.palette) {
+        if (entry.surfaceEligible === false) continue;
+        if (!darkest || entry.predictedLab[0] < darkest.L - 1e-9) {
+            darkest = { height: entry.height, L: entry.predictedLab[0] };
+        }
+    }
+    return darkest?.height ?? 0;
 }
