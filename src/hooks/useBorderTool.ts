@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { hexLuminance } from '../lib/colorUtils';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import { recordHistoryOp } from '../lib/historySteps';
 import {
     clampBorderWidth,
     loadBorderPrefs,
@@ -86,7 +87,11 @@ export function useBorderTool({
     const [applying, setApplying] = useState(false);
 
     const updatePrefs = useCallback((patch: Partial<BorderToolPrefs>) => {
-        setPrefs((prev) => ({ ...prev, ...patch, width: clampBorderWidth(patch.width ?? prev.width) }));
+        setPrefs((prev) => ({
+            ...prev,
+            ...patch,
+            width: clampBorderWidth(patch.width ?? prev.width),
+        }));
     }, []);
     useEffect(() => saveBorderPrefs(prefs), [prefs]);
 
@@ -161,7 +166,10 @@ export function useBorderTool({
     );
 
     const computePreview = useCallback(
-        () => (imageCanvas && color ? runBorder(imageCanvas, prefs, color, key) : Promise.resolve(null)),
+        () =>
+            imageCanvas && color
+                ? runBorder(imageCanvas, prefs, color, key)
+                : Promise.resolve(null),
         [imageCanvas, color, prefs, key, runBorder]
     );
     const stopPicking = useCallback(() => setPicking(false), []);
@@ -180,14 +188,23 @@ export function useBorderTool({
         current &&
         (current.canvas.width !== current.from.width ||
             current.canvas.height !== current.from.height)
-            ? { from: current.from, to: { width: current.canvas.width, height: current.canvas.height } }
+            ? {
+                  from: current.from,
+                  to: { width: current.canvas.width, height: current.canvas.height },
+              }
             : null;
     const maxSide = useMemo(() => importMaxSquareSide(), []);
     const tooLarge =
         !!grownSize &&
         !fitsImageCanvasLimits(grownSize.to.width, grownSize.to.height, maxSide * maxSide);
     const canApply =
-        active && !blocked && !applying && !!color && !!imageSrc && !tooLarge && current?.changedPixels !== 0;
+        active &&
+        !blocked &&
+        !applying &&
+        !!color &&
+        !!imageSrc &&
+        !tooLarge &&
+        current?.changedPixels !== 0;
 
     const apply = useCallback(async () => {
         if (!canApply || !imageCanvas || !color || hasPendingTouchUps()) return;
@@ -203,20 +220,30 @@ export function useBorderTool({
             if (!isCurrent()) return;
             const result =
                 current ??
-                (await runBorder(imageCanvas, prefs, color, key, (f) => onProgress(0.01 + 0.89 * f)));
+                (await runBorder(imageCanvas, prefs, color, key, (f) =>
+                    onProgress(0.01 + 0.89 * f)
+                ));
             if (!result || !isCurrent()) return;
             if (result !== current) {
                 setPreview(result);
                 clearFailed();
             }
             if (result.changedPixels === 0) return;
-            if (!fitsImageCanvasLimits(result.canvas.width, result.canvas.height, maxSide * maxSide))
+            if (
+                !fitsImageCanvasLimits(result.canvas.width, result.canvas.height, maxSide * maxSide)
+            )
                 return;
             onProgress(0.92);
             const blob = await canvasToPngBlob(result.canvas);
             if (!blob || !isCurrent()) return;
             onProgress(1);
-            commitImage(createHistoryImageUrl(blob), result.canvas);
+            const url = createHistoryImageUrl(blob);
+            recordHistoryOp(url, imageSrc, {
+                type: 'border',
+                ...prefs,
+                color: hexToRgb(color),
+            });
+            commitImage(url, result.canvas);
             onClose();
         } catch (err) {
             if (isCurrent()) console.warn('Adding border failed', err);
@@ -227,6 +254,7 @@ export function useBorderTool({
     }, [
         canApply,
         imageCanvas,
+        imageSrc,
         color,
         hasPendingTouchUps,
         beginProcessingEdit,

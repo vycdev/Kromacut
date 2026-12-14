@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import { recordHistoryOp } from '../lib/historySteps';
 import {
     clampRoundEdgesRadius,
     loadRoundEdgesPrefs,
@@ -124,7 +125,9 @@ export function useRoundEdgesTool({
             if (!blob) throw new Error('PNG encoding failed');
             if (!isCurrent()) return;
             onProgress(1);
-            commitImage(createHistoryImageUrl(blob), current.canvas);
+            const url = createHistoryImageUrl(blob);
+            recordHistoryOp(url, imageSrc, { type: 'roundEdges', ...prefs });
+            commitImage(url, current.canvas);
             onClose();
         } catch (err) {
             if (!isCurrent()) return;
@@ -137,6 +140,8 @@ export function useRoundEdgesTool({
     }, [
         canApply,
         current,
+        imageSrc,
+        prefs,
         imageCanvas,
         hasPendingTouchUps,
         beginProcessingEdit,

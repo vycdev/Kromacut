@@ -9,6 +9,7 @@ import { canvasToPngBlob } from './canvasTools';
 import { openModelInSlicer, type SlicerApp } from '../lib/desktopSlicer';
 import type * as THREE from 'three';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import { recordHistoryOp } from '../lib/historySteps';
 import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
 
 export interface UseAppHandlersParams {
@@ -358,6 +359,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                     const outBlob = await canvasToPngBlob(c);
                     if (!outBlob || !current()) return;
                     const url = createHistoryImageUrl(outBlob);
+                    recordHistoryOp(url, imageSrc, { type: 'remapColor', from, to });
                     invalidate();
                     setImage(url, true);
                 } catch (err) {
@@ -411,6 +413,10 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                     if (!current()) return;
                     if (!blob) throw new Error('The image worker returned no image');
                     const url = createHistoryImageUrl(blob);
+                    recordHistoryOp(url, imageSrc, {
+                        type: 'replaceColors',
+                        replacements: { ...replacements },
+                    });
                     invalidate();
                     setImage(url, true);
                 } catch (err) {

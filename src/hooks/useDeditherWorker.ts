@@ -12,7 +12,7 @@ import { useCallback } from 'react';
 import type { DeditherSettings } from '../lib/dedither';
 import type { DeditherJobRequest, DeditherJobResponse } from '../lib/deditherJob';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
-import { usePixelWorker } from './usePixelWorker';
+import { usePixelWorker, type PixelJob } from './usePixelWorker';
 
 export interface DeditherProgress {
     pass: number;
@@ -34,43 +34,50 @@ export interface UseDeditherWorkerResult {
 
 let warnedFallback = false;
 
+/** The worker job for one dedither; also used to replay project history. */
+export function deditherJob(
+    width: number,
+    height: number,
+    settings: DeditherSettings,
+    onProgress?: (progress: DeditherProgress) => void
+): PixelJob<DeditherJobRequest, DeditherJobResponse, Uint8ClampedArray<ArrayBuffer>> {
+    return {
+        createWorker: () =>
+            new Worker(new URL('../workers/dedither.worker.ts', import.meta.url), {
+                type: 'module',
+            }),
+        workerLabel: 'Dedither worker',
+        onMessage: (response) => {
+            if (response.type === 'progress') {
+                onProgress?.(response);
+                return;
+            }
+            if (response.type === 'error') throw new Error(response.error);
+            if (response.fallbackReason && !warnedFallback) {
+                warnedFallback = true;
+                console.warn(
+                    `Dedither used JavaScript instead of WebAssembly: ${response.fallbackReason}`
+                );
+            }
+            return new Uint8ClampedArray(response.pixels);
+        },
+        buildRequest: (id, buffer) => ({
+            id,
+            width,
+            height,
+            pixels: buffer,
+            settings,
+            backend: getWasmEnabled() ? 'wasm' : 'js',
+        }),
+    };
+}
+
 export function useDeditherWorker(): UseDeditherWorkerResult {
     const { runJob, cancel } = usePixelWorker(false);
 
     const run = useCallback<UseDeditherWorkerResult['run']>(
         (pixels, width, height, settings, onProgress) =>
-            runJob<DeditherJobRequest, DeditherJobResponse, Uint8ClampedArray<ArrayBuffer>>(
-                pixels,
-                {
-                    createWorker: () =>
-                        new Worker(new URL('../workers/dedither.worker.ts', import.meta.url), {
-                            type: 'module',
-                        }),
-                    workerLabel: 'Dedither worker',
-                    onMessage: (response) => {
-                        if (response.type === 'progress') {
-                            onProgress?.(response);
-                            return;
-                        }
-                        if (response.type === 'error') throw new Error(response.error);
-                        if (response.fallbackReason && !warnedFallback) {
-                            warnedFallback = true;
-                            console.warn(
-                                `Dedither used JavaScript instead of WebAssembly: ${response.fallbackReason}`
-                            );
-                        }
-                        return new Uint8ClampedArray(response.pixels);
-                    },
-                    buildRequest: (id, buffer) => ({
-                        id,
-                        width,
-                        height,
-                        pixels: buffer,
-                        settings,
-                        backend: getWasmEnabled() ? 'wasm' : 'js',
-                    }),
-                }
-            ),
+            runJob(pixels, deditherJob(width, height, settings, onProgress)),
         [runJob]
     );
 

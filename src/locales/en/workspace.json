@@ -113,7 +113,12 @@
         "afterResize": "After resize",
         "resizing": "Resizing...",
         "apply": "Apply",
-        "dimensions": "{{width}}x{{height}} px"
+        "dimensions": "{{width}}x{{height}} px",
+        "method": "Resize method",
+        "smooth": "Smooth",
+        "sharp": "Sharp",
+        "smoothHint": "Blends neighboring pixels. Best for photos before you reduce colors.",
+        "sharpHint": "Keeps exact colors: each pixel takes the most common color in its area. Best after reducing colors."
     },
     "paletteManager": {
         "createNewPalette": "Create new palette",
@@ -439,7 +444,11 @@
         "version": "This project version is unsupported.",
         "tooLarge": "Project exceeds size limits.",
         "replace": "Opening replaces this session. Save it first if you want to keep it.",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "unsavedTitle": "Save this project first?",
+        "unsavedDescription": "A new image starts a new project with its own undo history. Save the current project to keep its image, settings and undo steps.",
+        "unsavedSave": "Save project…",
+        "unsavedDiscard": "Don't save"
     },
     "nozzlePreview": {
         "title": "Nozzle size preview",
@@ -480,5 +489,14 @@
         "legendNearWider": "Narrow, next to a wider color that will likely take it over ({{percent}}%)",
         "legendIsolated": "Narrow with no wider color next to it: may print thin, broken or not at all ({{percent}}%)",
         "legendWide": "Dimmed: wide enough for the line"
+    },
+    "history": {
+        "rebuildingTitle": "Rebuilding undo steps",
+        "rebuildingStep": "Replaying saved edits",
+        "unreadable": "Undo steps this version can't read were left out of the project ({{steps}}).",
+        "failed": "Undo steps that couldn't be rebuilt were removed ({{steps}}).",
+        "mismatch": "Some undo steps look different from when they were saved. This project was saved with Kromacut {{version}}; open it in that version to see them exactly.",
+        "mismatchUnknown": "Some undo steps look different from when they were saved, probably because another Kromacut version saved this project.",
+        "dismiss": "Dismiss undo history notice"
     }
 }

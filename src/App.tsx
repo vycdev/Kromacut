@@ -39,6 +39,10 @@ import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
 import SLIDER_DEFS from './lib/sliderDefs';
 import ProjectControls from './components/ProjectControls';
 import { useProjectWorkspace } from './hooks/useProjectWorkspace';
+import { useProjectHistory, type HistoryNotice } from './hooks/useProjectHistory';
+import { useUnsavedProject } from './hooks/useUnsavedProject';
+import { recordHistoryOp, type HistoryOp } from './lib/historySteps';
+import { UnsavedProjectDialog } from './components/UnsavedProjectDialog';
 import {
     DEFAULT_PRINT_SETTINGS,
     loadPrintSettingsFromStorage,
@@ -379,9 +383,11 @@ function App(): React.ReactElement | null {
         setImage,
         restore: restoreImageHistory,
         replaceWorkspaceImage,
+        replaceHistoryEntries,
+        removeHistoryEntries,
         clearCurrent,
-        undo,
-        redo,
+        undo: undoImage,
+        redo: redoImage,
         canUndo,
         canRedo,
         past,
@@ -394,6 +400,20 @@ function App(): React.ReactElement | null {
         adoptImportedFile,
         importedFileFor,
     } = useImageCanvas(imageSrc, past, future);
+    const projectHistory = useProjectHistory({
+        imageSrc,
+        past,
+        future,
+        importedFileFor,
+        replaceHistoryEntries,
+        removeHistoryEntries,
+        undo: undoImage,
+        redo: redoImage,
+        appVersion: __APP_VERSION__,
+    });
+    const { undo, redo } = projectHistory;
+    const replayingHistory = projectHistory.replayProgress !== null;
+    const unsavedProject = useUnsavedProject(imageSrc, past, future);
     const { recovering: recoveringImage } = useImageSessionRecovery({
         imageSrc,
         past,
@@ -723,13 +743,24 @@ function App(): React.ReactElement | null {
         }
     };
 
-    const processingActive = isQuantizing || isDedithering || isCleaningColors || restoringProject;
+    const processingActive =
+        isQuantizing || isDedithering || isCleaningColors || restoringProject || replayingHistory;
+    // Opening a project and rebuilding its undo steps both hold the image.
+    const replayingHistoryRef = projectHistory.replayingRef;
+    const workspaceLock = useMemo(
+        () => ({
+            get current() {
+                return projectRestoreLock.current || replayingHistoryRef.current;
+            },
+        }),
+        [replayingHistoryRef]
+    );
     // A swatch merge or recolor being saved holds the image-edit lock; controls that would start
     // another image edit wait for it, like during processing.
     const [swatchRemapping, setSwatchRemapping] = useState(false);
     const imageActions = useImageEditingActions({
         imageSrc,
-        workspaceLock: projectRestoreLock,
+        workspaceLock,
         imageCanvasLoading,
         canvasPreviewRef,
         inputRef,
@@ -738,6 +769,11 @@ function App(): React.ReactElement | null {
         prepareImageCanvas,
         invalidate,
         setImage,
+        startImage: (url) => {
+            replaceWorkspaceImage(url);
+            unsavedProject.markClean({ imageSrc: url, past: 0, future: 0 });
+        },
+        adjustments,
         clearCurrent,
         resetTouchUp: () => {
             setTouchUpTool(null);
@@ -758,6 +794,25 @@ function App(): React.ReactElement | null {
         },
     });
     const { handleFiles, applyQuantize } = imageActions;
+    // A new image or the sample starts a new project. With unsaved changes, it waits until the
+    // user saves or discards them.
+    type NewImage = { kind: 'file'; file: File } | { kind: 'sample' };
+    const [pendingNewImage, setPendingNewImage] = useState<NewImage | null>(null);
+    const [savingBeforeNewImage, setSavingBeforeNewImage] = useState(false);
+    const startNewImage = (next: NewImage) => {
+        if (next.kind === 'file') {
+            void handleFiles(next.file);
+            return;
+        }
+        // A file still being checked wins over the sample.
+        if (importPending()) return;
+        focusToolsAfterLoadRef.current = true;
+        imageActions.loadBundledImage(sampleImage);
+    };
+    const requestNewImage = (next: NewImage) => {
+        if (unsavedProject.hasUnsavedChanges()) setPendingNewImage(next);
+        else startNewImage(next);
+    };
     // The pixel size a 3D build would use now: the live 3D setting once its controls have
     // mounted, otherwise the opened project's or the saved print settings.
     const getPrintPixelSizeMm = () =>
@@ -807,30 +862,45 @@ function App(): React.ReactElement | null {
                   DEFAULT_PRINT_SETTINGS),
             working3D: threeDState,
         }),
+        captureHistory: projectHistory.captureHistory,
+        onSaveStart: unsavedProject.snapshot,
+        onSaved: unsavedProject.markClean,
         cancelImport: cancelPendingImport,
         onRestoringChange: (restoring) => {
             projectRestoreLock.current = restoring;
             setRestoringProject(restoring);
         },
-        commit: (settings, src, canvas, file) => {
-            restoreProjectPalettes(settings.quantize.paletteIds, settings.quantize.palettes);
-            setAlgorithm(settings.quantize.algorithm);
-            setFinalColors(settings.quantize.finalColors);
-            setKeepDetail(settings.quantize.keepDetail);
-            setAdjustments(settings.adjustments);
-            setAdjustmentsEpoch((epoch) => epoch + 1);
-            setTouchUpTool(null);
-            setShapeEdgeTool(null);
-            setIsCropMode(false);
-            setHasValidCropSelection(false);
-            handleModeChange('2d');
-            setHasMountedThreeDControls(false);
-            setProjectPrintSettings(settings.print);
-            autoPaintWorkingStateInitializedRef.current = true;
-            restoreThreeDSettings({ ...settings.working3D, ...settings.print });
-            prepareImageCanvas(src, canvas, file);
-            invalidate();
-            replaceWorkspaceImage(src);
+        commit: (settings, src, canvas, file, history) => {
+            const steps = projectHistory.adoptHistory(history, src);
+            try {
+                restoreProjectPalettes(settings.quantize.paletteIds, settings.quantize.palettes);
+                setAlgorithm(settings.quantize.algorithm);
+                setFinalColors(settings.quantize.finalColors);
+                setKeepDetail(settings.quantize.keepDetail);
+                setAdjustments(settings.adjustments);
+                setAdjustmentsEpoch((epoch) => epoch + 1);
+                setTouchUpTool(null);
+                setShapeEdgeTool(null);
+                setIsCropMode(false);
+                setHasValidCropSelection(false);
+                handleModeChange('2d');
+                setHasMountedThreeDControls(false);
+                setProjectPrintSettings(settings.print);
+                autoPaintWorkingStateInitializedRef.current = true;
+                restoreThreeDSettings({ ...settings.working3D, ...settings.print });
+                prepareImageCanvas(src, canvas, file);
+                invalidate();
+            } catch (error) {
+                steps.discard();
+                throw error;
+            }
+            replaceWorkspaceImage(src, steps.past, steps.future);
+            steps.commit();
+            unsavedProject.markClean({
+                imageSrc: src,
+                past: steps.past.length,
+                future: steps.future.length,
+            });
         },
     });
     const closeShapeEdgeTool = useCallback(() => setShapeEdgeTool(null), []);
@@ -847,7 +917,8 @@ function App(): React.ReactElement | null {
             setProcessingStep((step) => ({ ...step, stepProgress: clamped }));
         },
     };
-    const commitImageUrl = (url: string) => {
+    const commitImageUrl = (url: string, op?: HistoryOp) => {
+        if (op) recordHistoryOp(url, imageSrc, op);
         invalidate();
         setImage(url, true);
     };
@@ -884,6 +955,14 @@ function App(): React.ReactElement | null {
         beginEdit: imageActions.beginEdit,
     });
 
+    const historyNoticeMessage = (notice: HistoryNotice) => {
+        if (notice.kind === 'unreadable')
+            return t('workspace:history.unreadable', { count: notice.count });
+        if (notice.kind === 'failed') return t('workspace:history.failed', { count: notice.count });
+        return notice.version
+            ? t('workspace:history.mismatch', { version: notice.version })
+            : t('workspace:history.mismatchUnknown');
+    };
     const imageImportErrorMessage = (error: ImageImportError) => {
         if (error.kind === 'notImage') return t('app.uploadImage');
         if (error.kind === 'tooLarge') {
@@ -973,7 +1052,7 @@ function App(): React.ReactElement | null {
     // pending import, so refuse new imports until they finish rather than drop one silently.
     const dropzone = useDropzone({
         enabled: mode === '2d' && !imageEditBusy,
-        onFile: handleFiles,
+        onFile: (file) => requestNewImage({ kind: 'file', file }),
     });
     const {
         onExportImage,
@@ -1142,7 +1221,7 @@ function App(): React.ReactElement | null {
                                 canSave={!!imageCanvas}
                                 name={project.name}
                                 onNameChange={project.setName}
-                                onCapture={project.capture}
+                                onSave={project.saveToFile}
                                 onRestore={project.restore}
                             />
                             {/* Anchor absolute screen-reader labels inside the scroller so they
@@ -1164,7 +1243,7 @@ function App(): React.ReactElement | null {
                                                 // Allow choosing this same source again after
                                                 // cropping, resizing, or other image edits.
                                                 e.currentTarget.value = '';
-                                                if (file) void handleFiles(file);
+                                                if (file) requestNewImage({ kind: 'file', file });
                                             }}
                                             className="hidden-file-input"
                                         />
@@ -1209,6 +1288,7 @@ function App(): React.ReactElement | null {
                                                 beginEdit={imageActions.beginProcessingEdit}
                                                 canvasRef={canvasPreviewRef}
                                                 onApplyResult={commitImageUrl}
+                                                adjustments={adjustments}
                                                 onWorkingChange={
                                                     imageActions.onDeditherWorkingChange
                                                 }
@@ -1417,12 +1497,9 @@ function App(): React.ReactElement | null {
                                                 dragOver={dropzone.dragOver}
                                                 disabled={processingActive || isImporting}
                                                 onChooseImage={() => inputRef.current?.click()}
-                                                onTrySample={() => {
-                                                    // A file still being checked wins over the sample.
-                                                    if (importPending()) return;
-                                                    focusToolsAfterLoadRef.current = true;
-                                                    imageActions.loadBundledImage(sampleImage);
-                                                }}
+                                                onTrySample={() =>
+                                                    requestNewImage({ kind: 'sample' })
+                                                }
                                                 focusOnMount={focusStartScreen}
                                                 onFocused={() => setFocusStartScreen(false)}
                                             />
@@ -1466,6 +1543,42 @@ function App(): React.ReactElement | null {
                                                     <X className="h-4 w-4" />
                                                 </Button>
                                             </div>
+                                        )}
+                                        {projectHistory.notice && (
+                                            <div
+                                                role="status"
+                                                data-testid="history-notice"
+                                                className="absolute bottom-4 left-4 right-4 z-30 flex items-start gap-3 rounded-md border border-amber-500/50 bg-background/95 p-4 text-sm break-words"
+                                            >
+                                                <p className="min-w-0 flex-1">
+                                                    {historyNoticeMessage(projectHistory.notice)}
+                                                </p>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={projectHistory.dismissNotice}
+                                                    aria-label={t('workspace:history.dismiss')}
+                                                    className="h-6 w-6 shrink-0 text-muted-foreground hover:text-foreground"
+                                                >
+                                                    <X className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        )}
+                                        {projectHistory.replayProgress && (
+                                            <ProgressOverlay
+                                                title={t('workspace:history.rebuildingTitle')}
+                                                stepLabel={t('workspace:history.rebuildingStep')}
+                                                stepIndex={Math.min(
+                                                    projectHistory.replayProgress.done + 1,
+                                                    projectHistory.replayProgress.total
+                                                )}
+                                                stepCount={projectHistory.replayProgress.total}
+                                                progress={
+                                                    projectHistory.replayProgress.done /
+                                                    projectHistory.replayProgress.total
+                                                }
+                                                indeterminate={false}
+                                            />
                                         )}
                                         {(isQuantizing || isDedithering || isCleaningColors) && (
                                             <ProgressOverlay
@@ -1641,6 +1754,29 @@ function App(): React.ReactElement | null {
                     {/* Update checker for Tauri desktop app */}
                     <UpdateChecker />
                 </div>
+                {pendingNewImage && (
+                    <UnsavedProjectDialog
+                        busy={savingBeforeNewImage}
+                        onCancel={() => setPendingNewImage(null)}
+                        onDiscard={() => {
+                            setPendingNewImage(null);
+                            startNewImage(pendingNewImage);
+                        }}
+                        onSave={async () => {
+                            setSavingBeforeNewImage(true);
+                            try {
+                                if (!(await project.saveToFile())) return;
+                                setPendingNewImage(null);
+                                startNewImage(pendingNewImage);
+                            } catch (error) {
+                                console.warn('Project could not be saved', error);
+                                alert(t('workspace:project.error'));
+                            } finally {
+                                setSavingBeforeNewImage(false);
+                            }
+                        }}
+                    />
+                )}
                 {desktopFile &&
                     (desktopFile.content === null || failedPaletteFileId === desktopFile.id) && (
                         <DesktopFileDialog

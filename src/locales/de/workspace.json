@@ -67,9 +67,9 @@
     "chooseCached": "Palette auswählen…"
   },
   "adjustmentsPanel": {
-        "previewRenderFailed": "Die Vorschau der Anpassungen konnte nicht berechnet werden. Das letzte verfügbare Bild wird weiterhin angezeigt.",
-        "retryPreviewRender": "Vorschau erneut versuchen",
-        "applyRenderFailed": "Die Bildanpassungen konnten nicht angewendet werden. Versuche es erneut.",
+    "previewRenderFailed": "Die Vorschau der Anpassungen konnte nicht berechnet werden. Das letzte verfügbare Bild wird weiterhin angezeigt.",
+    "retryPreviewRender": "Vorschau erneut versuchen",
+    "applyRenderFailed": "Die Bildanpassungen konnten nicht angewendet werden. Versuche es erneut.",
     "adjustments": "Bildanpassungen",
     "fineTuneImageProperties": "Bildeigenschaften fein abstimmen",
     "adjustmentsModified": "Bildanpassungen geändert",
@@ -113,7 +113,12 @@
     "afterResize": "Nach der Skalierung",
     "resizing": "Wird skaliert…",
     "apply": "Anwenden",
-    "dimensions": "{{width}}x{{height}} px"
+    "dimensions": "{{width}}x{{height}} px",
+    "method": "Skalierungsmethode",
+    "smooth": "Weich",
+    "sharp": "Scharf",
+    "smoothHint": "Mischt benachbarte Pixel. Am besten für Fotos, bevor du die Farben reduzierst.",
+    "sharpHint": "Behält exakte Farben: Jedes Pixel übernimmt die häufigste Farbe seines Bereichs. Am besten nach dem Reduzieren der Farben."
   },
   "paletteManager": {
     "createNewPalette": "Neue Palette erstellen",
@@ -439,7 +444,11 @@
     "version": "Diese Projektversion wird nicht unterstützt.",
     "tooLarge": "Projekt überschreitet die Größenbegrenzung.",
     "replace": "Öffnen ersetzt diese Sitzung. Zum Behalten zuerst speichern.",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "unsavedTitle": "Dieses Projekt zuerst speichern?",
+    "unsavedDescription": "Ein neues Bild startet ein neues Projekt mit eigenem Rückgängig-Verlauf. Speichere das aktuelle Projekt, um Bild, Einstellungen und Rückgängig-Schritte zu behalten.",
+    "unsavedSave": "Projekt speichern…",
+    "unsavedDiscard": "Nicht speichern"
   },
   "nozzlePreview": {
     "title": "Düsengrößen-Vorschau",
@@ -480,5 +489,14 @@
     "legendNearWider": "Schmal, neben einer breiteren Farbe, die ihn wahrscheinlich übernimmt ({{percent}} %)",
     "legendIsolated": "Schmal ohne breitere Nachbarfarbe: druckt eventuell dünn, unterbrochen oder gar nicht ({{percent}} %)",
     "legendWide": "Abgedunkelt: breit genug für die Linie"
+  },
+  "history": {
+    "rebuildingTitle": "Rückgängig-Schritte werden wiederhergestellt",
+    "rebuildingStep": "Gespeicherte Bearbeitungen werden wiederholt",
+    "unreadable": "Rückgängig-Schritte, die diese Version nicht lesen kann, wurden weggelassen ({{steps}}).",
+    "failed": "Rückgängig-Schritte, die nicht wiederhergestellt werden konnten, wurden entfernt ({{steps}}).",
+    "mismatch": "Einige Rückgängig-Schritte sehen anders aus als beim Speichern. Dieses Projekt wurde mit Kromacut {{version}} gespeichert; öffne es in dieser Version, um sie exakt zu sehen.",
+    "mismatchUnknown": "Einige Rückgängig-Schritte sehen anders aus als beim Speichern, vermutlich weil eine andere Kromacut-Version dieses Projekt gespeichert hat.",
+    "dismiss": "Hinweis zum Rückgängig-Verlauf schließen"
   }
 }

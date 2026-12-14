@@ -1,10 +1,13 @@
 import { useRef, useState } from 'react';
 import { canvasToPngBlob } from './canvasTools';
+import { saveBlobToFile } from './saveBlobToFile';
 import { createImageCanvas, validateCanvasImageFile } from '../lib/imageCanvas';
 import {
+    encodeProject,
     fitsProjectImage,
     inspectProjectImage,
     type ProjectFile,
+    type ProjectHistory,
     type ProjectState,
 } from '../lib/projectFile';
 
@@ -12,18 +15,43 @@ interface Options {
     blocked: boolean;
     imageCanvas: HTMLCanvasElement | null;
     captureSettings: () => ProjectState;
+    /** The undo history to save, or undefined for none. */
+    captureHistory: () => Promise<ProjectHistory | undefined>;
     cancelImport: () => void;
     onRestoringChange: (restoring: boolean) => void;
-    commit: (settings: ProjectState, src: string, canvas: HTMLCanvasElement, file: File) => void;
+    commit: (
+        settings: ProjectState,
+        src: string,
+        canvas: HTMLCanvasElement,
+        file: File,
+        history: ProjectHistory | undefined
+    ) => void;
+    /** A save finished; `startedWith` is what `onSaveStart` returned. */
+    onSaved?: (startedWith: unknown) => void;
+    onSaveStart?: () => unknown;
+}
+
+/** A file name from the project name, without characters file systems refuse. */
+export function projectFileName(name: string) {
+    return `${
+        Array.from(name)
+            .filter((c) => c.charCodeAt(0) >= 32)
+            .join('')
+            .replace(/[<>:"/\\|?*]/g, '_')
+            .trim() || 'Kromacut'
+    }.kproj`;
 }
 
 export function useProjectWorkspace({
     blocked,
     imageCanvas,
     captureSettings,
+    captureHistory,
     cancelImport,
     onRestoringChange,
     commit,
+    onSaved,
+    onSaveStart,
 }: Options) {
     const [name, setName] = useState('Kromacut');
     const inFlight = useRef(false);
@@ -36,10 +64,24 @@ export function useProjectWorkspace({
         const image = await canvasToPngBlob(imageCanvas);
         if (!image) throw new Error('image');
         await inspectProjectImage(image);
-        return { state, image };
+        const history = await captureHistory();
+        return { state, image, ...(history ? { history } : {}) };
     };
 
-    const restore = async ({ state, image }: ProjectFile) => {
+    /** Saves the project to a file the user picks. False when they cancel. */
+    const saveToFile = async (): Promise<boolean> => {
+        const startedWith = onSaveStart?.();
+        const archive = await encodeProject(await capture());
+        const saved = await saveBlobToFile(archive, {
+            defaultFileName: projectFileName(name),
+            extension: 'kproj',
+            filterName: 'Kromacut project',
+        });
+        if (saved) onSaved?.(startedWith);
+        return !!saved;
+    };
+
+    const restore = async ({ state, image, history }: ProjectFile) => {
         if (blocked || inFlight.current) throw new Error('busy');
         inFlight.current = true;
         onRestoringChange(true);
@@ -51,7 +93,7 @@ export function useProjectWorkspace({
             let canvas: HTMLCanvasElement | undefined;
             try {
                 canvas = createImageCanvas(decoded.image);
-                commit(state, decoded.url, canvas, decoded.sourceFile);
+                commit(state, decoded.url, canvas, decoded.sourceFile, history);
                 setName(state.name);
             } catch (error) {
                 URL.revokeObjectURL(decoded.url);
@@ -64,5 +106,5 @@ export function useProjectWorkspace({
         }
     };
 
-    return { name, setName, capture, restore };
+    return { name, setName, capture, saveToFile, restore };
 }

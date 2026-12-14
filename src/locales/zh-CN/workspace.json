@@ -113,7 +113,12 @@
         "afterResize": "调整后",
         "resizing": "正在调整…",
         "apply": "应用",
-        "dimensions": "{{width}}×{{height}} px"
+        "dimensions": "{{width}}×{{height}} px",
+        "method": "缩放方式",
+        "smooth": "平滑",
+        "sharp": "锐利",
+        "smoothHint": "混合相邻像素。最适合减少颜色前的照片。",
+        "sharpHint": "保留精确颜色：每个像素取其区域内最常见的颜色。最适合减少颜色之后使用。"
     },
     "paletteManager": {
         "createNewPalette": "新建调色板",
@@ -435,7 +440,11 @@
         "version": "不支持此项目版本。",
         "tooLarge": "项目超过大小限制。",
         "replace": "打开将替换当前会话。如需保留，请先保存。",
-        "cancel": "取消"
+        "cancel": "取消",
+        "unsavedTitle": "先保存此项目吗？",
+        "unsavedDescription": "新图像会开始一个拥有独立撤销历史的新项目。保存当前项目即可保留其图像、设置和撤销步骤。",
+        "unsavedSave": "保存项目…",
+        "unsavedDiscard": "不保存"
     },
     "nozzlePreview": {
         "title": "喷嘴尺寸预览",
@@ -476,5 +485,14 @@
         "legendNearWider": "过窄,旁边有更宽的颜色,很可能被其覆盖({{percent}}%)",
         "legendIsolated": "过窄,旁边没有更宽的颜色:可能打印得很细、断开或完全打印不出来({{percent}}%)",
         "legendWide": "变暗:宽度足够容纳该线"
+    },
+    "history": {
+        "rebuildingTitle": "正在重建撤销步骤",
+        "rebuildingStep": "正在重放已保存的编辑",
+        "unreadable": "此版本无法读取的撤销步骤已被省略（{{steps}}）。",
+        "failed": "无法重建的撤销步骤已被移除（{{steps}}）。",
+        "mismatch": "部分撤销步骤与保存时看起来不同。此项目由 Kromacut {{version}} 保存；在该版本中打开即可准确查看。",
+        "mismatchUnknown": "部分撤销步骤与保存时看起来不同，可能是因为此项目由其他版本的 Kromacut 保存。",
+        "dismiss": "关闭撤销历史提示"
     }
 }

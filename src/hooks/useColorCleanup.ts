@@ -10,18 +10,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { COLOR_CLEANUP_MAX_COLORS, type EdgeCleanStats } from '../lib/edgeClean';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import { recordHistoryOp, type HistoryOp } from '../lib/historySteps';
 import {
     planMergeSmallColors,
     type MergeColorStats,
     type MergeSmallColorsPlan,
 } from '../lib/mergeSmallColors';
 import { TooManyColorsError, useColorCleanupWorker } from './useColorCleanupWorker';
-import {
-    canvasSnapshotId,
-    canvasToPngBlob,
-    pixelsToCanvas,
-    readCanvasPixels,
-} from './canvasTools';
+import { canvasSnapshotId, canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
 
 export const MERGE_THRESHOLD_DEFAULT = 0.5;
 export const MERGE_THRESHOLD_MIN = 0.01;
@@ -172,6 +168,7 @@ export function useColorCleanup({
     const runAction = useCallback(
         async <T>(
             label: string,
+            op: HistoryOp,
             work: (
                 pixels: Uint8ClampedArray,
                 width: number,
@@ -200,6 +197,7 @@ export function useColorCleanup({
                 if (!blob || !isCurrent()) return null;
                 onProgress(1);
                 const url = createHistoryImageUrl(blob);
+                recordHistoryOp(url, imageSrc, op);
                 commitImage(url);
                 return { url, value: result.value };
             } catch (err) {
@@ -230,38 +228,46 @@ export function useColorCleanup({
 
     const cleanEdges = useCallback(async () => {
         const sourceUrl = imageSrc;
-        const done = await runAction('Cleaning edges', async (pixels, width, height) => {
-            const result = await runJob(
-                { kind: 'cleanEdges', width, height },
-                pixels,
-                workerProgress
-            );
-            return (
-                result && {
-                    pixels: result.stats.changedPixels > 0 ? result.pixels : null,
-                    value: result.stats,
-                }
-            );
-        });
+        const done = await runAction(
+            'Cleaning edges',
+            { type: 'cleanEdges' },
+            async (pixels, width, height) => {
+                const result = await runJob(
+                    { kind: 'cleanEdges', width, height },
+                    pixels,
+                    workerProgress
+                );
+                return (
+                    result && {
+                        pixels: result.stats.changedPixels > 0 ? result.pixels : null,
+                        value: result.stats,
+                    }
+                );
+            }
+        );
         const url = done ? (done.url ?? sourceUrl) : null;
         if (done && url) setCleanResult({ ...done.value, url });
     }, [imageSrc, runAction, runJob, workerProgress]);
 
     const mergeSmall = useCallback(async () => {
         const options = { thresholdPercent: threshold, keepThinLines };
-        await runAction('Merging small colors', async (pixels, width, height) => {
-            const result = await runJob(
-                { kind: 'mergeSmallColors', width, height, options },
-                pixels,
-                workerProgress
-            );
-            return (
-                result && {
-                    pixels: result.summary.merged > 0 ? result.pixels : null,
-                    value: result.summary,
-                }
-            );
-        });
+        await runAction(
+            'Merging small colors',
+            { type: 'mergeSmallColors', ...options },
+            async (pixels, width, height) => {
+                const result = await runJob(
+                    { kind: 'mergeSmallColors', width, height, options },
+                    pixels,
+                    workerProgress
+                );
+                return (
+                    result && {
+                        pixels: result.summary.merged > 0 ? result.pixels : null,
+                        value: result.summary,
+                    }
+                );
+            }
+        );
     }, [runAction, runJob, workerProgress, threshold, keepThinLines]);
 
     const shownCleanResult =

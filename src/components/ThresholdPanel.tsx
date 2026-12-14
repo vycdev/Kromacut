@@ -14,6 +14,7 @@ import { toHex6 } from '../lib/colorUtils';
 import { useThresholdPreview, type ThresholdRenderer } from '../hooks/useThresholdPreview';
 import { useThresholdSession, type ThresholdSessionError } from '../hooks/useThresholdSession';
 import type { ThresholdCapture } from '../types';
+import type { HistoryOp } from '../lib/historySteps';
 import { CollapsibleCard } from '@/components/CollapsibleCard';
 import {
     AlertDialog,
@@ -50,7 +51,7 @@ interface Props {
     capture: (signal: AbortSignal) => Promise<ThresholdCapture | null>;
     palettes: { id: string; label: string; colors: string[] }[];
     render: ThresholdRenderer;
-    onApply: (image: Blob) => boolean;
+    onApply: (image: Blob, op: HistoryOp) => boolean;
 }
 
 const ERROR_KEYS: Record<ThresholdSessionError, string> = {

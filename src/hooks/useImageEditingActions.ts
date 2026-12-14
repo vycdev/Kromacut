@@ -9,8 +9,15 @@ import type { useImageImport } from './useImageImport';
 import type { useImageCanvas } from './useImageCanvas';
 import type { useProcessingState } from './useProcessingState';
 import type { useQuantize } from './useQuantize';
-import { canvasToPngBlob } from './canvasTools';
+import { canvasToPngBlob, pixelsToCanvas } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import {
+    recordHistoryOp,
+    recordTextTouchUp,
+    type HistoryOp,
+    type TextTouchUp,
+} from '../lib/historySteps';
+import { resampleImage, type ResizeMode } from '../lib/resample';
 import type { ThresholdCapture } from '../types';
 
 async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
@@ -30,7 +37,11 @@ interface Params {
     prepareImageCanvas: ReturnType<typeof useImageCanvas>['prepareImageCanvas'];
     invalidate: () => void;
     setImage: (url: string, pushHistory: boolean) => void;
+    /** A new image or the sample starts a new project: history starts again from it. */
+    startImage: (url: string) => void;
     clearCurrent: () => void;
+    /** The live adjustments, which threshold captures read. */
+    adjustments: Record<string, number>;
     resetTouchUp: () => void;
     setAdjustments: (values: Record<string, number>) => void;
     resetAdjustmentsPanel: () => void;
@@ -59,7 +70,9 @@ export function useImageEditingActions({
     prepareImageCanvas,
     invalidate,
     setImage,
+    startImage,
     clearCurrent,
+    adjustments,
     resetTouchUp,
     setAdjustments,
     resetAdjustmentsPanel,
@@ -102,8 +115,9 @@ export function useImageEditingActions({
         operation.current.busy = false;
         operation.current.generation++;
     };
-    const commit = (blob: Blob) => {
+    const commit = (blob: Blob, op?: HistoryOp) => {
         const url = createHistoryImageUrl(blob);
+        if (op) recordHistoryOp(url, imageSrc, op);
         invalidate();
         setImage(url, true);
         return url;
@@ -119,7 +133,7 @@ export function useImageEditingActions({
             resetTouchUp();
             invalidate();
             prepareImageCanvas(url, canvas, sourceFile);
-            setImage(url, true);
+            startImage(url);
             onWorkspaceReplaced?.();
         });
     };
@@ -128,7 +142,7 @@ export function useImageEditingActions({
         if (!beginEdit()) return;
         resetTouchUp();
         invalidate();
-        setImage(src, true);
+        startImage(src);
         onWorkspaceReplaced?.();
     };
     const clearImage = () => {
@@ -138,7 +152,7 @@ export function useImageEditingActions({
         onWorkspaceReplaced?.();
         if (inputRef.current) inputRef.current.value = '';
     };
-    const resizeCurrentImage = async (percent: number) => {
+    const resizeCurrentImage = async (percent: number, mode: ResizeMode) => {
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current || !imageSrc) return;
         let sourceUrl: string | null = null;
@@ -154,16 +168,33 @@ export function useImageEditingActions({
                 percent
             );
             if (target.width >= img.naturalWidth && target.height >= img.naturalHeight) return;
-            const canvas = document.createElement('canvas');
-            canvas.width = target.width;
-            canvas.height = target.height;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) return;
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-            ctx.drawImage(img, 0, 0, target.width, target.height);
+            const source = document.createElement('canvas');
+            source.width = img.naturalWidth;
+            source.height = img.naturalHeight;
+            const sourceCtx = source.getContext('2d');
+            if (!sourceCtx) return;
+            sourceCtx.drawImage(img, 0, 0, source.width, source.height);
+            const data = sourceCtx.getImageData(0, 0, source.width, source.height);
+            source.width = source.height = 1;
+            // Kromacut's own resamplers give the same pixels in every browser.
+            const pixels = await resampleImage(data, target.width, target.height, mode, {
+                yieldNow: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+            });
+            if (!current()) return;
+            const canvas = pixelsToCanvas(
+                pixels.buffer as ArrayBuffer,
+                target.width,
+                target.height
+            );
             const blob = await canvasToPngBlob(canvas);
-            if (blob && current()) commit(blob);
+            canvas.width = canvas.height = 1;
+            if (blob && current())
+                commit(blob, {
+                    type: 'resize',
+                    width: target.width,
+                    height: target.height,
+                    mode,
+                });
         } catch (error) {
             if (current()) {
                 console.warn('Image resize failed', error);
@@ -173,9 +204,9 @@ export function useImageEditingActions({
             if (sourceUrl) URL.revokeObjectURL(sourceUrl);
         }
     };
-    const commitAdjustedImage = (blob: Blob) => {
+    const commitAdjustedImage = (blob: Blob, op?: HistoryOp) => {
         if (!beginEdit()) return false;
-        commit(blob);
+        commit(blob, op);
         setAdjustments(ADJUSTMENT_DEFAULTS);
         resetAdjustmentsPanel();
         return true;
@@ -198,7 +229,7 @@ export function useImageEditingActions({
             if (!current || !canvasPreviewRef.current) return;
             const blob = await canvasPreviewRef.current.exportAdjustedImageBlob?.(values);
             if (!blob || !current()) return;
-            commitAdjustedImage(blob);
+            commitAdjustedImage(blob, { type: 'adjust', adjustments: values });
         } catch (error) {
             if (current?.()) {
                 console.warn('Bake adjustments failed', error);
@@ -218,10 +249,12 @@ export function useImageEditingActions({
         if (signal.aborted) return null;
         const current = beginEdit();
         if (!current) return { error: 'busy' };
+        // The adjustments the capture renders with, recorded with the threshold step.
+        const captured = { ...adjustments };
         const image = await canvasPreviewRef.current?.captureEditedImage(signal);
         if (signal.aborted) return null;
         if (!current()) return { error: 'busy' };
-        return image ? { image } : { error: 'empty' };
+        return image ? { image, adjustments: captured } : { error: 'empty' };
     };
     /** True while an Apply is rendering; slider commits wait for it. */
     const isBakingAdjustments = () => baking.current > 0;
@@ -229,9 +262,9 @@ export function useImageEditingActions({
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current) return;
         const session = cropSession.current;
-        const blob = await canvasPreviewRef.current.exportCroppedImage();
-        if (!blob || !current() || session !== cropSession.current) return;
-        commit(blob);
+        const crop = await canvasPreviewRef.current.exportCroppedImage();
+        if (!crop || !current() || session !== cropSession.current) return;
+        commit(crop.blob, { type: 'crop', ...crop.rect });
         exitCrop();
     };
     const cancelCrop = () => {
@@ -240,14 +273,16 @@ export function useImageEditingActions({
     };
     // CanvasPreview already binds asynchronous strokes to their source and tool session.
     const touchUpGeneration = operation.current.generation;
-    const commitTouchUp = (blob: Blob) => {
+    const commitTouchUp = (blob: Blob, text?: TextTouchUp) => {
         if (
             processingActive ||
             operation.current.busy ||
             touchUpGeneration !== operation.current.generation
         )
             return;
-        return commit(blob);
+        const url = commit(blob);
+        if (text) recordTextTouchUp(url, text);
+        return url;
     };
     const applyQuantize: Params['quantize'] = async (canvasRef) => {
         const current = beginProcessingEdit();
@@ -289,7 +324,12 @@ export function useImageEditingActions({
         }
     };
     const onDeditherWorkingChange = (working: boolean) =>
-        setToolWorking(processing.setIsDedithering, working, 'Dedithering...', 'Dedithering pass 1');
+        setToolWorking(
+            processing.setIsDedithering,
+            working,
+            'Dedithering...',
+            'Dedithering pass 1'
+        );
     /** Clean edges and Merge small colors own the edit lock like Dedither does. */
     const onColorCleanupWorkingChange = (working: boolean, label: string) =>
         setToolWorking(processing.setIsCleaningColors, working, label);

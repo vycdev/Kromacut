@@ -9,13 +9,16 @@ import type { CanvasPreviewHandle } from './CanvasPreview';
 import { deditherRowProgress } from '../lib/progress';
 import { decodeImage } from '../lib/decodeImage';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import type { HistoryOp } from '../lib/historySteps';
 import { canvasToPngBlob } from '../hooks/canvasTools';
 import { useDeditherWorker } from '../hooks/useDeditherWorker';
 
 interface Props {
     beginEdit: () => (() => boolean) | null;
     canvasRef: React.RefObject<CanvasPreviewHandle | null>;
-    onApplyResult: (blobUrl: string) => void;
+    onApplyResult: (blobUrl: string, op: HistoryOp) => void;
+    /** The live adjustments the dedither reads the image with. */
+    adjustments: Record<string, number>;
     onWorkingChange?: (working: boolean) => void;
     onProgress?: (value: number) => void;
     onStepChange?: (step: {
@@ -30,6 +33,7 @@ export const DeditherPanel: React.FC<Props> = ({
     beginEdit,
     canvasRef,
     onApplyResult,
+    adjustments,
     onWorkingChange,
     onProgress,
     onStepChange,
@@ -47,6 +51,12 @@ export const DeditherPanel: React.FC<Props> = ({
         const isCurrent = beginEdit();
         if (!isCurrent) return;
         const totalPasses = Math.max(1, Math.min(10, Math.round(passes)));
+        const op: HistoryOp = {
+            type: 'dedither',
+            adjustments: { ...adjustments },
+            weight,
+            passes: totalPasses,
+        };
         setWorking(true);
         onWorkingChange?.(true);
         onStepChange?.({
@@ -113,7 +123,7 @@ export const DeditherPanel: React.FC<Props> = ({
             if (!outBlob || !isCurrent()) return;
             onProgress?.(1);
             const url = createHistoryImageUrl(outBlob);
-            onApplyResult(url);
+            onApplyResult(url, op);
         } catch (err) {
             if (isCurrent()) console.warn('Dedither failed', err);
         } finally {
@@ -126,6 +136,7 @@ export const DeditherPanel: React.FC<Props> = ({
         canvasRef,
         weight,
         passes,
+        adjustments,
         onApplyResult,
         onWorkingChange,
         onProgress,

@@ -102,23 +102,43 @@ export function useImageHistory(initial: string | null, onBeforeSet?: () => void
         setFuture(next.future);
     }, []);
 
-    // Opening a project starts a fresh history; the retained-URL effect above
-    // releases the replaced images.
+    // A new image, the sample or an opened project replaces the whole history: fresh, or the
+    // project's saved steps. The retained-URL effect above releases the replaced images.
     const replaceWorkspaceImage = useCallback(
-        (next: string) => {
+        (next: string, nextPast: string[] = [], nextFuture: string[] = []) => {
             if (onBeforeSet) onBeforeSet();
-            setPast([]);
-            setFuture([]);
+            setPast(nextPast);
+            setFuture(nextFuture);
             setImageSrc(next);
         },
         [onBeforeSet]
     );
+
+    /** Swaps history entries for others, such as rebuilt project steps for their placeholders. */
+    const replaceHistoryEntries = useCallback((replacements: ReadonlyMap<string, string>) => {
+        const swap = (list: string[]) =>
+            list.some((src) => replacements.has(src))
+                ? list.map((src) => replacements.get(src) ?? src)
+                : list;
+        setPast(swap);
+        setFuture(swap);
+    }, []);
+
+    /** Drops undo and redo entries, such as project steps that could not be rebuilt. */
+    const removeHistoryEntries = useCallback((removed: ReadonlySet<string>) => {
+        const drop = (list: string[]) =>
+            list.some((src) => removed.has(src)) ? list.filter((src) => !removed.has(src)) : list;
+        setPast(drop);
+        setFuture(drop);
+    }, []);
 
     return {
         imageSrc,
         setImage,
         restore,
         replaceWorkspaceImage,
+        replaceHistoryEntries,
+        removeHistoryEntries,
         clearCurrent,
         undo,
         redo,

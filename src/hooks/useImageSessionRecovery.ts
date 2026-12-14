@@ -5,6 +5,7 @@ import {
     pruneHistoryImageBlobs,
     revokeHistoryImageUrl,
 } from '../lib/historyImageBlobs';
+import { isPendingStep, pruneHistorySteps } from '../lib/historySteps';
 import { loadImageCanvas } from '../lib/imageCanvas';
 import { isQuotaExceeded } from '../lib/kromacutDb';
 import {
@@ -128,6 +129,9 @@ export function useImageSessionRecovery({
             const store = async (src: string, force: boolean) => {
                 // The same image can appear twice; it is stored and counted once.
                 if (src === starterSrc || kept.has(src)) return true;
+                // An opened project's step that has not been rebuilt has no pixels yet; the
+                // steps beyond it are not recovered either.
+                if (isPendingStep(src)) return false;
                 const known = saver.stored.get(src);
                 if (known) {
                     if (!force && bytes + known.size > MAX_RECOVERED_BYTES) return false;
@@ -273,6 +277,7 @@ export function useImageSessionRecovery({
         const inHistory = new Set(past.concat(future));
         if (imageSrc) inHistory.add(imageSrc);
         pruneHistoryImageBlobs(inHistory);
+        pruneHistorySteps(inHistory);
         if (imageSrc !== initialSrc || past.length > 0 || future.length > 0) {
             touchedRef.current = true;
             // The user's image wins, so save it even if recovery is still reading.

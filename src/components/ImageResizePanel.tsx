@@ -10,14 +10,17 @@ import {
     calculateImageResizeDimensions,
     clampImageResizePercent,
     DEFAULT_IMAGE_RESIZE_PERCENT,
+    loadResizeMode,
     MAX_IMAGE_RESIZE_PERCENT,
     MIN_IMAGE_RESIZE_PERCENT,
+    saveResizeMode,
 } from '../lib/imageResize';
+import { RESIZE_MODES, type ResizeMode } from '../lib/resample';
 
 interface Props {
     imageDimensions: ImageDimensions | null;
     disabled?: boolean;
-    onApply: (percent: number) => Promise<void> | void;
+    onApply: (percent: number, mode: ResizeMode) => Promise<void> | void;
 }
 
 export const ImageResizePanel: React.FC<Props> = ({
@@ -28,6 +31,11 @@ export const ImageResizePanel: React.FC<Props> = ({
     const { t } = useTranslation('workspace');
     const [percent, setPercent] = useState(DEFAULT_IMAGE_RESIZE_PERCENT);
     const [working, setWorking] = useState(false);
+    const [mode, setModeState] = useState<ResizeMode>(loadResizeMode);
+    const setMode = (next: ResizeMode) => {
+        setModeState(next);
+        saveResizeMode(next);
+    };
 
     const targetDimensions = useMemo(() => {
         if (!imageDimensions) return null;
@@ -54,7 +62,7 @@ export const ImageResizePanel: React.FC<Props> = ({
         if (applyDisabled) return;
         setWorking(true);
         try {
-            await onApply(percent);
+            await onApply(percent, mode);
         } finally {
             setWorking(false);
         }
@@ -106,6 +114,34 @@ export const ImageResizePanel: React.FC<Props> = ({
                         className="w-full"
                         disabled={working}
                     />
+                </div>
+
+                <div className="space-y-1.5">
+                    <div
+                        className="flex gap-1 rounded-md bg-muted/40 p-1"
+                        role="group"
+                        aria-label={t('imageResizePanel.method')}
+                        data-testid="image-resize-mode"
+                    >
+                        {RESIZE_MODES.map((option) => (
+                            <Button
+                                key={option}
+                                type="button"
+                                size="sm"
+                                variant={mode === option ? 'default' : 'ghost'}
+                                className="h-6 flex-1 px-2 text-xs"
+                                aria-pressed={mode === option}
+                                disabled={working}
+                                onClick={() => setMode(option)}
+                                data-testid={`image-resize-mode-${option}`}
+                            >
+                                {t(`imageResizePanel.${option}`)}
+                            </Button>
+                        ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        {t(`imageResizePanel.${mode}Hint`)}
+                    </p>
                 </div>
 
                 <div className="rounded-md border border-border/60 bg-background/60 px-3 py-2 text-xs">

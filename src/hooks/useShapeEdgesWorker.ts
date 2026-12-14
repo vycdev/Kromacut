@@ -7,10 +7,35 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { ShapeEdgesJobRequest, ShapeEdgesJobResponse } from '../lib/shapeEdgesJob';
-import { usePixelWorker } from './usePixelWorker';
+import { usePixelWorker, type PixelJob } from './usePixelWorker';
 
 type ResultOf<K extends ShapeEdgesJobRequest['kind']> = Extract<ShapeEdgesJobResponse, { type: K }>;
 export type ShapeEdgesJobInput = Omit<ShapeEdgesJobRequest, 'id' | 'pixels'>;
+
+/** The worker job for Border or Round edges; also used to replay project history. */
+export function shapeEdgesJob<J extends ShapeEdgesJobInput>(
+    job: J,
+    onProgress?: (fraction: number) => void
+): PixelJob<ShapeEdgesJobRequest, ShapeEdgesJobResponse, ResultOf<J['kind']>> {
+    return {
+        createWorker: () =>
+            new Worker(new URL('../workers/shapeEdges.worker.ts', import.meta.url), {
+                type: 'module',
+            }),
+        workerLabel: 'Shape edges worker',
+        onMessage: (response) => {
+            if (response.type === 'progress') {
+                onProgress?.(response.fraction);
+                return;
+            }
+            if (response.type === 'error') {
+                throw new Error(response.error);
+            }
+            return response as ResultOf<J['kind']>;
+        },
+        buildRequest: (id, buffer) => ({ ...job, id, pixels: buffer }) as ShapeEdgesJobRequest,
+    };
+}
 
 export function useShapeEdgesWorker() {
     const { runJob, cancel } = usePixelWorker();
@@ -20,26 +45,7 @@ export function useShapeEdgesWorker() {
             job: J,
             pixels: Uint8ClampedArray,
             onProgress?: (fraction: number) => void
-        ): Promise<ResultOf<J['kind']> | null> =>
-            runJob<ShapeEdgesJobRequest, ShapeEdgesJobResponse, ResultOf<J['kind']>>(pixels, {
-                createWorker: () =>
-                    new Worker(new URL('../workers/shapeEdges.worker.ts', import.meta.url), {
-                        type: 'module',
-                    }),
-                workerLabel: 'Shape edges worker',
-                onMessage: (response) => {
-                    if (response.type === 'progress') {
-                        onProgress?.(response.fraction);
-                        return;
-                    }
-                    if (response.type === 'error') {
-                        throw new Error(response.error);
-                    }
-                    return response as ResultOf<J['kind']>;
-                },
-                buildRequest: (id, buffer) =>
-                    ({ ...job, id, pixels: buffer }) as ShapeEdgesJobRequest,
-            }),
+        ): Promise<ResultOf<J['kind']> | null> => runJob(pixels, shapeEdgesJob(job, onProgress)),
         [runJob]
     );
 
