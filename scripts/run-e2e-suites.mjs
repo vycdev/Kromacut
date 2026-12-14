@@ -19,6 +19,9 @@ const E2E_SUITES = [
     'test:e2e:i18n:build',
 ];
 const ON_DEMAND_TAG = '@full';
+// Suites run by hand, not by test:e2e:all or CI. The coverage check still counts their configs
+// and tests, so nothing is left unreachable.
+const ON_DEMAND_SUITES = ['test:e2e:firefox'];
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const scripts = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).scripts;
@@ -79,7 +82,8 @@ function listTests(args) {
 // Fails when a Playwright config or test would be skipped by test:e2e:all.
 function checkE2eCoverage() {
     const errors = [];
-    const configs = new Set(E2E_SUITES.map((script) => configOf(suiteArgs(script))));
+    const reachable = [...E2E_SUITES, ...ON_DEMAND_SUITES];
+    const configs = new Set(reachable.map((script) => configOf(suiteArgs(script))));
     for (const file of readdirSync(root)) {
         if (/^playwright(\..+)?\.config\.ts$/.test(file) && !configs.has(file)) {
             errors.push(`${file} is not run by any suite in scripts/run-e2e-suites.mjs`);
@@ -88,7 +92,7 @@ function checkE2eCoverage() {
     let all;
     const covered = new Set();
     try {
-        for (const script of E2E_SUITES) {
+        for (const script of reachable) {
             for (const test of listTests(suiteArgs(script)).keys()) covered.add(test);
         }
         all = listTests(['test']);
