@@ -29,6 +29,7 @@ import type {
     NozzleSourceImage,
     SwatchCanvasPick,
     SwatchCanvasView,
+    ThresholdBands,
     TouchUpTool,
 } from '../types';
 import {
@@ -64,6 +65,17 @@ export interface CanvasPreviewHandle {
         adjustmentsOverride?: Record<string, number>,
         replacements?: Record<string, string>
     ) => Promise<Blob | null>;
+    /**
+     * The current image with its adjustments. Without adjustments this is a canvas copy, which
+     * skips a full-resolution PNG encode; otherwise the adjusted PNG.
+     */
+    captureEditedImage: (signal: AbortSignal) => Promise<HTMLCanvasElement | Blob | null>;
+    renderThresholdImage: (
+        source: HTMLCanvasElement | Blob,
+        bands: ThresholdBands,
+        output: 'preview' | 'png',
+        signal: AbortSignal
+    ) => Promise<HTMLCanvasElement | ImageBitmap | Blob>;
     /**
      * The adjusted image cropped to its visible pixels and sampled for the read-only nozzle
      * preview, or null while no image is shown. Never changes the image.
@@ -249,6 +261,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             nozzleSource,
             nozzlePreview,
             previewFailed,
+            render,
         } = useImageEditRenderer(imageSrc);
         const mountedRef = useRef(true);
         const activeTouchStrokeRef = useRef<ActiveTouchStroke | null>(null);
@@ -1701,6 +1714,23 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     ...(replacementsOverride ? { replacements: replacementsOverride } : {}),
                 });
             },
+            captureEditedImage: async (signal) => {
+                if (!hasCurrentImagePixels()) return null;
+                const source = originalCanvasRef.current ?? committedCanvasRef.current;
+                if (!source?.width || !source.height) return null;
+                if (adjustments && !isAllDefault(adjustments))
+                    return exportAdjusted(source, { adjustments }, signal);
+                // Copy, so a later touch-up on the live canvas cannot change this session.
+                const copy = document.createElement('canvas');
+                copy.width = source.width;
+                copy.height = source.height;
+                const ctx = copy.getContext('2d');
+                if (!ctx) return null;
+                ctx.drawImage(source, 0, 0);
+                return copy;
+            },
+            renderThresholdImage: (source, thresholds, output, signal) =>
+                render(source, { adjustments: {}, thresholds }, output, signal),
             prepareNozzleSource: async (maxSide, signal) => {
                 if (!hasCurrentImagePixels()) return null;
                 const source = originalCanvasRef.current ?? committedCanvasRef.current;

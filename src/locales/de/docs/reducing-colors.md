@@ -116,4 +116,12 @@ Klicke auf einen Vorschlag, um ihn für diese Farbe zu wählen, und klicke erneu
 
 Referenzfarben sind ungefähre sRGB-Muster aus den Farbkarten der Hersteller, keine kalibrierten Druckvorhersagen. Bildschirm, Schichtdicke und die darunterliegenden Farben verändern, wie ein gedrucktes Filament aussieht. Nutze die Vorschläge, um Spulen in die engere Wahl zu nehmen, und prüfe dann ein gedrucktes Muster. Für Farben, die aus deinen eigenen gemessenen Filamenten vorhergesagt werden, verwende [Auto-paint](auto-paint).
 
+## Live-Helligkeitsschwellen
+
+Unter **Bildfarben** findest du die Karte **Farbschwellen** mit **Schwellen bearbeiten**. Damit ordnest du die Bildhelligkeit 2–64 Farben zu. Hat das Bild bereits höchstens 8 Farben, beginnt der Editor mit diesen Farben von dunkel nach hell. Noch nicht reduzierte Bilder beginnen mit Schwarz, Grau und Weiß.
+
+Ziehe die zweifarbigen Dreiecke, verschiebe ein fokussiertes Dreieck mit den Pfeiltasten oder gib Grenzwerte von 1 bis 255 ein. Ein Pixel genau auf einer Grenze gehört zum helleren Band. Lege jede Farbe über ihr Farbfeld oder ihren Hex-Wert fest oder wähle unter **Gespeicherte / Marken-Paletten** eine Palette, deren Farben von dunkel nach hell übernommen werden. Erhöhst du die **Anzahl der Farben**, bleiben deine Farben erhalten und neue werden dazwischen gemischt. Eine eingetippte Anzahl wird übernommen, wenn du Enter drückst oder das Feld verlässt; die Pfeile des Felds wirken sofort. **Schwellen gleichmäßig verteilen** setzt die Grenzen zurück, und bei jedem Öffnen des Editors beginnen sie gleichmäßig verteilt.
+
+Die verkleinerte Vorschau aktualisiert sich, während du ein Dreieck bewegst. **Original anzeigen** vergleicht mit der angepassten Quelle vor der Zuordnung. **Schwellen anwenden** übernimmt das Ergebnis in voller Auflösung, erhält transparente und teiltransparente Pixel und fügt einen Rückgängig-Schritt hinzu. **Abbrechen** oder Esc verwirft den Entwurf und stoppt ein laufendes Anwenden.
+
 Weiter: [Rasterglättung und Bereinigung](dedithering-cleanup).

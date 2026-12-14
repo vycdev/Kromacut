@@ -23,6 +23,7 @@ import ImageStartScreen from './components/ImageStartScreen';
 import sampleImage from './assets/logo.png';
 import CanvasPreview from './components/CanvasPreview';
 import type { CanvasPreviewHandle } from './components/CanvasPreview';
+import ThresholdPanel from './components/ThresholdPanel';
 import { SwatchesPanel } from './components/SwatchesPanel';
 import { ColorCleanupActions } from './components/ColorCleanupActions';
 import { BorderToolOptions } from './components/BorderToolOptions';
@@ -325,13 +326,15 @@ function App(): React.ReactElement | null {
     const [profileSaveNewOpen, setProfileSaveNewOpen] = useState(false);
     const [profileRenameOpen, setProfileRenameOpen] = useState(false);
     const [filamentEditing, setFilamentEditing] = useState(false);
+    const [thresholdEditorOpen, setThresholdEditorOpen] = useState(false);
     const { file: queuedDesktopFile, finish: finishDesktopFile } = useDesktopFileOpen();
     const editorModalOpen =
         paletteEditorOpen ||
         calibrationDialogOpen ||
         profileSaveNewOpen ||
         profileRenameOpen ||
-        filamentEditing;
+        filamentEditing ||
+        thresholdEditorOpen;
     // OS file opens can arrive through an active editor. Keep the request queued
     // until its draft is saved or dismissed, before changing either workspace.
     const desktopFile = restoringProject || editorModalOpen ? null : queuedDesktopFile;
@@ -409,6 +412,14 @@ function App(): React.ReactElement | null {
     // adjustments managed locally inside AdjustmentsPanel now
     const inputRef = useRef<HTMLInputElement | null>(null);
     const canvasPreviewRef = useRef<CanvasPreviewHandle | null>(null);
+    const renderThreshold: CanvasPreviewHandle['renderThresholdImage'] = useCallback(
+        (source, bands, output, signal) => {
+            const canvas = canvasPreviewRef.current;
+            if (!canvas) return Promise.reject(new Error('Image preview unavailable'));
+            return canvas.renderThresholdImage(source, bands, output, signal);
+        },
+        []
+    );
     const downloadMenuButtonRef = useRef<HTMLButtonElement | null>(null);
     // Buttons that load or remove the image disappear with the start screen or the image
     // tools, so focus moves on: to Choose image after Remove, to Choose file after a sample.
@@ -1266,6 +1277,26 @@ function App(): React.ReactElement | null {
                                             >
                                                 <ColorCleanupActions cleanup={colorCleanup} />
                                             </SwatchesPanel>
+                                            <ThresholdPanel
+                                                open={thresholdEditorOpen}
+                                                onOpenChange={setThresholdEditorOpen}
+                                                disabled={
+                                                    isCropMode || imageEditBusy || isImporting
+                                                }
+                                                imageSrc={imageSrc}
+                                                imageLoading={imageCanvasLoading}
+                                                imageColors={swatches
+                                                    .filter(
+                                                        (swatch) =>
+                                                            swatch.a > 0 && !swatch.isTransparent
+                                                    )
+                                                    .map((swatch) => swatch.hex)}
+                                                imageColorsLoading={swatchesLoading}
+                                                capture={imageActions.captureThresholdSnapshot}
+                                                render={renderThreshold}
+                                                palettes={allPalettes}
+                                                onApply={imageActions.commitAdjustedImage}
+                                            />
                                             <NozzlePreviewPanel
                                                 canvasRef={canvasPreviewRef}
                                                 imageSrc={imageSrc}

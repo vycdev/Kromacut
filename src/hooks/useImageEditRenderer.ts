@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createImageEditingClient } from '../lib/imageEditingClient';
 import type { NozzleSourceImage } from '../types';
+import type { ImageEditSnapshot } from '../types/imageEditing';
 
 type Preview = HTMLCanvasElement;
-/** Live adjustments plus optional exact-color replacements, as the image worker takes them. */
-export interface ImageEdit {
-    adjustments: Record<string, number>;
-    replacements?: Record<string, string>;
-}
+/** Live adjustments plus optional color replacements and thresholds, as the image worker takes them. */
+export type ImageEdit = Omit<ImageEditSnapshot, 'bitmap'>;
 
 function releasePreview(image: Preview | undefined) {
     if (image) image.width = image.height = 1;
@@ -31,7 +29,7 @@ export function useImageEditRenderer(imageSrc: string | null) {
 
     const render = useCallback(
         (
-            source: HTMLCanvasElement,
+            source: HTMLCanvasElement | Blob,
             edit: ImageEdit,
             output: 'preview' | 'png',
             signal: AbortSignal
@@ -162,8 +160,11 @@ export function useImageEditRenderer(imageSrc: string | null) {
     );
 
     const exportAdjusted = useCallback(
-        async (source: HTMLCanvasElement, edit: ImageEdit) => {
+        async (source: HTMLCanvasElement, edit: ImageEdit, signal?: AbortSignal) => {
+            if (signal?.aborted) return null;
             const controller = new AbortController();
+            const cancel = () => controller.abort();
+            signal?.addEventListener('abort', cancel, { once: true });
             const done = render(source, edit, 'png', controller.signal);
             exports.current.set(controller, { src: imageSrcRef.current, done });
             try {
@@ -178,6 +179,7 @@ export function useImageEditRenderer(imageSrc: string | null) {
                 if (controller.signal.aborted) return null;
                 throw error;
             } finally {
+                signal?.removeEventListener('abort', cancel);
                 exports.current.delete(controller);
             }
         },
@@ -200,5 +202,6 @@ export function useImageEditRenderer(imageSrc: string | null) {
         nozzleSource,
         nozzlePreview,
         previewFailed,
+        render,
     };
 }

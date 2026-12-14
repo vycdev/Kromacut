@@ -45,6 +45,27 @@
             "pink": "{{percent}}% of the image has no close color in this palette, mostly pink tones. Consider adding a pink filament."
         }
     },
+    "threshold": {
+        "title": "Color thresholds",
+        "summary": "Assign image brightness bands to your colors, with live preview.",
+        "open": "Edit thresholds",
+        "help": "Drag a triangle for each color transition. Changes preview live. Apply commits the full-resolution image with its current adjustments.",
+        "original": "Show original",
+        "count": "Number of colors",
+        "reset": "Space thresholds evenly",
+        "boundary": "Boundary {{n}}",
+        "value": "Boundary {{n}} value",
+        "color": "Color {{n}}",
+        "pickColor": "Pick color {{n}}",
+        "error": "Could not process the image. Try a smaller image.",
+        "errorBusy": "Another image edit is still running. Close this editor and try again when it finishes.",
+        "errorCapture": "Could not read the current image. Close this editor and open it again.",
+        "cancel": "Cancel",
+        "apply": "Apply thresholds",
+        "applying": "Applying…",
+        "cached": "Saved / brand palettes",
+        "chooseCached": "Choose a palette…"
+    },
     "adjustmentsPanel": {
         "previewRenderFailed": "Could not render the adjustment preview. The last available image is still displayed.",
         "retryPreviewRender": "Retry preview",

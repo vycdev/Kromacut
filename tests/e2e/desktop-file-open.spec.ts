@@ -7,6 +7,7 @@ import {
     type FakeDesktopWindow,
 } from './helpers/fakeDesktop';
 import { collectPageErrors } from './helpers/workspace';
+import { uploadRectsPng } from './helpers/testImages';
 
 const legacyContent = readFileSync('tests/assets/filament-profiles/2_Colors.kapp', 'utf8');
 const legacy = JSON.parse(legacyContent);
@@ -648,6 +649,32 @@ test('@smoke a queued same-ID palette import runs after the editor saves its dra
     const after = await savedPalettes(page);
     expect(after.length).toBe(1);
     expect(after[0].colors).toEqual(incoming.colors.map((color) => color.toUpperCase()));
+});
+
+test('@smoke desktop imports wait while the threshold editor is open', async ({ page }) => {
+    await mockDesktop(page, []);
+    await page.getByRole('button', { name: '2D', exact: true }).click();
+    await uploadRectsPng(page, 'thresholds.png', 32, 16, [[0, 0, 16, 16, '#202020']]);
+    await expect(page.getByText('Image: 32×16', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Edit thresholds', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Color thresholds' });
+    await expect(dialog).toBeVisible();
+    const before = await savedPalettes(page);
+    await openFiles(page, [currentFile, paletteFile('After thresholds')]);
+    await expectPendingFiles(page, 1);
+    // Neither file lands while thresholds are edited, and the editor stays open.
+    expect(await profiles(page)).toEqual([]);
+    expect(await savedPalettes(page)).toEqual(before);
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect
+        .poll(async () => (await profiles(page)).map((profile: { id: string }) => profile.id))
+        .toEqual(['new-profile']);
+    await expect
+        .poll(async () => (await savedPalettes(page)).map((p: { name: string }) => p.name))
+        .toContain('After thresholds');
 });
 
 test('@smoke cancelling a palette editor resumes a mixed profile/palette queue without losing either file', async ({

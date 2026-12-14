@@ -116,4 +116,12 @@ Fai clic su un suggerimento per sceglierlo per quel colore e fai di nuovo clic p
 
 I colori di riferimento sono campioni sRGB approssimativi tratti dalle cartelle colori dei marchi, non previsioni di stampa calibrate. Lo schermo, lo spessore degli strati e i colori sottostanti cambiano l’aspetto di un filamento stampato. Usa i suggerimenti per una prima selezione di bobine, poi controlla un campione stampato. Per colori previsti dai tuoi filamenti misurati, usa [Auto-paint](auto-paint).
 
+## Soglie di luminosità in tempo reale
+
+Sotto **Colori dell'immagine**, la scheda **Soglie di colore** offre **Modifica soglie**, che assegna la luminosità dell’immagine a 2–64 colori. Se l’immagine ha già 8 colori o meno, l’editor parte da quei colori, dal più scuro al più chiaro. Le immagini non ancora ridotte partono da nero, grigio e bianco.
+
+Trascina i triangoli bicolore, sposta con i tasti freccia il triangolo selezionato oppure inserisci limiti da 1 a 255. Un pixel esattamente su un limite va nella fascia più chiara. Imposta ogni colore con il suo campione o il campo esadecimale, oppure scegli una tavolozza in **Tavolozze salvate / di marca** per usarne i colori dal più scuro al più chiaro. Aumentando il **Numero di colori** i tuoi colori restano e quelli nuovi vengono sfumati tra di essi. Un numero digitato si applica quando premi Invio o esci dal campo; le frecce del campo lo applicano subito. **Distribuisci le soglie in modo uniforme** reimposta i limiti, e a ogni apertura dell’editor ripartono distribuiti in modo uniforme.
+
+L’anteprima ridotta si aggiorna mentre sposti un triangolo. **Mostra originale** confronta con l’immagine regolata prima dell’assegnazione delle fasce. **Applica soglie** rende effettivo il risultato a piena risoluzione, mantiene i pixel trasparenti e semitrasparenti e aggiunge un passaggio annullabile. **Annulla** o Esc scarta la bozza e interrompe un’applicazione in corso.
+
 Successivo: [Rimozione dithering e pulizia](dedithering-cleanup).

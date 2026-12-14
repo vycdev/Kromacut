@@ -116,4 +116,12 @@ Clique numa sugestão para a escolher para essa cor e clique novamente para a re
 
 As cores de referência são amostras sRGB aproximadas das cartas de cores das marcas, não previsões de impressão calibradas. O ecrã, a espessura das camadas e as cores por baixo alteram o aspeto de um filamento impresso. Use as sugestões para pré-selecionar bobinas e depois verifique uma amostra impressa. Para cores previstas a partir dos seus próprios filamentos medidos, use a [Pintura automática](auto-paint).
 
+## Limiares de brilho em direto
+
+Em **Cores da imagem**, o cartão **Limiares de cor** tem **Editar limiares**, que associa o brilho da imagem a 2–64 cores. Se a imagem já tiver 8 cores ou menos, o editor começa com essas cores, da mais escura para a mais clara. As imagens ainda não reduzidas começam com preto, cinzento e branco.
+
+Arraste os triângulos de duas cores, mova o triângulo selecionado com as teclas de seta ou introduza limites de 1 a 255. Um píxel exatamente num limite fica na banda mais clara. Defina cada cor com a respetiva amostra ou campo hexadecimal, ou escolha uma paleta em **Paletas guardadas / de marca** para usar as cores da mais escura para a mais clara. Aumentar o **Número de cores** mantém as suas cores e mistura novas entre elas. Um número escrito aplica-se quando prime Enter ou sai do campo; as setas do campo aplicam-no de imediato. **Distribuir limiares uniformemente** repõe os limites, e sempre que o editor abre eles começam uniformemente espaçados.
+
+A pré-visualização reduzida atualiza-se enquanto move um triângulo. **Mostrar original** compara com a imagem ajustada antes de atribuir as bandas. **Aplicar limiares** confirma o resultado na resolução original, preserva os píxeis transparentes e parcialmente transparentes e cria um passo para desfazer. **Cancelar** ou Esc descarta o rascunho e interrompe uma aplicação em curso.
+
 Seguinte: [Remoção de pontilhamento e limpeza](dedithering-cleanup).

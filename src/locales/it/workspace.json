@@ -47,6 +47,27 @@
       "pink": "Il {{percent}}% dell'immagine non ha un colore vicino in questa tavolozza, soprattutto toni rosa. Valuta di aggiungere un filamento rosa."
     }
   },
+  "threshold": {
+    "title": "Soglie di colore",
+    "summary": "Assegna fasce di luminosità ai colori con anteprima dal vivo.",
+    "open": "Modifica soglie",
+    "help": "Trascina un triangolo per ogni transizione. L’anteprima si aggiorna in tempo reale. Applica rende effettiva l’immagine a piena risoluzione con le regolazioni.",
+    "original": "Mostra originale",
+    "count": "Numero di colori",
+    "reset": "Distribuisci le soglie in modo uniforme",
+    "boundary": "Limite {{n}}",
+    "value": "Valore del limite {{n}}",
+    "color": "Colore {{n}}",
+    "pickColor": "Scegli il colore {{n}}",
+    "error": "Impossibile elaborare l’immagine. Prova un’immagine più piccola.",
+    "errorBusy": "È ancora in corso un’altra modifica dell’immagine. Chiudi questo editor e riprova quando è terminata.",
+    "errorCapture": "Impossibile leggere l’immagine corrente. Chiudi questo editor e riaprilo.",
+    "cancel": "Annulla",
+    "apply": "Applica soglie",
+    "applying": "Applicazione…",
+    "cached": "Tavolozze salvate / di marca",
+    "chooseCached": "Scegli una tavolozza…"
+  },
   "adjustmentsPanel": {
     "previewRenderFailed": "Impossibile generare l’anteprima delle regolazioni. Rimane visibile l’ultima immagine disponibile.",
     "retryPreviewRender": "Riprova anteprima",

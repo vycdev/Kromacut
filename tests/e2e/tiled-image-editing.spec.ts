@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { uploadRectsPng } from './helpers/testImages';
 
 type RenderProbe = {
@@ -220,61 +220,118 @@ test('@smoke touch-ups wait while Apply renders, and the panel keeps its values 
     await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('@smoke a touch-up still saving when Apply is clicked lands first as its own step', async ({
-    page,
-}) => {
+async function holdTouchUpPngResults(page: Page) {
     await page.addInitScript(() => {
-        const held: Array<() => void> = [];
-        const state = { hold: false, held: 0, release: () => held.splice(0).forEach((f) => f()) };
-        (window as unknown as { toBlobHold: typeof state }).toBlobHold = state;
+        const queue: Array<() => void> = [];
+        const state: PngHold = {
+            hold: false,
+            held: 0,
+            release: () => {
+                state.hold = false;
+                queue.splice(0).forEach((deliver) => deliver());
+            },
+        };
+        (window as unknown as { toBlobHold: PngHold }).toBlobHold = state;
         const toBlob = HTMLCanvasElement.prototype.toBlob;
         HTMLCanvasElement.prototype.toBlob = function (...args: Parameters<typeof toBlob>) {
             if (!state.hold) return toBlob.apply(this, args);
             state.held++;
-            held.push(() => toBlob.apply(this, args));
+            queue.push(() => toBlob.apply(this, args));
         };
     });
+    return {
+        start: () =>
+            page.evaluate(() => {
+                (window as unknown as { toBlobHold: PngHold }).toBlobHold.hold = true;
+            }),
+        held: () =>
+            page.evaluate(() => (window as unknown as { toBlobHold: PngHold }).toBlobHold.held),
+        release: () =>
+            page.evaluate(() =>
+                (window as unknown as { toBlobHold: PngHold }).toBlobHold.release()
+            ),
+    };
+}
+
+const centerPixel = (canvas: Locator) =>
+    canvas.evaluate((element: HTMLCanvasElement) =>
+        Array.from(
+            element.getContext('2d')!.getImageData(element.width >> 1, element.height >> 1, 1, 1)
+                .data
+        )
+    );
+
+test('@smoke a touch-up still saving when Apply is clicked lands first as its own step', async ({
+    page,
+}) => {
+    const png = await holdTouchUpPngResults(page);
     await loadImage(page);
-    const hold = (on: boolean) =>
-        page.evaluate((on) => {
-            const state = (window as unknown as { toBlobHold: { hold: boolean } }).toBlobHold;
-            state.hold = on;
-        }, on);
-    const held = () =>
-        page.evaluate(
-            () => (window as unknown as { toBlobHold: { held: number } }).toBlobHold.held
-        );
     const slider = page.getByRole('slider').first();
     await slider.focus();
     await slider.press('ArrowRight');
     await slider.press('Tab');
 
     const canvas = page.getByTestId('image-dropzone').locator('canvas').first();
-    const centre = () =>
-        canvas.evaluate((element: HTMLCanvasElement) =>
-            Array.from(
-                element
-                    .getContext('2d')!
-                    .getImageData(element.width >> 1, element.height >> 1, 1, 1).data
-            )
-        );
     await page.getByTestId('touchup-tool-fill').click();
-    await hold(true);
+    await png.start();
     await canvas.click();
-    await expect.poll(held).toBe(1);
+    await expect.poll(png.held).toBe(1);
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
-    await hold(false);
-    await page.evaluate(() =>
-        (window as unknown as { toBlobHold: { release: () => void } }).toBlobHold.release()
-    );
+    await png.release();
     await expect(
         page.getByRole('button', { name: 'Reset all adjustments', exact: true })
     ).toBeDisabled();
-    await expect.poll(centre).toEqual([0, 0, 0, 255]);
+    await expect.poll(() => centerPixel(canvas)).toEqual([0, 0, 0, 255]);
     // Undo removes Apply only; the fill is its own step underneath.
     const undo = page.getByRole('button', { name: 'Undo', exact: true });
     await undo.click();
-    await expect.poll(centre).toEqual([0, 0, 0, 255]);
+    await expect.poll(() => centerPixel(canvas)).toEqual([0, 0, 0, 255]);
     await undo.click();
-    await expect.poll(centre).not.toEqual([0, 0, 0, 255]);
+    await expect.poll(() => centerPixel(canvas)).not.toEqual([0, 0, 0, 255]);
+});
+
+test('@smoke threshold Apply waits for a pending touch-up to land as its own undo step', async ({
+    page,
+}) => {
+    const png = await holdTouchUpPngResults(page);
+    await loadImage(page);
+    const canvas = page.getByTestId('image-dropzone').locator('canvas').first();
+    const initial = [192, 64, 32, 255];
+    const filled = [0, 0, 0, 255];
+    await expect.poll(() => centerPixel(canvas)).toEqual(initial);
+    await page.getByTestId('touchup-tool-fill').click();
+    await png.start();
+    await canvas.click();
+    await expect.poll(png.held).toBe(1);
+    await expect.poll(() => centerPixel(canvas)).toEqual(filled);
+
+    await page.getByRole('button', { name: 'Edit thresholds', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Color thresholds' });
+    const apply = dialog.getByRole('button', { name: 'Apply thresholds', exact: true });
+    await expect(dialog).toBeVisible();
+    // An unsettled capture needs one frame plus a canvas copy. Give it several frames to
+    // (wrongly) enable Apply while the touch-up encode is still held.
+    await page.evaluate(
+        () =>
+            new Promise<void>((resolve) => {
+                let frames = 10;
+                const tick = () => (--frames ? requestAnimationFrame(tick) : resolve());
+                requestAnimationFrame(tick);
+            })
+    );
+    await expect(apply).toBeDisabled();
+    expect(await png.held()).toBe(1);
+    await png.release();
+    await expect(apply).toBeEnabled();
+
+    await dialog.getByLabel('Color 2', { exact: true }).fill('#ffffff');
+    await dialog.getByLabel('Color 1', { exact: true }).fill('#404040');
+    await apply.click();
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(() => centerPixel(canvas)).toEqual([64, 64, 64, 255]);
+    const undo = page.getByRole('button', { name: 'Undo', exact: true });
+    await undo.click();
+    await expect.poll(() => centerPixel(canvas)).toEqual(filled);
+    await undo.click();
+    await expect.poll(() => centerPixel(canvas)).toEqual(initial);
 });

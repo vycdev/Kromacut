@@ -116,4 +116,12 @@ Dă clic pe o sugestie pentru a o alege pentru acea culoare și dă clic din nou
 
 Culorile de referință sunt mostre sRGB aproximative din paletarele producătorilor, nu predicții de imprimare calibrate. Ecranul, grosimea straturilor și culorile de dedesubt schimbă felul în care arată un filament imprimat. Folosește sugestiile pentru a restrânge lista de bobine, apoi verifică o mostră imprimată. Pentru culori prezise din propriile filamente măsurate, folosește [Auto-paint](auto-paint).
 
+## Praguri de luminozitate în timp real
+
+Sub **Culorile imaginii**, cardul **Praguri de culoare** are butonul **Editează pragurile**, care atribuie luminozitatea imaginii la 2–64 de culori. Dacă imaginea are deja cel mult 8 culori, editorul pornește de la acele culori, de la cea mai închisă la cea mai deschisă. Imaginile încă nereduse pornesc de la negru, gri și alb.
+
+Trage triunghiurile bicolore, mută triunghiul selectat cu tastele săgeți sau introdu limite de la 1 la 255. Un pixel aflat exact pe o limită intră în banda mai deschisă. Setează fiecare culoare din mostra ei sau din câmpul hex ori alege o paletă din **Palete salvate / de marcă** pentru a-i folosi culorile de la cea mai închisă la cea mai deschisă. Dacă mărești **Număr de culori**, culorile tale rămân, iar cele noi sunt amestecate între ele. Un număr tastat se aplică când apeși Enter sau părăsești câmpul; săgețile câmpului îl aplică imediat. **Distribuie pragurile uniform** resetează limitele, iar la fiecare deschidere a editorului ele pornesc distribuite uniform.
+
+Previzualizarea redusă se actualizează cât timp muți un triunghi. **Arată originalul** compară cu sursa ajustată înainte de atribuirea benzilor. **Aplică pragurile** validează rezultatul la rezoluție completă, păstrează pixelii transparenți și parțial transparenți și creează un pas reversibil. **Anulează** sau Esc renunță la schiță și oprește o aplicare în curs.
+
 În continuare: [Eliminarea ditheringului și curățarea](dedithering-cleanup).

@@ -1,3 +1,4 @@
+import { decodeImage } from './decodeImage.ts';
 import { renderImageEdit } from './renderImageEdit.ts';
 import { computeNozzlePreview, sampleNozzleSource } from './nozzlePreview.ts';
 import type {
@@ -25,6 +26,20 @@ function snapshotCanvas(source: HTMLCanvasElement) {
     const ctx = snapshot.getContext('2d');
     if (!ctx) throw new Error('Cannot capture image edits');
     ctx.drawImage(source, 0, 0);
+    return snapshot;
+}
+
+/** Like `snapshotCanvas`, but decodes an encoded image (a threshold capture) first. */
+async function snapshotSource(source: HTMLCanvasElement | Blob, signal: AbortSignal) {
+    if (!(source instanceof Blob)) return snapshotCanvas(source);
+    const url = URL.createObjectURL(source);
+    const image = await decodeImage(url).finally(() => URL.revokeObjectURL(url));
+    signal.throwIfAborted();
+    if (!image) throw new Error('Cannot decode image edits');
+    const snapshot = makeCanvas(image.naturalWidth, image.naturalHeight);
+    const ctx = snapshot.getContext('2d');
+    if (!ctx) throw new Error('Cannot capture image edits');
+    ctx.drawImage(image, 0, 0);
     return snapshot;
 }
 
@@ -125,7 +140,7 @@ export function createImageEditingClient() {
 
     /** Runs a snapshot request in the worker; null when its 2D canvas is unavailable. */
     async function snapshotInWorker<Kind extends 'result' | 'nozzle-source'>(
-        source: HTMLCanvasElement,
+        source: HTMLCanvasElement | Blob,
         build: (id: number, bitmap: ImageBitmap) => ImageEditRequest,
         kind: Kind,
         signal: AbortSignal
@@ -156,7 +171,7 @@ export function createImageEditingClient() {
     }
 
     async function render(
-        source: HTMLCanvasElement,
+        source: HTMLCanvasElement | Blob,
         settings: EditSettings,
         output: RenderOutput,
         signal: AbortSignal
@@ -173,7 +188,7 @@ export function createImageEditingClient() {
         signal.throwIfAborted();
         // Older WebKit can lack worker 2D surfaces. Snapshot the source before
         // yielding so later touch-up strokes cannot alter an in-progress edit.
-        const snapshot = snapshotCanvas(source);
+        const snapshot = await snapshotSource(source, signal);
         try {
             const canvas = await renderImageEdit(snapshot, settings, makeCanvas, signal);
             if (output === 'preview') return canvas;

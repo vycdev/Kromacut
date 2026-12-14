@@ -47,6 +47,27 @@
       "pink": "{{percent}}% da imagem não tem nenhuma cor próxima nesta paleta, sobretudo tons rosa. Considere adicionar um filamento rosa."
     }
   },
+  "threshold": {
+    "title": "Limiares de cor",
+    "summary": "Atribua intervalos de luminosidade às cores com pré-visualização em direto.",
+    "open": "Editar limiares",
+    "help": "Arraste um triângulo por cada transição. A pré-visualização atualiza-se em direto. Aplicar confirma a imagem na resolução original com os ajustes.",
+    "original": "Mostrar original",
+    "count": "Número de cores",
+    "reset": "Distribuir limiares uniformemente",
+    "boundary": "Limite {{n}}",
+    "value": "Valor do limite {{n}}",
+    "color": "Cor {{n}}",
+    "pickColor": "Escolher a cor {{n}}",
+    "error": "Não foi possível processar a imagem. Experimente uma imagem mais pequena.",
+    "errorBusy": "Ainda está em curso outra edição da imagem. Feche este editor e tente novamente quando terminar.",
+    "errorCapture": "Não foi possível ler a imagem atual. Feche este editor e abra-o novamente.",
+    "cancel": "Cancelar",
+    "apply": "Aplicar limiares",
+    "applying": "A aplicar…",
+    "cached": "Paletas guardadas / de marca",
+    "chooseCached": "Escolha uma paleta…"
+  },
   "adjustmentsPanel": {
     "previewRenderFailed": "Não foi possível gerar a pré-visualização dos ajustes. A última imagem disponível continua visível.",
     "retryPreviewRender": "Repetir pré-visualização",

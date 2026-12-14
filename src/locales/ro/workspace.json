@@ -47,6 +47,27 @@
       "pink": "{{percent}}% din imagine nu are nicio culoare apropiată în această paletă, mai ales tonuri roz. Ia în calcul adăugarea unui filament roz."
     }
   },
+  "threshold": {
+    "title": "Praguri de culoare",
+    "summary": "Atribuie intervale de luminozitate culorilor cu previzualizare live.",
+    "open": "Editează pragurile",
+    "help": "Trage un triunghi pentru fiecare tranziție. Previzualizarea se actualizează în timp real. Aplică validează imaginea la rezoluție completă cu ajustările curente.",
+    "original": "Arată originalul",
+    "count": "Număr de culori",
+    "reset": "Distribuie pragurile uniform",
+    "boundary": "Limita {{n}}",
+    "value": "Valoarea limitei {{n}}",
+    "color": "Culoarea {{n}}",
+    "pickColor": "Alege culoarea {{n}}",
+    "error": "Imaginea nu a putut fi procesată. Încearcă o imagine mai mică.",
+    "errorBusy": "O altă editare a imaginii este încă în curs. Închide acest editor și încearcă din nou după ce se termină.",
+    "errorCapture": "Imaginea curentă nu a putut fi citită. Închide acest editor și deschide-l din nou.",
+    "cancel": "Anulează",
+    "apply": "Aplică pragurile",
+    "applying": "Se aplică…",
+    "cached": "Palete salvate / de marcă",
+    "chooseCached": "Alege o paletă…"
+  },
   "adjustmentsPanel": {
     "previewRenderFailed": "Previzualizarea ajustărilor nu a putut fi generată. Ultima imagine disponibilă rămâne afișată.",
     "retryPreviewRender": "Reîncearcă previzualizarea",

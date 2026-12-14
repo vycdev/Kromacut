@@ -116,4 +116,12 @@ Click a suggestion to choose it for that color, and click it again to clear it. 
 
 Reference colors are approximate sRGB swatches from brand color charts, not calibrated print predictions. The screen, layer thickness and the colors underneath all change how a printed filament looks. Use the suggestions to shortlist spools, then check a printed sample. For colors predicted from your own measured filaments, use [Auto-paint](auto-paint).
 
+## Live Brightness Thresholds
+
+Below **Image colors**, the **Color thresholds** card has **Edit thresholds**, which maps image brightness to 2–64 colors. When the image already has 8 or fewer colors, the editor starts with those colors from darkest to brightest. Images that are not reduced yet start with black, gray and white.
+
+Drag the two-tone triangles, move a focused triangle with the arrow keys, or enter boundary values from 1 to 255. A pixel exactly on a boundary uses the brighter band. Set each color with its swatch or hex field, or choose a palette under **Saved / brand palettes** to use its colors from darkest to brightest. Raising **Number of colors** keeps your colors and blends new ones between them. A typed count applies when you press Enter or leave the field; the field's arrows apply at once. **Space thresholds evenly** resets the boundaries, and each time the editor opens they start evenly spaced.
+
+The bounded preview updates while you move a triangle. **Show original** compares the adjusted source before band mapping. **Apply thresholds** commits the full-resolution result, keeps transparent and partially transparent pixels, and creates an undo step. **Cancel** or Escape discards the draft and stops any pending Apply.
+
 Next: [Dedithering and cleanup](dedithering-cleanup).

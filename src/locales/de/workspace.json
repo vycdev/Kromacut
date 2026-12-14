@@ -45,6 +45,27 @@
       "pink": "{{percent}} % des Bildes haben keine ähnliche Farbe in dieser Palette, vor allem rosa Töne. Erwäge, ein rosa Filament hinzuzufügen."
     }
   },
+  "threshold": {
+    "title": "Farbschwellen",
+    "summary": "Helligkeitsbereiche mit Live-Vorschau Farben zuordnen.",
+    "open": "Schwellen bearbeiten",
+    "help": "Ziehe für jeden Farbübergang ein Dreieck. Die Vorschau aktualisiert sich sofort. Anwenden übernimmt das Bild in voller Auflösung mit seinen Anpassungen.",
+    "original": "Original anzeigen",
+    "count": "Anzahl der Farben",
+    "reset": "Schwellen gleichmäßig verteilen",
+    "boundary": "Grenze {{n}}",
+    "value": "Wert von Grenze {{n}}",
+    "color": "Farbe {{n}}",
+    "pickColor": "Farbe {{n}} auswählen",
+    "error": "Bild konnte nicht verarbeitet werden. Versuche ein kleineres Bild.",
+    "errorBusy": "Eine andere Bildbearbeitung läuft noch. Schließe diesen Editor und versuche es erneut, wenn sie fertig ist.",
+    "errorCapture": "Das aktuelle Bild konnte nicht gelesen werden. Schließe diesen Editor und öffne ihn erneut.",
+    "cancel": "Abbrechen",
+    "apply": "Schwellen anwenden",
+    "applying": "Wird angewendet…",
+    "cached": "Gespeicherte / Marken-Paletten",
+    "chooseCached": "Palette auswählen…"
+  },
   "adjustmentsPanel": {
         "previewRenderFailed": "Die Vorschau der Anpassungen konnte nicht berechnet werden. Das letzte verfügbare Bild wird weiterhin angezeigt.",
         "retryPreviewRender": "Vorschau erneut versuchen",

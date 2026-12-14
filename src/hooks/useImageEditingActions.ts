@@ -11,6 +11,13 @@ import type { useProcessingState } from './useProcessingState';
 import type { useQuantize } from './useQuantize';
 import { canvasToPngBlob } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
+import type { ThresholdCapture } from '../types';
+
+async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
+    await preview.settleTouchUps?.();
+    // Let React render the image those saves committed before taking the guard.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+}
 
 interface Params {
     imageSrc: string | null;
@@ -166,6 +173,13 @@ export function useImageEditingActions({
             if (sourceUrl) URL.revokeObjectURL(sourceUrl);
         }
     };
+    const commitAdjustedImage = (blob: Blob) => {
+        if (!beginEdit()) return false;
+        commit(blob);
+        setAdjustments(ADJUSTMENT_DEFAULTS);
+        resetAdjustmentsPanel();
+        return true;
+    };
     // Apply renders in the background. Until it lands, the adjustment controls and touch-up
     // input are paused and slider commits are ignored, so a change made meanwhile is not baked
     // over and then reset with the panel. Touch-up saves already queued land first, as their
@@ -179,20 +193,12 @@ export function useImageEditingActions({
         setBakingAdjustments(true);
         let current: (() => boolean) | null = null;
         try {
-            if (preview.hasPendingTouchUps?.()) {
-                await preview.settleTouchUps?.();
-                // Let React render the image those saves committed before taking the guard.
-                await new Promise<void>((resolve) =>
-                    requestAnimationFrame(() => setTimeout(resolve, 0))
-                );
-            }
+            if (preview.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
             current = beginEdit();
             if (!current || !canvasPreviewRef.current) return;
             const blob = await canvasPreviewRef.current.exportAdjustedImageBlob?.(values);
             if (!blob || !current()) return;
-            commit(blob);
-            setAdjustments(ADJUSTMENT_DEFAULTS);
-            resetAdjustmentsPanel();
+            commitAdjustedImage(blob);
         } catch (error) {
             if (current?.()) {
                 console.warn('Bake adjustments failed', error);
@@ -201,6 +207,21 @@ export function useImageEditingActions({
         } finally {
             if (--baking.current === 0) setBakingAdjustments(false);
         }
+    };
+    /** Null when aborted or superseded; the caller's guard reopens the session then. */
+    const captureThresholdSnapshot = async (
+        signal: AbortSignal
+    ): Promise<ThresholdCapture | null> => {
+        const preview = canvasPreviewRef.current;
+        if (!preview || signal.aborted) return null;
+        if (preview.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        if (signal.aborted) return null;
+        const current = beginEdit();
+        if (!current) return { error: 'busy' };
+        const image = await canvasPreviewRef.current?.captureEditedImage(signal);
+        if (signal.aborted) return null;
+        if (!current()) return { error: 'busy' };
+        return image ? { image } : { error: 'empty' };
     };
     /** True while an Apply is rendering; slider commits wait for it. */
     const isBakingAdjustments = () => baking.current > 0;
@@ -283,6 +304,8 @@ export function useImageEditingActions({
         bakeAdjustments,
         bakingAdjustments,
         isBakingAdjustments,
+        captureThresholdSnapshot,
+        commitAdjustedImage,
         saveCrop,
         cancelCrop,
         commitTouchUp,
