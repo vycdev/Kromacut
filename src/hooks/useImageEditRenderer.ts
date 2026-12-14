@@ -4,11 +4,8 @@ import type { NozzleSourceImage } from '../types';
 import type { ImageEditSnapshot } from '../types/imageEditing';
 
 type Preview = HTMLCanvasElement;
-/** Live adjustments plus optional exact-color replacements, as the image worker takes them. */
-export interface ImageEdit {
-    adjustments: Record<string, number>;
-    replacements?: Record<string, string>;
-}
+/** Live adjustments plus optional color replacements and thresholds, as the image worker takes them. */
+export type ImageEdit = Omit<ImageEditSnapshot, 'bitmap'>;
 
 function releasePreview(image: Preview | undefined) {
     if (image) image.width = image.height = 1;
@@ -33,7 +30,7 @@ export function useImageEditRenderer(imageSrc: string | null) {
     const render = useCallback(
         (
             source: HTMLCanvasElement | Blob,
-            edit: Omit<ImageEditSnapshot, 'bitmap'>,
+            edit: ImageEdit,
             output: 'preview' | 'png',
             signal: AbortSignal
         ) => {

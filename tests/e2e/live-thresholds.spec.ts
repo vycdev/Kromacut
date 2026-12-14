@@ -57,12 +57,16 @@ test('@smoke threshold handles preview, compare, apply at full resolution and un
     await expect(count).toHaveValue('2');
     await count.fill('');
     await count.pressSequentially('16');
+    await count.press('Enter');
     await expect(dialog.getByTestId('threshold-marker')).toHaveCount(15);
     await count.fill('99');
     await expect(count).toHaveAttribute('aria-invalid', 'true');
     await expect(dialog.getByTestId('threshold-marker')).toHaveCount(15);
     await count.fill('2');
     await expect(count).toHaveAttribute('aria-invalid', 'false');
+    // A typed count applies on Enter or blur, not on every keystroke.
+    await expect(dialog.getByTestId('threshold-marker')).toHaveCount(15);
+    await count.blur();
     await expect(dialog.getByTestId('threshold-marker')).toHaveCount(1);
     await blackAndWhite(dialog);
     const boundary = dialog.getByLabel('Boundary 1 value', { exact: true });
@@ -143,9 +147,96 @@ test('@smoke band colors keep their order, so inverted maps work, and added band
 
     await blackAndWhite(dialog);
     await dialog.getByRole('spinbutton', { name: 'Number of colors' }).fill('3');
+    await dialog.getByRole('spinbutton', { name: 'Number of colors' }).press('Enter');
     await expect(dialog.getByLabel('Color 1', { exact: true })).toHaveValue('#000000');
     await expect(dialog.getByLabel('Color 2', { exact: true })).toHaveValue('#808080');
     await expect(dialog.getByLabel('Color 3', { exact: true })).toHaveValue('#FFFFFF');
+});
+
+const bandColors = (dialog: Locator) =>
+    dialog
+        .getByRole('textbox', { name: /^Color \d+$/ })
+        .evaluateAll((inputs) => inputs.map((i) => (i as HTMLInputElement).value.toUpperCase()));
+
+test('@smoke typing a multi-digit color count keeps custom colors', async ({ page }) => {
+    await fixture(page);
+    const dialog = await openEditor(page);
+    const count = dialog.getByRole('spinbutton', { name: 'Number of colors' });
+    await count.fill('8');
+    await count.press('Enter');
+    await expect(dialog.getByTestId('threshold-marker')).toHaveCount(7);
+    await dialog.getByLabel('Color 4', { exact: true }).fill('#ff00ff');
+    await dialog.getByLabel('Color 6', { exact: true }).fill('#00ffff');
+
+    // The "3" of "32" is only a draft, so it never drops colors 3 to 7.
+    await count.fill('');
+    await count.pressSequentially('3');
+    await expect(dialog.getByTestId('threshold-marker')).toHaveCount(7);
+    await count.pressSequentially('2');
+    await count.press('Enter');
+    await expect(dialog.getByTestId('threshold-marker')).toHaveCount(31);
+    const colors = await bandColors(dialog);
+    expect(colors).toHaveLength(32);
+    expect(colors).toContain('#FF00FF');
+    expect(colors).toContain('#00FFFF');
+
+    // The stepper still commits at once.
+    await count.press('ArrowDown');
+    await expect(count).toHaveValue('31');
+    await expect(dialog.getByTestId('threshold-marker')).toHaveCount(30);
+});
+
+test('@smoke reopening the threshold editor starts from evenly spaced boundaries', async ({
+    page,
+}) => {
+    await fixture(page);
+    let dialog = await openEditor(page);
+    const field = () => thresholdDialog(page).getByLabel('Boundary 1 value', { exact: true });
+    await field().fill('');
+    await field().pressSequentially('200');
+    await expect(dialog.getByRole('slider', { name: 'Boundary 1' })).toHaveAttribute(
+        'aria-valuenow',
+        '200'
+    );
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+
+    // Same image and same band count, but a new session.
+    dialog = await openEditor(page);
+    await expect(field()).toHaveValue('128');
+    await expect(dialog.getByRole('slider', { name: 'Boundary 1' })).toHaveAttribute(
+        'aria-valuenow',
+        '128'
+    );
+});
+
+test('@smoke the editor reads pending adjustments and takes a saved palette', async ({ page }) => {
+    await fixture(page, 960);
+    const exposure = page.getByRole('slider').first();
+    await exposure.focus();
+    await exposure.press('End');
+    await expect(exposure).toHaveAttribute('aria-valuenow', '3');
+    await exposure.press('Tab');
+
+    const dialog = await openEditor(page);
+    const preview = dialog.getByTestId('threshold-preview');
+    // The adjusted image is captured as a PNG and decoded: +3 stops lifts 155 to white.
+    const original = dialog.getByRole('switch', { name: 'Show original' });
+    await expect(preview).toHaveAttribute('width', '800');
+    await original.click();
+    await expect.poll(async () => (await pixel(preview))[0]).toBeGreaterThan(240);
+    await original.click();
+
+    await dialog.getByRole('combobox', { name: 'Saved / brand palettes' }).click();
+    await page.getByRole('option', { name: '4', exact: true }).click();
+    const count = dialog.getByRole('spinbutton', { name: 'Number of colors' });
+    await expect(count).toHaveValue('4');
+    await expect(dialog.getByTestId('threshold-marker')).toHaveCount(3);
+    expect([...(await bandColors(dialog))].sort()).toEqual(
+        ['#F44336', '#2196F3', '#4CAF50', '#FFEB3B'].sort()
+    );
+    await dialog.getByRole('button', { name: 'Apply thresholds', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
 });
 
 test('@smoke closing the threshold editor returns focus to Edit thresholds', async ({ page }) => {

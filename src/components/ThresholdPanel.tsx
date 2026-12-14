@@ -59,7 +59,11 @@ const ERROR_KEYS: Record<ThresholdSessionError, string> = {
     render: 'threshold.error',
 };
 
-/** An integer field that keeps an out-of-range draft visible and marks it invalid. */
+/**
+ * An integer field that keeps an out-of-range draft visible and marks it invalid. With
+ * `commitTyped`, typed text stays a draft until Enter or blur, so the intermediate "3" of "32"
+ * is never applied; the stepper buttons and arrow keys still commit at once.
+ */
 function BoundedNumberInput({
     id,
     label,
@@ -67,6 +71,7 @@ function BoundedNumberInput({
     max,
     value,
     onChange,
+    commitTyped = false,
 }: {
     id: string;
     label: string;
@@ -74,10 +79,15 @@ function BoundedNumberInput({
     max: number;
     value: number;
     onChange: (value: number) => void;
+    commitTyped?: boolean;
 }) {
     const [draft, setDraft] = useState<string | null>(null);
-    const parsed = draft === null ? value : Number(draft);
-    const invalid = draft !== null && !(Number.isInteger(parsed) && parsed >= min && parsed <= max);
+    const valid = (next: number) => Number.isInteger(next) && next >= min && next <= max;
+    const invalid = draft !== null && !valid(Number(draft));
+    const commit = (text: string) => {
+        const next = text.trim() === '' ? NaN : Number(text);
+        if (valid(next) && next !== value) onChange(next);
+    };
     return (
         <Input
             id={id}
@@ -89,12 +99,25 @@ function BoundedNumberInput({
             max={max}
             step={1}
             value={draft ?? value}
-            onBlur={() => setDraft(null)}
+            onBlur={() => {
+                if (commitTyped && draft !== null) commit(draft);
+                setDraft(null);
+            }}
+            onKeyDown={(event) => {
+                if (!commitTyped || event.key !== 'Enter' || draft === null) return;
+                commit(draft);
+                setDraft(null);
+            }}
             onChange={(event) => {
-                const next = event.currentTarget.valueAsNumber;
-                setDraft(event.currentTarget.value);
-                if (Number.isInteger(next) && next >= min && next <= max && next !== value)
-                    onChange(next);
+                const text = event.currentTarget.value;
+                // Typing, deleting and pasting carry an inputType; stepping does not.
+                const typed = !!(event.nativeEvent as InputEvent).inputType;
+                if (commitTyped && typed) {
+                    setDraft(text);
+                    return;
+                }
+                setDraft(commitTyped ? null : text);
+                commit(text);
             }}
         />
     );
@@ -225,7 +248,10 @@ export default function ThresholdPanel({
     }
     function openEditor() {
         if (blocked || !imageSrc) return;
-        replaceColors(seedThresholdColors(imageColors, imageColorsLoading));
+        // Every session starts evenly spaced, even when the band count is unchanged.
+        const seeded = seedThresholdColors(imageColors, imageColorsLoading);
+        setColors(seeded);
+        setBoundaries(evenThresholds(seeded.length));
         setOriginal(false);
         onOpenChange(true);
     }
@@ -379,6 +405,7 @@ export default function ThresholdPanel({
                                     max={MAX_THRESHOLD_COLORS}
                                     value={colors.length}
                                     onChange={changeCount}
+                                    commitTyped
                                 />
                             </div>
                             <Button

@@ -36,6 +36,10 @@ function previewOf(image: HTMLCanvasElement | HTMLImageElement) {
     return preview;
 }
 
+function releaseCanvases(canvases: HTMLCanvasElement[]) {
+    for (const canvas of canvases.splice(0)) canvas.width = canvas.height = 1;
+}
+
 async function decodeBlob(blob: Blob) {
     const url = URL.createObjectURL(blob);
     try {
@@ -76,26 +80,38 @@ export function useThresholdSession({
         const current = beginEdit();
         const controller = new AbortController();
         const live = () => !!current?.() && !controller.signal.aborted;
+        // Canvases this session owns, shrunk on close so large pixel buffers go promptly.
+        const owned: HTMLCanvasElement[] = [];
         void (async () => {
             try {
                 // Allow a pending slider blur to publish its final value.
                 await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
                 if (!live()) return;
                 const result = await captureRef.current(controller.signal);
-                if (!result || !live()) return;
+                if (result && 'image' in result && result.image instanceof HTMLCanvasElement)
+                    owned.push(result.image);
+                if (!result || !live()) {
+                    releaseCanvases(owned);
+                    return;
+                }
                 if ('error' in result) {
                     setError(result.error === 'busy' ? 'busy' : 'capture');
                     return;
                 }
                 const decoded =
                     result.image instanceof Blob ? await decodeBlob(result.image) : result.image;
-                if (!live()) return;
+                if (!live()) {
+                    releaseCanvases(owned);
+                    return;
+                }
                 if (!decoded) {
                     setError('capture');
                     return;
                 }
                 fullImage.current = { src: imageSrc, image: result.image };
-                setSource(previewOf(decoded));
+                const preview = previewOf(decoded);
+                owned.push(preview);
+                setSource(preview);
             } catch {
                 if (live()) setError('render');
             }
@@ -105,6 +121,7 @@ export function useThresholdSession({
             applying.current?.abort();
             applying.current = null;
             fullImage.current = null;
+            releaseCanvases(owned);
         };
     }, [open, imageSrc, blocked, beginEdit]);
 
