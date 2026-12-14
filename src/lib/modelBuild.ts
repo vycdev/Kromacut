@@ -49,6 +49,7 @@ import { clampProgress, layeredBuildScanProgress, progressInSpan } from './progr
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import { normalizeHexColor } from './colorUtils.ts';
 import { summarizeLayoutFiller, type FillerModel } from './fillerFilament.ts';
+import { baseLayerCount } from './baseLayer.ts';
 
 export interface ModelBuildSwatch {
     hex: string;
@@ -721,6 +722,8 @@ export async function buildModelMeshes(
             // Per-region stacks give each target color its own stack,
             // in relief or in either Flat Paint orientation.
             const flatPaintOrientation = flatPaintFaceUp ? 'face-up' : 'face-down';
+            // A base layer (#95) stays the outer face of the slab.
+            const baseLayer = baseLayerCount(autoPaintFinalStack) > 0;
             const carrierThickness = Math.max(slicerFirstLayerHeight, layerHeight);
             let labelGrid: Uint16Array;
             let layout: ReturnType<typeof buildFlatPaintLayout>;
@@ -746,6 +749,7 @@ export async function buildModelMeshes(
                         labels: labelGrid,
                         orientation,
                         carrierThickness,
+                        baseLayer,
                         filler:
                             withFiller && filler
                                 ? {
@@ -799,6 +803,7 @@ export async function buildModelMeshes(
                               )
                             : undefined,
                         filler: withFiller ? filler : undefined,
+                        baseLayer,
                     });
                 layout = flatLayout(true);
                 if (filler) {
@@ -1016,6 +1021,7 @@ export async function buildModelMeshes(
                 onLayerProgress: (layer, progress) =>
                     pushLayerDetail(layer, progress.label, progress.progress),
                 fillerLayers: filler?.colorLayers,
+                fillerStartLayer: filler?.startLayer,
             })) {
                 if (!isCurrent()) {
                     part.mesh.geometry.dispose();
@@ -1059,14 +1065,21 @@ export async function buildModelMeshes(
             if (filler) {
                 // Shared swap sequence: the bottom layers under every
                 // column print in the filler.
-                const sharedLayers = Math.min(filler.sharedLayers ?? 0, cumulativeHeights.length);
-                const fillerTop = sharedLayers > 0 ? cumulativeHeights[sharedLayers - 1] : 0;
+                // A base layer (#95) stays below the filler.
+                const startLayer = Math.min(filler.startLayer ?? 0, cumulativeHeights.length);
+                const sharedLayers = Math.min(
+                    filler.sharedLayers ?? 0,
+                    cumulativeHeights.length - startLayer
+                );
+                const fillerBottom = startLayer > 0 ? cumulativeHeights[startLayer - 1] : 0;
+                const fillerTop =
+                    sharedLayers > 0 ? cumulativeHeights[startLayer + sharedLayers - 1] : 0;
                 let fillerVolume = 0;
                 let totalVolume = 0;
                 for (const height of pixelHeightMap) {
                     if (!(height > 0)) continue;
                     totalVolume += height;
-                    fillerVolume += Math.min(height, fillerTop);
+                    fillerVolume += Math.max(0, Math.min(height, fillerTop) - fillerBottom);
                 }
                 fillerSummary = {
                     filamentId: filler.filamentId,
@@ -1076,7 +1089,8 @@ export async function buildModelMeshes(
                     swapDelta: sharedLayers > 0 ? (filler.swapDelta ?? 0) : 0,
                     alsoVisible: !!autoPaintFinalStack?.layers.some(
                         (layer, index) =>
-                            index >= sharedLayers && layer.filamentId === filler.filamentId
+                            (index < startLayer || index >= startLayer + sharedLayers) &&
+                            layer.filamentId === filler.filamentId
                     ),
                     sharedSwap: true,
                 };

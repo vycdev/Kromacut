@@ -1,8 +1,9 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import type { SwapEntry, MultiHeadScheduleEvent } from '../hooks/useSwapPlan';
-import type { InstructionFiller, SmoothMeshingStrength } from '../types';
+import type { InstructionBaseLayer, InstructionFiller, SmoothMeshingStrength } from '../types';
 import { fillerEmptyKey, fillerLoadKey, fillerSharePercent } from '../lib/fillerFilament';
+import { baseLayerInstructionKey } from '../lib/baseLayer';
 
 interface PrintInstructionsProps {
     swapPlan: SwapEntry[];
@@ -23,6 +24,8 @@ interface PrintInstructionsProps {
     smoothMeshingStrength?: SmoothMeshingStrength;
     /** Filler filament the built model prints hidden material in (#275). */
     filler?: InstructionFiller;
+    /** Fixed base layer under the model (#95). */
+    baseLayer?: InstructionBaseLayer;
 }
 
 export default function PrintInstructions({
@@ -40,6 +43,7 @@ export default function PrintInstructions({
     regionStacks = false,
     smoothMeshingStrength = 'none',
     filler,
+    baseLayer,
 }: PrintInstructionsProps) {
     const { t } = useTranslation('printing');
     const strengthKeys = {
@@ -317,6 +321,10 @@ export default function PrintInstructions({
                     </>
                 )}
 
+                {baseLayer && (
+                    <BaseLayerBox baseLayer={baseLayer} faceDown={flatPaint && !flatPaintFaceUp} />
+                )}
+
                 {/* The shared swap sequence shows the filler as its first swap step. */}
                 {filler && filler.sharedLayers === undefined && (
                     <FillerBox filler={filler} />
@@ -417,6 +425,44 @@ function HeadSchedule({ events }: { events: MultiHeadScheduleEvent[] }) {
                     );
                 })}
             </div>
+        </div>
+    );
+}
+
+function BaseLayerBox({
+    baseLayer,
+    faceDown,
+}: {
+    baseLayer: InstructionBaseLayer;
+    faceDown: boolean;
+}) {
+    const { t } = useTranslation('printing');
+    return (
+        <div
+            data-testid="print-instructions-base"
+            className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-2"
+        >
+            <div className="font-semibold text-foreground">{t('printInstructions.baseTitle')}</div>
+            <ul className="list-disc pl-4 space-y-1 text-muted-foreground text-xs">
+                <li>
+                    <Trans
+                        ns="printing"
+                        i18nKey={baseLayerInstructionKey(faceDown)}
+                        values={{
+                            name: baseLayer.name,
+                            thickness: baseLayer.thickness.toFixed(2),
+                        }}
+                        components={{
+                            swatch: (
+                                <span
+                                    className="inline-block w-3 h-3 align-middle rounded-sm border border-border"
+                                    style={{ background: baseLayer.hex }}
+                                />
+                            ),
+                        }}
+                    />
+                </li>
+            </ul>
         </div>
     );
 }

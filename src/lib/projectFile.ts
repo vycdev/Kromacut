@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import type { CustomPalette, ThreeDControlsStateShape } from '../types/index.ts';
 import { toHex6 } from './colorUtils.ts';
 import { normalizeFillerFilamentId } from './fillerFilament.ts';
+import { normalizeBaseFilamentId } from './baseLayer.ts';
 import { normalizeDisabledColors, normalizeColorNames } from './paletteManager.ts';
 import { repairDuplicateFilamentIds, sanitizeProfileFilament } from './profileManager.ts';
 import {
@@ -56,6 +57,7 @@ type Working3D = Partial<
         | keyof typeof CHOICE_3D_SETTINGS
         | 'filaments'
         | 'fillerFilamentId'
+        | 'baseFilamentId'
     >
 >;
 
@@ -158,6 +160,10 @@ export function readProjectState(value: unknown): ProjectState {
     // The filler is a profile filament ID; an unknown one loads as Auto where it is used.
     if ('fillerFilamentId' in input) {
         working3D.fillerFilamentId = normalizeFillerFilamentId(input.fillerFilamentId);
+    }
+    // The base is a profile filament ID; an unknown one loads as None where it is used.
+    if ('baseFilamentId' in input) {
+        working3D.baseFilamentId = normalizeBaseFilamentId(input.baseFilamentId);
     }
     if (Array.isArray(input.filaments)) {
         working3D.filaments = repairDuplicateFilamentIds(

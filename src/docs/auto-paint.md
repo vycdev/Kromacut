@@ -235,6 +235,17 @@ Turn on **Per-region stacks** to give each image color its own filament stack. N
 - Relief prints need more tool changes than the shared sequence. Flat Paint slabs are usually thinner, with about the same number of tool changes.
 - Height dithering does not apply, and Per-region stacks can't be combined with Multi-head. With Preserve color separation on, colors it keeps apart also stay apart on their own stacks, within its limit. Up to 128 image colors are planned, fewer on very large images; with more, the build uses the shared sequence, so quantize large palettes in 2D first.
 
+## Base layer
+
+Under **Base**, **Base layer** adds one first layer of a filament from your profile under the whole model, such as a solid black or white back. The base is one **First Layer Height** thick. Auto-paint plans its own colors on top of it: its first color no longer has to be an opaque foundation, so thin layers can let the base show through, and the predicted colors include that. **None** adds no base, as before. If you delete the base filament from the profile, the choice goes back to None.
+
+- Picking the filament Auto-paint would start with anyway changes nothing, because that filament is already the foundation.
+- The base works with every Auto-paint print method. With the shared swap sequence, the print starts in the base filament. In face-up Flat Paint it is the bottom layer, and in face-down Flat Paint it is the back of the slab, printed last. Per-region stacks and Multi-head keep it as the first layer of every color.
+- The Filler never replaces the base. It only prints hidden layers above it.
+- **Max Height** includes the base.
+
+Changing the base runs Auto-paint again, so the results update and the model is marked outdated. Print Instructions add a **Base layer** box that names the base filament.
+
 ## Filler for hidden material
 
 Deep inside a print, the layers above can hide material completely. Under **Filler**, **Hidden material** prints that material in another filament from your profile, such as a cheap or plentiful one. Kromacut counts material as hidden only when the filler moves no predicted color by more than ΔE 1, so a thin dark foundation over a light filler stays as it is. **Auto** keeps the foundation and backing as before, and so does picking the foundation filament.

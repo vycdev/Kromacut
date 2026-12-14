@@ -19,6 +19,10 @@
  *   head when one is free, otherwise on a head whose filament those layers do
  *   not need, with a swap checkpoint after the filler range.
  *
+ * A fixed base layer (#95) always keeps its filament: the filler then starts
+ * on the first layer above it, and only the layers above the base decide what
+ * is hidden.
+ *
  * Everything here is deterministic and React-free.
  */
 
@@ -35,6 +39,7 @@ import type {
     AppearanceEffectiveOpticsModelV1,
     FinalPrintableStackSnapshot,
 } from '../types/appearance.ts';
+import { baseLayerCount } from './baseLayer.ts';
 import { deltaE2000 } from './colorDifference.ts';
 import { normalizeHexColor } from './colorUtils.ts';
 import {
@@ -83,16 +88,21 @@ export function effectiveFillerFilamentId(
 
 /**
  * The filler a build applies, or null for Auto. Picking the stack's own
- * foundation filament is the same as Auto.
+ * foundation filament (the first layer above any base layer) is the same as
+ * Auto.
  */
 export function resolveFillerChoice(
     fillerFilamentId: string | null | undefined,
     filaments: readonly Filament[],
-    finalStack: Pick<FinalPrintableStackSnapshot, 'layers'> | undefined
+    finalStack:
+        | (Pick<FinalPrintableStackSnapshot, 'layers'> &
+              Partial<Pick<FinalPrintableStackSnapshot, 'settings'>>)
+        | undefined
 ): FillerChoice | null {
     const id = effectiveFillerFilamentId(fillerFilamentId, filaments);
-    if (!id || !finalStack?.layers.length) return null;
-    if (finalStack.layers[0].filamentId === id) return null;
+    const start = baseLayerCount(finalStack);
+    if (!id || !finalStack || finalStack.layers.length <= start) return null;
+    if (finalStack.layers[start].filamentId === id) return null;
     const filament = filaments.find((entry) => entry.id === id)!;
     const hex = normalizeHexColor(filament.color, '');
     if (!hex) return null;
@@ -160,6 +170,20 @@ export function createHiddenLayerCounter(
     };
 }
 
+/**
+ * A counter for columns that start with `baseLayers` fixed base layers: it
+ * judges only the layers above the base, and returns how many of those the
+ * filler can print (-1 when it may not even back them). A base-only column
+ * has nothing to hide.
+ */
+export function aboveBaseLayerCounter(
+    hiddenLayers: HiddenLayerCounter,
+    baseLayers: number
+): HiddenLayerCounter {
+    if (baseLayers <= 0) return hiddenLayers;
+    return (layers) => (layers.length <= baseLayers ? -1 : hiddenLayers(layers.slice(baseLayers)));
+}
+
 /** A filler ready for layout planning: its choice and hidden-layer counter. */
 export interface FillerModel extends BuiltFiller {
     hiddenLayers: HiddenLayerCounter;
@@ -175,23 +199,28 @@ export function createFillerModel(
 }
 
 /**
- * Shared swap sequence: bottom layers the filler can print under every column.
- * Any surface-eligible prefix of the stack may be a column, so the shortest
- * one decides; that is usually the bare foundation, which shows, so this is
- * usually 0.
+ * Shared swap sequence: bottom layers the filler can print under every column,
+ * counted from the first layer above any base layer. Any surface-eligible
+ * prefix of the stack may be a column, so the shortest one decides; that is
+ * usually the bare foundation, which shows, so this is usually 0. A column of
+ * only the base has nothing for the filler to print, so it does not limit it.
  */
 export function sharedFillerLayers(
-    finalStack: Pick<FinalPrintableStackSnapshot, 'layers'>,
+    finalStack: {
+        settings?: { baseFilamentId?: string };
+        layers: readonly { filamentId: string; thickness: number; surfaceEligible?: boolean }[];
+    },
     hiddenLayers: HiddenLayerCounter
 ): number {
+    const start = baseLayerCount(finalStack);
     const layers = finalStack.layers.map((layer) => ({
         filamentId: layer.filamentId,
         thickness: layer.thickness,
     }));
     let shared = Infinity;
-    for (let top = 0; top < layers.length && shared > 0; top++) {
+    for (let top = start; top < layers.length && shared > 0; top++) {
         if (finalStack.layers[top].surfaceEligible === false) continue;
-        shared = Math.min(shared, Math.max(0, hiddenLayers(layers.slice(0, top + 1))));
+        shared = Math.min(shared, Math.max(0, hiddenLayers(layers.slice(start, top + 1))));
     }
     return Number.isFinite(shared) ? shared : 0;
 }
@@ -404,9 +433,12 @@ function scheduledSwaps(plan: MultiHeadRoutingPlan): number {
  */
 export function applyMultiHeadFiller(
     state: ThreeDControlsStateShape,
-    filler: FillerChoice,
+    filler: FillerChoice & Pick<BuiltFiller, 'startLayer'>,
     hiddenLayers: HiddenLayerCounter
 ): { state: ThreeDControlsStateShape; filler: BuiltFiller } {
+    // Layers below `skip` are the base layer (#95): they keep their filament,
+    // and only the layers above them decide what is hidden.
+    const skip = Math.max(0, filler.startLayer ?? 0);
     const unchanged = (noFreeHead = false) => ({
         state,
         filler: {
@@ -428,23 +460,25 @@ export function applyMultiHeadFiller(
     const tops = routingColorTopLayers(state, plan);
     const bottoms = routingColorBottomLayers(state, tops);
 
-    // Hidden bottom layers per color. Dithered pixels of a color can print up
-    // to any layer from its lowest to its highest, so every column in that
-    // range must pass, or a lower pixel would show the filler.
+    // Hidden bottom layers per color, as the layer where the filler ends
+    // (exclusive). Dithered pixels of a color can print up to any layer from
+    // its lowest to its highest, so every column in that range must pass, or a
+    // lower pixel would show the filler. Base-only columns hide nothing.
     const hidden = new Map<string, number>();
     for (const [hex, path] of plan.colorLayerFilaments) {
         const top = tops.get(hex) ?? -1;
-        if (top < 0) continue;
+        if (top < skip) continue;
         let count = Infinity;
-        for (let t = Math.max(0, bottoms.get(hex) ?? 0); t <= top && count > 0; t++) {
-            const layers = path.slice(0, t + 1).map((filamentIndex, layer) => ({
+        for (let t = Math.max(skip, bottoms.get(hex) ?? 0); t <= top && count > 0; t++) {
+            const layers = path.slice(skip, t + 1).map((filamentIndex, offset) => ({
                 filamentId: plan.filaments[filamentIndex]?.id ?? '',
-                thickness: thicknesses[layer],
+                thickness: thicknesses[skip + offset],
             }));
-            count = Math.min(count, hiddenLayers(layers), t);
+            count = Math.min(count, hiddenLayers(layers), t - skip);
         }
-        if (count > 0) hidden.set(hex, count);
+        if (count > 0) hidden.set(hex, skip + count);
     }
+    const inFiller = (layer: number, end: number) => layer >= skip && layer < end;
 
     const fillerId = filler.filamentId;
     const neededIn = (phase: Phase, limits: Map<string, number>) => {
@@ -453,7 +487,9 @@ export function applyMultiHeadFiller(
             const top = tops.get(hex) ?? -1;
             const n = limits.get(hex) ?? 0;
             for (let layer = phase.start; layer <= Math.min(phase.end, top); layer++) {
-                needed.add(layer < n ? fillerId : (plan.filaments[path[layer]]?.id ?? ''));
+                needed.add(
+                    inFiller(layer, n) ? fillerId : (plan.filaments[path[layer]]?.id ?? '')
+                );
             }
         }
         return needed;
@@ -465,7 +501,7 @@ export function applyMultiHeadFiller(
     let noFreeHead = false;
     for (;;) {
         const range = Math.max(0, ...limits.values());
-        if (range === 0) return unchanged(noFreeHead);
+        if (range <= skip) return unchanged(noFreeHead);
         phases = splitPhases(phasesOf(plan), range);
         let blockedAt: number | undefined;
         let fillerHead = -1;
@@ -500,19 +536,19 @@ export function applyMultiHeadFiller(
         noFreeHead = true;
         const cap = blockedAt;
         limits = new Map([...limits].map(([hex, n]): [string, number] => [hex, Math.min(n, cap)]));
-        for (const [hex, n] of limits) if (n <= 0) limits.delete(hex);
+        for (const [hex, n] of limits) if (n <= skip) limits.delete(hex);
     }
 
     const colorLayerFilaments = new Map(
         [...plan.colorLayerFilaments].map(([hex, path]) => {
             const n = limits.get(hex) ?? 0;
-            return [hex, path.map((index, layer) => (layer < n ? fillerIndex : index))];
+            return [hex, path.map((index, layer) => (inFiller(layer, n) ? fillerIndex : index))];
         })
     );
     const perColorLayerColors = new Map(
         [...plan.perColorLayerColors].map(([hex, colors]) => {
             const n = limits.get(hex) ?? 0;
-            return [hex, colors.map((color, layer) => (layer < n ? filler.hex : color))];
+            return [hex, colors.map((color, layer) => (inFiller(layer, n) ? filler.hex : color))];
         })
     );
     const windowPhases = phases.filter((phase) => phase.kind === 'window');
@@ -588,25 +624,29 @@ export function applyFillerToBuild(state: ThreeDControlsStateShape): ThreeDContr
     if (!choice) return base;
     const optics = fillerOpticsModel(finalStack, state.filaments, choice.filamentId);
     const counter = createHiddenLayerCounter(optics, choice.filamentId);
+    // A base layer (#95) keeps its filament; the filler starts above it.
+    const startLayer = baseLayerCount(finalStack);
+    const started = startLayer > 0 ? { ...choice, startLayer } : choice;
 
     if (state.multiHeadMode) {
-        const applied = applyMultiHeadFiller(base, choice, counter);
+        const applied = applyMultiHeadFiller(base, started, counter);
         return { ...applied.state, builtFiller: applied.filler };
     }
-    if (state.flatPaint || state.regionStackPlan) return { ...base, builtFiller: choice };
+    if (state.flatPaint || state.regionStackPlan) return { ...base, builtFiller: started };
 
     const sharedLayers = sharedFillerLayers(finalStack, counter);
     if (sharedLayers === 0) {
-        return { ...base, builtFiller: { ...choice, sharedLayers, swapDelta: 0 } };
+        return { ...base, builtFiller: { ...started, sharedLayers, swapDelta: 0 } };
     }
-    const fillerTop = finalStack.layers[sharedLayers - 1]?.endHeight ?? 0;
+    const fillerBottom = startLayer > 0 ? (finalStack.layers[startLayer - 1]?.endHeight ?? 0) : 0;
+    const fillerTop = finalStack.layers[startLayer + sharedLayers - 1]?.endHeight ?? 0;
     const swapDelta = state.autoPaintResult?.layers
-        ? sharedFillerSwapDelta(state.autoPaintResult.layers, fillerTop, choice.hex)
+        ? sharedFillerSwapDelta(state.autoPaintResult.layers, fillerTop, choice.hex, fillerBottom)
         : 0;
     const relabel = (swatches: ThreeDControlsStateShape['filteredSwatches'] | undefined) => {
         if (!swatches) return swatches;
         const next = [...swatches];
-        for (const index of state.colorOrder.slice(0, sharedLayers)) {
+        for (const index of state.colorOrder.slice(startLayer, startLayer + sharedLayers)) {
             if (next[index]) next[index] = { ...next[index], hex: choice.hex, a: 255 };
         }
         return next;
@@ -616,35 +656,44 @@ export function applyFillerToBuild(state: ThreeDControlsStateShape): ThreeDContr
         filteredSwatches: relabel(state.filteredSwatches)!,
         autoPaintSwatches: relabel(state.autoPaintSwatches),
         autoPaintFilamentSwatches: relabel(state.autoPaintFilamentSwatches),
-        builtFiller: { ...choice, sharedLayers, swapDelta },
+        builtFiller: { ...started, sharedLayers, swapDelta },
     };
 }
 
 /**
  * Shared swap sequence instructions: start with the filler and swap to the
  * stack's own filament where the filler range ends. Runs entirely inside the
- * range drop out; the stack itself is unchanged.
+ * range drop out; the stack itself is unchanged. With a base layer (#95) the
+ * print starts on the base and swaps to the filler at `fillerBottom`.
  */
 export function sharedFillerSwapLayers<
     T extends { filamentColor: string; startHeight: number; endHeight: number },
 >(
     layers: readonly T[],
     fillerTop: number,
-    fillerHex: string
+    fillerHex: string,
+    fillerBottom = 0
 ): Array<Pick<T, 'filamentColor' | 'startHeight' | 'endHeight'>> {
-    if (!(fillerTop > 0) || layers.length === 0) return layers.slice();
-    const rest = layers
-        .filter((layer) => layer.endHeight > fillerTop + 1e-9)
-        .map((layer) => ({
-            filamentColor: layer.filamentColor,
-            startHeight: Math.max(layer.startHeight, fillerTop),
-            endHeight: layer.endHeight,
-        }));
-    const plan = [{ filamentColor: fillerHex, startHeight: 0, endHeight: fillerTop }];
-    for (const layer of rest) {
+    if (!(fillerTop > fillerBottom + 1e-9) || layers.length === 0) return layers.slice();
+    const clip = (from: number, to: number) =>
+        layers
+            .filter((layer) => layer.endHeight > from + 1e-9 && layer.startHeight < to - 1e-9)
+            .map((layer) => ({
+                filamentColor: layer.filamentColor,
+                startHeight: Math.max(layer.startHeight, from),
+                endHeight: Math.min(layer.endHeight, to),
+            }));
+    const below = clip(0, fillerBottom);
+    const rest = clip(fillerTop, Infinity);
+    const plan: Array<{ filamentColor: string; startHeight: number; endHeight: number }> = [];
+    for (const layer of [
+        ...below,
+        { filamentColor: fillerHex, startHeight: fillerBottom, endHeight: fillerTop },
+        ...rest,
+    ]) {
         const last = plan[plan.length - 1];
         // A filler that is also the next filament needs no swap there.
-        if (last.filamentColor.toUpperCase() === layer.filamentColor.toUpperCase()) {
+        if (last && last.filamentColor.toUpperCase() === layer.filamentColor.toUpperCase()) {
             last.endHeight = layer.endHeight;
         } else plan.push(layer);
     }
@@ -658,7 +707,8 @@ export function sharedFillerSwapLayers<
 export function sharedFillerSwapDelta(
     layers: readonly { filamentColor: string; startHeight: number; endHeight: number }[],
     fillerTop: number,
-    fillerHex: string
+    fillerHex: string,
+    fillerBottom = 0
 ): number {
-    return sharedFillerSwapLayers(layers, fillerTop, fillerHex).length - layers.length;
+    return sharedFillerSwapLayers(layers, fillerTop, fillerHex, fillerBottom).length - layers.length;
 }

@@ -24,8 +24,13 @@ interface MultiHeadGeometryOptions extends MeshYieldOptions {
     strength: SmoothMeshingStrength;
     isCurrent?: () => boolean;
     onLayerProgress?: (layer: number, progress: MeshProgress) => void;
-    /** Hidden bottom layers each color prints in the filler filament (#275). */
+    /**
+     * Per color, the stack layer where its filler ends (exclusive): hidden
+     * material printed in the filler filament (#275).
+     */
     fillerLayers?: Readonly<Record<string, number>>;
+    /** First layer the filler prints; layers below it are the base layer (#95). */
+    fillerStartLayer?: number;
 }
 
 interface ColorRegion {
@@ -213,7 +218,9 @@ export async function* generateMultiHeadMeshes(
             mesh.userData.kromacutFilamentHex = filament.color;
             mesh.userData.kromacutPreviewVirtualHex = previewHex;
             mesh.userData.kromacutPreviewFilamentHex = filament.color;
-            const filler = layerIndex < (options.fillerLayers?.[region.hex] ?? 0);
+            const filler =
+                layerIndex >= (options.fillerStartLayer ?? 0) &&
+                layerIndex < (options.fillerLayers?.[region.hex] ?? 0);
             // Name the 3MF part like its Head Schedule entry: 1-based print
             // layer, head, and the filament name (hex when it has none).
             mesh.userData.kromacutPartName = `Layer ${layerIndex + 1} · Head ${nozzleIndex} · ${

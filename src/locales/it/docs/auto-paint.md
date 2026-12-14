@@ -233,6 +233,17 @@ Attiva **Pile per regione** per dare a ogni colore dell’immagine la propria pi
 - Le stampe in rilievo richiedono più cambi utensile rispetto alla sequenza condivisa. Le lastre Flat Paint risultano di solito più sottili, con circa lo stesso numero di cambi utensile.
 - Il dithering dell’altezza non si applica, e le pile per regione non si possono combinare con la modalità multi-testa. Con la preservazione della separazione dei colori attiva, i colori che tiene separati restano separati anche sulle proprie pile, entro il suo limite. Vengono pianificati fino a 128 colori dell’immagine, meno per immagini molto grandi; oltre questo limite il modello usa la sequenza condivisa, quindi riduci prima le palette grandi in 2D.
 
+## Strato di base
+
+In **Base**, **Strato di base** aggiunge un primo strato di un filamento del tuo profilo sotto tutto il modello, ad esempio un retro nero o bianco uniforme. La base è spessa un **Primo strato**. Auto-paint pianifica i propri colori sopra di essa: il primo colore non deve più essere una fondazione opaca, quindi la base può trasparire dagli strati sottili, e i colori previsti ne tengono conto. **Nessuna** non aggiunge alcuna base, come prima. Se elimini il filamento della base dal profilo, la scelta torna a Nessuna.
+
+- Scegliere il filamento con cui Auto-paint inizierebbe comunque non cambia nulla, perché quel filamento è già la fondazione.
+- La base funziona con tutti i metodi di stampa di Auto-paint. Con la sequenza di cambi condivisa, la stampa inizia nel filamento della base. In Flat Paint a faccia in su è lo strato inferiore, in Flat Paint a faccia in giù è il retro della lastra, stampato per ultimo. Le pile per regione e la modalità multi-testa la mantengono come primo strato di ogni colore.
+- Il filamento nascosto non sostituisce mai la base. Stampa solo strati nascosti sopra di essa.
+- **Altezza massima** include la base.
+
+Cambiare la base esegue di nuovo Auto-paint, quindi i risultati si aggiornano e il modello viene segnato come non aggiornato. Le istruzioni di stampa aggiungono un riquadro **Strato di base** che indica il filamento della base.
+
 ## Filamento per il materiale nascosto
 
 In profondità nella stampa, gli strati sopra possono nascondere del tutto il materiale. In **Filamento nascosto**, **Materiale nascosto** stampa quel materiale con un altro filamento del tuo profilo, per esempio uno economico o abbondante. Kromacut considera nascosto il materiale solo se quel filamento non sposta alcun colore previsto di oltre ΔE 1, quindi una base scura sottile sopra un filamento nascosto chiaro resta com’è. **Auto** mantiene la base e il fondo come prima, e lo stesso vale se scegli il filamento della base.

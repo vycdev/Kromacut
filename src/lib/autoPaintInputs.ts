@@ -96,6 +96,8 @@ export interface AutoPaintRunRequest {
     maxRepeatedSwaps?: AutoPaintRepeatLimit;
     optimizerOptions?: Partial<OptimizerOptions>;
     appearance?: AppearanceProfileV1;
+    /** Fixed base layer filament under the stack (#95); null or missing is none. */
+    baseFilamentId?: string | null;
 }
 
 /** Fit the profile's appearance evidence to this request's filaments and print grid. */
@@ -129,7 +131,8 @@ export function generateAutoPaintLayers(
         request.enhancedColorMatch,
         (request.maxRepeatedSwaps ?? 0) > 0,
         request.optimizerOptions,
-        appearanceModel
+        appearanceModel,
+        request.baseFilamentId
     );
 }
 

@@ -325,6 +325,11 @@ export interface FinalPrintableStackSnapshot {
         separationMaxDeltaE?: number;
         /** Whether a missed separation target invalidates the whole Auto-paint result. */
         failOnSeparationError?: boolean;
+        /**
+         * Fixed base layer filament (#95). When set, the stack's first printed
+         * layer is the base: the rest of the stack was planned over it.
+         */
+        baseFilamentId?: string;
     };
     totalHeight: number;
     truncated: boolean;

@@ -225,8 +225,8 @@ function SelectRow({
     );
 }
 
-const FILLER_AUTO = 'auto';
-const fillerOptionValue = (id: string) => `filament:${id}`;
+const FILAMENT_DEFAULT = 'auto';
+const filamentOptionValue = (id: string) => `filament:${id}`;
 
 function fillerResultText(result: FillerResult, t: TFunction<'printing'>) {
     if (result.status === 'pending') return t('autoPaintTab.fillerPending');
@@ -262,6 +262,111 @@ function fillerResultText(result: FillerResult, t: TFunction<'printing'>) {
     return parts.join(' · ');
 }
 
+/**
+ * One row that picks a profile filament, or a default option (Auto or None)
+ * stored as null. Used by the Base and Filler sections.
+ */
+function ProfileFilamentSelectRow({
+    id,
+    testId,
+    label,
+    tip,
+    defaultLabel,
+    filaments,
+    filamentId,
+    onChange,
+}: {
+    id: string;
+    testId: string;
+    label: string;
+    tip: string;
+    defaultLabel: string;
+    filaments: readonly Filament[];
+    filamentId: string | null;
+    onChange?: (id: string | null) => void;
+}) {
+    const { t } = useTranslation('printing');
+    const value =
+        filamentId && filaments.some((filament) => filament.id === filamentId)
+            ? filamentOptionValue(filamentId)
+            : FILAMENT_DEFAULT;
+    return (
+        <div className={ROW}>
+            <span className={LABEL_GROUP}>
+                <Label htmlFor={id} className={LABEL}>
+                    {label}
+                </Label>
+                <InfoTip label={t('autoPaintTab.aboutSetting', { setting: label })}>{tip}</InfoTip>
+            </span>
+            <Select
+                value={value}
+                onValueChange={(next) => {
+                    const filament = filaments.find(
+                        (entry) => filamentOptionValue(entry.id) === next
+                    );
+                    onChange?.(filament ? filament.id : null);
+                }}
+                disabled={!onChange}
+            >
+                <SelectTrigger id={id} data-testid={testId} className="h-7 w-36 shrink-0 text-xs">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value={FILAMENT_DEFAULT} className="text-xs">
+                        {defaultLabel}
+                    </SelectItem>
+                    {filaments.map((filament) => (
+                        <SelectItem
+                            key={filament.id}
+                            value={filamentOptionValue(filament.id)}
+                            className="text-xs"
+                        >
+                            <span className="flex min-w-0 items-center gap-1.5">
+                                <span
+                                    aria-hidden
+                                    className="h-3 w-3 shrink-0 rounded-sm border border-border"
+                                    style={{ background: filament.color }}
+                                />
+                                <span className="truncate">
+                                    {filament.name?.trim() || filament.color}
+                                </span>
+                            </span>
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
+    );
+}
+
+/** The Base section: a fixed base layer filament under the stack, or None (#95). */
+function BaseSection({
+    filaments,
+    baseFilamentId,
+    onChange,
+}: {
+    filaments: readonly Filament[];
+    baseFilamentId: string | null;
+    onChange?: (id: string | null) => void;
+}) {
+    const { t } = useTranslation('printing');
+    return (
+        <div className="space-y-2" data-testid="autopaint-base-section">
+            <SectionLabel>{t('autoPaintTab.sectionBase')}</SectionLabel>
+            <ProfileFilamentSelectRow
+                id="autopaint-base"
+                testId="autopaint-base-select"
+                label={t('autoPaintTab.baseLayer')}
+                tip={t('autoPaintTab.baseLayerTip')}
+                defaultLabel={t('autoPaintTab.baseNone')}
+                filaments={filaments}
+                filamentId={baseFilamentId}
+                onChange={onChange}
+            />
+        </div>
+    );
+}
+
 /** The Filler section: one select for the hidden material, and its result line. */
 function FillerSection({
     filaments,
@@ -275,66 +380,22 @@ function FillerSection({
     result?: FillerResult;
 }) {
     const { t } = useTranslation('printing');
-    const label = t('autoPaintTab.hiddenMaterial');
-    const value =
-        fillerFilamentId && filaments.some((filament) => filament.id === fillerFilamentId)
-            ? fillerOptionValue(fillerFilamentId)
-            : FILLER_AUTO;
+    const chosen =
+        !!fillerFilamentId && filaments.some((filament) => filament.id === fillerFilamentId);
     return (
         <div className="space-y-2" data-testid="autopaint-filler-section">
             <SectionLabel>{t('autoPaintTab.sectionFiller')}</SectionLabel>
-            <div className={ROW}>
-                <span className={LABEL_GROUP}>
-                    <Label htmlFor="autopaint-filler" className={LABEL}>
-                        {label}
-                    </Label>
-                    <InfoTip label={t('autoPaintTab.aboutSetting', { setting: label })}>
-                        {t('autoPaintTab.hiddenMaterialTip')}
-                    </InfoTip>
-                </span>
-                <Select
-                    value={value}
-                    onValueChange={(next) => {
-                        const filament = filaments.find(
-                            (entry) => fillerOptionValue(entry.id) === next
-                        );
-                        onChange?.(filament ? filament.id : null);
-                    }}
-                    disabled={!onChange}
-                >
-                    <SelectTrigger
-                        id="autopaint-filler"
-                        data-testid="autopaint-filler-select"
-                        className="h-7 w-36 shrink-0 text-xs"
-                    >
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value={FILLER_AUTO} className="text-xs">
-                            {t('autoPaintTab.fillerAuto')}
-                        </SelectItem>
-                        {filaments.map((filament) => (
-                            <SelectItem
-                                key={filament.id}
-                                value={fillerOptionValue(filament.id)}
-                                className="text-xs"
-                            >
-                                <span className="flex min-w-0 items-center gap-1.5">
-                                    <span
-                                        aria-hidden
-                                        className="h-3 w-3 shrink-0 rounded-sm border border-border"
-                                        style={{ background: filament.color }}
-                                    />
-                                    <span className="truncate">
-                                        {filament.name?.trim() || filament.color}
-                                    </span>
-                                </span>
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
-            {value !== FILLER_AUTO && result && (
+            <ProfileFilamentSelectRow
+                id="autopaint-filler"
+                testId="autopaint-filler-select"
+                label={t('autoPaintTab.hiddenMaterial')}
+                tip={t('autoPaintTab.hiddenMaterialTip')}
+                defaultLabel={t('autoPaintTab.fillerAuto')}
+                filaments={filaments}
+                filamentId={fillerFilamentId}
+                onChange={onChange}
+            />
+            {chosen && result && (
                 <p
                     role="status"
                     data-testid="autopaint-filler-result"
@@ -590,6 +651,9 @@ interface AutoPaintTabProps {
     setFillerFilamentId?: (id: string | null) => void;
     /** What the chosen filler does in the built model. */
     fillerResult?: FillerResult;
+    /** Fixed base layer filament under the stack; null is None (#95). */
+    baseFilamentId?: string | null;
+    setBaseFilamentId?: (id: string | null) => void;
     onShowSeparationDetails?: () => void;
 }
 
@@ -662,6 +726,8 @@ export default function AutoPaintTab({
     fillerFilamentId = null,
     setFillerFilamentId,
     fillerResult,
+    baseFilamentId = null,
+    setBaseFilamentId,
     onShowSeparationDetails,
 }: AutoPaintTabProps) {
     const {
@@ -1519,6 +1585,13 @@ export default function AutoPaintTab({
                                     {conflictNote?.text ?? ''}
                                 </p>
                             </div>
+
+                            {/* Base: a fixed base layer under the stack */}
+                            <BaseSection
+                                filaments={filaments}
+                                baseFilamentId={baseFilamentId}
+                                onChange={setBaseFilamentId}
+                            />
 
                             {/* Filler: one filament for hidden material */}
                             <FillerSection
