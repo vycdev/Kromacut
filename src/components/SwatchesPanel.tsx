@@ -9,6 +9,8 @@ import { Pipette, X } from 'lucide-react';
 import { Popover, PopoverAnchor } from '@/components/ui/popover';
 import { SwatchMergePopover } from '@/components/SwatchMergePopover';
 import type { SwatchInspector } from '@/hooks/useSwatchInspector';
+import type { FilamentMatch } from '@/hooks/useFilamentMatch';
+import { FilamentMatchPanel } from '@/components/FilamentMatchPanel';
 import {
     formatShare,
     loadSwatchViewPrefs,
@@ -43,6 +45,12 @@ interface Props {
     onSwatchMerge?: (from: SwatchEntry, to: SwatchEntry) => boolean;
     /** Starts a recolor; false when it can't start yet. */
     onSwatchApply?: (original: SwatchEntry, newHex: string) => boolean;
+    /** Closest reference filaments for a color, shared with the canvas preview. */
+    filamentMatch?: FilamentMatch;
+    /** Bakes the chosen filament colors in; false when it can't start yet. */
+    onApplyFilaments?: (replacements: Record<string, string>) => boolean;
+    /** Saves the chosen filament colors as a custom palette; false when it failed. */
+    onSaveFilamentPalette?: (name: string, colors: string[], names: string[]) => boolean;
     /** Actions row under the swatches (Clean up colors). */
     children?: React.ReactNode;
 }
@@ -78,6 +86,9 @@ export const SwatchesPanel: React.FC<Props> = ({
     inspector,
     onSwatchMerge,
     onSwatchApply,
+    filamentMatch,
+    onApplyFilaments,
+    onSaveFilamentPalette,
     children,
 }) => {
     const { t, i18n } = useTranslation('workspace');
@@ -329,6 +340,18 @@ export const SwatchesPanel: React.FC<Props> = ({
                                         setOpenSwatch(inspector.selected);
                                         select(null);
                                     }}
+                                    onFilaments={
+                                        // Opaque colors only: Apply swaps exact opaque pixels, so
+                                        // a semi-transparent swatch of the same RGB stays its own.
+                                        filamentMatch && inspector.selected.a === 255
+                                            ? () => {
+                                                  // Focus moves to the suggestions instead.
+                                                  skipReturnFocusRef.current = true;
+                                                  filamentMatch.openFor(inspector.selected!.hex);
+                                                  select(null);
+                                              }
+                                            : undefined
+                                    }
                                     onMerge={() => {
                                         const from = inspector.selected;
                                         const to = inspector.target;
@@ -354,6 +377,26 @@ export const SwatchesPanel: React.FC<Props> = ({
                             ) : null}
                         </Popover>
                         <SwatchReadout shown={shown} locale={locale} />
+                        {filamentMatch ? (
+                            <FilamentMatchPanel
+                                match={filamentMatch}
+                                onApply={onApplyFilaments}
+                                // The applied colors are recounted and the panel closes; keep
+                                // focus in the card, as Recolor and Merge do.
+                                onApplied={() => panelRef.current?.focus()}
+                                onSavePalette={onSaveFilamentPalette}
+                                onClose={(color) => {
+                                    // Back to the opaque swatch of that color, if still listed.
+                                    const swatch = ordered.find(
+                                        (e) =>
+                                            e.swatch.a === 255 &&
+                                            e.swatch.hex.toLowerCase() === color
+                                    );
+                                    focusSwatch(swatch ? swatchKey(swatch.swatch) : null);
+                                }}
+                                locale={locale}
+                            />
+                        ) : null}
                         {children}
                     </div>
                 )}

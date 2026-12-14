@@ -35,9 +35,11 @@ import {
 import {
     KROMACUT_BUILD_EXPORT_MESHES,
     KROMACUT_LOAD_EXPORT_GEOMETRY,
+    KROMACUT_SOURCE_IMAGE,
     type BuildExportMeshes,
     type LoadExportGeometry,
 } from '../lib/export3mf';
+import type { RgbaRowSource } from '../lib/png';
 import {
     createFinalStackTargetHeightCache,
     mapTargetsToPrintablePalette,
@@ -356,9 +358,33 @@ function updateE2EBuild(metrics: E2EBuildMetrics) {
     }
 }
 
+/**
+ * The build's image for the 3MF export, which stores it as a lossless PNG and
+ * makes its thumbnails from it. This is the processed 2D canvas the user sees
+ * (after edits and quantization), not the `printableFeaturePixels` Auto-paint
+ * may build the geometry from. Canvases keep premultiplied alpha, so fully
+ * transparent pixels read back as transparent black and partly transparent
+ * ones may have rounded colors. The canvas is an immutable snapshot, so every
+ * read returns the pixels the model was built from. Rows are read a band at a
+ * time, so the export never copies the whole canvas at once.
+ */
+function canvasSourceImage(canvas: HTMLCanvasElement): RgbaRowSource {
+    const { width, height } = canvas;
+    return {
+        width,
+        height,
+        readRows(y, rows) {
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            if (!context) throw new Error('Unable to read the model image');
+            return context.getImageData(0, y, width, rows).data;
+        },
+    };
+}
+
 function clearLastMeshRef(modelGroup: THREE.Object3D) {
-    // Export geometry belongs to the cleared build.
+    // Export geometry and the source image belong to the cleared build.
     delete modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES];
+    delete modelGroup.userData[KROMACUT_SOURCE_IMAGE];
     if (typeof window === 'undefined') return;
     const target = window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D };
     if (target.__KROMACUT_LAST_MESH === modelGroup) target.__KROMACUT_LAST_MESH = undefined;
@@ -1864,6 +1890,7 @@ export default function ThreeDView({
                 // snapshot can be committed before this one is replaced.
                 modelGroup.userData.kromacutStlUnavailable =
                     flatPaint || !!multiHeadPlan || !!regionStackPlan;
+                modelGroup.userData[KROMACUT_SOURCE_IMAGE] = canvasSourceImage(img);
                 onFillerSummaryRef.current?.(autoPaintEnabled ? fillerSummary : null);
                 try {
                     (

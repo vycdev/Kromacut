@@ -3,6 +3,7 @@
 
 pub mod color_passes;
 pub mod dedither;
+pub mod kmeans;
 
 use wasm_bindgen::prelude::*;
 
@@ -150,5 +151,51 @@ impl ColorLookup {
         };
         let rgba = self.chunk.pixels(pixels);
         self.lookup.apply(rgba, mode);
+    }
+}
+
+/// A K-means color choice over a histogram: JavaScript writes `len` packed RGB colors at
+/// `keysPtr()` and their pixel counts at `countsPtr()` (in `memory.buffer`), calls `step()` until
+/// it returns true, takes `values()` (each color's packed centroid, in key order) and calls
+/// `free()`. The pointers stay valid until memory grows, so the caller fills both before stepping.
+#[wasm_bindgen]
+pub struct KMeans(kmeans::KMeansRun);
+
+#[wasm_bindgen]
+impl KMeans {
+    /// At most `kmeans::MAX_COLORS` colors and 1 to 256 centroids; `seed` as `createSeededRandom`
+    /// takes it.
+    #[wasm_bindgen(constructor)]
+    pub fn new(len: u32, weight: u32, seed: u32) -> KMeans {
+        KMeans(kmeans::KMeansRun::new(len as usize, weight as usize, seed))
+    }
+
+    /// Byte offset of the packed colors in WebAssembly memory. Valid until memory grows.
+    #[wasm_bindgen(js_name = keysPtr)]
+    pub fn keys_ptr(&mut self) -> *mut u32 {
+        self.0.keys.as_mut_ptr()
+    }
+
+    /// Byte offset of the pixel counts in WebAssembly memory. Valid until memory grows.
+    #[wasm_bindgen(js_name = countsPtr)]
+    pub fn counts_ptr(&mut self) -> *mut u32 {
+        self.0.counts.as_mut_ptr()
+    }
+
+    /// Does about `budget` color–centroid comparisons; returns true once the run is done.
+    pub fn step(&mut self, budget: f64) -> bool {
+        // A float, so the budget is not limited to 32 bits; saturates on overflow or NaN.
+        self.0.step(budget.max(1.0) as u64)
+    }
+
+    /// How far the run is, from 0 to 1.
+    #[wasm_bindgen(getter)]
+    pub fn progress(&self) -> f64 {
+        self.0.progress()
+    }
+
+    /// Takes the packed centroid color of each key, once the run is done.
+    pub fn values(&mut self) -> Vec<u32> {
+        std::mem::take(&mut self.0.values)
     }
 }

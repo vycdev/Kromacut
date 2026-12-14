@@ -5,7 +5,7 @@ import type { FrontlitCalibration } from '../lib/calibration';
 import type { TargetSampleContext } from './appearance';
 import type { Rgba } from '../lib/colorMerge';
 
-export type { ImageEditSnapshot } from './imageEditing';
+export type { ImageEditSnapshot, NozzlePreviewResult, NozzleSourceImage } from './imageEditing';
 
 export type SmoothMeshingStrength = 'none' | 'minimal' | 'medium' | 'aggressive';
 
@@ -80,6 +80,32 @@ export interface SwatchCanvasPick {
     describe: (color: Rgba) => string | null;
     /** Escape pressed. */
     onExit: () => void;
+}
+
+/**
+ * The 2D canvas shows the image with some exact RGB colors swapped (the filament matcher's
+ * choices), rendered by the shared image worker. Display only until applied.
+ */
+export interface ColorReplacementPreview {
+    /** Image color (#rrggbb) → shown color (#RRGGBB); alpha is kept. */
+    replacements: Record<string, string>;
+    caption: string;
+}
+
+export type FilamentMaterial = 'PLA' | 'PETG';
+
+/**
+ * One supplier reference color: an approximate sRGB swatch from a brand's chart, not a measured
+ * or calibrated print color. `id` is the stable catalog ID (`<set id>/<color slug>`).
+ */
+export interface ReferenceFilament {
+    id: string;
+    name: string;
+    /** Canonical #RRGGBB uppercase hex. */
+    hex: string;
+    brand: string;
+    line: string;
+    material: FilamentMaterial;
 }
 
 export type Swatch = {

@@ -381,6 +381,62 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         ]
     );
 
+    /**
+     * Swap exact colors throughout the image (the filament matcher's choices), as one Undo step.
+     * The shared image worker renders the full-resolution result; live adjustments stay live.
+     * Returns false when it can't start (another edit holds the lock or is being saved). A render
+     * that fails, or yields nothing, while the image is still current shows an error.
+     */
+    const onApplyColorReplacements = useCallback(
+        (replacements: Record<string, string>): boolean => {
+            const preview = canvasPreviewRef.current;
+            if (
+                remapBusyRef.current ||
+                !preview?.exportAdjustedImageBlob ||
+                !imageSrc ||
+                preview.hasPendingTouchUps?.() ||
+                Object.keys(replacements).length === 0
+            ) {
+                return false;
+            }
+            const current = beginExclusiveEdit();
+            if (!current) return false;
+            remapBusyRef.current = true;
+            onSwatchRemapBusyChange?.(true);
+            void (async () => {
+                try {
+                    // Default adjustments: only the replacements are baked in.
+                    const blob = await preview.exportAdjustedImageBlob?.({}, replacements);
+                    // A lost lock: the image changed meanwhile, so the result is stale.
+                    if (!current()) return;
+                    if (!blob) throw new Error('The image worker returned no image');
+                    const url = createHistoryImageUrl(blob);
+                    invalidate();
+                    setImage(url, true);
+                } catch (err) {
+                    if (current()) {
+                        console.warn('Filament color apply failed', err);
+                        alert(translate('workspace:filamentMatch.applyFailed'));
+                    }
+                } finally {
+                    endExclusiveEdit();
+                    remapBusyRef.current = false;
+                    onSwatchRemapBusyChange?.(false);
+                }
+            })();
+            return true;
+        },
+        [
+            beginExclusiveEdit,
+            endExclusiveEdit,
+            canvasPreviewRef,
+            imageSrc,
+            invalidate,
+            setImage,
+            onSwatchRemapBusyChange,
+        ]
+    );
+
     /** Merge one image color into another color already in the image. */
     const onSwatchMerge = useCallback(
         (from: SwatchEntry, to: SwatchEntry) =>
@@ -402,6 +458,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         onOpenInSlicer,
         onSwatchMerge,
         onSwatchApply,
+        onApplyColorReplacements,
     } as const;
 }
 

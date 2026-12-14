@@ -4,14 +4,21 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { countImageColors, kmeansImageData, mapImageToPalette } from '../src/lib/algorithms.ts';
+import {
+    KMEANS_SEED,
+    countImageColors,
+    kmeansImageData,
+    mapImageToPalette,
+} from '../src/lib/algorithms.ts';
 import {
     COLOR_PASS_CHUNK_PIXELS,
     COLOR_PASS_MAX_COLORS,
+    KMEANS_MAX_COLORS,
     WasmColorPasses,
     colorPassesForApply,
     packLookup,
     wasmColorHistogram,
+    wasmKMeans,
     type ColorPassWasm,
 } from '../src/lib/colorPassesWasm.ts';
 import {
@@ -36,7 +43,12 @@ const skip = built ? false : 'src/wasm/pkg is not built; run npm run build:wasm'
 async function instantiate(tag: string): Promise<ColorPassWasm> {
     const glue = await import(`${pathToFileURL(gluePath).href}?${tag}`);
     const { memory } = glue.initSync({ module: readFileSync(binaryPath) });
-    return { memory, ColorHistogram: glue.ColorHistogram, ColorLookup: glue.ColorLookup };
+    return {
+        memory,
+        ColorHistogram: glue.ColorHistogram,
+        ColorLookup: glue.ColorLookup,
+        KMeans: glue.KMeans,
+    };
 }
 
 let kernels: Promise<ColorPassWasm> | undefined;
@@ -92,7 +104,7 @@ test('WebAssembly passes match JavaScript on random small images', { skip }, asy
 });
 
 /** Kernels whose `nth` call to `method` throws like a trap. */
-function trapping(real: ColorPassWasm, method: 'add' | 'apply' | 'lookup', nth: number) {
+function trapping(real: ColorPassWasm, method: 'add' | 'apply' | 'lookup' | 'step', nth: number) {
     let calls = 0;
     const trap = () => {
         if (++calls === nth) throw new WebAssembly.RuntimeError('unreachable');
@@ -113,7 +125,13 @@ function trapping(real: ColorPassWasm, method: 'add' | 'apply' | 'lookup', nth: 
             super.apply(pixels, includeTransparent, opaquePartial);
         }
     }
-    return { memory: real.memory, ColorHistogram: Histogram, ColorLookup: Lookup };
+    class KMeans extends real.KMeans {
+        step(budget: number) {
+            if (method === 'step') trap();
+            return super.step(budget);
+        }
+    }
+    return { memory: real.memory, ColorHistogram: Histogram, ColorLookup: Lookup, KMeans };
 }
 
 test(
@@ -178,7 +196,12 @@ test(
             }
             const fallbacks: string[] = [];
             const passes = new WasmColorPasses(
-                { memory: real.memory, ColorHistogram: Histogram, ColorLookup: Lookup },
+                {
+                    memory: real.memory,
+                    ColorHistogram: Histogram,
+                    ColorLookup: Lookup,
+                    KMeans: real.KMeans,
+                },
                 (reason) => fallbacks.push(reason)
             );
             const c = cases.find((candidate) => candidate.key === key)!;
@@ -204,7 +227,7 @@ function distinctColors(colors: number) {
 
 /** Kernels that count how often each class is used. */
 function counting(real: ColorPassWasm) {
-    const used = { histograms: 0, lookups: 0 };
+    const used = { histograms: 0, lookups: 0, kmeans: 0 };
     class Histogram extends real.ColorHistogram {
         constructor(maxPixels: number) {
             super(maxPixels);
@@ -217,9 +240,15 @@ function counting(real: ColorPassWasm) {
             used.lookups++;
         }
     }
+    class KMeans extends real.KMeans {
+        constructor(len: number, weight: number, seed: number) {
+            super(len, weight, seed);
+            used.kmeans++;
+        }
+    }
     return {
         used,
-        kernels: { memory: real.memory, ColorHistogram: Histogram, ColorLookup: Lookup },
+        kernels: { memory: real.memory, ColorHistogram: Histogram, ColorLookup: Lookup, KMeans },
     };
 }
 
@@ -244,8 +273,8 @@ test('the kernels take exactly COLOR_PASS_MAX_COLORS colors', { skip }, async ()
     const fromWasm = { data: new Uint8ClampedArray(rgba), width, height } as ImageData;
     await kmeansImageData(fromWasm, 2, { wasm: passes });
     assert.deepEqual(fromWasm.data, js.data);
-    // K-means counts, recolors, and counts again in its Ward step.
-    assert.deepEqual(used, { histograms: 2, lookups: 1 });
+    // K-means counts, chooses, recolors, and counts again in its Ward step.
+    assert.deepEqual(used, { histograms: 2, lookups: 1, kmeans: 1 });
     assert.deepEqual(fallbacks, []);
 });
 
@@ -296,7 +325,7 @@ test(
         assert.ok(writingBy < 0.6, `first pixel written at ${writingBy}`);
         // The histograms overflowed and nothing was recolored in WebAssembly. That is not a
         // failure: the kernels stay in use, and their memory stays bounded.
-        assert.deepEqual(used, { histograms: 3, lookups: 0 });
+        assert.deepEqual(used, { histograms: 3, lookups: 0, kmeans: 0 });
         assert.deepEqual(fallbacks, []);
         assert.equal(passes.kernels, kernels);
         assert.ok(
@@ -357,4 +386,257 @@ test('a failed kernel retires WebAssembly for later Applies, with the reason', a
         'turned off after an earlier failure (unreachable)',
         'this build has no WebAssembly kernels',
     ]);
+});
+
+/** A copy of `fixture` as ImageData. */
+function imageOf(fixture: { width: number; height: number; rgba: Uint8ClampedArray }) {
+    const { width, height, rgba } = fixture;
+    return { data: new Uint8ClampedArray(rgba), width, height } as ImageData;
+}
+
+test(
+    'every K-means golden with more colors than its weight chooses in WebAssembly',
+    { skip },
+    async () => {
+        const real = await loadKernels();
+        const kmeansCases = cases.filter((c) => c.key.includes('kmeans'));
+        let chosen = 0;
+        for (const c of kmeansCases) {
+            const { used, kernels } = counting(real);
+            const fallbacks: string[] = [];
+            const passes = new WasmColorPasses(kernels, (reason) => fallbacks.push(reason));
+            const { digest, gap } = await runQuantizeCase(c, { wasm: passes });
+            assert.equal(digest, goldens[c.key], c.key);
+            assert.deepEqual(gap ?? undefined, gaps[c.key], `${c.key} gap`);
+            assert.deepEqual(fallbacks, [], c.key);
+            chosen += used.kmeans;
+        }
+        // Images with no more colors than the weight skip the choice; the rest use the kernel.
+        assert.ok(chosen >= kmeansCases.length / 3, `${chosen} of ${kmeansCases.length} cases`);
+    }
+);
+
+test(
+    'WebAssembly K-means matches JavaScript across seeds, weights and many colors',
+    { skip },
+    async () => {
+        const wasm = await loadKernels();
+        // Mostly unique noise: tens of thousands of colors, several K-means steps per run.
+        const many = noisyFixture('many', 211, 157, 0x6b6d, 40);
+        const few = noisyFixture('few', 29, 31, 0x6b6e, 6);
+        for (const fixture of [many, few]) {
+            for (const weight of [2, 3, 17, 64, 256]) {
+                for (const seed of [KMEANS_SEED, 0, 1, 0xffffffff, -7, 2.5]) {
+                    const label = `${fixture.name} w${weight} seed ${seed}`;
+                    const js = imageOf(fixture);
+                    await kmeansImageData(js, weight, { seed });
+                    const fallbacks: string[] = [];
+                    const passes = new WasmColorPasses(wasm, (reason) => fallbacks.push(reason));
+                    const fromWasm = imageOf(fixture);
+                    const progress: number[] = [];
+                    await kmeansImageData(fromWasm, weight, {
+                        seed,
+                        wasm: passes,
+                        onProgress: (f) => progress.push(f),
+                    });
+                    assert.deepEqual(fromWasm.data, js.data, label);
+                    assert.deepEqual(fallbacks, [], label);
+                    assert.ok(
+                        progress.every(
+                            (f, i) => f >= 0 && f <= 1 && (i === 0 || f >= progress[i - 1])
+                        ),
+                        `${label} progress`
+                    );
+                }
+            }
+        }
+    }
+);
+
+test(
+    'wasmKMeans gives each color its centroid and rejects what the kernel cannot take',
+    { skip },
+    async () => {
+        const wasm = await loadKernels();
+        const values = await wasmKMeans(
+            wasm,
+            [0x000000, 0x020202, 0xfefefe, 0xfcfcfc],
+            [3, 1, 1, 1],
+            2,
+            1
+        );
+        assert.deepEqual([...values!], [0x010101, 0x010101, 0xfdfdfd, 0xfdfdfd]);
+        const ticks: number[] = [];
+        const big = Array.from({ length: 50_000 }, (_, i) => i * 331);
+        await wasmKMeans(
+            wasm,
+            big,
+            big.map(() => 1),
+            256,
+            3,
+            (f) => {
+                ticks.push(f);
+            }
+        );
+        assert.ok(ticks.length > 3, `${ticks.length} progress ticks`);
+        assert.ok(ticks.every((f, i) => f > 0 && f < 1 && (i === 0 || f >= ticks[i - 1])));
+        await assert.rejects(wasmKMeans(wasm, [1, 2], [1], 2, 1), RangeError);
+        await assert.rejects(wasmKMeans(wasm, [1, 2], [1, 1], 0, 1), RangeError);
+        await assert.rejects(wasmKMeans(wasm, [1, 2], [1, 1], 257, 1), RangeError);
+        const tooMany = { length: KMEANS_MAX_COLORS + 1 } as ArrayLike<number>;
+        await assert.rejects(wasmKMeans(wasm, tooMany, tooMany, 2, 1), RangeError);
+    }
+);
+
+test(
+    'a K-means kernel that traps is redone in JavaScript with the pinned result',
+    { skip },
+    async () => {
+        const real = await loadKernels();
+        const picks = ['noise kmeans w16', 'noise kmeans auto 8', 'noise kmeans map p30'].map(
+            (key) => cases.find((c) => c.key === key)!
+        );
+        for (const nth of [1]) {
+            for (const c of picks) {
+                const fallbacks: string[] = [];
+                const passes = new WasmColorPasses(trapping(real, 'step', nth), (reason) =>
+                    fallbacks.push(reason)
+                );
+                const progress: number[] = [];
+                const { digest } = await runQuantizeCase(c, {
+                    wasm: passes,
+                    onProgress: (f) => progress.push(f),
+                });
+                const label = `${c.key} step #${nth}`;
+                assert.equal(digest, goldens[c.key], label);
+                assert.deepEqual(fallbacks, ['unreachable'], label);
+                assert.equal(passes.kernels, null, label);
+                // The map case runs a second step, whose progress starts again from 0.
+                const restart = progress.findIndex(
+                    (f, i) => i > 0 && progress[i - 1] > 0.9 && f < 0.1
+                );
+                const kmeansProgress = restart > 0 ? progress.slice(0, restart) : progress;
+                assert.ok(kmeansProgress.length > 0, label);
+                assert.ok(
+                    kmeansProgress.every((f, i) => i === 0 || f >= kmeansProgress[i - 1]),
+                    `${label} progress never goes back`
+                );
+            }
+        }
+
+        // A trap after several steps, on an image with enough colors to need them.
+        const many = noisyFixture('many', 211, 157, 0x6b6d, 40);
+        const js = imageOf(many);
+        await kmeansImageData(js, 256);
+        // Small steps, so the run takes many of them.
+        let steps = 0;
+        class SmallSteps extends real.KMeans {
+            step(budget: number) {
+                steps++;
+                return super.step(budget / 64);
+            }
+        }
+        const small = { ...real, KMeans: SmallSteps };
+        await kmeansImageData(imageOf(many), 256, { wasm: new WasmColorPasses(small) });
+        assert.ok(steps >= 4, `${steps} steps`);
+        for (const nth of [2, steps - 1]) {
+            const fallbacks: string[] = [];
+            const passes = new WasmColorPasses(trapping(small, 'step', nth), (reason) =>
+                fallbacks.push(reason)
+            );
+            const progress: number[] = [];
+            const fromWasm = imageOf(many);
+            await kmeansImageData(fromWasm, 256, {
+                wasm: passes,
+                onProgress: (f) => progress.push(f),
+            });
+            assert.deepEqual(fromWasm.data, js.data, `step #${nth}`);
+            assert.deepEqual(fallbacks, ['unreachable'], `step #${nth}`);
+            assert.ok(progress.every((f, i) => i === 0 || f >= progress[i - 1]));
+            // The trap came part way through the WebAssembly run.
+            assert.ok(
+                progress.some((f) => f > 0.21 && f < 0.5),
+                `step #${nth} progress`
+            );
+        }
+
+        // A real panic inside Rust: a run with no centroids.
+        const panicking = await instantiate('kmeans-panic');
+        class KMeans extends panicking.KMeans {
+            constructor(len: number, _weight: number, seed: number) {
+                super(len, 0, seed);
+            }
+        }
+        const fallbacks: string[] = [];
+        const passes = new WasmColorPasses({ ...panicking, KMeans }, (reason) =>
+            fallbacks.push(reason)
+        );
+        const c = picks[0];
+        const { digest } = await runQuantizeCase(c, { wasm: passes });
+        assert.equal(digest, goldens[c.key]);
+        assert.deepEqual(fallbacks, ['unreachable']);
+    }
+);
+
+test(
+    'K-means between COLOR_PASS_MAX_COLORS and KMEANS_MAX_COLORS chooses in WebAssembly',
+    { skip },
+    async () => {
+        const colors = 600_000;
+        assert.ok(colors > COLOR_PASS_MAX_COLORS && colors <= KMEANS_MAX_COLORS);
+        const fixture = distinctColors(colors);
+        const js = imageOf(fixture);
+        await kmeansImageData(js, 16);
+        const real = await instantiate('kmeans-range');
+        const { used, kernels } = counting(real);
+        const fallbacks: string[] = [];
+        const passes = new WasmColorPasses(kernels, (reason) => fallbacks.push(reason));
+        const fromWasm = imageOf(fixture);
+        await kmeansImageData(fromWasm, 16, { wasm: passes });
+        assert.deepEqual(fromWasm.data, js.data);
+        // Too many colors to count or recolor in WebAssembly, but not to choose there.
+        assert.equal(used.kmeans, 1);
+        assert.equal(used.lookups, 0);
+        assert.deepEqual(fallbacks, []);
+        assert.equal(passes.kernels, kernels);
+        assert.ok(
+            real.memory.buffer.byteLength <= 40 * 2 ** 20,
+            `${real.memory.buffer.byteLength} bytes of WebAssembly memory`
+        );
+    }
+);
+
+test(
+    'kernels without K-means choose in JavaScript and keep the other passes',
+    { skip },
+    async () => {
+        const real = await loadKernels();
+        const { used, kernels } = counting(real);
+        const stale = { ...kernels, KMeans: undefined } as unknown as ColorPassWasm;
+        const fallbacks: string[] = [];
+        const passes = new WasmColorPasses(stale, (reason) => fallbacks.push(reason));
+        assert.equal(await wasmKMeans(stale, [1, 2], [1, 1], 2, 1), null);
+        const c = cases.find((candidate) => candidate.key === 'noise kmeans w16')!;
+        const { digest } = await runQuantizeCase(c, { wasm: passes });
+        assert.equal(digest, goldens[c.key]);
+        assert.deepEqual(fallbacks, []);
+        assert.equal(passes.kernels, stale);
+        assert.ok(used.histograms > 0 && used.lookups > 0, JSON.stringify(used));
+    }
+);
+
+test('a K-means weight the kernel does not take is chosen in JavaScript', { skip }, async () => {
+    const real = await loadKernels();
+    const fixture = noisyFixture('weights', 41, 37, 0x6b6f, 12);
+    for (const weight of [Number.NaN, 2.5, 300, 0, -3]) {
+        const js = imageOf(fixture);
+        await kmeansImageData(js, weight);
+        const fallbacks: string[] = [];
+        const passes = new WasmColorPasses(real, (reason) => fallbacks.push(reason));
+        const fromWasm = imageOf(fixture);
+        await kmeansImageData(fromWasm, weight, { wasm: passes });
+        assert.deepEqual(fromWasm.data, js.data, `weight ${weight}`);
+        assert.deepEqual(fallbacks, [], `weight ${weight}`);
+        assert.equal(passes.kernels, real, `weight ${weight}`);
+    }
 });

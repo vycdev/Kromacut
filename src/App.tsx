@@ -32,6 +32,7 @@ import { useBorderTool } from './hooks/useBorderTool';
 import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
 import AdjustmentsPanel from './components/AdjustmentsPanel';
 import DeditherPanel from './components/DeditherPanel';
+import NozzlePreviewPanel from './components/NozzlePreviewPanel';
 import ImageResizePanel from './components/ImageResizePanel';
 import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
 import SLIDER_DEFS from './lib/sliderDefs';
@@ -77,6 +78,7 @@ import { normalizeSeparationMaxDeltaE } from './lib/autoPaint';
 import ResizableSplitter from './components/ResizableSplitter';
 import { ControlsPanel } from './components/ControlsPanel';
 import { usePaletteManager } from './hooks/usePaletteManager';
+import { useFilamentMatch } from './hooks/useFilamentMatch';
 import { useDesktopFileOpen } from './hooks/useDesktopFileOpen';
 import { useSlicerChoice } from './hooks/useSlicerChoice';
 import { useExportFocus } from './hooks/useExportFocus';
@@ -748,6 +750,13 @@ function App(): React.ReactElement | null {
         },
     });
     const { handleFiles, applyQuantize } = imageActions;
+    // The pixel size a 3D build would use now: the live 3D setting once its controls have
+    // mounted, otherwise the opened project's or the saved print settings.
+    const getPrintPixelSizeMm = () =>
+        hasMountedThreeDControls
+            ? threeDState.pixelSize
+            : (projectPrintSettings ?? loadPrintSettingsFromStorage() ?? DEFAULT_PRINT_SETTINGS)
+                  .pixelSize;
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
     const imageToolDisabled = !imageSrc || isCropMode || imageEditBusy || imageCanvasLoading;
@@ -902,19 +911,27 @@ function App(): React.ReactElement | null {
     );
 
     // Image colors highlight, merge preview, and pick-from-image, shared by the panel and canvas.
+    const imageColorToolsAvailable =
+        mode === '2d' &&
+        !docsOpen &&
+        !processingActive &&
+        !imageActions.bakingAdjustments &&
+        !isCropMode &&
+        !!imageSrc;
     const swatchInspector = useSwatchInspector({
         swatches,
         imageCanvas,
         pixelCount: imageDimensions ? imageDimensions.width * imageDimensions.height : undefined,
-        enabled:
-            mode === '2d' &&
-            !docsOpen &&
-            !processingActive &&
-            !imageActions.bakingAdjustments &&
-            !isCropMode &&
-            !!imageSrc,
+        enabled: imageColorToolsAvailable,
         // Also while the colors are recounted after an edit: the popover can't show until then.
         busy: swatchRemapping || swatchesLoading,
+    });
+    // Closest reference filaments per image color, previewed on the canvas until applied.
+    const filamentMatch = useFilamentMatch({
+        imageCanvas,
+        enabled: imageColorToolsAvailable,
+        busy: swatchRemapping || swatchesLoading,
+        previewPaused: !!(touchUpTool || shapeEdgeTool),
     });
     const swatchInspectorBusy = swatchInspector.pickActive || !!swatchInspector.selected;
     const resetSwatchInspector = swatchInspector.reset;
@@ -957,6 +974,7 @@ function App(): React.ReactElement | null {
         onOpenInSlicer,
         onSwatchApply,
         onSwatchMerge,
+        onApplyColorReplacements,
     } = useAppHandlers({
         beginExclusiveEdit: imageActions.beginProcessingEdit,
         endExclusiveEdit: imageActions.endProcessingEdit,
@@ -1245,9 +1263,29 @@ function App(): React.ReactElement | null {
                                                 inspector={swatchInspector}
                                                 onSwatchMerge={onSwatchMerge}
                                                 onSwatchApply={onSwatchApply}
+                                                filamentMatch={filamentMatch}
+                                                onApplyFilaments={onApplyColorReplacements}
+                                                onSaveFilamentPalette={(name, colors, names) =>
+                                                    // Saved for later: the checked palettes and
+                                                    // color count stay as they are.
+                                                    paletteManager.handleCreatePalette(
+                                                        name,
+                                                        colors,
+                                                        undefined,
+                                                        names,
+                                                        { select: false }
+                                                    )
+                                                }
                                             >
                                                 <ColorCleanupActions cleanup={colorCleanup} />
                                             </SwatchesPanel>
+                                            <NozzlePreviewPanel
+                                                canvasRef={canvasPreviewRef}
+                                                imageSrc={imageSrc}
+                                                adjustments={adjustments}
+                                                getPixelSizeMm={getPrintPixelSizeMm}
+                                                disabled={imageToolDisabled}
+                                            />
                                         </fieldset>
                                     </>
                                 )}
@@ -1348,6 +1386,7 @@ function App(): React.ReactElement | null {
                                             swatchPick={
                                                 borderTool.canvasPick ?? swatchInspector.canvasPick
                                             }
+                                            colorPreview={filamentMatch.canvasPreview}
                                             toolPreview={
                                                 borderTool.canvasPreview ??
                                                 roundEdgesTool.canvasPreview
