@@ -21,7 +21,7 @@ const E2E_SUITES = [
 const ON_DEMAND_TAG = '@full';
 // Suites run by hand, not by test:e2e:all or CI. The coverage check still counts their configs
 // and tests, so nothing is left unreachable.
-const ON_DEMAND_SUITES = ['test:e2e:firefox'];
+const ON_DEMAND_SUITES = ['test:e2e:firefox', 'test:e2e:webview2'];
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const scripts = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).scripts;
