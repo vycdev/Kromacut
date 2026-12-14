@@ -1,4 +1,5 @@
 import { chromium, test as base, type Page } from '@playwright/test';
+import { LANGUAGE_STORAGE_KEY } from '../../src/lib/languagePreferences';
 import { IMPORT_CASES, importAndCheck } from './helpers/imageImportCases';
 import { requirePlaywrightConfig } from './helpers/playwrightConfig';
 import { trySample } from './helpers/sampleImage';
@@ -19,6 +20,14 @@ const test = base.extend<{ appPage: Page }, { app: { page: Page; origin: string 
             console.log(
                 `WebView2 ${browser.version()}: ${await page.evaluate(() => navigator.userAgent)}`
             );
+            // Clearing storage would make the app follow Windows' language; the checks read English.
+            await page.addInitScript((key) => {
+                try {
+                    localStorage.setItem(key, 'en');
+                } catch {
+                    // about:blank, used while clearing storage, has no localStorage.
+                }
+            }, LANGUAGE_STORAGE_KEY);
             // Every route of the desktop app opens the workspace.
             await provide({ page, origin: new URL(page.url()).origin });
         },

@@ -145,7 +145,10 @@ if (args[0] === '--list') {
     for (const error of coverageErrors) console.error(`e2e coverage: ${error}`);
     if (args[0] === '--check') {
         if (coverageErrors.length === 0) {
-            console.log(`test:e2e:all covers every e2e test except ${ON_DEMAND_TAG}.`);
+            console.log(
+                `Every e2e test is in a suite: test:e2e:all, ${ON_DEMAND_SUITES.join(', ')} ` +
+                    `(on demand), or ${ON_DEMAND_TAG}.`
+            );
         }
     } else {
         const failures = runSuites(args);
