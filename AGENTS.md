@@ -87,6 +87,10 @@ matrix in `kromacut-flow.spec.ts` is too slow for every change (its large-image 
 minutes each), so it is excluded; run it with `test:e2e:matrix`, `test:e2e:stress`, or
 `test:e2e:full` when changing the main export flow. A new e2e test must be tagged `@smoke` or
 matched by an area config, and a new area config must be added to `scripts/run-e2e-suites.mjs`.
+`npm run test:e2e:firefox` compares image imports in Chromium and Firefox, and on Windows
+`npm run test:e2e:webview2` runs the same cases in a built desktop app's WebView2. Both are listed
+as on-demand suites there, so CI does not run them; run them when changing image import or decode
+code.
 
 ## Changelog Guidance
 
