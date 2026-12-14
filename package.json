@@ -14,6 +14,7 @@
         "dev": "vite",
         "build": "npm run check:i18n && npm run build:wasm && tsc -b && vite build && node --no-warnings --experimental-strip-types scripts/generate-localized-pages.mjs",
         "build:wasm": "node scripts/build-wasm.mjs",
+        "build:social-preview": "node scripts/render-social-preview.mjs",
         "test": "node --no-warnings --experimental-strip-types tests/run-tests.ts",
         "cli": "node --no-warnings --experimental-strip-types cli/run.ts",
         "test:autopaint:update": "node --no-warnings --experimental-strip-types scripts/generate-auto-paint-goldens.ts",
