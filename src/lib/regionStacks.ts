@@ -30,6 +30,7 @@ import { normalizeHexColor } from './colorUtils.ts';
 import {
     buildStackLayout,
     type FlatPaintLayout,
+    type StackLayoutFiller,
     type StackLayoutOrientation,
 } from './flatPaint.ts';
 import { correctedStackColor } from './multiHeadAnalysis.ts';
@@ -847,6 +848,8 @@ export interface RegionStackLayoutOptions {
     orientation: StackLayoutOrientation;
     /** Clear carrier under a face-down slab. */
     carrierThickness: number;
+    /** Print hidden material in this filament; its key is the filament ID. */
+    filler?: StackLayoutFiller;
 }
 
 /**
@@ -914,6 +917,7 @@ export function buildRegionStackLayout(options: RegionStackLayoutOptions): FlatP
                           activeCount: counts[index],
                           layerFilamentHexes: perLayer(entry, hexOf),
                           layerFilamentKeys: perLayer(entry, (run) => run.filamentId),
+                          layerFilamentIds: perLayer(entry, (run) => run.filamentId),
                           faceHex: entry.predictedHex,
                       },
                   ]
@@ -929,5 +933,6 @@ export function buildRegionStackLayout(options: RegionStackLayoutOptions): FlatP
         foundationKey: foundation?.filamentId,
         filamentGroup: (id: string) => `${group}:${id}`,
         filamentPartName: partName,
+        filler: options.filler,
     });
 }

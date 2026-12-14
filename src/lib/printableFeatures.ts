@@ -66,6 +66,11 @@ export interface PrintableFeatureOptions {
     pixelSizeMm: number;
     lineWidthMm: number;
     omitAtRiskPixels?: boolean;
+    /**
+     * A precomputed `printableCorePixels` mask for the same data and line diameter, so a caller
+     * that also needs the mask computes it once.
+     */
+    coreMask?: Uint8Array;
 }
 
 const DISTANCE_INFINITY = 1e20;
@@ -110,26 +115,32 @@ function regionsDiffer(data: Uint8ClampedArray, first: number, second: number): 
 }
 
 /**
- * Find cores against actual pixel edges, including positions between pixel centers.
- * The half-pixel lattice contains each edge's endpoints and midpoint, so its EDT
- * measures exact distance to the raster boundary at every sampled position. This
- * preserves even-width and diagonal regions that a rounded pixel-center inset loses.
- * Only the row pass is retained; column results update component flags directly.
+ * Per-pixel core mask: 1 where a line of `effectiveDiameterPixels` fits inside the pixel's
+ * exact-color region, measured against actual pixel edges, including positions between pixel
+ * centers. The half-pixel lattice contains each edge's endpoints and midpoint, so its EDT
+ * measures exact distance to the raster boundary at every sampled position. This preserves
+ * even-width and diagonal regions that a rounded pixel-center inset loses. Each lattice point
+ * belongs to the pixel at `floor(x / 2), floor(y / 2)`; transparent pixels are never cores.
+ *
+ * With `closedCells`, a core point marks every pixel whose closed cell (its center, edges and
+ * corners) contains it instead, so the mask is symmetric. A core point is never on a boundary,
+ * so all pixels around it share its color region: both masks give every component a core
+ * exactly when it has a core point.
  */
-function markComponentCores(
+export function printableCorePixels(
     data: Uint8ClampedArray,
     width: number,
     height: number,
-    componentIds: Int32Array,
-    components: ColorComponents,
-    effectiveDiameterPixels: number
-): void {
-    if (components.count === 0) return;
+    effectiveDiameterPixels: number,
+    closedCells = false
+): Uint8Array {
+    const cores = new Uint8Array(width * height);
     if (effectiveDiameterPixels <= 1) {
-        for (let id = 0; id < components.count; id++) {
-            components.flags[id] |= COMPONENT_HAS_CORE;
+        // Every pixel center is half a pixel (one lattice unit) from its edges.
+        for (let pixel = 0; pixel < cores.length; pixel++) {
+            if (data[pixel * 4 + 3] !== 0) cores[pixel] = 1;
         }
-        return;
+        return cores;
     }
 
     const gridWidth = width * 2 + 1;
@@ -189,11 +200,33 @@ function markComponentCores(
         for (let y = 0; y < gridHeight; y++) values[y] = rowPass[y * gridWidth + x];
         distanceTransformLine(values, transformed, locations, intersections, gridHeight);
         const sourceX = Math.floor(x / 2);
+        // In closed-cell mode an even (edge) column also belongs to the pixel on its left.
+        const firstX = closedCells && x % 2 === 0 ? sourceX - 1 : sourceX;
         for (let y = 1; y < gridHeight - 1; y++) {
             if (transformed[y] + 1e-9 < requiredDistanceSquared) continue;
-            const componentId = componentIds[Math.floor(y / 2) * width + sourceX];
-            if (componentId >= 0) components.flags[componentId] |= COMPONENT_HAS_CORE;
+            const sourceY = Math.floor(y / 2);
+            const firstY = closedCells && y % 2 === 0 ? sourceY - 1 : sourceY;
+            for (let py = Math.max(0, firstY); py <= Math.min(height - 1, sourceY); py++) {
+                for (let px = Math.max(0, firstX); px <= Math.min(width - 1, sourceX); px++) {
+                    const pixel = py * width + px;
+                    if (data[pixel * 4 + 3] !== 0) cores[pixel] = 1;
+                }
+            }
         }
+    }
+    return cores;
+}
+
+/** A component has a core when any of its pixels is in the core mask. */
+function markComponentCores(
+    componentIds: Int32Array,
+    components: ColorComponents,
+    coreMask: Uint8Array
+): void {
+    for (let pixel = 0; pixel < coreMask.length; pixel++) {
+        if (!coreMask[pixel]) continue;
+        const componentId = componentIds[pixel];
+        if (componentId >= 0) components.flags[componentId] |= COMPONENT_HAS_CORE;
     }
 }
 
@@ -316,7 +349,11 @@ export function simulatePrintableFeatures(
             (spanX * spanX + spanY * spanY + 1e-9 < diameterSquared ? COMPONENT_COMPACT : 0);
     }
 
-    markComponentCores(data, width, height, componentIds, components, effectiveDiameterPixels);
+    const coreMask =
+        options.coreMask?.length === pixelCount
+            ? options.coreMask
+            : printableCorePixels(data, width, height, effectiveDiameterPixels);
+    markComponentCores(componentIds, components, coreMask);
 
     // Examine original neighbors only. A replacement must not make another color
     // eligible, and separate neighbors of the same RGB are still ambiguous.

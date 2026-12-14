@@ -91,6 +91,22 @@ Download the latest version from [GitHub Releases](https://github.com/vycdev/Kro
 
 Windows also has an `*_offline-setup.exe` package with the WebView2 installer included. For platform requirements and installation help, see the [desktop documentation](docs/TAURI.md#distribution-notes).
 
+## Command line
+
+Kromacut also runs without the GUI, for AI agents, scripts and batch jobs. Commands inspect images and
+files, reduce colors, plan Auto-paint stacks and export 3MF/STL with print instructions. They use the
+same code as the app, print one JSON document with `--json` and return stable exit codes:
+
+```bash
+npm ci
+npm run cli -- inspect photo.jpg --json
+npm run cli -- process photo.jpg --max-size 800 --colors 8 -o reduced.png
+npm run cli -- export reduced.png --profile tpl_bambu-pla-basic -o print.3mf --instructions print.txt
+```
+
+See the [command line guide](docs/CLI.md) for every command, the JSON output and example agent
+workflows.
+
 ## Development
 
 Built with React, TypeScript, Vite, and Three.js. Desktop builds use Tauri.

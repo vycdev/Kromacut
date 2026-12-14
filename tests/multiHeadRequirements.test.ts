@@ -9,10 +9,7 @@ import type { ThreeDControlsStateShape } from '../src/types/index.ts';
 import type { MultiHeadMeshPart } from '../src/lib/multiHeadGeometry.ts';
 import type { WindowResult } from '../src/lib/multiHeadAnalysis.ts';
 import { inspectMeshIntegrity } from './meshDiagnostics.ts';
-import {
-    export3mfArchive,
-    parseModelSettingsPartExtruders,
-} from './helpers/archive3mf.ts';
+import { export3mfArchive, parseModelSettingsPartExtruders } from './helpers/archive3mf.ts';
 import { useSwapPlan } from '../src/hooks/useSwapPlan.ts';
 import { i18n } from '../src/lib/i18n.ts';
 import { generateAutoLayers, rgbToHex, hexToRgb, rgbToLab } from '../src/lib/autoPaint.ts';
@@ -32,7 +29,10 @@ import {
     generateMultiHeadMeshes,
     createMultiHeadTargetHeightCache,
 } from '../src/lib/multiHeadGeometry.ts';
-import { multiHeadColorTopLayers } from '../src/lib/multiHeadColorHeights.ts';
+import {
+    multiHeadColorPrintedLayers,
+    multiHeadColorTopLayers,
+} from '../src/lib/multiHeadColorHeights.ts';
 import { quantizeHeightMap } from '../src/lib/heightDithering.ts';
 
 /** Three one-layer runs: reconciliation replaces the red run with white. */
@@ -446,6 +446,31 @@ test('routing bounds cover shared dither blocks, including colors separated by t
             observed,
             'pixel context resolves exact tops through mixed and disconnected blocks'
         );
+        // The filler (#275) needs each color's lowest printed layer too: a
+        // dithered pixel can stop below its color's top.
+        const observedBottoms = new Map(colors.map((hex) => [hex, -1]));
+        for (let i = 0; i < labels.length; i++) {
+            if (labels[i] < 0) continue;
+            const hex = colors[labels[i]];
+            const top = Math.round(pixelHeights[i] / 0.25) - 1;
+            const bottom = observedBottoms.get(hex)!;
+            observedBottoms.set(hex, bottom < 0 ? top : Math.min(bottom, top));
+        }
+        const printed = multiHeadColorPrintedLayers(
+            result.finalStack,
+            colors,
+            [0.25, 0.5, 0.75],
+            0.25,
+            { pixels: { width, height, data }, pixelSize: 0.1, ditherLineWidth: 0.4 }
+        );
+        assert.deepEqual(printed.tops, observed);
+        assert.deepEqual(printed.bottoms, observedBottoms, 'lowest printed layer per color');
+        if (!separated) {
+            assert.ok(
+                [...observedBottoms].some(([hex, bottom]) => bottom < observed.get(hex)!),
+                'some dithered pixels stop below their color top'
+            );
+        }
     }
 });
 
@@ -534,6 +559,9 @@ test('dither scheduling prunes suffixes using the actual cropped pixel blocks', 
             [upperHex, 2],
         ])
     );
+    for (const [hex, bottom] of exact.colorPrintBottomLayers!) {
+        assert.ok(bottom >= 0 && bottom <= exact.colorPrintTopLayers!.get(hex)!, hex);
+    }
     const state = {
         ...fixtureState(fixture),
         heightDithering: true,

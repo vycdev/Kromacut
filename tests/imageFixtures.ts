@@ -3,7 +3,7 @@ import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inflateSync } from 'node:zlib';
+import { crc32, inflateSync } from 'node:zlib';
 
 export interface RasterMask {
     activePixels: Uint8Array;
@@ -81,9 +81,22 @@ function bytesPerPixelForColorType(colorType: number) {
 }
 
 function readPng(filePath: string): PngImage {
-    const data = readFileSync(filePath);
+    return decodePng(readFileSync(filePath), filePath);
+}
+
+/**
+ * Decodes 8-bit, non-interlaced PNG bytes, checking every chunk's CRC and that
+ * the file ends with IEND.
+ */
+export function decodePng(
+    bytes: Uint8Array,
+    label = 'PNG data'
+): PngImage & {
+    colorType: number;
+} {
+    const data = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const signature = data.subarray(0, 8).toString('hex');
-    assert.equal(signature, '89504e470d0a1a0a', `${filePath} is not a PNG`);
+    assert.equal(signature, '89504e470d0a1a0a', `${label} is not a PNG`);
 
     let offset = 8;
     let width = 0;
@@ -92,11 +105,18 @@ function readPng(filePath: string): PngImage {
     let colorType = 0;
     let interlaceMethod = 0;
     const idatChunks: Buffer[] = [];
+    let sawEnd = false;
 
     while (offset < data.length) {
         const length = data.readUInt32BE(offset);
         const type = data.toString('ascii', offset + 4, offset + 8);
         const chunk = data.subarray(offset + 8, offset + 8 + length);
+        assert.ok(offset + 12 + length <= data.length, `${label} has a truncated ${type} chunk`);
+        assert.equal(
+            data.readUInt32BE(offset + 8 + length),
+            crc32(data.subarray(offset + 4, offset + 8 + length)),
+            `${label} ${type} chunk CRC`
+        );
         offset += length + 12;
 
         if (type === 'IHDR') {
@@ -108,9 +128,11 @@ function readPng(filePath: string): PngImage {
         } else if (type === 'IDAT') {
             idatChunks.push(chunk);
         } else if (type === 'IEND') {
+            sawEnd = true;
             break;
         }
     }
+    assert.ok(sawEnd, `${label} has no IEND chunk`);
 
     assert.equal(bitDepth, 8, 'Only 8-bit PNG fixtures are supported');
     assert.equal(interlaceMethod, 0, 'Interlaced PNG fixtures are not supported');
@@ -183,7 +205,7 @@ function readPng(filePath: string): PngImage {
         }
     }
 
-    return { width, height, rgba };
+    return { width, height, rgba, colorType };
 }
 
 export function readPngFixture(filePath: string): PngImage {

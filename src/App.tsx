@@ -10,6 +10,7 @@ import {
     AUTO_PAINT_TRANSITION_OPACITIES,
     type AutoPaintRepeatLimit,
     type AutoPaintTransitionOpacity,
+    type FillerSummary,
     type PreviewColorMode,
     type PreviewRenderMode,
     type ShapeEdgeTool,
@@ -32,6 +33,7 @@ import { useBorderTool } from './hooks/useBorderTool';
 import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
 import AdjustmentsPanel from './components/AdjustmentsPanel';
 import DeditherPanel from './components/DeditherPanel';
+import NozzlePreviewPanel from './components/NozzlePreviewPanel';
 import ImageResizePanel from './components/ImageResizePanel';
 import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
 import SLIDER_DEFS from './lib/sliderDefs';
@@ -61,7 +63,8 @@ import PreviewActions from './components/PreviewActions';
 import { useDropzone } from './hooks/useDropzone';
 import { exportObjectToStlBlob } from './lib/exportStl';
 import { exportObjectTo3MFBlob } from './lib/export3mf';
-import { getMultiHeadRoutingPlan, multiHeadExportOptions } from './lib/multiHeadBuild';
+import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
+import { normalizeFillerFilamentId } from './lib/fillerFilament';
 import { normalizeMaxFilamentsPerLayer } from './lib/regionStacks';
 import { useAppHandlers, type ExportProgressStep } from './hooks/useAppHandlers';
 import { useProcessingState } from './hooks/useProcessingState';
@@ -76,6 +79,7 @@ import { normalizeSeparationMaxDeltaE } from './lib/autoPaint';
 import ResizableSplitter from './components/ResizableSplitter';
 import { ControlsPanel } from './components/ControlsPanel';
 import { usePaletteManager } from './hooks/usePaletteManager';
+import { useFilamentMatch } from './hooks/useFilamentMatch';
 import { useDesktopFileOpen } from './hooks/useDesktopFileOpen';
 import { useSlicerChoice } from './hooks/useSlicerChoice';
 import { useExportFocus } from './hooks/useExportFocus';
@@ -108,7 +112,6 @@ import {
 } from './lib/profileManager';
 import PrintUnlockEffect from './components/PrintUnlockEffect';
 import { getMultiPlateEnabled, subscribeToMultiPlateEnabled } from './lib/experimentalFeatures';
-import { printableFirstLayerHeight } from './lib/colorSliceHeight';
 import {
     AlertDialog,
     AlertDialogContent,
@@ -164,6 +167,7 @@ const AUTOPAINT_PERSISTED_KEYS = [
     'multiHeadCount',
     'multiHeadSearchDepth',
     'multiHeadColorMode',
+    'fillerFilamentId',
 ] as const;
 
 type AutoPaintPersisted = Pick<ThreeDControlsStateShape, (typeof AUTOPAINT_PERSISTED_KEYS)[number]>;
@@ -249,6 +253,8 @@ const loadAutoPaintPersisted = (): AutoPaintPersisted | null => {
             multiHeadCount: parsed.multiHeadCount ?? 4,
             multiHeadSearchDepth: parsed.multiHeadSearchDepth ?? 'balanced',
             multiHeadColorMode: parsed.multiHeadColorMode ?? 'luminance',
+            // An unknown or deleted filament loads as Auto where it is used.
+            fillerFilamentId: normalizeFillerFilamentId(parsed.fillerFilamentId),
         };
     } catch {
         return null;
@@ -640,11 +646,21 @@ function App(): React.ReactElement | null {
     const builtModelState = builtThreeDState ?? threeDState;
     const builtModelAutoPaint = builtModelState.paintMode === 'autopaint';
     const builtModelValid = !builtModelAutoPaint || builtModelState.autoPaintResult !== undefined;
-    const builtMultiHeadPlan = useMemo(
-        () => getMultiHeadRoutingPlan(builtModelState),
+    // The same mapping the command line uses (src/lib/headlessBuild.ts), so the preview, the
+    // exports and `kromacut export` cannot drift apart.
+    const builtModelSettings = useMemo(
+        () => modelBuildSettingsFromState(builtModelState),
         [builtModelState]
     );
-    const builtRegionStackPlan = builtModelAutoPaint ? builtModelState.regionStackPlan : undefined;
+    const builtMultiHeadPlan = builtModelSettings.multiHeadPlan;
+    const builtRegionStackPlan = builtModelSettings.regionStackPlan;
+    // What the built model's filler does, reported by the preview when it builds.
+    const [builtFillerSummary, setBuiltFillerSummary] = useState<FillerSummary | null>(null);
+    // A rebuild, or a build that fails, must not keep the last build's numbers.
+    const handleBuildStarted = useCallback(() => {
+        setBuiltFillerSummary(null);
+        markBuildStarted();
+    }, [markBuildStarted]);
     // These models are built from parts that only 3MF keeps apart.
     const builtModelStlUnavailable =
         builtFlatPaint || builtMultiHeadPlan !== undefined || builtRegionStackPlan !== undefined;
@@ -742,6 +758,13 @@ function App(): React.ReactElement | null {
         },
     });
     const { handleFiles, applyQuantize } = imageActions;
+    // The pixel size a 3D build would use now: the live 3D setting once its controls have
+    // mounted, otherwise the opened project's or the saved print settings.
+    const getPrintPixelSizeMm = () =>
+        hasMountedThreeDControls
+            ? threeDState.pixelSize
+            : (projectPrintSettings ?? loadPrintSettingsFromStorage() ?? DEFAULT_PRINT_SETTINGS)
+                  .pixelSize;
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
     const imageToolDisabled = !imageSrc || isCropMode || imageEditBusy || imageCanvasLoading;
@@ -896,19 +919,27 @@ function App(): React.ReactElement | null {
     );
 
     // Image colors highlight, merge preview, and pick-from-image, shared by the panel and canvas.
+    const imageColorToolsAvailable =
+        mode === '2d' &&
+        !docsOpen &&
+        !processingActive &&
+        !imageActions.bakingAdjustments &&
+        !isCropMode &&
+        !!imageSrc;
     const swatchInspector = useSwatchInspector({
         swatches,
         imageCanvas,
         pixelCount: imageDimensions ? imageDimensions.width * imageDimensions.height : undefined,
-        enabled:
-            mode === '2d' &&
-            !docsOpen &&
-            !processingActive &&
-            !imageActions.bakingAdjustments &&
-            !isCropMode &&
-            !!imageSrc,
+        enabled: imageColorToolsAvailable,
         // Also while the colors are recounted after an edit: the popover can't show until then.
         busy: swatchRemapping || swatchesLoading,
+    });
+    // Closest reference filaments per image color, previewed on the canvas until applied.
+    const filamentMatch = useFilamentMatch({
+        imageCanvas,
+        enabled: imageColorToolsAvailable,
+        busy: swatchRemapping || swatchesLoading,
+        previewPaused: !!(touchUpTool || shapeEdgeTool),
     });
     const swatchInspectorBusy = swatchInspector.pickActive || !!swatchInspector.selected;
     const resetSwatchInspector = swatchInspector.reset;
@@ -951,6 +982,7 @@ function App(): React.ReactElement | null {
         onOpenInSlicer,
         onSwatchApply,
         onSwatchMerge,
+        onApplyColorReplacements,
     } = useAppHandlers({
         beginExclusiveEdit: imageActions.beginProcessingEdit,
         endExclusiveEdit: imageActions.endProcessingEdit,
@@ -967,17 +999,7 @@ function App(): React.ReactElement | null {
         exportObjectToStlBlob,
         exportObjectTo3MFBlob: (obj, onProgress, onZipProgress) =>
             exportObjectTo3MFBlob(obj, {
-                ...multiHeadExportOptions(builtMultiHeadPlan),
-                layerHeight: builtModelState.layerHeight,
-                // The slicer gets the first layer the model was built on (#195).
-                firstLayerHeight: printableFirstLayerHeight(
-                    builtModelState.layerHeight,
-                    builtModelState.slicerFirstLayerHeight
-                ),
-                smoothMeshingStrength: builtModelState.smoothMeshingStrength,
-                layerFilamentColors: builtModelAutoPaint
-                    ? builtModelState.autoPaintFilamentSwatches?.map((s) => s.hex)
-                    : undefined,
+                ...export3mfOptionsFromState(builtModelState),
                 onProgress,
                 onZipProgress,
             }),
@@ -1239,6 +1261,19 @@ function App(): React.ReactElement | null {
                                                 inspector={swatchInspector}
                                                 onSwatchMerge={onSwatchMerge}
                                                 onSwatchApply={onSwatchApply}
+                                                filamentMatch={filamentMatch}
+                                                onApplyFilaments={onApplyColorReplacements}
+                                                onSaveFilamentPalette={(name, colors, names) =>
+                                                    // Saved for later: the checked palettes and
+                                                    // color count stay as they are.
+                                                    paletteManager.handleCreatePalette(
+                                                        name,
+                                                        colors,
+                                                        undefined,
+                                                        names,
+                                                        { select: false }
+                                                    )
+                                                }
                                             >
                                                 <ColorCleanupActions cleanup={colorCleanup} />
                                             </SwatchesPanel>
@@ -1262,6 +1297,13 @@ function App(): React.ReactElement | null {
                                                 palettes={allPalettes}
                                                 onApply={imageActions.commitAdjustedImage}
                                             />
+                                            <NozzlePreviewPanel
+                                                canvasRef={canvasPreviewRef}
+                                                imageSrc={imageSrc}
+                                                adjustments={adjustments}
+                                                getPixelSizeMm={getPrintPixelSizeMm}
+                                                disabled={imageToolDisabled}
+                                            />
                                         </fieldset>
                                     </>
                                 )}
@@ -1280,6 +1322,7 @@ function App(): React.ReactElement | null {
                                             imageDimensions={imageDimensions}
                                             builtState={builtThreeDState}
                                             builtFlatPaint={builtFlatPaint}
+                                            builtFillerSummary={builtFillerSummary}
                                             onChange={handleThreeDStateChange}
                                             onSettingsChange={(partial) => {
                                                 autoPaintWorkingStateInitializedRef.current = true;
@@ -1361,6 +1404,7 @@ function App(): React.ReactElement | null {
                                             swatchPick={
                                                 borderTool.canvasPick ?? swatchInspector.canvasPick
                                             }
+                                            colorPreview={filamentMatch.canvasPreview}
                                             toolPreview={
                                                 borderTool.canvasPreview ??
                                                 roundEdgesTool.canvasPreview
@@ -1474,82 +1518,27 @@ function App(): React.ReactElement | null {
                                                 aria-hidden={resultsShown || undefined}
                                             >
                                                 <ThreeDView
+                                                    {...builtModelSettings}
                                                     imageSrc={builtModelValid ? imageSrc : null}
                                                     imageCanvas={
                                                         builtModelValid ? imageCanvas : null
                                                     }
-                                                    layerHeight={builtModelState.layerHeight}
-                                                    slicerFirstLayerHeight={
-                                                        builtModelState.slicerFirstLayerHeight
-                                                    }
-                                                    colorSliceHeights={
-                                                        builtModelState.patchedSliceData
-                                                            ?.colorSliceHeights ??
-                                                        builtModelState.colorSliceHeights
-                                                    }
-                                                    colorOrder={
-                                                        builtModelState.patchedSliceData
-                                                            ?.colorOrder ??
-                                                        builtModelState.colorOrder
-                                                    }
-                                                    swatches={
-                                                        builtModelAutoPaint &&
-                                                        builtModelState.patchedSliceData
-                                                            ? builtModelState.patchedSliceData
-                                                                  .swatches
-                                                            : builtModelState.filteredSwatches
-                                                    }
-                                                    filamentSwatches={
-                                                        builtModelAutoPaint &&
-                                                        !builtModelState.patchedSliceData
-                                                            ? builtModelState.autoPaintFilamentSwatches
-                                                            : undefined
-                                                    }
-                                                    pixelSize={builtModelState.pixelSize}
                                                     rebuildSignal={threeDBuildSignal}
-                                                    multiHeadPlan={builtMultiHeadPlan}
-                                                    autoPaintEnabled={builtModelAutoPaint}
-                                                    autoPaintTotalHeight={
-                                                        builtModelState.autoPaintResult?.totalHeight
-                                                    }
                                                     autoPaintFilamentOrder={
                                                         builtModelState.autoPaintResult
                                                             ?.filamentOrder
                                                     }
-                                                    autoPaintFinalStack={
-                                                        builtModelState.autoPaintResult?.finalStack
-                                                    }
-                                                    enhancedColorMatch={
-                                                        builtModelState.enhancedColorMatch
-                                                    }
-                                                    preserveSeparation={
-                                                        builtModelState.preserveSeparation
-                                                    }
-                                                    separationMaxDeltaE={
-                                                        builtModelState.separationMaxDeltaE
-                                                    }
-                                                    heightDithering={
-                                                        builtModelState.heightDithering
-                                                    }
-                                                    ditherLineWidth={
-                                                        builtModelState.ditherLineWidth
-                                                    }
                                                     printableFeaturePixels={
                                                         builtModelState.printableFeaturePixels
                                                     }
-                                                    smoothMeshingStrength={
-                                                        builtModelState.smoothMeshingStrength
-                                                    }
                                                     isOrtho={isOrtho}
+                                                    // Flat Paint only once a build ran it.
                                                     flatPaint={builtFlatPaint}
-                                                    flatPaintFaceUp={
-                                                        !!builtModelState.flatPaintFaceUp
-                                                    }
-                                                    regionStackPlan={builtRegionStackPlan}
                                                     previewRenderMode={previewRenderMode}
                                                     previewColorMode={previewColorMode}
-                                                    onBuildStarted={markBuildStarted}
+                                                    onBuildStarted={handleBuildStarted}
                                                     onBuildingChange={setIsThreeDBuilding}
+                                                    onFillerSummary={setBuiltFillerSummary}
                                                     active={mode === '3d' && !resultsShown}
                                                     topLeftAccessory={
                                                         previewSwitchShown &&

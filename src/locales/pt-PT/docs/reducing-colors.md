@@ -108,6 +108,14 @@ Recolorir e fundir alteram todas as correspondências exatas em toda a imagem. U
 
 As instruções manuais ficam desativadas acima de 64 cores não transparentes. Menos cores podem simplificar mesmo abaixo disso, mas menos alvos não significam automaticamente menos trocas na pintura automática.
 
+### Filamentos mais próximos
+
+Clique numa amostra opaca e escolha **Filamentos mais próximos…** para listar os dez filamentos de referência mais próximos dessa cor segundo o ΔE (CIEDE2000), do mais próximo para o menos. As cores semitransparentes e transparentes não o oferecem. Os menus **Marca** e **Material** restringem a lista. As cores de referência vêm das mesmas cartas de cores das marcas que as paletas de fabricantes.
+
+Clique numa sugestão para a escolher para essa cor e clique novamente para a remover. Pode escolher filamentos para várias cores; **Filamentos escolhidos** lista-os e a imagem pré-visualiza-os todos em direto. **Aplicar** substitui cada píxel totalmente opaco de cada cor escolhida pela cor do seu filamento em resolução total, num único passo de anulação; os píxeis semitransparentes com o mesmo RGB ficam como estão. Enquanto uma ferramenta de retoque ou de bordas estiver aberta, a pré-visualização fica oculta e **Aplicar** espera até fechar a ferramenta. **Limpar** descarta as escolhas, tal como qualquer outra alteração à imagem. **Guardar como paleta** guarda as cores dos filamentos escolhidos, com os nomes da marca e da cor, como paleta personalizada; filamentos com a mesma cor hexadecimal são guardados uma só vez. As paletas marcadas e o número de cores ficam como estão, por isso marque a nova paleta na lista **Paleta** quando a quiser usar.
+
+As cores de referência são amostras sRGB aproximadas das cartas de cores das marcas, não previsões de impressão calibradas. O ecrã, a espessura das camadas e as cores por baixo alteram o aspeto de um filamento impresso. Use as sugestões para pré-selecionar bobinas e depois verifique uma amostra impressa. Para cores previstas a partir dos seus próprios filamentos medidos, use a [Pintura automática](auto-paint).
+
 ## Limiares de brilho em direto
 
 Em **Cores da imagem**, o cartão **Limiares de cor** tem **Editar limiares**, que associa o brilho da imagem a 2–64 cores. Se a imagem já tiver 8 cores ou menos, o editor começa com essas cores, da mais escura para a mais clara. As imagens ainda não reduzidas começam com preto, cinzento e branco.

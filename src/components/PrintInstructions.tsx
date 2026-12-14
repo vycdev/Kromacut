@@ -1,7 +1,8 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import type { SwapEntry, MultiHeadScheduleEvent } from '../hooks/useSwapPlan';
-import type { SmoothMeshingStrength } from '../types';
+import type { InstructionFiller, SmoothMeshingStrength } from '../types';
+import { fillerEmptyKey, fillerLoadKey, fillerSharePercent } from '../lib/fillerFilament';
 
 interface PrintInstructionsProps {
     swapPlan: SwapEntry[];
@@ -20,6 +21,8 @@ interface PrintInstructionsProps {
     /** Relief per-region stacks print several filaments per layer via AMS. */
     regionStacks?: boolean;
     smoothMeshingStrength?: SmoothMeshingStrength;
+    /** Filler filament the built model prints hidden material in (#275). */
+    filler?: InstructionFiller;
 }
 
 export default function PrintInstructions({
@@ -36,6 +39,7 @@ export default function PrintInstructions({
     flatPaintFaceUp = false,
     regionStacks = false,
     smoothMeshingStrength = 'none',
+    filler,
 }: PrintInstructionsProps) {
     const { t } = useTranslation('printing');
     const strengthKeys = {
@@ -313,6 +317,11 @@ export default function PrintInstructions({
                     </>
                 )}
 
+                {/* The shared swap sequence shows the filler as its first swap step. */}
+                {filler && filler.sharedLayers === undefined && (
+                    <FillerBox filler={filler} />
+                )}
+
                 <div className="text-xs text-muted-foreground p-3 rounded-lg bg-accent/5 border border-border/50">
                     <span>ℹ️</span>{' '}
                     <span className="italic">
@@ -408,6 +417,53 @@ function HeadSchedule({ events }: { events: MultiHeadScheduleEvent[] }) {
                     );
                 })}
             </div>
+        </div>
+    );
+}
+
+function FillerBox({ filler }: { filler: InstructionFiller }) {
+    const { t } = useTranslation('printing');
+    const summary = filler.summary;
+    const share = summary ? fillerSharePercent(summary.share) : undefined;
+    const loadKey = fillerLoadKey(filler);
+    return (
+        <div
+            data-testid="print-instructions-filler"
+            className="p-3 rounded-lg bg-primary/5 border border-primary/20 space-y-2"
+        >
+            <div className="font-semibold text-foreground">
+                {t('printInstructions.fillerTitle')}
+            </div>
+            <ul className="list-disc pl-4 space-y-1 text-muted-foreground text-xs">
+                {/* A filler that prints nothing needs no filament loaded. */}
+                {share !== 0 && (
+                    <li>
+                        <Trans
+                            ns="printing"
+                            i18nKey={loadKey}
+                            values={{ name: filler.name }}
+                            components={{
+                                swatch: (
+                                    <span
+                                        className="inline-block w-3 h-3 align-middle rounded-sm border border-border"
+                                        style={{ background: filler.hex }}
+                                    />
+                                ),
+                            }}
+                        />
+                    </li>
+                )}
+                {summary && share !== undefined && (
+                    <li>
+                        {share > 0
+                            ? t('printInstructions.fillerShare', { share })
+                            : t(fillerEmptyKey(summary))}
+                    </li>
+                )}
+                {summary?.noFreeHead && share !== undefined && share > 0 && (
+                    <li>{t('printInstructions.fillerPartlyNoFreeHead')}</li>
+                )}
+            </ul>
         </div>
     );
 }

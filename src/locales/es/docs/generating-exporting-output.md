@@ -50,6 +50,8 @@ Para **Pintura plana**, el menú solo ofrece 3MF: contiene un objeto por filamen
 
 Los modelos **multicabezal** creados correctamente también ofrecen solo 3MF, porque STL no puede conservar sus asignaciones de cabezales. Si se crea en su lugar un modelo normal de un solo cabezal, STL sigue disponible.
 
+Cada 3MF también guarda la imagen 2D con la que se construyó el modelo, con tus ediciones y colores reducidos, como PNG sin pérdida a tamaño completo en `Metadata/kromacut-source.png`. Un 3MF es un archivo ZIP: ábrelo con un programa de archivos comprimidos, o cópialo y cambia el nombre de la copia para que termine en `.zip`, para sacar la imagen. Una copia reducida de la imagen sirve de vista previa del archivo, así que los exploradores de archivos que muestran miniaturas 3MF y laminadores como Bambu Studio y los basados en Orca pueden mostrar la imagen en lugar de un modelo vacío. Un laminador que vuelva a guardar el proyecto puede sustituir esa vista previa por su propio render y omitir el PNG, así que conserva el 3MF que exportó Kromacut si quieres la imagen.
+
 ## Instrucciones de impresión
 
 El panel **Instrucciones de impresión** proporciona:

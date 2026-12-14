@@ -233,6 +233,17 @@ Aktiviere **Stapel pro Region**, damit jede Bildfarbe ihren eigenen Filamentstap
 - Reliefdrucke brauchen mehr Werkzeugwechsel als die gemeinsame Abfolge. Flat-Paint-Platten werden meist dünner, bei etwa gleich vielen Werkzeugwechseln.
 - Höhen-Dithering gilt hier nicht, und Stapel pro Region lassen sich nicht mit dem Mehrkopfmodus kombinieren. Ist „Farbtrennung erhalten“ aktiv, bleiben die getrennten Farben auch auf ihren eigenen Stapeln innerhalb des Limits getrennt. Geplant werden bis zu 128 Bildfarben, bei sehr großen Bildern weniger; bei mehr Farben nutzt das Modell die gemeinsame Abfolge. Reduziere große Paletten daher vorher in 2D.
 
+## Füllung für verdecktes Material
+
+Tief im Druck können die Schichten darüber Material vollständig verdecken. Unter **Füllung** druckt **Verdecktes Material** dieses Material in einem anderen Filament aus deinem Profil, etwa einem günstigen oder reichlich vorhandenen. Kromacut wertet Material nur dann als verdeckt, wenn die Füllung keine vorhergesagte Farbe um mehr als ΔE 1 verschiebt. Ein dünnes dunkles Fundament über einer hellen Füllung bleibt deshalb, wie es ist. **Auto** behält Fundament und Hinterfüllung wie bisher, ebenso die Wahl des Fundamentfilaments.
+
+- Bei Flat Paint und Stapeln pro Region druckt die Füllung die verdeckten unteren Schichten jeder Farbe und die Hinterfüllung unter kürzeren Säulen. Sie ist ein weiteres Filamentobjekt namens Filler, außer dasselbe Filament druckt auch sichtbare Schichten.
+- Bei der gemeinsamen Wechselfolge können sich nur Schichten ändern, die unter jeder Farbe verdeckt sind, daher ist meist nichts verdeckt. Ist doch etwas verdeckt, beginnt der Druck mit der Füllung und wechselt dann zum Fundament.
+- Im Mehrkopfmodus kommt die Füllung auf einen freien Druckkopf. Ohne freien Kopf kommt sie auf einen Kopf, dessen Filament diese Schichten nicht mehr brauchen, und der Druckkopfplan ergänzt nach den Füllschichten einen Wechselpunkt. Ist gar kein Kopf frei, behalten diese Schichten ihr eigenes Filament, und die Zeile unter der Auswahl sagt das.
+- Die Zeile unter der Auswahl zeigt, wie viel des Modells die Füllung druckt und wie viele Wechsel oder Werkzeugwechsel sie hinzufügt oder spart. Sie meldet auch, wenn eine Schicht mehr Filamente enthält als **Max. Filamente pro Schicht**.
+
+Eine geänderte Füllung markiert das Modell als veraltet, ohne Auto-paint erneut auszuführen. Erstelle das Modell neu, um sie anzuwenden. Die 3D-Vorschau zeigt Füllteile in der Farbe der Füllung, und der Schichtbereich zeigt sie im Inneren des Modells. Die Druckanleitung ergänzt einen Kasten **Füllung**, der angibt, was zu laden ist.
+
 ## Mehrkopfdruck
 
 Aktiviere den Mehrkopfmodus in Auto-paint und wähle 2–8 Druckköpfe sowie eine Suchtiefe. Beim Erstellen werden die Filamentreihenfolgen im Hintergrund analysiert und jedem Bildbereich wird auf jeder Schicht sein eigenes Filament zugewiesen. Die Vorschau zeigt die simulierte Mischung; die physischen Farben zeigen das tatsächliche Filament. Mehrkopfmodus und Flat Paint schließen sich gegenseitig aus.

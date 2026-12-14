@@ -394,7 +394,7 @@ function appearanceEqual(
     return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
-function appearanceHasEvidence(appearance: AppearanceProfileV1 | undefined): boolean {
+export function appearanceHasEvidence(appearance: AppearanceProfileV1 | undefined): boolean {
     return Boolean(
         appearance &&
         (appearance.proofs.length > 0 ||

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { MultiHeadRoutingPlan, SmoothMeshingStrength } from '../types/index.ts';
 import type { MeshData, MeshProgress, MeshYieldOptions } from './meshing.ts';
 import { createFlatPaintMesher } from './flatPaintMeshing.ts';
+import { FILLER_PART_NAME } from './flatPaint.ts';
 import { LAYER_ACTIVATION_EPSILON } from './layerActivation.ts';
 import { resolveNozzleIndex } from './multiHeadBuild.ts';
 import { translate } from './i18n.ts';
@@ -23,6 +24,8 @@ interface MultiHeadGeometryOptions extends MeshYieldOptions {
     strength: SmoothMeshingStrength;
     isCurrent?: () => boolean;
     onLayerProgress?: (layer: number, progress: MeshProgress) => void;
+    /** Hidden bottom layers each color prints in the filler filament (#275). */
+    fillerLayers?: Readonly<Record<string, number>>;
 }
 
 interface ColorRegion {
@@ -37,6 +40,8 @@ export interface MultiHeadMeshPart {
     layerIndex: number;
     activePixelCount: number;
     metrics?: MeshData['metrics'];
+    /** Hidden material printed in the filler filament. */
+    filler?: boolean;
 }
 
 /**
@@ -208,12 +213,19 @@ export async function* generateMultiHeadMeshes(
             mesh.userData.kromacutFilamentHex = filament.color;
             mesh.userData.kromacutPreviewVirtualHex = previewHex;
             mesh.userData.kromacutPreviewFilamentHex = filament.color;
+            const filler = layerIndex < (options.fillerLayers?.[region.hex] ?? 0);
             // Name the 3MF part like its Head Schedule entry: 1-based print
             // layer, head, and the filament name (hex when it has none).
             mesh.userData.kromacutPartName = `Layer ${layerIndex + 1} · Head ${nozzleIndex} · ${
-                filament.name || filament.color
+                filler ? FILLER_PART_NAME : filament.name || filament.color
             }`;
-            yield { mesh, layerIndex, activePixelCount: region.pixels.length, metrics };
+            yield {
+                mesh,
+                layerIndex,
+                activePixelCount: region.pixels.length,
+                metrics,
+                ...(filler ? { filler } : {}),
+            };
             options.onLayerProgress?.(layerIndex, {
                 phase: 'walls',
                 label: 'Layer mesh complete',

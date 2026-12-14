@@ -38,6 +38,7 @@ import {
 import type { AutoPaintDiagnosticRunInputV1 } from '../lib/autoPaintDiagnostics.ts';
 import { frontlitCalibrationDiagnostics } from '../lib/calibration.ts';
 import { needsAutoPaintSearchGuidance } from '../lib/autoPaintSearchPolicy.ts';
+import { weightAutoPaintImageSwatches } from '../lib/autoPaintInputs.ts';
 
 declare const __APP_VERSION__: string;
 
@@ -231,32 +232,10 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
             .join(';');
     }, [filaments]);
 
-    const selectedImageSwatches = useMemo(() => {
-        const rawSwatches = filtered.map((swatch) => ({
-            hex: swatch.hex,
-            rawCount: swatch.count ?? 1,
-            sampleContext: swatch.sampleContext,
-            weightedCount:
-                regionWeightingMode === 'center'
-                    ? swatch.centerWeight
-                    : regionWeightingMode === 'edge'
-                      ? swatch.edgeWeight
-                      : undefined,
-        }));
-        const totalWeight = rawSwatches.reduce(
-            (total, swatch) => total + (swatch.weightedCount ?? 0),
-            0
-        );
-
-        return rawSwatches.map((swatch) => ({
-            hex: swatch.hex,
-            sampleContext: swatch.sampleContext,
-            count:
-                regionWeightingMode !== 'uniform' && totalWeight > 0
-                    ? (swatch.weightedCount ?? 0)
-                    : swatch.rawCount,
-        }));
-    }, [filtered, regionWeightingMode]);
+    const selectedImageSwatches = useMemo(
+        () => weightAutoPaintImageSwatches(filtered, regionWeightingMode),
+        [filtered, regionWeightingMode]
+    );
 
     const filteredKey = useMemo(() => {
         return selectedImageSwatches
