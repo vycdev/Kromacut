@@ -7,7 +7,11 @@ import { Sortable, SortableContent, SortableOverlay } from '@/components/ui/sort
 import { Button } from '@/components/ui/button';
 import { Check, Loader2 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { multiHeadBuildSnapshot, singleHeadBuildSnapshot } from '../lib/multiHeadBuild';
+import {
+    createMultiHeadAnalysisCache,
+    multiHeadBuildSnapshot,
+    singleHeadBuildSnapshot,
+} from '../lib/multiHeadBuild';
 import {
     autoPaintResultMatchesSliceGrid,
     autoPaintToSliceHeights,
@@ -30,9 +34,17 @@ import { usePrintableFeatureSimulation } from '../hooks/usePrintableFeatureSimul
 import { useMultiHeadWorker } from '../hooks/useMultiHeadWorker';
 import { useRegionStacksWorker } from '../hooks/useRegionStacksWorker';
 import { normalizeMaxFilamentsPerLayer } from '../lib/regionStacks';
+import {
+    applyFillerToBuild,
+    effectiveFillerFilamentId,
+    resolveFillerChoice,
+} from '../lib/fillerFilament';
 import type {
     AutoPaintRepeatLimit,
     AutoPaintTransitionOpacity,
+    FillerResult,
+    FillerSummary,
+    InstructionFiller,
     RegionStackPlan,
     Swatch,
     SmoothMeshingStrength,
@@ -70,6 +82,8 @@ interface ThreeDControlsProps {
     builtState?: ThreeDControlsStateShape | null;
     /** Whether the model currently built in the preview/export pane is a Flat Paint slab. */
     builtFlatPaint?: boolean;
+    /** What the built model's filler does, as the preview reported it. */
+    builtFillerSummary?: FillerSummary | null;
     onChange?: (state: ThreeDControlsStateShape) => void;
     /**
      * Called whenever non-build settings change so the parent can keep
@@ -123,6 +137,7 @@ export default function ThreeDControls({
     imageDimensions,
     builtState = null,
     builtFlatPaint = false,
+    builtFillerSummary = null,
     onChange,
     onSettingsChange,
     persisted,
@@ -149,11 +164,25 @@ export default function ThreeDControls({
         setFilaments,
         addFilament,
         addFilamentWithProps,
-        removeFilament,
+        removeFilament: removeProfileFilament,
         updateFilament,
     } = useFilaments({
         initial: persisted?.filaments?.length ? persisted.filaments : undefined,
     });
+
+    // --- Filler for hidden material (#275); null is Auto ---
+    const [fillerFilamentId, setFillerFilamentId] = useState<string | null>(
+        persisted?.fillerFilamentId ?? null
+    );
+    // A deleted filler falls back to Auto.
+    const removeFilament = useCallback(
+        (id: string) => {
+            removeProfileFilament(id);
+            setFillerFilamentId((current) => (current === id ? null : current));
+        },
+        [removeProfileFilament]
+    );
+    const effectiveFillerId = effectiveFillerFilamentId(fillerFilamentId, filaments);
 
     // --- Profiles ---
     const profileManager = useProfileManager({
@@ -386,6 +415,7 @@ export default function ThreeDControls({
             multiHeadCount,
             multiHeadSearchDepth,
             multiHeadColorMode,
+            fillerFilamentId,
         }),
         [
             paintMode,
@@ -416,6 +446,7 @@ export default function ThreeDControls({
             multiHeadCount,
             multiHeadSearchDepth,
             multiHeadColorMode,
+            fillerFilamentId,
         ]
     );
 
@@ -538,6 +569,9 @@ export default function ThreeDControls({
         cancel: cancelRegionStacks,
     } = useRegionStacksWorker();
     const [buildRevision] = useState(createBuildRevision);
+    const [multiHeadAnalysisCache] = useState(() =>
+        createMultiHeadAnalysisCache<NonNullable<Awaited<ReturnType<typeof runMultiHead>>>>()
+    );
     // Invalidate at commit time, before a worker continuation can publish a
     // snapshot for a previous image. Cleanup also guards component unmounts.
     useLayoutEffect(
@@ -642,6 +676,33 @@ export default function ThreeDControls({
     // reported one: there may be no filaments yet, or it is still waiting to run.
     const autoPaintInstructionsPending = !instructionAvailable && !builtState && !autoPaintError;
 
+    // The built model's filler, with what it does once the preview reports it.
+    const instructionFiller: InstructionFiller | undefined =
+        builtState?.paintMode === 'autopaint' && builtState.builtFiller
+            ? {
+                  ...builtState.builtFiller,
+                  summary:
+                      builtFillerSummary?.filamentId === builtState.builtFiller.filamentId
+                          ? builtFillerSummary
+                          : undefined,
+              }
+            : undefined;
+    // The filler a build would apply: null for Auto, and for the stack's own
+    // foundation filament, which prints the same model as Auto.
+    const resolvedFillerId =
+        resolveFillerChoice(effectiveFillerId, filaments, autoPaintResult?.finalStack)
+            ?.filamentId ?? null;
+    const builtFillerId =
+        builtState?.paintMode === 'autopaint' ? (builtState.builtFiller?.filamentId ?? null) : null;
+    // The result line describes the built model when it uses the chosen filler.
+    const fillerResult: FillerResult | undefined = !resolvedFillerId
+        ? undefined
+        : builtState?.paintMode !== 'autopaint' || builtFillerId !== resolvedFillerId
+          ? { status: 'pending' }
+          : instructionFiller?.summary
+            ? { status: 'built', summary: instructionFiller.summary }
+            : { status: 'pending' };
+
     // --- Swap Plan ---
     const { swapPlan, multiHeadPlan, copied, copyToClipboard } = useSwapPlan({
         colorOrder: instructionColorOrder,
@@ -664,6 +725,7 @@ export default function ThreeDControls({
         flatPaintFaceUp: instructionFlatPaintFaceUp,
         regionStacks: instructionRegionStacks,
         smoothMeshingStrength: builtState?.smoothMeshingStrength ?? smoothMeshingStrength,
+        filler: instructionFiller,
     });
 
     // --- Apply handler ---
@@ -698,28 +760,52 @@ export default function ThreeDControls({
 
         let activeResult = null;
         if (multiHeadRequested && autoPaintResult) {
-            // Retain Auto-paint's regional priorities, including zero-weight
-            // colors whose physical regions still need filament assignments.
-            activeResult = await runMultiHead({
-                filaments,
+            const dithered = heightDithering && !preserveSeparation;
+            // The filler only changes head assignment, so a rebuild for a new
+            // filler with the same analysis inputs reuses the last analysis.
+            // Any other rebuild runs the analysis again.
+            const analysisKey = [
                 autoPaintResult,
-                imageSwatches: autoPaintImageSwatches,
+                filaments,
+                autoPaintImageSwatches,
                 layerHeight,
-                firstLayerHeight: slicerFirstLayerHeight,
-                n: multiHeadCount,
-                searchDepth: multiHeadSearchDepth,
-                colorMode: multiHeadColorMode,
-                heightDithering: heightDithering && !preserveSeparation,
-                ditherContext:
-                    heightDithering && !preserveSeparation && printableFeatureSimulation
-                        ? {
-                              pixels: printableFeatureSimulation,
-                              pixelSize,
-                              ditherLineWidth,
-                          }
-                        : undefined,
-            });
-            if (!isCurrentBuild()) return;
+                slicerFirstLayerHeight,
+                multiHeadCount,
+                multiHeadSearchDepth,
+                multiHeadColorMode,
+                dithered,
+                dithered ? printableFeatureSimulation : undefined,
+                dithered ? pixelSize : undefined,
+                dithered ? ditherLineWidth : undefined,
+            ];
+            const cached = multiHeadAnalysisCache.take(analysisKey, resolvedFillerId);
+            if (cached) {
+                activeResult = cached;
+            } else {
+                // Retain Auto-paint's regional priorities, including zero-weight
+                // colors whose physical regions still need filament assignments.
+                activeResult = await runMultiHead({
+                    filaments,
+                    autoPaintResult,
+                    imageSwatches: autoPaintImageSwatches,
+                    layerHeight,
+                    firstLayerHeight: slicerFirstLayerHeight,
+                    n: multiHeadCount,
+                    searchDepth: multiHeadSearchDepth,
+                    colorMode: multiHeadColorMode,
+                    heightDithering: dithered,
+                    ditherContext:
+                        dithered && printableFeatureSimulation
+                            ? {
+                                  pixels: printableFeatureSimulation,
+                                  pixelSize,
+                                  ditherLineWidth,
+                              }
+                            : undefined,
+                });
+                if (!isCurrentBuild()) return;
+                multiHeadAnalysisCache.store(analysisKey, resolvedFillerId, activeResult);
+            }
         }
 
         const regionStacksRequested =
@@ -755,7 +841,7 @@ export default function ThreeDControls({
             ) {
                 return;
             }
-            const snapshot = multiHeadBuildSnapshot(
+            const routed = multiHeadBuildSnapshot(
                 {
                     ...workingSettings,
                     colorSliceHeights: autoPaintSliceData.colorSliceHeights,
@@ -774,6 +860,8 @@ export default function ThreeDControls({
                 },
                 activeResult
             );
+            // The filler relabels hidden material; it never changes the stack.
+            const snapshot = applyFillerToBuild(routed);
             if (multiHeadRequested && !snapshot.multiHeadMode) {
                 setMultiHeadNotice({
                     key: activeResult
@@ -787,18 +875,22 @@ export default function ThreeDControls({
         }
 
         onChange(
-            singleHeadBuildSnapshot({
-                ...workingSettings,
-                colorSliceHeights,
-                colorOrder,
-                filteredSwatches: filtered,
-            })
+            applyFillerToBuild(
+                singleHeadBuildSnapshot({
+                    ...workingSettings,
+                    colorSliceHeights,
+                    colorOrder,
+                    filteredSwatches: filtered,
+                })
+            )
         );
     }, [
         onChange,
         imageCanvas,
         buildRevision,
         workingSettings,
+        multiHeadAnalysisCache,
+        resolvedFillerId,
         colorSliceHeights,
         colorOrder,
         filtered,
@@ -841,12 +933,15 @@ export default function ThreeDControls({
     const paneStatus: AutoPaintPaneStatus = {
         autoPaintActive: paintMode === 'autopaint',
         available: paintMode === 'autopaint' && (!!autoPaintResult || isAutoPaintComputing),
+        // A new filler needs a rebuild, but not a new Auto-paint result. Picking
+        // the foundation filament prints the same model as Auto, so it does not.
         modelOutdated:
             paintMode === 'autopaint' &&
             !!autoPaintResult &&
             !!builtState &&
             (builtResultFingerprint === undefined ||
-                builtResultFingerprint !== currentResultFingerprint),
+                builtResultFingerprint !== currentResultFingerprint ||
+                builtFillerId !== resolvedFillerId),
         canRebuild: !buildDisabled && !(paintMode === 'autopaint' && isAwaitingStart),
     };
     useEffect(() => {
@@ -1170,6 +1265,9 @@ export default function ThreeDControls({
                     setMultiHeadSearchDepth={setMultiHeadSearchDepth}
                     multiHeadColorMode={multiHeadColorMode}
                     setMultiHeadColorMode={setMultiHeadColorMode}
+                    fillerFilamentId={effectiveFillerId}
+                    setFillerFilamentId={setFillerFilamentId}
+                    fillerResult={fillerResult}
                     onShowSeparationDetails={onShowResults ? showSeparationDetails : undefined}
                     multiHeadNotice={
                         multiHeadNotice
@@ -1272,6 +1370,7 @@ export default function ThreeDControls({
                     smoothMeshingStrength={
                         builtState?.smoothMeshingStrength ?? smoothMeshingStrength
                     }
+                    filler={instructionFiller}
                 />
             ) : (
                 <CollapsibleCard

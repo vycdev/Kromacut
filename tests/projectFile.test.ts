@@ -211,3 +211,16 @@ test('several checked palettes round-trip, and single-palette files still open',
     assert.deepEqual(single.quantize.palettes[0]?.colors, ['#112233', '#445566']);
     assert.deepEqual(readProjectState({ quantize: { paletteId: 'auto' } }).quantize.paletteIds, []);
 });
+
+test('the hidden-material filler round-trips, and missing or invalid values load as Auto', async () => {
+    const state = readProjectState({ working3D: { fillerFilamentId: 'gray' } });
+    const reopened = await decodeProject(await encodeProject({ state, image }));
+    assert.equal(reopened.state.working3D.fillerFilamentId, 'gray');
+    // An ID no longer in the profile is kept; the app treats it as Auto.
+    const unknown = readProjectState({ working3D: { fillerFilamentId: 'deleted' } });
+    const reopenedUnknown = await decodeProject(await encodeProject({ state: unknown, image }));
+    assert.equal(reopenedUnknown.state.working3D.fillerFilamentId, 'deleted');
+    assert.equal(readProjectState({ working3D: { fillerFilamentId: null } }).working3D.fillerFilamentId, null);
+    assert.equal(readProjectState({ working3D: { fillerFilamentId: 7 } }).working3D.fillerFilamentId, null);
+    assert.equal('fillerFilamentId' in readProjectState({}).working3D, false);
+});

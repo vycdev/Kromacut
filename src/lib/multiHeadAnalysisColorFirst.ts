@@ -30,7 +30,7 @@ import {
 import { channelHds } from './calibration.ts';
 import { createPriorEffectiveOpticsModel, resolveEffectiveTransitionOptics } from './effectiveOptics.ts';
 import { deltaE2000Lab, type Lab } from './colorDifference.ts';
-import { multiHeadColorTopLayers } from './multiHeadColorHeights.ts';
+import { multiHeadColorPrintedLayers } from './multiHeadColorHeights.ts';
 
 /**
  * Fallback filament for a window that references a filament index no longer in
@@ -812,6 +812,8 @@ export interface ColorFirstResult {
     colorLayerFilaments: Map<string, number[]>;
     /** Actual per-color printed tops when dither pixels were supplied. -1 means absent. */
     colorPrintTopLayers?: Map<string, number>;
+    /** Actual per-color lowest printed tops when dither pixels were supplied. -1 means absent. */
+    colorPrintBottomLayers?: Map<string, number>;
     /**
      * Unique filament IDs required by final printable color paths in each window.
      * These slots index nozzleAssignments; windows[w].filamentIds retains the
@@ -1186,7 +1188,7 @@ export function runMultiHeadLayerAnalysisColorFirst(
     // considers only the layers each physical color can print, including those
     // reachable through shared height-dithering blocks. Zero-weight
     // regions remain requirements; complete path suffixes above them do not.
-    const colorTopLayers = multiHeadColorTopLayers(
+    const { tops: colorTopLayers, bottoms: colorBottomLayers } = multiHeadColorPrintedLayers(
         result.finalStack, colorLayerFilaments.keys(),
         layers.map((layer) => layer.startZ + layer.thickness),
         heightDithering ? layerHeight : undefined,
@@ -1306,7 +1308,9 @@ export function runMultiHeadLayerAnalysisColorFirst(
         windows: selectedWindows,
         patchedLayers: layers.slice(),
         colorLayerFilaments,
-        ...(heightDithering && ditherContext ? { colorPrintTopLayers: colorTopLayers } : {}),
+        ...(heightDithering && ditherContext
+            ? { colorPrintTopLayers: colorTopLayers, colorPrintBottomLayers: colorBottomLayers }
+            : {}),
         windowRunFilaments,
         nozzleAssignments,
         preWindowFilaments,

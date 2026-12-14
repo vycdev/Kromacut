@@ -174,6 +174,56 @@ export interface MultiHeadRangeAssignment {
     nozzleFilaments: string[];
 }
 
+/** The filler filament for hidden Auto-paint material (#275), as a build uses it. */
+export interface FillerChoice {
+    filamentId: string;
+    /** Normalized `#RRGGBB`. */
+    hex: string;
+    name: string;
+}
+
+/** Filler data a build snapshot carries to the preview, export and instructions. */
+export interface BuiltFiller extends FillerChoice {
+    /** Shared swap sequence: bottom stack layers printed in the filler. */
+    sharedLayers?: number;
+    /** Multi-head: hidden bottom layers per image color (normalized hex). */
+    colorLayers?: Record<string, number>;
+    /** Shared swap sequence: change in manual swaps. Multi-head: change in head swaps. */
+    swapDelta?: number;
+    /** Multi-head: change in estimated tool changes. */
+    toolChangeDelta?: number;
+    /** Multi-head: some hidden material kept its filament because no head was free. */
+    noFreeHead?: boolean;
+}
+
+/** What the built filler does, for the result line and Print Instructions. */
+export interface FillerSummary {
+    filamentId: string;
+    /** Share of the printed volume, 0–1, that prints in the filler. */
+    share: number;
+    toolChangeDelta?: number;
+    swapDelta?: number;
+    /** Most filaments in one printed layer, when it is above `peakLimit`. */
+    peakFilaments?: number;
+    peakLimit?: number;
+    /** The filler filament also prints visible material. */
+    alsoVisible: boolean;
+    /** Shared swap sequence: the filler is a normal swap step, not one more filament. */
+    sharedSwap?: boolean;
+    /** Multi-head: the Head Schedule loads the filler. */
+    multiHead?: boolean;
+    /** Multi-head: some hidden material kept its filament because no head was free. */
+    noFreeHead?: boolean;
+}
+
+/** The built filler with what it does, once the preview reports it. */
+export interface InstructionFiller extends BuiltFiller {
+    summary?: FillerSummary;
+}
+
+/** The Filler result line: waiting for a build, or what the built filler does. */
+export type FillerResult = { status: 'pending' } | { status: 'built'; summary: FillerSummary };
+
 export interface ThreeDControlsStateShape {
     layerHeight: number;
     slicerFirstLayerHeight: number;
@@ -216,6 +266,13 @@ export interface ThreeDControlsStateShape {
     regionStacksMaxFilaments?: number;
     /** Built per-region stacks; present only when the build used them. */
     regionStackPlan?: RegionStackPlan;
+    /**
+     * Filament that prints hidden material (#275), from the Auto-paint profile.
+     * null or a missing or unknown ID is Auto: today's foundation and backing.
+     */
+    fillerFilamentId?: string | null;
+    /** The filler the build applied; present only when it applied one. */
+    builtFiller?: BuiltFiller;
     // Optimizer options (effort tier; legacy values migrate on load)
     optimizerAlgorithm?: 'fast' | 'balanced' | 'thorough' | 'deep' | 'exact';
     optimizerSeed?: number;
@@ -251,6 +308,8 @@ export interface ThreeDControlsStateShape {
     colorLayerFilaments?: Map<string, number[]>;
     /** Highest printed layer per color from actual dithered pixels; -1 means absent. */
     colorPrintTopLayers?: Map<string, number>;
+    /** Lowest layer any dithered pixel of each color prints up to; -1 means absent. */
+    colorPrintBottomLayers?: Map<string, number>;
     /**
      * Unique filament IDs required by final printable color paths per window.
      * Slots here are independent of the original window's filament/LUT indices.

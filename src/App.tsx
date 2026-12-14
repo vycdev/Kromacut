@@ -10,6 +10,7 @@ import {
     AUTO_PAINT_TRANSITION_OPACITIES,
     type AutoPaintRepeatLimit,
     type AutoPaintTransitionOpacity,
+    type FillerSummary,
     type PreviewColorMode,
     type PreviewRenderMode,
     type ShapeEdgeTool,
@@ -62,6 +63,7 @@ import { useDropzone } from './hooks/useDropzone';
 import { exportObjectToStlBlob } from './lib/exportStl';
 import { exportObjectTo3MFBlob } from './lib/export3mf';
 import { getMultiHeadRoutingPlan, multiHeadExportOptions } from './lib/multiHeadBuild';
+import { createFillerModel, normalizeFillerFilamentId } from './lib/fillerFilament';
 import { normalizeMaxFilamentsPerLayer } from './lib/regionStacks';
 import { useAppHandlers, type ExportProgressStep } from './hooks/useAppHandlers';
 import { useProcessingState } from './hooks/useProcessingState';
@@ -165,6 +167,7 @@ const AUTOPAINT_PERSISTED_KEYS = [
     'multiHeadCount',
     'multiHeadSearchDepth',
     'multiHeadColorMode',
+    'fillerFilamentId',
 ] as const;
 
 type AutoPaintPersisted = Pick<ThreeDControlsStateShape, (typeof AUTOPAINT_PERSISTED_KEYS)[number]>;
@@ -250,6 +253,8 @@ const loadAutoPaintPersisted = (): AutoPaintPersisted | null => {
             multiHeadCount: parsed.multiHeadCount ?? 4,
             multiHeadSearchDepth: parsed.multiHeadSearchDepth ?? 'balanced',
             multiHeadColorMode: parsed.multiHeadColorMode ?? 'luminance',
+            // An unknown or deleted filament loads as Auto where it is used.
+            fillerFilamentId: normalizeFillerFilamentId(parsed.fillerFilamentId),
         };
     } catch {
         return null;
@@ -636,6 +641,18 @@ function App(): React.ReactElement | null {
         [builtModelState]
     );
     const builtRegionStackPlan = builtModelAutoPaint ? builtModelState.regionStackPlan : undefined;
+    const builtFillerModel = useMemo(() => {
+        const finalStack = builtModelState.autoPaintResult?.finalStack;
+        if (!builtModelAutoPaint || !builtModelState.builtFiller || !finalStack) return undefined;
+        return createFillerModel(builtModelState.builtFiller, finalStack, builtModelState.filaments);
+    }, [builtModelAutoPaint, builtModelState]);
+    // What the built model's filler does, reported by the preview when it builds.
+    const [builtFillerSummary, setBuiltFillerSummary] = useState<FillerSummary | null>(null);
+    // A rebuild, or a build that fails, must not keep the last build's numbers.
+    const handleBuildStarted = useCallback(() => {
+        setBuiltFillerSummary(null);
+        markBuildStarted();
+    }, [markBuildStarted]);
     // These models are built from parts that only 3MF keeps apart.
     const builtModelStlUnavailable =
         builtFlatPaint || builtMultiHeadPlan !== undefined || builtRegionStackPlan !== undefined;
@@ -1287,6 +1304,7 @@ function App(): React.ReactElement | null {
                                             imageDimensions={imageDimensions}
                                             builtState={builtThreeDState}
                                             builtFlatPaint={builtFlatPaint}
+                                            builtFillerSummary={builtFillerSummary}
                                             onChange={handleThreeDStateChange}
                                             onSettingsChange={(partial) => {
                                                 autoPaintWorkingStateInitializedRef.current = true;
@@ -1556,8 +1574,10 @@ function App(): React.ReactElement | null {
                                                     regionStackPlan={builtRegionStackPlan}
                                                     previewRenderMode={previewRenderMode}
                                                     previewColorMode={previewColorMode}
-                                                    onBuildStarted={markBuildStarted}
+                                                    onBuildStarted={handleBuildStarted}
                                                     onBuildingChange={setIsThreeDBuilding}
+                                                    filler={builtFillerModel}
+                                                    onFillerSummary={setBuiltFillerSummary}
                                                     active={mode === '3d' && !resultsShown}
                                                     topLeftAccessory={
                                                         previewSwitchShown &&
