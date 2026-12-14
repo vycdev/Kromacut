@@ -440,10 +440,9 @@
     "nozzlePreview": {
         "title": "喷嘴尺寸预览",
         "subtitle": "比较两种线宽下的细节",
-        "cardHint": "按打印尺寸并排显示图像在 0.42 mm 和 0.21 mm 线宽下的效果。这只是只读的估算,不会修改图像。",
+        "cardHint": "按打印尺寸并排显示图像在 0.42 mm 和 0.21 mm 线宽下的效果，并可将比线宽更窄的区域合并到相邻颜色。",
         "open": "比较线宽",
         "disclaimer": "根据图像的颜色区域、打印尺寸和线宽得出的几何估算。它不是切片后的刀具路径,切片软件的结果可能不同。",
-        "linkSizes": "关联打印尺寸",
         "use3dSize": "使用 3D 打印尺寸",
         "sourceInfo": "可见区域:{{width}} × {{height}} px,不含透明边距。",
         "sampledInfo": "为保持流畅,以 {{width}} × {{height}} px 预览。",
@@ -451,7 +450,6 @@
         "empty": "图像没有可预览的可见像素。",
         "loadFailed": "无法读取用于预览的图像。",
         "retry": "重试",
-        "readOnlyNote": "此预览不会更改你的图像或打印设置。",
         "close": "关闭",
         "previewTitle": "预览 {{index}}:{{lineWidth}} mm 线宽",
         "lineWidth": "线宽 (mm)",
@@ -475,6 +473,22 @@
         "legendTitle": "图例",
         "legendNearWider": "过窄,旁边有更宽的颜色,很可能被其覆盖({{percent}}%)",
         "legendIsolated": "过窄,旁边没有更宽的颜色:可能打印得很细、断开或完全打印不出来({{percent}}%)",
-        "legendWide": "变暗:宽度足够容纳该线"
+        "legendWide": "变暗:宽度足够容纳该线",
+        "viewMerged": "合并后",
+        "mergedImageLabel": "已将过窄区域合并到相邻颜色的图像",
+        "mergeRuleLabel": "合并规则",
+        "mergeRuleNearest": "最近的颜色",
+        "mergeRuleSimilar": "最相似的颜色",
+        "mergeRuleNearestHint": "每个过窄像素取其接触到的最近的较宽颜色，因此两种颜色之间的细线会被两侧分开。",
+        "mergeRuleSimilarHint": "每个过窄区域整体取其接触到的、最相似的较宽颜色。",
+        "mergedStatus": "合并会改变可见区域的 {{percent}}%。",
+        "mergeNothingStatus": "在此线宽下没有需要合并的过窄区域。",
+        "selectLabel": "用于合并的预览",
+        "applyMerge": "合并过窄区域（{{lineWidth}} mm）",
+        "mergeNote": "合并会以全分辨率编辑图像，可一步撤销。孤立的过窄区域保持不变。",
+        "mergeTooLarge": "图像太大，无法合并（{{size}} MP，最大 {{max}} MP）。",
+        "mergeTooLargeAlert": "图像太大，无法合并。请先用“调整图像尺寸”缩小。",
+        "mergeNothing": "没有合并任何内容：在全分辨率下没有过窄区域接触较宽的颜色。",
+        "mergeFailed": "无法合并过窄区域。图像未被更改。"
     }
 }

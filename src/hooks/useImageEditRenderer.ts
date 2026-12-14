@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createImageEditingClient } from '../lib/imageEditingClient';
-import type { NozzleSourceImage } from '../types';
+import type { NarrowMergeRule, NarrowMergeSettings, NozzleSourceImage } from '../types';
 import type { ImageEditSnapshot } from '../types/imageEditing';
 
 type Preview = HTMLCanvasElement;
@@ -57,8 +57,19 @@ export function useImageEditRenderer(imageSrc: string | null) {
             source: NozzleSourceImage,
             printWidthMm: number,
             lineWidthMm: number,
+            mergeRule: NarrowMergeRule,
             signal: AbortSignal
-        ) => getClient().nozzlePreview(source, printWidthMm, lineWidthMm, signal),
+        ) => getClient().nozzlePreview(source, printWidthMm, lineWidthMm, mergeRule, signal),
+        [getClient]
+    );
+    /** Full-resolution narrow-region merge for the nozzle preview's Apply. */
+    const narrowMerge = useCallback(
+        (
+            source: HTMLCanvasElement,
+            adjustments: Record<string, number>,
+            settings: NarrowMergeSettings,
+            signal: AbortSignal
+        ) => getClient().narrowMerge(source, { adjustments }, settings, signal),
         [getClient]
     );
 
@@ -201,6 +212,7 @@ export function useImageEditRenderer(imageSrc: string | null) {
         exportAdjusted,
         nozzleSource,
         nozzlePreview,
+        narrowMerge,
         previewFailed,
         render,
     };

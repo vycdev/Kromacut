@@ -440,10 +440,9 @@
     "nozzlePreview": {
         "title": "ノズルサイズのプレビュー",
         "subtitle": "2 つの線幅で細部を比較",
-        "cardHint": "印刷サイズの画像を 0.42 mm と 0.21 mm の線幅で並べて表示します。読み取り専用の推定で、画像は変更されません。",
+        "cardHint": "印刷サイズの画像を 0.42 mm と 0.21 mm の線幅で並べて表示し、線幅より細い領域を隣の色に統合できます。",
         "open": "線幅を比較",
         "disclaimer": "画像の色領域、印刷サイズ、線幅から求めた幾何学的な推定です。スライスしたツールパスではないため、スライサーの結果とは異なる場合があります。",
-        "linkSizes": "印刷サイズを連動",
         "use3dSize": "3D の印刷サイズを使用",
         "sourceInfo": "表示領域: {{width}} × {{height}} px(透明な余白を除く)。",
         "sampledInfo": "動作を軽くするため {{width}} × {{height}} px でプレビューしています。",
@@ -451,7 +450,6 @@
         "empty": "プレビューできる表示ピクセルがありません。",
         "loadFailed": "プレビュー用に画像を読み込めませんでした。",
         "retry": "再試行",
-        "readOnlyNote": "このプレビューは画像や印刷設定を変更しません。",
         "close": "閉じる",
         "previewTitle": "プレビュー {{index}}: {{lineWidth}} mm の線",
         "lineWidth": "線幅 (mm)",
@@ -475,6 +473,22 @@
         "legendTitle": "凡例",
         "legendNearWider": "細い領域で、隣のより太い色に置き換わる可能性が高いもの ({{percent}}%)",
         "legendIsolated": "細い領域で、隣により太い色がないもの: 細く、途切れて、またはまったく印刷されない可能性があります ({{percent}}%)",
-        "legendWide": "暗く表示: 線幅に対して十分な太さ"
+        "legendWide": "暗く表示: 線幅に対して十分な太さ",
+        "viewMerged": "統合後",
+        "mergedImageLabel": "細い領域を隣の色に統合した画像",
+        "mergeRuleLabel": "統合ルール",
+        "mergeRuleNearest": "最も近い色",
+        "mergeRuleSimilar": "最も似た色",
+        "mergeRuleNearestHint": "細い領域の各ピクセルが、接している太い色のうち最も近いものになります。2 色の間の細い線は両側に分かれます。",
+        "mergeRuleSimilarHint": "細い領域全体が、接している太い色のうち最も似た色になります。",
+        "mergedStatus": "統合で表示領域の {{percent}}% が変わります。",
+        "mergeNothingStatus": "この線幅で統合が必要な細い領域はありません。",
+        "selectLabel": "統合に使うプレビュー",
+        "applyMerge": "細い領域を統合 ({{lineWidth}} mm)",
+        "mergeNote": "統合はフル解像度の画像を 1 回の取り消し操作で戻せる編集として行います。孤立した細い領域はそのままです。",
+        "mergeTooLarge": "画像が大きすぎて統合できません ({{size}} MP、最大 {{max}} MP)。",
+        "mergeTooLargeAlert": "画像が大きすぎて統合できません。先に「画像サイズ変更」で縮小してください。",
+        "mergeNothing": "統合されたものはありません: フル解像度では太い色に接する細い領域がありません。",
+        "mergeFailed": "細い領域を統合できませんでした。画像は変更されていません。"
     }
 }

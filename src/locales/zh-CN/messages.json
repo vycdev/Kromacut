@@ -28,6 +28,7 @@
         "deditherPass": "正在进行第 {{pass}} 次去抖色",
         "cleanEdges": "正在清理边缘",
         "mergeSmallColors": "正在合并小颜色",
+        "mergeNarrowRegions": "正在合并过窄区域",
         "addBorder": "正在添加描边",
         "quantize": "正在减色",
         "processing": "正在处理",
@@ -56,7 +57,7 @@
         "threeMf": "3MF 模型",
         "profile": "耗材配置",
         "palette": "调色板",
-    "noImage": "没有可下载的图像",
+        "noImage": "没有可下载的图像",
         "imageFailed": "图像导出失败，请查看控制台了解详情。",
         "modelNotReady": "3D 模型尚未准备好",
         "stlFailed": "STL 导出失败，请查看控制台了解详情。",
@@ -126,7 +127,7 @@
         "cloned": "已复制为“{{name}}”",
         "invalid": "无效的调色板文件",
         "exportFailed": "无法导出调色板。请重试保存。",
-    "none": "未找到调色板"
+        "none": "未找到调色板"
     },
     "calibration": {
         "readRequired": "请至少输入一项不透明度读数。",

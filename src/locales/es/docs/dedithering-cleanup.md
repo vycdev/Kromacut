@@ -59,17 +59,31 @@ Revisa después los contornos con mucho zoom. Limpiar bordes lleva cada píxel m
 
 ## Vista previa según el tamaño de boquilla
 
-La tarjeta **Vista previa según el tamaño de boquilla** en 2D tiene el botón **Comparar anchos de línea**. Muestra dos vistas previas de la imagen a su tamaño de impresión, una junto a otra, empezando con un ancho de línea de **0,42 mm** y de **0,21 mm**. El tamaño inicial es el ancho visible de la imagen por el **Tamaño de píxel** de los [Ajustes de impresión 3D](3d-mode). La vista previa es de solo lectura: nunca cambia la imagen, su historial de deshacer ni los ajustes de impresión.
+La tarjeta **Vista previa según el tamaño de boquilla** en 2D tiene el botón **Comparar anchos de línea**. Muestra dos vistas previas de la imagen a su tamaño de impresión, una junto a otra, empezando con un ancho de línea de **0,42 mm** y de **0,21 mm**. El tamaño inicial es el ancho visible de la imagen por el **Tamaño de píxel** de los [Ajustes de impresión 3D](3d-mode). La vista previa nunca cambia la imagen, su historial de deshacer ni los ajustes de impresión; solo **Fusionar zonas estrechas** (más abajo) edita la imagen.
 
 Es una **estimación geométrica**, no una trayectoria laminada. Solo tiene en cuenta las zonas de color de la imagen, el tamaño de impresión y el ancho de línea. La extrusión, las paredes, el relleno y la mezcla de colores no se modelan, así que comprueba el resultado en tu laminador.
 
 - **Impresión estimada** conserva las partes de cada zona de color que son al menos tan anchas como la línea y luego las deja crecer hasta llenar la imagen. Las zonas más estrechas que la línea toman el color de una vecina más ancha y las esquinas afiladas se redondean. Un color nunca salta un hueco transparente, y las zonas estrechas sin una vecina más ancha (rosa en **Demasiado estrecho**) se muestran atenuadas. Si nada es lo bastante ancho, la vista previa lo indica en lugar de adivinar.
 - **Original** muestra la imagen tal como está ahora, para comparar.
 - **Demasiado estrecho** atenúa todo lo que es lo bastante ancho y marca el resto. Las zonas **ámbar** están junto a un color más ancho que probablemente las absorberá. Las zonas **rosas** no tienen una vecina más ancha y pueden imprimirse finas, cortadas o no imprimirse. Los porcentajes cuentan píxeles visibles, no la probabilidad de que la impresión falle.
+- **Fusionado** muestra la imagen tal como la dejaría **Fusionar zonas estrechas**, con la **Regla de fusión** elegida.
 
-Cada vista previa tiene su propio **Ancho de línea**, **Ancho** y **Alto**; el ancho y el alto mantienen la proporción de la imagen. Con **Vincular tamaños de impresión** activado, ambas vistas usan el mismo tamaño. Desactívalo para comparar dos tamaños. **Usar el tamaño de impresión 3D** restaura el tamaño inicial.
+Ambas vistas previas comparten el mismo **Ancho** y **Alto** de impresión, la misma vista y la misma regla de fusión; el ancho y el alto mantienen la proporción de la imagen. Cada vista previa tiene su propio **Ancho de línea**. **Usar el tamaño de impresión 3D** restaura el tamaño inicial.
 
 El tamaño se mide sobre la parte visible de la imagen. Los márgenes transparentes quedan fuera, pero los píxeles de borde levemente semitransparentes cuentan. Las imágenes grandes se previsualizan con alrededor de un millón de píxeles cuadrados para que la vista siga siendo fluida; las líneas más finas que un píxel de la vista previa se mantienen con un píxel de ancho, así que siguen apareciendo como demasiado estrechas. Cuando un píxel de la vista previa mide al menos media línea, una nota avisa de que pueden faltar los detalles más finos.
+
+### Fusionar zonas estrechas
+
+**Fusionar zonas estrechas** edita la imagen para que las zonas demasiado estrechas para la línea tomen un color vecino. Una zona es un área conectada de un único color exacto. Es demasiado estrecha cuando ningún punto de su interior tiene sitio para la línea entera, la misma prueba que usa **Demasiado estrecho**. Haz clic en la vista previa cuyo ancho de línea quieras usar, revisa su vista **Fusionado** y luego haz clic en **Fusionar zonas estrechas (… mm)**, en la parte inferior del diálogo.
+
+Elige una **Regla de fusión**:
+
+- **Color más cercano**: cada píxel estrecho toma el color más ancho más cercano que toca, medido a través de la zona estrecha. Una línea fina entre dos colores se reparte entre ambos, de forma parecida a **Impresión estimada**.
+- **Color más parecido**: cada zona estrecha toma, entera, el color más ancho contiguo que más se le parece. En caso de empate, gana el color que comparte el borde más largo.
+
+Solo cambian las zonas ámbar. Las zonas rosas no tocan ningún color más ancho y se quedan como están. Los colores nunca saltan un hueco transparente, y la transparencia en sí nunca cambia. La fusión se ejecuta una vez: una zona estrecha que solo toca otras zonas estrechas se mantiene, aunque su vecina se haya fusionado, así que volver a ejecutarla puede fusionar un poco más. La misma imagen con los mismos ajustes siempre da el mismo resultado.
+
+La fusión trabaja sobre todos los píxeles de la imagen, con los ajustes en directo ya incorporados, como hace **Aplicar** en el panel de Ajustes. Es un solo paso de **Deshacer**, y espera a que terminen la cuantización, Eliminar tramado u otra edición de la imagen. Las imágenes grandes se previsualizan a un tamaño reducido, así que el resultado puede diferir ligeramente de la vista **Fusionado**. Las imágenes de más de 16,8 megapíxeles (4096 × 4096), márgenes transparentes incluidos, no se pueden fusionar: redúcelas primero con **Cambiar tamaño de imagen**.
 
 ## Efecto en la impresión
 

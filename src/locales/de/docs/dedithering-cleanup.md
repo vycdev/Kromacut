@@ -59,17 +59,31 @@ Prüfe die Konturen danach mit starker Vergrößerung. Kanten bereinigen schiebt
 
 ## Düsengrößen-Vorschau
 
-Die Karte **Düsengrößen-Vorschau** im 2D-Modus hat die Schaltfläche **Linienbreiten vergleichen**. Sie zeigt zwei Vorschauen des Bildes in seiner Druckgröße nebeneinander, zu Beginn mit einer Linienbreite von **0,42 mm** und **0,21 mm**. Die Startgröße ist die sichtbare Bildbreite mal **Pixelgröße** aus den [3D-Druckeinstellungen](3d-mode). Die Vorschau ist schreibgeschützt: Sie ändert nie das Bild, seinen Rückgängig-Verlauf oder die Druckeinstellungen.
+Die Karte **Düsengrößen-Vorschau** im 2D-Modus hat die Schaltfläche **Linienbreiten vergleichen**. Sie zeigt zwei Vorschauen des Bildes in seiner Druckgröße nebeneinander, zu Beginn mit einer Linienbreite von **0,42 mm** und **0,21 mm**. Die Startgröße ist die sichtbare Bildbreite mal **Pixelgröße** aus den [3D-Druckeinstellungen](3d-mode). Die Vorschau ändert nie das Bild, seinen Rückgängig-Verlauf oder die Druckeinstellungen; nur **Schmale Bereiche verschmelzen** (siehe unten) bearbeitet das Bild.
 
 Sie ist eine **geometrische Schätzung**, kein geslicter Werkzeugpfad. Sie berücksichtigt nur die Farbbereiche des Bildes, die Druckgröße und die Linienbreite. Extrusion, Wände, Füllung und das Mischen von Farben werden nicht modelliert, prüfe das Ergebnis also in deinem Slicer.
 
 - **Geschätzter Druck** behält die Teile jedes Farbbereichs, die mindestens so breit wie die Linie sind, und lässt sie dann wieder wachsen, bis sie das Bild füllen. Bereiche, die schmaler als die Linie sind, nehmen die Farbe eines breiteren Nachbarn an, und spitze Ecken werden abgerundet. Eine Farbe springt nie über eine transparente Lücke, und schmale Bereiche ohne breiteren Nachbarn (rosa in **Zu schmal**) werden blass dargestellt. Ist nichts breit genug, sagt die Vorschau das, statt zu raten.
 - **Original** zeigt das aktuelle Bild zum Vergleich.
 - **Zu schmal** dunkelt alles ab, was breit genug ist, und markiert den Rest. **Bernsteinfarbene** Bereiche liegen neben einer breiteren Farbe, die sie wahrscheinlich übernimmt. **Rosa** Bereiche haben keinen breiteren Nachbarn und drucken eventuell dünn, unterbrochen oder gar nicht. Die Prozentwerte zählen sichtbare Pixel, nicht die Wahrscheinlichkeit eines Fehldrucks.
+- **Verschmolzen** zeigt das Bild so, wie **Schmale Bereiche verschmelzen** es mit der gewählten **Verschmelzungsregel** hinterlassen würde.
 
-Jede Vorschau hat eigene Werte für **Linienbreite**, **Breite** und **Höhe**; Breite und Höhe behalten das Seitenverhältnis des Bildes. Mit **Druckgrößen koppeln** nutzen beide Vorschauen dieselbe Größe. Schalte es aus, um zwei Größen zu vergleichen. **3D-Druckgröße verwenden** stellt die Startgröße wieder her.
+Beide Vorschauen nutzen dieselbe **Breite** und **Höhe**, dieselbe Ansicht und dieselbe Verschmelzungsregel; Breite und Höhe behalten das Seitenverhältnis des Bildes. Jede Vorschau hat ihre eigene **Linienbreite**. **3D-Druckgröße verwenden** stellt die Startgröße wieder her.
 
 Die Größe wird am sichtbaren Teil des Bildes gemessen. Transparente Ränder fallen weg, schwach halbtransparente Randpixel zählen aber mit. Große Bilder werden mit etwa einer Million quadratischer Pixel dargestellt, damit die Vorschau flüssig bleibt; Linien, die dünner als ein Vorschaupixel sind, bleiben ein Vorschaupixel breit und erscheinen so weiterhin als zu schmal. Ist ein Vorschaupixel mindestens halb so breit wie die Linie, weist ein Hinweis darauf hin, dass die feinsten Details fehlen können.
+
+### Schmale Bereiche verschmelzen
+
+**Schmale Bereiche verschmelzen** bearbeitet das Bild so, dass Bereiche, die für die Linie zu schmal sind, eine Nachbarfarbe annehmen. Ein Bereich ist eine zusammenhängende Fläche einer exakten Farbe. Er ist zu schmal, wenn keine Stelle darin Platz für die ganze Linie hat – derselbe Test wie bei **Zu schmal**. Klicke auf die Vorschau, deren Linienbreite du verwenden willst, prüfe ihre Ansicht **Verschmolzen** und klicke dann unten im Dialog auf **Schmale Bereiche verschmelzen (… mm)**.
+
+Wähle eine **Verschmelzungsregel**:
+
+- **Nächste Farbe**: Jedes schmale Pixel nimmt die nächstgelegene breitere Farbe an, die es berührt, gemessen durch den schmalen Bereich hindurch. Eine dünne Linie zwischen zwei Farben wird zwischen beiden aufgeteilt, ähnlich wie bei **Geschätzter Druck**.
+- **Ähnlichste Farbe**: Jeder schmale Bereich nimmt als Ganzes die angrenzende breitere Farbe an, die ihm am ähnlichsten sieht. Bei Gleichstand gewinnt die Farbe mit der längsten gemeinsamen Kante.
+
+Nur bernsteinfarbene Bereiche ändern sich. Rosa Bereiche berühren keine breitere Farbe und bleiben unverändert. Farben springen nie über eine transparente Lücke, und die Transparenz selbst ändert sich nie. Das Verschmelzen läuft einmal: Ein schmaler Bereich, der nur andere schmale Bereiche berührt, bleibt bestehen, auch wenn sein Nachbar verschmolzen wurde; ein weiterer Durchlauf kann also noch etwas mehr verschmelzen. Dasselbe Bild mit denselben Einstellungen ergibt immer dasselbe Ergebnis.
+
+Das Verschmelzen arbeitet mit jedem Pixel des Bildes und rechnet aktive Anpassungen ein, so wie **Anwenden** in den Bildanpassungen. Es ist ein einzelner Schritt für **Rückgängig** und wartet, bis Quantisierung, Raster glätten oder eine andere Bildbearbeitung abgeschlossen ist. Große Bilder werden in der Vorschau verkleinert dargestellt, daher kann das Ergebnis leicht von der Ansicht **Verschmolzen** abweichen. Bilder über 16,8 Megapixel (4096 × 4096), transparente Ränder eingeschlossen, können nicht verschmolzen werden: Verkleinere sie zuerst mit **Bild skalieren**.
 
 ## Auswirkungen auf den Druck
 

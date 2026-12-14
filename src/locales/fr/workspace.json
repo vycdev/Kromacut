@@ -452,10 +452,9 @@
   "nozzlePreview": {
     "title": "Aperçu selon la taille de buse",
     "subtitle": "Comparer les détails fins à deux largeurs de ligne",
-    "cardHint": "Affiche l'image à votre taille d'impression avec une ligne de 0,42 mm et une de 0,21 mm, côte à côte. C'est une estimation en lecture seule : l'image n'est pas modifiée.",
+    "cardHint": "Affiche l'image à votre taille d'impression avec une ligne de 0,42 mm et une de 0,21 mm, côte à côte, et fusionne les zones trop étroites pour la ligne avec une couleur voisine.",
     "open": "Comparer les largeurs de ligne",
     "disclaimer": "Une estimation géométrique à partir des zones de couleur de l'image, de la taille d'impression et de la largeur de ligne. Ce n'est pas un parcours d'outil tranché : le résultat de votre trancheur peut différer.",
-    "linkSizes": "Lier les tailles d'impression",
     "use3dSize": "Utiliser la taille d'impression 3D",
     "sourceInfo": "Zone visible : {{width}} × {{height}} px, marges transparentes exclues.",
     "sampledInfo": "Aperçu en {{width}} × {{height}} px pour rester fluide.",
@@ -463,7 +462,6 @@
     "empty": "L'image n'a aucun pixel visible à prévisualiser.",
     "loadFailed": "Impossible de lire l'image pour l'aperçu.",
     "retry": "Réessayer",
-    "readOnlyNote": "Cet aperçu ne modifie jamais votre image ni vos réglages d'impression.",
     "close": "Fermer",
     "previewTitle": "Aperçu {{index}} : ligne de {{lineWidth}} mm",
     "lineWidth": "Largeur de ligne (mm)",
@@ -487,6 +485,22 @@
     "legendTitle": "Légende",
     "legendNearWider": "Étroit, à côté d'une couleur plus large qui le recouvrira probablement ({{percent}} %)",
     "legendIsolated": "Étroit sans couleur plus large à côté : peut s'imprimer fin, interrompu ou pas du tout ({{percent}} %)",
-    "legendWide": "Assombri : assez large pour la ligne"
+    "legendWide": "Assombri : assez large pour la ligne",
+    "viewMerged": "Fusionné",
+    "mergedImageLabel": "Image avec les zones étroites fusionnées avec une couleur voisine",
+    "mergeRuleLabel": "Règle de fusion",
+    "mergeRuleNearest": "Couleur la plus proche",
+    "mergeRuleSimilar": "Couleur la plus semblable",
+    "mergeRuleNearestHint": "Chaque pixel étroit prend la couleur plus large la plus proche qu'il touche : une ligne fine entre deux couleurs est donc partagée entre elles.",
+    "mergeRuleSimilarHint": "Chaque zone étroite prend en entier la couleur plus large voisine qui lui ressemble le plus.",
+    "mergedStatus": "La fusion modifie {{percent}} % de la zone visible.",
+    "mergeNothingStatus": "Rien n'est trop étroit à fusionner avec cette largeur de ligne.",
+    "selectLabel": "Aperçu à utiliser pour la fusion",
+    "applyMerge": "Fusionner les zones étroites ({{lineWidth}} mm)",
+    "mergeNote": "La fusion modifie l'image en pleine résolution en une seule étape d'annulation. Les zones étroites isolées restent inchangées.",
+    "mergeTooLarge": "Image trop grande pour la fusion ({{size}} Mpx, max {{max}} Mpx).",
+    "mergeTooLargeAlert": "Image trop grande pour la fusion. Réduisez-la d'abord avec Redimensionner l’image.",
+    "mergeNothing": "Rien n'a été fusionné : en pleine résolution, aucune zone étroite ne touche une couleur plus large.",
+    "mergeFailed": "Impossible de fusionner les zones étroites. L'image n'a pas été modifiée."
   }
 }

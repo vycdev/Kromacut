@@ -7,6 +7,8 @@ import type { Rgba } from '../lib/colorMerge';
 
 export type {
     ImageEditSnapshot,
+    NarrowMergeRule,
+    NarrowMergeSettings,
     NozzlePreviewResult,
     NozzleSourceImage,
     ThresholdBands,

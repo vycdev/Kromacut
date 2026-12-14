@@ -59,17 +59,31 @@ Controlla poi i contorni con un forte ingrandimento. Ripulisci i bordi sposta og
 
 ## Anteprima per dimensione dell'ugello
 
-La scheda **Anteprima per dimensione dell'ugello** in 2D ha il pulsante **Confronta larghezze di linea**. Mostra due anteprime affiancate dell'immagine alla sua dimensione di stampa, partendo da una larghezza di linea di **0,42 mm** e di **0,21 mm**. La dimensione iniziale è la larghezza visibile dell'immagine per la **Dimensione pixel** delle [Impostazioni di stampa 3D](3d-mode). L'anteprima è di sola lettura: non modifica mai l'immagine, la sua cronologia di annullamento o le impostazioni di stampa.
+La scheda **Anteprima per dimensione dell'ugello** in 2D ha il pulsante **Confronta larghezze di linea**. Mostra due anteprime affiancate dell'immagine alla sua dimensione di stampa, partendo da una larghezza di linea di **0,42 mm** e di **0,21 mm**. La dimensione iniziale è la larghezza visibile dell'immagine per la **Dimensione pixel** delle [Impostazioni di stampa 3D](3d-mode). L'anteprima non modifica mai l'immagine, la sua cronologia di annullamento o le impostazioni di stampa; solo **Unisci zone strette** (più sotto) modifica l'immagine.
 
 È una **stima geometrica**, non un percorso utensile generato dallo slicer. Considera solo le aree di colore dell'immagine, la dimensione di stampa e la larghezza di linea. Estrusione, pareti, riempimento e fusione dei colori non sono modellati, quindi controlla il risultato nel tuo slicer.
 
 - **Stampa stimata** mantiene le parti di ogni area di colore larghe almeno quanto la linea, poi le lascia espandere fino a riempire l'immagine. Le aree più strette della linea prendono il colore di una vicina più larga e gli angoli vivi si arrotondano. Un colore non salta mai uno spazio trasparente, e le aree strette senza una vicina più larga (rosa in **Troppo stretto**) sono mostrate sbiadite. Se nulla è abbastanza largo, l'anteprima lo dice invece di tirare a indovinare.
 - **Originale** mostra l'immagine com'è ora, per confronto.
 - **Troppo stretto** scurisce tutto ciò che è abbastanza largo e segna il resto. Le aree **ambra** sono accanto a un colore più largo che probabilmente le assorbirà. Le aree **rosa** non hanno una vicina più larga e possono stamparsi sottili, interrotte o per niente. Le percentuali contano i pixel visibili, non la probabilità di una stampa fallita.
+- **Unito** mostra l'immagine come la lascerebbe **Unisci zone strette**, con la **Regola di unione** scelta.
 
-Ogni anteprima ha i propri valori di **Larghezza linea**, **Larghezza** e **Altezza**; larghezza e altezza mantengono le proporzioni dell'immagine. Con **Collega le dimensioni di stampa** attivo, entrambe le anteprime usano la stessa dimensione. Disattivalo per confrontare due dimensioni. **Usa la dimensione di stampa 3D** ripristina la dimensione iniziale.
+Entrambe le anteprime condividono la stessa **Larghezza** e **Altezza** di stampa, la stessa vista e la stessa regola di unione; larghezza e altezza mantengono le proporzioni dell'immagine. Ogni anteprima ha la propria **Larghezza linea**. **Usa la dimensione di stampa 3D** ripristina la dimensione iniziale.
 
 La dimensione è misurata sulla parte visibile dell'immagine. I margini trasparenti sono esclusi, ma i pixel di bordo appena semitrasparenti contano. Le immagini grandi sono mostrate con circa un milione di pixel quadrati, così l'anteprima resta reattiva; le linee più sottili di un pixel dell'anteprima restano larghe un pixel, quindi risultano comunque troppo strette. Quando un pixel dell'anteprima misura almeno metà linea, una nota avvisa che i dettagli più fini potrebbero mancare.
+
+### Unire le zone strette
+
+**Unisci zone strette** modifica l'immagine in modo che le aree troppo strette per la linea prendano un colore vicino. Un'area è una zona continua di un unico colore esatto. È troppo stretta quando nessun punto al suo interno ha spazio per l'intera linea, lo stesso test di **Troppo stretto**. Fai clic sull'anteprima di cui vuoi usare la larghezza di linea, controlla la sua vista **Unito**, poi fai clic su **Unisci zone strette (… mm)** in fondo alla finestra.
+
+Scegli una **Regola di unione**:
+
+- **Colore più vicino**: ogni pixel stretto prende il colore più largo più vicino che tocca, misurato attraverso l'area stretta. Una linea sottile tra due colori si divide tra i due, un po' come in **Stampa stimata**.
+- **Colore più simile**: ogni area stretta prende, per intero, il colore più largo confinante che le somiglia di più. In caso di parità vince il colore che condivide il bordo più lungo.
+
+Cambiano solo le aree ambra. Le aree rosa non toccano nessun colore più largo e restano invariate. I colori non saltano mai uno spazio trasparente e la trasparenza stessa non cambia mai. L'unione viene eseguita una sola volta: un'area stretta che tocca solo altre aree strette resta, anche se la sua vicina è stata unita, quindi ripeterla può unire un po' di più. La stessa immagine con le stesse impostazioni dà sempre lo stesso risultato.
+
+L'unione lavora su ogni pixel dell'immagine, con le regolazioni attive già incorporate, come fa **Applica** nel pannello Regolazioni. È un solo passo di **Annulla azione** e attende che quantizzazione, rimozione dithering o un'altra modifica dell'immagine siano terminate. Le immagini grandi sono mostrate in anteprima a dimensione ridotta, quindi il risultato può differire leggermente dalla vista **Unito**. Le immagini oltre 16,8 megapixel (4096 × 4096), margini trasparenti inclusi, non possono essere unite: rimpiccioliscile prima con **Ridimensiona immagine**.
 
 ## Effetto sulla stampa
 

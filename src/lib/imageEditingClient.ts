@@ -1,10 +1,13 @@
 import { decodeImage } from './decodeImage.ts';
 import { renderImageEdit } from './renderImageEdit.ts';
 import { computeNozzlePreview, sampleNozzleSource } from './nozzlePreview.ts';
+import { assertNarrowMergeSize, mergeNarrowRegionsForPrint } from './narrowRegionMerge.ts';
 import type {
     ImageEditRequest,
     ImageEditResponse,
     ImageEditSnapshot,
+    NarrowMergeRule,
+    NarrowMergeSettings,
     NozzlePreviewResult,
     NozzleSourceImage,
 } from '../types/imageEditing.ts';
@@ -139,7 +142,7 @@ export function createImageEditingClient() {
     }
 
     /** Runs a snapshot request in the worker; null when its 2D canvas is unavailable. */
-    async function snapshotInWorker<Kind extends 'result' | 'nozzle-source'>(
+    async function snapshotInWorker<Kind extends 'result' | 'nozzle-source' | 'narrow-merge'>(
         source: HTMLCanvasElement | Blob,
         build: (id: number, bitmap: ImageBitmap) => ImageEditRequest,
         kind: Kind,
@@ -252,11 +255,12 @@ export function createImageEditingClient() {
         source: NozzleSourceImage,
         printWidthMm: number,
         lineWidthMm: number,
+        mergeRule: NarrowMergeRule,
         signal: AbortSignal
     ): Promise<NozzlePreviewResult> {
         signal.throwIfAborted();
         if (typeof Worker === 'undefined') {
-            return computeNozzlePreview({ source, printWidthMm, lineWidthMm }, signal);
+            return computeNozzlePreview({ source, printWidthMm, lineWidthMm, mergeRule }, signal);
         }
         const data = new Uint8ClampedArray(source.data);
         const response = await post(
@@ -272,6 +276,7 @@ export function createImageEditingClient() {
                 },
                 printWidthMm,
                 lineWidthMm,
+                mergeRule,
             }),
             [data.buffer],
             signal
@@ -283,5 +288,88 @@ export function createImageEditingClient() {
         return response.preview;
     }
 
-    return { render, nozzleSource, nozzlePreview, dispose };
+    /**
+     * Merges narrow regions of the adjusted image at full resolution (see `mergeNarrowRegions`).
+     * `image` is the merged PNG, or null when nothing changed. Throws `NARROW_MERGE_TOO_LARGE`
+     * before copying any pixels when the image is over the size limit.
+     */
+    async function narrowMerge(
+        source: HTMLCanvasElement,
+        settings: EditSettings,
+        merge: NarrowMergeSettings,
+        signal: AbortSignal
+    ): Promise<{ image: Blob | null; mergedPixelCount: number }> {
+        signal.throwIfAborted();
+        assertNarrowMergeSize(source.width, source.height);
+        const response = await snapshotInWorker(
+            source,
+            (id, bitmap) => ({
+                id,
+                kind: 'narrow-merge',
+                snapshot: { bitmap, ...settings },
+                settings: merge,
+            }),
+            'narrow-merge',
+            signal
+        );
+        if (response) return { image: response.image, mergedPixelCount: response.mergedPixelCount };
+        signal.throwIfAborted();
+        // No 2D canvas in the worker: render and read here, merge in the worker when there is one.
+        const snapshot = snapshotCanvas(source);
+        let canvas: HTMLCanvasElement | undefined;
+        try {
+            canvas = await renderImageEdit(snapshot, settings, makeCanvas, signal);
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (!ctx) throw new Error('Cannot read the image to merge narrow regions');
+            const { width, height } = canvas;
+            let data = ctx.getImageData(0, 0, width, height).data;
+            let mergedPixelCount: number;
+            if (typeof Worker === 'undefined') {
+                mergedPixelCount = mergeNarrowRegionsForPrint(
+                    width,
+                    height,
+                    data,
+                    merge
+                ).mergedPixelCount;
+            } else {
+                const pixels = data;
+                const merged = await post(
+                    (id) => ({
+                        id,
+                        kind: 'narrow-merge-pixels',
+                        width,
+                        height,
+                        data: pixels,
+                        settings: merge,
+                    }),
+                    [pixels.buffer],
+                    signal
+                );
+                if (merged.kind !== 'narrow-merge-pixels') {
+                    releaseResponse(merged);
+                    throw new Error('Unexpected image worker response');
+                }
+                data = merged.data;
+                mergedPixelCount = merged.mergedPixelCount;
+            }
+            signal.throwIfAborted();
+            if (mergedPixelCount === 0) return { image: null, mergedPixelCount };
+            ctx.putImageData(
+                new ImageData(new Uint8ClampedArray(data.buffer), width, height),
+                0,
+                0
+            );
+            const image = await new Promise<Blob | null>((resolve) =>
+                canvas!.toBlob(resolve, 'image/png')
+            );
+            signal.throwIfAborted();
+            if (!image) throw new Error('Cannot encode the merged image');
+            return { image, mergedPixelCount };
+        } finally {
+            if (canvas && canvas !== snapshot) canvas.width = canvas.height = 1;
+            snapshot.width = snapshot.height = 1;
+        }
+    }
+
+    return { render, nozzleSource, nozzlePreview, narrowMerge, dispose };
 }

@@ -5,6 +5,7 @@ import {
     printableCorePixels,
     simulatePrintableFeatures,
 } from './printableFeatures.ts';
+import { mergeNarrowRegions, type NarrowMergeRule } from './narrowRegionMerge.ts';
 import type { NozzlePreviewResult, NozzleSourceImage } from '../types/imageEditing.ts';
 
 /**
@@ -28,7 +29,7 @@ export const NOZZLE_NARROW_ISOLATED = PRINTABLE_FEATURE_NO_SUPPORT;
 /** Error message for an image without a single visible pixel; the UI matches on it. */
 export const NOZZLE_EMPTY_IMAGE = 'Nozzle preview: the image has no visible pixels';
 
-export type NozzlePreviewView = 'estimate' | 'original' | 'narrow';
+export type NozzlePreviewView = 'estimate' | 'original' | 'narrow' | 'merged';
 
 /** Reads RGBA pixels of a rectangle, like `getImageData(x, y, width, height).data`. */
 export type NozzlePixelReader = (
@@ -480,6 +481,8 @@ export interface NozzlePreviewInput {
     source: NozzleSourceImage;
     printWidthMm: number;
     lineWidthMm: number;
+    /** How the "Merged" view picks colors for narrow regions; nearest by default. */
+    mergeRule?: NarrowMergeRule;
 }
 
 /**
@@ -487,7 +490,7 @@ export interface NozzlePreviewInput {
  * phases so a cancelled request stops early instead of finishing stale work.
  */
 export async function computeNozzlePreview(
-    { source, printWidthMm, lineWidthMm }: NozzlePreviewInput,
+    { source, printWidthMm, lineWidthMm, mergeRule = 'nearest' }: NozzlePreviewInput,
     signal?: AbortSignal
 ): Promise<NozzlePreviewResult> {
     const { width, height, data } = source;
@@ -525,6 +528,20 @@ export async function computeNozzlePreview(
         cores
     );
     throwIfAborted(signal);
+    await yieldToEvents();
+    throwIfAborted(signal);
+    // The same merge Apply runs at full resolution, here on the sampled pixels.
+    const merged = new Uint8ClampedArray(data);
+    const merge = mergeNarrowRegions({
+        width,
+        height,
+        data: merged,
+        pixelSizeMm,
+        lineWidthMm,
+        rule: mergeRule,
+        cores,
+    });
+    throwIfAborted(signal);
     const narrow = features.changeMask;
     let narrowNearWiderCount = 0;
     let narrowIsolatedCount = 0;
@@ -539,6 +556,9 @@ export async function computeNozzlePreview(
         height,
         appearance: appearance.data,
         narrow,
+        merged,
+        mergeRule,
+        mergedPixelCount: merge.mergedPixelCount,
         lineWidthMm,
         printWidthMm,
         pixelSizeMm,
@@ -562,6 +582,7 @@ export function renderNozzleView(
 ): Uint8ClampedArray {
     if (view === 'original' || !result) return new Uint8ClampedArray(source.data);
     if (view === 'estimate') return new Uint8ClampedArray(result.appearance);
+    if (view === 'merged') return new Uint8ClampedArray(result.merged);
     const pixels = new Uint8ClampedArray(source.data);
     for (let i = 0; i < result.narrow.length; i++) {
         const at = i * 4;
