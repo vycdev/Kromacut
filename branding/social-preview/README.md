@@ -12,6 +12,7 @@ repository (issue #61). `social-preview.html` is its editable source.
 ## Regenerate
 
 ```sh
+npx playwright install chromium   # first time only
 npm run build:social-preview
 # also write a 400 × 200 copy to check how it reads in link previews:
 npm run build:social-preview -- --small /tmp/social-preview-small.png

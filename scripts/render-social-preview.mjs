@@ -38,9 +38,11 @@ try {
         deviceScaleFactor: 1,
     });
     page.on('pageerror', (error) => console.error(`Page error: ${error.message}`));
-    page.on('requestfailed', (request) => console.error(`Failed to load ${request.url()}`));
+    const failed = [];
+    page.on('requestfailed', (request) => failed.push(request.url()));
     await page.goto(pathToFileURL(source).href, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
+    if (failed.length) throw new Error(`Failed to load:\n${failed.join('\n')}`);
     await page.waitForFunction(
         () => !window.__socialPreviewPending || window.__socialPreviewReady === true,
         null,
