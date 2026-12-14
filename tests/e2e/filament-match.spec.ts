@@ -65,6 +65,13 @@ test('@smoke Suggest the closest filaments, preview one live, apply it, undo, an
         .getByTestId('swatch-grid')
         .getByTitle(/^#c83228 /)
         .click();
+    // The button label fits whole instead of being cut to "Closest filame…".
+    const label = page
+        .getByTestId('swatch-merge-popover')
+        .getByTestId('swatch-filaments')
+        .locator('span');
+    await expect(label).toHaveText('Closest filaments…');
+    expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.getByTestId('swatch-merge-popover').getByTestId('swatch-filaments').click();
     await expect(page.getByTestId('swatch-merge-popover')).toHaveCount(0);
     const panel = page.getByTestId('filament-match');

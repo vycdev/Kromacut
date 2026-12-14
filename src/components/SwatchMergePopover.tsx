@@ -180,7 +180,7 @@ export const SwatchMergePopover: React.FC<Props> = ({
                 <Button
                     type="button"
                     variant="outline"
-                    className="flex-1 min-w-0"
+                    className="flex-auto max-w-full"
                     onClick={onRecolor}
                 >
                     {t('swatchesPanel.recolor')}
@@ -189,7 +189,7 @@ export const SwatchMergePopover: React.FC<Props> = ({
                     <Button
                         type="button"
                         variant="outline"
-                        className="flex-1 min-w-0"
+                        className="flex-auto max-w-full"
                         onClick={onFilaments}
                         data-testid="swatch-filaments"
                     >
