@@ -487,6 +487,7 @@
         "mergeRuleSimilarHint": "Each narrow region takes, as a whole, the touching wider color that looks most like it.",
         "mergedStatus": "Merging changes {{percent}}% of the visible area.",
         "mergeNothingStatus": "Nothing too narrow to merge at this line width.",
+        "mergeNothingSampledStatus": "No changes at this preview size; merging still checks every pixel.",
         "selectLabel": "Preview to merge with",
         "applyMerge": "Merge narrow regions ({{lineWidth}} mm)",
         "mergeNote": "Merging edits the full-resolution image as one Undo step. Isolated narrow regions are left alone.",

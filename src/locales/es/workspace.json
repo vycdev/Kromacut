@@ -495,6 +495,7 @@
     "mergeRuleSimilarHint": "Cada zona estrecha toma entera el color más ancho que toca y que más se le parece.",
     "mergedStatus": "La fusión cambia el {{percent}} % del área visible.",
     "mergeNothingStatus": "Nada es demasiado estrecho para fusionar con este ancho de línea.",
+    "mergeNothingSampledStatus": "Sin cambios a este tamaño de vista previa; al fusionar se revisa igualmente cada píxel.",
     "selectLabel": "Vista previa para fusionar",
     "applyMerge": "Fusionar zonas estrechas ({{lineWidth}} mm)",
     "mergeNote": "La fusión edita la imagen a resolución completa en un solo paso de Deshacer. Las zonas estrechas aisladas no se tocan.",

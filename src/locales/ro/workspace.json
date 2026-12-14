@@ -495,6 +495,7 @@
     "mergeRuleSimilarHint": "Fiecare zonă îngustă ia în întregime culoarea mai lată vecină care seamănă cel mai mult cu ea.",
     "mergedStatus": "Unirea schimbă {{percent}}% din zona vizibilă.",
     "mergeNothingStatus": "Nimic nu este prea îngust de unit la această lățime de linie.",
+    "mergeNothingSampledStatus": "Nicio modificare la această dimensiune a previzualizării; unirea verifică totuși fiecare pixel.",
     "selectLabel": "Previzualizarea folosită la unire",
     "applyMerge": "Unește zonele înguste ({{lineWidth}} mm)",
     "mergeNote": "Unirea modifică imaginea la rezoluție completă ca un singur pas de Anulare. Zonele înguste izolate rămân neschimbate.",

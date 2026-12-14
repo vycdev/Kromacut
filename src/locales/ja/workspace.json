@@ -483,6 +483,7 @@
         "mergeRuleSimilarHint": "細い領域全体が、接している太い色のうち最も似た色になります。",
         "mergedStatus": "統合で表示領域の {{percent}}% が変わります。",
         "mergeNothingStatus": "この線幅で統合が必要な細い領域はありません。",
+        "mergeNothingSampledStatus": "このプレビューサイズでは変更はありません。統合では全ピクセルを確認します。",
         "selectLabel": "統合に使うプレビュー",
         "applyMerge": "細い領域を統合 ({{lineWidth}} mm)",
         "mergeNote": "統合はフル解像度の画像を 1 回の取り消し操作で戻せる編集として行います。孤立した細い領域はそのままです。",

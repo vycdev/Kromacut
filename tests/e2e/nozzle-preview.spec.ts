@@ -275,3 +275,36 @@ test('@smoke merging narrow regions previews, applies as one step and undoes', a
     await expect.poll(() => swatchTitles(page)).toEqual(swatchesBefore);
     await expect.poll(() => canvasHash(page)).toBe(hashBefore);
 });
+
+test('@smoke a sampled preview leaves the merge decision to full resolution', async ({ page }) => {
+    await page.addInitScript(() => localStorage.clear());
+    await page.goto('/app');
+    // 1200 × 1200 is sampled for the preview; a 1 px stripe falls between the samples.
+    await uploadRectsPng(page, 'nozzle-sampled.png', 1200, 1200, [
+        [0, 0, 1200, 1200, '#2040C0'],
+        [601, 0, 1, 1200, '#E01010'],
+    ]);
+    await expect(page.getByText('Image: 1200×1200', { exact: true })).toBeVisible();
+    await page.getByTestId('nozzle-preview-open').click();
+    const dialog = page.getByTestId('nozzle-preview-dialog');
+    await expect(dialog.getByTestId('nozzle-source-info')).toContainText('Previewed at');
+    await dialog.getByTestId('nozzle-print-width').fill('240');
+    const fine = dialog.getByTestId('nozzle-preview-column').nth(1);
+    await fine.getByTestId('nozzle-preview-select').check();
+    const status = fine.getByTestId('nozzle-preview-status');
+    await expect(status).toHaveAttribute('data-print-width', '240');
+    await expect(status).toHaveAttribute('data-state', 'ready');
+    // The preview misses the stripe, but Apply still runs on every pixel.
+    await expect(status).toHaveAttribute('data-merged', '0');
+    await dialog.getByTestId('nozzle-view-merged').click();
+    await expect(status).toContainText('merging still checks every pixel');
+    const apply = dialog.getByTestId('nozzle-merge-apply');
+    await expect(apply).toHaveText('Merge narrow regions (0.21 mm)');
+    await expect(apply).toBeEnabled();
+    await apply.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(undoButton(page)).toBeEnabled();
+    await expect
+        .poll(async () => (await swatchTitles(page)).some((t) => /e01010/i.test(t ?? '')))
+        .toBe(false);
+});

@@ -288,7 +288,11 @@ function NozzlePreviewColumn({
                 ? t('nozzlePreview.mergedStatus', {
                       percent: format.percent(result.mergedPixelCount, result.visiblePixelCount),
                   })
-                : t('nozzlePreview.mergeNothingStatus');
+                : t(
+                      sampled
+                          ? 'nozzlePreview.mergeNothingSampledStatus'
+                          : 'nozzlePreview.mergeNothingStatus'
+                  );
         state = 'ready';
     } else {
         status = t('nozzlePreview.narrowStatus', {
@@ -557,7 +561,14 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
         !!source && (source.width !== source.cropWidth || source.height !== source.cropHeight);
     const tooLarge = !!imageSize && !canMergeNarrowRegions(imageSize.width, imageSize.height);
     const selectedLineWidth = lineWidths[selected];
-    const canApply = !!source && !disabled && !tooLarge && mergeStates[selected] === true;
+    // An unsampled preview is the full image, so it says exactly whether Apply changes anything.
+    // A sampled one can miss details thinner than a sample, so there Apply decides at full size.
+    const selectedMerge = mergeStates[selected];
+    const canApply =
+        !!source &&
+        !disabled &&
+        !tooLarge &&
+        (selectedMerge === true || (sampled && selectedMerge === false));
 
     const applyMerge = () => {
         if (!canApply) return;

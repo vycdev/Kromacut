@@ -154,7 +154,7 @@ export function printableCorePixels(
     // the requested line diameter in pixels. No integer inset rounding applies.
     const requiredDistanceSquared = effectiveDiameterPixels * effectiveDiameterPixels;
     // Only "at least the required distance" matters, so the row pass is capped just above it
-    // and stored in the narrowest integer type that holds the cap. Squared lattice distances are
+    // and stored in the narrowest integer type that holds the cap (Float32, uncapped, past that). Squared lattice distances are
     // integers, and capping a row value never moves a column result across the threshold: a
     // capped term is already at least the cap. This keeps the lattice at 1 or 2 bytes per point
     // for usual line widths instead of 4.
@@ -204,7 +204,12 @@ export function printableCorePixels(
         }
         distanceTransformLine(values, transformed, locations, intersections, gridWidth);
         const row = y * gridWidth;
-        for (let x = 0; x < gridWidth; x++) rowPass[row + x] = Math.min(cap, transformed[x]);
+        // Float32 rounds large integers, so its values stay uncapped as before.
+        if (cap <= 0xffff) {
+            for (let x = 0; x < gridWidth; x++) rowPass[row + x] = Math.min(cap, transformed[x]);
+        } else {
+            for (let x = 0; x < gridWidth; x++) rowPass[row + x] = transformed[x];
+        }
     }
 
     for (let x = 1; x < gridWidth - 1; x++) {

@@ -495,6 +495,7 @@
     "mergeRuleSimilarHint": "Ogni zona stretta prende per intero il colore più largo confinante che le somiglia di più.",
     "mergedStatus": "L'unione cambia il {{percent}}% dell'area visibile.",
     "mergeNothingStatus": "Nulla è troppo stretto da unire con questa larghezza di linea.",
+    "mergeNothingSampledStatus": "Nessuna modifica a questa dimensione di anteprima; l'unione controlla comunque ogni pixel.",
     "selectLabel": "Anteprima da usare per l'unione",
     "applyMerge": "Unisci zone strette ({{lineWidth}} mm)",
     "mergeNote": "L'unione modifica l'immagine a piena risoluzione in un solo passo di Annulla. Le zone strette isolate restano invariate.",

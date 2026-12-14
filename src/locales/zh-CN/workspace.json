@@ -483,6 +483,7 @@
         "mergeRuleSimilarHint": "每个过窄区域整体取其接触到的、最相似的较宽颜色。",
         "mergedStatus": "合并会改变可见区域的 {{percent}}%。",
         "mergeNothingStatus": "在此线宽下没有需要合并的过窄区域。",
+        "mergeNothingSampledStatus": "在此预览尺寸下没有变化；合并时仍会检查每个像素。",
         "selectLabel": "用于合并的预览",
         "applyMerge": "合并过窄区域（{{lineWidth}} mm）",
         "mergeNote": "合并会以全分辨率编辑图像，可一步撤销。孤立的过窄区域保持不变。",

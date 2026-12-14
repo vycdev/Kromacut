@@ -487,6 +487,7 @@
     "mergeRuleSimilarHint": "Jeder schmale Bereich übernimmt als Ganzes die angrenzende breitere Farbe, die ihm am ähnlichsten ist.",
     "mergedStatus": "Verschmelzen ändert {{percent}} % des sichtbaren Bereichs.",
     "mergeNothingStatus": "Bei dieser Linienbreite ist nichts zum Verschmelzen zu schmal.",
+    "mergeNothingSampledStatus": "Bei dieser Vorschaugröße keine Änderungen; Verschmelzen prüft trotzdem jedes Pixel.",
     "selectLabel": "Vorschau für das Verschmelzen",
     "applyMerge": "Schmale Bereiche verschmelzen ({{lineWidth}} mm)",
     "mergeNote": "Verschmelzen bearbeitet das Bild in voller Auflösung als ein Rückgängig-Schritt. Isolierte schmale Bereiche bleiben unverändert.",

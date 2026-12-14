@@ -21,8 +21,6 @@ export type { NarrowMergeRule };
  * pixels. The output is deterministic: the same pixels and settings give the same result.
  */
 
-export const NARROW_MERGE_RULES: readonly NarrowMergeRule[] = ['nearest', 'similar'];
-
 /** Largest image (transparent margins included) a full-resolution merge accepts: 4096 × 4096. */
 export const NARROW_MERGE_MAX_PIXELS = 4096 * 4096;
 /** Error message when the image is over `NARROW_MERGE_MAX_PIXELS`; the UI matches on it. */
@@ -237,8 +235,10 @@ export function mergeNarrowRegions(options: NarrowMergeOptions): NarrowMergeResu
                 const nextState = state[next];
                 if (isWide(nextState)) {
                     if (rule === 'similar') {
+                        // Edge neighbors measure the shared edge; a corner-only neighbor is
+                        // still a candidate, with no edge.
                         const contact = rgbAt(data, next);
-                        contacts.set(contact, (contacts.get(contact) ?? 0) + 1);
+                        contacts.set(contact, (contacts.get(contact) ?? 0) + (k < 4 ? 1 : 0));
                     }
                 } else if (
                     nextState === UNSET &&
@@ -251,7 +251,41 @@ export function mergeNarrowRegions(options: NarrowMergeOptions): NarrowMergeResu
             }
         }
         result.mergedRegionCount++;
-        if (rule !== 'similar') continue;
+        // Every pixel of the region takes a wide color unlike its own, so all of them change.
+        result.mergedPixelCount += tail;
+        if (rule === 'nearest') {
+            // Breadth first from the region's wide edges, inside this region only: each pixel
+            // takes the color of the wide neighbor it is closest to. The region's pixels are the
+            // only NEAR ones now, so the walk can't enter another narrow region. The queue is
+            // reused in place: seeds are written over pixels already read.
+            let seeds = 0;
+            for (let q = 0; q < tail; q++) {
+                const pixel = queue[q];
+                const wide = wideNeighborColor(data, width, height, state, pixel);
+                if (wide < 0) continue;
+                writeRgb(data, pixel, wide);
+                state[pixel] = MERGED;
+                queue[seeds++] = pixel;
+            }
+            let end = seeds;
+            for (let head = 0; head < end; head++) {
+                const pixel = queue[head];
+                const x = pixel % width;
+                const y = (pixel - x) / width;
+                const fill = rgbAt(data, pixel);
+                for (let k = 0; k < 8; k++) {
+                    const nx = x + DX[k];
+                    const ny = y + DY[k];
+                    if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+                    const next = ny * width + nx;
+                    if (state[next] !== NEAR) continue;
+                    writeRgb(data, next, fill);
+                    state[next] = MERGED;
+                    queue[end++] = next;
+                }
+            }
+            continue;
+        }
         // The most similar touching wide color; then the longest contact; then the lower RGB.
         const own = labOf(color);
         let best = -1;
@@ -273,39 +307,6 @@ export function mergeNarrowRegions(options: NarrowMergeOptions): NarrowMergeResu
         for (let q = 0; q < tail; q++) {
             writeRgb(data, queue[q], best);
             state[queue[q]] = MERGED;
-        }
-        result.mergedPixelCount += tail;
-    }
-
-    if (rule === 'nearest') {
-        // Breadth first from the wide edges into the narrow pixels: each takes the color of the
-        // wide region it is closest to, walking through narrow pixels only.
-        let tail = 0;
-        for (let pixel = 0; pixel < count; pixel++) {
-            if (state[pixel] !== NEAR) continue;
-            const color = wideNeighborColor(data, width, height, state, pixel);
-            if (color < 0) continue;
-            if (rgbAt(data, pixel) !== color) result.mergedPixelCount++;
-            writeRgb(data, pixel, color);
-            state[pixel] = MERGED;
-            queue[tail++] = pixel;
-        }
-        for (let head = 0; head < tail; head++) {
-            const pixel = queue[head];
-            const x = pixel % width;
-            const y = (pixel - x) / width;
-            const color = rgbAt(data, pixel);
-            for (let k = 0; k < 8; k++) {
-                const nx = x + DX[k];
-                const ny = y + DY[k];
-                if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-                const next = ny * width + nx;
-                if (state[next] !== NEAR) continue;
-                if (rgbAt(data, next) !== color) result.mergedPixelCount++;
-                writeRgb(data, next, color);
-                state[next] = MERGED;
-                queue[tail++] = next;
-            }
         }
     }
 

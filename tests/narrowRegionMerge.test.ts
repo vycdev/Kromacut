@@ -76,6 +76,31 @@ test('nearest color splits a thin line between the two wider colors it separates
     assert.equal(result.isolatedPixelCount, 0);
 });
 
+test('nearest color stays inside each narrow region at a junction', () => {
+    // A long 2 px stripe touches its own wide neighbor (yellow) only at its left end. A crossing
+    // narrow stripe (black) touches a wide blue block far from that end. Every stripe pixel must
+    // take yellow, never the blue that only the crossing stripe touches.
+    const width = 44;
+    const height = 22;
+    const STRIPE = RED;
+    const source = image(width, height, (x, y) => {
+        if (x < 10) return YELLOW;
+        if (y >= 10 && y <= 11 && x <= 39) return STRIPE;
+        if (x >= 30 && x <= 31 && y <= 9) return BLACK;
+        if (x >= 32 && y <= 5) return BLUE;
+        return CLEAR;
+    });
+    const { data, result } = merge(width, height, source, 'nearest');
+    for (let x = 10; x <= 39; x++) {
+        for (const y of [10, 11]) {
+            assert.deepEqual(at(data, width, x, y), [...YELLOW], `stripe pixel ${x},${y}`);
+        }
+    }
+    for (let y = 0; y <= 9; y++) assert.deepEqual(at(data, width, 31, y), [...BLUE]);
+    assert.equal(result.mergedRegionCount, 2);
+    assert.equal(result.mergedPixelCount, 30 * 2 + 10 * 2);
+});
+
 test('most similar color gives the whole region the closest-looking wider neighbor', () => {
     // A dark gray line between black and white turns black as a whole.
     const width = 26;

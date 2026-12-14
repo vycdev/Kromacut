@@ -495,6 +495,7 @@
     "mergeRuleSimilarHint": "Cada zona estreita fica, por inteiro, com a cor mais larga vizinha mais parecida com ela.",
     "mergedStatus": "Juntar altera {{percent}} % da área visível.",
     "mergeNothingStatus": "Nada é demasiado estreito para juntar com esta largura de linha.",
+    "mergeNothingSampledStatus": "Sem alterações neste tamanho de pré-visualização; juntar verifica na mesma cada píxel.",
     "selectLabel": "Pré-visualização a usar para juntar",
     "applyMerge": "Juntar zonas estreitas ({{lineWidth}} mm)",
     "mergeNote": "Juntar edita a imagem em resolução total como um único passo de Anular. As zonas estreitas isoladas ficam como estão.",
