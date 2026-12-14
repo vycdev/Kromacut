@@ -59,7 +59,7 @@ Vérifiez ensuite les contours avec un fort zoom. Nettoyer les bords place chaqu
 
 ## Aperçu selon la taille de buse
 
-La carte **Aperçu selon la taille de buse** en 2D propose le bouton **Comparer les largeurs de ligne**. Il affiche deux aperçus de l'image à sa taille d'impression, côte à côte, avec au départ une largeur de ligne de **0,4 mm** et de **0,2 mm**. La taille de départ est la largeur visible de l'image multipliée par la **Taille des pixels** des [Paramètres d'impression 3D](3d-mode). L'aperçu est en lecture seule : il ne modifie jamais l'image, son historique d'annulation ni les réglages d'impression.
+La carte **Aperçu selon la taille de buse** en 2D propose le bouton **Comparer les largeurs de ligne**. Il affiche deux aperçus de l'image à sa taille d'impression, côte à côte, avec au départ une largeur de ligne de **0,42 mm** et de **0,21 mm**. La taille de départ est la largeur visible de l'image multipliée par la **Taille des pixels** des [Paramètres d'impression 3D](3d-mode). L'aperçu est en lecture seule : il ne modifie jamais l'image, son historique d'annulation ni les réglages d'impression.
 
 C'est une **estimation géométrique**, pas un parcours d'outil tranché. Elle ne tient compte que des zones de couleur de l'image, de la taille d'impression et de la largeur de ligne. L'extrusion, les parois, le remplissage et le mélange des couleurs ne sont pas modélisés : vérifiez le résultat dans votre trancheur.
 

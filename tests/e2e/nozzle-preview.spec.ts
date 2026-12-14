@@ -66,8 +66,8 @@ test('@smoke nozzle preview compares line widths without changing the image', as
     await expect(columns).toHaveCount(2);
     const coarse = columns.nth(0);
     const fine = columns.nth(1);
-    await expect(coarse.getByTestId('nozzle-line-width')).toHaveValue('0.4');
-    await expect(fine.getByTestId('nozzle-line-width')).toHaveValue('0.2');
+    await expect(coarse.getByTestId('nozzle-line-width')).toHaveValue('0.42');
+    await expect(fine.getByTestId('nozzle-line-width')).toHaveValue('0.21');
     // 200 px at the default 0.1 mm/pixel.
     await expect(coarse.getByTestId('nozzle-print-width')).toHaveValue('20');
     await expect(fine.getByTestId('nozzle-print-width')).toHaveValue('20');
@@ -76,7 +76,7 @@ test('@smoke nozzle preview compares line widths without changing the image', as
     const status = (column: typeof coarse) => column.getByTestId('nozzle-preview-status');
     await expect(status(coarse)).toHaveAttribute('data-state', 'ready');
     await expect(status(fine)).toHaveAttribute('data-state', 'ready');
-    // The 0.4 mm line loses the bar; the 0.2 mm line keeps it.
+    // The 0.42 mm line loses the bar; the 0.21 mm line keeps it.
     const changed = async (column: typeof coarse) =>
         Number(await status(column).getAttribute('data-changed'));
     expect(await changed(coarse)).toBeGreaterThan(0);
@@ -108,7 +108,7 @@ test('@smoke nozzle preview compares line widths without changing the image', as
     await expect(fine.getByTestId('nozzle-print-height')).toHaveValue('20');
     await expect(status(fine)).toHaveAttribute('data-print-width', '40');
     await expect(status(fine)).toHaveAttribute('data-state', 'ready');
-    // At twice the size even the 0.4 mm line has room for the bar.
+    // At twice the size even the 0.42 mm line has room for the bar.
     await expect(status(coarse)).toHaveAttribute('data-print-width', '40');
     await expect(status(coarse)).toHaveAttribute('data-state', 'ready');
     expect(await changed(coarse)).toBeLessThan(10);
@@ -125,7 +125,7 @@ test('@smoke nozzle preview compares line widths without changing the image', as
     await expect(fine.getByRole('heading')).toHaveText('Preview 2: 0.3 mm line');
     await expect(status(fine)).toHaveAttribute('data-line-width', '0.3');
     await expect(status(fine)).toHaveAttribute('data-state', 'ready');
-    await expect(coarse.getByTestId('nozzle-line-width')).toHaveValue('0.4');
+    await expect(coarse.getByTestId('nozzle-line-width')).toHaveValue('0.42');
 
     await dialog.getByTestId('nozzle-use-3d-size').click();
     await expect(coarse.getByTestId('nozzle-print-width')).toHaveValue('20');
@@ -166,7 +166,7 @@ test('@smoke Escape and the backdrop close the nozzle preview, not the active to
     const lineWidth = dialog.getByTestId('nozzle-line-width').first();
     await lineWidth.fill('5');
     await expect(lineWidth).toHaveAttribute('aria-invalid', 'true');
-    await lineWidth.fill('0.4');
+    await lineWidth.fill('0.42');
     await expect(lineWidth).not.toHaveAttribute('aria-invalid');
 
     await page.keyboard.press('Escape');

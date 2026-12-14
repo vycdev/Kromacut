@@ -59,7 +59,7 @@ Check outlines at high zoom afterward. Clean edges moves each blended pixel to o
 
 ## Nozzle Size Preview
 
-The **Nozzle size preview** card in 2D has a **Compare line widths** button. It shows two previews of the image at its print size, side by side, starting with a **0.4 mm** and a **0.2 mm** line width. The starting size is the visible image width times **Pixel Size** from [3D Print Settings](3d-mode). The preview is read-only: it never changes the image, its Undo history or the print settings.
+The **Nozzle size preview** card in 2D has a **Compare line widths** button. It shows two previews of the image at its print size, side by side, starting with a **0.42 mm** and a **0.21 mm** line width. The starting size is the visible image width times **Pixel Size** from [3D Print Settings](3d-mode). The preview is read-only: it never changes the image, its Undo history or the print settings.
 
 It is a **geometric estimate**, not a sliced toolpath. It only looks at the image's color regions, the print size and the line width. Extrusion, walls, infill and color blending aren't modeled, so check the result in your slicer.
 

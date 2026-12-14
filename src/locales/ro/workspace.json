@@ -406,7 +406,7 @@
   "nozzlePreview": {
     "title": "Previzualizare după diametrul duzei",
     "subtitle": "Compară detaliile fine la două lățimi de linie",
-    "cardHint": "Arată imaginea la dimensiunea de imprimare, cu o linie de 0,4 mm și una de 0,2 mm, alăturate. Este doar o estimare: imaginea nu se modifică.",
+    "cardHint": "Arată imaginea la dimensiunea de imprimare, cu o linie de 0,42 mm și una de 0,21 mm, alăturate. Este doar o estimare: imaginea nu se modifică.",
     "open": "Compară lățimile de linie",
     "disclaimer": "O estimare geometrică pe baza zonelor de culoare ale imaginii, a dimensiunii de imprimare și a lățimii liniei. Nu este un traseu generat de slicer, așa că rezultatul din slicer poate fi diferit.",
     "linkSizes": "Leagă dimensiunile de imprimare",

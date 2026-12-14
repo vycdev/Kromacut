@@ -398,7 +398,7 @@
     "nozzlePreview": {
         "title": "Nozzle size preview",
         "subtitle": "Compare fine detail at two line widths",
-        "cardHint": "See the image at your print size with a 0.4 mm and a 0.2 mm line, side by side. It is a read-only estimate: the image is not changed.",
+        "cardHint": "See the image at your print size with a 0.42 mm and a 0.21 mm line, side by side. It is a read-only estimate: the image is not changed.",
         "open": "Compare line widths",
         "disclaimer": "A geometric estimate from the image's color regions, the print size and the line width. It is not a sliced toolpath, so your slicer's result can differ.",
         "linkSizes": "Link print sizes",

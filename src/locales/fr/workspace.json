@@ -406,7 +406,7 @@
   "nozzlePreview": {
     "title": "Aperçu selon la taille de buse",
     "subtitle": "Comparer les détails fins à deux largeurs de ligne",
-    "cardHint": "Affiche l'image à votre taille d'impression avec une ligne de 0,4 mm et une de 0,2 mm, côte à côte. C'est une estimation en lecture seule : l'image n'est pas modifiée.",
+    "cardHint": "Affiche l'image à votre taille d'impression avec une ligne de 0,42 mm et une de 0,21 mm, côte à côte. C'est une estimation en lecture seule : l'image n'est pas modifiée.",
     "open": "Comparer les largeurs de ligne",
     "disclaimer": "Une estimation géométrique à partir des zones de couleur de l'image, de la taille d'impression et de la largeur de ligne. Ce n'est pas un parcours d'outil tranché : le résultat de votre trancheur peut différer.",
     "linkSizes": "Lier les tailles d'impression",

@@ -59,7 +59,7 @@ Controlla poi i contorni con un forte ingrandimento. Ripulisci i bordi sposta og
 
 ## Anteprima per dimensione dell'ugello
 
-La scheda **Anteprima per dimensione dell'ugello** in 2D ha il pulsante **Confronta larghezze di linea**. Mostra due anteprime affiancate dell'immagine alla sua dimensione di stampa, partendo da una larghezza di linea di **0,4 mm** e di **0,2 mm**. La dimensione iniziale è la larghezza visibile dell'immagine per la **Dimensione pixel** delle [Impostazioni di stampa 3D](3d-mode). L'anteprima è di sola lettura: non modifica mai l'immagine, la sua cronologia di annullamento o le impostazioni di stampa.
+La scheda **Anteprima per dimensione dell'ugello** in 2D ha il pulsante **Confronta larghezze di linea**. Mostra due anteprime affiancate dell'immagine alla sua dimensione di stampa, partendo da una larghezza di linea di **0,42 mm** e di **0,21 mm**. La dimensione iniziale è la larghezza visibile dell'immagine per la **Dimensione pixel** delle [Impostazioni di stampa 3D](3d-mode). L'anteprima è di sola lettura: non modifica mai l'immagine, la sua cronologia di annullamento o le impostazioni di stampa.
 
 È una **stima geometrica**, non un percorso utensile generato dallo slicer. Considera solo le aree di colore dell'immagine, la dimensione di stampa e la larghezza di linea. Estrusione, pareti, riempimento e fusione dei colori non sono modellati, quindi controlla il risultato nel tuo slicer.
 

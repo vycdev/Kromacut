@@ -406,7 +406,7 @@
   "nozzlePreview": {
     "title": "Pré-visualização por tamanho do bico",
     "subtitle": "Compare o detalhe fino com duas larguras de linha",
-    "cardHint": "Mostra a imagem ao seu tamanho de impressão com uma linha de 0,4 mm e outra de 0,2 mm, lado a lado. É uma estimativa só de leitura: a imagem não é alterada.",
+    "cardHint": "Mostra a imagem ao seu tamanho de impressão com uma linha de 0,42 mm e outra de 0,21 mm, lado a lado. É uma estimativa só de leitura: a imagem não é alterada.",
     "open": "Comparar larguras de linha",
     "disclaimer": "Uma estimativa geométrica a partir das zonas de cor da imagem, do tamanho de impressão e da largura de linha. Não é um percurso fatiado, por isso o resultado do seu fatiador pode ser diferente.",
     "linkSizes": "Ligar tamanhos de impressão",

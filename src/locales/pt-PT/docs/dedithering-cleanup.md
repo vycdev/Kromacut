@@ -59,7 +59,7 @@ Depois, verifique os contornos com bastante zoom. Limpar contornos coloca cada p
 
 ## Pré-visualização por tamanho do bico
 
-O cartão **Pré-visualização por tamanho do bico** em 2D tem o botão **Comparar larguras de linha**. Mostra duas pré-visualizações da imagem ao seu tamanho de impressão, lado a lado, começando com uma largura de linha de **0,4 mm** e de **0,2 mm**. O tamanho inicial é a largura visível da imagem vezes o **Tamanho do píxel** das [Definições de impressão 3D](3d-mode). A pré-visualização é só de leitura: nunca altera a imagem, o histórico de anular nem as definições de impressão.
+O cartão **Pré-visualização por tamanho do bico** em 2D tem o botão **Comparar larguras de linha**. Mostra duas pré-visualizações da imagem ao seu tamanho de impressão, lado a lado, começando com uma largura de linha de **0,42 mm** e de **0,21 mm**. O tamanho inicial é a largura visível da imagem vezes o **Tamanho do píxel** das [Definições de impressão 3D](3d-mode). A pré-visualização é só de leitura: nunca altera a imagem, o histórico de anular nem as definições de impressão.
 
 É uma **estimativa geométrica**, não um percurso fatiado. Só considera as zonas de cor da imagem, o tamanho de impressão e a largura de linha. A extrusão, as paredes, o enchimento e a mistura de cores não são modelados, por isso confirme o resultado no seu fatiador.
 

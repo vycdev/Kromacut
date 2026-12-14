@@ -59,7 +59,7 @@ Prüfe die Konturen danach mit starker Vergrößerung. Kanten bereinigen schiebt
 
 ## Düsengrößen-Vorschau
 
-Die Karte **Düsengrößen-Vorschau** im 2D-Modus hat die Schaltfläche **Linienbreiten vergleichen**. Sie zeigt zwei Vorschauen des Bildes in seiner Druckgröße nebeneinander, zu Beginn mit einer Linienbreite von **0,4 mm** und **0,2 mm**. Die Startgröße ist die sichtbare Bildbreite mal **Pixelgröße** aus den [3D-Druckeinstellungen](3d-mode). Die Vorschau ist schreibgeschützt: Sie ändert nie das Bild, seinen Rückgängig-Verlauf oder die Druckeinstellungen.
+Die Karte **Düsengrößen-Vorschau** im 2D-Modus hat die Schaltfläche **Linienbreiten vergleichen**. Sie zeigt zwei Vorschauen des Bildes in seiner Druckgröße nebeneinander, zu Beginn mit einer Linienbreite von **0,42 mm** und **0,21 mm**. Die Startgröße ist die sichtbare Bildbreite mal **Pixelgröße** aus den [3D-Druckeinstellungen](3d-mode). Die Vorschau ist schreibgeschützt: Sie ändert nie das Bild, seinen Rückgängig-Verlauf oder die Druckeinstellungen.
 
 Sie ist eine **geometrische Schätzung**, kein geslicter Werkzeugpfad. Sie berücksichtigt nur die Farbbereiche des Bildes, die Druckgröße und die Linienbreite. Extrusion, Wände, Füllung und das Mischen von Farben werden nicht modelliert, prüfe das Ergebnis also in deinem Slicer.
 

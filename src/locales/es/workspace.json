@@ -406,7 +406,7 @@
   "nozzlePreview": {
     "title": "Vista previa según el tamaño de boquilla",
     "subtitle": "Compara el detalle fino con dos anchos de línea",
-    "cardHint": "Muestra la imagen a tu tamaño de impresión con una línea de 0,4 mm y otra de 0,2 mm, una junto a otra. Es una estimación de solo lectura: la imagen no cambia.",
+    "cardHint": "Muestra la imagen a tu tamaño de impresión con una línea de 0,42 mm y otra de 0,21 mm, una junto a otra. Es una estimación de solo lectura: la imagen no cambia.",
     "open": "Comparar anchos de línea",
     "disclaimer": "Una estimación geométrica a partir de las zonas de color de la imagen, el tamaño de impresión y el ancho de línea. No es una trayectoria laminada, así que el resultado de tu laminador puede ser distinto.",
     "linkSizes": "Vincular tamaños de impresión",

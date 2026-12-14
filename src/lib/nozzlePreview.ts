@@ -17,7 +17,7 @@ import type { NozzlePreviewResult, NozzleSourceImage } from '../types/imageEditi
  * stays responsive. Sampled pixels are always square.
  */
 export const NOZZLE_PREVIEW_MAX_SIDE = 1024;
-export const NOZZLE_DEFAULT_LINE_WIDTHS = [0.4, 0.2] as const;
+export const NOZZLE_DEFAULT_LINE_WIDTHS = [0.42, 0.21] as const;
 export const NOZZLE_LINE_WIDTH_MIN = 0.1;
 export const NOZZLE_LINE_WIDTH_MAX = 2;
 export const NOZZLE_PRINT_SIZE_MIN = 1;

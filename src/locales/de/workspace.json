@@ -398,7 +398,7 @@
   "nozzlePreview": {
     "title": "Düsengrößen-Vorschau",
     "subtitle": "Feine Details bei zwei Linienbreiten vergleichen",
-    "cardHint": "Zeigt das Bild in deiner Druckgröße mit einer 0,4-mm- und einer 0,2-mm-Linie nebeneinander. Nur eine Schätzung zum Ansehen: Das Bild wird nicht verändert.",
+    "cardHint": "Zeigt das Bild in deiner Druckgröße mit einer 0,42-mm- und einer 0,21-mm-Linie nebeneinander. Nur eine Schätzung zum Ansehen: Das Bild wird nicht verändert.",
     "open": "Linienbreiten vergleichen",
     "disclaimer": "Eine geometrische Schätzung aus den Farbbereichen des Bildes, der Druckgröße und der Linienbreite. Sie ist kein geslicter Werkzeugpfad, daher kann das Ergebnis deines Slicers abweichen.",
     "linkSizes": "Druckgrößen koppeln",

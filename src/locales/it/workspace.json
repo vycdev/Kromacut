@@ -406,7 +406,7 @@
   "nozzlePreview": {
     "title": "Anteprima per dimensione dell'ugello",
     "subtitle": "Confronta i dettagli fini con due larghezze di linea",
-    "cardHint": "Mostra l'immagine alla tua dimensione di stampa con una linea da 0,4 mm e una da 0,2 mm, affiancate. È una stima di sola lettura: l'immagine non viene modificata.",
+    "cardHint": "Mostra l'immagine alla tua dimensione di stampa con una linea da 0,42 mm e una da 0,21 mm, affiancate. È una stima di sola lettura: l'immagine non viene modificata.",
     "open": "Confronta larghezze di linea",
     "disclaimer": "Una stima geometrica basata sulle aree di colore dell'immagine, sulla dimensione di stampa e sulla larghezza di linea. Non è un percorso utensile generato dallo slicer, quindi il risultato del tuo slicer può essere diverso.",
     "linkSizes": "Collega le dimensioni di stampa",

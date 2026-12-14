@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+    NOZZLE_DEFAULT_LINE_WIDTHS,
     NOZZLE_EMPTY_IMAGE,
     NOZZLE_NARROW_ISOLATED,
     NOZZLE_NARROW_NEAR_WIDER,
@@ -15,6 +16,7 @@ import {
     sampleNozzleSource,
     type NozzlePixelReader,
 } from '../src/lib/nozzlePreview.ts';
+import { DEFAULT_EFFECTIVE_LINE_WIDTH } from '../src/lib/printSettingsStorage.ts';
 import type { NozzlePreviewResult, NozzleSourceImage } from '../src/types/imageEditing.ts';
 import { loadViteModule } from './helpers/viteModule.ts';
 
@@ -75,6 +77,19 @@ test('line-width sampling: the estimate drops details narrower than the line', (
     assert.deepEqual(input, before, 'the source pixels are never changed');
     // Doubling the print size and the line width describes the same physical ratio.
     assert.deepEqual(estimateNozzleAppearance(64, 64, input, 0.2, 0.4).data, fine.data);
+});
+
+test('the default line widths are 0.42 mm and 0.21 mm', () => {
+    assert.deepEqual([...NOZZLE_DEFAULT_LINE_WIDTHS], [0.42, 0.21]);
+    // The coarse default matches Kromacut's default effective line width.
+    assert.equal(NOZZLE_DEFAULT_LINE_WIDTHS[0], DEFAULT_EFFECTIVE_LINE_WIDTH);
+    // A 0.3 mm bar is lost to the 0.42 mm default and kept by the 0.21 mm default.
+    const input = barImage();
+    const [coarseWidth, fineWidth] = NOZZLE_DEFAULT_LINE_WIDTHS;
+    const coarse = estimateNozzleAppearance(64, 64, input, 0.1, coarseWidth);
+    const fine = estimateNozzleAppearance(64, 64, input, 0.1, fineWidth);
+    assert.equal(countRgb(coarse.data, RED), 0);
+    assert.ok(countRgb(fine.data, RED) > 0);
 });
 
 test('line-width sampling: no estimate is invented when nothing is wide enough', () => {
