@@ -102,12 +102,19 @@ export function usePaletteManager() {
     // ---- CRUD ----
 
     const handleCreatePalette = useCallback(
-        (name: string, colors: string[], disabledColors?: number[], colorNames?: string[]) => {
-            if (!name.trim() || colors.length === 0) return;
+        (
+            name: string,
+            colors: string[],
+            disabledColors?: number[],
+            colorNames?: string[],
+            /** select: false saves it without checking it, leaving the checked palettes as they are. */
+            { select = true }: { select?: boolean } = {}
+        ): boolean => {
+            if (!name.trim() || colors.length === 0) return false;
             const newPal = createCustomPalette(name, colors, disabledColors, colorNames);
-            if (commitPalettes([...customPalettes, newPal], 'The new palette')) {
-                setSelectedPalette(newPal.id);
-            }
+            if (!commitPalettes([...customPalettes, newPal], 'The new palette')) return false;
+            if (select) setSelectedPalette(newPal.id);
+            return true;
         },
         [customPalettes, commitPalettes, setSelectedPalette]
     );

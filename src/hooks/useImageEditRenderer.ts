@@ -3,6 +3,11 @@ import { createImageEditingClient } from '../lib/imageEditingClient';
 import type { NozzleSourceImage } from '../types';
 
 type Preview = HTMLCanvasElement;
+/** Live adjustments plus optional exact-color replacements, as the image worker takes them. */
+export interface ImageEdit {
+    adjustments: Record<string, number>;
+    replacements?: Record<string, string>;
+}
 
 function releasePreview(image: Preview | undefined) {
     if (image) image.width = image.height = 1;
@@ -27,12 +32,12 @@ export function useImageEditRenderer(imageSrc: string | null) {
     const render = useCallback(
         (
             source: HTMLCanvasElement,
-            adjustments: Record<string, number>,
+            edit: ImageEdit,
             output: 'preview' | 'png',
             signal: AbortSignal
         ) => {
             client.current ??= createImageEditingClient();
-            return client.current.render(source, { adjustments }, output, signal);
+            return client.current.render(source, edit, output, signal);
         },
         []
     );
@@ -104,12 +109,7 @@ export function useImageEditRenderer(imageSrc: string | null) {
     }, []);
 
     const adjustedPreview = useCallback(
-        (
-            source: HTMLCanvasElement,
-            key: string,
-            adjustments: Record<string, number>,
-            redraw: () => void
-        ) => {
+        (source: HTMLCanvasElement, key: string, edit: ImageEdit, redraw: () => void) => {
             const previous = preview.current;
             if (previous.source !== source || previous.key !== key) {
                 previous.request?.abort();
@@ -123,7 +123,7 @@ export function useImageEditRenderer(imageSrc: string | null) {
                 };
                 preview.current = next;
                 setPreviewFailed(false);
-                void render(source, adjustments, 'preview', request.signal)
+                void render(source, edit, 'preview', request.signal)
                     .then((result) => {
                         if (result instanceof Blob) throw new Error('Invalid preview result');
                         const canvas =
@@ -162,9 +162,9 @@ export function useImageEditRenderer(imageSrc: string | null) {
     );
 
     const exportAdjusted = useCallback(
-        async (source: HTMLCanvasElement, adjustments: Record<string, number>) => {
+        async (source: HTMLCanvasElement, edit: ImageEdit) => {
             const controller = new AbortController();
-            const done = render(source, adjustments, 'png', controller.signal);
+            const done = render(source, edit, 'png', controller.signal);
             exports.current.set(controller, { src: imageSrcRef.current, done });
             try {
                 const result = await done;

@@ -108,4 +108,12 @@ Recolorarea și îmbinarea schimbă fiecare potrivire exactă din întreaga imag
 
 Instrucțiunile de schimbare manuală sunt dezactivate peste 64 de culori netransparente. O paletă mai mică poate simplifica stiva chiar sub această limită, dar mai puține ținte nu înseamnă automat mai puține schimbări de filament în Auto-paint.
 
+### Cele mai apropiate filamente
+
+Dă clic pe o mostră opacă și alege **Cele mai apropiate filamente…** pentru a afișa cele zece filamente de referință cele mai apropiate de acea culoare după ΔE (CIEDE2000), începând cu cel mai apropiat. Culorile semitransparente și transparente nu oferă această opțiune. Meniurile **Marcă** și **Material** restrâng lista. Culorile de referință provin din aceleași paletare ale producătorilor ca paletele producătorilor.
+
+Dă clic pe o sugestie pentru a o alege pentru acea culoare și dă clic din nou pentru a renunța la ea. Poți alege filamente pentru mai multe culori; **Filamente alese** le enumeră, iar imaginea le previzualizează pe toate în timp real. **Aplică** înlocuiește fiecare pixel complet opac al fiecărei culori alese cu culoarea filamentului ei, la rezoluție completă, într-un singur pas de anulare; pixelii semitransparenți cu același RGB rămân neschimbați. Cât timp o unealtă de retușare sau de margini e deschisă, previzualizarea e ascunsă, iar **Aplică** așteaptă până închizi unealta. **Golește** renunță la alegeri, la fel ca orice altă modificare a imaginii. **Salvează ca paletă** salvează culorile filamentelor alese, cu numele mărcii și al culorii, ca paletă personalizată; filamentele cu aceeași culoare hex sunt salvate o singură dată. Paletele bifate și numărul de culori rămân neschimbate, așa că bifează noua paletă în lista **Paletă** când vrei s-o folosești.
+
+Culorile de referință sunt mostre sRGB aproximative din paletarele producătorilor, nu predicții de imprimare calibrate. Ecranul, grosimea straturilor și culorile de dedesubt schimbă felul în care arată un filament imprimat. Folosește sugestiile pentru a restrânge lista de bobine, apoi verifică o mostră imprimată. Pentru culori prezise din propriile filamente măsurate, folosește [Auto-paint](auto-paint).
+
 În continuare: [Eliminarea ditheringului și curățarea](dedithering-cleanup).

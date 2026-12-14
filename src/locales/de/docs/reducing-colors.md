@@ -108,4 +108,12 @@ Umfärben und Zusammenführen ändern jede exakte Übereinstimmung im gesamten B
 
 Manuelle Wechselanweisungen sind oberhalb von 64 nichttransparenten Farben deaktiviert. Auch unterhalb dieser Grenze kann eine kleinere Palette den Stapel vereinfachen. Weniger Zielfarben bedeuten aber nicht automatisch weniger Filamentwechsel in Auto-paint.
 
+### Ähnlichste Filamente
+
+Klicke auf ein deckendes Farbfeld und wähle **Ähnlichste Filamente…**, um die zehn Referenzfilamente aufzulisten, die dieser Farbe nach ΔE (CIEDE2000) am nächsten kommen, das ähnlichste zuerst. Halbtransparente und transparente Farben bieten das nicht an. Die Menüs **Marke** und **Material** grenzen die Liste ein. Die Referenzfarben stammen aus denselben Farbkarten der Hersteller wie die Herstellerpaletten.
+
+Klicke auf einen Vorschlag, um ihn für diese Farbe zu wählen, und klicke erneut, um die Wahl aufzuheben. Du kannst Filamente für mehrere Farben wählen; **Gewählte Filamente** listet sie auf, und das Bild zeigt alle live in der Vorschau. **Anwenden** ersetzt jedes vollständig deckende Pixel jeder gewählten Farbe in voller Auflösung durch die Farbe ihres Filaments, als ein einziger Rückgängig-Schritt; halbtransparente Pixel mit demselben RGB bleiben, wie sie sind. Solange ein Ausbesserungs- oder Kantenwerkzeug offen ist, ist die Vorschau ausgeblendet, und **Anwenden** wartet, bis du das Werkzeug schließt. **Leeren** verwirft die Auswahl, ebenso jede andere Änderung am Bild. **Als Palette speichern** speichert die gewählten Filamentfarben mit Marken- und Farbnamen als eigene Palette; Filamente mit demselben Hex-Wert werden nur einmal gespeichert. Deine angehakten Paletten und die Farbanzahl bleiben, wie sie sind; hake die neue Palette in der Liste **Palette** an, wenn du sie verwenden willst.
+
+Referenzfarben sind ungefähre sRGB-Muster aus den Farbkarten der Hersteller, keine kalibrierten Druckvorhersagen. Bildschirm, Schichtdicke und die darunterliegenden Farben verändern, wie ein gedrucktes Filament aussieht. Nutze die Vorschläge, um Spulen in die engere Wahl zu nehmen, und prüfe dann ein gedrucktes Muster. Für Farben, die aus deinen eigenen gemessenen Filamenten vorhergesagt werden, verwende [Auto-paint](auto-paint).
+
 Weiter: [Rasterglättung und Bereinigung](dedithering-cleanup).

@@ -1,12 +1,12 @@
-import { renderImageEdit } from './renderImageEdit';
-import { computeNozzlePreview, sampleNozzleSource } from './nozzlePreview';
+import { renderImageEdit } from './renderImageEdit.ts';
+import { computeNozzlePreview, sampleNozzleSource } from './nozzlePreview.ts';
 import type {
     ImageEditRequest,
     ImageEditResponse,
     ImageEditSnapshot,
     NozzlePreviewResult,
     NozzleSourceImage,
-} from '../types/imageEditing';
+} from '../types/imageEditing.ts';
 
 type RenderOutput = Extract<ImageEditRequest, { kind: 'render' }>['output'];
 type WorkerResult = ImageBitmap | Blob | null;

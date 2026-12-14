@@ -82,6 +82,32 @@ export interface SwatchCanvasPick {
     onExit: () => void;
 }
 
+/**
+ * The 2D canvas shows the image with some exact RGB colors swapped (the filament matcher's
+ * choices), rendered by the shared image worker. Display only until applied.
+ */
+export interface ColorReplacementPreview {
+    /** Image color (#rrggbb) → shown color (#RRGGBB); alpha is kept. */
+    replacements: Record<string, string>;
+    caption: string;
+}
+
+export type FilamentMaterial = 'PLA' | 'PETG';
+
+/**
+ * One supplier reference color: an approximate sRGB swatch from a brand's chart, not a measured
+ * or calibrated print color. `id` is the stable catalog ID (`<set id>/<color slug>`).
+ */
+export interface ReferenceFilament {
+    id: string;
+    name: string;
+    /** Canonical #RRGGBB uppercase hex. */
+    hex: string;
+    brand: string;
+    line: string;
+    material: FilamentMaterial;
+}
+
 export type Swatch = {
     hex: string;
     a: number;
