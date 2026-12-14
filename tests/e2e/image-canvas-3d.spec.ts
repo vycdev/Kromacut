@@ -1,4 +1,6 @@
+import JSZip from 'jszip';
 import { expect, test, type Page } from '@playwright/test';
+import { decodePng } from '../imageFixtures';
 import { inspectMeshIntegrity } from '../meshDiagnostics';
 import {
     buildHistoryCount,
@@ -106,8 +108,41 @@ async function expectLayers(page: Page) {
     expect(result.layerMetrics.map((layer) => layer.activePixelCount)).toEqual([1024, 512]);
 }
 
+/** The 3MF carries the build image losslessly, plus its thumbnails (#227). */
+async function expectExportedImage(bytes: Buffer) {
+    const zip = await JSZip.loadAsync(bytes);
+    const png = async (path: string) => {
+        const file = zip.file(path);
+        expect(file, path).not.toBeNull();
+        return decodePng(await file!.async('uint8array'), path);
+    };
+    const source = await png('Metadata/kromacut-source.png');
+    expect([source.width, source.height]).toEqual([32, 32]);
+    const colors = new Map<string, number>();
+    for (let p = 0; p < source.rgba.length; p += 4) {
+        const key = Array.from(source.rgba.subarray(p, p + 4)).join(',');
+        colors.set(key, (colors.get(key) ?? 0) + 1);
+    }
+    // The two closely spaced halves stay apart, as they do in the model.
+    expect([...colors.values()]).toEqual([512, 512]);
+    for (const [path, size] of [
+        ['Metadata/thumbnail.png', 512],
+        ['Metadata/plate_1.png', 512],
+        ['Metadata/plate_1_small.png', 128],
+    ] as const) {
+        const thumbnail = await png(path);
+        expect([thumbnail.width, thumbnail.height], path).toEqual([size, size]);
+    }
+    const rels = await zip.file('_rels/.rels')!.async('string');
+    expect(rels).toContain(
+        'Target="/Metadata/thumbnail.png" Id="rel2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail"'
+    );
+}
+
 async function expectExportedLayers(page: Page) {
-    const xml = await read3mfModelXml((await downloadModelFile(page, '3mf')).bytes);
+    const { bytes } = await downloadModelFile(page, '3mf');
+    await expectExportedImage(bytes);
+    const xml = await read3mfModelXml(bytes);
     const meshes = xml.match(/<mesh>[\s\S]*?<\/mesh>/g)!;
     expect(meshes).toHaveLength(2);
     for (const [index, mesh] of meshes.entries()) {

@@ -1,7 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { translateRuntimeMessage } from '../lib/runtimeMessages.ts';
-import type { Swatch, Filament, MultiHeadRangeAssignment, SmoothMeshingStrength } from '../types';
+import type {
+    Swatch,
+    Filament,
+    InstructionFiller,
+    MultiHeadRangeAssignment,
+    SmoothMeshingStrength,
+} from '../types';
 import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
 import type { WindowResult } from '../lib/multiHeadAnalysis';
 import { buildMultiHeadSchedule } from '../lib/multiHeadSchedule.ts';
@@ -39,6 +45,8 @@ export interface UseSwapPlanOptions {
     /** Per-region stacks put several filaments on a layer, so there is no manual swap sequence. */
     regionStacks?: boolean;
     smoothMeshingStrength?: SmoothMeshingStrength;
+    /** Filler filament the built model prints hidden material in (#275). */
+    filler?: InstructionFiller;
 }
 
 export function useSwapPlan({
@@ -60,6 +68,7 @@ export function useSwapPlan({
     flatPaintFaceUp = false,
     regionStacks = false,
     smoothMeshingStrength = 'none',
+    filler,
 }: UseSwapPlanOptions) {
     const { t } = useTranslation('printing');
     // Swap layers count from the printable first layer, the one the 3MF gives the slicer (#195).
@@ -73,7 +82,10 @@ export function useSwapPlan({
                 layerHeight,
                 slicerFirstLayerHeight,
                 paintMode,
-                autoPaintLayers: patchedTransitionZones ?? autoPaintResult?.layers,
+                autoPaintLayers: autoPaintResult?.layers,
+                patchedTransitionZones,
+                finalStackLayers: autoPaintResult?.finalStack?.layers,
+                filler,
                 multiFilamentLayers: flatPaint || regionStacks,
             }),
         [
@@ -87,6 +99,7 @@ export function useSwapPlan({
             patchedTransitionZones,
             flatPaint,
             regionStacks,
+            filler,
         ]
     );
 
@@ -116,6 +129,7 @@ export function useSwapPlan({
                 flatPaintFaceUp,
                 regionStacks,
                 smoothMeshingStrength,
+                filler,
             },
             { t, translate: translateRuntimeMessage }
         );

@@ -69,7 +69,11 @@ export async function runExport(
     }
     const build = await prepareBuild(context, input, options);
     const description = describeBuild(build);
-    const { root, stlUnavailable } = await buildModel(context, build);
+    const {
+        root,
+        result: { fillerSummary },
+        stlUnavailable,
+    } = await buildModel(context, build);
     if (format === 'stl' && stlUnavailable) {
         throw new CliError(
             'INVALID_INPUT',
@@ -158,11 +162,11 @@ export async function runExport(
         }
     }
 
-    const instructions = printInstructionsText(build.state);
+    const instructions = printInstructionsText(build.state, fillerSummary);
     if (typeof options.instructions === 'string') {
         const path = await context.writeBytes(
             options.instructions,
-            instructionsFile(options.instructions, build.state, description)
+            instructionsFile(options.instructions, build.state, description, fillerSummary)
         );
         context.log(`Saved instructions to ${path}`);
     }

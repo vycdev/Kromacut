@@ -15,6 +15,13 @@ import { decodeImageBytes, encodePng, type RgbaImage } from '../cli/image.ts';
 import { inspect3mf, inspectStl, inspectTopology } from '../cli/meshReport.ts';
 import { encodeProject, readProjectState } from '../src/lib/projectFile.ts';
 import { exportCustomPaletteBlob } from '../src/lib/paletteManager.ts';
+import {
+    PLATE_SMALL_THUMBNAIL_PATH,
+    PLATE_THUMBNAIL_PATH,
+    SOURCE_IMAGE_PATH,
+    THUMBNAIL_PATH,
+} from '../src/lib/export3mf.ts';
+import { unzipSync } from 'fflate';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const profilePath = join(repoRoot, 'tests/assets/filament-profiles/4_Colors.kapp');
@@ -134,10 +141,16 @@ before(async () => {
         print: { layerHeight: 0.08, slicerFirstLayerHeight: 0.16, pixelSize: 0.2 },
         working3D: { paintMode: 'autopaint', filaments },
     });
+    const fillerState = readProjectState({
+        name: 'Flat Paint stripes with a filler',
+        print: { layerHeight: 0.08, slicerFirstLayerHeight: 0.16, pixelSize: 0.2 },
+        working3D: { paintMode: 'autopaint', filaments, flatPaint: true, fillerFilamentId: 'red' },
+    });
     const image = new Blob([encodePng(stripes())], { type: 'image/png' });
     for (const [name, state] of [
         ['manual.kproj', manualState],
         ['auto.kproj', autoState],
+        ['filler.kproj', fillerState],
     ] as const) {
         const blob = await encodeProject({ state, image });
         writeFileSync(join(dir, name), new Uint8Array(await blob.arrayBuffer()));
@@ -714,6 +727,40 @@ describe('cli: export', () => {
             if (mode === 'multi-head') assert.equal(report.extruderCount, 2);
         });
     }
+
+    test("a project's filler prints hidden material, as the app's build does (#275)", async () => {
+        const { code, json } = await cliJson(
+            'export',
+            'filler.kproj',
+            '-o',
+            'filler.3mf',
+            '--instructions',
+            'filler.txt'
+        );
+        assert.equal(code, 0, JSON.stringify(json.error));
+        assert.equal(json.result.model.watertight, true);
+        const instructions = readFileSync(join(dir, 'filler.txt'), 'utf8');
+        assert.match(instructions, /^Filler:$/m);
+        assert.match(instructions, /Red/);
+        // The model build reports what the filler prints, as the 3D view does.
+        assert.match(instructions, /It fills \d+% and is never visible\.|Nothing hidden/);
+    });
+
+    test('3MF exports hold the processed image and its thumbnails, as the app does', async () => {
+        await cliJson('export', 'stripes.png', '-o', 'image.3mf');
+        const archive = unzipSync(readFileSync(join(dir, 'image.3mf')));
+        for (const name of [
+            SOURCE_IMAGE_PATH,
+            THUMBNAIL_PATH,
+            PLATE_THUMBNAIL_PATH,
+            PLATE_SMALL_THUMBNAIL_PATH,
+        ]) {
+            assert.ok(archive[name], name);
+        }
+        const stored = decodeImageBytes(archive[SOURCE_IMAGE_PATH]);
+        assert.deepEqual([stored.width, stored.height], [60, 40]);
+        assert.deepEqual(stored.data, stripes().data);
+    });
 
     test('Auto-paint relief STL works; flat-paint STL is refused', async () => {
         const relief = await cliJson(

@@ -57,6 +57,8 @@ export interface FlatPaintPart {
     exportGroup: string;
     /** Human-readable part name for slicer metadata */
     partName: string;
+    /** Hidden material printed in the filler filament instead of its own. */
+    filler?: boolean;
 }
 
 export interface FlatPaintLayout {
@@ -94,10 +96,28 @@ export interface FlatPaintLayoutOptions {
     layerVirtualHexes: string[];
     /** Per-layer physical filament colors, bottom-up order */
     layerFilamentHexes: string[];
+    /** Per-layer filament IDs, bottom-up; the filler needs them to predict colors. */
+    layerFilamentIds?: string[];
+    /** Print hidden material in this filament (see StackLayoutOptions.filler). */
+    filler?: Omit<StackLayoutFiller, 'key'>;
+}
+
+/** A filler filament for hidden material (#275). */
+export interface StackLayoutFiller {
+    hex: string;
+    /** Identity of the filler filament, in the same form as the layer keys. */
+    key: string;
+    /**
+     * How many bottom layers of a column, given bottom-up at their printed
+     * thickness, the filler can print: -1 when it may not even back the column.
+     */
+    hiddenLayers: (layers: readonly { filamentId: string; thickness: number }[]) => number;
 }
 
 export const FLAT_PAINT_CARRIER_GROUP = 'flat-paint:carrier';
 export const FLAT_PAINT_CARRIER_HEX = '#D8FFF8';
+/** Slicer object name of the filler filament when no visible part prints in it. */
+export const FILLER_PART_NAME = 'Filler';
 
 /**
  * Orient a source-image layer-count grid for the 3D scene. Scene Y is always
@@ -210,6 +230,8 @@ export interface StackLayoutClass {
      * filaments can share a color. Defaults to the color itself.
      */
     layerFilamentKeys?: readonly string[];
+    /** Filament ID of each layer, bottom-up; needed to apply a filler. */
+    layerFilamentIds?: readonly string[];
     /** Preview color of the visible top layer. */
     faceHex: string;
 }
@@ -236,6 +258,11 @@ export interface StackLayoutOptions {
     filamentGroup?: (key: string) => string;
     /** Slicer part name for a physical filament, from its color and identity. */
     filamentPartName?: (hex: string, key: string) => string;
+    /**
+     * Print each class's hidden bottom layers, and backing that passes the
+     * same check, in this filament. Parts it prints are marked `filler`.
+     */
+    filler?: StackLayoutFiller;
 }
 
 const flatPaintFilamentGroup = (hex: string) => `flat-paint:filament:${hex}`;
@@ -260,6 +287,8 @@ export function buildFlatPaintLayout(options: FlatPaintLayoutOptions): FlatPaint
         firstLayerThickness = layerHeight,
         layerVirtualHexes,
         layerFilamentHexes,
+        layerFilamentIds,
+        filler,
     } = options;
 
     const pixelCount = width * height;
@@ -305,6 +334,7 @@ export function buildFlatPaintLayout(options: FlatPaintLayoutOptions): FlatPaint
             mask,
             activeCount: classActiveCounts[k],
             layerFilamentHexes: stackHexes.slice(0, k),
+            layerFilamentIds: layerFilamentIds?.slice(0, k),
             faceHex: virtualHex(k - 1),
         })),
         pixelCount,
@@ -314,6 +344,12 @@ export function buildFlatPaintLayout(options: FlatPaintLayoutOptions): FlatPaint
         orientation,
         firstLayerThickness,
         foundationHex: stackHexes[0],
+        // Shared-stack parts are keyed by color, so the filler is too.
+        filler: filler && {
+            ...filler,
+            hex: normalizeHexColor(filler.hex, '#888888'),
+            key: normalizeHexColor(filler.hex, '#888888'),
+        },
     });
 }
 
@@ -350,8 +386,10 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
         foundationKey = foundationHex,
         filamentGroup = flatPaintFilamentGroup,
         filamentPartName = flatPaintFilamentPartName,
+        filler,
     } = options;
     const foundation = { hex: foundationHex, key: foundationKey };
+    const fillerFilament = filler && { hex: filler.hex, key: filler.key };
 
     const parts: FlatPaintPart[] = [];
     const effectiveCarrierThickness =
@@ -389,7 +427,7 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
         entry: StackLayoutClass,
         baseZ: number,
         topZ: number,
-        filament: { hex: string; key: string },
+        filament: { hex: string; key: string; filler?: boolean },
         previewHex = filament.hex
     ): FlatPaintPart => ({
         kind,
@@ -402,17 +440,52 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
         filamentHex: filament.hex,
         exportGroup: filamentGroup(filament.key),
         partName: filamentPartName(filament.hex, filament.key),
+        ...(filament.filler ? { filler: true } : {}),
     });
 
-    /** Runs of the same physical filament within stack layers [from, to), bottom-up. */
-    const runs = (entry: StackLayoutClass, from: number, to: number) => {
-        const result: Array<{ start: number; end: number; hex: string; key: string }> = [];
+    /** Printed level of stack layer `layer` in a class of `k` layers. */
+    const levelOfLayer = (k: number, layer: number) => {
+        if (orientation === 'face-down') return k - 1 - layer;
+        if (orientation === 'face-up') return effectiveLayerCount - k + layer;
+        return layer;
+    };
+
+    /**
+     * Bottom stack layers the filler prints in a class: -1 for none, so its
+     * backing stays foundation too. The visible top layer always stays.
+     */
+    const hiddenLayers = (entry: StackLayoutClass) => {
+        const ids = entry.layerFilamentIds;
+        const k = entry.layerFilamentHexes.length;
+        if (!filler || !ids || ids.length < k) return -1;
+        const layers = Array.from({ length: k }, (_, layer) => {
+            const level = levelOfLayer(k, layer);
+            return { filamentId: ids[layer], thickness: levelBase(level + 1) - levelBase(level) };
+        });
+        return Math.min(k - 1, filler.hiddenLayers(layers));
+    };
+
+    /**
+     * Runs of the same physical filament within stack layers [from, to),
+     * bottom-up. Layers below `hidden` print in the filler, in runs of their own.
+     */
+    const runs = (entry: StackLayoutClass, from: number, to: number, hidden: number) => {
+        const result: Array<{
+            start: number;
+            end: number;
+            hex: string;
+            key: string;
+            filler?: boolean;
+        }> = [];
         for (let layer = from; layer < to; layer++) {
-            const hex = entry.layerFilamentHexes[layer];
-            const key = entry.layerFilamentKeys?.[layer] ?? hex;
+            const isFiller = !!fillerFilament && layer < hidden;
+            const hex = isFiller ? fillerFilament.hex : entry.layerFilamentHexes[layer];
+            const key = isFiller
+                ? fillerFilament.key
+                : (entry.layerFilamentKeys?.[layer] ?? entry.layerFilamentHexes[layer]);
             const last = result.at(-1);
-            if (last?.key === key) last.end = layer;
-            else result.push({ start: layer, end: layer, hex, key });
+            if (last?.key === key && !!last.filler === isFiller) last.end = layer;
+            else result.push({ start: layer, end: layer, hex, key, filler: isFiller });
         }
         return result;
     };
@@ -444,6 +517,8 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
     // --- Per-class slabs ---
     for (const entry of present) {
         const k = entry.layerFilamentHexes.length;
+        const hidden = hiddenLayers(entry);
+        const backing = hidden >= 0 && fillerFilament ? { ...fillerFilament, filler: true } : foundation;
         const top = {
             hex: entry.layerFilamentHexes[k - 1],
             key: entry.layerFilamentKeys?.[k - 1] ?? entry.layerFilamentHexes[k - 1],
@@ -453,14 +528,14 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
             // Printed level j holds stack layer k-1-j: the face first, then
             // the rest of the column reversed, then foundation behind it.
             parts.push(part('face', entry, levelBase(0), levelBase(1), top, entry.faceHex));
-            for (const run of runs(entry, 0, k - 1).reverse()) {
+            for (const run of runs(entry, 0, k - 1, hidden).reverse()) {
                 parts.push(
                     part('zone', entry, levelBase(k - 1 - run.end), levelBase(k - run.start), run)
                 );
             }
             if (k < effectiveLayerCount) {
                 parts.push(
-                    part('backing', entry, levelBase(k), levelBase(effectiveLayerCount), foundation)
+                    part('backing', entry, levelBase(k), levelBase(effectiveLayerCount), backing)
                 );
             }
             continue;
@@ -470,9 +545,9 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
         // flat top surface. Relief keeps each stack on the plate.
         const start = orientation === 'face-up' ? effectiveLayerCount - k : 0;
         if (start > 0) {
-            parts.push(part('backing', entry, 0, levelBase(start), foundation));
+            parts.push(part('backing', entry, 0, levelBase(start), backing));
         }
-        for (const run of runs(entry, 0, k - 1)) {
+        for (const run of runs(entry, 0, k - 1, hidden)) {
             parts.push(
                 part(
                     'zone',
@@ -490,6 +565,18 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
 
     // Stable build order: bottom-up by baseZ, then by class for determinism.
     parts.sort((a, b) => a.baseZ - b.baseZ || a.classIndex - b.classIndex);
+
+    // The filler exports as one object per filament like any other. When no
+    // visible part prints in it, its object is named Filler; otherwise it
+    // shares that filament's object and name.
+    if (fillerFilament) {
+        const group = filamentGroup(fillerFilament.key);
+        const visible = parts.find((entry) => !entry.filler && entry.exportGroup === group);
+        const name = visible?.partName ?? FILLER_PART_NAME;
+        for (const entry of parts) {
+            if (entry.exportGroup === group) entry.partName = name;
+        }
+    }
 
     return {
         parts,

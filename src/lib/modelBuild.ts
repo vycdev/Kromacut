@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import type {
+    FillerSummary,
     MultiHeadRoutingPlan,
     RegionStackPlan,
     SmoothMeshingStrength,
@@ -46,6 +47,8 @@ import {
 } from './autoPaint.ts';
 import { clampProgress, layeredBuildScanProgress, progressInSpan } from './progress.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
+import { normalizeHexColor } from './colorUtils.ts';
+import { summarizeLayoutFiller, type FillerModel } from './fillerFilament.ts';
 
 export interface ModelBuildSwatch {
     hex: string;
@@ -76,6 +79,8 @@ export interface ModelBuildSettings {
     flatPaint?: boolean;
     flatPaintFaceUp?: boolean;
     regionStackPlan?: RegionStackPlan;
+    /** Filler filament for hidden Auto-paint material (#275). */
+    filler?: FillerModel;
 }
 
 export interface ModelBuildImage {
@@ -130,6 +135,8 @@ export interface ModelBuildResult {
     /** Total slab height for Flat Paint and per-region stacks. */
     slabHeight?: number;
     layerMetrics: ModelLayerBuildMetrics[];
+    /** What the built filler does, or null when the build has none. */
+    fillerSummary: FillerSummary | null;
 }
 
 interface KromacutExportLayerData {
@@ -285,6 +292,7 @@ export async function buildModelMeshes(
         flatPaint = false,
         flatPaintFaceUp = false,
         regionStackPlan,
+        filler,
     } = settings;
     const slicerFirstLayerHeight = printableFirstLayerHeight(
         layerHeight,
@@ -304,6 +312,7 @@ export async function buildModelMeshes(
         callbacks.onMesh?.(mesh);
     };
     let exportMeshes: BuildExportMeshes | undefined;
+    let fillerSummary: FillerSummary | null = null;
 
     const nearestSwatchIndex = buildNearestSwatchFinder(swatches);
     if (!isCurrent()) return null;
@@ -731,12 +740,31 @@ export async function buildModelMeshes(
                     boxH,
                     orientation === 'face-down' ? 'face-down' : 'face-up'
                 );
-                layout = buildRegionStackLayout({
-                    plan: regionStackPlan,
-                    labels: labelGrid,
-                    orientation,
-                    carrierThickness,
-                });
+                const regionLayout = (withFiller: boolean) =>
+                    buildRegionStackLayout({
+                        plan: regionStackPlan,
+                        labels: labelGrid,
+                        orientation,
+                        carrierThickness,
+                        filler:
+                            withFiller && filler
+                                ? {
+                                      hex: filler.hex,
+                                      key: filler.filamentId,
+                                      hiddenLayers: filler.hiddenLayers,
+                                  }
+                                : undefined,
+                    });
+                layout = regionLayout(true);
+                if (filler) {
+                    fillerSummary = summarizeLayoutFiller(
+                        filler.filamentId,
+                        layout,
+                        regionLayout(false),
+                        layerHeight,
+                        regionStackPlan.maxFilamentsPerLayer
+                    );
+                }
             } else {
                 const rawCounts = flatPaintFaceUp
                     ? heightMapToLayerCounts(pixelHeightMap, cumulativeHeights)
@@ -746,23 +774,41 @@ export async function buildModelMeshes(
                           layerHeight
                       );
                 labelGrid = orientFlatPaintLayerCounts(rawCounts, boxW, boxH, flatPaintOrientation);
-                layout = buildFlatPaintLayout({
-                    layerCounts: labelGrid,
-                    width: boxW,
-                    height: boxH,
-                    layerCount: colorOrder.length,
-                    layerHeight,
-                    carrierThickness,
-                    orientation: flatPaintOrientation,
-                    firstLayerThickness: carrierThickness,
-                    layerVirtualHexes: colorOrder.map(
-                        (swatchIdx) => swatches[swatchIdx]?.hex ?? '#888888'
-                    ),
-                    layerFilamentHexes: colorOrder.map(
-                        (swatchIdx) =>
-                            (filamentSwatches?.[swatchIdx] ?? swatches[swatchIdx])?.hex ?? '#888888'
-                    ),
-                });
+                const flatLayout = (withFiller: boolean) =>
+                    buildFlatPaintLayout({
+                        layerCounts: labelGrid,
+                        width: boxW,
+                        height: boxH,
+                        layerCount: colorOrder.length,
+                        layerHeight,
+                        carrierThickness,
+                        orientation: flatPaintOrientation,
+                        firstLayerThickness: carrierThickness,
+                        layerVirtualHexes: colorOrder.map(
+                            (swatchIdx) => swatches[swatchIdx]?.hex ?? '#888888'
+                        ),
+                        layerFilamentHexes: colorOrder.map(
+                            (swatchIdx) =>
+                                (filamentSwatches?.[swatchIdx] ?? swatches[swatchIdx])?.hex ??
+                                '#888888'
+                        ),
+                        layerFilamentIds: autoPaintFinalStack
+                            ? colorOrder.map(
+                                  (swatchIdx) =>
+                                      autoPaintFinalStack.layers[swatchIdx]?.filamentId ?? ''
+                              )
+                            : undefined,
+                        filler: withFiller ? filler : undefined,
+                    });
+                layout = flatLayout(true);
+                if (filler) {
+                    fillerSummary = summarizeLayoutFiller(
+                        filler.filamentId,
+                        layout,
+                        flatLayout(false),
+                        layerHeight
+                    );
+                }
             }
 
             const partCount = Math.max(1, layout.parts.length);
@@ -949,6 +995,9 @@ export async function buildModelMeshes(
             };
             exportMeshes = buildExportMeshes;
         } else if (multiHeadPlan) {
+            let fillerVolume = 0;
+            let totalVolume = 0;
+            let fillerAlsoVisible = false;
             for await (const part of generateMultiHeadMeshes({
                 plan: multiHeadPlan,
                 data,
@@ -966,6 +1015,7 @@ export async function buildModelMeshes(
                 isCurrent,
                 onLayerProgress: (layer, progress) =>
                     pushLayerDetail(layer, progress.label, progress.progress),
+                fillerLayers: filler?.colorLayers,
             })) {
                 if (!isCurrent()) {
                     part.mesh.geometry.dispose();
@@ -981,8 +1031,56 @@ export async function buildModelMeshes(
                     triangleCount: (part.mesh.geometry.index?.count ?? 0) / 3,
                     metrics: part.metrics,
                 });
+                if (filler) {
+                    const volume =
+                        part.activePixelCount *
+                        (part.mesh.userData.topZ - part.mesh.userData.baseZ);
+                    totalVolume += volume;
+                    if (part.filler) fillerVolume += volume;
+                    else if (
+                        normalizeHexColor(part.mesh.userData.kromacutFilamentHex, '') === filler.hex
+                    ) {
+                        fillerAlsoVisible = true;
+                    }
+                }
+            }
+            if (filler) {
+                fillerSummary = {
+                    filamentId: filler.filamentId,
+                    share: totalVolume > 0 ? fillerVolume / totalVolume : 0,
+                    swapDelta: filler.swapDelta ?? 0,
+                    toolChangeDelta: filler.toolChangeDelta ?? 0,
+                    alsoVisible: fillerAlsoVisible,
+                    multiHead: true,
+                    ...(filler.noFreeHead ? { noFreeHead: true } : {}),
+                };
             }
         } else {
+            if (filler) {
+                // Shared swap sequence: the bottom layers under every
+                // column print in the filler.
+                const sharedLayers = Math.min(filler.sharedLayers ?? 0, cumulativeHeights.length);
+                const fillerTop = sharedLayers > 0 ? cumulativeHeights[sharedLayers - 1] : 0;
+                let fillerVolume = 0;
+                let totalVolume = 0;
+                for (const height of pixelHeightMap) {
+                    if (!(height > 0)) continue;
+                    totalVolume += height;
+                    fillerVolume += Math.min(height, fillerTop);
+                }
+                fillerSummary = {
+                    filamentId: filler.filamentId,
+                    share: totalVolume > 0 ? fillerVolume / totalVolume : 0,
+                    // Absorbed runs or a filler that is also the next
+                    // filament can make this 0 or negative.
+                    swapDelta: sharedLayers > 0 ? (filler.swapDelta ?? 0) : 0,
+                    alsoVisible: !!autoPaintFinalStack?.layers.some(
+                        (layer, index) =>
+                            index >= sharedLayers && layer.filamentId === filler.filamentId
+                    ),
+                    sharedSwap: true,
+                };
+            }
             const ok = await buildReliefLayerMeshes(
                 (_layerIndex, topZ, activePixels, y) => {
                     let count = 0;
@@ -1058,5 +1156,6 @@ export async function buildModelMeshes(
         buildExportMeshes: exportMeshes,
         slabHeight,
         layerMetrics: meshBuildMetrics,
+        fillerSummary,
     };
 }

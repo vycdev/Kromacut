@@ -128,6 +128,7 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
 - **Print:** `--layer-height`, `--first-layer-height`, `--pixel-size` and `--smoothing`.
 
 Settings are applied in this order: the app defaults, then the project's saved settings, then flags.
+A project saved with a Filler filament prints hidden material in it, as the app does.
 
 The result contains:
 
@@ -153,6 +154,7 @@ Builds the model and writes it. The extension picks the format.
 - **Auto-paint mode** (`--profile`, `--paint autopaint`, or a project saved in Auto-paint) takes every
   `autopaint` option.
 - `--instructions <file.txt|file.json>` writes the print instructions as well.
+- 3MF files also hold the processed image and its thumbnails, as the app's 3MF export does.
 - After writing, the file is read back. Every object must be closed, manifold and consistently wound,
   or the command fails with exit code 5. `--no-check` skips the check.
 - STL contains one body without colors. It cannot hold Flat Paint, per-region or multi-head layouts,

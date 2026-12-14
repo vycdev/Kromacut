@@ -3,9 +3,15 @@
  * swap's 1-based slicer layer and height. React-free so print instructions in the app and the
  * command-line tool list the same swaps.
  */
-import type { SmoothMeshingStrength, Swatch } from '../types/index.ts';
+import type { InstructionFiller, SmoothMeshingStrength, Swatch } from '../types/index.ts';
 import type { MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import { printableFirstLayerHeight, printLayerStartingAt } from './colorSliceHeight.ts';
+import {
+    fillerEmptyKey,
+    fillerLoadKey,
+    fillerSharePercent,
+    sharedFillerSwapLayers,
+} from './fillerFilament.ts';
 
 export type SwapEntry =
     | { type: 'start'; swatch: Swatch }
@@ -18,8 +24,21 @@ export interface SwapPlanOptions {
     layerHeight: number;
     slicerFirstLayerHeight: number;
     paintMode: 'manual' | 'autopaint';
-    /** The Auto-paint layers (or multi-head patched zones) to swap between. */
-    autoPaintLayers?: ReadonlyArray<{ filamentColor: string; startHeight: number }>;
+    /** The Auto-paint layers to swap between. */
+    autoPaintLayers?: ReadonlyArray<{
+        filamentColor: string;
+        startHeight: number;
+        endHeight: number;
+    }>;
+    /**
+     * Multi-head patched zones; they take the place of `autoPaintLayers` and
+     * already carry any filler (#275).
+     */
+    patchedTransitionZones?: ReadonlyArray<{ filamentColor: string; startHeight: number }>;
+    /** The built final stack's layers, whose end heights say where a shared filler ends. */
+    finalStackLayers?: ReadonlyArray<{ endHeight: number }>;
+    /** Filler filament the built model prints hidden material in (#275). */
+    filler?: Pick<InstructionFiller, 'hex' | 'sharedLayers'>;
     /** Flat Paint and per-region stacks print several filaments per layer: no swap sequence. */
     multiFilamentLayers?: boolean;
 }
@@ -32,6 +51,9 @@ export function buildSwapPlan({
     slicerFirstLayerHeight,
     paintMode,
     autoPaintLayers,
+    patchedTransitionZones,
+    finalStackLayers,
+    filler,
     multiFilamentLayers = false,
 }: SwapPlanOptions): SwapEntry[] {
     if (multiFilamentLayers) return [];
@@ -42,9 +64,17 @@ export function buildSwapPlan({
     // layer sequence. Patched transition zones (from the multi-head analysis)
     // take priority over the original Auto-paint layers so that any
     // reordered windows appear as additional swaps in the instructions.
-    if (paintMode === 'autopaint' && autoPaintLayers && autoPaintLayers.length > 0) {
+    // A shared-sequence filler is one more swap step at the bottom.
+    const fillerLayers = patchedTransitionZones ? 0 : (filler?.sharedLayers ?? 0);
+    const fillerTop = fillerLayers > 0 ? (finalStackLayers?.[fillerLayers - 1]?.endHeight ?? 0) : 0;
+    const effectiveLayers =
+        patchedTransitionZones ??
+        (autoPaintLayers && filler && fillerTop > 0
+            ? sharedFillerSwapLayers(autoPaintLayers, fillerTop, filler.hex)
+            : autoPaintLayers);
+    if (paintMode === 'autopaint' && effectiveLayers && effectiveLayers.length > 0) {
         const plan: SwapEntry[] = [];
-        autoPaintLayers.forEach((layer, idx) => {
+        effectiveLayers.forEach((layer, idx) => {
             const sw: Swatch = { hex: layer.filamentColor, a: 255 };
             if (idx === 0) {
                 plan.push({ type: 'start', swatch: sw });
@@ -101,6 +131,8 @@ export interface PrintInstructionsTextOptions {
     flatPaintFaceUp?: boolean;
     regionStacks?: boolean;
     smoothMeshingStrength?: SmoothMeshingStrength;
+    /** Filler filament the built model prints hidden material in (#275). */
+    filler?: InstructionFiller;
 }
 
 export interface PrintInstructionsTranslator {
@@ -122,6 +154,7 @@ export function buildPrintInstructionsText(
         flatPaintFaceUp = false,
         regionStacks = false,
         smoothMeshingStrength = 'none',
+        filler,
     }: PrintInstructionsTextOptions,
     { t, translate }: PrintInstructionsTranslator
 ): string {
@@ -149,6 +182,32 @@ export function buildPrintInstructionsText(
     lines.push('Recommended: Layer loops: 1; Infill: 100%');
     lines.push('');
 
+    // The Filler box, mirrored. The shared sequence shows it as a swap step.
+    const appendFiller = () => {
+        if (!filler || filler.sharedLayers !== undefined) return;
+        const name = filler.name;
+        const summary = filler.summary;
+        lines.push('');
+        lines.push(`${t('printing:printInstructions.fillerTitle')}:`);
+        const share = summary ? fillerSharePercent(summary.share) : undefined;
+        if (share !== 0) {
+            const load = t(`printing:${fillerLoadKey(filler)}`, { name });
+            lines.push(`- ${load.replace(/<swatch><\/swatch>\s*|<swatch\s*\/>\s*/g, '')}`);
+        }
+        if (summary && share !== undefined) {
+            lines.push(
+                `- ${
+                    share > 0
+                        ? t('printing:printInstructions.fillerShare', { share })
+                        : t(`printing:${fillerEmptyKey(summary)}`)
+                }`
+            );
+            if (summary.noFreeHead && share > 0) {
+                lines.push(`- ${t('printing:printInstructions.fillerPartlyNoFreeHead')}`);
+            }
+        }
+    };
+
     if (flatPaint) {
         lines.push(
             flatPaintFaceUp
@@ -172,6 +231,7 @@ export function buildPrintInstructionsText(
             );
             lines.push('- After printing, flip the piece over: the image side is the bottom.');
         }
+        appendFiller();
         appendFooter();
         return lines.map(translate).join('\n');
     }
@@ -183,6 +243,7 @@ export function buildPrintInstructionsText(
             '- Assign each object to its filament in the slicer (multi-material printer required).'
         );
         lines.push('- Print as-is and face-up. Do not mirror the model in the slicer.');
+        appendFiller();
         appendFooter();
         return lines.map(translate).join('\n');
     }
@@ -207,6 +268,7 @@ export function buildPrintInstructionsText(
             }
             lines.push('');
         }
+        appendFiller();
     } else if (multiHeadMode) {
         // Match the panel: a pending multi-head build has no plan to print yet.
         lines.push(t('printing:multiHead.buildSchedulePrompt').replace(/<\/?action>/g, ''));

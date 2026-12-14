@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import useThreeScene from '../hooks/useThreeScene';
 import { normalizeHexColor as normalizeHexColorValue } from '../lib/colorUtils';
-import { KROMACUT_BUILD_EXPORT_MESHES } from '../lib/export3mf';
+import { KROMACUT_BUILD_EXPORT_MESHES, KROMACUT_SOURCE_IMAGE } from '../lib/export3mf';
+import type { RgbaRowSource } from '../lib/png';
 import {
     buildModelMeshes,
     modelStlUnavailable,
@@ -36,6 +37,8 @@ import type {
 } from '../types';
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
 import { Layers } from 'lucide-react';
+import type { FillerModel } from '../lib/fillerFilament';
+import type { FillerSummary } from '../types';
 import ProgressOverlay from './ProgressOverlay';
 import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
 
@@ -80,6 +83,10 @@ interface ThreeDViewProps {
     active?: boolean;
     /** Small status shown beside the model size in the top-left corner; must not cover the model. */
     topLeftAccessory?: ReactNode;
+    /** Filler filament for hidden Auto-paint material (#275). */
+    filler?: FillerModel;
+    /** Reports what the built filler does, or null when the build has none. */
+    onFillerSummary?: (summary: FillerSummary | null) => void;
 }
 
 interface LayerPreviewSegment {
@@ -222,9 +229,33 @@ function updateE2EBuild(metrics: E2EBuildMetrics) {
     }
 }
 
+/**
+ * The build's image for the 3MF export, which stores it as a lossless PNG and
+ * makes its thumbnails from it. This is the processed 2D canvas the user sees
+ * (after edits and quantization), not the `printableFeaturePixels` Auto-paint
+ * may build the geometry from. Canvases keep premultiplied alpha, so fully
+ * transparent pixels read back as transparent black and partly transparent
+ * ones may have rounded colors. The canvas is an immutable snapshot, so every
+ * read returns the pixels the model was built from. Rows are read a band at a
+ * time, so the export never copies the whole canvas at once.
+ */
+function canvasSourceImage(canvas: HTMLCanvasElement): RgbaRowSource {
+    const { width, height } = canvas;
+    return {
+        width,
+        height,
+        readRows(y, rows) {
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            if (!context) throw new Error('Unable to read the model image');
+            return context.getImageData(0, y, width, rows).data;
+        },
+    };
+}
+
 function clearLastMeshRef(modelGroup: THREE.Object3D) {
-    // Export geometry belongs to the cleared build.
+    // Export geometry and the source image belong to the cleared build.
     delete modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES];
+    delete modelGroup.userData[KROMACUT_SOURCE_IMAGE];
     if (typeof window === 'undefined') return;
     const target = window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D };
     if (target.__KROMACUT_LAST_MESH === modelGroup) target.__KROMACUT_LAST_MESH = undefined;
@@ -286,6 +317,8 @@ export default function ThreeDView({
     onBuildingChange,
     active = true,
     topLeftAccessory,
+    filler,
+    onFillerSummary,
 }: ThreeDViewProps) {
     // Build on the printable first layer, so geometry, the layer slider and the
     // transition list share the grid that the exported 3MF gives the slicer (#195).
@@ -294,6 +327,10 @@ export default function ThreeDView({
         requestedFirstLayerHeight
     );
     const { t } = useTranslation('printing');
+    const onFillerSummaryRef = useRef(onFillerSummary);
+    useEffect(() => {
+        onFillerSummaryRef.current = onFillerSummary;
+    }, [onFillerSummary]);
     const mountRef = useRef<HTMLDivElement | null>(null);
     const [isBuilding, setIsBuilding] = useState(false);
     const [buildError, setBuildError] = useState<string | null>(null);
@@ -803,6 +840,7 @@ export default function ThreeDView({
                         flatPaint,
                         flatPaintFaceUp,
                         regionStackPlan,
+                        filler,
                     },
                     {
                         isCurrent: () => token === buildTokenRef.current,
@@ -864,6 +902,8 @@ export default function ThreeDView({
                     multiHeadPlan,
                     regionStackPlan,
                 });
+                modelGroup.userData[KROMACUT_SOURCE_IMAGE] = canvasSourceImage(img);
+                onFillerSummaryRef.current?.(autoPaintEnabled ? built.fillerSummary : null);
                 try {
                     (
                         window as unknown as { __KROMACUT_LAST_MESH?: THREE.Object3D }
@@ -1000,6 +1040,7 @@ export default function ThreeDView({
         flatPaint,
         flatPaintFaceUp,
         regionStackPlan,
+        filler,
         frameModel,
         modelGroupRef,
         requestRender,

@@ -22,7 +22,7 @@ import {
     type ModelBuildBounds,
     type ModelBuildResult,
 } from '../src/lib/modelBuild.ts';
-import { KROMACUT_BUILD_EXPORT_MESHES } from '../src/lib/export3mf.ts';
+import { KROMACUT_BUILD_EXPORT_MESHES, KROMACUT_SOURCE_IMAGE } from '../src/lib/export3mf.ts';
 import { summarizeAutoPaintResult } from '../src/lib/autoPaintResultSummary.ts';
 import { printLayerStartingAt, printableFirstLayerHeight } from '../src/lib/colorSliceHeight.ts';
 import type { Swatch, ThreeDControlsStateShape } from '../src/types/index.ts';
@@ -325,6 +325,9 @@ export async function buildModel(
         root.userData[KROMACUT_BUILD_EXPORT_MESHES] = result.buildExportMeshes;
     const stlUnavailable = modelStlUnavailable(settings);
     root.userData.kromacutStlUnavailable = stlUnavailable;
+    // The 3MF stores the processed image, as the app's export stores its 2D canvas, and makes
+    // its thumbnails from it.
+    root.userData[KROMACUT_SOURCE_IMAGE] = build.source.image;
     return { root, result, stlUnavailable };
 }
 

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { buildStatePrintInstructionsText } from '../src/lib/headlessBuild.ts';
 import type { PrintInstructionsTranslator } from '../src/lib/swapPlan.ts';
-import type { ThreeDControlsStateShape } from '../src/types/index.ts';
+import type { FillerSummary, ThreeDControlsStateShape } from '../src/types/index.ts';
 import { toJson } from './context.ts';
 import type { BuildDescription } from './pipeline.ts';
 
@@ -35,17 +35,22 @@ export const ENGLISH_PRINTING: PrintInstructionsTranslator = {
     translate: (message) => message,
 };
 
-export function printInstructionsText(state: ThreeDControlsStateShape): string {
-    return buildStatePrintInstructionsText(state, ENGLISH_PRINTING);
+/** `fillerSummary` is what the model build reported the filler does, when a model was built. */
+export function printInstructionsText(
+    state: ThreeDControlsStateShape,
+    fillerSummary?: FillerSummary | null
+): string {
+    return buildStatePrintInstructionsText(state, ENGLISH_PRINTING, fillerSummary);
 }
 
 /** The instructions file: `.json` gets the build description and the text, anything else the text. */
 export function instructionsFile(
     path: string,
     state: ThreeDControlsStateShape,
-    description: BuildDescription
+    description: BuildDescription,
+    fillerSummary?: FillerSummary | null
 ): string {
-    const text = printInstructionsText(state);
+    const text = printInstructionsText(state, fillerSummary);
     if (path.toLowerCase().endsWith('.json')) {
         return `${toJson({ instructions: text, build: description })}\n`;
     }

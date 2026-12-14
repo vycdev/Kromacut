@@ -233,6 +233,17 @@ Activez **Empilements par région** pour donner à chaque couleur de l’image s
 - Les impressions en relief demandent plus de changements d’outil que la séquence commune. Les plaques en peinture à plat sont généralement plus fines, avec à peu près le même nombre de changements d’outil.
 - Le tramage de hauteur ne s’applique pas, et les empilements par région ne peuvent pas être combinés avec le mode multi-têtes. Si la préservation de la séparation des couleurs est activée, les couleurs qu’elle sépare restent aussi séparées sur leurs propres empilements, dans sa limite. Jusqu’à 128 couleurs d’image sont planifiées, moins pour les très grandes images ; au-delà, le modèle utilise la séquence commune : quantifiez donc les grandes palettes en 2D au préalable.
 
+## Filament pour la matière cachée
+
+Au cœur d’une impression, les couches supérieures peuvent cacher complètement la matière. Sous **Filament caché**, **Matière cachée** imprime cette matière dans un autre filament de votre profil, par exemple un filament bon marché ou abondant. Kromacut ne considère la matière comme cachée que si ce filament ne décale aucune couleur prédite de plus de ΔE 1 : une fine fondation sombre sur un filament caché clair reste donc telle quelle. **Auto** garde la fondation et le fond comme avant, tout comme le choix du filament de fondation.
+
+- En Peinture à plat et avec les empilements par région, le filament caché imprime les couches inférieures cachées de chaque couleur et le fond sous les colonnes plus courtes. C’est un objet filament de plus, nommé Filler, sauf si le même filament imprime aussi des couches visibles.
+- Avec la séquence de changements commune, seules les couches cachées sous toutes les couleurs peuvent changer, donc en général rien n’est caché. Sinon, l’impression commence avec le filament caché puis passe à la fondation.
+- En mode multi-têtes, le filament caché va sur une tête libre. Sans tête libre, il va sur une tête dont ces couches n’utilisent plus le filament, et le planning des têtes ajoute un point de changement après ces couches. S’il ne reste aucune tête libre, ces couches gardent leur propre filament, et la ligne sous le choix l’indique.
+- La ligne sous le choix indique la part du modèle imprimée par le filament caché et combien d’échanges ou de changements d’outil il ajoute ou économise. Elle signale aussi quand une couche contient plus de filaments que **Filaments max. par couche**.
+
+Changer le filament caché marque le modèle comme obsolète sans relancer Auto-paint : reconstruisez-le pour l’appliquer. L’aperçu 3D affiche ces parties dans sa couleur, et la plage de couches les montre à l’intérieur du modèle. Les instructions d’impression ajoutent un encadré **Filament caché** qui indique quoi charger.
+
 ## Impression multi-têtes
 
 Activez le mode multi-têtes dans Auto-paint, puis choisissez 2 à 8 têtes et une profondeur de recherche. La construction analyse les ordres de filaments en arrière-plan et attribue à chaque région de l’image son propre filament à chaque couche. L’aperçu montre le mélange simulé ; les couleurs physiques montrent le filament réel. Le mode multi-têtes et Flat Paint sont incompatibles.

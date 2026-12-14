@@ -9,6 +9,8 @@ import type {
     AutoPaintRepeatLimit,
     AutoPaintTransitionOpacity,
     Filament,
+    FillerSummary,
+    InstructionFiller,
     MultiHeadRoutingPlan,
     RegionStackPlan,
     SmoothMeshingStrength,
@@ -31,6 +33,7 @@ import {
 } from './autoPaintInputs.ts';
 import { reconcileColorSliceHeight } from './colorSliceHeight.ts';
 import type { Export3MFOptions } from './export3mf.ts';
+import { applyFillerToBuild, createFillerModel } from './fillerFilament.ts';
 import {
     getMultiHeadRoutingPlan,
     multiHeadBuildSnapshot,
@@ -86,6 +89,11 @@ export interface HeadlessAutoPaintSettings {
     multiHeadCount: number;
     multiHeadSearchDepth: 'fast' | 'balanced' | 'thorough';
     multiHeadColorMode: 'luminance' | 'color';
+    /**
+     * Filament that prints hidden material (#275); null, or an ID the
+     * filament list lacks, is Auto: the stack's own foundation and backing.
+     */
+    fillerFilamentId: string | null;
 }
 
 export const DEFAULT_HEADLESS_AUTO_PAINT: HeadlessAutoPaintSettings = {
@@ -108,6 +116,7 @@ export const DEFAULT_HEADLESS_AUTO_PAINT: HeadlessAutoPaintSettings = {
     multiHeadCount: 4,
     multiHeadSearchDepth: 'balanced',
     multiHeadColorMode: 'luminance',
+    fillerFilamentId: null,
 };
 
 export interface HeadlessImage {
@@ -265,7 +274,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         }
     }
 
-    const state = multiHeadBuildSnapshot(
+    const routed = multiHeadBuildSnapshot(
         {
             paintMode: 'autopaint',
             filaments,
@@ -294,6 +303,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
             multiHeadCount: autoPaint.multiHeadCount,
             multiHeadSearchDepth: autoPaint.multiHeadSearchDepth,
             multiHeadColorMode: autoPaint.multiHeadColorMode,
+            fillerFilamentId: autoPaint.fillerFilamentId,
             colorSliceHeights: sliceData.colorSliceHeights,
             colorOrder: sliceData.colorOrder,
             filteredSwatches: sliceData.virtualSwatches,
@@ -310,6 +320,8 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
         },
         activeResult
     );
+    // The filler relabels hidden material; it never changes the stack.
+    const state = applyFillerToBuild(routed);
     if (multiHeadRequested && !state.multiHeadMode) {
         notices.push(
             activeResult
@@ -373,6 +385,14 @@ export function modelBuildSettingsFromState(state: ThreeDControlsStateShape): Mo
         flatPaint: autoPaint && !!state.flatPaint,
         flatPaintFaceUp: !!state.flatPaintFaceUp,
         regionStackPlan: autoPaint ? state.regionStackPlan : undefined,
+        filler:
+            autoPaint && state.builtFiller && state.autoPaintResult?.finalStack
+                ? createFillerModel(
+                      state.builtFiller,
+                      state.autoPaintResult.finalStack,
+                      state.filaments
+                  )
+                : undefined,
     };
 }
 
@@ -396,6 +416,21 @@ export function export3mfOptionsFromState(
     };
 }
 
+/**
+ * The built filler as Print Instructions describe it, with what the model build reported it
+ * does when that build used the same filler.
+ */
+export function stateInstructionFiller(
+    state: ThreeDControlsStateShape,
+    summary?: FillerSummary | null
+): InstructionFiller | undefined {
+    if (state.paintMode !== 'autopaint' || !state.builtFiller) return undefined;
+    return {
+        ...state.builtFiller,
+        summary: summary?.filamentId === state.builtFiller.filamentId ? summary : undefined,
+    };
+}
+
 /** The print instructions' swaps for a built state. */
 export function buildStateSwapPlan(state: ThreeDControlsStateShape): SwapEntry[] {
     const autoPaint = state.paintMode === 'autopaint';
@@ -406,9 +441,10 @@ export function buildStateSwapPlan(state: ThreeDControlsStateShape): SwapEntry[]
         layerHeight: state.layerHeight,
         slicerFirstLayerHeight: state.slicerFirstLayerHeight,
         paintMode: state.paintMode,
-        autoPaintLayers: state.multiHeadMode
-            ? (state.patchedTransitionZones ?? state.autoPaintResult?.layers)
-            : state.autoPaintResult?.layers,
+        autoPaintLayers: state.autoPaintResult?.layers,
+        patchedTransitionZones: state.multiHeadMode ? state.patchedTransitionZones : undefined,
+        finalStackLayers: state.autoPaintResult?.finalStack?.layers,
+        filler: stateInstructionFiller(state),
         multiFilamentLayers: autoPaint && (!!state.flatPaint || !!state.regionStackPlan),
     });
 }
@@ -430,7 +466,9 @@ export function buildStateHeadSchedule(
 /** The print instructions text for a built state, as the panel's Copy button gives it. */
 export function buildStatePrintInstructionsText(
     state: ThreeDControlsStateShape,
-    translator: PrintInstructionsTranslator
+    translator: PrintInstructionsTranslator,
+    /** What the model build reported the filler does (see ModelBuildResult). */
+    fillerSummary?: FillerSummary | null
 ): string {
     const autoPaint = state.paintMode === 'autopaint';
     return buildPrintInstructionsText(
@@ -447,6 +485,7 @@ export function buildStatePrintInstructionsText(
             flatPaintFaceUp: !!state.flatPaintFaceUp,
             regionStacks: !!state.regionStackPlan && autoPaint,
             smoothMeshingStrength: state.smoothMeshingStrength,
+            filler: stateInstructionFiller(state, fillerSummary),
         },
         translator
     );

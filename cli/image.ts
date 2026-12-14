@@ -4,7 +4,7 @@
  * orientation applied, as browsers do). Pixels are read as stored: embedded ICC profiles and
  * gamma chunks are not converted, so give sRGB images for the same colors as the app.
  */
-import { crc32 as zlibCrc32, deflateSync, inflateSync } from 'node:zlib';
+import { crc32 as zlibCrc32, inflateSync } from 'node:zlib';
 import jpeg from 'jpeg-js';
 import { CliError } from './errors.ts';
 
@@ -271,48 +271,17 @@ function decodePng(bytes: Uint8Array, label: string): RgbaImage {
     return { width, height, data: out };
 }
 
-// ---------------------------------------------------------------- PNG encode
-
 function crc32(data: Uint8Array): number {
     return zlibCrc32(data) >>> 0;
 }
 
-function pngChunk(type: string, data: Uint8Array): Uint8Array {
-    const head = new Uint8Array(8);
-    const view = new DataView(head.buffer);
-    view.setUint32(0, data.length);
-    const typeBytes = new TextEncoder().encode(type);
-    head.set(typeBytes, 4);
-    const tail = new Uint8Array(4);
-    new DataView(tail.buffer).setUint32(0, zlibCrc32(data, zlibCrc32(typeBytes)) >>> 0);
-    return Buffer.concat([head, data, tail]);
-}
+// ---------------------------------------------------------------- PNG encode
 
-/** An 8-bit RGBA PNG; deterministic for the same pixels. */
-export function encodePng(image: RgbaImage): Uint8Array {
-    const { width, height, data } = image;
-    const header = new Uint8Array(13);
-    const view = new DataView(header.buffer);
-    view.setUint32(0, width);
-    view.setUint32(4, height);
-    header.set([8, 6, 0, 0, 0], 8);
-    const stride = width * 4;
-    const raw = new Uint8Array((stride + 1) * height);
-    for (let y = 0; y < height; y++) {
-        const row = y * (stride + 1);
-        raw[row] = 1; // Sub filter: cheap and compresses flat quantized art well.
-        for (let i = 0; i < stride; i++) {
-            const value = data[y * stride + i];
-            raw[row + 1 + i] = (value - (i >= 4 ? data[y * stride + i - 4] : 0)) & 0xff;
-        }
-    }
-    return Buffer.concat([
-        new Uint8Array(PNG_SIGNATURE),
-        pngChunk('IHDR', header),
-        pngChunk('IDAT', deflateSync(raw, { level: 9 })),
-        pngChunk('IEND', new Uint8Array(0)),
-    ]);
-}
+/**
+ * A lossless PNG (RGB when every pixel is opaque); deterministic for the same pixels. The same
+ * encoder the 3MF export uses for its embedded image and thumbnails.
+ */
+export { encodePng } from '../src/lib/png.ts';
 
 // ---------------------------------------------------------------- JPEG decode
 

@@ -532,6 +532,7 @@ export function resolveAutoPaintSettings(
                 multiHeadCount: working.multiHeadCount,
                 multiHeadSearchDepth: working.multiHeadSearchDepth,
                 multiHeadColorMode: working.multiHeadColorMode,
+                fillerFilamentId: working.fillerFilamentId,
             }).filter(([, value]) => value !== undefined)
         ),
     };

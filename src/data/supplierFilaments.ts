@@ -1,4 +1,5 @@
 import type { Palette } from './palettes.ts';
+import type { FilamentMaterial, ReferenceFilament } from '../types/index.ts';
 import type { AutoPaintProfile } from '../lib/profileManager.ts';
 import { CURRENT_PROFILE_VERSION, sanitizeProfileFilament } from '../lib/profileManager.ts';
 import snapmakerFilaments from './snapmakerU1Filaments.json' with { type: 'json' };
@@ -29,6 +30,8 @@ export interface SupplierSet {
     id: string;
     brand: string;
     line: string;
+    /** Base polymer, for the filament matcher's material filter. */
+    material: FilamentMaterial;
     /** Official product line or color chart. */
     manufacturerUrl: string;
     source: {
@@ -46,6 +49,7 @@ const LEGACY_TEMPLATE_SETS: SupplierSet[] = [
         id: 'bambu-pla-basic',
         brand: 'Bambu Lab',
         line: 'PLA Basic',
+        material: 'PLA',
         manufacturerUrl:
             'https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf',
         source: {
@@ -96,6 +100,7 @@ export const SUPPLIER_SETS: SupplierSet[] = [
         id: 'polymaker-panchroma-basic',
         brand: 'Polymaker',
         line: 'Panchroma Basic PLA',
+        material: 'PLA',
         manufacturerUrl: 'https://shop.polymaker.com/products/panchroma-pla',
         source: {
             url: 'https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9/data/panchroma/PLA/basic_pla',
@@ -146,6 +151,7 @@ export const SUPPLIER_SETS: SupplierSet[] = [
         id: 'prusament-pla-solid',
         brand: 'Prusament',
         line: 'PLA',
+        material: 'PLA',
         manufacturerUrl: 'https://prusament.com/materials/pla/',
         source: {
             url: 'https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9/data/prusament/PLA/pla',
@@ -289,6 +295,7 @@ export const SUPPLIER_SETS: SupplierSet[] = [
         id: 'prusament-petg-solid',
         brand: 'Prusament',
         line: 'PETG',
+        material: 'PETG',
         manufacturerUrl: 'https://prusament.com/materials/prusament-petg/',
         source: {
             url: 'https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9/data/prusament/PETG/petg',
@@ -384,6 +391,7 @@ export const SUPPLIER_SETS: SupplierSet[] = [
         id: 'sunlu-pla-classic',
         brand: 'SUNLU',
         line: 'PLA Classic',
+        material: 'PLA',
         manufacturerUrl: 'https://www.sunlu.com/products/pla-classic-filament',
         source: {
             url: 'https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9/data/sunlu/PLA/pla_classic',
@@ -413,6 +421,7 @@ export const SUPPLIER_SETS: SupplierSet[] = [
         id: 'elegoo-pla-rfid',
         brand: 'ELEGOO',
         line: 'PLA (RFID)',
+        material: 'PLA',
         manufacturerUrl: 'https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg',
         source: {
             url: 'https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data',
@@ -457,6 +466,21 @@ export const SUPPLIER_PALETTES: Palette[] = SUPPLIER_SETS.map((set) => ({
     group: 'supplier',
     colorNames: set.filaments.map((f) => f.name),
 }));
+
+/**
+ * Every supplier color as one flat catalog for the filament matcher. Each entry keeps its
+ * set's stable ID, so a stored choice never depends on where the color sits in the list.
+ */
+export const REFERENCE_FILAMENTS: ReferenceFilament[] = SUPPLIER_SETS.flatMap((set) =>
+    set.filaments.map((f) => ({
+        id: f.id,
+        name: f.name,
+        hex: f.hex,
+        brand: set.brand,
+        line: set.line,
+        material: set.material,
+    }))
+);
 
 /**
  * Supplier sets as read-only auto-paint profile templates. Never persisted to

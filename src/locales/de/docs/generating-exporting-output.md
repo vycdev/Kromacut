@@ -50,6 +50,8 @@ Bei **Flat Paint** bietet das Downloadmenü nur 3MF an: Das Modell enthält je e
 
 Erfolgreiche **Mehrkopf**-Modelle bieten ebenfalls nur 3MF an, weil STL ihre Druckkopfzuweisungen nicht speichern kann. Fällt der Aufbau auf ein normales Einkopfmodell zurück, steht STL weiterhin zur Verfügung.
 
+Jede 3MF-Datei enthält außerdem das 2D-Bild, aus dem das Modell erstellt wurde, mit deinen Bearbeitungen und reduzierten Farben, als verlustfreies PNG in voller Größe unter `Metadata/kromacut-source.png`. Eine 3MF-Datei ist ein ZIP-Archiv: Öffne sie mit einem Archivprogramm oder kopiere sie und benenne die Kopie so um, dass sie auf `.zip` endet, um das Bild herauszuholen. Eine verkleinerte Kopie des Bildes dient als Vorschau der Datei. Dateibrowser, die 3MF-Miniaturen anzeigen, und Slicer wie Bambu Studio und Orca-basierte Slicer können so das Motiv statt eines leeren Modells zeigen. Ein Slicer, der das Projekt erneut speichert, kann diese Vorschau durch sein eigenes Rendering ersetzen und das PNG weglassen. Behalte daher die von Kromacut exportierte 3MF-Datei, wenn du das Bild brauchst.
+
 ## Druckanweisungen
 
 Der Bereich **Druckanweisungen** enthält:
