@@ -357,5 +357,23 @@
     "photoSampleFailed": "Foto konnte nicht abgetastet werden",
     "matrixSaveFailed": "Stack Matrix konnte nicht gespeichert werden",
     "matrixDeleteFailed": "Stack Matrix konnte nicht gelöscht werden"
+  },
+  "heads": {
+    "empty": "LEER",
+    "headLoad": "K{{head}} {{filament}}",
+    "headSwap": "K{{head}} {{from}} → {{to}}",
+    "beforePrinting": "Vor dem Druck",
+    "noPause": "Keine Pause nötig: Alle Filamente passen auf die Köpfe.",
+    "pauseAtLayer": "Pause bei Schicht {{layer}} (M600), dann nachladen:",
+    "hdBatchHint": "Ein 3MF pro Charge, die auf Ihre Köpfe passt. Bei Bedarf pausiert jede Charge einmal oben an der Basis, damit Sie die Keilfarben laden können.",
+    "hdPrinterInfo": "Drucker mit {{heads}} Druckköpfen (aus dem Mehrkopfmodus). Keile: {{wedges}} · Chargen: {{batches}}",
+    "batchTitle": "Charge {{index}} von {{total}}",
+    "batchWedges": "Keile: {{wedges}}",
+    "saved": "Gespeichert",
+    "slicerHint": "Wählen Sie im Slicer ein Druckerprofil mit {{heads}} Köpfen. Jeder Kopf zeigt das Filament, mit dem er beginnt.",
+    "proofSchedule": "Druckkopfplan ({{heads}} Druckköpfe)",
+    "matrixChoose": "2–{{max}} in Profilreihenfolge auswählen.",
+    "matrixPinned": "Drucker mit {{heads}} Köpfen (aus dem Mehrkopfmodus): Jedes Filament druckt auf einem eigenen Kopf, ohne Pausen.",
+    "matrixTooMany": "Diese Matrix nutzt {{filaments}} Filamente, mehr als Ihre {{heads}} Köpfe, und wird daher als Einzeldüsen-/AMS-Datei heruntergeladen."
   }
 }

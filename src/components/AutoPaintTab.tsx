@@ -1661,6 +1661,11 @@ export default function AutoPaintTab({
                 onApply={handleApplyCalibration}
                 initialSurface={calibrationInitialSurface}
                 initialFilamentId={calibrationInitialFilamentId}
+                heads={
+                    multiHeadMode && Number.isInteger(multiHeadCount) && multiHeadCount >= 2
+                        ? multiHeadCount
+                        : undefined
+                }
             />
         </TabsContent>
     );

@@ -51,7 +51,8 @@ import {
     type PaletteProofCandidateRole,
     type PaletteProofTargetColorMode,
 } from '../lib/paletteProof';
-import { exportPaletteProof3MF } from '../lib/paletteProofExport';
+import { exportPaletteProof3MF, paletteProofHeadPlan } from '../lib/paletteProofExport';
+import CalibrationHeadLoads from './CalibrationHeadLoads';
 import { groupPaletteProofRecords, paletteProofTargetSetKey } from '../lib/paletteProofGroups';
 import { buildPaletteProofHistory } from '../lib/paletteProofHistory';
 import type { AutoPaintProfile } from '../lib/profileManager';
@@ -62,6 +63,8 @@ interface PaletteProofPanelProps {
     imageCanvas?: HTMLCanvasElement | null;
     profile?: AutoPaintProfile;
     profileManager: ProfileManagerState;
+    /** Head count of a multi-head printer when Auto-paint's Multi-head mode is on. */
+    heads?: number;
 }
 
 type PanelView = 'proof' | 'results';
@@ -203,6 +206,7 @@ export default function PaletteProofPanel({
     imageCanvas,
     profile,
     profileManager,
+    heads,
 }: PaletteProofPanelProps) {
     const {
         isDirty: profileDirty,
@@ -392,6 +396,25 @@ export default function PaletteProofPanel({
         () => new Map(selectedSpec?.cells.map((cell) => [cell.id, cell]) ?? []),
         [selectedSpec]
     );
+    // Multi-head: which filament each head holds, and the reload pauses.
+    const headPlan = useMemo(() => {
+        if (heads === undefined || !selectedSnapshot || !selectedSpec?.comparisonEnabled) {
+            return null;
+        }
+        try {
+            return paletteProofHeadPlan(selectedSnapshot, selectedSpec, heads);
+        } catch {
+            return null;
+        }
+    }, [heads, selectedSnapshot, selectedSpec]);
+    const describeHeadFilament = (id: string) => {
+        const filament = profile?.filaments.find((candidate) => candidate.id === id);
+        const layer = selectedSnapshot?.layers.find((candidate) => candidate.filamentId === id);
+        return {
+            name: filament?.name || layer?.filamentColor || id,
+            color: filament?.color ?? layer?.filamentColor ?? 'transparent',
+        };
+    };
     const prefixesByKey = useMemo(() => {
         if (selectedRecord) {
             return new Map(
@@ -435,7 +458,7 @@ export default function PaletteProofPanel({
         setSaved(false);
 
         try {
-            const blob = await exportPaletteProof3MF(selectedSnapshot, selectedSpec);
+            const blob = await exportPaletteProof3MF(selectedSnapshot, selectedSpec, { heads });
             const result = await saveBlobToFile(blob, {
                 defaultFileName: `kromacut-palette-proof-${selectedSpec.id.slice(-8)}.3mf`,
                 extension: '3mf',
@@ -927,6 +950,18 @@ export default function PaletteProofPanel({
                     </Button>
                 )}
             </div>
+
+            {headPlan && (
+                <div
+                    className="space-y-1.5 rounded-md border border-border/60 bg-muted/20 p-2"
+                    data-testid="palette-proof-head-schedule"
+                >
+                    <p className="text-[11px] font-semibold">
+                        {t('heads.proofSchedule', { heads })}
+                    </p>
+                    <CalibrationHeadLoads plan={headPlan} describe={describeHeadFilament} />
+                </div>
+            )}
 
             {selectedRecord && pendingDeleteProofId === selectedRecord.id && (
                 <div

@@ -75,6 +75,8 @@ Use the displayed **regular layer height**, **first-layer height**, and **swap a
 
 On desktop, both wedge formats open **Save As**; in the browser, they use the normal download behavior. Wait for the export to finish before changing settings or entering results. Cancelling Save As or a failed export leaves the previous successfully downloaded wedge plan unchanged; if saving fails, an error appears so you can retry.
 
+**Multi-head printers:** with **Multi-head mode** on in Auto-paint, **3MF** splits the selected reads into batches that fit on your heads, with a **Download 3MF** button for each batch. Before printing, load the listed filament into each numbered head. When the bases and wedge colors don't all fit at once, the batch pauses once (M600) at the first wedge layer: reload only the marked heads, then resume. In the slicer, select a printer profile with the same number of heads; each head shows the filament it starts with. **STL** works as on any printer.
+
 ### 3. Compare And Save
 
 View the printed wedge face-up under your intended front lighting. The tab marks the one-layer end. Compare each patch to the reference rail beside it, not to a phone photograph or an on-screen swatch.
@@ -126,6 +128,8 @@ Selected colors stay bright wherever they occur in the image; unselected regions
 The **Proof map** and **Results** views use one target per row, with candidates A–E running left to right. Numbers identify the target row. **F** means the shared foundation reference, not a sixth candidate color or another filament. Compare it to the exposed foundation margin.
 
 **Download 3MF** exports the coupon and, for a clean named profile, saves its identity and recipe map. After saving, the target selection and counts are locked so results cannot silently refer to a different print. Keep it face-up at 100% scale, use the embedded regular and first-layer heights, verify filament assignments, and use the missing top-left corner to orient it. The default 8-target × 5-candidate coupon is 44 × 68 mm. It has touching 8 mm patches over a continuous foundation, so boundaries can be less obvious than in the on-screen grid.
+
+With **Multi-head mode** on, the proof shows a **Head schedule**: the filament to load on each head and any reload pauses. The 3MF prints each layer on its scheduled head and adds an M600 pause at each reload.
 
 ### Record What You Actually See
 
@@ -191,6 +195,8 @@ Cells are fixed at 5 mm and gapless, with an added marker border; for example, a
 On desktop, cancelling Save As does not create a new saved plan. In the browser, the plan is recorded when the download starts. Check for storage-error messages, and keep the 3MF. A saved board freezes its layer heights, backing, and recipe map: later setting changes do not redesign it, and **Download 3MF** on that record exports the original board again.
 
 Print face-up at 100% scale with the exact layer heights and filament assignments. A first layer below the regular layer height is normalized to the regular height. The foundation remains one layer at that effective first-layer height; it is not thickened to reach an opacity target. Older saved boards retain their original foundation, including any extra foundation layers. This is a physical calibration artifact, so changing its Z scale or material mapping invalidates what the cells are supposed to measure.
+
+With **Multi-head mode** on, every matrix layer can need every filament, so you can choose at most as many filaments as you have heads. Each filament prints on its own head, with no pauses. A saved board with more filaments than heads downloads as a single-nozzle/AMS file.
 
 ### Load And Align A Photo
 

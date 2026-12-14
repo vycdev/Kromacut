@@ -63,6 +63,8 @@ After a successful build, the preview shows each region's routed, simulated colo
 
 Use a compatible multi-head printer. Verify head mapping, first-layer and regular layer heights, and pause handling in your slicer before printing. One checkpoint can require reloading several heads.
 
+Calibration prints use the same head count. See [Calibration workflows](calibration-workflows) for the Hiding Distance batches, the Palette Proof head schedule, and the Stack Matrix filament limit.
+
 ## Fallback and Rebuilding
 
 If analysis fails, finds no usable layout that improves the normal stack, or predicts too small an improvement to justify the head swaps, the build produces a normal single-head model with a notice and its original start color and swap instructions. Try different filaments, a different head count, or another search depth, then rebuild.

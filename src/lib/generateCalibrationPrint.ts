@@ -18,6 +18,9 @@
  *    filament change (base -> color, above the base) prints it on any machine.
  *  - 3MF: one or more tiles, each as a base object + a color object, with parts
  *    assigned to real profile-filament slots (no invented base), for AMS printers.
+ *    For a multi-head printer, one 3MF holds one batch that fits on the heads
+ *    (see calibrationHeadPlan.ts): parts go to physical heads, and a reload pause
+ *    at the top of the base swaps base filaments for wedge colors when needed.
  *
  * No Three.js dependency.
  */
@@ -34,6 +37,7 @@ import {
 } from './calibration3mf.ts';
 import { normalizeHexColor } from './colorUtils.ts';
 import { escapeXmlAttribute } from './xml.ts';
+import { headPauseLayers, planCalibrationTileHeads } from './calibrationHeadPlan.ts';
 import {
     CALIBRATION_CORNER_RADIUS_MM,
     CALIBRATION_CORNER_SEGMENTS,
@@ -341,7 +345,8 @@ function centerMeshesXY(meshes: IndexedMesh[]) {
 export async function generateCalibration3mf(
     tiles: CalibrationTile[],
     options: CalibrationPrintOptions,
-    profileFilaments: CalibrationProfileFilament[]
+    profileFilaments: CalibrationProfileFilament[],
+    multiHead?: { heads: number }
 ): Promise<Blob> {
     // Slots follow the profile order so they line up with the user's AMS/machine
     // (slot 1 = profile filament 1, etc.) — this keeps the base off slot 1, which
@@ -369,6 +374,14 @@ export async function generateCalibration3mf(
 
     const baseMaterialsXml = slotColors.map((hex, i) => materialXml(slotNames[i], hex)).join('');
 
+    // Multi-head: the whole batch must fit on the heads; parts print on physical
+    // heads instead of profile slots, and materials keep the real filament colors.
+    const headPlan = multiHead ? planCalibrationTileHeads(tiles, multiHead.heads, options) : null;
+    const basePhaseHeads = headPlan?.phaseHeads[0];
+    const wedgePhaseHeads = headPlan?.phaseHeads[headPlan.phaseHeads.length - 1];
+    const colorById = new Map<string, string>();
+    for (const [id, slot] of slotForId) colorById.set(id, slotColors[slot - 1]);
+
     // Every filament uses the same geometry. Only materials and placement differ.
     const { baseBoxes, colorBoxes } = buildTileGeometry(options);
     const baseMesh = buildMesh(baseBoxes);
@@ -393,8 +406,17 @@ export async function generateCalibration3mf(
         const colorObjId = nextId++;
         const tileObjId = nextId++;
 
-        const base = calibrationPart(baseObjId, 'Base', baseSlot, baseXml);
-        const color = calibrationPart(colorObjId, tile.name, colorSlot, colorXml);
+        const colorExtruder = wedgePhaseHeads?.get(tile.filamentId) ?? colorSlot;
+        const baseExtruder =
+            basePhaseHeads?.get(tile.baseFilamentId) ?? (headPlan ? colorExtruder : baseSlot);
+        const base = calibrationPart(baseObjId, 'Base', baseExtruder, baseXml, baseSlot - 1);
+        const color = calibrationPart(
+            colorObjId,
+            tile.name,
+            colorExtruder,
+            colorXml,
+            colorSlot - 1
+        );
         objects.push(
             base.object,
             color.object,
@@ -408,7 +430,7 @@ export async function generateCalibration3mf(
         settingObjects.push(
             ` <object id="${tileObjId}">\n` +
                 `  <metadata key="name" value="${escapeXmlAttribute(tile.name)}"/>\n` +
-                `  <metadata key="extruder" value="${colorSlot}"/>\n` +
+                `  <metadata key="extruder" value="${colorExtruder}"/>\n` +
                 base.settings +
                 color.settings +
                 ` </object>\n`
@@ -445,11 +467,28 @@ export async function generateCalibration3mf(
         ` </plate>\n` +
         `</config>`;
 
+    const firstLayerHeight = Math.max(options.layerHeight, options.firstLayerHeight);
+    if (headPlan) {
+        // One extruder slot per head, showing the filament it starts with.
+        const headColors = headPlan.events[0].loads.map((id) => colorById.get(id) ?? '#FFFFFF');
+        return calibrationArchive(
+            model,
+            modelSettings,
+            headColors,
+            options.layerHeight,
+            firstLayerHeight,
+            undefined,
+            {
+                heads: headPlan.heads,
+                pauses: headPauseLayers(headPlan, (id) => colorById.get(id)),
+            }
+        );
+    }
     return calibrationArchive(
         model,
         modelSettings,
         slotColors,
         options.layerHeight,
-        Math.max(options.layerHeight, options.firstLayerHeight)
+        firstLayerHeight
     );
 }

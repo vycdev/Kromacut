@@ -75,6 +75,8 @@ Usa exactamente **altura normal**, **primera capa** y **cambio después de capa 
 
 En escritorio ambos formatos abren **Guardar como**; en navegador siguen la descarga normal. Espera a terminar antes de cambiar ajustes o introducir resultados. Cancelar o un fallo conserva el último plan descargado con éxito; si falla el guardado aparece un error para reintentar.
 
+**Impresoras multicabezal:** con el **Modo multicabezal** activado en Auto-paint, **3MF** divide las lecturas elegidas en lotes que caben en tus cabezales, con un botón **Descargar 3MF** por lote. Antes de imprimir, carga el filamento indicado en cada cabezal numerado. Si las bases y los colores de la cuña no caben todos a la vez, el lote se pausa una vez (M600) en la primera capa de la cuña: recarga solo los cabezales marcados y continúa. En el laminador, elige un perfil de impresora con el mismo número de cabezales; cada cabezal muestra el filamento con el que empieza. **STL** funciona como en cualquier impresora.
+
 ### 3. Comparar y guardar
 
 Observa la cuña boca arriba con la luz frontal prevista. La pestaña marca el extremo de una capa. Compara cada casilla con su franja contigua, no con una foto de teléfono ni muestra de pantalla.
@@ -126,6 +128,8 @@ Los colores elegidos siguen brillantes donde aparezcan; lo no seleccionado se at
 **Mapa de prueba** y **Resultados** usan un objetivo por fila y candidatos A–E de izquierda a derecha. Los números identifican la fila. **F** es la referencia compartida de fundación, no un sexto color ni otro filamento. Compárala con el margen expuesto de fundación.
 
 **Descargar 3MF** exporta la probeta y, para un perfil nombrado sin cambios pendientes, guarda identidad y mapa de recetas. Tras guardar, selección y recuentos se bloquean para evitar que los resultados aludan silenciosamente a otra impresión. Mantén boca arriba al 100 %, usa alturas integradas, verifica filamentos y orienta con la esquina superior izquierda ausente. La probeta por defecto de 8 objetivos × 5 candidatos mide 44 × 68 mm. Las casillas de 8 mm se tocan sobre fundación continua, por lo que los límites pueden ser menos evidentes que en pantalla.
+
+Con el **Modo multicabezal** activado, la prueba muestra un **Programa de cabezales**: el filamento que va en cada cabezal y las pausas de recarga. El 3MF imprime cada capa con su cabezal previsto y añade una pausa M600 en cada recarga.
 
 ### Registrar lo que realmente ves
 
@@ -191,6 +195,8 @@ Las celdas son de 5 mm sin huecos, con borde de marcadores; una cuadrícula de d
 En escritorio, cancelar Guardar como no crea plan. En navegador se registra al iniciar descarga. Revisa errores de almacenamiento y conserva el 3MF. El registro congela alturas, respaldo y recetas: cambios posteriores no lo rediseñan y **Descargar 3MF** vuelve a exportar la placa original.
 
 Imprime boca arriba al 100 % con alturas y filamentos exactos. Una primera capa menor que la normal se eleva a esta. La fundación sigue siendo una capa a esa altura efectiva, no se engrosa para opacidad. Placas antiguas conservan fundación y capas extra originales. Es un objeto de calibración física: cambiar escala Z o materiales invalida lo que deben medir las celdas.
+
+Con el **Modo multicabezal** activado, cada capa de la matriz puede necesitar todos los filamentos, así que puedes elegir como máximo tantos filamentos como cabezales tengas. Cada filamento se imprime con su propio cabezal, sin pausas. Una placa guardada con más filamentos que cabezales se descarga como archivo de una boquilla/AMS.
 
 ### Cargar y alinear una foto
 

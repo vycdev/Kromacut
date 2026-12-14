@@ -75,6 +75,8 @@ Usa esattamente l’**altezza degli strati regolari**, l’**altezza del primo s
 
 Su desktop, entrambi i formati del cuneo aprono **Salva con nome**; nel browser usano il normale comportamento di download. Attendi il completamento dell’esportazione prima di modificare le impostazioni o inserire risultati. Annullare Salva con nome o un’esportazione non riuscita lascia invariato il precedente piano del cuneo scaricato correttamente; se il salvataggio non riesce, compare un errore per consentirti di riprovare.
 
+**Stampanti multi-testa:** con la **Modalità multi-testa** attiva in Auto-paint, **3MF** divide le letture scelte in lotti che stanno sulle tue teste, con un pulsante **Scarica 3MF** per ogni lotto. Prima di stampare, carica il filamento indicato in ogni testa numerata. Se basi e colori del cuneo non stanno tutti insieme, il lotto si ferma una volta (M600) al primo strato del cuneo: ricarica solo le teste segnate, poi riprendi. Nello slicer, scegli un profilo di stampante con lo stesso numero di teste; ogni testa mostra il filamento con cui parte. **STL** funziona come su qualsiasi stampante.
+
 ### 3. Confronta e salva
 
 Osserva il cuneo stampato con la faccia rivolta verso l’alto sotto l’illuminazione frontale prevista. La linguetta indica l’estremità con un solo strato. Confronta ogni tacca con la striscia di riferimento accanto, non con una fotografia sul telefono o un campione sullo schermo.
@@ -126,6 +128,8 @@ I colori selezionati restano luminosi ovunque compaiano nell’immagine; le regi
 Le viste **Mappa della prova** e **Risultati** usano un obiettivo per riga, con i candidati A–E da sinistra a destra. I numeri identificano la riga dell’obiettivo. **F** indica il riferimento della base comune, non un sesto colore candidato o un altro filamento. Confrontalo con il margine esposto della base.
 
 **Scarica 3MF** esporta il campione e, per un profilo con nome e senza modifiche, ne salva l’identità e la mappa delle ricette. Dopo il salvataggio, la selezione e il numero degli obiettivi vengono bloccati affinché i risultati non possano riferirsi silenziosamente a una stampa diversa. Mantienilo con la faccia rivolta verso l’alto in scala 100%, usa le altezze incorporate degli strati regolari e del primo strato, verifica le assegnazioni dei filamenti e orientalo usando l’angolo mancante in alto a sinistra. Il campione predefinito da 8 obiettivi × 5 candidati misura 44 × 68 mm. Ha tacche adiacenti da 8 mm sopra una base continua, quindi i confini possono essere meno evidenti rispetto alla griglia sullo schermo.
+
+Con la **Modalità multi-testa** attiva, la prova mostra un **Programma delle teste**: il filamento da caricare in ogni testa e le eventuali pause di ricarica. Il 3MF stampa ogni strato con la testa prevista e aggiunge una pausa M600 a ogni ricarica.
 
 ### Registra ciò che vedi realmente
 
@@ -191,6 +195,8 @@ Le celle hanno dimensioni fisse di 5 mm e non hanno spazi tra loro, con un bordo
 Su desktop, annullare Salva con nome non crea un nuovo piano salvato. Nel browser, il piano viene registrato quando inizia il download. Controlla eventuali messaggi di errore di archiviazione e conserva il 3MF. Una tavola salvata fissa le proprie altezze di strato, il supporto e la mappa delle ricette: modificare successivamente le impostazioni non la riprogetta e **Scarica 3MF** su quella registrazione esporta di nuovo la tavola originale.
 
 Stampa con la faccia rivolta verso l’alto in scala 100%, con le esatte altezze di strato e assegnazioni dei filamenti. Un primo strato inferiore all’altezza degli strati regolari viene normalizzato all’altezza regolare. La base resta un solo strato a quell’altezza effettiva del primo strato; non viene ispessita per raggiungere un obiettivo di opacità. Le tavole salvate precedenti mantengono la base originale, compresi eventuali strati di base aggiuntivi. Questo è un oggetto fisico di calibrazione, quindi modificarne la scala Z o l’associazione dei materiali invalida ciò che le celle dovrebbero misurare.
+
+Con la **Modalità multi-testa** attiva, ogni strato della matrice può richiedere tutti i filamenti, quindi puoi scegliere al massimo tanti filamenti quante sono le teste. Ogni filamento stampa con la propria testa, senza pause. Una tavola salvata con più filamenti che teste viene scaricata come file a ugello singolo/AMS.
 
 ### Carica e allinea una foto
 
