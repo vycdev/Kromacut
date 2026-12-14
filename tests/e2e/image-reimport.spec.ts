@@ -15,6 +15,11 @@ test('@smoke the same source file can be reloaded after resizing', async ({ page
     // file picker will generate the event rather than silently ignoring it.
     await expect(input).toHaveValue('');
     await input.setInputFiles(source);
+    // The unsaved resize asks first; reloading the source starts a new project.
+    await page
+        .getByTestId('unsaved-project-dialog')
+        .getByRole('button', { name: "Don't save", exact: true })
+        .click();
     await expect(currentSize(page)).toContainText('1024x1024');
     await expect(input).toHaveValue('');
 });

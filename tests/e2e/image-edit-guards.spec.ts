@@ -78,9 +78,11 @@ test.beforeEach(async ({ page }) => {
     });
     await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');
+    // A new image starts a new project, so each test begins with an empty history.
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 64));
     await expect(currentSize(page)).toContainText('64x64');
     await expect(resizeApply(page)).toBeEnabled();
+    await expect(undoButton(page)).toBeDisabled();
 });
 
 for (const modifier of ['Control', 'Meta']) {
@@ -238,10 +240,9 @@ for (const operation of ['quantize', 'dedither']) {
             page.getByRole('button', { name: 'Edit thresholds', exact: true })
         ).toBeEnabled();
         await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
+        // The processing result is the only step: the refused files added none.
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
         await expect(currentSize(page)).toContainText('64x64');
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('1024x1024');
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     });
 }
@@ -278,10 +279,12 @@ for (const replacement of ['import', 'quantize', 'dedither']) {
         });
         await expect(resizeApply(page)).toBeEnabled();
         await expect(currentSize(page)).toContainText(replacement === 'import' ? '48x48' : '64x64');
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('64x64');
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('1024x1024');
+        // The import started a fresh history; processing added the only step. A late
+        // resize would have added another.
+        if (replacement !== 'import') {
+            await page.getByRole('button', { name: 'Undo', exact: true }).click();
+            await expect(currentSize(page)).toContainText('64x64');
+        }
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     });
 }
@@ -307,10 +310,9 @@ for (const reenter of [false, true]) {
         await expect(currentSize(page)).toContainText('64x64');
         await expect(redo).toBeDisabled();
         if (reenter) await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
-        // History still holds only the import.
-        await undo.click();
-        await expect(currentSize(page)).toContainText('1024x1024');
+        // History is still empty after the import: the crop added no step.
         await expect(undo).toBeDisabled();
+        await expect(currentSize(page)).toContainText('64x64');
     });
 }
 
@@ -359,10 +361,9 @@ test('@smoke an import started before processing cannot land after processing co
         )
         .toBe(true);
     await expect(currentSize(page)).toContainText('64x64');
+    // Only the quantize is in history; the late import neither landed nor reset it.
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(currentSize(page)).toContainText('64x64');
-    await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(currentSize(page)).toContainText('1024x1024');
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
 });
 
@@ -407,8 +408,8 @@ for (const operation of ['quantize', 'dedither']) {
         await expect.poll(async () => (await pixels()) !== before).toBe(true);
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
         await expect.poll(pixels).toBe(before);
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('1024x1024');
+        // The text is the only step: the failed processing added none.
+        await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     });
 }
 
@@ -510,9 +511,9 @@ for (const operation of ['quantize', 'dedither']) {
         // Processing produced nothing and refused the stroke: canvas and history agree.
         await expect.poll(pixels).toBe(before);
         await page.getByTestId('touchup-tool-brush').click();
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('1024x1024');
+        // Neither the stroke nor the processing added a step to the fresh history.
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+        await expect.poll(pixels).toBe(before);
     });
 
     test(`@smoke a brush stroke in progress stops when ${operation} starts`, async ({ page }) => {
@@ -539,9 +540,9 @@ for (const operation of ['quantize', 'dedither']) {
 
         await expect.poll(pixels).toBe(before);
         await page.getByTestId('touchup-tool-brush').click();
-        await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('1024x1024');
+        // Neither the stroke nor the processing added a step to the fresh history.
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+        await expect.poll(pixels).toBe(before);
     });
 }
 

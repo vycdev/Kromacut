@@ -8,7 +8,7 @@ export const SAMPLE_IMAGE_PATH = fileURLToPath(
 
 /**
  * Loads the sample from the start screen, as an older app version preloaded it.
- * It enters history like the old starter image did, so Undo can return to it.
+ * Like any new image, it starts a fresh history, and a later image replaces it.
  */
 export async function trySample(page: Page) {
     await page.getByTestId('start-try-sample').click();

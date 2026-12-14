@@ -177,7 +177,9 @@ const setDecodeState = (
     }, patch);
 
 const heldDecodeCount = (page: Page) =>
-    page.evaluate(() => (window as unknown as { imageDecodes: DecodeState }).imageDecodes.held.length);
+    page.evaluate(
+        () => (window as unknown as { imageDecodes: DecodeState }).imageDecodes.held.length
+    );
 
 const releaseHeldDecodes = (page: Page) =>
     page.evaluate(() => {
@@ -304,12 +306,15 @@ for (const bits of [8, 16]) {
             await expect.poll(rows).toEqual([blueHex, '#000000']);
             await waitForClicksAfterDrag(page);
             await page.getByRole('button', { name: '2D', exact: true }).click();
-            await importFile(2);
+            // A new image starts a fresh history, so an unchanged bake gives Undo an
+            // imported file to return to. The baked PNG is the second URL, drawn once.
+            await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
+            await expect.poll(() => decodes(page)).toMatchObject({ draws: [fallback ? 1 : 0, 1] });
+            await expect(page.getByTestId('quantize-apply')).toBeEnabled();
             await expect.poll(rows).toEqual([blueHex, '#000000']);
             await page.getByRole('button', { name: 'Undo', exact: true }).click();
-            await expect
-                .poll(() => decodes(page))
-                .toMatchObject({ draws: [fallback ? 2 : 1, fallback ? 1 : 0] });
+            // Undo decodes the imported file again and draws it once.
+            await expect.poll(() => decodes(page)).toMatchObject({ draws: [fallback ? 2 : 1, 1] });
             await paint();
             await expect(page.getByTestId('quantize-apply')).toBeEnabled();
             expect.soft(await pixel()).toEqual(before);
@@ -318,14 +323,13 @@ for (const bits of [8, 16]) {
                 page.getByTitle(`${blueHex}  alpha:255  count:512`, { exact: true })
             ).toBeAttached();
             await page.getByRole('button', { name: 'Redo', exact: true }).click();
-            await expect
-                .poll(() => decodes(page))
-                .toMatchObject({ draws: [fallback ? 2 : 1, fallback ? 2 : 1] });
+            await expect.poll(() => decodes(page)).toMatchObject({ draws: [fallback ? 2 : 1, 2] });
             await paint();
             await expect(page.getByTestId('quantize-apply')).toBeEnabled();
             expect(await pixel()).toEqual(before);
             expect(await rows()).toEqual([blueHex, '#000000']);
-            expect(await urlCloses(page)).toEqual([fallback ? 0 : 1, fallback ? 0 : 1]);
+            // Only the imported file's history decode made a bitmap to close.
+            expect(await urlCloses(page)).toEqual([fallback ? 0 : 1, 0]);
         });
     }
 }
@@ -379,43 +383,48 @@ for (const fallback of [false, true]) {
             }
         };
         const importLoads = fallback ? 1 : 0;
-        for (let count = 1; count <= 2; count++) {
-            await page.getByTestId('image-file-input').setInputFiles({
-                name: `profiled-${count}.png`,
-                mimeType: 'image/png',
-                buffer: profiledPixels,
+        const imports = fallback ? 0 : 1;
+        await page.getByTestId('image-file-input').setInputFiles({
+            name: 'profiled.png',
+            mimeType: 'image/png',
+            buffer: profiledPixels,
+        });
+        await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('4x1');
+        await expect(page.getByTestId('quantize-apply')).toBeEnabled();
+        await expectImage();
+        await expect
+            .poll(() => decodes(page))
+            .toEqual({
+                loads: [importLoads],
+                draws: [importLoads],
+                bitmaps: imports,
+                closes: imports,
             });
-            await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText(
-                '4x1'
-            );
-            await expect(page.getByTestId('quantize-apply')).toBeEnabled();
-            await expectImage();
-            await expect
-                .poll(() => decodes(page))
-                .toEqual({
-                    loads: Array(count).fill(importLoads),
-                    draws: Array(count).fill(importLoads),
-                    bitmaps: fallback ? 0 : count,
-                    closes: fallback ? 0 : count,
-                });
-        }
+        // A new image starts a fresh history, so an unchanged bake gives Undo an
+        // imported file to return to. The baked PNG is the second URL, loaded once.
+        await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
+        await expect
+            .poll(() => decodes(page))
+            .toMatchObject({ loads: [importLoads, 1], draws: [importLoads, 1] });
+        await expect(page.getByTestId('quantize-apply')).toBeEnabled();
+        await expectImage();
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
         await expectImage();
         await expect
             .poll(() => decodes(page))
             .toMatchObject({
-                loads: [importLoads + 1, importLoads],
-                draws: [importLoads + 1, importLoads],
+                loads: [importLoads + 1, 1],
+                draws: [importLoads + 1, 1],
             });
         await page.getByRole('button', { name: 'Redo', exact: true }).click();
         await expectImage();
         await expect
             .poll(() => decodes(page))
             .toEqual({
-                loads: [importLoads + 1, importLoads + 1],
-                draws: [importLoads + 1, importLoads + 1],
-                bitmaps: fallback ? 0 : 2,
-                closes: fallback ? 0 : 2,
+                loads: [importLoads + 1, 2],
+                draws: [importLoads + 1, 2],
+                bitmaps: imports,
+                closes: imports,
             });
     });
 }
@@ -500,21 +509,26 @@ test('@smoke an obsolete imported-file history decode closes its bitmap after re
     await instrument(page);
     await page.goto('/app');
     await importRedImage(page);
-    await importRedImage(page);
+    // A new image starts a fresh history, so an unchanged bake gives Undo an imported
+    // file to return to. The baked PNG is the second URL.
+    await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
+    await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 1], draws: [0, 1] });
+    await expect(undoButton(page)).toBeEnabled();
     await setDecodeState(page, { hold: true });
     await undoButton(page).click();
     await expect.poll(() => heldDecodeCount(page)).toBe(1);
-    await expect.poll(() => decodes(page)).toMatchObject({ loads: [1, 0], draws: [0, 0] });
+    await expect.poll(() => decodes(page)).toMatchObject({ loads: [1, 1], draws: [0, 1] });
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
     await releaseHeldDecodes(page);
     await expect.poll(() => urlCloses(page)).toEqual([1, 0]);
-    expect((await decodes(page)).draws).toEqual([0, 0]);
+    expect((await decodes(page)).draws).toEqual([0, 1]);
     await expect(currentSize(page)).toContainText('No image');
     // The future entry still owns its encoded source after the current one is removed.
+    // It is a PNG, so it reloads through an image element and closes no bitmap.
     await redoButton(page).click();
-    await expect.poll(() => decodes(page)).toMatchObject({ loads: [1, 1], draws: [0, 1] });
+    await expect.poll(() => decodes(page)).toMatchObject({ loads: [1, 2], draws: [0, 2] });
     await expect(currentSize(page)).toContainText('64x48');
-    await expect.poll(() => urlCloses(page)).toEqual([1, 1]);
+    expect(await urlCloses(page)).toEqual([1, 0]);
 });
 
 test('@smoke an obsolete edit decode cannot repopulate a cleared image', async ({ page }) => {
