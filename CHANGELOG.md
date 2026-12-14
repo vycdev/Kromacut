@@ -8,12 +8,14 @@ All notable changes to Kromacut are documented in this file.
 
 - **Community showcase** - Skelly, Pizza Cat, Red Portrait and Naruto on the Snapmaker U1 pair finished prints with their artwork or Kromacut previews. Open any photo at full size or follow the links to the print notes and artwork.
 - **Closest filaments** - Click an opaque image color and choose **Closest filaments…** to see the ten nearest reference filaments by ΔE (CIEDE2000), filtered by brand and material. The image previews the chosen filament colors live. **Apply** recolors that color's opaque pixels at full resolution as one Undo step, and **Save as palette** keeps the chosen colors as a custom palette without changing the checked palettes. Reference colors are approximate sRGB chart values, not calibrated print predictions (#169).
+- **2D image in 3MF exports (#227).** Every 3MF from **Download 3MF** or **Open in Slicer**, in every build mode, includes the 2D image as it appears on the canvas, after your edits and color reduction. It is stored as a full-size lossless PNG at `Metadata/kromacut-source.png`, so you can recover the image from the file; fully transparent pixels come out as transparent black, because browsers keep canvas alpha premultiplied. The image is read in bands of rows and stored without compressing it twice, so even very large canvases export without a full extra copy in memory, and the file is still saved if the image can't be written. A scaled-down copy is the package thumbnail (`Metadata/thumbnail.png`) and the Bambu and Orca plate previews (`Metadata/plate_1.png`, `Metadata/plate_1_small.png`). File browsers and slicers that show 3MF previews can display the artwork instead of a blank model. The model, filament assignments and slicer settings in the file are unchanged.
 
 ### Changed
 
 - **Auto-paint** reuses color comparisons when merging image colors into a smaller set of printable colors. It also calculates center and edge weights in a single pass using squared distances.
 - **Smooth meshing** reuses vertex positions between smoothing passes to build detailed outlines faster.
 - **Wu quantization** now looks up each image color in a precomputed color cube and reuses variance estimates for unchanged palette regions.
+- **Experimental WebAssembly acceleration (#68)** now also runs the K-means color choice, the slowest part of K-means on photos. On a 1024×768 test photo with 465,000 colors, K-means with the switch on took 0.5 seconds instead of 2.2 seconds at 64 colors, and 1.0 seconds instead of 7.5 seconds at 256 colors. The colors are identical, and images with more than about two million colors still use JavaScript for this step.
 
 ### Fixed
 

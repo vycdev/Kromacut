@@ -95,6 +95,54 @@ test('the streaming ZIP writer rejects overlapping, duplicate and late entries',
     assert.throws(() => zip.finish(), /already finished/);
 });
 
+test('stored entries keep their bytes uncompressed and read back', async () => {
+    const zip = new StreamingZipWriter({ date: DATE });
+    const payload = patternBytes(300_000, 3);
+    const reused = new Uint8Array(1000);
+    const entry = zip.beginFile('Metadata/image.png', { store: true });
+    for (let offset = 0; offset < payload.length; offset += reused.length) {
+        // The caller reuses its buffer; the entry must keep its own copy.
+        reused.set(payload.subarray(offset, offset + reused.length));
+        entry.write(reused.subarray(0, Math.min(reused.length, payload.length - offset)));
+    }
+    entry.close();
+    zip.addFile('small.png', new Uint8Array([1, 2, 3]), { store: true });
+    zip.addFile('text.txt', 'deflated');
+    const bytes = await bytesOf(zip.finish());
+
+    const jszip = await JSZip.loadAsync(bytes, { checkCRC32: true });
+    assert.deepEqual(await jszip.file('Metadata/image.png')!.async('uint8array'), payload);
+    assert.deepEqual(await jszip.file('small.png')!.async('uint8array'), new Uint8Array([1, 2, 3]));
+    assert.deepEqual(unzipSync(bytes)['Metadata/image.png'], payload);
+    // Method 0 in the local header, and the archive holds the payload as is.
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    assert.equal(view.getUint32(0, true), 0x04034b50);
+    assert.equal(view.getUint16(8, true), 0);
+    assert.ok(bytes.length > payload.length);
+});
+
+test('an aborted entry leaves no trace and frees its name', async () => {
+    const zip = new StreamingZipWriter({ date: DATE });
+    zip.addFile('first.txt', 'one');
+    const entry = zip.beginFile('broken.png', { store: true });
+    entry.write(new Uint8Array(5000).fill(7));
+    entry.abort();
+    assert.throws(() => entry.write(new Uint8Array([1])), /already closed/);
+    entry.abort();
+    entry.close();
+    zip.addFile('last.txt', 'two');
+    const bytes = await bytesOf(zip.finish());
+    const jszip = await JSZip.loadAsync(bytes, { checkCRC32: true });
+    assert.deepEqual(Object.keys(jszip.files), ['first.txt', 'last.txt']);
+    assert.ok(bytes.length < 5000, 'the aborted bytes are not in the archive');
+
+    const reuse = new StreamingZipWriter();
+    reuse.beginFile('again.txt').abort();
+    reuse.addFile('again.txt', 'works');
+    const reread = await JSZip.loadAsync(await bytesOf(reuse.finish()));
+    assert.equal(await reread.file('again.txt')!.async('string'), 'works');
+});
+
 test('Zip64 starts exactly where a 32-bit field would hold its 0xFFFFFFFF marker', () => {
     const max = 0xffffffff;
     assert.deepEqual(entryZip64(max - 1, max - 1, max - 1), { sizes: false, offset: false });
