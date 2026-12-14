@@ -25,6 +25,8 @@ import {
 import type {
     CanvasToolPreview,
     ColorReplacementPreview,
+    NozzlePreviewResult,
+    NozzleSourceImage,
     SwatchCanvasPick,
     SwatchCanvasView,
     TouchUpTool,
@@ -62,6 +64,21 @@ export interface CanvasPreviewHandle {
         adjustmentsOverride?: Record<string, number>,
         replacements?: Record<string, string>
     ) => Promise<Blob | null>;
+    /**
+     * The adjusted image cropped to its visible pixels and sampled for the read-only nozzle
+     * preview, or null while no image is shown. Never changes the image.
+     */
+    prepareNozzleSource?: (
+        maxSide: number,
+        signal: AbortSignal
+    ) => Promise<NozzleSourceImage | null>;
+    /** Estimates one nozzle preview in the shared image worker. */
+    renderNozzlePreview?: (
+        source: NozzleSourceImage,
+        printWidthMm: number,
+        lineWidthMm: number,
+        signal: AbortSignal
+    ) => Promise<NozzlePreviewResult>;
 }
 
 interface Props {
@@ -229,6 +246,8 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             refreshPreview,
             editPreview,
             exportAdjusted,
+            nozzleSource,
+            nozzlePreview,
             previewFailed,
         } = useImageEditRenderer(imageSrc);
         const mountedRef = useRef(true);
@@ -639,7 +658,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         useEffect(() => {
             if (!touchUpTool || touchUpDisabled) return;
             const onKey = (e: KeyboardEvent) => {
-                if (e.key !== 'Escape') return;
+                if (e.key !== 'Escape' || e.defaultPrevented) return;
+                // Escape in a dialog (such as the nozzle preview) only closes that dialog.
+                const target = e.target instanceof Element ? e.target : null;
+                if (target?.closest('[role="dialog"], [role="alertdialog"]')) return;
                 // First Escape discards an open text draft, second exits the tool.
                 if (textDraftRef.current) {
                     setTextDraft(null);
@@ -1614,7 +1636,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 const img = originalCanvasRef.current;
                 const sel = selectionRef.current;
                 if (!img || !sel) return null;
-                const crop = mapCropSelectionToPixels(sel, img.width, img.height, zoomRef.current || 1);
+                const crop = mapCropSelectionToPixels(
+                    sel,
+                    img.width,
+                    img.height,
+                    zoomRef.current || 1
+                );
                 if (!crop) return null;
 
                 const outCanvas = document.createElement('canvas');
@@ -1674,6 +1701,13 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     ...(replacementsOverride ? { replacements: replacementsOverride } : {}),
                 });
             },
+            prepareNozzleSource: async (maxSide, signal) => {
+                if (!hasCurrentImagePixels()) return null;
+                const source = originalCanvasRef.current ?? committedCanvasRef.current;
+                if (!source) return null;
+                return nozzleSource(source, adjustments ?? {}, maxSide, signal);
+            },
+            renderNozzlePreview: nozzlePreview,
         }));
 
         return (

@@ -5,7 +5,7 @@ import type { FrontlitCalibration } from '../lib/calibration';
 import type { TargetSampleContext } from './appearance';
 import type { Rgba } from '../lib/colorMerge';
 
-export type { ImageEditSnapshot } from './imageEditing';
+export type { ImageEditSnapshot, NozzlePreviewResult, NozzleSourceImage } from './imageEditing';
 
 export type SmoothMeshingStrength = 'none' | 'minimal' | 'medium' | 'aggressive';
 
