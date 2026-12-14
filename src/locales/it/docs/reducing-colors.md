@@ -108,4 +108,12 @@ Ricolorare e unire cambiano ogni corrispondenza esatta nell’intera immagine. U
 
 Le istruzioni manuali sono disattivate oltre 64 colori non trasparenti. Una tavolozza minore semplifica anche sotto tale limite, ma meno obiettivi non significa automaticamente meno cambi Auto-paint.
 
+### Filamenti più vicini
+
+Fai clic su un campione opaco e scegli **Filamenti più vicini…** per elencare i dieci filamenti di riferimento più vicini a quel colore secondo il ΔE (CIEDE2000), dal più vicino. I colori semitrasparenti e trasparenti non lo offrono. I menu **Marca** e **Materiale** restringono l’elenco. I colori di riferimento provengono dalle stesse cartelle colori dei marchi usate per le tavolozze dei produttori.
+
+Fai clic su un suggerimento per sceglierlo per quel colore e fai di nuovo clic per annullare la scelta. Puoi scegliere filamenti per più colori; **Filamenti scelti** li elenca e l’immagine li mostra tutti in anteprima dal vivo. **Applica** sostituisce ogni pixel completamente opaco di ciascun colore scelto con il colore del suo filamento a piena risoluzione, in un unico passaggio annullabile; i pixel semitrasparenti con lo stesso RGB restano come sono. Finché è aperto uno strumento di ritocco o dei bordi, l’anteprima è nascosta e **Applica** attende che tu chiuda lo strumento. **Cancella** scarta le scelte, come qualsiasi altra modifica all’immagine. **Salva come tavolozza** salva i colori dei filamenti scelti, con i nomi di marca e colore, come tavolozza personalizzata; i filamenti con lo stesso colore esadecimale vengono salvati una sola volta. Le tavolozze selezionate e il numero di colori restano invariati: seleziona la nuova tavolozza nell’elenco **Tavolozza** quando vuoi usarla.
+
+I colori di riferimento sono campioni sRGB approssimativi tratti dalle cartelle colori dei marchi, non previsioni di stampa calibrate. Lo schermo, lo spessore degli strati e i colori sottostanti cambiano l’aspetto di un filamento stampato. Usa i suggerimenti per una prima selezione di bobine, poi controlla un campione stampato. Per colori previsti dai tuoi filamenti misurati, usa [Auto-paint](auto-paint).
+
 Successivo: [Rimozione dithering e pulizia](dedithering-cleanup).

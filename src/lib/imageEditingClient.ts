@@ -1,5 +1,9 @@
-import { renderImageEdit } from './renderImageEdit';
-import type { ImageEditRequest, ImageEditResponse, ImageEditSnapshot } from '../types/imageEditing';
+import { renderImageEdit } from './renderImageEdit.ts';
+import type {
+    ImageEditRequest,
+    ImageEditResponse,
+    ImageEditSnapshot,
+} from '../types/imageEditing.ts';
 
 type RenderOutput = Extract<ImageEditRequest, { kind: 'render' }>['output'];
 type WorkerResult = ImageBitmap | Blob | null;
