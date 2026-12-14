@@ -40,6 +40,8 @@
         "test:e2e:landing": "playwright test --config playwright.landing.config.ts",
         "test:e2e:privacy": "playwright test --config playwright.privacy.config.ts",
         "test:e2e:terms": "playwright test --config playwright.terms.config.ts",
+        "test:e2e:firefox": "playwright test --config playwright.firefox.config.ts",
+        "test:e2e:webview2": "playwright test --config playwright.webview2.config.ts",
         "test:e2e:matrix": "playwright test --grep @matrix",
         "test:e2e:stress": "playwright test --grep @stress",
         "test:e2e:full": "playwright test --grep @full",
