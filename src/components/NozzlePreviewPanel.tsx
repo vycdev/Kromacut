@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Loader2, ScanSearch } from 'lucide-react';
+import { Loader2, Merge, ScanSearch } from 'lucide-react';
 import {
     Dialog,
     DialogClose,
@@ -13,7 +13,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { CollapsibleCard } from '@/components/CollapsibleCard';
 import type { CanvasPreviewHandle } from './CanvasPreview';
 import { useNozzlePreview, type NozzlePreviewRenderer } from '../hooks/useNozzlePreview';
@@ -30,7 +29,8 @@ import {
     renderNozzleView,
     type NozzlePreviewView,
 } from '../lib/nozzlePreview';
-import type { NozzleSourceImage } from '../types';
+import { NARROW_MERGE_MAX_PIXELS, canMergeNarrowRegions } from '../lib/narrowRegionMerge';
+import type { NarrowMergeRule, NarrowMergeSettings, NozzleSourceImage } from '../types';
 
 interface Props {
     canvasRef: React.RefObject<CanvasPreviewHandle | null>;
@@ -39,20 +39,71 @@ interface Props {
     adjustments: Record<string, number>;
     /** The current 3D pixel size, read when the preview opens. */
     getPixelSizeMm: () => number;
+    /** Full image size, transparent margins included, for the merge size limit. */
+    imageSize: { width: number; height: number } | null;
     disabled: boolean;
-}
-
-interface PreviewSettings {
-    lineWidthMm: number;
-    printWidthMm: number;
-    view: NozzlePreviewView;
+    /** Merges narrow regions at full resolution as one undoable edit. */
+    onApplyMerge: (settings: NarrowMergeSettings) => void;
 }
 
 const VIEWS: readonly [NozzlePreviewView, string][] = [
     ['estimate', 'nozzlePreview.viewEstimate'],
     ['original', 'nozzlePreview.viewOriginal'],
     ['narrow', 'nozzlePreview.viewNarrow'],
+    ['merged', 'nozzlePreview.viewMerged'],
 ];
+
+const RULES: readonly [NarrowMergeRule, string][] = [
+    ['nearest', 'nozzlePreview.mergeRuleNearest'],
+    ['similar', 'nozzlePreview.mergeRuleSimilar'],
+];
+
+const IMAGE_LABELS: Record<NozzlePreviewView, string> = {
+    estimate: 'nozzlePreview.estimateImageLabel',
+    original: 'nozzlePreview.originalImageLabel',
+    narrow: 'nozzlePreview.narrowImageLabel',
+    merged: 'nozzlePreview.mergedImageLabel',
+};
+
+/** A row of toggle buttons for one choice, like the view switch. */
+function Segmented<T extends string>({
+    label,
+    value,
+    options,
+    testIdPrefix,
+    onChange,
+}: {
+    label: string;
+    value: T;
+    options: readonly [T, string][];
+    testIdPrefix: string;
+    onChange: (value: T) => void;
+}) {
+    const { t } = useTranslation('workspace');
+    return (
+        <div className="min-w-0 space-y-1">
+            <div className="text-xs text-muted-foreground">{label}</div>
+            <div
+                role="group"
+                aria-label={label}
+                className="flex rounded-md border border-border/70 bg-muted/30 p-0.5 text-xs"
+            >
+                {options.map(([option, labelKey]) => (
+                    <button
+                        key={option}
+                        type="button"
+                        aria-pressed={value === option}
+                        data-testid={`${testIdPrefix}-${option}`}
+                        onClick={() => onChange(option)}
+                        className={`flex-1 cursor-pointer rounded px-2 py-1.5 transition-colors ${value === option ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                        {t(labelKey)}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
 
 /**
  * Print width range for an aspect ratio (height / width): the longer printed side stays within
@@ -86,6 +137,7 @@ function useNumberFormats() {
         return {
             mm: (value: number) => mm.format(roundMm(value)),
             pixel: (value: number) => fine.format(value),
+            megapixels: (pixels: number) => share.format(pixels / 1e6),
             percent: (part: number, whole: number) => {
                 const value = (100 * part) / Math.max(1, whole);
                 return value > 0 && value < 0.1 ? `<${share.format(0.1)}` : share.format(value);
@@ -115,10 +167,12 @@ function MmField({
     onCommit: (value: number) => void;
 }) {
     const [draft, setDraft] = useState(String(roundMm(value)));
-    const [focused, setFocused] = useState(false);
-    const shown = focused ? draft : String(roundMm(value));
+    // True once the user types; until then the field follows the value, so a size set while it
+    // has focus (the preview sizing itself on open) still shows.
+    const [editing, setEditing] = useState(false);
+    const shown = editing ? draft : String(roundMm(value));
     const parsed = Number.parseFloat(draft);
-    const invalid = focused && !(parsed >= min && parsed <= max);
+    const invalid = editing && !(parsed >= min && parsed <= max);
     return (
         <div className="min-w-0 space-y-1">
             <Label htmlFor={id} className="text-xs">
@@ -135,12 +189,9 @@ function MmField({
                 aria-invalid={invalid || undefined}
                 data-testid={testId}
                 className="h-8"
-                onFocus={() => {
-                    setDraft(String(roundMm(value)));
-                    setFocused(true);
-                }}
-                onBlur={() => setFocused(false)}
+                onBlur={() => setEditing(false)}
                 onChange={(event) => {
+                    setEditing(true);
                     setDraft(event.target.value);
                     const next = Number.parseFloat(event.target.value);
                     if (next >= min && next <= max) onCommit(next);
@@ -150,32 +201,47 @@ function MmField({
     );
 }
 
+/** Whether a preview's merge would change anything: null while it is not known yet. */
+type MergeState = boolean | null;
+
 function NozzlePreviewColumn({
     index,
     source,
-    settings,
-    aspect,
+    lineWidthMm,
+    printWidthMm,
+    view,
+    mergeRule,
     sampled,
+    selected,
+    radioName,
     render,
-    onChange,
+    onLineWidthChange,
+    onSelect,
+    onMergeState,
 }: {
     index: number;
     source: NozzleSourceImage;
-    settings: PreviewSettings;
-    aspect: number;
+    lineWidthMm: number;
+    printWidthMm: number;
+    view: NozzlePreviewView;
+    mergeRule: NarrowMergeRule;
     sampled: boolean;
+    selected: boolean;
+    radioName: string;
     render: NozzlePreviewRenderer;
-    onChange: (next: PreviewSettings) => void;
+    onLineWidthChange: (value: number) => void;
+    onSelect: () => void;
+    onMergeState: (index: number, state: MergeState) => void;
 }) {
     const { t } = useTranslation('workspace');
     const format = useNumberFormats();
     const idBase = useId();
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const { lineWidthMm, printWidthMm, view } = settings;
     const { result, shown, busy, error, retry } = useNozzlePreview(
         source,
         printWidthMm,
         lineWidthMm,
+        mergeRule,
         render
     );
 
@@ -190,8 +256,10 @@ function NozzlePreviewColumn({
         ctx.putImageData(new ImageData(pixels, source.width, source.height), 0, 0);
     }, [source, shown, view]);
 
+    const mergeState: MergeState = busy || !result ? null : result.mergedPixelCount > 0;
+    useEffect(() => onMergeState(index, mergeState), [index, mergeState, onMergeState]);
+
     const pixelSizeMm = nozzlePixelSizeMm(source, printWidthMm);
-    const widths = widthRange(aspect);
     const noEstimate = result && result.coreCount === 0;
     const narrowCount = result ? result.narrowNearWiderCount + result.narrowIsolatedCount : 0;
 
@@ -214,6 +282,18 @@ function NozzlePreviewColumn({
             percent: format.percent(result.changedPixelCount, result.visiblePixelCount),
         });
         state = 'ready';
+    } else if (view === 'merged') {
+        status =
+            result.mergedPixelCount > 0
+                ? t('nozzlePreview.mergedStatus', {
+                      percent: format.percent(result.mergedPixelCount, result.visiblePixelCount),
+                  })
+                : t(
+                      sampled
+                          ? 'nozzlePreview.mergeNothingSampledStatus'
+                          : 'nozzlePreview.mergeNothingStatus'
+                  );
+        state = 'ready';
     } else {
         status = t('nozzlePreview.narrowStatus', {
             percent: format.percent(narrowCount, result.visiblePixelCount),
@@ -229,80 +309,50 @@ function NozzlePreviewColumn({
 
     return (
         <section
-            className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3"
+            className={`flex min-w-0 flex-col gap-3 rounded-lg border p-3 transition-colors ${selected ? 'border-primary ring-1 ring-primary' : 'border-border'}`}
             aria-labelledby={`${idBase}-title`}
             data-testid="nozzle-preview-column"
             data-index={index}
+            data-selected={selected}
+            onClick={onSelect}
         >
-            <h3 id={`${idBase}-title`} className="text-sm font-semibold">
-                {t('nozzlePreview.previewTitle', {
-                    index: index + 1,
-                    lineWidth: format.mm(lineWidthMm),
-                })}
-            </h3>
-            <div className="grid grid-cols-3 gap-2">
-                <MmField
-                    id={`${idBase}-line`}
-                    label={t('nozzlePreview.lineWidth')}
-                    value={lineWidthMm}
-                    min={NOZZLE_LINE_WIDTH_MIN}
-                    max={NOZZLE_LINE_WIDTH_MAX}
-                    step={0.01}
-                    testId="nozzle-line-width"
-                    onCommit={(next) => onChange({ ...settings, lineWidthMm: next })}
-                />
-                <MmField
-                    id={`${idBase}-width`}
-                    label={t('nozzlePreview.printWidth')}
-                    value={printWidthMm}
-                    min={widths.min}
-                    max={widths.max}
-                    step={1}
-                    testId="nozzle-print-width"
-                    onCommit={(next) => onChange({ ...settings, printWidthMm: next })}
-                />
-                <MmField
-                    id={`${idBase}-height`}
-                    label={t('nozzlePreview.printHeight')}
-                    value={printWidthMm * aspect}
-                    min={widths.min * aspect}
-                    max={widths.max * aspect}
-                    step={1}
-                    testId="nozzle-print-height"
-                    onCommit={(next) =>
-                        onChange({ ...settings, printWidthMm: clampWidth(next / aspect, aspect) })
-                    }
-                />
-            </div>
-            <div
-                role="group"
-                aria-label={t('nozzlePreview.viewLabel')}
-                className="flex rounded-md border border-border/70 bg-muted/30 p-0.5 text-xs"
-            >
-                {VIEWS.map(([value, labelKey]) => (
-                    <button
-                        key={value}
-                        type="button"
-                        aria-pressed={view === value}
-                        data-testid={`nozzle-view-${value}`}
-                        onClick={() => onChange({ ...settings, view: value })}
-                        className={`flex-1 cursor-pointer rounded px-2 py-1.5 transition-colors ${view === value ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
-                    >
-                        {t(labelKey)}
-                    </button>
-                ))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                    <input
+                        id={`${idBase}-select`}
+                        type="radio"
+                        name={radioName}
+                        checked={selected}
+                        onChange={onSelect}
+                        aria-labelledby={`${idBase}-title`}
+                        className="h-4 w-4 cursor-pointer accent-[hsl(var(--primary))]"
+                        data-testid="nozzle-preview-select"
+                    />
+                    <h3 id={`${idBase}-title`} className="cursor-pointer text-sm font-semibold">
+                        {t('nozzlePreview.previewTitle', {
+                            index: index + 1,
+                            lineWidth: format.mm(lineWidthMm),
+                        })}
+                    </h3>
+                </div>
+                <div className="w-28">
+                    <MmField
+                        id={`${idBase}-line`}
+                        label={t('nozzlePreview.lineWidth')}
+                        value={lineWidthMm}
+                        min={NOZZLE_LINE_WIDTH_MIN}
+                        max={NOZZLE_LINE_WIDTH_MAX}
+                        step={0.01}
+                        testId="nozzle-line-width"
+                        onCommit={onLineWidthChange}
+                    />
+                </div>
             </div>
             <div className="relative flex min-h-32 items-center justify-center overflow-hidden rounded border border-border/60 bg-[linear-gradient(45deg,hsl(var(--muted))_25%,transparent_25%),linear-gradient(-45deg,hsl(var(--muted))_25%,transparent_25%),linear-gradient(45deg,transparent_75%,hsl(var(--muted))_75%),linear-gradient(-45deg,transparent_75%,hsl(var(--muted))_75%)] bg-[length:12px_12px] bg-[position:0_0,0_6px,6px_-6px,-6px_0px] p-1">
                 <canvas
                     ref={canvasRef}
                     role="img"
-                    aria-label={t(
-                        view === 'estimate'
-                            ? 'nozzlePreview.estimateImageLabel'
-                            : view === 'original'
-                              ? 'nozzlePreview.originalImageLabel'
-                              : 'nozzlePreview.narrowImageLabel'
-                    )}
+                    aria-label={t(IMAGE_LABELS[view])}
                     data-testid="nozzle-preview-canvas"
                     data-view={view}
                     className={`block h-auto max-h-[44vh] w-full object-contain [image-rendering:pixelated] transition-opacity ${busy && view !== 'original' ? 'opacity-50' : ''}`}
@@ -324,6 +374,7 @@ function NozzlePreviewColumn({
                     data-state={state}
                     data-changed={result?.changedPixelCount ?? ''}
                     data-narrow={result ? narrowCount : ''}
+                    data-merged={result?.mergedPixelCount ?? ''}
                     data-line-width={lineWidthMm}
                     data-print-width={roundMm(printWidthMm)}
                 >
@@ -335,9 +386,6 @@ function NozzlePreviewColumn({
                     </Button>
                 )}
             </div>
-            <p className="text-[11px] text-muted-foreground">
-                {t('nozzlePreview.pixelSize', { size: format.pixel(pixelSizeMm) })}
-            </p>
             {sampled && pixelSizeMm >= lineWidthMm / 2 && (
                 <p
                     className="text-[11px] text-amber-700 dark:text-amber-400"
@@ -396,42 +444,58 @@ type SourceState =
     | { status: 'empty' }
     | { status: 'failed' };
 
-/** Read-only comparison of how the image prints at two line widths. Never edits the image. */
+/**
+ * Compares how the image prints at two line widths, with one print size, view and merge rule
+ * for both. Previewing never edits the image; "Merge narrow regions" applies the selected
+ * preview's merge at full resolution as one undoable edit.
+ */
 export const NozzlePreviewPanel: React.FC<Props> = ({
     canvasRef,
     imageSrc,
     adjustments,
     getPixelSizeMm,
+    imageSize,
     disabled,
+    onApplyMerge,
 }) => {
     const { t } = useTranslation('workspace');
+    const format = useNumberFormats();
+    const radioName = useId();
     const [open, setOpen] = useState(false);
     const [sourceState, setSourceState] = useState<SourceState>({ status: 'loading' });
     const [attempt, setAttempt] = useState(0);
-    const [linked, setLinked] = useState(true);
-    const [previews, setPreviews] = useState<PreviewSettings[]>(() =>
-        NOZZLE_DEFAULT_LINE_WIDTHS.map((lineWidthMm) => ({
-            lineWidthMm,
-            printWidthMm: 100,
-            view: 'estimate' as const,
-        }))
+    const [lineWidths, setLineWidths] = useState<number[]>(() => [...NOZZLE_DEFAULT_LINE_WIDTHS]);
+    const [printWidthMm, setPrintWidthMm] = useState(100);
+    const [view, setView] = useState<NozzlePreviewView>('estimate');
+    const [mergeRule, setMergeRule] = useState<NarrowMergeRule>('nearest');
+    const [selected, setSelected] = useState(0);
+    const [mergeStates, setMergeStates] = useState<MergeState[]>(() =>
+        NOZZLE_DEFAULT_LINE_WIDTHS.map(() => null)
     );
     const pixelSizeRef = useRef(0.1);
     const openButtonRef = useRef<HTMLButtonElement>(null);
     const cardBodyRef = useRef<HTMLDivElement>(null);
-    // The crop the print widths were last sized for; null sizes them on the next source.
+    // The crop the print width was last sized for; null sizes it on the next source.
     const sizedForRef = useRef<string | null>(null);
 
     const render = useCallback<NozzlePreviewRenderer>(
-        (source, printWidthMm, lineWidthMm, signal) => {
+        (source, printWidth, lineWidthMm, rule, signal) => {
             const handle = canvasRef.current;
             if (!handle?.renderNozzlePreview) {
                 return Promise.reject(new Error('The image preview is not available'));
             }
-            return handle.renderNozzlePreview(source, printWidthMm, lineWidthMm, signal);
+            return handle.renderNozzlePreview(source, printWidth, lineWidthMm, rule, signal);
         },
         [canvasRef]
     );
+
+    const onMergeState = useCallback((index: number, state: MergeState) => {
+        setMergeStates((previous) =>
+            previous[index] === state
+                ? previous
+                : previous.map((value, i) => (i === index ? state : value))
+        );
+    }, []);
 
     // Read (and re-read after an image or adjustment change) the visible image, sampled.
     useEffect(() => {
@@ -455,14 +519,13 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                 const crop = `${source.cropWidth}x${source.cropHeight}`;
                 if (sizedForRef.current !== crop) {
                     sizedForRef.current = crop;
-                    const width = roundMm(
-                        clampWidth(
-                            source.cropWidth * pixelSizeRef.current,
-                            source.cropHeight / source.cropWidth
+                    setPrintWidthMm(
+                        roundMm(
+                            clampWidth(
+                                source.cropWidth * pixelSizeRef.current,
+                                source.cropHeight / source.cropWidth
+                            )
                         )
-                    );
-                    setPreviews((previous) =>
-                        previous.map((preview) => ({ ...preview, printWidthMm: width }))
                     );
                 }
                 setSourceState({ status: 'ready', source });
@@ -491,22 +554,27 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
         setOpen(true);
     };
 
-    const updatePreview = (index: number, next: PreviewSettings) => {
-        setPreviews((previous) =>
-            previous.map((preview, i) =>
-                i === index
-                    ? next
-                    : linked
-                      ? { ...preview, printWidthMm: next.printWidthMm }
-                      : preview
-            )
-        );
-    };
-
     const source = sourceState.status === 'ready' ? sourceState.source : null;
     const aspect = source ? source.cropHeight / source.cropWidth : 1;
+    const widths = widthRange(aspect);
     const sampled =
         !!source && (source.width !== source.cropWidth || source.height !== source.cropHeight);
+    const tooLarge = !!imageSize && !canMergeNarrowRegions(imageSize.width, imageSize.height);
+    const selectedLineWidth = lineWidths[selected];
+    // An unsampled preview is the full image, so it says exactly whether Apply changes anything.
+    // A sampled one can miss details thinner than a sample, so there Apply decides at full size.
+    const selectedMerge = mergeStates[selected];
+    const canApply =
+        !!source &&
+        !disabled &&
+        !tooLarge &&
+        (selectedMerge === true || (sampled && selectedMerge === false));
+
+    const applyMerge = () => {
+        if (!canApply) return;
+        setOpen(false);
+        onApplyMerge({ printWidthMm, lineWidthMm: selectedLineWidth, rule: mergeRule });
+    };
 
     return (
         <CollapsibleCard
@@ -533,6 +601,12 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                 <DialogContent
                     className="flex max-h-[94vh] w-[96vw] max-w-[1200px] flex-col gap-3 overflow-y-auto p-4 sm:rounded-lg"
                     data-testid="nozzle-preview-dialog"
+                    onOpenAutoFocus={(event) => {
+                        // Start on the dialog itself, not the print size field, so a touch
+                        // keyboard doesn't open over the previews.
+                        event.preventDefault();
+                        (event.currentTarget as HTMLElement | null)?.focus();
+                    }}
                     onCloseAutoFocus={(event) => {
                         // Focus goes back to the open button, or to the card when closing
                         // disabled the button.
@@ -547,41 +621,40 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                         <DialogDescription>{t('nozzlePreview.disclaimer')}</DialogDescription>
                     </DialogHeader>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                        <div className="flex items-center gap-2">
-                            <Switch
-                                id="nozzle-preview-link"
-                                checked={linked}
-                                data-testid="nozzle-link-sizes"
-                                onCheckedChange={(checked) => {
-                                    setLinked(checked);
-                                    if (checked) {
-                                        setPreviews((previous) =>
-                                            previous.map((preview) => ({
-                                                ...preview,
-                                                printWidthMm: previous[0].printWidthMm,
-                                            }))
-                                        );
-                                    }
-                                }}
-                            />
-                            <Label htmlFor="nozzle-preview-link" className="cursor-pointer text-sm">
-                                {t('nozzlePreview.linkSizes')}
-                            </Label>
-                        </div>
+                    <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:max-w-xl">
+                        <MmField
+                            id={`${radioName}-width`}
+                            label={t('nozzlePreview.printWidth')}
+                            value={printWidthMm}
+                            min={widths.min}
+                            max={widths.max}
+                            step={1}
+                            testId="nozzle-print-width"
+                            onCommit={setPrintWidthMm}
+                        />
+                        <MmField
+                            id={`${radioName}-height`}
+                            label={t('nozzlePreview.printHeight')}
+                            value={printWidthMm * aspect}
+                            min={widths.min * aspect}
+                            max={widths.max * aspect}
+                            step={1}
+                            testId="nozzle-print-height"
+                            onCommit={(next) => setPrintWidthMm(clampWidth(next / aspect, aspect))}
+                        />
                         <Button
                             size="sm"
                             variant="outline"
+                            className="h-8"
                             disabled={!source}
                             data-testid="nozzle-use-3d-size"
                             onClick={() => {
                                 if (!source) return;
                                 pixelSizeRef.current = getPixelSizeMm();
-                                const width = roundMm(
-                                    clampWidth(source.cropWidth * pixelSizeRef.current, aspect)
-                                );
-                                setPreviews((previous) =>
-                                    previous.map((preview) => ({ ...preview, printWidthMm: width }))
+                                setPrintWidthMm(
+                                    roundMm(
+                                        clampWidth(source.cropWidth * pixelSizeRef.current, aspect)
+                                    )
                                 );
                             }}
                         >
@@ -603,9 +676,38 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                                       width: source.width,
                                       height: source.height,
                                   })}`
-                                : ''}
+                                : ''}{' '}
+                            {t('nozzlePreview.pixelSize', {
+                                size: format.pixel(nozzlePixelSizeMm(source, printWidthMm)),
+                            })}
                         </p>
                     )}
+
+                    <div className="grid gap-3 md:grid-cols-2">
+                        <Segmented
+                            label={t('nozzlePreview.viewLabel')}
+                            value={view}
+                            options={VIEWS}
+                            testIdPrefix="nozzle-view"
+                            onChange={setView}
+                        />
+                        <div className="min-w-0 space-y-1">
+                            <Segmented
+                                label={t('nozzlePreview.mergeRuleLabel')}
+                                value={mergeRule}
+                                options={RULES}
+                                testIdPrefix="nozzle-merge-rule"
+                                onChange={setMergeRule}
+                            />
+                            <p className="text-[11px] text-muted-foreground">
+                                {t(
+                                    mergeRule === 'nearest'
+                                        ? 'nozzlePreview.mergeRuleNearestHint'
+                                        : 'nozzlePreview.mergeRuleSimilarHint'
+                                )}
+                            </p>
+                        </div>
+                    </div>
 
                     {sourceState.status === 'loading' && (
                         <p
@@ -637,32 +739,65 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                     )}
 
                     {source && (
-                        <div className="grid gap-3 md:grid-cols-2">
-                            {previews.map((settings, index) => (
+                        <div
+                            role="radiogroup"
+                            aria-label={t('nozzlePreview.selectLabel')}
+                            className="grid gap-3 md:grid-cols-2"
+                        >
+                            {lineWidths.map((lineWidthMm, index) => (
                                 <NozzlePreviewColumn
                                     key={index}
                                     index={index}
                                     source={source}
-                                    settings={settings}
-                                    aspect={aspect}
+                                    lineWidthMm={lineWidthMm}
+                                    printWidthMm={printWidthMm}
+                                    view={view}
+                                    mergeRule={mergeRule}
                                     sampled={sampled}
+                                    selected={selected === index}
+                                    radioName={radioName}
                                     render={render}
-                                    onChange={(next) => updatePreview(index, next)}
+                                    onLineWidthChange={(next) =>
+                                        setLineWidths((previous) =>
+                                            previous.map((value, i) => (i === index ? next : value))
+                                        )
+                                    }
+                                    onSelect={() => setSelected(index)}
+                                    onMergeState={onMergeState}
                                 />
                             ))}
                         </div>
                     )}
 
-                    <p className="text-[11px] text-muted-foreground">
-                        {t('nozzlePreview.readOnlyNote')}
-                    </p>
-
-                    <DialogFooter>
-                        <DialogClose asChild>
-                            <Button variant="outline" data-testid="nozzle-preview-close">
-                                {t('nozzlePreview.close')}
+                    <DialogFooter className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <p
+                            className={`text-[11px] ${tooLarge ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}
+                            data-testid="nozzle-merge-note"
+                        >
+                            {tooLarge && imageSize
+                                ? t('nozzlePreview.mergeTooLarge', {
+                                      size: format.megapixels(imageSize.width * imageSize.height),
+                                      max: format.megapixels(NARROW_MERGE_MAX_PIXELS),
+                                  })
+                                : t('nozzlePreview.mergeNote')}
+                        </p>
+                        <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                            <DialogClose asChild>
+                                <Button variant="outline" data-testid="nozzle-preview-close">
+                                    {t('nozzlePreview.close')}
+                                </Button>
+                            </DialogClose>
+                            <Button
+                                disabled={!canApply}
+                                onClick={applyMerge}
+                                data-testid="nozzle-merge-apply"
+                            >
+                                <Merge />
+                                {t('nozzlePreview.applyMerge', {
+                                    lineWidth: format.mm(selectedLineWidth),
+                                })}
                             </Button>
-                        </DialogClose>
+                        </div>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

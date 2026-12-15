@@ -36,6 +36,23 @@ export interface NozzleSourceImage {
     cropHeight: number;
 }
 
+/**
+ * How a region too narrow for the nozzle line picks its new color: the nearest wider color
+ * touching it (per pixel, so a thin line between two colors splits), or the most similar one
+ * (the whole region takes one color).
+ */
+export type NarrowMergeRule = 'nearest' | 'similar';
+
+/**
+ * Full-resolution narrow-region merge settings, as chosen in the nozzle preview. The print width
+ * is the width of the visible crop, like the preview's, so the pixel size matches it.
+ */
+export interface NarrowMergeSettings {
+    printWidthMm: number;
+    lineWidthMm: number;
+    rule: NarrowMergeRule;
+}
+
 export interface NozzlePreviewResult {
     width: number;
     height: number;
@@ -43,6 +60,10 @@ export interface NozzlePreviewResult {
     appearance: Uint8ClampedArray;
     /** Per-pixel narrow-region category: 0 wide enough, 1 next to a wider color, 2 isolated. */
     narrow: Uint8Array;
+    /** The source with narrow regions merged into wider neighbors, as Apply would do. */
+    merged: Uint8ClampedArray;
+    mergeRule: NarrowMergeRule;
+    mergedPixelCount: number;
     lineWidthMm: number;
     printWidthMm: number;
     /** Physical size of one preview pixel. */
@@ -64,6 +85,23 @@ export type ImageEditRequest =
           source: NozzleSourceImage;
           printWidthMm: number;
           lineWidthMm: number;
+          mergeRule: NarrowMergeRule;
+      }
+    | {
+          /** Merge narrow regions at full resolution; the snapshot is the adjusted image. */
+          kind: 'narrow-merge';
+          id: number;
+          snapshot: ImageEditSnapshot;
+          settings: NarrowMergeSettings;
+      }
+    | {
+          /** The same merge on pixels read on the main thread, when the worker has no canvas. */
+          kind: 'narrow-merge-pixels';
+          id: number;
+          width: number;
+          height: number;
+          data: Uint8ClampedArray;
+          settings: NarrowMergeSettings;
       }
     | { kind: 'cancel'; id: number };
 
@@ -71,5 +109,12 @@ export type ImageEditResponse =
     | { id: number; kind: 'result'; image: ImageBitmap | Blob }
     | { id: number; kind: 'nozzle-source'; source: NozzleSourceImage }
     | { id: number; kind: 'nozzle-preview'; preview: NozzlePreviewResult }
+    | { id: number; kind: 'narrow-merge'; image: Blob | null; mergedPixelCount: number }
+    | {
+          id: number;
+          kind: 'narrow-merge-pixels';
+          data: Uint8ClampedArray;
+          mergedPixelCount: number;
+      }
     | { id: number; kind: 'unsupported' }
     | { id: number; kind: 'error'; message: string };

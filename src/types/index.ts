@@ -7,6 +7,8 @@ import type { Rgba } from '../lib/colorMerge';
 
 export type {
     ImageEditSnapshot,
+    NarrowMergeRule,
+    NarrowMergeSettings,
     NozzlePreviewResult,
     NozzleSourceImage,
     ThresholdBands,
@@ -190,9 +192,17 @@ export interface FillerChoice {
 
 /** Filler data a build snapshot carries to the preview, export and instructions. */
 export interface BuiltFiller extends FillerChoice {
-    /** Shared swap sequence: bottom stack layers printed in the filler. */
+    /**
+     * First stack layer the filler may print. Layers below it are the fixed
+     * base layer (#95), which always keeps its filament. Missing is 0.
+     */
+    startLayer?: number;
+    /** Shared swap sequence: stack layers from `startLayer` printed in the filler. */
     sharedLayers?: number;
-    /** Multi-head: hidden bottom layers per image color (normalized hex). */
+    /**
+     * Multi-head: per image color (normalized hex), the stack layer where its
+     * filler ends (exclusive); it starts at `startLayer`.
+     */
     colorLayers?: Record<string, number>;
     /** Shared swap sequence: change in manual swaps. Multi-head: change in head swaps. */
     swapDelta?: number;
@@ -220,6 +230,16 @@ export interface FillerSummary {
     multiHead?: boolean;
     /** Multi-head: some hidden material kept its filament because no head was free. */
     noFreeHead?: boolean;
+}
+
+/** The fixed base layer (#95) a build prints, for Print Instructions. */
+export interface InstructionBaseLayer {
+    filamentId: string;
+    /** Normalized `#RRGGBB`. */
+    hex: string;
+    name: string;
+    /** Printed thickness of the base in mm. */
+    thickness: number;
 }
 
 /** The built filler with what it does, once the preview reports it. */
@@ -277,6 +297,12 @@ export interface ThreeDControlsStateShape {
      * null or a missing or unknown ID is Auto: today's foundation and backing.
      */
     fillerFilamentId?: string | null;
+    /**
+     * Fixed base layer filament under the Auto-paint stack (#95), from the
+     * profile. Auto-paint plans the stack over it. null or a missing or
+     * unknown ID is None: no base layer.
+     */
+    baseFilamentId?: string | null;
     /** The filler the build applied; present only when it applied one. */
     builtFiller?: BuiltFiller;
     // Optimizer options (effort tier; legacy values migrate on load)

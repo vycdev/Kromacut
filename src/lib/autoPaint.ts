@@ -505,6 +505,7 @@ export function calculateTransitionThickness(
  * @param layerHeight - Physical layer height
  * @param baseThickness - Minimum thickness for the first (darkest) layer
  * @param transitionThicknessCache - Optional cache shared by optimizer evaluations
+ * @param baseFilament - Optional fixed base layer under the sequence (#95)
  * @returns Object with ideal height and zone breakdown
  */
 export function calculateIdealHeight(
@@ -513,18 +514,25 @@ export function calculateIdealHeight(
     baseThickness: number = 0.6,
     transitionThicknessCache?: Map<string, number>,
     transitionOpacity: number = DEFAULT_TRANSITION_OPACITY,
-    appearanceModel: AppearanceRankModelV1 = createIdentityAppearanceRankModel()
+    appearanceModel: AppearanceRankModelV1 = createIdentityAppearanceRankModel(),
+    baseFilament?: AutoPaintFilament
 ): { idealHeight: number; zones: TransitionZone[] } {
     if (sortedFilaments.length === 0) {
         return { idealHeight: baseThickness, zones: [] };
     }
 
+    // A chosen base layer (#95) is a fixed first zone, one first layer thick,
+    // that the sequence transitions over like any other substrate. When the
+    // sequence itself starts with the base filament, that zone is the base
+    // and keeps its opaque foundation thickness, exactly as without a base.
+    const startsOnBase = baseFilament !== undefined && sortedFilaments[0].id !== baseFilament.id;
+    const stackFilaments = startsOnBase ? [baseFilament, ...sortedFilaments] : sortedFilaments;
     const zones: TransitionZone[] = [];
     let currentHeight = 0;
     const effectiveOptics = appearanceModel.effectiveOptics?.filaments.length
         ? appearanceModel.effectiveOptics
-        : createPriorEffectiveOpticsModel(sortedFilaments);
-    const firstResolvedOptics = resolveEffectiveFilamentOptics(effectiveOptics, sortedFilaments[0]);
+        : createPriorEffectiveOpticsModel(stackFilaments);
+    const firstResolvedOptics = resolveEffectiveFilamentOptics(effectiveOptics, stackFilaments[0]);
     let currentBackgroundColor: RGB = {
         r: firstResolvedOptics.color[0],
         g: firstResolvedOptics.color[1],
@@ -536,7 +544,7 @@ export function calculateIdealHeight(
     // Using Beer-Lambert: for 95% opacity → transmission = 5%
     //   0.05 = 10^(-thickness/TD)  →  thickness = TD × log10(20) ≈ TD × 1.3
     // Dark filaments have low TD (e.g. 0.5mm) → foundation ≈ 0.65mm
-    const firstFilament = sortedFilaments[0];
+    const firstFilament = stackFilaments[0];
     const foundationTdChannels = channelHds(firstFilament);
     const effectiveFoundationTdChannels: CalibrationRgb = [
         firstResolvedOptics.hdChannels[0],
@@ -545,7 +553,9 @@ export function calculateIdealHeight(
     ];
     // Use the least-opaque (largest) channel hiding distance so every channel
     // reaches ~95% opacity.
-    const opacityThickness = minimumOpaqueFoundationThickness(effectiveOptics, firstFilament.id);
+    const opacityThickness = startsOnBase
+        ? 0
+        : minimumOpaqueFoundationThickness(effectiveOptics, firstFilament.id);
     const foundationThickness = ceilAutoPaintHeightToPrintableStack(
         Math.max(baseThickness, opacityThickness),
         layerHeight,
@@ -579,10 +589,10 @@ export function calculateIdealHeight(
     currentHeight = foundationThickness;
 
     // Subsequent zones: each filament transitions from the previous
-    for (let i = 1; i < sortedFilaments.length; i++) {
-        const filament = sortedFilaments[i];
-        const transitionTd = channelHdsForSubstrate(filament, sortedFilaments[i - 1].color);
-        const substrateFilamentId = sortedFilaments[i - 1].id;
+    for (let i = 1; i < stackFilaments.length; i++) {
+        const filament = stackFilaments[i];
+        const transitionTd = channelHdsForSubstrate(filament, stackFilaments[i - 1].color);
+        const substrateFilamentId = stackFilaments[i - 1].id;
         const transitionOptics = resolveEffectiveTransitionOptics(
             effectiveOptics,
             filament.id,
@@ -644,7 +654,7 @@ export function calculateIdealHeight(
                 : {}),
             opticsSource: useEffectiveTransition
                 ? 'matrix-supported'
-                : frontlitOpticsSourceForSubstrate(filament, sortedFilaments[i - 1].color),
+                : frontlitOpticsSourceForSubstrate(filament, stackFilaments[i - 1].color),
             startHeight: currentHeight,
             endHeight: currentHeight + transitionThickness,
             idealThickness: transitionThickness,
@@ -1022,6 +1032,8 @@ function buildFinalPrintableStackSnapshot(
         separationMaxDeltaE?: number;
         failOnSeparationError?: boolean;
         appearanceModel?: AppearanceRankModelV1;
+        baseFilamentId?: string;
+        baseZoneAdded?: boolean;
     }
 ): FinalPrintableStackSnapshot {
     const appearanceModel = settings.appearanceModel ?? createIdentityAppearanceRankModel();
@@ -1328,6 +1340,12 @@ function buildFinalPrintableStackSnapshot(
                       failOnSeparationError: settings.failOnSeparationError !== false,
                   }
                 : {}),
+            ...(settings.baseFilamentId && stack.layers[0]?.filamentId === settings.baseFilamentId
+                ? {
+                      baseFilamentId: settings.baseFilamentId,
+                      ...(settings.baseZoneAdded ? { baseZoneAdded: true as const } : {}),
+                  }
+                : {}),
         },
         totalHeight: stack.totalHeight,
         truncated: stack.truncated,
@@ -1566,7 +1584,8 @@ export function buildAchievableColorPalette(
     transitionOpacity: number = DEFAULT_TRANSITION_OPACITY,
     transitionThicknessCache?: Map<string, number>,
     appearanceModel: AppearanceRankModelV1 = createIdentityAppearanceRankModel(),
-    appearancePredictionCache?: AppearancePredictionCache
+    appearancePredictionCache?: AppearancePredictionCache,
+    baseFilament?: AutoPaintFilament
 ): AchievableColor[] {
     if (sequence.length === 0) return [];
 
@@ -1577,7 +1596,8 @@ export function buildAchievableColorPalette(
         Math.max(firstLayerHeight, layerHeight),
         transitionThicknessCache,
         transitionOpacity,
-        appearanceModel
+        appearanceModel,
+        baseFilament
     );
 
     if (zones.length === 0) return [];
@@ -3029,7 +3049,8 @@ function findBestFilamentOrder(
     optimizerOptions?: Partial<OptimizerOptions>,
     maxHeight?: number,
     allowRepeatedSwaps: boolean = false,
-    appearanceModel?: AppearanceRankModelV1
+    appearanceModel?: AppearanceRankModelV1,
+    baseFilament?: Filament
 ): { sortedFilaments: Filament[]; result?: OptimizerResult } {
     if (filaments.length <= 1) {
         return { sortedFilaments: [...filaments] };
@@ -3043,7 +3064,8 @@ function findBestFilamentOrder(
         optimizerOptions ?? {},
         maxHeight,
         allowRepeatedSwaps,
-        appearanceModel
+        appearanceModel,
+        baseFilament
     );
 }
 
@@ -3076,7 +3098,8 @@ function findBestFilamentOrderWithOptimizer(
     optimizerOptions: Partial<OptimizerOptions>,
     maxHeight?: number,
     allowRepeatedSwaps: boolean = false,
-    appearanceModel?: AppearanceRankModelV1
+    appearanceModel?: AppearanceRankModelV1,
+    baseFilament?: Filament
 ): { sortedFilaments: Filament[]; result: OptimizerResult } {
     const imageTargets = buildOptimizerImageTargets(imageSwatches);
 
@@ -3088,6 +3111,7 @@ function findBestFilamentOrderWithOptimizer(
         maxHeight,
         transitionOpacity: optimizerOptions.transitionOpacity,
         appearanceModel,
+        ...(baseFilament ? { baseFilament } : {}),
     };
 
     // Run optimizer (tds are hiding distances; no scaling needed)
@@ -3124,6 +3148,8 @@ function findBestFilamentOrderWithOptimizer(
  * @param enhancedColorMatch - If true, optimize filament ordering for best color reproduction
  * @param allowRepeatedSwaps - If true, allow filaments to appear multiple times in the stack
  * @param optimizerOptions - Advanced optimizer settings (algorithm and seeding)
+ * @param baseFilamentId - Optional fixed base layer filament (#95). The stack is
+ *   planned over it; an ID missing from `filaments` means no base.
  * @returns Generated layer segments with zone information
  */
 export function generateAutoLayers(
@@ -3135,8 +3161,12 @@ export function generateAutoLayers(
     enhancedColorMatch?: boolean,
     allowRepeatedSwaps?: boolean,
     optimizerOptions?: Partial<OptimizerOptions>,
-    appearanceModel: AppearanceRankModelV1 = createIdentityAppearanceRankModel()
+    appearanceModel: AppearanceRankModelV1 = createIdentityAppearanceRankModel(),
+    baseFilamentId?: string | null
 ): AutoPaintResult {
+    const baseFilament = baseFilamentId
+        ? filaments.find((filament) => filament.id === baseFilamentId)
+        : undefined;
     // --- STEP 1: VALIDATION ---
     if (filaments.length === 0 || imageSwatches.length === 0) {
         const finalStack = buildFinalPrintableStackSnapshot(
@@ -3187,7 +3217,8 @@ export function generateAutoLayers(
             optimizerOptions,
             maxHeight,
             allowRepeatedSwaps,
-            appearanceModel
+            appearanceModel,
+            baseFilament
         );
 
         sortedFilaments = orderingResult.sortedFilaments;
@@ -3218,7 +3249,8 @@ export function generateAutoLayers(
         Math.max(firstLayerHeight, layerHeight),
         undefined,
         optimizerOptions?.transitionOpacity,
-        appearanceModel
+        appearanceModel,
+        baseFilament
     );
 
     // --- STEP 4: APPLY COMPRESSION ON THE PRINTABLE HEIGHT GRID ---
@@ -3269,6 +3301,12 @@ export function generateAutoLayers(
         separationMaxDeltaE: optimizerOptions?.separationMaxDeltaE,
         failOnSeparationError: optimizerOptions?.failOnSeparationError,
         appearanceModel,
+        ...(baseFilament
+            ? {
+                  baseFilamentId: baseFilament.id,
+                  baseZoneAdded: sortedFilaments[0]?.id !== baseFilament.id,
+              }
+            : {}),
     });
     let colorSeparation: ColorSeparationReport | undefined;
     if (optimizerOptions?.preserveSeparation) {

@@ -4,6 +4,7 @@ import { translateRuntimeMessage } from '../lib/runtimeMessages.ts';
 import type {
     Swatch,
     Filament,
+    InstructionBaseLayer,
     InstructionFiller,
     MultiHeadRangeAssignment,
     SmoothMeshingStrength,
@@ -47,6 +48,8 @@ export interface UseSwapPlanOptions {
     smoothMeshingStrength?: SmoothMeshingStrength;
     /** Filler filament the built model prints hidden material in (#275). */
     filler?: InstructionFiller;
+    /** Fixed base layer under the model (#95). */
+    baseLayer?: InstructionBaseLayer;
 }
 
 export function useSwapPlan({
@@ -69,6 +72,7 @@ export function useSwapPlan({
     regionStacks = false,
     smoothMeshingStrength = 'none',
     filler,
+    baseLayer,
 }: UseSwapPlanOptions) {
     const { t } = useTranslation('printing');
     // Swap layers count from the printable first layer, the one the 3MF gives the slicer (#195).
@@ -130,6 +134,7 @@ export function useSwapPlan({
                 regionStacks,
                 smoothMeshingStrength,
                 filler,
+                baseLayer,
             },
             { t, translate: translateRuntimeMessage }
         );

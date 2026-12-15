@@ -69,6 +69,7 @@ import { exportObjectToStlBlob } from './lib/exportStl';
 import { exportObjectTo3MFBlob } from './lib/export3mf';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
 import { normalizeFillerFilamentId } from './lib/fillerFilament';
+import { normalizeBaseFilamentId } from './lib/baseLayer';
 import { normalizeMaxFilamentsPerLayer } from './lib/regionStacks';
 import { useAppHandlers, type ExportProgressStep } from './hooks/useAppHandlers';
 import { useProcessingState } from './hooks/useProcessingState';
@@ -172,6 +173,7 @@ const AUTOPAINT_PERSISTED_KEYS = [
     'multiHeadSearchDepth',
     'multiHeadColorMode',
     'fillerFilamentId',
+    'baseFilamentId',
 ] as const;
 
 type AutoPaintPersisted = Pick<ThreeDControlsStateShape, (typeof AUTOPAINT_PERSISTED_KEYS)[number]>;
@@ -259,6 +261,8 @@ const loadAutoPaintPersisted = (): AutoPaintPersisted | null => {
             multiHeadColorMode: parsed.multiHeadColorMode ?? 'luminance',
             // An unknown or deleted filament loads as Auto where it is used.
             fillerFilamentId: normalizeFillerFilamentId(parsed.fillerFilamentId),
+            // An unknown or deleted base filament loads as None where it is used.
+            baseFilamentId: normalizeBaseFilamentId(parsed.baseFilamentId),
         };
     } catch {
         return null;
@@ -1382,7 +1386,11 @@ function App(): React.ReactElement | null {
                                                 imageSrc={imageSrc}
                                                 adjustments={adjustments}
                                                 getPixelSizeMm={getPrintPixelSizeMm}
+                                                imageSize={imageDimensions}
                                                 disabled={imageToolDisabled}
+                                                onApplyMerge={(settings) =>
+                                                    void imageActions.mergeNarrowRegions(settings)
+                                                }
                                             />
                                         </fieldset>
                                     </>

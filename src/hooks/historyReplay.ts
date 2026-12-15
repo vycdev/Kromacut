@@ -191,6 +191,16 @@ export async function replayHistoryStep(
             );
             return encode(pixels, data.width, data.height);
         }
+        case 'narrowMerge': {
+            const result = await session.client.narrowMerge(
+                previous,
+                { adjustments: op.adjustments },
+                { printWidthMm: op.printWidthMm, lineWidthMm: op.lineWidthMm, rule: op.rule },
+                session.signal
+            );
+            if (!result.image) throw new Error('The narrow-region merge changed nothing');
+            return result.image;
+        }
         case 'remapColor': {
             const data = readCanvasPixels(previous);
             mergeColor(data, op.from, op.to);

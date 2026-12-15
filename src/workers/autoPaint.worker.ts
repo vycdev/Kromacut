@@ -30,6 +30,8 @@ export interface AutoPaintWorkerRequest {
     enhancedColorMatch?: boolean;
     maxRepeatedSwaps?: AutoPaintRepeatLimit;
     optimizerOptions?: Partial<WorkerOptimizerOptions>;
+    /** Fixed base layer filament under the stack (#95); null or missing is none. */
+    baseFilamentId?: string | null;
     /** JSON transport avoids recursively cloning a large evidence graph on the UI thread. */
     appearanceJson?: string;
     /** Legacy/direct-worker input retained for compatibility with focused tests. */

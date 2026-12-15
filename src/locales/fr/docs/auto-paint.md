@@ -233,6 +233,17 @@ Activez **Empilements par région** pour donner à chaque couleur de l’image s
 - Les impressions en relief demandent plus de changements d’outil que la séquence commune. Les plaques en peinture à plat sont généralement plus fines, avec à peu près le même nombre de changements d’outil.
 - Le tramage de hauteur ne s’applique pas, et les empilements par région ne peuvent pas être combinés avec le mode multi-têtes. Si la préservation de la séparation des couleurs est activée, les couleurs qu’elle sépare restent aussi séparées sur leurs propres empilements, dans sa limite. Jusqu’à 128 couleurs d’image sont planifiées, moins pour les très grandes images ; au-delà, le modèle utilise la séquence commune : quantifiez donc les grandes palettes en 2D au préalable.
 
+## Couche de base
+
+Sous **Base**, **Couche de base** ajoute une première couche d’un filament de votre profil sous tout le modèle, par exemple un dos uni noir ou blanc. La base a l’épaisseur d’une **Première couche**. Auto-paint planifie ses propres couleurs par-dessus : sa première couleur n’a plus besoin d’être une fondation opaque, la base peut donc transparaître à travers les couches fines, et les couleurs prédites en tiennent compte. **Aucune** n’ajoute pas de base, comme avant. Si vous supprimez le filament de la base du profil, le choix revient à Aucune.
+
+- Choisir le filament par lequel Auto-paint commencerait de toute façon ne change rien, car ce filament est déjà la fondation.
+- La base fonctionne avec toutes les méthodes d’impression d’Auto-paint. Avec la séquence de changements commune, l’impression commence dans le filament de la base. En Peinture à plat face vers le haut, c’est la couche du bas ; en Peinture à plat face vers le bas, c’est le dos de la plaque, imprimé en dernier. Les empilements par région et le mode multi-têtes la gardent comme première couche de chaque couleur.
+- Le filament caché ne remplace jamais la base. Il imprime seulement des couches cachées au-dessus.
+- **Hauteur maximale** inclut la base.
+
+Changer la base relance Auto-paint : les résultats se mettent à jour et le modèle est marqué comme obsolète. Les instructions d’impression ajoutent un encadré **Couche de base** qui nomme le filament de la base.
+
 ## Filament pour la matière cachée
 
 Au cœur d’une impression, les couches supérieures peuvent cacher complètement la matière. Sous **Filament caché**, **Matière cachée** imprime cette matière dans un autre filament de votre profil, par exemple un filament bon marché ou abondant. Kromacut ne considère la matière comme cachée que si ce filament ne décale aucune couleur prédite de plus de ΔE 1 : une fine fondation sombre sur un filament caché clair reste donc telle quelle. **Auto** garde la fondation et le fond comme avant, tout comme le choix du filament de fondation.

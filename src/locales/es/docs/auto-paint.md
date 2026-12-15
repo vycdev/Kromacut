@@ -233,6 +233,17 @@ Activa **Pilas por región** para que cada color de la imagen tenga su propia pi
 - Las impresiones en relieve necesitan más cambios de herramienta que la secuencia compartida. Las placas de pintura plana suelen ser más delgadas, con aproximadamente el mismo número de cambios de herramienta.
 - El tramado de altura no se aplica, y las pilas por región no se pueden combinar con el modo multicabezal. Con la separación de colores activada, los colores que mantiene separados siguen separados también en sus propias pilas, dentro de su límite. Se planifican hasta 128 colores de la imagen, menos en imágenes muy grandes; con más, el modelo usa la secuencia compartida, así que reduce antes las paletas grandes en 2D.
 
+## Capa base
+
+En **Base**, **Capa base** añade una primera capa de un filamento de tu perfil bajo todo el modelo, por ejemplo un reverso negro o blanco uniforme. La base tiene el grosor de una **Primera capa**. Auto-paint planifica sus propios colores encima: su primer color ya no tiene que ser una base opaca, así que la base puede transparentarse a través de capas finas, y los colores previstos lo tienen en cuenta. **Ninguna** no añade base, como antes. Si eliminas el filamento de la base del perfil, la elección vuelve a Ninguna.
+
+- Elegir el filamento con el que Auto-paint empezaría de todos modos no cambia nada, porque ese filamento ya es la base opaca.
+- La base funciona con todos los métodos de impresión de Auto-paint. Con la secuencia de cambios compartida, la impresión empieza con el filamento de la base. En Pintura plana boca arriba es la capa inferior, y en Pintura plana boca abajo es el reverso de la placa, que se imprime al final. Las pilas por región y el modo multicabezal la mantienen como primera capa de cada color.
+- El filamento oculto nunca sustituye a la base. Solo imprime capas ocultas por encima de ella.
+- **Altura máxima** incluye la base.
+
+Cambiar la base vuelve a ejecutar Auto-paint, así que los resultados se actualizan y el modelo se marca como desactualizado. Las instrucciones de impresión añaden un recuadro **Capa base** que indica el filamento de la base.
+
 ## Filamento para el material oculto
 
 En el interior de una impresión, las capas superiores pueden ocultar el material por completo. En **Filamento oculto**, **Material oculto** imprime ese material con otro filamento de tu perfil, por ejemplo uno barato o abundante. Kromacut solo considera oculto el material si ese filamento no mueve ningún color previsto más de ΔE 1, así que una base oscura fina sobre un filamento oculto claro se queda como está. **Auto** mantiene la base y el fondo como antes, igual que elegir el filamento de la base.

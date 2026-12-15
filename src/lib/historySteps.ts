@@ -45,6 +45,14 @@ export type HistoryOp =
           colors: string[];
       }
     | { type: 'dedither'; adjustments: Record<string, number>; weight: number; passes: number }
+    /** Narrow regions merged into a neighboring color, on the image with live adjustments. */
+    | {
+          type: 'narrowMerge';
+          adjustments: Record<string, number>;
+          printWidthMm: number;
+          lineWidthMm: number;
+          rule: 'nearest' | 'similar';
+      }
     /** Swatch merge or recolor: every pixel of one exact color becomes another. */
     | { type: 'remapColor'; from: Rgba; to: Rgba }
     /** Filament color replacements, exact hex to hex. */
@@ -217,6 +225,14 @@ export function readHistoryOp(value: unknown): HistoryOp | null {
             const passes = int(op.passes, 1, 100);
             if (!values || weight === null || passes === null) return null;
             return { type: 'dedither', adjustments: values, weight, passes };
+        }
+        case 'narrowMerge': {
+            const values = adjustments(op.adjustments);
+            const printWidthMm = num(op.printWidthMm, 0, 1e6);
+            const lineWidthMm = num(op.lineWidthMm, 0, 1e6);
+            const rule = (['nearest', 'similar'] as const).find((r) => r === op.rule);
+            if (!values || !printWidthMm || !lineWidthMm || !rule) return null;
+            return { type: 'narrowMerge', adjustments: values, printWidthMm, lineWidthMm, rule };
         }
         case 'remapColor': {
             const from = bytes(op.from, 4);

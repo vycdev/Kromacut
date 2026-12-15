@@ -233,6 +233,17 @@ Activează **Stive pe regiune** ca fiecare culoare din imagine să primească pr
 - Tipăririle în relief au nevoie de mai multe schimbări de sculă decât secvența comună. Plăcile Flat Paint sunt de obicei mai subțiri, cu aproximativ același număr de schimbări de sculă.
 - Dithering-ul de înălțime nu se aplică, iar stivele pe regiune nu pot fi combinate cu modul cu mai multe capete. Cu păstrarea separării culorilor activă, culorile pe care le ține separate rămân separate și pe propriile stive, în limita setată. Sunt planificate cel mult 128 de culori din imagine, mai puține pentru imaginile foarte mari; peste această limită modelul folosește secvența comună, așa că reduce mai întâi paletele mari în 2D.
 
+## Strat de bază
+
+La **Bază**, **Strat de bază** adaugă un prim strat dintr-un filament din profilul tău sub tot modelul, de exemplu un spate negru sau alb uniform. Baza are grosimea unui **Primul strat**. Auto-paint își planifică propriile culori deasupra ei: prima culoare nu mai trebuie să fie o fundație opacă, așa că baza se poate vedea prin straturile subțiri, iar culorile prezise țin cont de asta. **Niciuna** nu adaugă bază, ca înainte. Dacă ștergi filamentul bazei din profil, alegerea revine la Niciuna.
+
+- Alegerea filamentului cu care Auto-paint ar începe oricum nu schimbă nimic, pentru că acel filament este deja fundația.
+- Baza funcționează cu fiecare metodă de imprimare Auto-paint. Cu secvența comună de schimbări, imprimarea începe cu filamentul bazei. La Flat Paint cu fața în sus este stratul de jos, iar la Flat Paint cu fața în jos este spatele plăcii, imprimat ultimul. Stivele pe regiune și modul cu mai multe capete o păstrează ca prim strat al fiecărei culori.
+- Filamentul ascuns nu înlocuiește niciodată baza. Imprimă doar straturile ascunse de deasupra ei.
+- **Înălțime maximă** include baza.
+
+Schimbarea bazei rulează din nou Auto-paint, așa că rezultatele se actualizează și modelul este marcat ca învechit. Instrucțiunile de imprimare adaugă o casetă **Strat de bază** care numește filamentul bazei.
+
 ## Filament pentru materialul ascuns
 
 În interiorul unui print, straturile de deasupra pot ascunde complet materialul. La **Filament ascuns**, **Material ascuns** printează acel material cu alt filament din profilul tău, de exemplu unul ieftin sau din care ai mult. Kromacut consideră materialul ascuns doar dacă acel filament nu mută nicio culoare prezisă cu mai mult de ΔE 1, așa că o fundație subțire închisă peste un filament ascuns deschis rămâne neschimbată. **Auto** păstrează fundația și fondul ca înainte, la fel ca alegerea filamentului de fundație.

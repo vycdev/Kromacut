@@ -25,6 +25,8 @@ import {
 import type {
     CanvasToolPreview,
     ColorReplacementPreview,
+    NarrowMergeRule,
+    NarrowMergeSettings,
     NozzlePreviewResult,
     NozzleSourceImage,
     SwatchCanvasPick,
@@ -94,8 +96,18 @@ export interface CanvasPreviewHandle {
         source: NozzleSourceImage,
         printWidthMm: number,
         lineWidthMm: number,
+        mergeRule: NarrowMergeRule,
         signal: AbortSignal
     ) => Promise<NozzlePreviewResult>;
+    /**
+     * Merges narrow regions of the adjusted image at full resolution. `image` is the merged PNG
+     * (adjustments baked in), or null when nothing changed; null overall while no image is shown.
+     * Never commits anything itself.
+     */
+    mergeNarrowRegions?: (
+        settings: NarrowMergeSettings,
+        signal: AbortSignal
+    ) => Promise<{ image: Blob | null; mergedPixelCount: number } | null>;
 }
 
 interface Props {
@@ -266,6 +278,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             exportAdjusted,
             nozzleSource,
             nozzlePreview,
+            narrowMerge,
             previewFailed,
             render,
         } = useImageEditRenderer(imageSrc);
@@ -1758,6 +1771,12 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 return nozzleSource(source, adjustments ?? {}, maxSide, signal);
             },
             renderNozzlePreview: nozzlePreview,
+            mergeNarrowRegions: async (settings, signal) => {
+                if (!hasCurrentImagePixels()) return null;
+                const source = originalCanvasRef.current ?? committedCanvasRef.current;
+                if (!source) return null;
+                return narrowMerge(source, adjustments ?? {}, settings, signal);
+            },
         }));
 
         return (
