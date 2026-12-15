@@ -28,6 +28,7 @@
     "deditherPass": "Прохід усунення дизерингу {{pass}}",
     "cleanEdges": "Очищення країв",
     "mergeSmallColors": "Об’єднання малих кольорів",
+    "mergeNarrowRegions": "Об’єднання вузьких ділянок",
     "addBorder": "Додавання контуру",
     "quantize": "Квантування кольорів",
     "processing": "Обробка",

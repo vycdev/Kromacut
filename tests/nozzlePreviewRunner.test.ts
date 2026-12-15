@@ -42,6 +42,7 @@ function heldRenderer() {
         _source: NozzleSourceImage,
         printWidthMm: number,
         lineWidthMm: number,
+        _mergeRule: string,
         signal: AbortSignal
     ) =>
         new Promise<NozzlePreviewResult>((resolve, reject) =>
@@ -98,6 +99,33 @@ test('the nozzle preview runner keeps only the latest few results', async () => 
     assert.equal(calls.length, before + 1, 'the oldest result was dropped');
 });
 
+test('the merge rule is part of the nozzle preview cache key', async () => {
+    const { createNozzlePreviewRunner, nozzlePreviewKey } = await hook();
+    const { calls, render } = heldRenderer();
+    const completed: Completed[] = [];
+    const runner = createNozzlePreviewRunner(render, (c) => completed.push(c), 0);
+    const input = source();
+    assert.notEqual(nozzlePreviewKey(10, 0.4, 'nearest'), nozzlePreviewKey(10, 0.4, 'similar'));
+
+    runner.run(input, 10, 0.4, 'nearest');
+    await settle();
+    calls[0].resolve(preview(10, 0.4));
+    await settle();
+    // Another rule renders again; switching back is served from the cache.
+    runner.run(input, 10, 0.4, 'similar');
+    await settle();
+    assert.equal(calls.length, 2);
+    calls[1].resolve(preview(10, 0.4));
+    await settle();
+    runner.run(input, 10, 0.4, 'nearest');
+    await settle();
+    assert.equal(calls.length, 2);
+    assert.deepEqual(
+        completed.map((c) => c.key),
+        ['10:0.4:nearest', '10:0.4:similar', '10:0.4:nearest']
+    );
+});
+
 test('the nozzle preview runner drops stale answers and settles before rendering', async () => {
     const { createNozzlePreviewRunner } = await hook();
     const { calls, render } = heldRenderer();
@@ -124,7 +152,7 @@ test('the nozzle preview runner drops stale answers and settles before rendering
     await settle();
     assert.deepEqual(
         completed.map((c) => c.key),
-        ['20:0.4']
+        ['20:0.4:nearest']
     );
 });
 
@@ -161,26 +189,30 @@ test('the nozzle preview shows the latest result for its source while busy', asy
     const older = preview(10, 0.4);
     const done: Completed = { source: input, key: nozzlePreviewKey(10, 0.4), result: older };
 
-    assert.deepEqual(selectNozzlePreview(null, input, '10:0.4'), {
+    assert.deepEqual(selectNozzlePreview(null, input, '10:0.4:nearest'), {
         result: undefined,
         shown: undefined,
         busy: true,
         error: false,
     });
-    assert.equal(selectNozzlePreview(done, input, '10:0.4').result, older);
-    assert.equal(selectNozzlePreview(done, input, '10:0.4').busy, false);
+    assert.equal(selectNozzlePreview(done, input, '10:0.4:nearest').result, older);
+    assert.equal(selectNozzlePreview(done, input, '10:0.4:nearest').busy, false);
     // New settings: the older estimate stays on screen, dimmed, until the new one lands.
     const pending = selectNozzlePreview(done, input, '20:0.4');
     assert.equal(pending.result, undefined);
     assert.equal(pending.shown, older);
     assert.equal(pending.busy, true);
     // A result for another source is never shown.
-    assert.equal(selectNozzlePreview(done, source(), '10:0.4').shown, undefined);
+    assert.equal(selectNozzlePreview(done, source(), '10:0.4:nearest').shown, undefined);
     assert.equal(
-        selectNozzlePreview({ source: input, key: '10:0.4', error: true }, input, '10:0.4').error,
+        selectNozzlePreview(
+            { source: input, key: '10:0.4:nearest', error: true },
+            input,
+            '10:0.4:nearest'
+        ).error,
         true
     );
-    assert.equal(selectNozzlePreview(null, null, '10:0.4').busy, false);
+    assert.equal(selectNozzlePreview(null, null, '10:0.4:nearest').busy, false);
 });
 
 /** A canvas holding RGBA pixels, with the few 2D calls the main-thread path uses. */

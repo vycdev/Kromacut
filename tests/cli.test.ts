@@ -146,11 +146,22 @@ before(async () => {
         print: { layerHeight: 0.08, slicerFirstLayerHeight: 0.16, pixelSize: 0.2 },
         working3D: { paintMode: 'autopaint', filaments, flatPaint: true, fillerFilamentId: 'red' },
     });
+    const baseState = readProjectState({
+        name: 'Stripes on a white base layer with a filler',
+        print: { layerHeight: 0.08, slicerFirstLayerHeight: 0.16, pixelSize: 0.2 },
+        working3D: {
+            paintMode: 'autopaint',
+            filaments,
+            baseFilamentId: 'white',
+            fillerFilamentId: 'red',
+        },
+    });
     const image = new Blob([encodePng(stripes())], { type: 'image/png' });
     for (const [name, state] of [
         ['manual.kproj', manualState],
         ['auto.kproj', autoState],
         ['filler.kproj', fillerState],
+        ['base.kproj', baseState],
     ] as const) {
         const blob = await encodeProject({ state, image });
         writeFileSync(join(dir, name), new Uint8Array(await blob.arrayBuffer()));
@@ -745,6 +756,118 @@ describe('cli: export', () => {
         // The model build reports what the filler prints, as the 3D view does.
         assert.match(instructions, /It fills \d+% and is never visible\.|Nothing hidden/);
     });
+
+    for (const [mode, ...flags] of [
+        ['relief'],
+        ['flat-paint'],
+        ['flat-paint', '--face-up'],
+        ['per-region'],
+        ['multi-head', '--heads', '3'],
+    ]) {
+        const label = [mode, ...flags.filter((flag) => flag.startsWith('--face'))].join('');
+        test(`a project's base layer prints under the ${label} stack, closed and manifold (#95)`, async () => {
+            const { code, json } = await cliJson(
+                'export',
+                'base.kproj',
+                '--mode',
+                mode,
+                ...flags,
+                '-o',
+                `base-${label}.3mf`,
+                '--instructions',
+                `base-${label}.txt`
+            );
+            assert.equal(code, 0, JSON.stringify(json.error));
+            const report = await inspect3mf(readFileSync(join(dir, `base-${label}.3mf`)), label);
+            assert.ok(report.objects.length > 0);
+            for (const object of report.objects) {
+                assertClosed(object);
+                assert.equal(object.inconsistentWindingEdges, 0, `${label} #${object.id}`);
+                assert.equal(object.duplicateTriangles, 0, `${label} #${object.id}`);
+            }
+            // The base prints in its own physical filament, not a preview blend.
+            const colors = [
+                ...report.materials.map((material) => material.color),
+                ...(report.filamentColors ?? []),
+            ].map((color) => color.slice(0, 7).toUpperCase());
+            assert.ok(colors.includes('#F5F5F5'), `${label}: ${colors.join(', ')}`);
+            const instructions = readFileSync(join(dir, `base-${label}.txt`), 'utf8');
+            assert.match(instructions, /^Base layer:$/m);
+            assert.match(
+                instructions,
+                mode === 'flat-paint' && !flags.includes('--face-up')
+                    ? /White prints the base layer on the back of the slab/
+                    : /White prints the 0\.16 mm base layer under the whole model/
+            );
+            if (mode === 'relief') {
+                // The swap plan starts on the base.
+                assert.match(instructions, /^1\. Start with #F5F5F5$/im);
+            }
+        });
+    }
+
+    for (const [label, print, maxHeight] of [
+        ['', { layerHeight: 0.08, slicerFirstLayerHeight: 0.16, pixelSize: 0.5 }, undefined],
+        // Max Height leaves room for one black layer over the base.
+        [
+            ' under a tight Max Height',
+            { layerHeight: 0.2, slicerFirstLayerHeight: 0.2, pixelSize: 0.5 },
+            0.5,
+        ],
+    ] as const) {
+        test(`standard Auto-paint over a light base keeps dark pixels dark${label} (#95)`, async () => {
+            // Left half black, right half white, over a white base.
+            const width = 40;
+            const height = 20;
+            const data = new Uint8ClampedArray(width * height * 4);
+            for (let i = 0; i < width * height; i++) {
+                const value = i % width < 20 ? 0 : 255;
+                data.set([value, value, value, 255], i * 4);
+            }
+            const state = readProjectState({
+                name: 'Half black on a white base',
+                print,
+                working3D: {
+                    paintMode: 'autopaint',
+                    filaments: [
+                        { id: 'black', name: 'Black', color: '#111111', td: 0.06 },
+                        { id: 'white', name: 'White', color: '#F5F5F5', td: 0.3 },
+                    ],
+                    baseFilamentId: 'white',
+                    ...(maxHeight ? { autoPaintMaxHeight: maxHeight } : {}),
+                },
+            });
+            const image = new Blob([encodePng({ width, height, data })], { type: 'image/png' });
+            const blob = await encodeProject({ state, image });
+            writeFileSync(join(dir, 'half.kproj'), new Uint8Array(await blob.arrayBuffer()));
+            const { code, json } = await cliJson('export', 'half.kproj', '-o', 'half.3mf');
+            assert.equal(code, 0, JSON.stringify(json.error));
+            const archive = unzipSync(readFileSync(join(dir, 'half.3mf')));
+            const xml = Object.entries(archive)
+                .filter(([name]) => name.endsWith('.model'))
+                .map(([, bytes]) => new TextDecoder().decode(bytes))
+                .join('\n');
+            const colors = [...xml.matchAll(/displaycolor="#([0-9A-Fa-f]{6})/g)].map((m) =>
+                m[1].toUpperCase()
+            );
+            const black = { min: Infinity, max: -Infinity };
+            for (const match of xml.matchAll(
+                /<object\b[^>]*\bpindex="(\d+)"[^>]*>\s*<mesh>([\s\S]*?)<\/mesh>/g
+            )) {
+                if (colors[Number(match[1])] !== '111111') continue;
+                for (const vertex of match[2].matchAll(/<vertex x="([-\d.e]+)"/g)) {
+                    black.min = Math.min(black.min, Number(vertex[1]));
+                    black.max = Math.max(black.max, Number(vertex[1]));
+                }
+            }
+            // Black prints over the black pixels (x 0–10 mm).
+            assert.ok(black.min < 1e-6, `black starts at x = ${black.min}`);
+            if (maxHeight) {
+                // Only one layer fits over the base: white pixels keep the white base.
+                assert.ok(black.max < 10 + 1e-6, `black ends at x = ${black.max}`);
+            }
+        });
+    }
 
     test('3MF exports hold the processed image and its thumbnails, as the app does', async () => {
         await cliJson('export', 'stripes.png', '-o', 'image.3mf');

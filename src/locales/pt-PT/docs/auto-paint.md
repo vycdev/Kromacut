@@ -233,6 +233,17 @@ Ative **Pilhas por região** para dar a cada cor da imagem a sua própria pilha 
 - As impressões em relevo precisam de mais trocas de ferramenta do que a sequência partilhada. As placas de pintura plana ficam normalmente mais finas, com aproximadamente o mesmo número de trocas de ferramenta.
 - O pontilhado de altura não se aplica, e as pilhas por região não podem ser combinadas com o modo multicabeças. Com a preservação da separação de cores ativa, as cores que ela mantém separadas continuam separadas nas suas próprias pilhas, dentro do seu limite. São planeadas até 128 cores da imagem, menos em imagens muito grandes; acima disso, o modelo usa a sequência partilhada, por isso reduza primeiro as paletas grandes em 2D.
 
+## Camada de base
+
+Em **Base**, **Camada de base** adiciona uma primeira camada de um filamento do teu perfil sob todo o modelo, por exemplo um verso preto ou branco uniforme. A base tem a espessura de uma **Primeira camada**. O Auto-paint planeia as suas próprias cores por cima: a primeira cor já não tem de ser uma fundação opaca, por isso a base pode transparecer através das camadas finas, e as cores previstas têm isso em conta. **Nenhuma** não adiciona base, como antes. Se eliminares o filamento da base do perfil, a escolha volta a Nenhuma.
+
+- Escolher o filamento com que o Auto-paint começaria de qualquer forma não muda nada, porque esse filamento já é a fundação.
+- A base funciona com todos os métodos de impressão do Auto-paint. Com a sequência de trocas partilhada, a impressão começa no filamento da base. Na Pintura plana virada para cima é a camada de baixo, e na Pintura plana virada para baixo é o verso da placa, impresso por último. As pilhas por região e o modo multicabeças mantêm-na como primeira camada de cada cor.
+- O filamento oculto nunca substitui a base. Só imprime camadas ocultas acima dela.
+- **Altura máxima** inclui a base.
+
+Mudar a base volta a executar o Auto-paint, por isso os resultados são atualizados e o modelo fica marcado como desatualizado. As instruções de impressão acrescentam uma caixa **Camada de base** que indica o filamento da base.
+
 ## Filamento para material oculto
 
 No interior de uma impressão, as camadas de cima podem esconder totalmente o material. Em **Filamento oculto**, **Material oculto** imprime esse material com outro filamento do seu perfil, por exemplo um barato ou abundante. O Kromacut só considera o material oculto se esse filamento não mudar nenhuma cor prevista mais de ΔE 1, por isso uma base escura fina sobre um filamento oculto claro fica como está. **Auto** mantém a base e o fundo como antes, tal como escolher o filamento da base.

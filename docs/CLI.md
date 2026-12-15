@@ -128,7 +128,9 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
 - **Print:** `--layer-height`, `--first-layer-height`, `--pixel-size` and `--smoothing`.
 
 Settings are applied in this order: the app defaults, then the project's saved settings, then flags.
-A project saved with a Filler filament prints hidden material in it, as the app does.
+A project saved with a Filler filament prints hidden material in it, as the app does. A project
+saved with a Base layer filament plans the stack over that base and prints it as the first band of
+`stack`, as the app does.
 
 The result contains:
 
