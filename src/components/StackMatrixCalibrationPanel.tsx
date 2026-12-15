@@ -2005,7 +2005,7 @@ export default function StackMatrixCalibrationPanel({
                                 </p>
                             )}
                         </div>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="shrink-0 whitespace-nowrap pl-3 text-xs text-muted-foreground">
                             {t('matrix.selected', { count: selectedFilaments.length })}
                         </span>
                     </div>
