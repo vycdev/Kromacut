@@ -21,7 +21,7 @@ import { resampleImage, type ResizeMode } from '../lib/resample';
 import { NARROW_MERGE_TOO_LARGE } from '../lib/narrowRegionMerge';
 import type { NarrowMergeSettings, ThresholdCapture } from '../types';
 
-async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
+export async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
     await preview.settleTouchUps?.();
     // Let React render the image those saves committed before taking the guard.
     await new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));

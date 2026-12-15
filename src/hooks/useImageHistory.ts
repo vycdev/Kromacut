@@ -33,9 +33,15 @@ export function useImageHistory(initial: string | null, onBeforeSet?: () => void
     }, [imageSrc, past, future]);
     useEffect(() => () => retainedRef.current.forEach(revokeObjectUrl), []);
 
+    // Counts new steps: each one starts a new redo branch, which the history lengths alone
+    // can't tell from Undo and Redo.
+    const editsRef = useRef(0);
+    const editCount = useCallback(() => editsRef.current, []);
+
     const setImage = useCallback(
         (next: string | null, pushHistory = true) => {
             if (onBeforeSet) onBeforeSet();
+            editsRef.current++;
             setFuture([]);
             setImageSrc((prev) => {
                 if (pushHistory && prev)
@@ -140,6 +146,7 @@ export function useImageHistory(initial: string | null, onBeforeSet?: () => void
         replaceHistoryEntries,
         removeHistoryEntries,
         clearCurrent,
+        editCount,
         undo,
         redo,
         canUndo: past.length > 0,

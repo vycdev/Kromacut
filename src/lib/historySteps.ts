@@ -389,6 +389,11 @@ export function pendingStep(src: string) {
     return pending.get(src);
 }
 
+/** Forgets a placeholder that never reached history. */
+export function discardPendingStep(src: string): void {
+    pending.delete(src);
+}
+
 /** Forgets steps whose image has left history. */
 export function pruneHistorySteps(retained: ReadonlySet<string>): void {
     for (const url of recorded.keys()) if (!retained.has(url)) recorded.delete(url);

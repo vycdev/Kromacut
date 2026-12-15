@@ -54,7 +54,10 @@ import { useSwatches } from './hooks/useSwatches';
 import { useSwatchInspector } from './hooks/useSwatchInspector';
 import type { SwatchEntry } from './hooks/useSwatches';
 import { useImageHistory } from './hooks/useImageHistory';
-import { useImageEditingActions } from './hooks/useImageEditingActions';
+import {
+    settleTouchUpsBeforeCapture,
+    useImageEditingActions,
+} from './hooks/useImageEditingActions';
 import { useImageHistoryShortcuts } from './hooks/useImageHistoryShortcuts';
 import { useImageCanvas } from './hooks/useImageCanvas';
 import { useImageSessionRecovery } from './hooks/useImageSessionRecovery';
@@ -391,6 +394,7 @@ function App(): React.ReactElement | null {
         replaceHistoryEntries,
         removeHistoryEntries,
         clearCurrent,
+        editCount,
         undo: undoImage,
         redo: redoImage,
         canUndo,
@@ -418,7 +422,7 @@ function App(): React.ReactElement | null {
     });
     const { undo, redo } = projectHistory;
     const replayingHistory = projectHistory.replayProgress !== null;
-    const unsavedProject = useUnsavedProject(imageSrc, past, future);
+    const unsavedProject = useUnsavedProject(imageSrc, past, future, editCount);
     const { recovering: recoveringImage } = useImageSessionRecovery({
         imageSrc,
         past,
@@ -778,10 +782,13 @@ function App(): React.ReactElement | null {
             replaceWorkspaceImage(url);
             // A notice about the previous project's undo steps no longer applies.
             projectHistory.dismissNotice();
-            unsavedProject.markClean({ imageSrc: url, past: 0, future: 0 });
+            unsavedProject.markReplaced(url, 0, 0);
         },
         adjustments,
-        clearCurrent,
+        clearCurrent: () => {
+            projectHistory.forgetRedoFromCurrent();
+            clearCurrent();
+        },
         resetTouchUp: () => {
             setTouchUpTool(null);
             setShapeEdgeTool(null);
@@ -816,9 +823,32 @@ function App(): React.ReactElement | null {
         focusToolsAfterLoadRef.current = true;
         imageActions.loadBundledImage(sampleImage);
     };
-    const requestNewImage = (next: NewImage) => {
+    // What the latest render offers, for work that resumes after brush strokes land.
+    const settledRef = useRef<{
+        imageReady: boolean;
+        save: () => Promise<boolean>;
+        requestNewImage: (next: NewImage) => void;
+    } | null>(null);
+    /**
+     * Lets brush strokes still being saved land as steps first, and waits for the image they
+     * made; true when there were any, so the caller resumes from `settledRef`.
+     */
+    const settleTouchUps = async () => {
+        const preview = canvasPreviewRef.current;
+        if (!preview?.hasPendingTouchUps?.()) return false;
+        await settleTouchUpsBeforeCapture(preview);
+        for (let wait = 0; wait < 300 && !settledRef.current?.imageReady; wait++) {
+            await new Promise((resolve) => setTimeout(resolve, 16));
+        }
+        return true;
+    };
+    const decideNewImage = (next: NewImage) => {
         if (unsavedProject.hasUnsavedChanges()) setPendingNewImage(next);
         else startNewImage(next);
+    };
+    const requestNewImage = async (next: NewImage) => {
+        if (await settleTouchUps()) settledRef.current?.requestNewImage(next);
+        else decideNewImage(next);
     };
     // The pixel size a 3D build would use now: the live 3D setting once its controls have
     // mounted, otherwise the opened project's or the saved print settings.
@@ -903,13 +933,21 @@ function App(): React.ReactElement | null {
             }
             replaceWorkspaceImage(src, steps.past, steps.future);
             steps.commit();
-            unsavedProject.markClean({
-                imageSrc: src,
-                past: steps.past.length,
-                future: steps.future.length,
-            });
+            unsavedProject.markReplaced(src, steps.past.length, steps.future.length);
         },
     });
+    useEffect(() => {
+        settledRef.current = {
+            imageReady: !!imageCanvas,
+            save: project.saveToFile,
+            requestNewImage: decideNewImage,
+        };
+    });
+    /** Saves the project with every brush stroke made so far. */
+    const saveProject = async () =>
+        (await settleTouchUps()) && settledRef.current
+            ? settledRef.current.save()
+            : project.saveToFile();
     const closeShapeEdgeTool = useCallback(() => setShapeEdgeTool(null), []);
     const commonImageToolParams = {
         imageSrc,
@@ -1059,7 +1097,7 @@ function App(): React.ReactElement | null {
     // pending import, so refuse new imports until they finish rather than drop one silently.
     const dropzone = useDropzone({
         enabled: mode === '2d' && !imageEditBusy,
-        onFile: (file) => requestNewImage({ kind: 'file', file }),
+        onFile: (file) => void requestNewImage({ kind: 'file', file }),
     });
     const {
         onExportImage,
@@ -1228,7 +1266,7 @@ function App(): React.ReactElement | null {
                                 canSave={!!imageCanvas}
                                 name={project.name}
                                 onNameChange={project.setName}
-                                onSave={project.saveToFile}
+                                onSave={saveProject}
                                 onRestore={project.restore}
                             />
                             {/* Anchor absolute screen-reader labels inside the scroller so they
@@ -1250,7 +1288,8 @@ function App(): React.ReactElement | null {
                                                 // Allow choosing this same source again after
                                                 // cropping, resizing, or other image edits.
                                                 e.currentTarget.value = '';
-                                                if (file) requestNewImage({ kind: 'file', file });
+                                                if (file)
+                                                    void requestNewImage({ kind: 'file', file });
                                             }}
                                             className="hidden-file-input"
                                         />
@@ -1509,7 +1548,7 @@ function App(): React.ReactElement | null {
                                                 disabled={processingActive || isImporting}
                                                 onChooseImage={() => inputRef.current?.click()}
                                                 onTrySample={() =>
-                                                    requestNewImage({ kind: 'sample' })
+                                                    void requestNewImage({ kind: 'sample' })
                                                 }
                                                 focusOnMount={focusStartScreen}
                                                 onFocused={() => setFocusStartScreen(false)}
@@ -1781,7 +1820,7 @@ function App(): React.ReactElement | null {
                         onSave={async () => {
                             setSavingBeforeNewImage(true);
                             try {
-                                if (!(await project.saveToFile())) return;
+                                if (!(await saveProject())) return;
                                 setPendingNewImage(null);
                                 startNewImage(pendingNewImage);
                             } catch (error) {

@@ -8,6 +8,7 @@ import {
     changedBounds,
     createPendingStep,
     cropPixels,
+    discardPendingStep,
     historyStepFor,
     isPendingStep,
     knownChecksum,
@@ -148,10 +149,11 @@ export function useProjectHistory({
             const rebuilt = new Map<string, string>();
             const removed = new Set<string>();
             const { imageSrc: current, past: undoSteps, future: redoSteps } = latest.current;
-            if (!current || !isPendingStep(target) || replayingRef.current) {
-                return { rebuilt, removed };
-            }
-            const sequence = [...undoSteps, current, ...[...redoSteps].reverse()];
+            if (!isPendingStep(target) || replayingRef.current) return { rebuilt, removed };
+            // With the image removed, the undo side still rebuilds from its own first image.
+            const sequence = current
+                ? [...undoSteps, current, ...[...redoSteps].reverse()]
+                : [...undoSteps];
             const index = sequence.indexOf(target);
             if (index < 0) return { rebuilt, removed };
             let start = index;
@@ -254,6 +256,19 @@ export function useProjectHistory({
     const redoStep = useCallback(async () => {
         if (await prepareStep(latest.current.future.at(-1))) redo();
     }, [prepareStep, redo]);
+
+    /**
+     * Call before Remove image. The redo steps rebuilt from the removed image lose their source,
+     * so they are dropped; redo steps saved whole, and the steps built from those, stay.
+     */
+    const forgetRedoFromCurrent = useCallback(() => {
+        const orphaned = new Set<string>();
+        for (const src of [...latest.current.future].reverse()) {
+            if (!isPendingStep(src)) break;
+            orphaned.add(src);
+        }
+        if (orphaned.size) removeHistoryEntries(orphaned);
+    }, [removeHistoryEntries]);
 
     /** The step's pixels as a PNG, for a step saved whole. */
     const pngOf = useCallback(
@@ -449,7 +464,10 @@ export function useProjectHistory({
                 );
             },
             discard: () => {
-                for (const url of created) if (!isPendingStep(url)) revokeHistoryImageUrl(url);
+                for (const url of created) {
+                    if (isPendingStep(url)) discardPendingStep(url);
+                    else revokeHistoryImageUrl(url);
+                }
             },
         };
     }, []);
@@ -463,5 +481,6 @@ export function useProjectHistory({
         dismissNotice: () => setNotice(null),
         captureHistory,
         adoptHistory,
+        forgetRedoFromCurrent,
     };
 }

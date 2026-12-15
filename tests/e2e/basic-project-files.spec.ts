@@ -631,3 +631,101 @@ test('@smoke a saved narrow-region merge replays exactly on Redo', async ({ page
     await expect.poll(() => imageState(page)).toEqual(merged);
     await expect(page.getByTestId('history-notice')).toHaveCount(0);
 });
+
+test('@smoke an edit after Undo replaces saved redo steps and counts as unsaved', async ({
+    page,
+}) => {
+    await page.goto('/app');
+    const input = page.getByTestId('image-file-input');
+    await input.setInputFiles(await image(page, 40, 30));
+    const size = (text: string) => page.getByText(`Image: ${text}`, { exact: true });
+    await expect(size('40×30')).toBeVisible();
+    await resizeApply(page).click();
+    await expect(size('20×15')).toBeVisible();
+    await resizeApply(page).click();
+    await expect(size('10×8')).toBeVisible();
+    await undoButton(page).click();
+    await expect(size('20×15')).toBeVisible();
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    await downloadPromise;
+
+    // Another edit replaces the saved redo step; Undo then leaves as many steps as were saved.
+    await page.getByTestId('image-resize-mode-sharp').click();
+    await resizeApply(page).click();
+    await expect(size('10×8')).toBeVisible();
+    await undoButton(page).click();
+    await expect(size('20×15')).toBeVisible();
+    await input.setInputFiles(await image(page, 9, 9));
+    await expect(page.getByTestId('unsaved-project-dialog')).toBeVisible();
+});
+
+test('@smoke Undo after Remove image rebuilds an opened project step', async ({ page }) => {
+    await page.goto('/app');
+    await page.getByTestId('image-file-input').setInputFiles(await image(page, 40, 30));
+    const size = (text: string) => page.getByText(`Image: ${text}`, { exact: true });
+    await expect(size('40×30')).toBeVisible();
+    for (const next of ['20×15', '10×8', '5×4']) {
+        await resizeApply(page).click();
+        await expect(size(next)).toBeVisible();
+    }
+    await undoButton(page).click();
+    await expect(size('10×8')).toBeVisible();
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    const bytes = await readFile((await (await downloadPromise).path())!);
+
+    await page.getByTestId('project-file-input').setInputFiles({
+        name: 'removed.kproj',
+        mimeType: 'application/zip',
+        buffer: bytes,
+    });
+    await page
+        .getByRole('dialog', { name: 'Open project' })
+        .getByRole('button', { name: 'Open project', exact: true })
+        .click();
+    await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
+    await expect(size('10×8')).toBeVisible();
+
+    // The undo step rebuilds from the saved first image. The redo step was made from the
+    // removed image, so it goes with it rather than replaying onto another one.
+    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await undoButton(page).click();
+    await expect(size('20×15')).toBeVisible();
+    await expect(redoButton(page)).toBeDisabled();
+    await expect(page.getByTestId('history-notice')).toHaveCount(0);
+});
+
+test('@smoke removing the image of a project opened at its first step leaves nothing unsaved', async ({
+    page,
+}) => {
+    await page.goto('/app');
+    const input = page.getByTestId('image-file-input');
+    await input.setInputFiles(await image(page, 40, 30));
+    const size = (text: string) => page.getByText(`Image: ${text}`, { exact: true });
+    await expect(size('40×30')).toBeVisible();
+    await resizeApply(page).click();
+    await expect(size('20×15')).toBeVisible();
+    await undoButton(page).click();
+    await expect(size('40×30')).toBeVisible();
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    const bytes = await readFile((await (await downloadPromise).path())!);
+    await page.getByTestId('project-file-input').setInputFiles({
+        name: 'first.kproj',
+        mimeType: 'application/zip',
+        buffer: bytes,
+    });
+    await page
+        .getByRole('dialog', { name: 'Open project' })
+        .getByRole('button', { name: 'Open project', exact: true })
+        .click();
+    await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
+    await expect(redoButton(page)).toBeEnabled();
+
+    // The only redo step was made from the removed image, so it goes too: nothing is left to lose.
+    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await input.setInputFiles(await image(page, 9, 9));
+    await expect(size('9×9')).toBeVisible();
+    await expect(page.getByTestId('unsaved-project-dialog')).toHaveCount(0);
+});
