@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { uploadRectsPng } from './helpers/testImages';
 import { swatchTitles, undoButton } from './helpers/workspace';
 
@@ -24,6 +24,18 @@ const canvasHash = (page: Page) =>
                 hash = Math.imul(hash ^ data[i], 0x01000193) >>> 0;
             return `${canvas.width}x${canvas.height}:${hash}`;
         });
+
+/**
+ * Waits until a dialog has finished opening: its open animation is done and one more task has run.
+ * Radix starts listening for outside pointer-downs one task after the dialog mounts, so the click
+ * that opened it can't close it again. Chromium handles queued input before that timer, so a
+ * backdrop click sent the moment the dialog is visible can arrive first and be ignored (#297).
+ */
+const finishedOpening = (dialog: Locator) =>
+    dialog.evaluate(async (element) => {
+        await Promise.all(element.getAnimations().map((animation) => animation.finished));
+        await new Promise((resolve) => setTimeout(resolve));
+    });
 
 /** Counts image-worker requests by kind, to show the work stays in the shared worker. */
 async function probeImageWorker(page: Page) {
@@ -191,6 +203,7 @@ test('@smoke Escape and the backdrop close the nozzle preview, not the active to
 
     await open.click();
     await expect(dialog).toBeVisible();
+    await finishedOpening(dialog);
     await page.mouse.click(4, 4);
     await expect(page.getByTestId('nozzle-preview-dialog')).toHaveCount(0);
     await expect(toolOptions).toBeVisible();
