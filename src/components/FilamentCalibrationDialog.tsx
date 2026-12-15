@@ -11,7 +11,7 @@ import { translateRuntimeMessage } from '@/lib/runtimeMessages';
  * to a frontlit TD and saved to the filament profile.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
     AlertDialog,
     AlertDialogContent,
@@ -245,6 +245,7 @@ export function FilamentCalibrationDialog({
     // Multi-head batches saved in this session, by batch signature.
     const [savedBatchKeys, setSavedBatchKeys] = useState<ReadonlySet<string>>(() => new Set());
     const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+    const headBatchIdPrefix = useId();
     const wasOpenRef = useRef(open);
     const closeResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -583,7 +584,9 @@ export function FilamentCalibrationDialog({
                 }
             } catch (error) {
                 console.error('HD calibration export failed', error);
-                setDownloadError('Could not export the calibration print. Please try saving again.');
+                setDownloadError(
+                    'Could not export the calibration print. Please try saving again.'
+                );
             } finally {
                 setIsDownloading(false);
                 setDownloadingKey(null);
@@ -1065,6 +1068,7 @@ export function FilamentCalibrationDialog({
                 {headBatches.map((batch, index) => {
                     const saved = savedBatchKeys.has(batch.key);
                     const downloading = downloadingKey === batch.key;
+                    const titleId = `${headBatchIdPrefix}-batch-${index + 1}`;
                     return (
                         <div
                             key={batch.key}
@@ -1073,7 +1077,7 @@ export function FilamentCalibrationDialog({
                         >
                             <div className="flex items-center justify-between gap-2">
                                 <div className="min-w-0">
-                                    <p className="text-[12px] font-semibold">
+                                    <p id={titleId} className="text-[12px] font-semibold">
                                         {t('heads.batchTitle', {
                                             index: index + 1,
                                             total: headBatches.length,
@@ -1088,6 +1092,7 @@ export function FilamentCalibrationDialog({
                                     variant={saved ? 'outline' : 'default'}
                                     onClick={() => handleDownload(index)}
                                     disabled={isDownloading}
+                                    aria-describedby={titleId}
                                     className="h-8 flex-none gap-1.5 text-xs"
                                     data-testid="hd-head-batch-download"
                                 >
@@ -1113,9 +1118,7 @@ export function FilamentCalibrationDialog({
                     );
                 })}
             </div>
-            <p className="text-[11px] text-muted-foreground">
-                {t('heads.slicerHint', { heads })}
-            </p>
+            <p className="text-[11px] text-muted-foreground">{t('heads.slicerHint', { heads })}</p>
         </div>
     );
 

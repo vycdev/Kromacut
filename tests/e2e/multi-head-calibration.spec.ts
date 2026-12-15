@@ -49,6 +49,10 @@ test('@smoke multi-head calibration batches HD wedges and caps the Stack Matrix 
     await expect(dialog.getByRole('button', { name: 'Download 3MF', exact: true })).toHaveCount(
         batchCount
     );
+    // Same-named buttons are told apart by their batch title.
+    await expect(rows.last().getByTestId('hd-head-batch-download')).toHaveAccessibleDescription(
+        `Batch ${batchCount} of ${batchCount}`
+    );
 
     const downloadPromise = page.waitForEvent('download');
     await rows.first().getByTestId('hd-head-batch-download').click();
