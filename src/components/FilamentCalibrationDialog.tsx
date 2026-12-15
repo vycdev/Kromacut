@@ -11,7 +11,7 @@ import { translateRuntimeMessage } from '@/lib/runtimeMessages';
  * to a frontlit TD and saved to the filament profile.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
     AlertDialog,
     AlertDialogContent,
@@ -47,6 +47,7 @@ import type { ProfileManagerState } from '@/hooks/useProfileManager';
 import type { Filament, FinalPrintableStackSnapshot } from '../types';
 import type { AutoPaintProfile } from '../lib/profileManager';
 import PaletteProofPanel from './PaletteProofPanel';
+import CalibrationHeadLoads from './CalibrationHeadLoads';
 import StackMatrixCalibrationPanel from './StackMatrixCalibrationPanel';
 import {
     activeFrontlitCalibration,
@@ -70,6 +71,7 @@ import {
     type CalibrationPrintOptions,
     type CalibrationTile,
 } from '@/lib/generateCalibrationPrint';
+import { batchCalibrationTiles } from '@/lib/calibrationHeadPlan';
 
 type Step = 'select' | 'base' | 'print' | 'measure';
 type PrintFormat = 'stl' | '3mf';
@@ -99,6 +101,8 @@ interface FilamentCalibrationDialogProps {
     initialSurface?: CalibrationSurface;
     /** Filament to preselect when the dialog opens; none when omitted. */
     initialFilamentId?: string;
+    /** Head count of a multi-head printer when Auto-paint's Multi-head mode is on. */
+    heads?: number;
 }
 
 interface CalibrationTarget {
@@ -214,6 +218,7 @@ export function FilamentCalibrationDialog({
     onApply,
     initialSurface,
     initialFilamentId,
+    heads,
 }: FilamentCalibrationDialogProps) {
     const { t } = useTranslation('calibration');
     const [calibrationSurface, setCalibrationSurface] =
@@ -237,6 +242,10 @@ export function FilamentCalibrationDialog({
     // filament id -> chosen base filament ids (defaults are auto-picked).
     const [baseChoices, setBaseChoices] = useState<Record<string, string[]>>({});
     const [printedPlan, setPrintedPlan] = useState<CalibrationPrintPlan | null>(null);
+    // Multi-head batches saved in this session, by batch signature.
+    const [savedBatchKeys, setSavedBatchKeys] = useState<ReadonlySet<string>>(() => new Set());
+    const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+    const headBatchIdPrefix = useId();
     const wasOpenRef = useRef(open);
     const closeResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -446,6 +455,8 @@ export function FilamentCalibrationDialog({
         setDownloadError(null);
         setBaseChoices({});
         setPrintedPlan(null);
+        setSavedBatchKeys(new Set());
+        setDownloadingKey(null);
         setCalibrationSurface('hiding-distance');
     }, [layerHeight]);
 
@@ -495,54 +506,94 @@ export function FilamentCalibrationDialog({
         );
     }, [filaments]);
 
-    const handleDownload = useCallback(async () => {
-        if (isDownloading) return;
-        const plan = currentPrintPlan;
-        const tiles: CalibrationTile[] = plan.targets.map(({ filament, base }) => ({
-            filamentId: filament.id,
-            color: filament.color,
-            baseFilamentId: base.id,
-            baseColor: base.color,
-            name: `${exportFilamentLabel(filament)} over ${exportFilamentLabel(base)}`,
+    const currentTiles = useMemo(
+        () =>
+            currentPrintPlan.targets.map(({ key, filament, base }) => ({
+                key,
+                filamentId: filament.id,
+                color: filament.color,
+                baseFilamentId: base.id,
+                baseColor: base.color,
+                name: `${exportFilamentLabel(filament)} over ${exportFilamentLabel(base)}`,
+            })),
+        [currentPrintPlan]
+    );
+    const multiHead = heads !== undefined && heads >= 2 && format === '3mf';
+    // Multi-head 3MF: plates that each fit on the heads, one download per batch.
+    const headBatches = useMemo(() => {
+        if (!multiHead) return [];
+        const batches = batchCalibrationTiles(currentTiles, heads, currentPrintPlan.printOptions);
+        return batches.map((batch, index) => ({
+            ...batch,
+            key: JSON.stringify([
+                heads,
+                currentPrintPlan.printOptions,
+                index,
+                batch.tiles.map((tile) => tile.key),
+            ]),
         }));
-        if (tiles.length === 0) return;
+    }, [currentPrintPlan.printOptions, currentTiles, heads, multiHead]);
 
-        setIsDownloading(true);
-        setDownloadError(null);
-        try {
-            let blob: Blob;
-            let fileName: string;
-            if (format === 'stl') {
-                // The wedge geometry is identical for every filament, so one STL is
-                // printed once per filament (swapping the color above the base).
-                blob = generateCalibrationStl(plan.printOptions);
-                fileName = `kromacut-calibration-${plan.maxLayers}layers.stl`;
-            } else {
-                // Slots follow the full profile order so they map to the user's machine.
-                const profileFilaments = filaments.map((f) => ({
-                    id: f.id,
-                    color: f.color,
-                    name: exportFilamentLabel(f),
-                }));
-                blob = await generateCalibration3mf(tiles, plan.printOptions, profileFilaments);
-                fileName = `kromacut-calibration-${tiles.length}reads.3mf`;
+    const handleDownload = useCallback(
+        async (batchIndex?: number) => {
+            if (isDownloading) return;
+            const plan = currentPrintPlan;
+            const batch = batchIndex === undefined ? undefined : headBatches[batchIndex];
+            const tiles: CalibrationTile[] = batch ? batch.tiles : currentTiles;
+            if (tiles.length === 0) return;
+
+            setIsDownloading(true);
+            setDownloadingKey(batch?.key ?? null);
+            setDownloadError(null);
+            try {
+                let blob: Blob;
+                let fileName: string;
+                if (format === 'stl') {
+                    // The wedge geometry is identical for every filament, so one STL is
+                    // printed once per filament (swapping the color above the base).
+                    blob = generateCalibrationStl(plan.printOptions);
+                    fileName = `kromacut-calibration-${plan.maxLayers}layers.stl`;
+                } else {
+                    // Slots follow the full profile order so they map to the user's machine.
+                    const profileFilaments = filaments.map((f) => ({
+                        id: f.id,
+                        color: f.color,
+                        name: exportFilamentLabel(f),
+                    }));
+                    blob = await generateCalibration3mf(
+                        tiles,
+                        plan.printOptions,
+                        profileFilaments,
+                        batch && heads !== undefined ? { heads } : undefined
+                    );
+                    fileName = batch
+                        ? `kromacut-calibration-batch-${batchIndex! + 1}-of-${headBatches.length}.3mf`
+                        : `kromacut-calibration-${tiles.length}reads.3mf`;
+                }
+                const savedPath = await saveBlobToFile(blob, {
+                    defaultFileName: fileName,
+                    extension: format,
+                    filterName: translate('calibration:hd.saveDialogFormat', {
+                        format: format.toUpperCase(),
+                    }),
+                });
+                // Only a completed save replaces the settings used to read the printed wedge.
+                if (savedPath !== null) {
+                    setPrintedPlan(plan);
+                    if (batch) setSavedBatchKeys((prev) => new Set(prev).add(batch.key));
+                }
+            } catch (error) {
+                console.error('HD calibration export failed', error);
+                setDownloadError(
+                    'Could not export the calibration print. Please try saving again.'
+                );
+            } finally {
+                setIsDownloading(false);
+                setDownloadingKey(null);
             }
-            const savedPath = await saveBlobToFile(blob, {
-                defaultFileName: fileName,
-                extension: format,
-                filterName: translate('calibration:hd.saveDialogFormat', {
-                    format: format.toUpperCase(),
-                }),
-            });
-            // Only a completed save replaces the settings used to read the printed wedge.
-            if (savedPath !== null) setPrintedPlan(plan);
-        } catch (error) {
-            console.error('HD calibration export failed', error);
-            setDownloadError('Could not export the calibration print. Please try saving again.');
-        } finally {
-            setIsDownloading(false);
-        }
-    }, [currentPrintPlan, filaments, format, isDownloading]);
+        },
+        [currentPrintPlan, currentTiles, filaments, format, headBatches, heads, isDownloading]
+    );
 
     const handleEnterMeasure = useCallback(() => {
         setStep('measure');
@@ -997,6 +1048,80 @@ export function FilamentCalibrationDialog({
         </>
     );
 
+    const describeHeadFilament = (id: string) => {
+        const filament = filamentById.get(id);
+        return filament
+            ? { name: filamentLabel(filament), color: filament.color }
+            : { name: id, color: 'transparent' };
+    };
+
+    const renderHeadBatches = () => (
+        <div className="space-y-2" data-testid="hd-head-batches">
+            <p className="rounded-md border border-border/60 bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
+                {t('heads.hdPrinterInfo', {
+                    heads,
+                    wedges: currentTiles.length,
+                    batches: headBatches.length,
+                })}
+            </p>
+            <div className="max-h-[22rem] space-y-2 overflow-y-auto pr-1">
+                {headBatches.map((batch, index) => {
+                    const saved = savedBatchKeys.has(batch.key);
+                    const downloading = downloadingKey === batch.key;
+                    const titleId = `${headBatchIdPrefix}-batch-${index + 1}`;
+                    return (
+                        <div
+                            key={batch.key}
+                            className="space-y-2 rounded-md border border-border/70 p-3"
+                            data-testid="hd-head-batch"
+                        >
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                    <p id={titleId} className="text-[12px] font-semibold">
+                                        {t('heads.batchTitle', {
+                                            index: index + 1,
+                                            total: headBatches.length,
+                                        })}
+                                    </p>
+                                    <p className="truncate text-[11px] text-muted-foreground">
+                                        {t('heads.batchWedges', { wedges: batch.tiles.length })}
+                                    </p>
+                                </div>
+                                <Button
+                                    size="sm"
+                                    variant={saved ? 'outline' : 'default'}
+                                    onClick={() => handleDownload(index)}
+                                    disabled={isDownloading}
+                                    aria-describedby={titleId}
+                                    className="h-8 flex-none gap-1.5 text-xs"
+                                    data-testid="hd-head-batch-download"
+                                >
+                                    {downloading ? (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : saved ? (
+                                        <Check className="h-3.5 w-3.5" />
+                                    ) : (
+                                        <Download className="h-3.5 w-3.5" />
+                                    )}
+                                    {downloading
+                                        ? t('hd.saving')
+                                        : saved
+                                          ? t('heads.saved')
+                                          : t('hd.downloadFormat', { format: '3MF' })}
+                                </Button>
+                            </div>
+                            <CalibrationHeadLoads
+                                plan={batch.plan}
+                                describe={describeHeadFilament}
+                            />
+                        </div>
+                    );
+                })}
+            </div>
+            <p className="text-[11px] text-muted-foreground">{t('heads.slicerHint', { heads })}</p>
+        </div>
+    );
+
     const renderPrint = () => (
         <>
             <AlertDialogHeader>
@@ -1069,7 +1194,9 @@ export function FilamentCalibrationDialog({
                         <p className="text-[11px] text-muted-foreground">
                             {format === 'stl'
                                 ? t('hd.onePrintableTilePrintOneCopyForEach')
-                                : t('hd.colorsBasesBakedInForAMSMultiMaterial')}
+                                : multiHead
+                                  ? t('heads.hdBatchHint')
+                                  : t('hd.colorsBasesBakedInForAMSMultiMaterial')}
                         </p>
                     </div>
 
@@ -1112,20 +1239,24 @@ export function FilamentCalibrationDialog({
                         </div>
                     )}
 
-                    <Button
-                        onClick={handleDownload}
-                        disabled={isDownloading}
-                        className="w-full gap-2"
-                    >
-                        {isDownloading ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                            <Download className="h-4 w-4" />
-                        )}
-                        {isDownloading
-                            ? t('hd.saving')
-                            : t('hd.downloadFormat', { format: format.toUpperCase() })}
-                    </Button>
+                    {multiHead ? (
+                        renderHeadBatches()
+                    ) : (
+                        <Button
+                            onClick={() => handleDownload()}
+                            disabled={isDownloading}
+                            className="w-full gap-2"
+                        >
+                            {isDownloading ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                                <Download className="h-4 w-4" />
+                            )}
+                            {isDownloading
+                                ? t('hd.saving')
+                                : t('hd.downloadFormat', { format: format.toUpperCase() })}
+                        </Button>
+                    )}
                     {downloadError && (
                         <p role="alert" className="text-sm text-destructive">
                             {translateRuntimeMessage(downloadError)}
@@ -1534,6 +1665,8 @@ export function FilamentCalibrationDialog({
                             imageCanvas={paletteProofImageCanvas}
                             profile={paletteProofProfile}
                             profileManager={profileManager}
+                            heads={heads}
+                            filaments={filaments}
                         />
                     )
                 ) : calibrationSurface === 'stack-matrix' ? (
@@ -1546,6 +1679,7 @@ export function FilamentCalibrationDialog({
                             firstLayerHeight={firstLayerHeight}
                             profile={paletteProofProfile}
                             profileManager={profileManager}
+                            heads={heads}
                         />
                     )
                 ) : (

@@ -59,6 +59,7 @@ import {
     stackMatrixPhysicalSize,
     type MatrixPhotoPoint,
 } from '@/lib/stackMatrixCalibration';
+import { stackMatrixFitsHeads } from '@/lib/stackMatrixExport';
 import {
     approachStackMatrixCornerMove,
     constrainStackMatrixCornerMove,
@@ -82,6 +83,8 @@ interface StackMatrixCalibrationPanelProps {
     firstLayerHeight: number;
     profile?: AutoPaintProfile;
     profileManager: ProfileManagerState;
+    /** Head count of a multi-head printer when Auto-paint's Multi-head mode is on. */
+    heads?: number;
 }
 
 interface LoadedPhoto {
@@ -279,7 +282,12 @@ export default function StackMatrixCalibrationPanel({
     firstLayerHeight,
     profile,
     profileManager,
+    heads,
 }: StackMatrixCalibrationPanelProps) {
+    // Every matrix layer can use every filament, so a multi-head printer needs
+    // one head per filament: the matrix is capped at the head count.
+    const multiHead = heads !== undefined && heads >= 2;
+    const maxFilaments = multiHead ? Math.min(8, heads) : 8;
     const {
         isDirty: profileDirty,
         handleUpsertStackMatrixCalibration: onUpsert,
@@ -300,7 +308,7 @@ export default function StackMatrixCalibrationPanel({
     );
     const { localRecord, activeRecordId, creatingNew } = ownerState;
     const [selectedIds, setSelectedIds] = useState<Set<string>>(
-        () => new Set(filaments.slice(0, 8).map((filament) => filament.id))
+        () => new Set(filaments.slice(0, maxFilaments).map((filament) => filament.id))
     );
     const [maximumRecipeThicknessDraft, setMaximumRecipeThicknessDraft] = useState(() =>
         String(Math.min(0.8, layerHeight * MAX_STACK_MATRIX_RECIPE_LAYERS))
@@ -308,7 +316,7 @@ export default function StackMatrixCalibrationPanel({
     const [maximumSwapCycles, setMaximumSwapCycles] = useState<number | undefined>(160);
     const [maximumSamples, setMaximumSamples] = useState(256);
     const [backingId, setBackingId] = useState(() =>
-        lightestStackMatrixFilamentId(filaments.slice(0, 8))
+        lightestStackMatrixFilamentId(filaments.slice(0, maxFilaments))
     );
     const [busy, setBusy] = useState(false);
     const [generationPhase, setGenerationPhase] = useState<
@@ -459,9 +467,9 @@ export default function StackMatrixCalibrationPanel({
         setBusy(false);
         setGenerationPhase(null);
         setError(null);
-        setSelectedIds(new Set(filaments.slice(0, 8).map((filament) => filament.id)));
-        setBackingId(lightestStackMatrixFilamentId(filaments.slice(0, 8)));
-    }, [cancelGenerationWorker, filaments, profileId]);
+        setSelectedIds(new Set(filaments.slice(0, maxFilaments).map((filament) => filament.id)));
+        setBackingId(lightestStackMatrixFilamentId(filaments.slice(0, maxFilaments)));
+    }, [cancelGenerationWorker, filaments, maxFilaments, profileId]);
 
     const clearCornerDragState = useCallback(() => {
         setDraggingCorner(null);
@@ -500,8 +508,15 @@ export default function StackMatrixCalibrationPanel({
     const alignmentAutoAccepted = !alignmentAdjusted && isAutoDetectedEstimate(cornerEstimate);
     const alignmentReady = alignmentAutoAccepted || alignmentConfirmed;
     const selectedFilaments = useMemo(
-        () => filaments.filter((filament) => selectedIds.has(filament.id)).slice(0, 8),
-        [filaments, selectedIds]
+        () => filaments.filter((filament) => selectedIds.has(filament.id)).slice(0, maxFilaments),
+        [filaments, maxFilaments, selectedIds]
+    );
+    // The selection that counts: profile filaments only, capped at maxFilaments.
+    // Chips, toggling and Create all use it, so a stale id (a removed filament, or
+    // one over a lower head cap) never looks selected or blocks adding another.
+    const effectiveSelectedIds = useMemo(
+        () => new Set(selectedFilaments.map((filament) => filament.id)),
+        [selectedFilaments]
     );
     useEffect(() => {
         if (!selectedFilaments.some((filament) => filament.id === backingId)) {
@@ -537,13 +552,16 @@ export default function StackMatrixCalibrationPanel({
         backingFilament
     );
     const toggleFilament = (filamentId: string) => {
-        setSelectedIds((current) => {
-            const next = new Set(current);
+        setSelectedIds(() => {
+            const next = new Set(effectiveSelectedIds);
             if (next.has(filamentId)) {
-                if (next.size > 2) {
+                // Keep at least two, or one in Multi-head mode: there the head cap can
+                // equal the minimum, and dropping to one is the only way to swap a
+                // filament. Create still needs two.
+                if (next.size > (multiHead ? 1 : 2)) {
                     next.delete(filamentId);
                 }
-            } else if (next.size < 8) {
+            } else if (next.size < maxFilaments) {
                 next.add(filamentId);
             }
             return next;
@@ -610,6 +628,7 @@ export default function StackMatrixCalibrationPanel({
             job: {
                 type: 'create',
                 filaments: selectedFilaments,
+                heads,
                 options: {
                     layerHeight,
                     firstLayerHeight,
@@ -640,6 +659,7 @@ export default function StackMatrixCalibrationPanel({
         backingId,
         canCreate,
         firstLayerHeight,
+        heads,
         layerHeight,
         maximumSamples,
         maximumRecipeThickness,
@@ -655,7 +675,7 @@ export default function StackMatrixCalibrationPanel({
     const handleDownloadAgain = useCallback(() => {
         if (!activeRecord) return;
         return runMatrixExportJob({
-            job: { type: 'export', record: activeRecord },
+            job: { type: 'export', record: activeRecord, heads },
             initialPhase: 'exporting',
             persistenceWarningPrefix: '3MF saved, but its refreshed export metadata was not saved',
             failureFallback: 'Could not export Stack Matrix',
@@ -665,7 +685,7 @@ export default function StackMatrixCalibrationPanel({
                     localRecord: exported,
                 })),
         });
-    }, [activeRecord, runMatrixExportJob, updateOwnerState]);
+    }, [activeRecord, heads, runMatrixExportJob, updateOwnerState]);
 
     const applyInitialAlignment = useCallback(
         (nextCorners: readonly MatrixPhotoPoint[], estimate: MatrixCornerEstimate | null) => {
@@ -1478,6 +1498,17 @@ export default function StackMatrixCalibrationPanel({
                                 {t('matrix.calibrated')}
                             </span>
                         )}
+                        {multiHead && !stackMatrixFitsHeads(activeRecord, heads) && (
+                            <span
+                                className="max-w-56 text-[11px] text-amber-700 dark:text-amber-300"
+                                data-testid="stack-matrix-head-overflow"
+                            >
+                                {t('heads.matrixTooMany', {
+                                    filaments: activeRecord.filaments.length,
+                                    heads,
+                                })}
+                            </span>
+                        )}
                         {renderDownloadButton(
                             handleDownloadAgain,
                             busy,
@@ -1961,22 +1992,36 @@ export default function StackMatrixCalibrationPanel({
                         <div>
                             <h5 className="text-sm font-semibold">{t('matrix.filaments')}</h5>
                             <p className="text-xs text-muted-foreground">
-                                {t('matrix.choose28InProfileOrder')}
+                                {multiHead
+                                    ? t('heads.matrixChoose', { max: maxFilaments })
+                                    : t('matrix.choose28InProfileOrder')}
                             </p>
+                            {multiHead && (
+                                <p
+                                    className="mt-1 text-[11px] text-muted-foreground"
+                                    data-testid="stack-matrix-head-cap"
+                                >
+                                    {t('heads.matrixPinned', { heads, max: maxFilaments })}
+                                </p>
+                            )}
                         </div>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="shrink-0 whitespace-nowrap pl-3 text-xs text-muted-foreground">
                             {t('matrix.selected', { count: selectedFilaments.length })}
                         </span>
                     </div>
                     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                         {filaments.map((filament) => {
-                            const selected = selectedIds.has(filament.id);
+                            const selected = effectiveSelectedIds.has(filament.id);
+                            // Multi-head: at the head cap, unselected filaments can't be added.
+                            const blocked =
+                                multiHead && !selected && selectedFilaments.length >= maxFilaments;
                             return (
                                 <button
                                     key={filament.id}
                                     type="button"
-                                    className={`flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs transition-colors ${selected ? 'border-primary bg-primary/10' : 'border-border hover:bg-muted/40'}`}
+                                    className={`flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-primary bg-primary/10' : 'border-border hover:bg-muted/40'}`}
                                     onClick={() => toggleFilament(filament.id)}
+                                    disabled={blocked}
                                 >
                                     <span
                                         className="h-6 w-6 flex-none rounded border border-border"
@@ -2174,7 +2219,7 @@ export default function StackMatrixCalibrationPanel({
                 </div>
                 {renderDownloadButton(
                     handleCreateAndDownload,
-                    !canCreate || busy || !selectedIds.has(backingId),
+                    !canCreate || busy || !effectiveSelectedIds.has(backingId),
                     generationPhase === 'planning'
                         ? t('matrix.planningRecipes')
                         : generationPhase === 'exporting'

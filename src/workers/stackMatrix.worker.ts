@@ -12,12 +12,15 @@ interface StackMatrixWorkerCreateRequest {
     type: 'create';
     filaments: Filament[];
     options: StackMatrixBuildOptions;
+    /** Multi-head printer head count, when Multi-head mode is on. */
+    heads?: number;
 }
 
 interface StackMatrixWorkerExportRequest {
     id: number;
     type: 'export';
     record: StackMatrixCalibrationV1;
+    heads?: number;
 }
 
 export type StackMatrixWorkerRequest =
@@ -72,7 +75,7 @@ self.onmessage = async (event: MessageEvent<StackMatrixWorkerRequest>) => {
             type: 'phase',
             phase: 'exporting',
         } satisfies StackMatrixWorkerPhaseResponse);
-        const blob = await generateStackMatrix3mf(record);
+        const blob = await generateStackMatrix3mf(record, { heads: request.heads });
         const exported = markStackMatrixExported(record);
         self.postMessage({
             id: request.id,

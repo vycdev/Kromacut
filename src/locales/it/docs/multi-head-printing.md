@@ -63,6 +63,8 @@ Dopo una creazione riuscita, l’anteprima mostra il colore simulato assegnato a
 
 Usa una stampante multitesta compatibile. Prima di stampare, verifica nel programma di slicing le assegnazioni delle teste, le altezze del primo strato e degli strati regolari e la gestione delle pause. Un punto di controllo può richiedere la ricarica di più teste.
 
+Le stampe di calibrazione usano lo stesso numero di teste. Vedi [Flussi di calibrazione](calibration-workflows) per i lotti della distanza di copertura, il programma delle teste della Palette Proof e il limite di filamenti della Stack Matrix.
+
 ## Ripiego e ricreazione
 
 Se l’analisi fallisce, non trova una disposizione utilizzabile che migliori la pila normale o prevede un miglioramento troppo piccolo per giustificare i cambi di testa, viene creato un modello normale a testa singola con un avviso, il colore iniziale e le istruzioni di cambio originali. Prova filamenti diversi, un altro numero di teste o una diversa profondità, poi ricrea il modello.

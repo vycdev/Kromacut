@@ -63,6 +63,8 @@ Tras crear el modelo correctamente, la vista previa muestra el color simulado as
 
 Usa una impresora multicabezal compatible. Antes de imprimir, comprueba en el laminador la asignación de cabezales, las alturas de la primera capa y las capas normales y la gestión de pausas. Un punto de control puede requerir recargar varios cabezales.
 
+Las impresiones de calibración usan el mismo número de cabezales. Consulta [Flujos de calibración](calibration-workflows) para los lotes de distancia de ocultación, el programa de cabezales de la prueba de paleta y el límite de filamentos de la matriz de apilamientos.
+
 ## Alternativa y reconstrucción
 
 Si el análisis falla, no encuentra una disposición utilizable que mejore la pila normal o prevé una mejora demasiado pequeña para justificar los cambios de cabezal, se crea un modelo normal de un solo cabezal con un aviso, su color inicial y sus instrucciones de cambio originales. Prueba otros filamentos, otro número de cabezales u otra profundidad y vuelve a crear el modelo.

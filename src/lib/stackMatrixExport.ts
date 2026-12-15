@@ -133,7 +133,25 @@ function appendRecipe(
     });
 }
 
-export async function generateStackMatrix3mf(record: StackMatrixCalibrationV1): Promise<Blob> {
+/** Whether a matrix fits a multi-head printer: one head per matrix filament. */
+export function stackMatrixFitsHeads(
+    record: Pick<StackMatrixCalibrationV1, 'filaments'>,
+    heads: number | undefined
+): heads is number {
+    return heads !== undefined && heads >= 2 && record.filaments.length <= heads;
+}
+
+/**
+ * Stack Matrix 3MF. Every matrix layer can need every filament at once, so
+ * a multi-head printer can't reload mid-print: with `heads`, a matrix that
+ * fits pins filament k to head k (no pauses) and declares exactly that many
+ * heads. A matrix with more filaments than heads keeps the single-nozzle/AMS
+ * layout.
+ */
+export async function generateStackMatrix3mf(
+    record: StackMatrixCalibrationV1,
+    options: { heads?: number } = {}
+): Promise<Blob> {
     let lastYield = performance.now();
     const yieldIfNeeded =
         record.schemaVersion === 2
@@ -240,10 +258,23 @@ export async function generateStackMatrix3mf(record: StackMatrixCalibrationV1): 
         `  <model_instance><metadata key="object_id" value="${parentId}"/><metadata key="instance_id" value="0"/></model_instance>\n` +
         ` </plate>\n` +
         `</config>`;
+    const colors = record.filaments.map((f) => f.color);
+    if (stackMatrixFitsHeads(record, options.heads)) {
+        const heads = options.heads;
+        return calibrationArchive(
+            model,
+            modelSettings,
+            Array.from({ length: heads }, (_, head) => colors[head] ?? '#FFFFFF'),
+            record.process.layerHeight,
+            record.process.firstLayerHeight,
+            record,
+            { heads }
+        );
+    }
     return calibrationArchive(
         model,
         modelSettings,
-        record.filaments.map((f) => f.color),
+        colors,
         record.process.layerHeight,
         record.process.firstLayerHeight,
         record

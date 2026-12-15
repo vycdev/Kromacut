@@ -357,5 +357,23 @@
         "photoSampleFailed": "Could not sample the photo",
         "matrixSaveFailed": "Could not save Stack Matrix",
         "matrixDeleteFailed": "Could not delete Stack Matrix"
+    },
+    "heads": {
+        "empty": "EMPTY",
+        "headLoad": "H{{head}} {{filament}}",
+        "headSwap": "H{{head}} {{from}} → {{to}}",
+        "beforePrinting": "Before printing",
+        "noPause": "No pause needed: every filament fits on the heads.",
+        "pauseAtLayer": "Pause at layer {{layer}} (M600), then reload:",
+        "hdBatchHint": "One 3MF per batch that fits on your heads. If needed, each batch pauses once at the top of the base so you can load the wedge colors.",
+        "hdPrinterInfo": "{{heads}}-head printer (from Multi-head mode). Wedges: {{wedges}} · Batches: {{batches}}",
+        "batchTitle": "Batch {{index}} of {{total}}",
+        "batchWedges": "Wedges: {{wedges}}",
+        "saved": "Saved",
+        "slicerHint": "In the slicer, select a {{heads}}-head printer profile. Each head shows the filament it starts with.",
+        "proofSchedule": "Head schedule ({{heads}} heads)",
+        "matrixChoose": "Choose 2–{{max}} in profile order.",
+        "matrixPinned": "{{heads}}-head printer (from Multi-head mode): every layer of the board can use any filament, so each filament needs its own head. That limits the board to {{max}} filaments, printed with no pauses.",
+        "matrixTooMany": "This matrix uses {{filaments}} filaments, more than your {{heads}} heads, so it downloads as a single-nozzle/AMS file."
     }
 }

@@ -373,5 +373,23 @@
     "matrixSaveFailed": "Impossible d’enregistrer la matrice d’empilements",
     "matrixDeleteFailed": "Impossible de supprimer la matrice d’empilements",
     "targetLimit_many": "Vous pouvez sélectionner jusqu’à {{count}} couleurs cibles."
+  },
+  "heads": {
+    "empty": "VIDE",
+    "headLoad": "T{{head}} {{filament}}",
+    "headSwap": "T{{head}} {{from}} → {{to}}",
+    "beforePrinting": "Avant l'impression",
+    "noPause": "Aucune pause nécessaire : tous les filaments tiennent sur les têtes.",
+    "pauseAtLayer": "Pause à la couche {{layer}} (M600), puis rechargez :",
+    "hdBatchHint": "Un 3MF par lot qui tient sur vos têtes. Si nécessaire, chaque lot fait une pause au sommet de la base pour que vous chargiez les couleurs du coin.",
+    "hdPrinterInfo": "Imprimante à {{heads}} têtes (mode multi-têtes). Coins : {{wedges}} · Lots : {{batches}}",
+    "batchTitle": "Lot {{index}} sur {{total}}",
+    "batchWedges": "Coins : {{wedges}}",
+    "saved": "Enregistré",
+    "slicerHint": "Dans le slicer, sélectionnez un profil d'imprimante à {{heads}} têtes. Chaque tête affiche le filament avec lequel elle commence.",
+    "proofSchedule": "Planning des têtes ({{heads}} têtes)",
+    "matrixChoose": "Choisissez 2–{{max}} dans l'ordre du profil.",
+    "matrixPinned": "Imprimante à {{heads}} têtes (mode multi-têtes) : chaque couche de la planche peut utiliser n'importe quel filament, donc chaque filament a besoin de sa propre tête. La planche compte donc au plus {{max}} filaments, imprimés sans pause.",
+    "matrixTooMany": "Cette matrice utilise {{filaments}} filaments, plus que vos {{heads}} têtes : elle est donc téléchargée comme fichier mono-buse/AMS."
   }
 }
