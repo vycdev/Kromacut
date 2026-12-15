@@ -1,12 +1,20 @@
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
 import { translateRuntimeMessage } from './runtimeMessages.ts';
 import { translate } from './i18n.ts';
-import { exportObjectTo3MFBlob } from './export3mf.ts';
+import { exportObjectTo3MFBlob, type Export3MFOptions } from './export3mf.ts';
 import { buildPaletteProofGeometry, disposePaletteProofGeometry } from './paletteProofGeometry.ts';
 import type { PaletteProofSpec } from './paletteProof';
 import { validatePaletteProofSpec } from './paletteProof.ts';
+import {
+    headPauseLayers,
+    planSequentialStackHeads,
+    sequentialLayerHead,
+    type HeadLoadPlan,
+} from './calibrationHeadPlan.ts';
 
 export interface PaletteProofExportOptions {
+    /** Multi-head printer head count, when Multi-head mode is on. */
+    heads?: number;
     onProgress?: (progress: number) => void;
     onZipProgress?: (progress: { percent: number; currentFile?: string | null }) => void;
 }
@@ -36,9 +44,33 @@ export function buildPaletteProofManifest(
     };
 }
 
-export function buildPaletteProofPrintInstructions(
+/** Filament id of every printed proof layer, bottom first. */
+function proofLayerFilamentIds(
     snapshot: FinalPrintableStackSnapshot,
     spec: PaletteProofSpec
+): string[] {
+    const maxPrefixIndex = Math.max(...spec.cells.map((cell) => cell.prefixIndex));
+    return snapshot.layers.slice(0, maxPrefixIndex + 1).map((layer) => layer.filamentId);
+}
+
+/**
+ * Head loads and reload pauses for printing a proof on a multi-head printer.
+ * The proof prints one filament per layer, so heads only need reloading when a
+ * layer needs a filament that no head holds.
+ */
+export function paletteProofHeadPlan(
+    snapshot: FinalPrintableStackSnapshot,
+    spec: PaletteProofSpec,
+    heads: number
+): HeadLoadPlan {
+    assertValidProof(snapshot, spec);
+    return planSequentialStackHeads(proofLayerFilamentIds(snapshot, spec), heads);
+}
+
+export function buildPaletteProofPrintInstructions(
+    snapshot: FinalPrintableStackSnapshot,
+    spec: PaletteProofSpec,
+    heads?: number
 ): string {
     assertValidProof(snapshot, spec);
     const maxPrefixIndex = Math.max(...spec.cells.map((cell) => cell.prefixIndex));
@@ -102,6 +134,32 @@ export function buildPaletteProofPrintInstructions(
         sequenceIndex++;
     }
 
+    if (heads !== undefined) {
+        const plan = paletteProofHeadPlan(snapshot, spec, heads);
+        const colorOf = new Map(usedLayers.map((layer) => [layer.filamentId, layer.filamentColor]));
+        const describe = (id: string) => (id ? `${colorOf.get(id) ?? id} (${id})` : 'empty');
+        lines.push('');
+        lines.push(`Head schedule (${heads} heads):`);
+        plan.events.forEach((event, index) => {
+            if (index === 0) {
+                lines.push('Before printing, load:');
+                event.loads.forEach((id, head) =>
+                    lines.push(`- Head ${head + 1}: ${describe(id)}`)
+                );
+                return;
+            }
+            lines.push(`Pause before layer ${event.startLayer}, reload:`);
+            const previous = plan.events[index - 1].loads;
+            event.changed.forEach((changed, head) => {
+                if (changed) {
+                    lines.push(
+                        `- Head ${head + 1}: ${describe(previous[head])} -> ${describe(event.loads[head])}`
+                    );
+                }
+            });
+        });
+    }
+
     lines.push('');
     lines.push('Patch references:');
     for (const column of spec.columns) {
@@ -134,10 +192,32 @@ export async function exportPaletteProof3MF(
 ): Promise<Blob> {
     const geometry = buildPaletteProofGeometry(snapshot, spec);
     const manifest = buildPaletteProofManifest(snapshot, spec);
-    const instructions = buildPaletteProofPrintInstructions(snapshot, spec);
+    const heads = options.heads;
+    const instructions = buildPaletteProofPrintInstructions(snapshot, spec, heads);
+
+    // Multi-head: every layer part prints on its planned head, with an M600
+    // pause wherever heads must be reloaded.
+    let headOptions: Pick<Export3MFOptions, 'extruderCount' | 'swapLayers'> = {};
+    if (heads !== undefined) {
+        const layerIds = proofLayerFilamentIds(snapshot, spec);
+        const plan = planSequentialStackHeads(layerIds, heads);
+        geometry.object.traverse((child) => {
+            const layerIndex = child.userData.paletteProofLayerIndex;
+            if (typeof layerIndex !== 'number') return;
+            child.userData.kromacutHeadIndex = sequentialLayerHead(plan, layerIds, layerIndex);
+        });
+        const colorOf = new Map(
+            snapshot.layers.map((layer) => [layer.filamentId, layer.filamentColor])
+        );
+        headOptions = {
+            extruderCount: heads,
+            swapLayers: headPauseLayers(plan, (id) => colorOf.get(id)),
+        };
+    }
 
     try {
         return await exportObjectTo3MFBlob(geometry.object, {
+            ...headOptions,
             layerHeight: snapshot.settings.layerHeight,
             firstLayerHeight: snapshot.settings.firstLayerHeight,
             onProgress: options.onProgress,

@@ -63,6 +63,8 @@ Après une construction réussie, l’aperçu affiche la couleur simulée de cha
 
 Utilisez une imprimante multi-têtes compatible. Vérifiez les affectations des têtes, les hauteurs de la première couche et des couches suivantes, ainsi que la gestion des pauses dans le trancheur avant d’imprimer. Un même point de contrôle peut nécessiter plusieurs rechargements.
 
+Les impressions d'étalonnage utilisent le même nombre de têtes. Voir [Méthodes d’étalonnage](calibration-workflows) pour les lots de distance de masquage, le planning des têtes de l'épreuve de palette et la limite de filaments de la matrice d’empilements.
+
 ## Repli et reconstruction
 
 Si l’analyse échoue, ne trouve aucune disposition exploitable améliorant l’empilement normal ou prévoit une amélioration trop faible pour justifier les changements de tête, la construction produit un modèle normal à une tête avec un message, sa couleur de départ et ses instructions de changement d’origine. Essayez d’autres filaments, un autre nombre de têtes ou une autre profondeur de recherche, puis reconstruisez.

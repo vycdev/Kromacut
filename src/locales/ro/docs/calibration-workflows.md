@@ -75,6 +75,8 @@ Folosește exact **înălțimea normală a stratului**, **înălțimea primului 
 
 Pe desktop, ambele formate ale penei deschid **Salvează ca**; în browser folosesc descărcarea obișnuită. Așteaptă finalizarea exportului înainte de a schimba setări sau a introduce rezultate. Anularea Salvează ca sau un export eșuat lasă neschimbat ultimul plan de pană descărcat cu succes; dacă salvarea eșuează, apare o eroare pentru a putea reîncerca.
 
+**Imprimante cu mai multe capete:** cu **Mod cu mai multe capete** activ în Auto-paint, **3MF** împarte citirile alese în loturi care încap pe capetele tale, cu un buton **Descarcă 3MF** pentru fiecare lot. Înainte de imprimare, încarcă filamentul indicat în fiecare cap numerotat. Dacă bazele și culorile panei nu încap toate deodată, lotul face o pauză (M600) la primul strat al panei: reîncarcă doar capetele marcate, apoi continuă. În slicer, alege un profil de imprimantă cu același număr de capete; fiecare cap arată filamentul cu care începe. **STL** funcționează ca pe orice imprimantă.
+
 ### 3. Compară și salvează
 
 Privește pana imprimată cu fața în sus, sub iluminarea frontală dorită. Clapeta marchează capătul cu un strat. Compară fiecare treaptă cu bara de referință alăturată, nu cu o fotografie de telefon sau o mostră pe ecran.
@@ -126,6 +128,8 @@ Culorile selectate rămân luminoase oriunde apar în imagine; regiunile neselec
 Vederile **Harta probei** și **Rezultate** folosesc câte o țintă pe rând, cu candidații A–E de la stânga la dreapta. Numerele identifică rândul țintei. **F** înseamnă referința fundației comune, nu o a șasea culoare candidată sau alt filament. Compar-o cu marginea expusă a fundației.
 
 **Descarcă 3MF** exportă proba și, pentru un profil denumit fără modificări nesalvate, salvează identitatea și harta rețetelor. După salvare, selecția țintelor și numerele sunt blocate, astfel încât rezultatele să nu poată ajunge tacit să se refere la altă imprimare. Păstrează fața în sus la scară 100%, folosește înălțimile încorporate ale stratului normal și primului strat, verifică atribuirile filamentelor și orienteaz-o după colțul stânga-sus lipsă. Proba implicită cu 8 ținte × 5 candidați măsoară 44 × 68 mm. Are mostre alăturate de 8 mm peste o fundație continuă, deci limitele pot fi mai puțin evidente decât în grila de pe ecran.
+
+Cu **Mod cu mai multe capete** activ, proba arată **Programul capetelor**: filamentul de încărcat în fiecare cap și eventualele pauze de reîncărcare. Fișierul 3MF imprimă fiecare strat cu capul planificat și adaugă o pauză M600 la fiecare reîncărcare.
 
 ### Înregistrează ce vezi cu adevărat
 
@@ -191,6 +195,8 @@ Celulele au dimensiune fixă de 5 mm și nu au spații între ele, plus o margin
 Pe desktop, anularea Salvează ca nu creează un plan salvat nou. În browser, planul este înregistrat la pornirea descărcării. Verifică mesajele de eroare de stocare și păstrează fișierul 3MF. O placă salvată fixează înălțimile straturilor, suportul și harta rețetelor: modificările ulterioare de setări nu o reproiectează, iar **Descarcă 3MF** din acea înregistrare exportă din nou placa originală.
 
 Imprimă cu fața în sus, la scară 100%, cu înălțimile și atribuirile de filamente exacte. Un prim strat mai mic decât înălțimea normală este normalizat la cea normală. Fundația rămâne un singur strat la acea înălțime efectivă a primului strat; nu este îngroșată pentru a atinge o țintă de opacitate. Plăcile salvate mai vechi își păstrează fundația originală, inclusiv eventualele straturi suplimentare. Este un obiect fizic de calibrare, deci schimbarea scării Z sau a mapării materialelor invalidează ceea ce ar trebui să măsoare celulele.
+
+Cu **Mod cu mai multe capete** activ, fiecare strat al matricei poate avea nevoie de toate filamentele, așa că poți alege cel mult atâtea filamente câte capete ai. Fiecare filament se imprimă pe propriul cap, fără pauze. O placă salvată cu mai multe filamente decât capete se descarcă drept fișier cu o singură duză/AMS.
 
 ### Încarcă și aliniază o fotografie
 

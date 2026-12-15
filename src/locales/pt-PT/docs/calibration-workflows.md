@@ -75,6 +75,8 @@ Use exatamente **altura normal**, **primeira camada** e **trocar após camada / 
 
 No ambiente de trabalho, ambos abrem **Guardar como**; no navegador seguem transferência normal. Aguarde o fim antes de mudar ou introduzir resultados. Cancelar ou falhar mantém o último plano transferido com sucesso; uma falha mostra erro para repetir.
 
+**Impressoras multicabeças:** com o **Modo multicabeças** ativo no Auto-paint, **3MF** divide as leituras escolhidas em lotes que cabem nas tuas cabeças, com um botão **Transferir 3MF** por lote. Antes de imprimir, carrega o filamento indicado em cada cabeça numerada. Se as bases e as cores da cunha não couberem todas ao mesmo tempo, o lote faz uma pausa (M600) na primeira camada da cunha: recarrega só as cabeças marcadas e continua. No slicer, escolhe um perfil de impressora com o mesmo número de cabeças; cada cabeça mostra o filamento com que começa. **STL** funciona como em qualquer impressora.
+
 ### 3. Comparar e guardar
 
 Observe a cunha de face para cima sob a luz frontal pretendida. A patilha marca uma camada. Compare cada casa com a faixa ao lado, não com foto de telemóvel nem amostra no ecrã.
@@ -126,6 +128,8 @@ Cores selecionadas mantêm brilho onde ocorrem; as restantes escurecem. Escolher
 **Mapa da prova** e **Resultados** usam um alvo por linha, candidatos A–E da esquerda à direita. Números identificam linhas. **F** é a fundação partilhada, não sexta cor nem outro filamento. Compare com a margem exposta.
 
 **Transferir 3MF** exporta a amostra e, para perfil nomeado sem alterações, guarda identidade e receitas. Depois, seleção e contagens bloqueiam para resultados não se referirem silenciosamente a outra impressão. Mantenha face para cima a 100%, use alturas integradas, confira materiais e oriente pelo canto superior esquerdo ausente. A amostra predefinida de 8 alvos × 5 candidatos mede 44 × 68 mm. Casas de 8 mm tocam-se sobre fundação contínua, com limites menos evidentes que no ecrã.
+
+Com o **Modo multicabeças** ativo, a prova mostra o **Plano das cabeças**: o filamento a carregar em cada cabeça e as pausas de recarga. O 3MF imprime cada camada com a cabeça prevista e acrescenta uma pausa M600 em cada recarga.
 
 ### Registar o que realmente vê
 
@@ -191,6 +195,8 @@ Casas fixas de 5 mm sem intervalos têm borda adicional de marcadores; 32 × 32 
 No ambiente de trabalho, cancelar Guardar como não cria plano. No navegador regista-se no início da transferência. Verifique erros de armazenamento e conserve 3MF. Um registo congela alturas, suporte e mapa: alterações posteriores não redesenham e **Transferir 3MF** exporta o original.
 
 Imprima face para cima a 100%, com alturas e filamentos exatos. Primeira camada menor que a normal é normalizada à normal. A fundação fica uma camada à altura efetiva, não engrossa até opacidade. Placas antigas preservam fundações originais, incluindo camadas extra. É um objeto de calibração física: mudar Z ou materiais invalida o que as casas medem.
+
+Com o **Modo multicabeças** ativo, cada camada da matriz pode precisar de todos os filamentos, por isso podes escolher no máximo tantos filamentos quantas cabeças tiveres. Cada filamento imprime na sua própria cabeça, sem pausas. Uma placa guardada com mais filamentos do que cabeças é transferida como ficheiro de bico único/AMS.
 
 ### Carregar e alinhar uma fotografia
 

@@ -63,6 +63,8 @@ După o construire reușită, previzualizarea arată culoarea simulată atribuit
 
 Folosește o imprimantă compatibilă cu mai multe capete. Verifică în slicer asocierea capetelor, înălțimea primului strat și a straturilor normale, precum și gestionarea pauzelor înainte de imprimare. Un punct de control poate necesita reîncărcarea mai multor capete.
 
+Imprimările de calibrare folosesc același număr de capete. Vezi [Fluxuri de calibrare](calibration-workflows) pentru loturile de distanță de acoperire, programul capetelor din Palette Proof și limita de filamente din Stack Matrix.
+
 ## Revenire și reconstruire
 
 Dacă analiza eșuează, nu găsește o configurație utilizabilă care îmbunătățește stiva normală sau estimează o îmbunătățire prea mică pentru a justifica schimbările de capete, se construiește un model normal cu un singur cap, cu un mesaj și culoarea de pornire și instrucțiunile de schimbare originale. Încearcă alte filamente, alt număr de capete sau altă profunzime, apoi reconstruiește.

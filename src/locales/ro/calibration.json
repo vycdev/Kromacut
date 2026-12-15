@@ -373,5 +373,23 @@
     "matrixSaveFailed": "Nu s-a putut salva Stack Matrix",
     "matrixDeleteFailed": "Nu s-a putut șterge Stack Matrix",
     "targetLimit_few": "Poți selecta până la {{count}} culori țintă."
+  },
+  "heads": {
+    "empty": "GOL",
+    "headLoad": "C{{head}} {{filament}}",
+    "headSwap": "C{{head}} {{from}} → {{to}}",
+    "beforePrinting": "Înainte de imprimare",
+    "noPause": "Nu e nevoie de pauză: toate filamentele încap pe capete.",
+    "pauseAtLayer": "Pauză la stratul {{layer}} (M600), apoi reîncarcă:",
+    "hdBatchHint": "Un 3MF pentru fiecare lot care încape pe capetele tale. Dacă e nevoie, fiecare lot face o pauză în vârful bazei ca să încarci culorile panei.",
+    "hdPrinterInfo": "Imprimantă cu {{heads}} capete (din modul cu mai multe capete). Pene: {{wedges}} · Loturi: {{batches}}",
+    "batchTitle": "Lotul {{index}} din {{total}}",
+    "batchWedges": "Pene: {{wedges}}",
+    "saved": "Salvat",
+    "slicerHint": "În slicer, selectează un profil de imprimantă cu {{heads}} capete. Fiecare cap arată filamentul cu care începe.",
+    "proofSchedule": "Programul capetelor ({{heads}} capete)",
+    "matrixChoose": "Alege 2–{{max}} în ordinea profilului.",
+    "matrixPinned": "Imprimantă cu {{heads}} capete (din modul cu mai multe capete): fiecare strat al plăcii poate folosi orice filament, deci fiecare filament are nevoie de propriul cap. De aceea placa are cel mult {{max}} filamente și se imprimă fără pauze.",
+    "matrixTooMany": "Această matrice folosește {{filaments}} filamente, mai multe decât cele {{heads}} capete, așa că se descarcă drept fișier cu o singură duză/AMS."
   }
 }

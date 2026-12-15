@@ -63,6 +63,8 @@ Nach erfolgreicher Erstellung zeigt die Vorschau die zugewiesene simulierte Farb
 
 Verwende einen kompatiblen Mehrkopfdrucker. Prüfe vor dem Druck die Kopfzuordnung, erste und reguläre Schichthöhen sowie die Pausenbehandlung im Slicer. Ein Kontrollpunkt kann das Nachladen mehrerer Köpfe erfordern.
 
+Kalibrierdrucke verwenden dieselbe Kopfanzahl. Unter [Kalibrierabläufe](calibration-workflows) findest du die Deckdistanz-Chargen, den Druckkopfplan des Palette Proof und das Filamentlimit der Stack Matrix.
+
 ## Rückfall und Neuerstellung
 
 Schlägt die Analyse fehl, findet sie keine nutzbare Verbesserung des normalen Aufbaus oder ist die vorhergesagte Verbesserung zu gering, um die Kopfwechsel zu rechtfertigen, entsteht ein normales Einkopfmodell mit Hinweis sowie ursprünglicher Startfarbe und Wechselanweisungen. Probiere andere Filamente, eine andere Druckkopfzahl oder Suchtiefe und erstelle das Modell erneut.

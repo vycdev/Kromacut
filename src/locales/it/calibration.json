@@ -373,5 +373,23 @@
     "matrixSaveFailed": "Impossibile salvare Stack Matrix",
     "matrixDeleteFailed": "Impossibile eliminare Stack Matrix",
     "targetLimit_many": "Puoi selezionare fino a {{count}} colori obiettivo."
+  },
+  "heads": {
+    "empty": "VUOTA",
+    "headLoad": "T{{head}} {{filament}}",
+    "headSwap": "T{{head}} {{from}} → {{to}}",
+    "beforePrinting": "Prima della stampa",
+    "noPause": "Nessuna pausa necessaria: tutti i filamenti stanno sulle teste.",
+    "pauseAtLayer": "Pausa allo strato {{layer}} (M600), poi ricarica:",
+    "hdBatchHint": "Un 3MF per ogni lotto che sta sulle tue teste. Se serve, ogni lotto si ferma una volta in cima alla base per caricare i colori del cuneo.",
+    "hdPrinterInfo": "Stampante a {{heads}} teste (dalla modalità multi-testa). Cunei: {{wedges}} · Lotti: {{batches}}",
+    "batchTitle": "Lotto {{index}} di {{total}}",
+    "batchWedges": "Cunei: {{wedges}}",
+    "saved": "Salvato",
+    "slicerHint": "Nello slicer, seleziona un profilo di stampante a {{heads}} teste. Ogni testa mostra il filamento con cui parte.",
+    "proofSchedule": "Programma delle teste ({{heads}} teste)",
+    "matrixChoose": "Scegli 2–{{max}} nell'ordine del profilo.",
+    "matrixPinned": "Stampante a {{heads}} teste (dalla modalità multi-testa): ogni strato della tavola può usare qualsiasi filamento, quindi ogni filamento ha bisogno della propria testa. Per questo la tavola ha al massimo {{max}} filamenti e stampa senza pause.",
+    "matrixTooMany": "Questa matrice usa {{filaments}} filamenti, più delle tue {{heads}} teste, quindi viene scaricata come file a ugello singolo/AMS."
   }
 }

@@ -75,6 +75,8 @@ Utilisez exactement la **hauteur de couche normale**, la **hauteur de première 
 
 Sur ordinateur, les deux formats ouvrent **Enregistrer sous** ; dans le navigateur, ils suivent le téléchargement habituel. Attendez la fin de l’export avant de modifier les réglages ou saisir les résultats. Annuler Enregistrer sous ou subir un échec d’export laisse inchangé le dernier plan téléchargé avec succès ; un échec affiche une erreur pour permettre de réessayer.
 
+**Imprimantes multi-têtes :** avec le **Mode multi-têtes** activé dans Auto-paint, **3MF** répartit les lectures choisies en lots qui tiennent sur vos têtes, avec un bouton **Télécharger 3MF** par lot. Avant l'impression, chargez le filament indiqué dans chaque tête numérotée. Si les bases et les couleurs du coin ne tiennent pas toutes en même temps, le lot fait une pause (M600) à la première couche du coin : rechargez seulement les têtes marquées, puis reprenez. Dans le slicer, choisissez un profil d'imprimante avec le même nombre de têtes ; chaque tête affiche le filament avec lequel elle commence. **STL** fonctionne comme sur toute imprimante.
+
 ### 3. Comparer et enregistrer
 
 Regardez l’éprouvette imprimée face vers le haut sous l’éclairage frontal prévu. L’ergot marque l’extrémité à une couche. Comparez chaque case à la bande voisine, pas à une photo de téléphone ni à un échantillon à l’écran.
@@ -126,6 +128,8 @@ Les couleurs choisies restent lumineuses partout où elles apparaissent ; les zo
 Les vues **Plan de l’épreuve** et **Résultats** utilisent une cible par ligne, avec les candidats A à E de gauche à droite. Les nombres identifient la ligne cible. **F** désigne la référence de fondation partagée, pas une sixième couleur candidate ni un autre filament. Comparez-la à la marge de fondation exposée.
 
 **Télécharger 3MF** exporte l’éprouvette et, pour un profil nommé sans modifications en attente, enregistre son identité et sa carte de recettes. Après enregistrement, la sélection et les nombres de cibles sont verrouillés afin que les résultats ne désignent pas silencieusement une autre impression. Conservez la face vers le haut à 100 % d’échelle, utilisez les hauteurs normale et de première couche intégrées, vérifiez les filaments et orientez-la grâce au coin supérieur gauche manquant. L’éprouvette par défaut de 8 cibles × 5 candidats mesure 44 × 68 mm. Ses cases de 8 mm se touchent sur une fondation continue : les frontières peuvent être moins évidentes que sur la grille à l’écran.
+
+Avec le **Mode multi-têtes** activé, l'épreuve affiche un **Planning des têtes** : le filament à charger dans chaque tête et les pauses de rechargement. Le 3MF imprime chaque couche avec la tête prévue et ajoute une pause M600 à chaque rechargement.
 
 ### Enregistrer ce que vous voyez réellement
 
@@ -191,6 +195,8 @@ Les cases mesurent toujours 5 mm, sans espace, avec une bordure de repères supp
 Sur ordinateur, annuler Enregistrer sous ne crée pas de nouveau plan. Dans le navigateur, le plan est enregistré au démarrage du téléchargement. Vérifiez les messages d’erreur de stockage et conservez le 3MF. Une planche enregistrée fige ses hauteurs, support et carte de recettes : les modifications ultérieures ne la redessinent pas, et **Télécharger 3MF** sur cet enregistrement réexporte la planche originale.
 
 Imprimez face vers le haut à 100 % d’échelle, avec les hauteurs et affectations exactes. Une première couche inférieure à la hauteur normale est ramenée à cette hauteur. La fondation reste une seule couche à cette hauteur effective ; elle n’est pas épaissie pour atteindre une opacité cible. Les anciennes planches gardent leur fondation originale, y compris toute couche supplémentaire. C’est un objet physique d’étalonnage : changer son échelle Z ou ses matériaux invalide ce que les cases sont censées mesurer.
+
+Avec le **Mode multi-têtes** activé, chaque couche de la matrice peut demander tous les filaments ; vous pouvez donc choisir au plus autant de filaments que de têtes. Chaque filament est imprimé par sa propre tête, sans pause. Une planche enregistrée avec plus de filaments que de têtes est téléchargée comme fichier mono-buse/AMS.
 
 ### Charger et aligner une photo
 

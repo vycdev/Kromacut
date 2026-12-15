@@ -63,6 +63,8 @@ Após uma criação bem-sucedida, a pré-visualização mostra a cor simulada at
 
 Usa uma impressora multicabeças compatível. Antes de imprimir, verifica no programa de corte as associações das cabeças, as alturas da primeira camada e das camadas normais e o tratamento das pausas. Um ponto de controlo pode exigir a recarga de várias cabeças.
 
+As impressões de calibração usam o mesmo número de cabeças. Consulta [Fluxos de calibração](calibration-workflows) para os lotes da distância de ocultação, o plano das cabeças da prova de paleta e o limite de filamentos da matriz de empilhamentos.
+
 ## Alternativa e reconstrução
 
 Se a análise falhar, não encontrar uma disposição utilizável que melhore o empilhamento normal ou prever uma melhoria demasiado pequena para justificar as mudanças de cabeça, é criado um modelo normal de uma só cabeça com um aviso, a cor inicial e as instruções de mudança originais. Experimenta outros filamentos, outro número de cabeças ou outra profundidade e cria novamente o modelo.

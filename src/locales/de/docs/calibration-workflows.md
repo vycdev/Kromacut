@@ -75,6 +75,8 @@ Verwende die angezeigte **reguläre Schichthöhe**, **Höhe der ersten Schicht**
 
 Auf dem Desktop öffnen beide Keilformate **Speichern unter**; im Browser verwenden sie das normale Downloadverhalten. Warte mit Einstellungsänderungen oder Ergebniseingaben, bis der Export abgeschlossen ist. Ein abgebrochener Speicherdialog oder fehlgeschlagener Export lässt den zuletzt erfolgreich heruntergeladenen Keilplan unverändert. Bei einem Speicherfehler erscheint eine Fehlermeldung, damit du es erneut versuchen kannst.
 
+**Mehrkopfdrucker:** Ist der **Mehrkopfmodus** in Auto-paint aktiv, teilt **3MF** die gewählten Ablesungen in Chargen auf, die auf deine Druckköpfe passen, mit einer Schaltfläche **3MF herunterladen** pro Charge. Lade vor dem Druck das angegebene Filament in jeden nummerierten Kopf. Passen Basen und Keilfarben nicht alle gleichzeitig darauf, pausiert die Charge einmal (M600) bei der ersten Keilschicht: Lade nur die markierten Köpfe nach und setze den Druck fort. Wähle im Slicer ein Druckerprofil mit derselben Kopfanzahl; jeder Kopf zeigt das Filament, mit dem er beginnt. **STL** funktioniert wie auf jedem Drucker.
+
 ### 3. Vergleichen und speichern
 
 Betrachte den gedruckten Keil mit der Oberfläche nach oben unter dem vorgesehenen Auflicht. Die Lasche markiert das Ende mit einer Schicht. Vergleiche jedes Feld mit der Referenzleiste daneben, nicht mit einem Handyfoto oder Bildschirmfarbfeld.
@@ -126,6 +128,8 @@ Ausgewählte Farben bleiben überall im Bild hell, nichtgewählte Bereiche werde
 Die Ansichten **Probenübersicht** und **Ergebnisse** verwenden eine Zielzeile pro Farbe mit Kandidaten A–E von links nach rechts. Zahlen kennzeichnen die Zielzeile. **F** bezeichnet die gemeinsame Grundlagenreferenz, keine sechste Kandidatenfarbe und kein weiteres Filament. Vergleiche sie mit dem freiliegenden Grundlagenrand.
 
 **3MF herunterladen** exportiert die Probe und speichert bei einem unveränderten benannten Profil ihre Identität und Rezeptzuordnung. Danach sind Zielauswahl und Anzahlen gesperrt, damit Ergebnisse nicht unbemerkt auf einen anderen Druck verweisen. Behalte Bildseite oben und 100 % Maßstab bei, verwende die eingebetteten regulären und ersten Schichthöhen, prüfe Filamentzuweisungen und orientiere die Probe anhand der fehlenden oberen linken Ecke. Die Standardprobe mit 8 Zielen × 5 Kandidaten misst 44 × 68 mm. Sie hat aneinanderliegende 8-mm-Felder auf einer durchgehenden Grundlage; Grenzen können deshalb weniger deutlich sein als im Bildschirmraster.
+
+Bei aktivem **Mehrkopfmodus** zeigt der Proof einen **Druckkopfplan**: das Filament für jeden Kopf und alle Nachladepausen. Das 3MF druckt jede Schicht mit dem geplanten Kopf und fügt bei jedem Nachladen eine M600-Pause ein.
 
 ### Erfassen, was du tatsächlich siehst
 
@@ -191,6 +195,8 @@ Zellen sind fest 5 mm groß und lückenlos, ergänzt um einen Markierungsrand. B
 Auf dem Desktop erzeugt ein Abbruch von Speichern unter keinen neuen gespeicherten Plan. Im Browser wird der Plan beim Start des Downloads aufgezeichnet. Achte auf Speicherfehlermeldungen und behalte die 3MF-Datei. Eine gespeicherte Tafel friert Schichthöhen, Untergrund und Rezeptzuordnung ein. Spätere Einstellungsänderungen gestalten sie nicht um, und **3MF herunterladen** an dieser Aufzeichnung exportiert erneut die ursprüngliche Tafel.
 
 Drucke mit Bildseite oben, 100 % Maßstab und den exakten Schichthöhen sowie Filamentzuweisungen. Eine erste Schicht unterhalb der regulären Schichthöhe wird auf diese angehoben. Die Grundlage bleibt eine Schicht in dieser effektiven ersten Schichthöhe; sie wird nicht zum Erreichen eines Deckkraftziels verdickt. Ältere Tafeln behalten ihre ursprüngliche Grundlage einschließlich eventueller Zusatzschichten. Dies ist ein physischer Kalibrierkörper. Veränderte Z-Skalierung oder Materialzuordnung macht ungültig, was die Zellen messen sollen.
+
+Bei aktivem **Mehrkopfmodus** kann jede Matrixschicht alle Filamente benötigen, daher kannst du höchstens so viele Filamente wählen, wie du Druckköpfe hast. Jedes Filament druckt mit einem eigenen Kopf, ohne Pausen. Eine gespeicherte Tafel mit mehr Filamenten als Köpfen wird als Einzeldüsen-/AMS-Datei heruntergeladen.
 
 ### Ein Foto laden und ausrichten
 

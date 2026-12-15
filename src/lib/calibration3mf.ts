@@ -3,6 +3,11 @@ import type { StackMatrixCalibrationV1 } from './appearanceProfile';
 import { normalizeHexColor } from './colorUtils.ts';
 import { MINIMAL_PROJECT_SETTINGS, KROMACUT_CONFIG } from './slicerDefaults.ts';
 import { escapeXmlAttribute } from './xml.ts';
+import {
+    applyMultiHeadProjectSettings,
+    customGcodePerLayerXml,
+    type HeadSwapLayer,
+} from './multiHeadSlicerSettings.ts';
 
 export interface IndexedMesh {
     vertices: number[];
@@ -52,10 +57,18 @@ export function materialXml(name: string, color: string) {
 }
 
 // Model XML uses zero-based material indices. Slicers use one-based extruder slots.
-export function calibrationPart(id: number, name: string, slot: number, geometryXml: string) {
+// The material defaults to the slot's; multi-head files pass it separately because
+// a head can print different filaments before and after a reload pause.
+export function calibrationPart(
+    id: number,
+    name: string,
+    slot: number,
+    geometryXml: string,
+    materialIndex = slot - 1
+) {
     const escaped = escapeXmlAttribute(name);
     return {
-        object: `<object id="${id}" p:UUID="${uuid()}" type="model" pid="1" pindex="${slot - 1}" name="${escaped}">${geometryXml}</object>`,
+        object: `<object id="${id}" p:UUID="${uuid()}" type="model" pid="1" pindex="${materialIndex}" name="${escaped}">${geometryXml}</object>`,
         settings:
             `  <part id="${id}" subtype="normal_part">\n` +
             `   <metadata key="name" value="${escaped}"/>\n` +
@@ -72,16 +85,30 @@ export function calibrationAssembly(id: number, name: string, partIds: number[])
     );
 }
 
+/** Multi-head (toolchanger) setup for a calibration archive. */
+export interface CalibrationArchiveHeads {
+    /** Physical head count; the file declares exactly this many extruders. */
+    heads: number;
+    /** Reload pauses, by the 1-based layer each one precedes. */
+    pauses?: readonly HeadSwapLayer[];
+}
+
+/**
+ * Package a calibration 3MF. `colors` are the extruder slots in order. With
+ * `multiHead`, there is one slot per head (its starting filament) and the
+ * project declares that many heads, plus an M600 pause marker per reload.
+ */
 export function calibrationArchive(
     model: string,
     modelSettings: string,
     colors: string[],
     layerHeight: number,
     firstLayerHeight: number,
-    matrix?: StackMatrixCalibrationV1
+    matrix?: StackMatrixCalibrationV1,
+    multiHead?: CalibrationArchiveHeads
 ): Promise<Blob> {
     const expand = <T>(value: T): T[] => Array(colors.length).fill(value);
-    const projectSettings = {
+    const projectSettings: Record<string, unknown> = {
         ...MINIMAL_PROJECT_SETTINGS,
         layer_height: String(layerHeight),
         initial_layer_print_height: String(firstLayerHeight),
@@ -90,6 +117,24 @@ export function calibrationArchive(
         filament_settings_id: expand('Generic PLA @Kromacut 0.4 nozzle'),
         filament_vendor: expand('Generic'),
     };
+    let customGcodeXml: string | null = null;
+    if (multiHead) {
+        if (colors.length !== multiHead.heads) {
+            throw new RangeError(
+                `A ${multiHead.heads}-head calibration needs one slot per head, got ${colors.length}`
+            );
+        }
+        applyMultiHeadProjectSettings(
+            projectSettings,
+            multiHead.heads,
+            colors.map((hex) => normalizeHexColor(hex, '').slice(1) || undefined)
+        );
+        customGcodeXml = customGcodePerLayerXml(
+            multiHead.pauses ?? [],
+            layerHeight,
+            firstLayerHeight
+        );
+    }
 
     const zip = new JSZip();
     zip.file(
@@ -99,6 +144,7 @@ export function calibrationArchive(
             `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
             `<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>` +
             `<Default Extension="config" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>` +
+            (customGcodeXml ? `<Default Extension="xml" ContentType="application/xml"/>` : '') +
             (matrix ? `<Default Extension="json" ContentType="application/json"/>` : '') +
             `</Types>`
     );
@@ -113,6 +159,7 @@ export function calibrationArchive(
     zip.file('3D/3dmodel.model', model);
     zip.file('Metadata/model_settings.config', modelSettings);
     zip.file('Metadata/project_settings.config', JSON.stringify(projectSettings, null, 4));
+    if (customGcodeXml) zip.file('Metadata/custom_gcode_per_layer.xml', customGcodeXml);
     if (matrix) zip.file('Metadata/kromacut-stack-matrix.json', JSON.stringify(matrix, null, 2));
     zip.file('Metadata/kromacut.config', KROMACUT_CONFIG);
     return zip.generateAsync({ type: 'blob', mimeType: 'model/3mf' });
