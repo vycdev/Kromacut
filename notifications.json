@@ -1,3 +1,57 @@
 {
-    "notifications": []
+    "notifications": [
+        {
+            "id": "b1d0164a-cc71-429e-b7fb-0ad067f4d188",
+            "startsAt": "2026-12-15T00:00:00Z",
+            "endsAt": "2027-01-04T00:00:00Z",
+            "title": "Help Kromacut in Phase 2 of the Snapmaker Innovation Fund",
+            "message": "Kromacut was one of the Phase 1 winners and is now in Phase 2 of the **Snapmaker Innovation Fund**. You can help the project by reading the Phase 2 update on the Snapmaker forum and leaving your feedback or a reaction to Kromacut's post. Every comment helps shape what comes next. Thank you!\n\n[Open the Phase 2 update](https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848/7)",
+            "translations": {
+                "fr": {
+                    "title": "Aidez Kromacut pour la phase 2 du Snapmaker Innovation Fund",
+                    "message": "Kromacut fait partie des lauréats de la phase 1 et participe maintenant à la phase 2 du **Snapmaker Innovation Fund**. Vous pouvez aider le projet en lisant la mise à jour de la phase 2 sur le forum Snapmaker et en laissant votre avis ou une réaction sur la publication de Kromacut. Chaque commentaire aide à façonner la suite. Merci !\n\n[Ouvrir la mise à jour de la phase 2](https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848/7)"
+                },
+                "de": {
+                    "title": "Unterstützen Sie Kromacut in Phase 2 des Snapmaker Innovation Fund",
+                    "message": "Kromacut gehörte zu den Gewinnern von Phase 1 und ist jetzt in Phase 2 des **Snapmaker Innovation Fund**. Sie können das Projekt unterstützen, indem Sie das Phase-2-Update im Snapmaker-Forum lesen und Feedback oder eine Reaktion zum Beitrag von Kromacut hinterlassen. Jeder Kommentar hilft, die nächsten Schritte zu gestalten. Vielen Dank!\n\n[Phase-2-Update öffnen](https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848/7)"
+                },
+                "it": {
+                    "title": "Aiuta Kromacut nella fase 2 dello Snapmaker Innovation Fund",
+                    "message": "Kromacut è stato tra i vincitori della fase 1 e ora partecipa alla fase 2 dello **Snapmaker Innovation Fund**. Puoi aiutare il progetto leggendo l’aggiornamento della fase 2 sul forum Snapmaker e lasciando un feedback o una reazione al post di Kromacut. Ogni commento aiuta a definire i prossimi passi. Grazie!\n\n[Apri l’aggiornamento della fase 2](https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848/7)"
+                },
+                "ro": {
+                    "title": "Ajută Kromacut în faza 2 a Snapmaker Innovation Fund",
+                    "message": "Kromacut a fost unul dintre câștigătorii fazei 1 și acum participă la faza 2 a **Snapmaker Innovation Fund**. Poți ajuta proiectul citind actualizarea din faza 2 pe forumul Snapmaker și lăsând feedback sau o reacție la postarea despre Kromacut. Fiecare comentariu ajută la conturarea pașilor următori. Mulțumim!\n\n[Deschide actualizarea din faza 2](https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848/7)"
+                },
+                "es": {
+                    "title": "Ayuda a Kromacut en la fase 2 del Snapmaker Innovation Fund",
+                    "message": "Kromacut fue uno de los ganadores de la fase 1 y ahora está en la fase 2 del **Snapmaker Innovation Fund**. Puedes ayudar al proyecto leyendo la actualización de la fase 2 en el foro de Snapmaker y dejando tu opinión o una reacción en la publicación de Kromacut. Cada comentario ayuda a definir los próximos pasos. ¡Gracias!\n\n[Abrir la actualización de la fase 2](https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848/7)"
+                },
+                "ja": {
+                    "title": "Snapmaker Innovation Fund フェーズ 2 で Kromacut を応援してください",
+                    "message": "Kromacut はフェーズ 1 の受賞プロジェクトの 1 つに選ばれ、現在 **Snapmaker Innovation Fund** のフェーズ 2 に参加しています。Snapmaker フォーラムでフェーズ 2 の最新情報を読み、Kromacut の投稿にフィードバックやリアクションを残していただけると、プロジェクトの力になります。いただいたコメントは今後の開発に役立てます。ありがとうございます！\n\n[フェーズ 2 の最新情報を開く](https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848/7)"
+                },
+                "zh-CN": {
+                    "title": "在 Snapmaker Innovation Fund 第 2 阶段支持 Kromacut",
+                    "message": "Kromacut 是第 1 阶段的获奖项目之一，现已进入 **Snapmaker Innovation Fund** 第 2 阶段。你可以在 Snapmaker 论坛阅读第 2 阶段的更新，并在 Kromacut 的帖子下留下反馈或回应，以此支持这个项目。每一条评论都有助于决定接下来的方向。谢谢！\n\n[打开第 2 阶段更新](https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848/7)"
+                },
+                "hi": {
+                    "title": "Snapmaker Innovation Fund के चरण 2 में Kromacut की मदद करें",
+                    "message": "Kromacut चरण 1 के विजेताओं में से एक था और अब **Snapmaker Innovation Fund** के चरण 2 में है। आप Snapmaker फ़ोरम पर चरण 2 का अपडेट पढ़कर और Kromacut की पोस्ट पर अपनी राय या प्रतिक्रिया देकर प्रोजेक्ट की मदद कर सकते हैं। हर टिप्पणी आगे की दिशा तय करने में मदद करती है। धन्यवाद!\n\n[चरण 2 का अपडेट खोलें](https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848/7)"
+                },
+                "pt-PT": {
+                    "title": "Ajude o Kromacut na fase 2 do Snapmaker Innovation Fund",
+                    "message": "O Kromacut foi um dos vencedores da fase 1 e está agora na fase 2 do **Snapmaker Innovation Fund**. Pode ajudar o projeto ao ler a atualização da fase 2 no fórum da Snapmaker e ao deixar a sua opinião ou uma reação na publicação do Kromacut. Cada comentário ajuda a definir os próximos passos. Obrigado!\n\n[Abrir a atualização da fase 2](https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848/7)"
+                },
+                "uk": {
+                    "title": "Підтримайте Kromacut у другому етапі Snapmaker Innovation Fund",
+                    "message": "Kromacut став одним із переможців першого етапу, а тепер бере участь у другому етапі **Snapmaker Innovation Fund**. Ви можете допомогти проєкту: прочитайте оновлення другого етапу на форумі Snapmaker і залиште відгук або реакцію на допис про Kromacut. Кожен коментар допомагає визначити наступні кроки. Дякуємо!\n\n[Відкрити оновлення другого етапу](https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848/7)"
+                },
+                "bn": {
+                    "title": "Snapmaker Innovation Fund-এর দ্বিতীয় ধাপে Kromacut-কে সাহায্য করুন",
+                    "message": "Kromacut প্রথম ধাপের অন্যতম বিজয়ী ছিল, আর এখন **Snapmaker Innovation Fund**-এর দ্বিতীয় ধাপে আছে। Snapmaker ফোরামে দ্বিতীয় ধাপের আপডেট পড়ে Kromacut-এর পোস্টে আপনার মতামত বা প্রতিক্রিয়া জানিয়ে আপনি প্রকল্পটিকে সাহায্য করতে পারেন। প্রতিটি মন্তব্য পরের ধাপগুলো ঠিক করতে সাহায্য করে। ধন্যবাদ!\n\n[দ্বিতীয় ধাপের আপডেট খুলুন](https://forum.snapmaker.com/t/kromacut-turn-images-into-multicolor-layered-3d-prints-phase-2-update/43848/7)"
+                }
+            }
+        }
+    ]
 }
