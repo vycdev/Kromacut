@@ -389,7 +389,7 @@
     "slicerHint": "În slicer, selectează un profil de imprimantă cu {{heads}} capete. Fiecare cap arată filamentul cu care începe.",
     "proofSchedule": "Programul capetelor ({{heads}} capete)",
     "matrixChoose": "Alege 2–{{max}} în ordinea profilului.",
-    "matrixPinned": "Imprimantă cu {{heads}} capete (din modul cu mai multe capete): fiecare filament se imprimă pe propriul cap, fără pauze.",
+    "matrixPinned": "Imprimantă cu {{heads}} capete (din modul cu mai multe capete): fiecare strat al plăcii poate folosi orice filament, deci fiecare filament are nevoie de propriul cap. De aceea placa are cel mult {{max}} filamente și se imprimă fără pauze.",
     "matrixTooMany": "Această matrice folosește {{filaments}} filamente, mai multe decât cele {{heads}} capete, așa că se descarcă drept fișier cu o singură duză/AMS."
   }
 }

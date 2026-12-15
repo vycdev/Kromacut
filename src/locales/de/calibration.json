@@ -373,7 +373,7 @@
     "slicerHint": "Wählen Sie im Slicer ein Druckerprofil mit {{heads}} Köpfen. Jeder Kopf zeigt das Filament, mit dem er beginnt.",
     "proofSchedule": "Druckkopfplan ({{heads}} Druckköpfe)",
     "matrixChoose": "2–{{max}} in Profilreihenfolge auswählen.",
-    "matrixPinned": "Drucker mit {{heads}} Köpfen (aus dem Mehrkopfmodus): Jedes Filament druckt auf einem eigenen Kopf, ohne Pausen.",
+    "matrixPinned": "Drucker mit {{heads}} Köpfen (aus dem Mehrkopfmodus): Jede Schicht der Platte kann jedes Filament brauchen, daher braucht jedes Filament einen eigenen Kopf. Die Platte hat deshalb höchstens {{max}} Filamente und druckt ohne Pausen.",
     "matrixTooMany": "Diese Matrix nutzt {{filaments}} Filamente, mehr als Ihre {{heads}} Köpfe, und wird daher als Einzeldüsen-/AMS-Datei heruntergeladen."
   }
 }

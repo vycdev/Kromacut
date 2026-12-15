@@ -78,11 +78,19 @@ test('@smoke multi-head calibration batches HD wedges and caps the Stack Matrix 
     await dialog.getByRole('tab', { name: 'Stack Matrix', exact: true }).click();
     await expect(dialog.getByText('Choose 2–2 in profile order.', { exact: true })).toBeVisible();
     await expect(dialog.getByTestId('stack-matrix-head-cap')).toHaveText(
-        '2-head printer (from Multi-head mode): each filament prints on its own head, with no pauses.'
+        '2-head printer (from Multi-head mode): every layer of the board can use any filament, so each filament needs its own head. That limits the board to 2 filaments, printed with no pauses.'
     );
     await expect(dialog.getByText('2 selected', { exact: true })).toBeVisible();
-    await dialog.getByRole('button', { name: 'Red', exact: true }).click();
+    // At the cap, unselected filaments are disabled. With 2 heads the cap equals the
+    // 2-filament minimum, so deselecting down to one is how a filament gets swapped.
+    const red = dialog.getByRole('button', { name: 'Red', exact: true });
+    await expect(red).toBeDisabled();
+    await dialog.getByRole('button', { name: 'White', exact: true }).click();
+    await expect(dialog.getByText('1 selected', { exact: true })).toBeVisible();
+    await expect(red).toBeEnabled();
+    await red.click();
     await expect(dialog.getByText('2 selected', { exact: true })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'White', exact: true })).toBeDisabled();
 
     expect(errors).toEqual([]);
 });

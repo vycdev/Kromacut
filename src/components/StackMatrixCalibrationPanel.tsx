@@ -511,6 +511,13 @@ export default function StackMatrixCalibrationPanel({
         () => filaments.filter((filament) => selectedIds.has(filament.id)).slice(0, maxFilaments),
         [filaments, maxFilaments, selectedIds]
     );
+    // The selection that counts: profile filaments only, capped at maxFilaments.
+    // Chips, toggling and Create all use it, so a stale id (a removed filament, or
+    // one over a lower head cap) never looks selected or blocks adding another.
+    const effectiveSelectedIds = useMemo(
+        () => new Set(selectedFilaments.map((filament) => filament.id)),
+        [selectedFilaments]
+    );
     useEffect(() => {
         if (!selectedFilaments.some((filament) => filament.id === backingId)) {
             setBackingId(lightestStackMatrixFilamentId(selectedFilaments));
@@ -545,10 +552,13 @@ export default function StackMatrixCalibrationPanel({
         backingFilament
     );
     const toggleFilament = (filamentId: string) => {
-        setSelectedIds((current) => {
-            const next = new Set(current);
+        setSelectedIds(() => {
+            const next = new Set(effectiveSelectedIds);
             if (next.has(filamentId)) {
-                if (next.size > 2) {
+                // Keep at least two, or one in Multi-head mode: there the head cap can
+                // equal the minimum, and dropping to one is the only way to swap a
+                // filament. Create still needs two.
+                if (next.size > (multiHead ? 1 : 2)) {
                     next.delete(filamentId);
                 }
             } else if (next.size < maxFilaments) {
@@ -1991,7 +2001,7 @@ export default function StackMatrixCalibrationPanel({
                                     className="mt-1 text-[11px] text-muted-foreground"
                                     data-testid="stack-matrix-head-cap"
                                 >
-                                    {t('heads.matrixPinned', { heads })}
+                                    {t('heads.matrixPinned', { heads, max: maxFilaments })}
                                 </p>
                             )}
                         </div>
@@ -2001,13 +2011,17 @@ export default function StackMatrixCalibrationPanel({
                     </div>
                     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                         {filaments.map((filament) => {
-                            const selected = selectedIds.has(filament.id);
+                            const selected = effectiveSelectedIds.has(filament.id);
+                            // Multi-head: at the head cap, unselected filaments can't be added.
+                            const blocked =
+                                multiHead && !selected && selectedFilaments.length >= maxFilaments;
                             return (
                                 <button
                                     key={filament.id}
                                     type="button"
-                                    className={`flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs transition-colors ${selected ? 'border-primary bg-primary/10' : 'border-border hover:bg-muted/40'}`}
+                                    className={`flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-primary bg-primary/10' : 'border-border hover:bg-muted/40'}`}
                                     onClick={() => toggleFilament(filament.id)}
+                                    disabled={blocked}
                                 >
                                     <span
                                         className="h-6 w-6 flex-none rounded border border-border"
@@ -2205,7 +2219,7 @@ export default function StackMatrixCalibrationPanel({
                 </div>
                 {renderDownloadButton(
                     handleCreateAndDownload,
-                    !canCreate || busy || !selectedIds.has(backingId),
+                    !canCreate || busy || !effectiveSelectedIds.has(backingId),
                     generationPhase === 'planning'
                         ? t('matrix.planningRecipes')
                         : generationPhase === 'exporting'

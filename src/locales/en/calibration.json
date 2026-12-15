@@ -373,7 +373,7 @@
         "slicerHint": "In the slicer, select a {{heads}}-head printer profile. Each head shows the filament it starts with.",
         "proofSchedule": "Head schedule ({{heads}} heads)",
         "matrixChoose": "Choose 2–{{max}} in profile order.",
-        "matrixPinned": "{{heads}}-head printer (from Multi-head mode): each filament prints on its own head, with no pauses.",
+        "matrixPinned": "{{heads}}-head printer (from Multi-head mode): every layer of the board can use any filament, so each filament needs its own head. That limits the board to {{max}} filaments, printed with no pauses.",
         "matrixTooMany": "This matrix uses {{filaments}} filaments, more than your {{heads}} heads, so it downloads as a single-nozzle/AMS file."
     }
 }

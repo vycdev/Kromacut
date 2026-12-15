@@ -389,7 +389,7 @@
     "slicerHint": "Dans le slicer, sélectionnez un profil d'imprimante à {{heads}} têtes. Chaque tête affiche le filament avec lequel elle commence.",
     "proofSchedule": "Planning des têtes ({{heads}} têtes)",
     "matrixChoose": "Choisissez 2–{{max}} dans l'ordre du profil.",
-    "matrixPinned": "Imprimante à {{heads}} têtes (mode multi-têtes) : chaque filament est imprimé par sa propre tête, sans pause.",
+    "matrixPinned": "Imprimante à {{heads}} têtes (mode multi-têtes) : chaque couche de la planche peut utiliser n'importe quel filament, donc chaque filament a besoin de sa propre tête. La planche compte donc au plus {{max}} filaments, imprimés sans pause.",
     "matrixTooMany": "Cette matrice utilise {{filaments}} filaments, plus que vos {{heads}} têtes : elle est donc téléchargée comme fichier mono-buse/AMS."
   }
 }

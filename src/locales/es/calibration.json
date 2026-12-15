@@ -389,7 +389,7 @@
     "slicerHint": "En el laminador, selecciona un perfil de impresora de {{heads}} cabezales. Cada cabezal muestra el filamento con el que empieza.",
     "proofSchedule": "Programa de cabezales ({{heads}} cabezales)",
     "matrixChoose": "Elige 2–{{max}} en el orden del perfil.",
-    "matrixPinned": "Impresora de {{heads}} cabezales (del modo multicabezal): cada filamento se imprime con su propio cabezal, sin pausas.",
+    "matrixPinned": "Impresora de {{heads}} cabezales (del modo multicabezal): cada capa de la placa puede usar cualquier filamento, así que cada filamento necesita su propio cabezal. Por eso la placa admite como máximo {{max}} filamentos y se imprime sin pausas.",
     "matrixTooMany": "Esta matriz usa {{filaments}} filamentos, más que tus {{heads}} cabezales, así que se descarga como archivo de una boquilla/AMS."
   }
 }

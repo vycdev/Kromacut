@@ -389,7 +389,7 @@
     "slicerHint": "No slicer, selecione um perfil de impressora de {{heads}} cabeças. Cada cabeça mostra o filamento com que começa.",
     "proofSchedule": "Plano das cabeças ({{heads}} cabeças)",
     "matrixChoose": "Escolha 2–{{max}} pela ordem do perfil.",
-    "matrixPinned": "Impressora de {{heads}} cabeças (do modo multicabeças): cada filamento imprime na sua própria cabeça, sem pausas.",
+    "matrixPinned": "Impressora de {{heads}} cabeças (do modo multicabeças): cada camada da placa pode usar qualquer filamento, por isso cada filamento precisa da sua própria cabeça. Assim, a placa tem no máximo {{max}} filamentos e imprime sem pausas.",
     "matrixTooMany": "Esta matriz usa {{filaments}} filamentos, mais do que as suas {{heads}} cabeças, por isso é transferida como ficheiro de bico único/AMS."
   }
 }
