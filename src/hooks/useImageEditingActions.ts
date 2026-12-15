@@ -11,7 +11,8 @@ import type { useProcessingState } from './useProcessingState';
 import type { useQuantize } from './useQuantize';
 import { canvasToPngBlob } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
-import type { ThresholdCapture } from '../types';
+import { NARROW_MERGE_TOO_LARGE } from '../lib/narrowRegionMerge';
+import type { NarrowMergeSettings, ThresholdCapture } from '../types';
 
 async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
     await preview.settleTouchUps?.();
@@ -288,8 +289,60 @@ export function useImageEditingActions({
             endProcessingEdit();
         }
     };
+    /**
+     * Merges regions too narrow for the nozzle line at full resolution (the nozzle preview's
+     * Apply). It owns the image-edit lock like Merge small colors, so it waits for Quantize or
+     * Dedither and they wait for it. The live adjustments are baked in, as with Apply in the
+     * adjustments panel, and the result is one history entry, so one Undo restores the image.
+     */
+    const mergeNarrowRegions = async (settings: NarrowMergeSettings) => {
+        const preview = canvasPreviewRef.current;
+        if (!preview?.mergeNarrowRegions) return;
+        if (preview.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        const current = beginProcessingEdit();
+        if (!current) return;
+        const label = 'Merging narrow regions';
+        const controller = new AbortController();
+        setToolWorking(processing.setIsCleaningColors, true, label);
+        processing.setProcessingIndeterminate(true);
+        try {
+            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+            if (!current()) return;
+            const result = await canvasPreviewRef.current?.mergeNarrowRegions?.(
+                settings,
+                controller.signal
+            );
+            if (!current() || !result) return;
+            if (!result.image) {
+                alert(t('workspace:nozzlePreview.mergeNothing'));
+                return;
+            }
+            commit(result.image);
+            setAdjustments(ADJUSTMENT_DEFAULTS);
+            resetAdjustmentsPanel();
+        } catch (error) {
+            if (!current()) return;
+            console.warn('Merging narrow regions failed', error);
+            alert(
+                t(
+                    error instanceof Error && error.message === NARROW_MERGE_TOO_LARGE
+                        ? 'workspace:nozzlePreview.mergeTooLargeAlert'
+                        : 'workspace:nozzlePreview.mergeFailed'
+                )
+            );
+        } finally {
+            controller.abort();
+            processing.setProcessingIndeterminate(false);
+            setToolWorking(processing.setIsCleaningColors, false, label);
+        }
+    };
     const onDeditherWorkingChange = (working: boolean) =>
-        setToolWorking(processing.setIsDedithering, working, 'Dedithering...', 'Dedithering pass 1');
+        setToolWorking(
+            processing.setIsDedithering,
+            working,
+            'Dedithering...',
+            'Dedithering pass 1'
+        );
     /** Clean edges and Merge small colors own the edit lock like Dedither does. */
     const onColorCleanupWorkingChange = (working: boolean, label: string) =>
         setToolWorking(processing.setIsCleaningColors, working, label);
@@ -312,5 +365,6 @@ export function useImageEditingActions({
         applyQuantize,
         onDeditherWorkingChange,
         onColorCleanupWorkingChange,
+        mergeNarrowRegions,
     };
 }

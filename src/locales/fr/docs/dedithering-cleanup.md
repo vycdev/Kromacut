@@ -59,17 +59,31 @@ Vérifiez ensuite les contours avec un fort zoom. Nettoyer les bords place chaqu
 
 ## Aperçu selon la taille de buse
 
-La carte **Aperçu selon la taille de buse** en 2D propose le bouton **Comparer les largeurs de ligne**. Il affiche deux aperçus de l'image à sa taille d'impression, côte à côte, avec au départ une largeur de ligne de **0,42 mm** et de **0,21 mm**. La taille de départ est la largeur visible de l'image multipliée par la **Taille des pixels** des [Paramètres d'impression 3D](3d-mode). L'aperçu est en lecture seule : il ne modifie jamais l'image, son historique d'annulation ni les réglages d'impression.
+La carte **Aperçu selon la taille de buse** en 2D propose le bouton **Comparer les largeurs de ligne**. Il affiche deux aperçus de l'image à sa taille d'impression, côte à côte, avec au départ une largeur de ligne de **0,42 mm** et de **0,21 mm**. La taille de départ est la largeur visible de l'image multipliée par la **Taille des pixels** des [Paramètres d'impression 3D](3d-mode). L'aperçu ne modifie jamais l'image, son historique d'annulation ni les réglages d'impression ; seul **Fusionner les zones étroites** (ci-dessous) modifie l'image.
 
 C'est une **estimation géométrique**, pas un parcours d'outil tranché. Elle ne tient compte que des zones de couleur de l'image, de la taille d'impression et de la largeur de ligne. L'extrusion, les parois, le remplissage et le mélange des couleurs ne sont pas modélisés : vérifiez le résultat dans votre trancheur.
 
 - **Impression estimée** garde les parties de chaque zone de couleur au moins aussi larges que la ligne, puis les laisse s'étendre pour remplir l'image. Les zones plus étroites que la ligne prennent la couleur d'une voisine plus large et les angles vifs s'arrondissent. Une couleur ne franchit jamais un espace transparent, et les zones étroites sans voisine plus large (en rose dans **Trop étroit**) sont affichées estompées. Si rien n'est assez large, l'aperçu le signale au lieu de deviner.
 - **Original** montre l'image telle qu'elle est, pour comparer.
 - **Trop étroit** assombrit tout ce qui est assez large et marque le reste. Les zones **ambre** touchent une couleur plus large qui les recouvrira probablement. Les zones **roses** n'ont pas de voisine plus large et peuvent s'imprimer fines, interrompues ou pas du tout. Les pourcentages comptent les pixels visibles, pas le risque d'échec d'impression.
+- **Fusionné** montre l'image telle que **Fusionner les zones étroites** la laisserait, avec la **Règle de fusion** choisie.
 
-Chaque aperçu a ses propres **Largeur de ligne**, **Largeur** et **Hauteur** ; largeur et hauteur conservent les proportions de l'image. Avec **Lier les tailles d'impression** activé, les deux aperçus utilisent la même taille. Désactivez-le pour comparer deux tailles. **Utiliser la taille d'impression 3D** rétablit la taille de départ.
+Les deux aperçus partagent la même **Largeur** et la même **Hauteur** d'impression, la même vue et la même règle de fusion ; largeur et hauteur conservent les proportions de l'image. Chaque aperçu a sa propre **Largeur de ligne**. **Utiliser la taille d'impression 3D** rétablit la taille de départ.
 
 La taille est mesurée sur la partie visible de l'image. Les marges transparentes sont exclues, mais les pixels de bord faiblement semi-transparents comptent. Les grandes images sont prévisualisées avec environ un million de pixels carrés pour que l'aperçu reste fluide ; les lignes plus fines qu'un pixel d'aperçu gardent un pixel d'aperçu de large et apparaissent donc toujours comme trop étroites. Quand un pixel d'aperçu mesure au moins la moitié de la ligne, une note avertit que les détails les plus fins peuvent manquer.
+
+### Fusionner les zones étroites
+
+**Fusionner les zones étroites** modifie l'image pour que les zones trop étroites pour la ligne prennent une couleur voisine. Une zone est une surface d'un seul tenant d'une seule couleur exacte. Elle est trop étroite quand aucun point à l'intérieur n'a la place pour la ligne entière, le même test que **Trop étroit**. Cliquez sur l'aperçu dont vous voulez utiliser la largeur de ligne, vérifiez sa vue **Fusionné**, puis cliquez sur **Fusionner les zones étroites (… mm)** en bas de la boîte de dialogue.
+
+Choisissez une **Règle de fusion** :
+
+- **Couleur la plus proche** : chaque pixel étroit prend la couleur plus large la plus proche qu'il touche, mesurée à travers la zone étroite. Une ligne fine entre deux couleurs se partage entre elles, un peu comme dans **Impression estimée**.
+- **Couleur la plus semblable** : chaque zone étroite prend, en entier, la couleur plus large voisine qui lui ressemble le plus. En cas d'égalité, la couleur qui partage le plus long bord l'emporte.
+
+Seules les zones ambre changent. Les zones roses ne touchent aucune couleur plus large et restent telles quelles. Les couleurs ne franchissent jamais un espace transparent, et la transparence elle-même ne change jamais. La fusion s'exécute une seule fois : une zone étroite qui ne touche que d'autres zones étroites reste en place, même si sa voisine a été fusionnée ; la relancer peut donc fusionner un peu plus. La même image avec les mêmes réglages donne toujours le même résultat.
+
+La fusion agit sur chaque pixel de l'image, avec les réglages en direct intégrés, comme le fait **Appliquer** dans le panneau Réglages. C'est une seule étape **Annuler**, et elle attend la fin de la quantification, du détramage ou de toute autre modification de l'image. Les grandes images sont prévisualisées à taille réduite : le résultat peut donc différer légèrement de la vue **Fusionné**. Les images de plus de 16,8 mégapixels (4096 × 4096), marges transparentes comprises, ne peuvent pas être fusionnées : réduisez-les d'abord avec **Redimensionner l’image**.
 
 ## Effet sur l’impression
 

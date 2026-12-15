@@ -28,6 +28,7 @@
         "deditherPass": "Dedithering pass {{pass}}",
         "cleanEdges": "Cleaning edges",
         "mergeSmallColors": "Merging small colors",
+        "mergeNarrowRegions": "Merging narrow regions",
         "addBorder": "Adding border",
         "quantize": "Quantizing colors",
         "processing": "Processing",

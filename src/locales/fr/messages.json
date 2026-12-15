@@ -28,6 +28,7 @@
     "deditherPass": "Passe de détramage {{pass}}",
     "cleanEdges": "Nettoyage des bords",
     "mergeSmallColors": "Fusion des petites couleurs",
+    "mergeNarrowRegions": "Fusion des zones étroites",
     "addBorder": "Ajout de la bordure",
     "quantize": "Quantification des couleurs",
     "processing": "Traitement",

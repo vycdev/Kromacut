@@ -150,7 +150,21 @@ export function printableCorePixels(
     const transformed = new Float64Array(maximumLineLength);
     const locations = new Int32Array(maximumLineLength);
     const intersections = new Float64Array(maximumLineLength + 1);
-    const rowPass = new Float32Array(gridWidth * gridHeight);
+    // One lattice unit is half a pixel, so the radius in lattice units equals
+    // the requested line diameter in pixels. No integer inset rounding applies.
+    const requiredDistanceSquared = effectiveDiameterPixels * effectiveDiameterPixels;
+    // Only "at least the required distance" matters, so the row pass is capped just above it
+    // and stored in the narrowest integer type that holds the cap (Float32, uncapped, past that). Squared lattice distances are
+    // integers, and capping a row value never moves a column result across the threshold: a
+    // capped term is already at least the cap. This keeps the lattice at 1 or 2 bytes per point
+    // for usual line widths instead of 4.
+    const cap = Math.ceil(requiredDistanceSquared);
+    const rowPass =
+        cap <= 0xff
+            ? new Uint8Array(gridWidth * gridHeight)
+            : cap <= 0xffff
+              ? new Uint16Array(gridWidth * gridHeight)
+              : new Float32Array(gridWidth * gridHeight);
 
     for (let y = 0; y < gridHeight; y++) {
         values.fill(DISTANCE_INFINITY, 0, gridWidth);
@@ -190,12 +204,14 @@ export function printableCorePixels(
         }
         distanceTransformLine(values, transformed, locations, intersections, gridWidth);
         const row = y * gridWidth;
-        for (let x = 0; x < gridWidth; x++) rowPass[row + x] = transformed[x];
+        // Float32 rounds large integers, so its values stay uncapped as before.
+        if (cap <= 0xffff) {
+            for (let x = 0; x < gridWidth; x++) rowPass[row + x] = Math.min(cap, transformed[x]);
+        } else {
+            for (let x = 0; x < gridWidth; x++) rowPass[row + x] = transformed[x];
+        }
     }
 
-    // One lattice unit is half a pixel, so the radius in lattice units equals
-    // the requested line diameter in pixels. No integer inset rounding applies.
-    const requiredDistanceSquared = effectiveDiameterPixels * effectiveDiameterPixels;
     for (let x = 1; x < gridWidth - 1; x++) {
         for (let y = 0; y < gridHeight; y++) values[y] = rowPass[y * gridWidth + x];
         distanceTransformLine(values, transformed, locations, intersections, gridHeight);
