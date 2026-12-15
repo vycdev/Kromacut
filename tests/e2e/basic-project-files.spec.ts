@@ -498,3 +498,50 @@ test('@smoke a new image asks before replacing unsaved changes', async ({ page }
     await expect(size('9×9')).toBeVisible();
     await expect(undoButton(page)).toBeDisabled();
 });
+
+test('@smoke a saved narrow-region merge replays exactly on Redo', async ({ page }) => {
+    await page.goto('/app');
+    // A blue field with a red bar 3 px wide, which the 0.42 mm line merges away.
+    await page.getByTestId('image-file-input').setInputFiles(
+        await makeRectsPngFile(page, 'narrow.png', 220, 120, [
+            [10, 10, 200, 100, '#2040C0'],
+            [100, 20, 3, 80, '#E01010'],
+        ])
+    );
+    await expect(page.getByText('Image: 220×120', { exact: true })).toBeVisible();
+    await page.getByTestId('nozzle-preview-open').click();
+    const dialog = page.getByTestId('nozzle-preview-dialog');
+    const apply = dialog.getByTestId('nozzle-merge-apply');
+    await expect(apply).toBeEnabled();
+    await apply.click();
+    await expect(dialog).toHaveCount(0);
+    await expect
+        .poll(async () => (await swatchTitles(page)).some((t) => /e01010/i.test(t ?? '')))
+        .toBe(false);
+    const merged = await swatchTitles(page);
+    await undoButton(page).click();
+    await expect(redoButton(page)).toBeEnabled();
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    const bytes = await readFile((await (await downloadPromise).path())!);
+    const stored = await decodeProject(new Blob([new Uint8Array(bytes)]));
+    expect(stored.history?.future[0]).toMatchObject({
+        kind: 'op',
+        op: { type: 'narrowMerge', lineWidthMm: 0.42, rule: 'nearest' },
+    });
+
+    await page.getByTestId('project-file-input').setInputFiles({
+        name: 'narrow.kproj',
+        mimeType: 'application/zip',
+        buffer: bytes,
+    });
+    await page
+        .getByRole('dialog', { name: 'Open project' })
+        .getByRole('button', { name: 'Open project', exact: true })
+        .click();
+    await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
+    await redoButton(page).click();
+    await expect.poll(() => swatchTitles(page)).toEqual(merged);
+    await expect(page.getByTestId('history-notice')).toHaveCount(0);
+});
