@@ -64,7 +64,7 @@ export async function loadProject(
     const bytes = await context.readBytes(path);
     let project;
     try {
-        project = await decodeProject(new Blob([bytes]));
+        project = await decodeProject(new Blob([bytes]), { history: false });
     } catch (error) {
         const reason = error instanceof Error ? error.message : String(error);
         throw new CliError(

@@ -115,7 +115,12 @@
     "afterResize": "Após redimensionar",
     "resizing": "A redimensionar…",
     "apply": "Aplicar",
-    "dimensions": "{{width}}x{{height}} px"
+    "dimensions": "{{width}}x{{height}} px",
+    "method": "Método de redimensionamento",
+    "smooth": "Suave",
+    "sharp": "Nítido",
+    "smoothHint": "Mistura os píxeis vizinhos. Ideal para fotografias antes de reduzir as cores.",
+    "sharpHint": "Mantém as cores exatas: cada píxel fica com a cor mais frequente da sua área. Ideal depois de reduzir as cores."
   },
   "paletteManager": {
     "createNewPalette": "Criar nova paleta",
@@ -447,7 +452,12 @@
     "version": "Versão do projeto não suportada.",
     "tooLarge": "O projeto excede os limites de tamanho.",
     "replace": "Abrir substitui esta sessão. Guarde-a primeiro se a quiser manter.",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "unsavedTitle": "Guardar primeiro este projeto?",
+    "unsavedDescription": "Uma nova imagem inicia um novo projeto com o seu próprio histórico de anulação. Guarde o projeto atual para manter a imagem, as definições e os passos de anulação.",
+    "unsavedSave": "Guardar projeto…",
+    "unsavedDiscard": "Não guardar",
+    "unsavedCannotSave": "De momento não é possível guardar o projeto, por exemplo durante um recorte ou enquanto outra imagem é verificada. Cancele para concluir isso primeiro, ou continue sem guardar."
   },
   "nozzlePreview": {
     "title": "Pré-visualização por tamanho do bico",
@@ -503,5 +513,14 @@
     "mergeTooLargeAlert": "Imagem demasiado grande para juntar. Reduza-a primeiro com Redimensionar imagem.",
     "mergeNothing": "Nada foi juntado: em resolução total nenhuma zona estreita toca numa cor mais larga.",
     "mergeFailed": "Não foi possível juntar as zonas estreitas. A imagem não foi alterada."
+  },
+  "history": {
+    "rebuildingTitle": "A reconstruir os passos de anulação",
+    "rebuildingStep": "A repetir as edições guardadas",
+    "unreadable": "Os passos de anulação que esta versão não consegue ler foram omitidos ({{steps}}).",
+    "failed": "Os passos de anulação que não foi possível reconstruir foram removidos ({{steps}}).",
+    "mismatch": "Alguns passos de anulação parecem diferentes de quando foram guardados. Este projeto foi guardado com o Kromacut {{version}}; abra-o nessa versão para os ver exatamente.",
+    "mismatchUnknown": "Alguns passos de anulação parecem diferentes de quando foram guardados, provavelmente porque outra versão do Kromacut guardou este projeto.",
+    "dismiss": "Fechar o aviso do histórico de anulação"
   }
 }

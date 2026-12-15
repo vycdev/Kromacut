@@ -115,7 +115,12 @@
     "afterResize": "După redimensionare",
     "resizing": "Se redimensionează…",
     "apply": "Aplică",
-    "dimensions": "{{width}}x{{height}} px"
+    "dimensions": "{{width}}x{{height}} px",
+    "method": "Metodă de redimensionare",
+    "smooth": "Fin",
+    "sharp": "Clar",
+    "smoothHint": "Amestecă pixelii vecini. Potrivit pentru fotografii, înainte de a reduce culorile.",
+    "sharpHint": "Păstrează culorile exacte: fiecare pixel ia culoarea cea mai frecventă din zona sa. Potrivit după reducerea culorilor."
   },
   "paletteManager": {
     "createNewPalette": "Creează o paletă nouă",
@@ -447,7 +452,12 @@
     "version": "Versiune de proiect neacceptată.",
     "tooLarge": "Proiectul depășește limitele de mărime.",
     "replace": "Deschiderea înlocuiește sesiunea. Salveaz-o mai întâi dacă vrei s-o păstrezi.",
-    "cancel": "Anulează"
+    "cancel": "Anulează",
+    "unsavedTitle": "Salvezi mai întâi acest proiect?",
+    "unsavedDescription": "O imagine nouă pornește un proiect nou, cu propriul istoric de anulare. Salvează proiectul curent pentru a-i păstra imaginea, setările și pașii de anulare.",
+    "unsavedSave": "Salvează proiectul…",
+    "unsavedDiscard": "Nu salva",
+    "unsavedCannotSave": "Proiectul nu poate fi salvat acum, de exemplu în timpul decupării sau cât timp se verifică altă imagine. Anulează ca să termini întâi, sau continuă fără salvare."
   },
   "nozzlePreview": {
     "title": "Previzualizare după diametrul duzei",
@@ -503,5 +513,14 @@
     "mergeTooLargeAlert": "Imagine prea mare pentru unire. Micșoreaz-o mai întâi cu Redimensionează imaginea.",
     "mergeNothing": "Nu s-a unit nimic: la rezoluție completă nicio zonă îngustă nu atinge o culoare mai lată.",
     "mergeFailed": "Zonele înguste nu au putut fi unite. Imaginea nu a fost modificată."
+  },
+  "history": {
+    "rebuildingTitle": "Se refac pașii de anulare",
+    "rebuildingStep": "Se reaplică editările salvate",
+    "unreadable": "Pașii de anulare pe care această versiune nu îi poate citi au fost omiși ({{steps}}).",
+    "failed": "Pașii de anulare care nu au putut fi refăcuți au fost eliminați ({{steps}}).",
+    "mismatch": "Unii pași de anulare arată altfel decât la salvare. Acest proiect a fost salvat cu Kromacut {{version}}; deschide-l în acea versiune pentru a-i vedea exact.",
+    "mismatchUnknown": "Unii pași de anulare arată altfel decât la salvare, probabil pentru că o altă versiune Kromacut a salvat acest proiect.",
+    "dismiss": "Închide notificarea despre istoricul de anulare"
   }
 }

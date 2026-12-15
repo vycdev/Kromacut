@@ -1,14 +1,7 @@
 import { useImageEditGuard } from './useImageEditGuard';
-import {
-    posterizeImageData,
-    medianCutImageData,
-    kmeansImageData,
-    octreeImageData,
-    wuImageData,
-    enforcePaletteSizeAsync,
-    mapImageToPalette,
-    countImageColors,
-} from '../lib/algorithms';
+import { countImageColors } from '../lib/algorithms';
+import { quantizeAlgorithmFor, quantizeImageData, type QuantizeOp } from '../lib/quantizeImage';
+import { recordHistoryOp } from '../lib/historySteps';
 import { colorPassesForApply, type WasmColorPasses } from '../lib/colorPassesWasm';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
 import { loadWasmKernels, retireWasmKernels } from '../lib/wasmKernels';
@@ -74,18 +67,19 @@ function warnWasmFallback(reason: string) {
  * undefined. They give the same pixels as JavaScript; if they cannot load, or one fails, the
  * passes run in JavaScript, and a kernel that failed is not used again this session.
  */
-function quantizeWasmPasses(): Promise<WasmColorPasses | undefined> {
+export function quantizeWasmPasses(): Promise<WasmColorPasses | undefined> {
     if (!getWasmEnabled()) return Promise.resolve(undefined);
     return colorPassesForApply(loadWasmKernels, retireWasmKernels, warnWasmFallback);
 }
 
-const QUANTIZERS = new Map<string, [string, typeof medianCutImageData | null]>([
-    ['median-cut', ['Running median cut quantizer', medianCutImageData]],
-    ['kmeans', ['Running k-means quantizer', kmeansImageData]],
-    ['octree', ['Running octree quantizer', octreeImageData]],
-    ['wu', ['Running Wu quantizer', wuImageData]],
-    ['none', ['Preparing source colors', null]],
-]);
+const ALGORITHM_LABELS: Record<QuantizeOp['algorithm'], string> = {
+    'median-cut': 'Running median cut quantizer',
+    kmeans: 'Running k-means quantizer',
+    octree: 'Running octree quantizer',
+    wu: 'Running Wu quantizer',
+    none: 'Preparing source colors',
+    posterize: 'Posterizing colors',
+};
 
 /** Where the quantized colors end up: a palette, or Auto's count. */
 type QuantizeTarget =
@@ -166,15 +160,6 @@ export function useQuantize({
         bump(0.1);
         await yieldFrame();
         if (!current()) return;
-        // helper to finalize alpha after postprocessing
-        const finalizeAlpha = (imgd: ImageData) => {
-            // Any partially transparent (0<alpha<255) pixel becomes fully opaque
-            const dd = imgd.data;
-            for (let i = 0; i < dd.length; i += 4) {
-                const a = dd[i + 3];
-                if (a > 0 && a < 255) dd[i + 3] = 255;
-            }
-        };
         // Resolve the target first: it decides the intermediate palette size (Algorithm Weight),
         // which is chosen automatically rather than set by the user. The checked palettes map to
         // their enabled colors combined; when none can be found or none has enabled colors, the
@@ -198,10 +183,8 @@ export function useQuantize({
         if (!current()) return;
         // Algorithm progress maps from 0.10 to 0.65.
         // The algorithm functions now accept { onProgress } and yield internally.
-        const [algorithmLabel, runAlgorithm] = QUANTIZERS.get(algorithm) ?? [
-            'Posterizing colors',
-            posterizeImageData,
-        ];
+        const resolvedAlgorithm = quantizeAlgorithmFor(algorithm);
+        const algorithmLabel = ALGORITHM_LABELS[resolvedAlgorithm];
         const algoEnd = quantizeAlgorithmProgress(1);
         const algoProgress = (f: number) => {
             reportStep(2, algorithmLabel, f);
@@ -209,18 +192,6 @@ export function useQuantize({
         };
         onStage?.('algorithm');
         reportStep(2, algorithmLabel, 0);
-        if (runAlgorithm) await runAlgorithm(data, weight, { onProgress: algoProgress, wasm });
-        reportStep(2, algorithmLabel, 1);
-        bump(algoEnd);
-        await yieldFrame();
-        if (!current()) return;
-
-        // put algorithm result (or original) into canvas
-        onStage?.('post');
-        ctx.putImageData(data, 0, 0);
-        bump(0.68);
-        await yieldFrame();
-        if (!current()) return;
         // postprocessing: map to the selected palette, or auto (enforce finalColors)
         const postLabel = quantizePostLabel(target);
         const postEnd = quantizePostProgress(1);
@@ -228,27 +199,41 @@ export function useQuantize({
             reportStep(3, postLabel, f);
             bump(quantizePostProgress(f));
         };
-        reportStep(3, postLabel, 0);
         const measured: { gap: PaletteGap | null } = { gap: null };
-        if (target.kind === 'auto') {
-            await enforcePaletteSizeAsync(data, target.finalColors, postProgress, { wasm });
-        } else {
-            await mapImageToPalette(data, target.colors, {
-                onProgress: postProgress,
-                wasm,
-                keepDetail,
-                onPaletteGap: (gap) => {
-                    measured.gap = gap;
-                },
-            });
-        }
-        ctx.putImageData(data, 0, 0);
-        reportStep(3, postLabel, 1);
-        bump(postEnd);
-        await yieldFrame();
-        if (!current()) return;
-        // Normalize any partial alpha AFTER post processing so uniqueness isn't skewed
-        finalizeAlpha(data);
+        const op: QuantizeOp = {
+            type: 'quantize',
+            algorithm: resolvedAlgorithm,
+            weight,
+            target:
+                target.kind === 'auto'
+                    ? { kind: 'auto', finalColors: target.finalColors }
+                    : { kind: 'palette', colors: target.colors, keepDetail },
+        };
+        const finished = await quantizeImageData(data, op, {
+            wasm,
+            isCurrent: current,
+            onAlgorithmProgress: algoProgress,
+            onAlgorithmDone: async () => {
+                reportStep(2, algorithmLabel, 1);
+                bump(algoEnd);
+                await yieldFrame();
+                if (!current()) return;
+                onStage?.('post');
+                bump(0.68);
+                await yieldFrame();
+                reportStep(3, postLabel, 0);
+            },
+            onPostProgress: postProgress,
+            onPostDone: async () => {
+                reportStep(3, postLabel, 1);
+                bump(postEnd);
+                await yieldFrame();
+            },
+            onPaletteGap: (gap) => {
+                measured.gap = gap;
+            },
+        });
+        if (!finished || !current()) return;
         ctx.putImageData(data, 0, 0);
         bump(0.88);
         await yieldFrame();
@@ -319,6 +304,7 @@ export function useQuantize({
         reportStep(5, 'Encoding processed image', 1);
         bump(1);
         const url = createHistoryImageUrl(outBlob);
+        recordHistoryOp(url, imageSrc, op);
         setImage(url, true);
         onPaletteGap?.(
             target.kind === 'fixed-palette' && measured.gap

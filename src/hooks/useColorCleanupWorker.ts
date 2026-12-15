@@ -7,7 +7,7 @@
 
 import { useCallback } from 'react';
 import type { ColorCleanupJobRequest, ColorCleanupJobResponse } from '../lib/colorCleanupJob';
-import { usePixelWorker } from './usePixelWorker';
+import { usePixelWorker, type PixelJob } from './usePixelWorker';
 
 type ResultOf<K extends ColorCleanupJobRequest['kind']> = Extract<
     ColorCleanupJobResponse,
@@ -19,6 +19,32 @@ export type ColorCleanupJobInput = DistributiveOmit<ColorCleanupJobRequest, 'id'
 /** The worker refused an image with more colors than Clean edges and Merge small colors allow. */
 export class TooManyColorsError extends Error {}
 
+/** The worker job for one cleanup action; also used to replay project history. */
+export function colorCleanupJob<J extends ColorCleanupJobInput>(
+    job: J,
+    onProgress?: (fraction: number) => void
+): PixelJob<ColorCleanupJobRequest, ColorCleanupJobResponse, ResultOf<J['kind']>> {
+    return {
+        createWorker: () =>
+            new Worker(new URL('../workers/colorCleanup.worker.ts', import.meta.url), {
+                type: 'module',
+            }),
+        workerLabel: 'Color cleanup worker',
+        onMessage: (response) => {
+            if (response.type === 'progress') {
+                onProgress?.(response.fraction);
+                return;
+            }
+            if (response.type === 'error') {
+                if (response.tooManyColors) throw new TooManyColorsError(response.error);
+                throw new Error(response.error);
+            }
+            return response as ResultOf<J['kind']>;
+        },
+        buildRequest: (id, buffer) => ({ ...job, id, pixels: buffer }) as ColorCleanupJobRequest,
+    };
+}
+
 export function useColorCleanupWorker() {
     const { runJob, cancel } = usePixelWorker();
 
@@ -27,27 +53,7 @@ export function useColorCleanupWorker() {
             job: J,
             pixels: Uint8ClampedArray,
             onProgress?: (fraction: number) => void
-        ): Promise<ResultOf<J['kind']> | null> =>
-            runJob<ColorCleanupJobRequest, ColorCleanupJobResponse, ResultOf<J['kind']>>(pixels, {
-                createWorker: () =>
-                    new Worker(new URL('../workers/colorCleanup.worker.ts', import.meta.url), {
-                        type: 'module',
-                    }),
-                workerLabel: 'Color cleanup worker',
-                onMessage: (response) => {
-                    if (response.type === 'progress') {
-                        onProgress?.(response.fraction);
-                        return;
-                    }
-                    if (response.type === 'error') {
-                        if (response.tooManyColors) throw new TooManyColorsError(response.error);
-                        throw new Error(response.error);
-                    }
-                    return response as ResultOf<J['kind']>;
-                },
-                buildRequest: (id, buffer) =>
-                    ({ ...job, id, pixels: buffer }) as ColorCleanupJobRequest,
-            }),
+        ): Promise<ResultOf<J['kind']> | null> => runJob(pixels, colorCleanupJob(job, onProgress)),
         [runJob]
     );
 

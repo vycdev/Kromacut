@@ -115,7 +115,12 @@
     "afterResize": "Après redimensionnement",
     "resizing": "Redimensionnement…",
     "apply": "Appliquer",
-    "dimensions": "{{width}}x{{height}} px"
+    "dimensions": "{{width}}x{{height}} px",
+    "method": "Méthode de redimensionnement",
+    "smooth": "Lisse",
+    "sharp": "Net",
+    "smoothHint": "Mélange les pixels voisins. Idéal pour les photos avant de réduire les couleurs.",
+    "sharpHint": "Conserve les couleurs exactes : chaque pixel prend la couleur la plus fréquente de sa zone. Idéal après la réduction des couleurs."
   },
   "paletteManager": {
     "createNewPalette": "Créer une palette",
@@ -447,7 +452,12 @@
     "version": "Version du projet non prise en charge.",
     "tooLarge": "Le projet dépasse les limites de taille.",
     "replace": "L’ouverture remplace cette session. Enregistrez-la d’abord pour la conserver.",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "unsavedTitle": "Enregistrer d'abord ce projet ?",
+    "unsavedDescription": "Une nouvelle image démarre un nouveau projet avec son propre historique d'annulation. Enregistrez le projet actuel pour conserver son image, ses réglages et ses étapes d'annulation.",
+    "unsavedSave": "Enregistrer le projet…",
+    "unsavedDiscard": "Ne pas enregistrer",
+    "unsavedCannotSave": "Le projet ne peut pas être enregistré pour le moment, par exemple pendant un recadrage ou la vérification d'une autre image. Annulez pour terminer d'abord, ou continuez sans enregistrer."
   },
   "nozzlePreview": {
     "title": "Aperçu selon la taille de buse",
@@ -503,5 +513,14 @@
     "mergeTooLargeAlert": "Image trop grande pour la fusion. Réduisez-la d'abord avec Redimensionner l’image.",
     "mergeNothing": "Rien n'a été fusionné : en pleine résolution, aucune zone étroite ne touche une couleur plus large.",
     "mergeFailed": "Impossible de fusionner les zones étroites. L'image n'a pas été modifiée."
+  },
+  "history": {
+    "rebuildingTitle": "Reconstruction des étapes d'annulation",
+    "rebuildingStep": "Relecture des modifications enregistrées",
+    "unreadable": "Les étapes d'annulation que cette version ne peut pas lire ont été omises ({{steps}}).",
+    "failed": "Les étapes d'annulation impossibles à reconstruire ont été supprimées ({{steps}}).",
+    "mismatch": "Certaines étapes d'annulation diffèrent de leur état à l'enregistrement. Ce projet a été enregistré avec Kromacut {{version}} ; ouvrez-le dans cette version pour les voir exactement.",
+    "mismatchUnknown": "Certaines étapes d'annulation diffèrent de leur état à l'enregistrement, probablement parce qu'une autre version de Kromacut a enregistré ce projet.",
+    "dismiss": "Fermer l'avis sur l'historique d'annulation"
   }
 }

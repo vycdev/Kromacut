@@ -50,7 +50,7 @@ const redo = redoButton;
 
 const startScreen = (page: Page) => page.getByTestId('image-start-screen');
 
-/** Opens the app; a fresh start loads the sample first, which history keeps like any image. */
+/** Opens the app; a fresh start loads the sample first, which a later image replaces. */
 async function openApp(page: Page, { sample = true } = {}) {
     await page.goto('/app');
     await expect(page.getByTestId('image-file-input')).toBeAttached();
@@ -69,6 +69,14 @@ async function upload(page: Page, name: string, width: number, height: number, s
 async function resizeByHalf(page: Page, expected: string) {
     await resizeApply(page).click();
     await expect(currentSize(page)).toContainText(expected);
+}
+
+/** Answers the unsaved-changes prompt that a new image opens after an edit. */
+async function discardUnsavedChanges(page: Page) {
+    await page
+        .getByTestId('unsaved-project-dialog')
+        .getByRole('button', { name: "Don't save", exact: true })
+        .click();
 }
 
 async function expectStoredSessionCleared(page: Page) {
@@ -95,7 +103,10 @@ async function mutateSessionDb(
         const blobs = transaction.objectStore('imageBlobs');
         if (kind === 'orphan-blob') {
             sessions.delete('current');
-            blobs.put({ kind: 'edit', bytes: new Uint8Array([1]).buffer, type: 'image/png' }, 'orphan');
+            blobs.put(
+                { kind: 'edit', bytes: new Uint8Array([1]).buffer, type: 'image/png' },
+                'orphan'
+            );
         } else {
             const request = sessions.get('current');
             request.onsuccess = () => {
@@ -156,8 +167,8 @@ test('@smoke a large edited image and its undo history survive a crash', async (
     await openApp(page);
     await upload(page, 'crash-case.png', WIDTH, HEIGHT, 7);
     await resizeByHalf(page, '368x657');
-    // History: the sample, the import, then the resize.
-    await waitForStoredHistory(page, 2, 0);
+    // History: the import, then the resize. A new image starts a fresh history.
+    await waitForStoredHistory(page, 1, 0);
     const stored = (await storedImageSession(page))!;
     expect(stored.blobs.map((blob) => blob.kind).sort()).toEqual(['edit', 'import']);
     expect(stored.blobs.find((blob) => blob.kind === 'import')!.size).toBeGreaterThan(1_000_000);
@@ -170,10 +181,7 @@ test('@smoke a large edited image and its undo history survive a crash', async (
     await expect(undo(recovered)).toBeEnabled();
     await undo(recovered).click();
     await expect(currentSize(recovered)).toContainText(`${WIDTH}x${HEIGHT}`);
-    await undo(recovered).click();
-    await expect(currentSize(recovered)).toContainText('1024x1024');
     await expect(undo(recovered)).toBeDisabled();
-    await redo(recovered).click();
     await redo(recovered).click();
     await expect(currentSize(recovered)).toContainText('368x657');
     await expect(redo(recovered)).toBeDisabled();
@@ -185,34 +193,42 @@ test('@smoke a reload restores the newest image and releases history that left t
     await openApp(page);
     await upload(page, 'first.png', 64, 48, 1);
     await resizeByHalf(page, '32x24');
+    await resizeByHalf(page, '16x12');
     await waitForStoredHistory(page, 2, 0);
 
-    // Undo, then a new image: the resize leaves the redo stack and its snapshot is deleted.
+    // Undo, then a new image: it starts a fresh history, so the undo and redo steps
+    // both leave and their snapshots are deleted.
     await undo(page).click();
-    await expect(currentSize(page)).toContainText('64x48');
+    await expect(currentSize(page)).toContainText('32x24');
     await waitForStoredHistory(page, 1, 1);
-    await upload(page, 'second.png', 40, 30, 2);
-    await waitForStoredHistory(page, 2, 0);
-    const stored = (await storedImageSession(page))!;
-    expect(stored.blobs).toHaveLength(2);
-    expect(stored.blobs.every((blob) => blob.kind === 'import')).toBe(true);
+    await page.getByTestId('image-file-input').setInputFiles({
+        name: 'second.png',
+        mimeType: 'image/png',
+        buffer: await noisePng(page, 40, 30, 2),
+    });
+    await discardUnsavedChanges(page);
+    await expect(currentSize(page)).toContainText('40x30');
+    await waitForStoredHistory(page, 0, 0);
+    await expect
+        .poll(async () => (await storedImageSession(page))!.blobs.map((blob) => blob.kind))
+        .toEqual(['import']);
 
     await page.reload();
     await expect(currentSize(page)).toContainText('40x30');
-    await undo(page).click();
-    await expect(currentSize(page)).toContainText('64x48');
+    await expect(undo(page)).toBeDisabled();
     // Edits after recovery keep saving.
-    await waitForStoredHistory(page, 1, 1);
-    await resizeByHalf(page, '32x24');
-    await waitForStoredHistory(page, 2, 0);
+    await resizeByHalf(page, '20x15');
+    await waitForStoredHistory(page, 1, 0);
     await page.reload();
-    await expect(currentSize(page)).toContainText('32x24');
+    await expect(currentSize(page)).toContainText('20x15');
+    await undo(page).click();
+    await expect(currentSize(page)).toContainText('40x30');
 });
 
 test('@smoke a removed image is not restored after a reload', async ({ page }) => {
     await openApp(page);
     await upload(page, 'removed.png', 50, 50, 3);
-    await waitForStoredHistory(page, 1, 0);
+    await waitForStoredHistory(page, 0, 0);
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
     await expectStoredSessionCleared(page);
 
@@ -227,17 +243,18 @@ test('@smoke a corrupt or partial stored session falls back to the start screen'
     await openApp(page);
     await upload(page, 'corrupt.png', 30, 20, 4);
     await resizeByHalf(page, '15x10');
+    await resizeByHalf(page, '8x5');
     await waitForStoredHistory(page, 2, 0);
 
-    // A missing undo step is dropped; the rest of the history still works.
+    // A missing undo step (the first resize) is dropped; the rest of the history still works.
     await mutateSessionDb(page, 'delete-second-past');
     await page.reload();
-    await expect(currentSize(page)).toContainText('15x10');
+    await expect(currentSize(page)).toContainText('8x5');
     await undo(page).click();
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('30x20');
     await expect(undo(page)).toBeDisabled();
     await redo(page).click();
-    await expect(currentSize(page)).toContainText('15x10');
+    await expect(currentSize(page)).toContainText('8x5');
     await waitForStoredHistory(page, 1, 0);
 
     // A current image that no longer decodes discards the whole record.
@@ -266,7 +283,7 @@ test('@smoke a restored session is not saved again until it changes', async ({ p
     await openApp(page);
     await upload(page, 'kept.png', 40, 20, 9);
     await resizeByHalf(page, '20x10');
-    await waitForStoredHistory(page, 2, 0);
+    await waitForStoredHistory(page, 1, 0);
     const before = (await storedImageSession(page))!;
 
     await page.reload();
@@ -286,7 +303,7 @@ test('@smoke a file refused during recovery leaves the recovered image and its c
 }) => {
     await openApp(page);
     await upload(page, 'survivor.png', 36, 18, 10);
-    await waitForStoredHistory(page, 1, 0);
+    await waitForStoredHistory(page, 0, 0);
     const before = (await storedImageSession(page))!;
 
     // Hold the recovered image's decode until the refused file has been picked.
@@ -319,7 +336,7 @@ test('@smoke a file refused during recovery leaves the recovered image and its c
 test('@smoke snapshots left without a record are deleted at startup', async ({ page }) => {
     await openApp(page);
     await upload(page, 'orphan.png', 12, 12, 11);
-    await waitForStoredHistory(page, 1, 0);
+    await waitForStoredHistory(page, 0, 0);
     // A crash between storing a snapshot and writing its record leaves it orphaned.
     await mutateSessionDb(page, 'orphan-blob');
     await page.reload();

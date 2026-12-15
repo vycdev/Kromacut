@@ -9,7 +9,8 @@ export interface ThresholdBands {
  * editor skips a full-resolution PNG encode and decode; otherwise the adjusted PNG.
  */
 export type ThresholdCapture =
-    | { image: HTMLCanvasElement | Blob }
+    /** `adjustments`: the live adjustments the image was captured with. */
+    | { image: HTMLCanvasElement | Blob; adjustments: Record<string, number> }
     /** Another edit holds the image, or the workspace is locked. */
     | { error: 'busy' }
     /** No current image pixels to read. */

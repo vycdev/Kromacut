@@ -115,7 +115,12 @@
     "afterResize": "Dopo il ridimensionamento",
     "resizing": "Ridimensionamento…",
     "apply": "Applica",
-    "dimensions": "{{width}}x{{height}} px"
+    "dimensions": "{{width}}x{{height}} px",
+    "method": "Metodo di ridimensionamento",
+    "smooth": "Morbido",
+    "sharp": "Nitido",
+    "smoothHint": "Fonde i pixel vicini. Ideale per le foto prima di ridurre i colori.",
+    "sharpHint": "Mantiene i colori esatti: ogni pixel prende il colore più frequente della sua area. Ideale dopo aver ridotto i colori."
   },
   "paletteManager": {
     "createNewPalette": "Crea una nuova tavolozza",
@@ -447,7 +452,12 @@
     "version": "Versione del progetto non supportata.",
     "tooLarge": "Il progetto supera i limiti di dimensione.",
     "replace": "L’apertura sostituisce questa sessione. Salvala prima per conservarla.",
-    "cancel": "Annulla"
+    "cancel": "Annulla",
+    "unsavedTitle": "Salvare prima questo progetto?",
+    "unsavedDescription": "Una nuova immagine avvia un nuovo progetto con la propria cronologia di annullamento. Salva il progetto attuale per conservarne immagine, impostazioni e passaggi di annullamento.",
+    "unsavedSave": "Salva progetto…",
+    "unsavedDiscard": "Non salvare",
+    "unsavedCannotSave": "Al momento il progetto non può essere salvato, ad esempio durante un ritaglio o mentre un'altra immagine viene controllata. Annulla per completare prima l'operazione, oppure continua senza salvare."
   },
   "nozzlePreview": {
     "title": "Anteprima per dimensione dell'ugello",
@@ -503,5 +513,14 @@
     "mergeTooLargeAlert": "Immagine troppo grande da unire. Riducila prima con Ridimensiona immagine.",
     "mergeNothing": "Nulla è stato unito: a piena risoluzione nessuna zona stretta tocca un colore più largo.",
     "mergeFailed": "Impossibile unire le zone strette. L'immagine non è stata modificata."
+  },
+  "history": {
+    "rebuildingTitle": "Ricostruzione dei passaggi di annullamento",
+    "rebuildingStep": "Riapplicazione delle modifiche salvate",
+    "unreadable": "I passaggi di annullamento che questa versione non sa leggere sono stati omessi ({{steps}}).",
+    "failed": "I passaggi di annullamento che non è stato possibile ricostruire sono stati rimossi ({{steps}}).",
+    "mismatch": "Alcuni passaggi di annullamento appaiono diversi da quando sono stati salvati. Questo progetto è stato salvato con Kromacut {{version}}; aprilo in quella versione per vederli esattamente.",
+    "mismatchUnknown": "Alcuni passaggi di annullamento appaiono diversi da quando sono stati salvati, probabilmente perché un'altra versione di Kromacut ha salvato questo progetto.",
+    "dismiss": "Chiudi l'avviso sulla cronologia di annullamento"
   }
 }

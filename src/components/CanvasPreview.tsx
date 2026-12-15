@@ -43,13 +43,18 @@ import {
 } from '../lib/colorMerge';
 import { SwatchCanvasOverlay } from './SwatchCanvasOverlay';
 import { canvasToPngBlob, useEscapeKey } from '../hooks/canvasTools';
+import type { TextTouchUp } from '../lib/historySteps';
 
 export interface CanvasPreviewHandle {
     redraw: () => void;
     // promise-based helpers so callers can await the next draw cycle
     redrawAsync?: () => Promise<void>;
     waitForNextDraw?: () => Promise<void>;
-    exportCroppedImage: () => Promise<Blob | null>;
+    /** The selection as whole image pixels, and those pixels as a PNG. */
+    exportCroppedImage: () => Promise<{
+        blob: Blob;
+        rect: { x: number; y: number; width: number; height: number };
+    } | null>;
     exportImageBlob: () => Promise<Blob | null>;
     /** The current full-size pixels (touch-ups included), or null while no image is shown. */
     readImageData: () => ImageData | null;
@@ -126,7 +131,8 @@ interface Props {
      * returns the object URL it was published under, so the preview can keep
      * its live canvases when that same URL comes back as the new imageSrc.
      */
-    onTouchUpCommit?: (blob: Blob) => string | void;
+    /** `text`: what a text placement drew, kept with its history step. */
+    onTouchUpCommit?: (blob: Blob, text?: TextTouchUp) => string | void;
     onTouchUpPickColor?: (hex: string) => void;
     /** Called when the user presses Escape while a tool is active. */
     onTouchUpExit?: () => void;
@@ -1090,7 +1096,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
         // Drawing never waits on a commit: the offscreen canvases stay the
         // source of truth, and the imageSrc round trip is absorbed by the
         // self-commit fast path in the image-loading effect.
-        const queueTouchUpCommit = () => {
+        const queueTouchUpCommit = (text?: TextTouchUp) => {
             const original = originalCanvasRef.current;
             const commitCallback = onTouchUpCommitRef.current;
             if (!original || !commitCallback) return;
@@ -1128,7 +1134,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     }
                     // The owner may refuse the edit (processing started meanwhile);
                     // a refused edit must not stay on the canvas outside history.
-                    const url = blob ? commitCallback(blob) : undefined;
+                    const url = blob ? commitCallback(blob, text) : undefined;
                     if (typeof url === 'string') {
                         selfCommitSrcsRef.current.add(url);
                         releaseTouchUpSnapshot();
@@ -1199,7 +1205,13 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 ctx.drawImage(scratch, draft.x - 1, draft.y - 1);
             }
             requestDraw();
-            queueTouchUpCommit();
+            queueTouchUpCommit({
+                text: draft.text,
+                size: fontSize,
+                color: touchUpColor ?? '#000000',
+                x: draft.x,
+                y: draft.y,
+            });
         };
         commitTextDraftRef.current = commitTextDraft;
 
@@ -1657,7 +1669,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     drawWaitersRef.current.push(resolve);
                 });
             },
-            exportCroppedImage: async (): Promise<Blob | null> => {
+            exportCroppedImage: async () => {
                 if (!hasCurrentImagePixels()) return null;
                 const img = originalCanvasRef.current;
                 const sel = selectionRef.current;
@@ -1669,18 +1681,27 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     zoomRef.current || 1
                 );
                 if (!crop) return null;
-
+                // Whole pixels only, copied exactly, so a project can replay the crop.
+                // The size shown while selecting; the origin moves in when it would overhang.
+                const width = Math.min(img.width, crop.outW);
+                const height = Math.min(img.height, crop.outH);
+                const rect = {
+                    x: Math.min(img.width - width, Math.max(0, Math.round(crop.sx))),
+                    y: Math.min(img.height - height, Math.max(0, Math.round(crop.sy))),
+                    width,
+                    height,
+                };
+                const sourceCtx = img.getContext('2d', { willReadFrequently: true });
+                if (!sourceCtx) return null;
+                const pixels = sourceCtx.getImageData(rect.x, rect.y, rect.width, rect.height);
                 const outCanvas = document.createElement('canvas');
-                outCanvas.width = crop.outW;
-                outCanvas.height = crop.outH;
+                outCanvas.width = rect.width;
+                outCanvas.height = rect.height;
                 const ctx = outCanvas.getContext('2d');
                 if (!ctx) return null;
-                // draw selection without smoothing to avoid interpolation
-                ctx.imageSmoothingEnabled = false;
-                ctx.imageSmoothingQuality = 'low';
-                ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, crop.outW, crop.outH);
-
-                return await canvasToPngBlob(outCanvas);
+                ctx.putImageData(pixels, 0, 0);
+                const blob = await canvasToPngBlob(outCanvas);
+                return blob ? { blob, rect } : null;
             },
             hasValidCropSelection: (): boolean => {
                 return hasValidCropSelection;

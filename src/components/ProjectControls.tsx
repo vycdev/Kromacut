@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { decodeProject, encodeProject, type ProjectFile } from '../lib/projectFile';
-import { saveBlobToFile } from '../hooks/saveBlobToFile';
+import { decodeProject, type ProjectFile } from '../lib/projectFile';
 interface Props {
     disabled: boolean;
     canSave: boolean;
     name: string;
     onNameChange: (name: string) => void;
-    onCapture: () => Promise<ProjectFile>;
+    /** Saves to a file the user picks; false when they cancel. */
+    onSave: () => Promise<boolean>;
     onRestore: (project: ProjectFile) => Promise<void>;
 }
 export default function ProjectControls({
@@ -15,7 +15,7 @@ export default function ProjectControls({
     canSave,
     name,
     onNameChange,
-    onCapture,
+    onSave,
     onRestore,
 }: Props) {
     const { t } = useTranslation('workspace');
@@ -38,20 +38,7 @@ export default function ProjectControls({
         setBusy(true);
         setStatus(null);
         try {
-            const project = await onCapture();
-            const archive = await encodeProject(project);
-            const saved = await saveBlobToFile(archive, {
-                defaultFileName: `${
-                    Array.from(name)
-                        .filter((c) => c.charCodeAt(0) >= 32)
-                        .join('')
-                        .replace(/[<>:"/\\|?*]/g, '_')
-                        .trim() || 'Kromacut'
-                }.kproj`,
-                extension: 'kproj',
-                filterName: 'Kromacut project',
-            });
-            if (saved) setStatus('saved');
+            if (await onSave()) setStatus('saved');
         } catch (e) {
             error(e);
         } finally {

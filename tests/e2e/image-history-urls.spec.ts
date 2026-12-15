@@ -86,31 +86,37 @@ test('@smoke a discarded redo image is released and kept images stay readable', 
     expect(await readable(page, discarded)).toBe(false);
     expect((await objectUrls(page)).revoked).not.toContain(imported);
     expect(await readable(page, imported)).toBe(true);
+
+    // Resize once more, then undo both resizes, so two edited images are in redo. The
+    // import started a fresh history, so it stays the oldest image.
+    const further = await resize(page, 16);
+    await undo.click();
+    await expect(currentSize(page)).toContainText('32x32');
     await undo.click();
     await expect(currentSize(page)).toContainText('64x64');
-
-    // Undo past the import, so both blob images are in redo.
-    await undo.click();
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(undo).toBeDisabled();
     await expect(redo).toBeEnabled();
-    expect((await objectUrls(page)).revoked).not.toContain(imported);
-    expect(await readable(page, imported)).toBe(true);
+    expect((await objectUrls(page)).revoked).not.toContain(resized);
+    expect((await objectUrls(page)).revoked).not.toContain(further);
     expect(await readable(page, resized)).toBe(true);
+    expect(await readable(page, further)).toBe(true);
 
-    // A new edit discards both redo images: the import and its resize.
-    await resize(page, 512);
+    // A new edit discards both redo images.
+    await resize(page, 32);
     await expect(redo).toBeDisabled();
     await expect
         .poll(async () => (await objectUrls(page)).revoked)
-        .toEqual(expect.arrayContaining([imported, resized]));
-    expect(await readable(page, imported)).toBe(false);
+        .toEqual(expect.arrayContaining([resized, further]));
     expect(await readable(page, resized)).toBe(false);
+    expect(await readable(page, further)).toBe(false);
 
-    // The current edit and the image below it are still in history and still load.
+    // The current edit and the import below it are still in history and still load.
+    expect((await objectUrls(page)).revoked).not.toContain(imported);
+    expect(await readable(page, imported)).toBe(true);
     await undo.click();
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('64x64');
     await redo.click();
-    await expect(currentSize(page)).toContainText('512x512');
+    await expect(currentSize(page)).toContainText('32x32');
 });
 
 test('@smoke removing an image releases it but keeps the images below it', async ({ page }) => {

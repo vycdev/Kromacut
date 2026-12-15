@@ -115,7 +115,12 @@
     "afterResize": "Después del cambio",
     "resizing": "Cambiando tamaño…",
     "apply": "Aplicar",
-    "dimensions": "{{width}}x{{height}} px"
+    "dimensions": "{{width}}x{{height}} px",
+    "method": "Método de redimensionado",
+    "smooth": "Suave",
+    "sharp": "Nítido",
+    "smoothHint": "Mezcla los píxeles vecinos. Ideal para fotos antes de reducir los colores.",
+    "sharpHint": "Conserva los colores exactos: cada píxel toma el color más frecuente de su zona. Ideal después de reducir los colores."
   },
   "paletteManager": {
     "createNewPalette": "Crear una paleta",
@@ -447,7 +452,12 @@
     "version": "Versión de proyecto no compatible.",
     "tooLarge": "El proyecto supera los límites de tamaño.",
     "replace": "Abrir reemplaza esta sesión. Guárdala primero si quieres conservarla.",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "unsavedTitle": "¿Guardar primero este proyecto?",
+    "unsavedDescription": "Una imagen nueva inicia un proyecto nuevo con su propio historial de deshacer. Guarda el proyecto actual para conservar su imagen, sus ajustes y sus pasos de deshacer.",
+    "unsavedSave": "Guardar proyecto…",
+    "unsavedDiscard": "No guardar",
+    "unsavedCannotSave": "El proyecto no se puede guardar ahora mismo, por ejemplo mientras recortas o mientras se comprueba otra imagen. Cancela para terminar eso primero, o continúa sin guardar."
   },
   "nozzlePreview": {
     "title": "Vista previa según el tamaño de boquilla",
@@ -503,5 +513,14 @@
     "mergeTooLargeAlert": "Imagen demasiado grande para fusionar. Redúcela primero con Cambiar tamaño de imagen.",
     "mergeNothing": "No se fusionó nada: a resolución completa ninguna zona estrecha toca un color más ancho.",
     "mergeFailed": "No se pudieron fusionar las zonas estrechas. La imagen no ha cambiado."
+  },
+  "history": {
+    "rebuildingTitle": "Reconstruyendo los pasos de deshacer",
+    "rebuildingStep": "Repitiendo las ediciones guardadas",
+    "unreadable": "Se omitieron los pasos de deshacer que esta versión no puede leer ({{steps}}).",
+    "failed": "Se quitaron los pasos de deshacer que no se pudieron reconstruir ({{steps}}).",
+    "mismatch": "Algunos pasos de deshacer se ven distintos de cuando se guardaron. Este proyecto se guardó con Kromacut {{version}}; ábrelo en esa versión para verlos exactamente.",
+    "mismatchUnknown": "Algunos pasos de deshacer se ven distintos de cuando se guardaron, probablemente porque otra versión de Kromacut guardó este proyecto.",
+    "dismiss": "Cerrar el aviso del historial de deshacer"
   }
 }

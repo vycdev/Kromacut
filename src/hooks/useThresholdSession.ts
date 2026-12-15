@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { decodeImage } from '../lib/decodeImage';
+import type { HistoryOp } from '../lib/historySteps';
 import type { ThresholdBands, ThresholdCapture } from '../types';
 import { useImageEditGuard } from './useImageEditGuard';
 import { releaseThresholdPreview, type ThresholdRenderer } from './useThresholdPreview';
@@ -18,7 +19,7 @@ interface Params {
     capture: (signal: AbortSignal) => Promise<ThresholdCapture | null>;
     render: ThresholdRenderer;
     /** Commit the mapped image as an undo step. False when the image is no longer editable. */
-    onApply: (image: Blob) => boolean;
+    onApply: (image: Blob, op: HistoryOp) => boolean;
     onClose: () => void;
 }
 
@@ -66,7 +67,11 @@ export function useThresholdSession({
     const [source, setSource] = useState<HTMLCanvasElement | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<ThresholdSessionError | null>(null);
-    const fullImage = useRef<{ src: string; image: HTMLCanvasElement | Blob } | null>(null);
+    const fullImage = useRef<{
+        src: string;
+        image: HTMLCanvasElement | Blob;
+        adjustments: Record<string, number>;
+    } | null>(null);
     const applying = useRef<AbortController | null>(null);
     const beginEdit = useImageEditGuard(imageSrc, blocked || !open);
     const captureRef = useRef(capture);
@@ -108,7 +113,11 @@ export function useThresholdSession({
                     setError('capture');
                     return;
                 }
-                fullImage.current = { src: imageSrc, image: result.image };
+                fullImage.current = {
+                    src: imageSrc,
+                    image: result.image,
+                    adjustments: result.adjustments,
+                };
                 const preview = previewOf(decoded);
                 owned.push(preview);
                 setSource(preview);
@@ -149,7 +158,13 @@ export function useThresholdSession({
                 throw new Error('Invalid threshold image');
             }
             if (!current() || controller.signal.aborted) return;
-            if (onApply(result)) onClose();
+            const op: HistoryOp = {
+                type: 'threshold',
+                adjustments: snapshot.adjustments,
+                boundaries: [...bands.boundaries],
+                colors: [...bands.colors],
+            };
+            if (onApply(result, op)) onClose();
             else setError('busy');
         } catch {
             if (current() && !controller.signal.aborted) setError('render');

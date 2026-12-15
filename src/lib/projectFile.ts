@@ -11,6 +11,13 @@ import {
     type PrintSettings,
 } from './printSettingsStorage.ts';
 import SLIDER_DEFS from './sliderDefs.ts';
+import {
+    isChecksum,
+    readHistoryOp,
+    readTextTouchUp,
+    type HistoryOp,
+    type TextTouchUp,
+} from './historySteps.ts';
 
 export const PROJECT_MAX_BYTES = 128 * 1024 * 1024;
 const MANIFEST_MAX_BYTES = 2 * 1024 * 1024;
@@ -18,6 +25,21 @@ const FORMAT = 'kromacut-project';
 const VERSION = 1;
 const CURRENT_IMAGE = 'image.png';
 const MAX_PALETTES = 64;
+/**
+ * Undo history lives in its own entry, so older builds, which read only `project.json` and
+ * `image.png`, still open the project, and long histories do not count against the manifest
+ * limit those builds enforce.
+ */
+const HISTORY_ENTRY = 'history.json';
+const HISTORY_FORMAT = 'kromacut-history';
+const HISTORY_VERSION = 1;
+const HISTORY_MAX_BYTES = 16 * 1024 * 1024;
+/** Undo and redo steps a project keeps per side, nearest the current image first. */
+export const MAX_PROJECT_HISTORY = 30;
+// ZIP headers per stored image, with room to spare.
+const IMAGE_ENTRY_OVERHEAD = 1024;
+// The archive's other headers.
+const ARCHIVE_OVERHEAD = 64 * 1024;
 
 const NUMERIC_3D_SETTINGS = {
     autoPaintMaxHeight: [0.01, 1000],
@@ -79,10 +101,40 @@ export interface ProjectState {
     working3D: Working3D;
 }
 
+/**
+ * One saved history step. An image step stands alone; a patch pastes changed pixels over the
+ * step before it; an operation replays on the step before it. The checksum is of the step's
+ * pixels as saved, so a replay can be checked.
+ */
+export type ProjectStep =
+    | { kind: 'image'; image: Blob; checksum?: string }
+    | { kind: 'patch'; x: number; y: number; image: Blob; checksum: string; text?: TextTouchUp }
+    | { kind: 'op'; op: HistoryOp; checksum: string };
+
+export interface ProjectHistory {
+    /** The Kromacut version that saved the steps. */
+    appVersion: string;
+    /** Oldest first. The first is an image step; each later step is made from the one before. */
+    past: ProjectStep[];
+    /**
+     * How the current image was made from the last undo step, so the step can be saved again
+     * after more edits without rebuilding the steps before it.
+     */
+    current?: Exclude<ProjectStep, { kind: 'image' }>;
+    /** Redo order: the first is made from the current image, each later one from the one before. */
+    future: ProjectStep[];
+    /** Steps the file had but this build could not read, so they were left out. */
+    unreadable: number;
+}
+
 export interface ProjectFile {
     state: ProjectState;
     image: Blob;
+    /** Missing: the project opens with a fresh history. */
+    history?: ProjectHistory;
 }
+
+const historyImagePath = (index: number) => `images/${index}.png`;
 
 function asRecord(value: unknown): Record<string, unknown> {
     return value && typeof value === 'object' && !Array.isArray(value)
@@ -291,7 +343,104 @@ export function fitsProjectImage(width: number, height: number) {
     );
 }
 
-export async function encodeProject({ state, image }: ProjectFile): Promise<Blob> {
+type SavedStep =
+    | { kind: 'image'; image: number; checksum?: string }
+    | { kind: 'patch'; x: number; y: number; image: number; checksum: string; text?: TextTouchUp }
+    | { kind: 'op'; op: HistoryOp; checksum: string };
+
+/** The history as written: steps refer to images by index, and each image is stored once. */
+function serializeHistory(history: ProjectHistory) {
+    const images: Blob[] = [];
+    const indexOf = (blob: Blob) => {
+        if (!images.includes(blob)) images.push(blob);
+        return images.indexOf(blob);
+    };
+    const save = (step: ProjectStep): SavedStep =>
+        step.kind === 'op' ? step : { ...step, image: indexOf(step.image) };
+    const json = JSON.stringify({
+        format: HISTORY_FORMAT,
+        version: HISTORY_VERSION,
+        appVersion: history.appVersion,
+        past: history.past.map(save),
+        ...(history.current && history.past.length ? { current: save(history.current) } : {}),
+        future: history.future.map(save),
+    });
+    const bytes = new Blob([json]).size;
+    const imageBytes = images.reduce((sum, blob) => sum + blob.size + IMAGE_ENTRY_OVERHEAD, 0);
+    return { json, images, jsonBytes: bytes, bytes: bytes + imageBytes };
+}
+
+/**
+ * The history without steps whose image a project cannot hold (not a PNG, or over the image
+ * limits), and without the steps that depend on them, so the project still saves.
+ */
+async function withStorableImages(history: ProjectHistory): Promise<ProjectHistory> {
+    const storable = async (step: ProjectStep | undefined) =>
+        !step ||
+        step.kind === 'op' ||
+        (await inspectProjectImage(step.image).then(
+            () => true,
+            () => false
+        ));
+    let past = history.past;
+    for (let index = past.length - 1; index >= 0; index--) {
+        if (!(await storable(past[index]))) {
+            past = fromFirstImage(past.slice(index + 1));
+            break;
+        }
+    }
+    let future = history.future;
+    for (const [index, step] of future.entries()) {
+        if (!(await storable(step))) {
+            future = future.slice(0, index);
+            break;
+        }
+    }
+    const current = past.length && (await storable(history.current)) ? history.current : undefined;
+    return { ...history, past, future, ...(current ? { current } : { current: undefined }) };
+}
+
+/**
+ * True when `history` fits in a project whose current image takes `imageBytes`, leaving the
+ * most room the settings can take. Callers that can save a step whole trim to this first;
+ * `encodeProject` checks again with the exact sizes.
+ */
+export function projectHistoryFits(history: ProjectHistory, imageBytes: number): boolean {
+    const { bytes, jsonBytes } = serializeHistory(history);
+    return (
+        jsonBytes <= HISTORY_MAX_BYTES &&
+        bytes <= PROJECT_MAX_BYTES - imageBytes - MANIFEST_MAX_BYTES - ARCHIVE_OVERHEAD
+    );
+}
+
+/** Drops leading steps until an image step, which a replay can start from. */
+function fromFirstImage(past: ProjectStep[]) {
+    const first = past.findIndex((step) => step.kind === 'image');
+    return first < 0 ? [] : past.slice(first);
+}
+
+/**
+ * Keeps at most MAX_PROJECT_HISTORY steps per side and fits the rest in `budget` bytes. When
+ * the steps are too large, the farthest are dropped first, alternating between undo and redo;
+ * the undo side then starts again from its next image step.
+ */
+function fitHistory(history: ProjectHistory, budget: number) {
+    let past = fromFirstImage(history.past.slice(-MAX_PROJECT_HISTORY));
+    let future = history.future.slice(0, MAX_PROJECT_HISTORY);
+    let trimPast = past.length >= future.length;
+    for (;;) {
+        const serialized = serializeHistory({ ...history, past, future });
+        if (!past.length && !future.length) return null;
+        if (serialized.bytes <= budget && serialized.jsonBytes <= HISTORY_MAX_BYTES) {
+            return serialized;
+        }
+        if ((trimPast && past.length) || !future.length) past = fromFirstImage(past.slice(1));
+        else future = future.slice(0, -1);
+        trimPast = !trimPast;
+    }
+}
+
+export async function encodeProject({ state, image, history }: ProjectFile): Promise<Blob> {
     if (image.size > PROJECT_MAX_BYTES) throw new Error('tooLarge');
     await inspectProjectImage(image);
     const manifest = JSON.stringify({
@@ -299,10 +448,23 @@ export async function encodeProject({ state, image }: ProjectFile): Promise<Blob
         version: VERSION,
         state: readProjectState(state),
     });
-    if (new Blob([manifest]).size > MANIFEST_MAX_BYTES) throw new Error('tooLarge');
+    const manifestBytes = new Blob([manifest]).size;
+    if (manifestBytes > MANIFEST_MAX_BYTES) throw new Error('tooLarge');
+    // History fills what the current image and settings leave, so older builds, which refuse
+    // larger files, still open the project.
+    const usable = history && (await withStorableImages(history));
+    const kept =
+        usable &&
+        fitHistory(usable, PROJECT_MAX_BYTES - image.size - manifestBytes - ARCHIVE_OVERHEAD);
     const archive = new JSZip();
     archive.file('project.json', manifest);
     archive.file(CURRENT_IMAGE, await image.arrayBuffer());
+    if (kept) {
+        archive.file(HISTORY_ENTRY, kept.json);
+        for (const [index, blob] of kept.images.entries()) {
+            archive.file(historyImagePath(index), await blob.arrayBuffer());
+        }
+    }
     const file = await archive.generateAsync({
         type: 'blob',
         compression: 'STORE',
@@ -364,7 +526,124 @@ export function checkZipDirectory(bytes: Uint8Array) {
     if (at !== offset + size || records !== entries) throw new Error('invalid');
 }
 
-export async function decodeProject(file: Blob): Promise<ProjectFile> {
+/**
+ * Reads the saved history. A step that is missing, damaged or unknown to this build is left
+ * out with every step beyond it, so the rest of the project still opens.
+ */
+async function readProjectHistory(archive: JSZip): Promise<ProjectHistory | undefined> {
+    const entry = archive.file(HISTORY_ENTRY);
+    if (!entry) return undefined;
+    let saved: Record<string, unknown>;
+    try {
+        saved = asRecord(
+            JSON.parse(await (await readBoundedEntry(entry, HISTORY_MAX_BYTES)).text())
+        );
+    } catch {
+        return undefined;
+    }
+    if (saved.format !== HISTORY_FORMAT || saved.version !== HISTORY_VERSION) return undefined;
+    const images = new Map<number, Promise<Blob | null>>();
+    const readImage = (index: unknown) => {
+        if (typeof index !== 'number' || !Number.isInteger(index) || index < 0) {
+            return Promise.resolve(null);
+        }
+        let image = images.get(index);
+        if (!image) {
+            image = readBoundedEntry(archive.file(historyImagePath(index)), PROJECT_MAX_BYTES)
+                .then(async (bytes) => {
+                    await inspectProjectImage(bytes);
+                    return new Blob([bytes], { type: 'image/png' });
+                })
+                .catch(() => null);
+            images.set(index, image);
+        }
+        return image;
+    };
+    const readStep = async (value: unknown): Promise<ProjectStep | null> => {
+        const step = asRecord(value);
+        const checksum = isChecksum(step.checksum) ? step.checksum : undefined;
+        if (step.kind === 'image') {
+            const image = await readImage(step.image);
+            return image && { kind: 'image', image, ...(checksum ? { checksum } : {}) };
+        }
+        if (!checksum) return null;
+        if (step.kind === 'op') {
+            const op = readHistoryOp(step.op);
+            return op && { kind: 'op', op, checksum };
+        }
+        if (step.kind === 'patch') {
+            const x = step.x;
+            const y = step.y;
+            if (
+                typeof x !== 'number' ||
+                typeof y !== 'number' ||
+                !Number.isInteger(x) ||
+                !Number.isInteger(y) ||
+                x < 0 ||
+                y < 0
+            ) {
+                return null;
+            }
+            const image = await readImage(step.image);
+            const touchUp = readTextTouchUp(step.text);
+            return (
+                image && {
+                    kind: 'patch',
+                    x,
+                    y,
+                    image,
+                    checksum,
+                    ...(touchUp ? { text: touchUp } : {}),
+                }
+            );
+        }
+        return null;
+    };
+    let unreadable = 0;
+    // Each side is a chain: a step that cannot be read breaks every step that depends on it.
+    const readChain = async (value: unknown) => {
+        const list = Array.isArray(value) ? value.slice(0, MAX_PROJECT_HISTORY * 2) : [];
+        const steps: ProjectStep[] = [];
+        for (const [index, raw] of list.entries()) {
+            const step = await readStep(raw);
+            if (!step) {
+                unreadable += list.length - index;
+                break;
+            }
+            steps.push(step);
+        }
+        return steps;
+    };
+    const rawPast = Array.isArray(saved.past) ? saved.past.slice(-MAX_PROJECT_HISTORY * 2) : [];
+    // The undo side replays from its oldest step, so it is read nearest first: an unreadable
+    // step drops the steps before it, back to the oldest.
+    const past: ProjectStep[] = [];
+    for (let index = rawPast.length - 1; index >= 0; index--) {
+        const step = await readStep(rawPast[index]);
+        if (!step) {
+            unreadable += index + 1;
+            break;
+        }
+        past.unshift(step);
+    }
+    // Without an image step to start from, nothing on the undo side can be rebuilt.
+    const usablePast = fromFirstImage(past);
+    unreadable += past.length - usablePast.length;
+    const current = usablePast.length ? await readStep(saved.current) : null;
+    return {
+        appVersion: text(saved.appVersion, ''),
+        past: usablePast,
+        ...(current && current.kind !== 'image' ? { current } : {}),
+        future: await readChain(saved.future),
+        unreadable,
+    };
+}
+
+/** `history: false` skips the undo history, for callers that use only the current image. */
+export async function decodeProject(
+    file: Blob,
+    { history = true }: { history?: boolean } = {}
+): Promise<ProjectFile> {
     if (file.size > PROJECT_MAX_BYTES) throw new Error('tooLarge');
     const bytes = new Uint8Array(await file.arrayBuffer());
     checkZipDirectory(bytes);
@@ -389,8 +668,10 @@ export async function decodeProject(file: Blob): Promise<ProjectFile> {
     }
     const image = await readBoundedEntry(entry, PROJECT_MAX_BYTES);
     await inspectProjectImage(image);
+    const savedHistory = history ? await readProjectHistory(archive) : undefined;
     return {
         state: readProjectState(manifest.state),
         image: new Blob([image], { type: 'image/png' }),
+        ...(savedHistory ? { history: savedHistory } : {}),
     };
 }
