@@ -381,6 +381,8 @@ test('@smoke the import error closes when the image changes and does not come ba
     // once Undo brings one back.
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
     await input.setInputFiles(CORRUPT_PNG);
+    // Remove image keeps the undo steps, so they are still unsaved and the import asks first.
+    await discardUnsavedChanges(page);
     await expect(error).toBeVisible();
     await expect(error).not.toContainText('current image was kept');
     await undo.click();
