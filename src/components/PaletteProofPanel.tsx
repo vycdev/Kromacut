@@ -57,6 +57,7 @@ import { groupPaletteProofRecords, paletteProofTargetSetKey } from '../lib/palet
 import { buildPaletteProofHistory } from '../lib/paletteProofHistory';
 import type { AutoPaintProfile } from '../lib/profileManager';
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
+import type { Filament } from '../types';
 
 interface PaletteProofPanelProps {
     snapshot?: FinalPrintableStackSnapshot;
@@ -65,6 +66,8 @@ interface PaletteProofPanelProps {
     profileManager: ProfileManagerState;
     /** Head count of a multi-head printer when Auto-paint's Multi-head mode is on. */
     heads?: number;
+    /** Working filaments, for head-schedule names (the saved profile may be stale). */
+    filaments?: readonly Filament[];
 }
 
 type PanelView = 'proof' | 'results';
@@ -207,6 +210,7 @@ export default function PaletteProofPanel({
     profile,
     profileManager,
     heads,
+    filaments,
 }: PaletteProofPanelProps) {
     const {
         isDirty: profileDirty,
@@ -408,11 +412,12 @@ export default function PaletteProofPanel({
         }
     }, [heads, selectedSnapshot, selectedSpec]);
     const describeHeadFilament = (id: string) => {
-        const filament = profile?.filaments.find((candidate) => candidate.id === id);
+        // The snapshot is what the 3MF prints; names come from the working filaments.
+        const filament = filaments?.find((candidate) => candidate.id === id);
         const layer = selectedSnapshot?.layers.find((candidate) => candidate.filamentId === id);
         return {
             name: filament?.name || layer?.filamentColor || id,
-            color: filament?.color ?? layer?.filamentColor ?? 'transparent',
+            color: layer?.filamentColor ?? filament?.color ?? 'transparent',
         };
     };
     const prefixesByKey = useMemo(() => {

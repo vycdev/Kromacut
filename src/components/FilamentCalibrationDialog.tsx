@@ -1666,6 +1666,7 @@ export function FilamentCalibrationDialog({
                             profile={paletteProofProfile}
                             profileManager={profileManager}
                             heads={heads}
+                            filaments={filaments}
                         />
                     )
                 ) : calibrationSurface === 'stack-matrix' ? (

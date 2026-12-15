@@ -227,15 +227,17 @@ test('head planner keeps loaded filaments on their heads and evicts the furthest
         filamentIds: [id],
     }));
     const plan = planHeadLoads(phases, 2);
-    assertPlanCoversPhases(plan, phases);
-    for (let index = 1; index < plan.events.length; index++) {
-        const previous = plan.events[index - 1].loads;
-        const event = plan.events[index];
-        event.loads.forEach((id, head) => {
-            assert.equal(event.changed[head], id !== previous[head]);
-        });
-        assert.ok(event.changed.some(Boolean), 'a pause reloads at least one head');
-    }
+    // Layer 3: c evicts b (next used at 5), not a (next used at 4), and a stays on H1.
+    // Layer 5: b and d replace a and c, which are not needed again before layer 7.
+    assert.deepEqual(
+        plan.events.map(({ startLayer, loads, changed }) => ({ startLayer, loads, changed })),
+        [
+            { startLayer: 0, loads: ['a', 'b'], changed: [false, false] },
+            { startLayer: 3, loads: ['a', 'c'], changed: [false, true] },
+            { startLayer: 5, loads: ['b', 'd'], changed: [true, true] },
+            { startLayer: 7, loads: ['c', 'd'], changed: [true, false] },
+        ]
+    );
 });
 
 test('head planner leaves unused heads empty and rejects a phase wider than the heads', () => {
