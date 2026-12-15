@@ -67,9 +67,9 @@
     "chooseCached": "Palette auswählen…"
   },
   "adjustmentsPanel": {
-        "previewRenderFailed": "Die Vorschau der Anpassungen konnte nicht berechnet werden. Das letzte verfügbare Bild wird weiterhin angezeigt.",
-        "retryPreviewRender": "Vorschau erneut versuchen",
-        "applyRenderFailed": "Die Bildanpassungen konnten nicht angewendet werden. Versuche es erneut.",
+    "previewRenderFailed": "Die Vorschau der Anpassungen konnte nicht berechnet werden. Das letzte verfügbare Bild wird weiterhin angezeigt.",
+    "retryPreviewRender": "Vorschau erneut versuchen",
+    "applyRenderFailed": "Die Bildanpassungen konnten nicht angewendet werden. Versuche es erneut.",
     "adjustments": "Bildanpassungen",
     "fineTuneImageProperties": "Bildeigenschaften fein abstimmen",
     "adjustmentsModified": "Bildanpassungen geändert",
@@ -444,10 +444,9 @@
   "nozzlePreview": {
     "title": "Düsengrößen-Vorschau",
     "subtitle": "Feine Details bei zwei Linienbreiten vergleichen",
-    "cardHint": "Zeigt das Bild in deiner Druckgröße mit einer 0,42-mm- und einer 0,21-mm-Linie nebeneinander. Nur eine Schätzung zum Ansehen: Das Bild wird nicht verändert.",
+    "cardHint": "Zeigt das Bild in deiner Druckgröße mit einer 0,42-mm- und einer 0,21-mm-Linie nebeneinander und verschmilzt Bereiche, die für die Linie zu schmal sind, mit einer Nachbarfarbe.",
     "open": "Linienbreiten vergleichen",
     "disclaimer": "Eine geometrische Schätzung aus den Farbbereichen des Bildes, der Druckgröße und der Linienbreite. Sie ist kein geslicter Werkzeugpfad, daher kann das Ergebnis deines Slicers abweichen.",
-    "linkSizes": "Druckgrößen koppeln",
     "use3dSize": "3D-Druckgröße verwenden",
     "sourceInfo": "Sichtbarer Bereich: {{width}} × {{height}} px, ohne transparente Ränder.",
     "sampledInfo": "Für flüssige Bedienung mit {{width}} × {{height}} px dargestellt.",
@@ -455,7 +454,6 @@
     "empty": "Das Bild hat keine sichtbaren Pixel für eine Vorschau.",
     "loadFailed": "Das Bild konnte für die Vorschau nicht gelesen werden.",
     "retry": "Erneut versuchen",
-    "readOnlyNote": "Diese Vorschau ändert weder dein Bild noch deine Druckeinstellungen.",
     "close": "Schließen",
     "previewTitle": "Vorschau {{index}}: {{lineWidth}}-mm-Linie",
     "lineWidth": "Linienbreite (mm)",
@@ -479,6 +477,23 @@
     "legendTitle": "Legende",
     "legendNearWider": "Schmal, neben einer breiteren Farbe, die ihn wahrscheinlich übernimmt ({{percent}} %)",
     "legendIsolated": "Schmal ohne breitere Nachbarfarbe: druckt eventuell dünn, unterbrochen oder gar nicht ({{percent}} %)",
-    "legendWide": "Abgedunkelt: breit genug für die Linie"
+    "legendWide": "Abgedunkelt: breit genug für die Linie",
+    "viewMerged": "Verschmolzen",
+    "mergedImageLabel": "Bild mit schmalen Bereichen, die mit einer Nachbarfarbe verschmolzen sind",
+    "mergeRuleLabel": "Verschmelzungsregel",
+    "mergeRuleNearest": "Nächste Farbe",
+    "mergeRuleSimilar": "Ähnlichste Farbe",
+    "mergeRuleNearestHint": "Jedes schmale Pixel übernimmt die nächstgelegene breitere Farbe, die es berührt. Eine dünne Linie zwischen zwei Farben wird also zwischen beiden aufgeteilt.",
+    "mergeRuleSimilarHint": "Jeder schmale Bereich übernimmt als Ganzes die angrenzende breitere Farbe, die ihm am ähnlichsten ist.",
+    "mergedStatus": "Verschmelzen ändert {{percent}} % des sichtbaren Bereichs.",
+    "mergeNothingStatus": "Bei dieser Linienbreite ist nichts zum Verschmelzen zu schmal.",
+    "mergeNothingSampledStatus": "Bei dieser Vorschaugröße keine Änderungen; Verschmelzen prüft trotzdem jedes Pixel.",
+    "selectLabel": "Vorschau für das Verschmelzen",
+    "applyMerge": "Schmale Bereiche verschmelzen ({{lineWidth}} mm)",
+    "mergeNote": "Verschmelzen bearbeitet das Bild in voller Auflösung als ein Rückgängig-Schritt. Isolierte schmale Bereiche bleiben unverändert.",
+    "mergeTooLarge": "Bild zu groß zum Verschmelzen ({{size}} MP, max. {{max}} MP).",
+    "mergeTooLargeAlert": "Bild zu groß zum Verschmelzen. Verkleinere es zuerst mit „Bild skalieren“.",
+    "mergeNothing": "Nichts verschmolzen: In voller Auflösung berührt kein schmaler Bereich eine breitere Farbe.",
+    "mergeFailed": "Schmale Bereiche konnten nicht verschmolzen werden. Das Bild wurde nicht verändert."
   }
 }

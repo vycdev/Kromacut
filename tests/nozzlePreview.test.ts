@@ -277,10 +277,16 @@ test('the image worker client cancels stale nozzle previews and discards late an
             ({ width: 2, height: 1, printWidthMm }) as unknown as NozzlePreviewResult;
 
         const stale = new AbortController();
-        const first = client.nozzlePreview(input, 10, 0.4, stale.signal);
+        const first = client.nozzlePreview(input, 10, 0.4, 'nearest', stale.signal);
         stale.abort();
         await assert.rejects(first, { name: 'AbortError' });
-        const second = client.nozzlePreview(input, 20, 0.4, new AbortController().signal);
+        const second = client.nozzlePreview(
+            input,
+            20,
+            0.4,
+            'nearest',
+            new AbortController().signal
+        );
 
         assert.equal(workers.length, 1, 'one shared worker serves every request');
         assert.deepEqual(

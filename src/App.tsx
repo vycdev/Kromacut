@@ -1302,7 +1302,11 @@ function App(): React.ReactElement | null {
                                                 imageSrc={imageSrc}
                                                 adjustments={adjustments}
                                                 getPixelSizeMm={getPrintPixelSizeMm}
+                                                imageSize={imageDimensions}
                                                 disabled={imageToolDisabled}
+                                                onApplyMerge={(settings) =>
+                                                    void imageActions.mergeNarrowRegions(settings)
+                                                }
                                             />
                                         </fieldset>
                                     </>

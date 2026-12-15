@@ -28,6 +28,7 @@
         "deditherPass": "ディザ除去：{{pass}} 回目",
         "cleanEdges": "輪郭を整えています",
         "mergeSmallColors": "小さな色を統合しています",
+        "mergeNarrowRegions": "細い領域を統合しています",
         "addBorder": "縁取りを追加しています",
         "quantize": "減色中",
         "processing": "処理中",
@@ -56,7 +57,7 @@
         "threeMf": "3MF モデル",
         "profile": "フィラメントプロファイル",
         "palette": "カラーパレット",
-    "noImage": "ダウンロードできる画像がありません",
+        "noImage": "ダウンロードできる画像がありません",
         "imageFailed": "画像の書き出しに失敗しました。詳細はコンソールを確認してください。",
         "modelNotReady": "3D モデルの準備がまだできていません",
         "stlFailed": "STL の書き出しに失敗しました。詳細はコンソールを確認してください。",
@@ -126,7 +127,7 @@
         "cloned": "「{{name}}」として複製しました",
         "invalid": "無効なパレットファイルです",
         "exportFailed": "パレットをエクスポートできませんでした。もう一度保存してください。",
-    "none": "パレットが見つかりません"
+        "none": "パレットが見つかりません"
     },
     "calibration": {
         "readRequired": "不透明になる層数を1つ以上入力してください。",

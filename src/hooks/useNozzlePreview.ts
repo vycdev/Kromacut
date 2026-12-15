@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { concealNozzleBuffers } from '../lib/nozzlePreview';
-import type { NozzlePreviewResult, NozzleSourceImage } from '../types';
+import type { NarrowMergeRule, NozzlePreviewResult, NozzleSourceImage } from '../types';
 
 export type NozzlePreviewRenderer = (
     source: NozzleSourceImage,
     printWidthMm: number,
     lineWidthMm: number,
+    mergeRule: NarrowMergeRule,
     signal: AbortSignal
 ) => Promise<NozzlePreviewResult>;
 
@@ -21,8 +22,11 @@ export interface NozzlePreviewCompleted {
     error?: boolean;
 }
 
-export const nozzlePreviewKey = (printWidthMm: number, lineWidthMm: number) =>
-    `${printWidthMm}:${lineWidthMm}`;
+export const nozzlePreviewKey = (
+    printWidthMm: number,
+    lineWidthMm: number,
+    mergeRule: NarrowMergeRule = 'nearest'
+) => `${printWidthMm}:${lineWidthMm}:${mergeRule}`;
 
 /**
  * Runs estimates for one preview without React. Results are cached per source (a new source
@@ -40,10 +44,15 @@ export function createNozzlePreviewRunner(
         values: new Map(),
     };
     return {
-        run(source: NozzleSourceImage, printWidthMm: number, lineWidthMm: number): () => void {
+        run(
+            source: NozzleSourceImage,
+            printWidthMm: number,
+            lineWidthMm: number,
+            mergeRule: NarrowMergeRule = 'nearest'
+        ): () => void {
             if (cache.source !== source) cache = { source, values: new Map() };
             const values = cache.values;
-            const key = nozzlePreviewKey(printWidthMm, lineWidthMm);
+            const key = nozzlePreviewKey(printWidthMm, lineWidthMm, mergeRule);
             const cached = values.get(key);
             if (cached) {
                 onComplete({ source, key, result: cached });
@@ -51,7 +60,7 @@ export function createNozzlePreviewRunner(
             }
             const controller = new AbortController();
             const timer = setTimeout(() => {
-                render(source, printWidthMm, lineWidthMm, controller.signal).then(
+                render(source, printWidthMm, lineWidthMm, mergeRule, controller.signal).then(
                     (result) => {
                         if (controller.signal.aborted) return;
                         concealNozzleBuffers(result);
@@ -95,26 +104,27 @@ export function selectNozzlePreview(
 }
 
 /**
- * One nozzle preview, estimated in the shared image worker. A change of source, print width or
- * line width aborts the request in flight (the worker stops at its next phase) and any late
+ * One nozzle preview, estimated in the shared image worker. A change of source, print width,
+ * line width or merge rule aborts the request in flight (the worker stops at its next phase) and any late
  * answer is discarded, so a stale estimate never replaces a newer one.
  */
 export function useNozzlePreview(
     source: NozzleSourceImage | null,
     printWidthMm: number,
     lineWidthMm: number,
+    mergeRule: NarrowMergeRule,
     render: NozzlePreviewRenderer
 ) {
     const [completed, setCompleted] = useState<NozzlePreviewCompleted | null>(null);
     const [attempt, setAttempt] = useState(0);
     // The cache lives in the runner, so it is kept across renders and settings changes.
     const instance = useMemo(() => createNozzlePreviewRunner(render, setCompleted), [render]);
-    const key = nozzlePreviewKey(printWidthMm, lineWidthMm);
+    const key = nozzlePreviewKey(printWidthMm, lineWidthMm, mergeRule);
 
     useEffect(() => {
         if (!source) return;
-        return instance.run(source, printWidthMm, lineWidthMm);
-    }, [instance, source, key, printWidthMm, lineWidthMm, attempt]);
+        return instance.run(source, printWidthMm, lineWidthMm, mergeRule);
+    }, [instance, source, key, printWidthMm, lineWidthMm, mergeRule, attempt]);
 
     const retry = useCallback(() => {
         setCompleted((previous) => (previous?.error ? null : previous));

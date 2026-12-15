@@ -59,17 +59,31 @@ Check outlines at high zoom afterward. Clean edges moves each blended pixel to o
 
 ## Nozzle Size Preview
 
-The **Nozzle size preview** card in 2D has a **Compare line widths** button. It shows two previews of the image at its print size, side by side, starting with a **0.42 mm** and a **0.21 mm** line width. The starting size is the visible image width times **Pixel Size** from [3D Print Settings](3d-mode). The preview is read-only: it never changes the image, its Undo history or the print settings.
+The **Nozzle size preview** card in 2D has a **Compare line widths** button. It shows two previews of the image at its print size, side by side, starting with a **0.42 mm** and a **0.21 mm** line width. The starting size is the visible image width times **Pixel Size** from [3D Print Settings](3d-mode). Previewing never changes the image, its Undo history or the print settings; only **Merge narrow regions** (below) edits the image.
 
 It is a **geometric estimate**, not a sliced toolpath. It only looks at the image's color regions, the print size and the line width. Extrusion, walls, infill and color blending aren't modeled, so check the result in your slicer.
 
 - **Estimated print** keeps the parts of each color region that are at least as wide as the line, then lets them grow back to fill the image. Regions narrower than the line take the color of a wider neighbor, and sharp corners round off. A color never jumps across a transparent gap, and narrow regions with no wider neighbor (pink in **Too narrow**) are shown faded. If nothing is wide enough, the preview says so instead of guessing.
 - **Original** shows the image as it is now, for comparison.
 - **Too narrow** dims everything that is wide enough and marks the rest. **Amber** regions sit next to a wider color that will likely take them over. **Pink** regions have no wider neighbor and may print thin, broken or not at all. The percentages count visible pixels, not the chance of a failed print.
+- **Merged** shows the image as **Merge narrow regions** would leave it, with the chosen **Merge rule**.
 
-Each preview has its own **Line width**, **Width** and **Height**; width and height keep the image's aspect ratio. With **Link print sizes** on, both previews use the same size. Turn it off to compare two sizes. **Use 3D print size** restores the starting size.
+Both previews share one print **Width** and **Height**, one view and one merge rule; width and height keep the image's aspect ratio. Each preview has its own **Line width**. **Use 3D print size** restores the starting size.
 
 The size is measured from the visible part of the image. Transparent margins are left out, but faint semi-transparent edge pixels count. Large images are previewed at about one million square pixels so the preview stays responsive; lines thinner than a preview pixel are kept one preview pixel wide, so they still show up as too narrow. When a preview pixel is at least half as wide as the line, a note warns that the finest details may be missing.
+
+### Merging Narrow Regions
+
+**Merge narrow regions** edits the image so that regions too narrow for the line take a neighboring color. A region is a connected area of one exact color. It is too narrow when no spot inside it has room for the whole line, the same test as **Too narrow**. Click the preview whose line width you want to use, check its **Merged** view, then click **Merge narrow regions (… mm)** at the bottom of the dialog.
+
+Pick a **Merge rule**:
+
+- **Nearest color**: each narrow pixel takes the closest wider color it touches, measured through the narrow region. A thin line between two colors splits between them, much like **Estimated print**.
+- **Most similar color**: each narrow region takes, as a whole, the touching wider color that looks most like it. On a tie, the color sharing the longest edge wins.
+
+Only amber regions change. Pink regions touch no wider color and are left alone. Colors never cross a transparent gap, and transparency itself never changes. The merge runs once: a narrow region that only touches other narrow regions stays, even if its neighbor was merged, so running it again can merge a little more. The same image and settings always give the same result.
+
+The merge works on every pixel of the image, with any live adjustments baked in, as **Apply** in the adjustments panel does. It is a single **Undo** step, and it waits until Quantize, Dedither or another image edit has finished. Large images are previewed at a reduced size, so the result can differ slightly from the **Merged** view. Images over 16.8 megapixels (4096 × 4096), transparent margins included, can't be merged: make them smaller with **Resize Image** first.
 
 ## Effect On The Print
 
