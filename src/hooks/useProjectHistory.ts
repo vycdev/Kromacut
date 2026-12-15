@@ -21,7 +21,9 @@ import {
 } from '../lib/historySteps';
 import { loadImageCanvas } from '../lib/imageCanvas';
 import {
+    inspectProjectImage,
     MAX_PROJECT_HISTORY,
+    projectHistoryFits,
     type ProjectHistory,
     type ProjectStep,
 } from '../lib/projectFile';
@@ -163,7 +165,8 @@ export function useProjectHistory({
             try {
                 for (let i = start; i <= index; i++) {
                     const id = sequence[i];
-                    const previous = i > 0 ? (rebuilt.get(sequence[i - 1]) ?? sequence[i - 1]) : null;
+                    const previous =
+                        i > 0 ? (rebuilt.get(sequence[i - 1]) ?? sequence[i - 1]) : null;
                     const entry = pendingStep(id);
                     try {
                         if (!entry || !previous) throw new Error('History step unavailable');
@@ -176,8 +179,15 @@ export function useProjectHistory({
                             release(source);
                         }
                         const url = createHistoryImageUrl(blob);
+                        let actual: string;
+                        try {
+                            actual = await checksumOf(url);
+                        } catch (error) {
+                            // Never reaches history, so nothing else would release it.
+                            revokeHistoryImageUrl(url);
+                            throw error;
+                        }
                         recordHistoryStep(url, previous, entry.step);
-                        const actual = await checksumOf(url);
                         if (actual !== entry.checksum) mismatch = true;
                         rebuilt.set(id, url);
                     } catch (error) {
@@ -194,9 +204,11 @@ export function useProjectHistory({
             }
             if (failedAt >= 0) {
                 // A step that cannot be rebuilt takes every step built from it along.
+                // On the undo side that is every placeholder up to the current image; steps saved
+                // whole after it keep their own pixels. On the redo side it is everything after.
                 const lost =
                     index < undoSteps.length
-                        ? sequence.slice(failedAt, index + 1)
+                        ? sequence.slice(failedAt, undoSteps.length).filter(isPendingStep)
                         : sequence.slice(failedAt);
                 for (const id of lost) removed.add(id);
             }
@@ -204,6 +216,14 @@ export function useProjectHistory({
                 for (const [id, url] of rebuilt) moveHistoryStepSource(id, url);
                 replaceHistoryEntries(rebuilt);
             }
+            // Work that continues before the next render (a save) sees the history as it now is.
+            const settle = (list: readonly string[]) =>
+                list.filter((src) => !removed.has(src)).map((src) => rebuilt.get(src) ?? src);
+            latest.current = {
+                imageSrc: current,
+                past: settle(undoSteps),
+                future: settle(redoSteps),
+            };
             if (removed.size) {
                 removeHistoryEntries(removed);
                 setNotice({ kind: 'failed', count: removed.size });
@@ -313,38 +333,86 @@ export function useProjectHistory({
         [checksumOf, loadCanvas, pngOf]
     );
 
-    /** The history to save with a project, or undefined when there is none. */
-    const captureHistory = useCallback(async (): Promise<ProjectHistory | undefined> => {
-        const { imageSrc: current, past: undoSteps, future: redoSteps } = latest.current;
-        if (!current || (!undoSteps.length && !redoSteps.length)) return undefined;
-        let kept = undoSteps.slice(-MAX_PROJECT_HISTORY);
-        // The oldest kept step is saved whole, so it needs its pixels.
-        if (kept.length && isPendingStep(kept[0])) {
-            const { rebuilt, removed } = await rebuild(kept[0]);
-            kept = kept.filter((src) => !removed.has(src)).map((src) => rebuilt.get(src) ?? src);
-        }
-        const pastSteps: ProjectStep[] = [];
-        for (const [index, src] of kept.entries()) {
-            pastSteps.push(await describe(src, index === 0 ? null : kept[index - 1]));
-        }
-        let currentStep: Exclude<ProjectStep, { kind: 'image' }> | undefined;
-        if (kept.length) {
-            const step = await describe(current, kept[kept.length - 1]);
-            if (step.kind !== 'image') currentStep = step;
-        }
-        const redoOrder = [...redoSteps].reverse().slice(0, MAX_PROJECT_HISTORY);
-        const futureSteps: ProjectStep[] = [];
-        for (const [index, src] of redoOrder.entries()) {
-            futureSteps.push(await describe(src, index === 0 ? current : redoOrder[index - 1]));
-        }
-        return {
-            appVersion,
-            past: pastSteps,
-            ...(currentStep ? { current: currentStep } : {}),
-            future: futureSteps,
-            unreadable: 0,
-        };
-    }, [appVersion, describe, rebuild]);
+    /**
+     * The history to save with a project whose current image takes `imageBytes`, or undefined
+     * when there is none. When the steps don't fit the file, the farthest are left out,
+     * alternating between undo and redo; the new oldest undo step is then saved whole.
+     */
+    const captureHistory = useCallback(
+        async (imageBytes: number): Promise<ProjectHistory | undefined> => {
+            const { imageSrc: current, future: redoSteps } = latest.current;
+            if (!current) return undefined;
+            let kept = latest.current.past.slice(-MAX_PROJECT_HISTORY);
+            /**
+             * The undo side as saved. Its oldest step is saved whole, so it needs pixels (a
+             * placeholder is rebuilt first) that a project can hold; steps that fail either are
+             * left out, as the steps before them would be.
+             */
+            const describePast = async (): Promise<ProjectStep[]> => {
+                while (kept.length) {
+                    if (isPendingStep(kept[0])) {
+                        const { rebuilt, removed } = await rebuild(kept[0]);
+                        kept = kept
+                            .filter((src) => !removed.has(src))
+                            .map((src) => rebuilt.get(src) ?? src);
+                        if (kept.length && isPendingStep(kept[0])) kept = kept.slice(1);
+                        continue;
+                    }
+                    const base = await describe(kept[0], null);
+                    const fits =
+                        base.kind === 'image' &&
+                        (await inspectProjectImage(base.image).then(
+                            () => true,
+                            () => false
+                        ));
+                    if (!fits) {
+                        kept = kept.slice(1);
+                        continue;
+                    }
+                    const steps: ProjectStep[] = [base];
+                    for (let index = 1; index < kept.length; index++) {
+                        steps.push(await describe(kept[index], kept[index - 1]));
+                    }
+                    return steps;
+                }
+                return [];
+            };
+            let pastSteps = await describePast();
+            let currentStep: Exclude<ProjectStep, { kind: 'image' }> | undefined;
+            if (kept.length) {
+                const step = await describe(current, kept[kept.length - 1]);
+                if (step.kind !== 'image') currentStep = step;
+            }
+            const redoOrder = [...redoSteps].reverse().slice(0, MAX_PROJECT_HISTORY);
+            let futureSteps: ProjectStep[] = [];
+            for (const [index, src] of redoOrder.entries()) {
+                futureSteps.push(await describe(src, index === 0 ? current : redoOrder[index - 1]));
+            }
+            const history = (): ProjectHistory => ({
+                appVersion,
+                past: pastSteps,
+                ...(currentStep && pastSteps.length ? { current: currentStep } : {}),
+                future: futureSteps,
+                unreadable: 0,
+            });
+            // Too large for the file: leave out the farthest steps, alternating sides.
+            let trimPast = pastSteps.length >= futureSteps.length;
+            while (
+                (pastSteps.length || futureSteps.length) &&
+                !projectHistoryFits(history(), imageBytes)
+            ) {
+                if ((trimPast && pastSteps.length) || !futureSteps.length) {
+                    kept = kept.slice(1);
+                    pastSteps = await describePast();
+                } else {
+                    futureSteps = futureSteps.slice(0, -1);
+                }
+                trimPast = !trimPast;
+            }
+            return pastSteps.length || futureSteps.length ? history() : undefined;
+        },
+        [appVersion, describe, rebuild]
+    );
 
     /**
      * History entries for an opened project's saved steps, with `currentSrc` as its current

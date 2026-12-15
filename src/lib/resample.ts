@@ -29,7 +29,19 @@ export interface ResampleOptions {
     onProgress?: (fraction: number) => void;
 }
 
-const ROWS_PER_YIELD = 64;
+// Work between yields, so the page stays responsive however few rows the output has.
+const YIELD_INTERVAL_MS = 12;
+
+/** Yields to the caller once the time since the last yield passes the interval. */
+function yielder(options: ResampleOptions, rows: number) {
+    let last = performance.now();
+    return async (row: number) => {
+        if (performance.now() - last < YIELD_INTERVAL_MS) return;
+        options.onProgress?.(row / rows);
+        await options.yieldNow?.();
+        last = performance.now();
+    };
+}
 
 /** Mitchell–Netravali with B = C = 1/3. */
 function mitchell(x: number): number {
@@ -48,6 +60,16 @@ interface Taps {
 
 /** Normalized filter taps for each output index along one axis. */
 function smoothTaps(src: number, dst: number): Taps {
+    // An axis that keeps its size keeps its pixels: Mitchell is not interpolating, so
+    // filtering it would blur.
+    if (src === dst) {
+        return {
+            start: Int32Array.from({ length: dst }, (_, i) => i),
+            count: new Int32Array(dst).fill(1),
+            weights: new Float64Array(dst).fill(1),
+            stride: 1,
+        };
+    }
     const scale = src / dst;
     const filterScale = scale > 1 ? scale : 1;
     const radius = 2 * filterScale;
@@ -91,6 +113,7 @@ async function smoothResample(
     options: ResampleOptions
 ): Promise<Uint8ClampedArray> {
     const { data, width: sw, height: sh } = source;
+    const pause = yielder(options, height);
     const xTaps = smoothTaps(sw, width);
     const yTaps = smoothTaps(sh, height);
     const out = new Uint8ClampedArray(width * height * 4);
@@ -156,10 +179,7 @@ async function smoothResample(
             out[o + 2] = clampByte(b / a);
             out[o + 3] = alpha;
         }
-        if ((y + 1) % ROWS_PER_YIELD === 0) {
-            options.onProgress?.((y + 1) / height);
-            await options.yieldNow?.();
-        }
+        await pause(y + 1);
     }
     return out;
 }
@@ -177,6 +197,7 @@ async function sharpResample(
 ): Promise<Uint8ClampedArray> {
     const { data, width: sw, height: sh } = source;
     const out = new Uint8ClampedArray(width * height * 4);
+    const pause = yielder(options, height);
     // Source ranges per output column and row.
     const ranges = (src: number, dst: number) => {
         const from = new Int32Array(dst).fill(-1);
@@ -248,10 +269,7 @@ async function sharpResample(
             out[o + 2] = Math.floor(value / 256) % 256;
             out[o + 3] = value % 256;
         }
-        if ((y + 1) % ROWS_PER_YIELD === 0) {
-            options.onProgress?.((y + 1) / height);
-            await options.yieldNow?.();
-        }
+        await pause(y + 1);
     }
     return out;
 }

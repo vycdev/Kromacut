@@ -42,6 +42,7 @@ import { useProjectWorkspace } from './hooks/useProjectWorkspace';
 import { useProjectHistory, type HistoryNotice } from './hooks/useProjectHistory';
 import { useUnsavedProject } from './hooks/useUnsavedProject';
 import { recordHistoryOp, type HistoryOp } from './lib/historySteps';
+import { fitsProjectImage } from './lib/projectFile';
 import { UnsavedProjectDialog } from './components/UnsavedProjectDialog';
 import {
     DEFAULT_PRINT_SETTINGS,
@@ -775,6 +776,8 @@ function App(): React.ReactElement | null {
         setImage,
         startImage: (url) => {
             replaceWorkspaceImage(url);
+            // A notice about the previous project's undo steps no longer applies.
+            projectHistory.dismissNotice();
             unsavedProject.markClean({ imageSrc: url, past: 0, future: 0 });
         },
         adjustments,
@@ -961,8 +964,8 @@ function App(): React.ReactElement | null {
 
     const historyNoticeMessage = (notice: HistoryNotice) => {
         if (notice.kind === 'unreadable')
-            return t('workspace:history.unreadable', { count: notice.count });
-        if (notice.kind === 'failed') return t('workspace:history.failed', { count: notice.count });
+            return t('workspace:history.unreadable', { steps: notice.count });
+        if (notice.kind === 'failed') return t('workspace:history.failed', { steps: notice.count });
         return notice.version
             ? t('workspace:history.mismatch', { version: notice.version })
             : t('workspace:history.mismatchUnknown');
@@ -1765,6 +1768,11 @@ function App(): React.ReactElement | null {
                 {pendingNewImage && (
                     <UnsavedProjectDialog
                         busy={savingBeforeNewImage}
+                        canSave={
+                            !projectBlocked &&
+                            !!imageCanvas &&
+                            fitsProjectImage(imageCanvas.width, imageCanvas.height)
+                        }
                         onCancel={() => setPendingNewImage(null)}
                         onDiscard={() => {
                             setPendingNewImage(null);

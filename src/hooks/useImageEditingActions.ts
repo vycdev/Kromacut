@@ -154,6 +154,10 @@ export function useImageEditingActions({
         if (inputRef.current) inputRef.current.value = '';
     };
     const resizeCurrentImage = async (percent: number, mode: ResizeMode) => {
+        // A stroke still being saved lands as its own step first, so the resize reads the
+        // image its history step is recorded from.
+        const preview = canvasPreviewRef.current;
+        if (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current || !imageSrc) return;
         let sourceUrl: string | null = null;
@@ -260,9 +264,12 @@ export function useImageEditingActions({
     /** True while an Apply is rendering; slider commits wait for it. */
     const isBakingAdjustments = () => baking.current > 0;
     const saveCrop = async () => {
+        const session = cropSession.current;
+        const preview = canvasPreviewRef.current;
+        if (preview?.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
+        if (session !== cropSession.current) return;
         const current = beginEdit();
         if (!current || !canvasPreviewRef.current) return;
-        const session = cropSession.current;
         const crop = await canvasPreviewRef.current.exportCroppedImage();
         if (!crop || !current() || session !== cropSession.current) return;
         commit(crop.blob, { type: 'crop', ...crop.rect });

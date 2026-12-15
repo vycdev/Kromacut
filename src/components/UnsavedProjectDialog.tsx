@@ -13,13 +13,15 @@ import { Button } from './ui/button';
 
 interface Props {
     busy: boolean;
+    /** False while the project can't be saved, such as during Crop or another import. */
+    canSave: boolean;
     onSave: () => void;
     onDiscard: () => void;
     onCancel: () => void;
 }
 
 /** Asks before a new image or the sample replaces a project with unsaved changes. */
-export function UnsavedProjectDialog({ busy, onSave, onDiscard, onCancel }: Props) {
+export function UnsavedProjectDialog({ busy, canSave, onSave, onDiscard, onCancel }: Props) {
     const { t } = useTranslation('workspace');
     return (
         <AlertDialog
@@ -34,6 +36,11 @@ export function UnsavedProjectDialog({ busy, onSave, onDiscard, onCancel }: Prop
                     <AlertDialogDescription>
                         {t('project.unsavedDescription')}
                     </AlertDialogDescription>
+                    {!canSave && !busy && (
+                        <p className="text-sm text-muted-foreground">
+                            {t('project.unsavedCannotSave')}
+                        </p>
+                    )}
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={busy} onClick={onCancel}>
@@ -43,7 +50,7 @@ export function UnsavedProjectDialog({ busy, onSave, onDiscard, onCancel }: Prop
                         {t('project.unsavedDiscard')}
                     </Button>
                     <AlertDialogAction
-                        disabled={busy}
+                        disabled={busy || !canSave}
                         onClick={(event) => {
                             event.preventDefault();
                             onSave();

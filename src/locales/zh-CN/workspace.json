@@ -444,7 +444,8 @@
         "unsavedTitle": "先保存此项目吗？",
         "unsavedDescription": "新图像会开始一个拥有独立撤销历史的新项目。保存当前项目即可保留其图像、设置和撤销步骤。",
         "unsavedSave": "保存项目…",
-        "unsavedDiscard": "不保存"
+        "unsavedDiscard": "不保存",
+        "unsavedCannotSave": "当前无法保存项目，例如正在裁剪或正在检查另一张图像时。请取消以先完成该操作，或不保存继续。"
     },
     "nozzlePreview": {
         "title": "喷嘴尺寸预览",

@@ -456,7 +456,8 @@
     "unsavedTitle": "¿Guardar primero este proyecto?",
     "unsavedDescription": "Una imagen nueva inicia un proyecto nuevo con su propio historial de deshacer. Guarda el proyecto actual para conservar su imagen, sus ajustes y sus pasos de deshacer.",
     "unsavedSave": "Guardar proyecto…",
-    "unsavedDiscard": "No guardar"
+    "unsavedDiscard": "No guardar",
+    "unsavedCannotSave": "El proyecto no se puede guardar ahora mismo, por ejemplo mientras recortas o mientras se comprueba otra imagen. Cancela para terminar eso primero, o continúa sin guardar."
   },
   "nozzlePreview": {
     "title": "Vista previa según el tamaño de boquilla",

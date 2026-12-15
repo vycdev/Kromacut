@@ -456,7 +456,8 @@
     "unsavedTitle": "Salvezi mai întâi acest proiect?",
     "unsavedDescription": "O imagine nouă pornește un proiect nou, cu propriul istoric de anulare. Salvează proiectul curent pentru a-i păstra imaginea, setările și pașii de anulare.",
     "unsavedSave": "Salvează proiectul…",
-    "unsavedDiscard": "Nu salva"
+    "unsavedDiscard": "Nu salva",
+    "unsavedCannotSave": "Proiectul nu poate fi salvat acum, de exemplu în timpul decupării sau cât timp se verifică altă imagine. Anulează ca să termini întâi, sau continuă fără salvare."
   },
   "nozzlePreview": {
     "title": "Previzualizare după diametrul duzei",

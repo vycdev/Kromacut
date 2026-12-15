@@ -25,10 +25,11 @@ const PNG_1X1 = Buffer.from(
 );
 
 /** A PNG the project checks accept: a valid header for `width`×1, padded to `size` bytes. */
-function png(width = 1, size = PNG_1X1.length) {
+function png(width = 1, size = PNG_1X1.length, height = 1) {
     const bytes = new Uint8Array(Math.max(size, PNG_1X1.length));
     bytes.set(PNG_1X1);
     new DataView(bytes.buffer).setUint32(16, width);
+    new DataView(bytes.buffer).setUint32(20, height);
     return new Blob([bytes], { type: 'image/png' });
 }
 
@@ -79,6 +80,8 @@ test('every history operation reads back exactly, and damaged ones are refused',
         },
         { type: 'remapColor', from: [1, 2, 3, 255], to: [4, 5, 6, 128] },
         { type: 'replaceColors', replacements: { '#112233': '#445566' } },
+        // Filament replacements key exact RGBA colors.
+        { type: 'replaceColors', replacements: { '#112233ff': '#445566', '#AABBCC': '#ddeeff' } },
         { type: 'cleanEdges' },
         { type: 'mergeSmallColors', thresholdPercent: 0.5, keepThinLines: true },
         {
@@ -111,6 +114,18 @@ test('every history operation reads back exactly, and damaged ones are refused',
         { type: 'threshold', adjustments: {}, boundaries: [1, 2], colors: ['#000000', '#FFFFFF'] },
         { type: 'remapColor', from: [1, 2, 3], to: [4, 5, 6, 7] },
         { type: 'replaceColors', replacements: { red: '#000000' } },
+        // Beyond the tools' own ranges.
+        { type: 'dedither', adjustments: {}, weight: 4, passes: 11 },
+        {
+            type: 'border',
+            width: 65,
+            position: 'outside',
+            corners: 'round',
+            holes: true,
+            color: [0, 0, 0],
+        },
+        { type: 'dedither', adjustments: {}, weight: 0, passes: 1 },
+        { type: 'roundEdges', radius: 65, fillInner: true, holes: true, protectThin: true },
         {
             type: 'border',
             width: 4,
@@ -366,4 +381,26 @@ test('unreadable steps are left out with every step that depends on them', async
     const damaged = await decodeProject(await archive.generateAsync({ type: 'blob' }));
     assert.equal(damaged.history, undefined);
     assert.equal(damaged.state.name, 'Kromacut');
+});
+
+test('a step whose image a project cannot hold is left out, and the project still saves', async () => {
+    // An undo step from before a resize of a 48 MP photo: over the 16.7 MP project limit.
+    const huge = png(8000, PNG_1X1.length, 6000);
+    const keptOp: ProjectStep = { kind: 'op', op: { type: 'cleanEdges' }, checksum: checksum(1) };
+    const file = await encodeProject({
+        state,
+        image,
+        history: {
+            appVersion: '',
+            past: [{ kind: 'image', image: huge }, keptOp],
+            current: { kind: 'op', op: { type: 'cleanEdges' }, checksum: checksum(2) },
+            future: [keptOp, { kind: 'image', image: huge, checksum: checksum(3) }, keptOp],
+            unreadable: 0,
+        },
+    });
+    const opened = (await decodeProject(file)).history!;
+    // The undo side depended on the huge image; the redo side keeps the step before it.
+    assert.deepEqual(opened.past, []);
+    assert.equal(opened.current, undefined);
+    assert.deepEqual(opened.future, [keptOp]);
 });

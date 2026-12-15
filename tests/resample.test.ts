@@ -75,3 +75,33 @@ test('Smooth gives the same bytes for the same input', async () => {
     const b = await resampleImage(source, 11, 9, 'smooth');
     assert.deepEqual(a, b);
 });
+
+test('Smooth leaves an axis that keeps its size unblurred', async () => {
+    // Each row its own flat color: shrinking only the width must keep every row exactly.
+    const source = image(40, 6, (_, y) => [y * 40, 255 - y * 40, (y * 97) % 256, 255]);
+    const out = await resampleImage(source, 38, 6, 'smooth');
+    for (let y = 0; y < 6; y++) {
+        for (let x = 0; x < 38; x++) {
+            const i = (y * 38 + x) * 4;
+            assert.deepEqual([...out.slice(i, i + 4)], [y * 40, 255 - y * 40, (y * 97) % 256, 255]);
+        }
+    }
+});
+
+test('a resize to a few rows still yields to the page while it works', async () => {
+    const source = image(1200, 1200, (x, y) => [(x * 3) % 256, (y * 5) % 256, 9, 255]);
+    let yields = 0;
+    const slowYield = () => {
+        yields++;
+    };
+    // Sharp to 4×4 does all its work in four output rows.
+    const realNow = performance.now.bind(performance);
+    let fake = 0;
+    performance.now = () => (fake += 20);
+    try {
+        await resampleImage(source, 4, 4, 'sharp', { yieldNow: slowYield });
+    } finally {
+        performance.now = realNow;
+    }
+    assert.ok(yields >= 3, `yielded ${yields} times`);
+});

@@ -456,7 +456,8 @@
     "unsavedTitle": "Guardar primeiro este projeto?",
     "unsavedDescription": "Uma nova imagem inicia um novo projeto com o seu próprio histórico de anulação. Guarde o projeto atual para manter a imagem, as definições e os passos de anulação.",
     "unsavedSave": "Guardar projeto…",
-    "unsavedDiscard": "Não guardar"
+    "unsavedDiscard": "Não guardar",
+    "unsavedCannotSave": "De momento não é possível guardar o projeto, por exemplo durante um recorte ou enquanto outra imagem é verificada. Cancele para concluir isso primeiro, ou continue sem guardar."
   },
   "nozzlePreview": {
     "title": "Pré-visualização por tamanho do bico",

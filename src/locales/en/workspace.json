@@ -448,7 +448,8 @@
         "unsavedTitle": "Save this project first?",
         "unsavedDescription": "A new image starts a new project with its own undo history. Save the current project to keep its image, settings and undo steps.",
         "unsavedSave": "Save project…",
-        "unsavedDiscard": "Don't save"
+        "unsavedDiscard": "Don't save",
+        "unsavedCannotSave": "The project can't be saved right now, for example while cropping or while another image is being checked. Cancel to finish that first, or continue without saving."
     },
     "nozzlePreview": {
         "title": "Nozzle size preview",

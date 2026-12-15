@@ -26,13 +26,12 @@ export function useUnsavedProject(
     const hasUnsavedChanges = useCallback(() => {
         const now = latest.current;
         const marker = clean.current;
-        if (!now.imageSrc) return false;
         if (!marker) return now.past > 0 || now.future > 0;
-        return (
-            marker.imageSrc !== now.imageSrc ||
-            marker.past !== now.past ||
-            marker.future !== now.future
-        );
+        const sameSteps = marker.past === now.past && marker.future === now.future;
+        // Remove image keeps the undo steps, so they are still unsaved changes; removing the
+        // saved image itself loses nothing.
+        if (!now.imageSrc) return !sameSteps;
+        return marker.imageSrc !== now.imageSrc || !sameSteps;
     }, []);
 
     /** The state a save starts from; pass it to `markClean` when the save lands. */

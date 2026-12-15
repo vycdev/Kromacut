@@ -456,7 +456,8 @@
     "unsavedTitle": "Enregistrer d'abord ce projet ?",
     "unsavedDescription": "Une nouvelle image démarre un nouveau projet avec son propre historique d'annulation. Enregistrez le projet actuel pour conserver son image, ses réglages et ses étapes d'annulation.",
     "unsavedSave": "Enregistrer le projet…",
-    "unsavedDiscard": "Ne pas enregistrer"
+    "unsavedDiscard": "Ne pas enregistrer",
+    "unsavedCannotSave": "Le projet ne peut pas être enregistré pour le moment, par exemple pendant un recadrage ou la vérification d'une autre image. Annulez pour terminer d'abord, ou continuez sans enregistrer."
   },
   "nozzlePreview": {
     "title": "Aperçu selon la taille de buse",

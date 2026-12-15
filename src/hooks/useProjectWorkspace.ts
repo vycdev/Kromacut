@@ -16,8 +16,9 @@ interface Options {
     imageCanvas: HTMLCanvasElement | null;
     captureSettings: () => ProjectState;
     /** The undo history to save, or undefined for none. */
-    captureHistory: () => Promise<ProjectHistory | undefined>;
+    captureHistory: (imageBytes: number) => Promise<ProjectHistory | undefined>;
     cancelImport: () => void;
+    /** True while opening, or while saving reads the image and its history; edits wait. */
     onRestoringChange: (restoring: boolean) => void;
     commit: (
         settings: ProjectState,
@@ -57,21 +58,32 @@ export function useProjectWorkspace({
     const inFlight = useRef(false);
 
     const capture = async (): Promise<ProjectFile> => {
-        if (blocked || inFlight.current || !imageCanvas) throw new Error('image');
+        if (!imageCanvas) throw new Error('image');
         // Reject an oversized image before encoding all of it.
         if (!fitsProjectImage(imageCanvas.width, imageCanvas.height)) throw new Error('tooLarge');
         const state = { ...captureSettings(), name };
         const image = await canvasToPngBlob(imageCanvas);
         if (!image) throw new Error('image');
         await inspectProjectImage(image);
-        const history = await captureHistory();
+        const history = await captureHistory(image.size);
         return { state, image, ...(history ? { history } : {}) };
     };
 
     /** Saves the project to a file the user picks. False when they cancel. */
     const saveToFile = async (): Promise<boolean> => {
+        if (blocked || inFlight.current || !imageCanvas) throw new Error('image');
         const startedWith = onSaveStart?.();
-        const archive = await encodeProject(await capture());
+        // Hold the workspace while the history is read: an edit or Undo meanwhile could
+        // release images the save still needs.
+        inFlight.current = true;
+        onRestoringChange(true);
+        let archive: Blob;
+        try {
+            archive = await encodeProject(await capture());
+        } finally {
+            inFlight.current = false;
+            onRestoringChange(false);
+        }
         const saved = await saveBlobToFile(archive, {
             defaultFileName: projectFileName(name),
             extension: 'kproj',
@@ -106,5 +118,5 @@ export function useProjectWorkspace({
         }
     };
 
-    return { name, setName, capture, saveToFile, restore };
+    return { name, setName, saveToFile, restore };
 }

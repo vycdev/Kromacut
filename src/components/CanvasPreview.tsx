@@ -1682,13 +1682,14 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 );
                 if (!crop) return null;
                 // Whole pixels only, copied exactly, so a project can replay the crop.
-                const x = Math.min(img.width - 1, Math.max(0, Math.round(crop.sx)));
-                const y = Math.min(img.height - 1, Math.max(0, Math.round(crop.sy)));
+                // The size shown while selecting; the origin moves in when it would overhang.
+                const width = Math.min(img.width, crop.outW);
+                const height = Math.min(img.height, crop.outH);
                 const rect = {
-                    x,
-                    y,
-                    width: Math.min(img.width - x, crop.outW),
-                    height: Math.min(img.height - y, crop.outH),
+                    x: Math.min(img.width - width, Math.max(0, Math.round(crop.sx))),
+                    y: Math.min(img.height - height, Math.max(0, Math.round(crop.sy))),
+                    width,
+                    height,
                 };
                 const sourceCtx = img.getContext('2d', { willReadFrequently: true });
                 if (!sourceCtx) return null;

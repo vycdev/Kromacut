@@ -367,7 +367,50 @@ function serializeHistory(history: ProjectHistory) {
     });
     const bytes = new Blob([json]).size;
     const imageBytes = images.reduce((sum, blob) => sum + blob.size + IMAGE_ENTRY_OVERHEAD, 0);
-    return { json, images, bytes: bytes + imageBytes };
+    return { json, images, jsonBytes: bytes, bytes: bytes + imageBytes };
+}
+
+/**
+ * The history without steps whose image a project cannot hold (not a PNG, or over the image
+ * limits), and without the steps that depend on them, so the project still saves.
+ */
+async function withStorableImages(history: ProjectHistory): Promise<ProjectHistory> {
+    const storable = async (step: ProjectStep | undefined) =>
+        !step ||
+        step.kind === 'op' ||
+        (await inspectProjectImage(step.image).then(
+            () => true,
+            () => false
+        ));
+    let past = history.past;
+    for (let index = past.length - 1; index >= 0; index--) {
+        if (!(await storable(past[index]))) {
+            past = fromFirstImage(past.slice(index + 1));
+            break;
+        }
+    }
+    let future = history.future;
+    for (const [index, step] of future.entries()) {
+        if (!(await storable(step))) {
+            future = future.slice(0, index);
+            break;
+        }
+    }
+    const current = past.length && (await storable(history.current)) ? history.current : undefined;
+    return { ...history, past, future, ...(current ? { current } : { current: undefined }) };
+}
+
+/**
+ * True when `history` fits in a project whose current image takes `imageBytes`, leaving the
+ * most room the settings can take. Callers that can save a step whole trim to this first;
+ * `encodeProject` checks again with the exact sizes.
+ */
+export function projectHistoryFits(history: ProjectHistory, imageBytes: number): boolean {
+    const { bytes, jsonBytes } = serializeHistory(history);
+    return (
+        jsonBytes <= HISTORY_MAX_BYTES &&
+        bytes <= PROJECT_MAX_BYTES - imageBytes - MANIFEST_MAX_BYTES - ARCHIVE_OVERHEAD
+    );
 }
 
 /** Drops leading steps until an image step, which a replay can start from. */
@@ -388,7 +431,9 @@ function fitHistory(history: ProjectHistory, budget: number) {
     for (;;) {
         const serialized = serializeHistory({ ...history, past, future });
         if (!past.length && !future.length) return null;
-        if (serialized.bytes <= budget) return serialized;
+        if (serialized.bytes <= budget && serialized.jsonBytes <= HISTORY_MAX_BYTES) {
+            return serialized;
+        }
         if ((trimPast && past.length) || !future.length) past = fromFirstImage(past.slice(1));
         else future = future.slice(0, -1);
         trimPast = !trimPast;
@@ -405,15 +450,12 @@ export async function encodeProject({ state, image, history }: ProjectFile): Pro
     });
     const manifestBytes = new Blob([manifest]).size;
     if (manifestBytes > MANIFEST_MAX_BYTES) throw new Error('tooLarge');
-    for (const step of [...(history?.past ?? []), ...(history?.future ?? [])]) {
-        if (step.kind !== 'op') await inspectProjectImage(step.image);
-    }
     // History fills what the current image and settings leave, so older builds, which refuse
     // larger files, still open the project.
+    const usable = history && (await withStorableImages(history));
     const kept =
-        history &&
-        fitHistory(history, PROJECT_MAX_BYTES - image.size - manifestBytes - ARCHIVE_OVERHEAD);
-    if (kept && new Blob([kept.json]).size > HISTORY_MAX_BYTES) throw new Error('tooLarge');
+        usable &&
+        fitHistory(usable, PROJECT_MAX_BYTES - image.size - manifestBytes - ARCHIVE_OVERHEAD);
     const archive = new JSZip();
     archive.file('project.json', manifest);
     archive.file(CURRENT_IMAGE, await image.arrayBuffer());

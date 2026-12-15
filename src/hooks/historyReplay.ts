@@ -42,8 +42,13 @@ async function blobImageData(blob: Blob): Promise<ImageData> {
         canvas.height = image.naturalHeight;
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('Canvas 2D context unavailable');
-        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-        return ctx.getImageData(0, 0, canvas.width, canvas.height);
+        try {
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+            return ctx.getImageData(0, 0, canvas.width, canvas.height);
+        } finally {
+            // Replays run back to back; release each full-size canvas at once.
+            canvas.width = canvas.height = 1;
+        }
     } finally {
         URL.revokeObjectURL(url);
     }

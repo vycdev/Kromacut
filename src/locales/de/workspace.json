@@ -448,7 +448,8 @@
     "unsavedTitle": "Dieses Projekt zuerst speichern?",
     "unsavedDescription": "Ein neues Bild startet ein neues Projekt mit eigenem Rückgängig-Verlauf. Speichere das aktuelle Projekt, um Bild, Einstellungen und Rückgängig-Schritte zu behalten.",
     "unsavedSave": "Projekt speichern…",
-    "unsavedDiscard": "Nicht speichern"
+    "unsavedDiscard": "Nicht speichern",
+    "unsavedCannotSave": "Das Projekt kann gerade nicht gespeichert werden, etwa beim Zuschneiden oder während ein anderes Bild geprüft wird. Brich ab, um das zuerst abzuschließen, oder fahre ohne Speichern fort."
   },
   "nozzlePreview": {
     "title": "Düsengrößen-Vorschau",

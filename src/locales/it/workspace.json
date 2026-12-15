@@ -456,7 +456,8 @@
     "unsavedTitle": "Salvare prima questo progetto?",
     "unsavedDescription": "Una nuova immagine avvia un nuovo progetto con la propria cronologia di annullamento. Salva il progetto attuale per conservarne immagine, impostazioni e passaggi di annullamento.",
     "unsavedSave": "Salva progetto…",
-    "unsavedDiscard": "Non salvare"
+    "unsavedDiscard": "Non salvare",
+    "unsavedCannotSave": "Al momento il progetto non può essere salvato, ad esempio durante un ritaglio o mentre un'altra immagine viene controllata. Annulla per completare prima l'operazione, oppure continua senza salvare."
   },
   "nozzlePreview": {
     "title": "Anteprima per dimensione dell'ugello",

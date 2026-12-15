@@ -7,6 +7,9 @@
  * pixels that changed, or as the whole image when its size changed.
  */
 import { isResizeMode, type ResizeMode } from './resample.ts';
+import { ROUND_EDGES_MAX_RADIUS, ROUND_EDGES_MIN_RADIUS } from './roundEdges.ts';
+import { sha256 } from './sha256.ts';
+import { BORDER_WIDTH_MAX, BORDER_WIDTH_MIN } from './shapeBorder.ts';
 import SLIDER_DEFS from './sliderDefs.ts';
 
 export type Rgb = readonly [number, number, number];
@@ -95,6 +98,8 @@ export type StepDescriptor =
 // Reading operations from a project file
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
+/** A color with optional alpha, as filament replacements key exact RGBA colors. */
+const HEX_ALPHA = /^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$/;
 
 function record(value: unknown): Record<string, unknown> | null {
     return value && typeof value === 'object' && !Array.isArray(value)
@@ -221,8 +226,9 @@ export function readHistoryOp(value: unknown): HistoryOp | null {
         }
         case 'dedither': {
             const values = adjustments(op.adjustments);
-            const weight = num(op.weight, 0, 1000);
-            const passes = int(op.passes, 1, 100);
+            // The Dedither panel's ranges.
+            const weight = int(op.weight, 1, 9);
+            const passes = int(op.passes, 1, 10);
             if (!values || weight === null || passes === null) return null;
             return { type: 'dedither', adjustments: values, weight, passes };
         }
@@ -252,7 +258,8 @@ export function readHistoryOp(value: unknown): HistoryOp | null {
                 entries.length === 0 ||
                 entries.length > 4096 ||
                 !entries.every(
-                    ([from, to]) => HEX.test(from) && typeof to === 'string' && HEX.test(to)
+                    ([from, to]) =>
+                        HEX_ALPHA.test(from) && typeof to === 'string' && HEX_ALPHA.test(to)
                 )
             ) {
                 return null;
@@ -271,7 +278,7 @@ export function readHistoryOp(value: unknown): HistoryOp | null {
             return { type: 'mergeSmallColors', thresholdPercent, keepThinLines };
         }
         case 'border': {
-            const width = int(op.width, 0, 1024);
+            const width = int(op.width, BORDER_WIDTH_MIN, BORDER_WIDTH_MAX);
             const holes = bool(op.holes);
             const color = bytes(op.color, 3);
             const position = (['outside', 'inside', 'center'] as const).find(
@@ -289,7 +296,7 @@ export function readHistoryOp(value: unknown): HistoryOp | null {
             };
         }
         case 'roundEdges': {
-            const radius = int(op.radius, 0, 1024);
+            const radius = int(op.radius, ROUND_EDGES_MIN_RADIUS, ROUND_EDGES_MAX_RADIUS);
             const fillInner = bool(op.fillInner);
             const holes = bool(op.holes);
             const protectThin = bool(op.protectThin);
@@ -472,7 +479,7 @@ export async function pixelChecksum({ data, width, height }: Pixels): Promise<st
             normalized[i + 2] = 0;
         }
     }
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', normalized));
+    const digest = await sha256(normalized);
     return Array.from(digest.subarray(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 

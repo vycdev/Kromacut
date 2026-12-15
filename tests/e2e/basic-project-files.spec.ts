@@ -15,6 +15,36 @@ import {
 import { build3DModel } from './helpers/model3d';
 import { chooseManualPaint } from './helpers/paintMode';
 
+/** The swatches and a hash of the 2D preview, which together pin the image a step shows. */
+const imageState = async (page: Page) => ({
+    swatches: await swatchTitles(page),
+    pixels: await page
+        .getByTestId('image-dropzone')
+        .locator('canvas')
+        .first()
+        .evaluate((canvas: HTMLCanvasElement) => {
+            const data = canvas
+                .getContext('2d')!
+                .getImageData(0, 0, canvas.width, canvas.height).data;
+            let hash = 0x811c9dc5;
+            for (let i = 0; i < data.length; i++)
+                hash = Math.imul(hash ^ data[i], 0x01000193) >>> 0;
+            return `${canvas.width}x${canvas.height}:${hash}`;
+        }),
+});
+
+/** The image state once two reads a frame apart agree, so a redraw in progress is not taken. */
+async function settledImageState(page: Page) {
+    let previous = await imageState(page);
+    for (let attempt = 0; attempt < 20; attempt++) {
+        await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 100)));
+        const next = await imageState(page);
+        if (JSON.stringify(next) === JSON.stringify(previous)) return next;
+        previous = next;
+    }
+    return previous;
+}
+
 const image = (page: Page, width: number, height: number) =>
     makeRectsPngFile(page, 'fixture.png', width, height, [[0, 0, width, height, '#8848B1']]);
 
@@ -382,18 +412,18 @@ test('@smoke projects save undo steps as edits and rebuild them exactly on Undo 
     await page.getByTestId('image-resize-mode-sharp').click();
     await resizeApply(page).click();
     await expect(size('20×15')).toBeVisible();
-    const resized = await swatchTitles(page);
+    const resized = await settledImageState(page);
     const apply = page.getByTestId('quantize-apply');
     await page.locator('#final-colors').fill('2');
     await page.locator('#final-colors').blur();
     await apply.click();
-    await expect.poll(() => swatchTitles(page)).not.toEqual(resized);
+    await expect.poll(async () => (await imageState(page)).swatches).not.toEqual(resized.swatches);
     await expect(apply).toBeEnabled();
-    const quantized = await swatchTitles(page);
+    const quantized = await settledImageState(page);
     await page.getByTestId('image-resize-mode-smooth').click();
     await resizeApply(page).click();
     await expect(size('10×8')).toBeVisible();
-    const shrunk = await swatchTitles(page);
+    const shrunk = await settledImageState(page);
     await undoButton(page).click();
     await expect(size('20×15')).toBeVisible();
 
@@ -438,23 +468,23 @@ test('@smoke projects save undo steps as edits and rebuild them exactly on Undo 
         .getByRole('button', { name: 'Open project', exact: true })
         .click();
     await expect(size('20×15')).toBeVisible();
-    expect(await swatchTitles(page)).toEqual(quantized);
+    await expect.poll(() => imageState(page)).toEqual(quantized);
     await expect(undoButton(page)).toBeEnabled();
     await expect(redoButton(page)).toBeEnabled();
 
     // Undo replays the Sharp resize from the saved first image; Redo replays the Smooth one.
     await undoButton(page).click();
     await expect(size('20×15')).toBeVisible();
-    await expect.poll(() => swatchTitles(page)).toEqual(resized);
+    await expect.poll(() => imageState(page)).toEqual(resized);
     await undoButton(page).click();
     await expect(size('40×30')).toBeVisible();
     await expect(undoButton(page)).toBeDisabled();
     await redoButton(page).click();
     await redoButton(page).click();
-    await expect.poll(() => swatchTitles(page)).toEqual(quantized);
+    await expect.poll(() => imageState(page)).toEqual(quantized);
     await redoButton(page).click();
     await expect(size('10×8')).toBeVisible();
-    await expect.poll(() => swatchTitles(page)).toEqual(shrunk);
+    await expect.poll(() => imageState(page)).toEqual(shrunk);
     await expect(redoButton(page)).toBeDisabled();
     // Every rebuilt step matched its saved checksum.
     await expect(page.getByTestId('history-notice')).toHaveCount(0);
@@ -493,10 +523,66 @@ test('@smoke a new image asks before replacing unsaved changes', async ({ page }
 
     await resizeApply(page).click();
     await expect(size('7×4')).toBeVisible();
+    // While cropping the project can't be saved: the dialog says so and offers only the others.
+    await page.getByRole('button', { name: 'Crop', exact: true }).click();
+    await input.setInputFiles(await image(page, 9, 9));
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Save project…', exact: true })).toBeDisabled();
+    await expect(dialog).toContainText("The project can't be saved right now");
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
+    await expect(size('7×4')).toBeVisible();
+
+    // Remove image keeps the undo steps, so they still count as unsaved.
+    await page.getByRole('button', { name: 'Remove image', exact: true }).click();
+    await expect(undoButton(page)).toBeEnabled();
     await input.setInputFiles(await image(page, 9, 9));
     await dialog.getByRole('button', { name: "Don't save", exact: true }).click();
     await expect(size('9×9')).toBeVisible();
     await expect(undoButton(page)).toBeDisabled();
+});
+
+test('@smoke undo steps this version cannot read are left out with a notice', async ({ page }) => {
+    await page.goto('/app');
+    const source = await image(page, 12, 10);
+    const archive = new JSZip();
+    archive.file(
+        'project.json',
+        JSON.stringify({ format: 'kromacut-project', version: 1, state: { name: 'Future' } })
+    );
+    archive.file('image.png', source.buffer);
+    archive.file('images/0.png', source.buffer);
+    archive.file(
+        'history.json',
+        JSON.stringify({
+            format: 'kromacut-history',
+            version: 1,
+            appVersion: '9.0.0',
+            past: [{ kind: 'image', image: 0 }],
+            future: [{ kind: 'op', op: { type: 'fromTheFuture' }, checksum: '0'.repeat(32) }],
+        })
+    );
+    await page.getByTestId('project-file-input').setInputFiles({
+        name: 'future.kproj',
+        mimeType: 'application/zip',
+        buffer: await archive.generateAsync({ type: 'nodebuffer' }),
+    });
+    await page
+        .getByRole('dialog', { name: 'Open project' })
+        .getByRole('button', { name: 'Open project', exact: true })
+        .click();
+    await expect(page.getByText('Image: 12×10', { exact: true })).toBeVisible();
+    const notice = page.getByTestId('history-notice');
+    await expect(notice).toHaveText(
+        "Undo steps this version can't read were left out of the project (1)."
+    );
+    // The readable undo step is still there; the unreadable redo step is not.
+    await expect(undoButton(page)).toBeEnabled();
+    await expect(redoButton(page)).toBeDisabled();
+    // A new image starts a new project, which closes the old project's notice.
+    await page.getByTestId('image-file-input').setInputFiles(await image(page, 9, 9));
+    await expect(page.getByText('Image: 9×9', { exact: true })).toBeVisible();
+    await expect(notice).toHaveCount(0);
 });
 
 test('@smoke a saved narrow-region merge replays exactly on Redo', async ({ page }) => {
@@ -518,7 +604,7 @@ test('@smoke a saved narrow-region merge replays exactly on Redo', async ({ page
     await expect
         .poll(async () => (await swatchTitles(page)).some((t) => /e01010/i.test(t ?? '')))
         .toBe(false);
-    const merged = await swatchTitles(page);
+    const merged = await settledImageState(page);
     await undoButton(page).click();
     await expect(redoButton(page)).toBeEnabled();
 
@@ -542,6 +628,6 @@ test('@smoke a saved narrow-region merge replays exactly on Redo', async ({ page
         .click();
     await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
     await redoButton(page).click();
-    await expect.poll(() => swatchTitles(page)).toEqual(merged);
+    await expect.poll(() => imageState(page)).toEqual(merged);
     await expect(page.getByTestId('history-notice')).toHaveCount(0);
 });
