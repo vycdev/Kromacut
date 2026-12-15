@@ -172,6 +172,8 @@ export interface ScoringContext {
     preserveSeparation?: boolean;
     separationMaxDeltaE?: number;
     appearanceModel?: AppearanceRankModelV1;
+    /** Fixed base layer under every candidate sequence (#95). */
+    baseFilament?: Filament;
 }
 
 export interface SequenceScorer {
@@ -389,6 +391,9 @@ function canonicalOptimizerInput(
         maxHeight: context.maxHeight ?? null,
         transitionOpacity: context.transitionOpacity ?? null,
         appearanceModelFingerprint: context.appearanceModel?.fingerprint ?? null,
+        ...(context.baseFilament
+            ? { baseFilament: filamentOpticalFingerprint(context.baseFilament) }
+            : {}),
         algorithm,
         seed: seed ?? null,
         tuning: tuningFingerprint(options),
@@ -557,7 +562,8 @@ export function createSequenceScorer(
             context.transitionOpacity,
             transitionThicknessCache,
             context.appearanceModel,
-            appearancePredictionCache
+            appearancePredictionCache,
+            context.baseFilament
         );
         const value: SequenceScoreEvaluation = {
             ...evaluateSequenceAgainstImage(palette, context.imageColors, {
@@ -1406,7 +1412,9 @@ function sequenceSeparationReport(
         context.maxHeight,
         context.transitionOpacity,
         new Map<string, number>(),
-        context.appearanceModel
+        context.appearanceModel,
+        undefined,
+        context.baseFilament
     );
     return mapTargetsWithSeparation(palette, context.imageColors, context.separationMaxDeltaE)
         .report;

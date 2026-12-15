@@ -34,6 +34,7 @@ import {
 import { reconcileColorSliceHeight } from './colorSliceHeight.ts';
 import type { Export3MFOptions } from './export3mf.ts';
 import { applyFillerToBuild, createFillerModel } from './fillerFilament.ts';
+import { describeBaseLayer, effectiveBaseFilamentId } from './baseLayer.ts';
 import {
     getMultiHeadRoutingPlan,
     multiHeadBuildSnapshot,
@@ -94,6 +95,11 @@ export interface HeadlessAutoPaintSettings {
      * filament list lacks, is Auto: the stack's own foundation and backing.
      */
     fillerFilamentId: string | null;
+    /**
+     * Fixed base layer filament under the stack (#95); null, or an ID the
+     * filament list lacks, is None: no base layer.
+     */
+    baseFilamentId: string | null;
 }
 
 export const DEFAULT_HEADLESS_AUTO_PAINT: HeadlessAutoPaintSettings = {
@@ -117,6 +123,7 @@ export const DEFAULT_HEADLESS_AUTO_PAINT: HeadlessAutoPaintSettings = {
     multiHeadSearchDepth: 'balanced',
     multiHeadColorMode: 'luminance',
     fillerFilamentId: null,
+    baseFilamentId: null,
 };
 
 export interface HeadlessImage {
@@ -218,6 +225,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
             ...(request.onOptimizerProgress && { onProgress: request.onOptimizerProgress }),
         },
         appearance,
+        baseFilamentId: effectiveBaseFilamentId(autoPaint.baseFilamentId, filaments),
     });
     if (!autoPaintResultMatchesSliceGrid(result, print.layerHeight, print.slicerFirstLayerHeight)) {
         throw new Error('Auto-paint result does not match the print layer grid');
@@ -304,6 +312,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
             multiHeadSearchDepth: autoPaint.multiHeadSearchDepth,
             multiHeadColorMode: autoPaint.multiHeadColorMode,
             fillerFilamentId: autoPaint.fillerFilamentId,
+            baseFilamentId: effectiveBaseFilamentId(autoPaint.baseFilamentId, filaments),
             colorSliceHeights: sliceData.colorSliceHeights,
             colorOrder: sliceData.colorOrder,
             filteredSwatches: sliceData.virtualSwatches,
@@ -486,6 +495,9 @@ export function buildStatePrintInstructionsText(
             regionStacks: !!state.regionStackPlan && autoPaint,
             smoothMeshingStrength: state.smoothMeshingStrength,
             filler: stateInstructionFiller(state, fillerSummary),
+            baseLayer: autoPaint
+                ? describeBaseLayer(state.autoPaintResult?.finalStack, state.filaments)
+                : undefined,
         },
         translator
     );

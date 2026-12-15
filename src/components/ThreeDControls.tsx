@@ -39,6 +39,8 @@ import {
     effectiveFillerFilamentId,
     resolveFillerChoice,
 } from '../lib/fillerFilament';
+import { baseLayerCount, describeBaseLayer, effectiveBaseFilamentId } from '../lib/baseLayer';
+import { faceDownBaseExtraThickness } from '../lib/flatPaint';
 import type {
     AutoPaintRepeatLimit,
     AutoPaintTransitionOpacity,
@@ -174,15 +176,21 @@ export default function ThreeDControls({
     const [fillerFilamentId, setFillerFilamentId] = useState<string | null>(
         persisted?.fillerFilamentId ?? null
     );
-    // A deleted filler falls back to Auto.
+    // --- Fixed base layer under the Auto-paint stack (#95); null is None ---
+    const [baseFilamentId, setBaseFilamentId] = useState<string | null>(
+        persisted?.baseFilamentId ?? null
+    );
+    // A deleted filler falls back to Auto, a deleted base to None.
     const removeFilament = useCallback(
         (id: string) => {
             removeProfileFilament(id);
             setFillerFilamentId((current) => (current === id ? null : current));
+            setBaseFilamentId((current) => (current === id ? null : current));
         },
         [removeProfileFilament]
     );
     const effectiveFillerId = effectiveFillerFilamentId(fillerFilamentId, filaments);
+    const effectiveBaseId = effectiveBaseFilamentId(baseFilamentId, filaments);
 
     // --- Profiles ---
     const profileManager = useProfileManager({
@@ -416,6 +424,7 @@ export default function ThreeDControls({
             multiHeadSearchDepth,
             multiHeadColorMode,
             fillerFilamentId,
+            baseFilamentId,
         }),
         [
             paintMode,
@@ -447,6 +456,7 @@ export default function ThreeDControls({
             multiHeadSearchDepth,
             multiHeadColorMode,
             fillerFilamentId,
+            baseFilamentId,
         ]
     );
 
@@ -550,6 +560,7 @@ export default function ThreeDControls({
         optimizerAlgorithm,
         optimizerSeed,
         regionWeightingMode,
+        baseFilamentId: effectiveBaseId,
         appearance: profileManager.appearance,
     });
     const isAutoPaintComputing = isPrintableFeatureComputing || isOptimizerComputing;
@@ -617,7 +628,13 @@ export default function ThreeDControls({
                           Math.max(0, activeFlatLayerCount - 1) * layerHeight
                         : 0
                     : Math.max(slicerFirstLayerHeight, layerHeight) +
-                      activeFlatLayerCount * layerHeight
+                      activeFlatLayerCount * layerHeight +
+                      (baseLayerCount(autoPaintResult?.finalStack) > 0
+                          ? faceDownBaseExtraThickness(
+                                Math.max(slicerFirstLayerHeight, layerHeight),
+                                layerHeight
+                            )
+                          : 0)
                 : estimateOrder.reduce((total, swatchIndex, position) => {
                       const height = estimateHeights[swatchIndex] ?? 0;
                       return (
@@ -632,6 +649,7 @@ export default function ThreeDControls({
             depth,
         };
     }, [
+        autoPaintResult,
         autoPaintSliceData,
         colorOrder,
         colorSliceHeights,
@@ -677,6 +695,16 @@ export default function ThreeDControls({
     const autoPaintInstructionsPending = !instructionAvailable && !builtState && !autoPaintError;
 
     // The built model's filler, with what it does once the preview reports it.
+    const instructionBaseLayer = useMemo(
+        () =>
+            instructionPaintMode === 'autopaint'
+                ? describeBaseLayer(
+                      instructionAutoPaintResult?.finalStack,
+                      builtState?.filaments ?? filaments
+                  )
+                : undefined,
+        [instructionPaintMode, instructionAutoPaintResult, builtState, filaments]
+    );
     const instructionFiller: InstructionFiller | undefined =
         builtState?.paintMode === 'autopaint' && builtState.builtFiller
             ? {
@@ -726,6 +754,7 @@ export default function ThreeDControls({
         regionStacks: instructionRegionStacks,
         smoothMeshingStrength: builtState?.smoothMeshingStrength ?? smoothMeshingStrength,
         filler: instructionFiller,
+        baseLayer: instructionBaseLayer,
     });
 
     // --- Apply handler ---
@@ -1267,6 +1296,8 @@ export default function ThreeDControls({
                     setMultiHeadColorMode={setMultiHeadColorMode}
                     fillerFilamentId={effectiveFillerId}
                     setFillerFilamentId={setFillerFilamentId}
+                    baseFilamentId={effectiveBaseId}
+                    setBaseFilamentId={setBaseFilamentId}
                     fillerResult={fillerResult}
                     onShowSeparationDetails={onShowResults ? showSeparationDetails : undefined}
                     multiHeadNotice={
@@ -1371,6 +1402,7 @@ export default function ThreeDControls({
                         builtState?.smoothMeshingStrength ?? smoothMeshingStrength
                     }
                     filler={instructionFiller}
+                    baseLayer={instructionBaseLayer}
                 />
             ) : (
                 <CollapsibleCard

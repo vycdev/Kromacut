@@ -59,6 +59,8 @@ export interface UseAutoPaintWorkerOptions {
     optimizerAlgorithm: 'fast' | 'balanced' | 'thorough' | 'deep' | 'exact';
     optimizerSeed?: number;
     regionWeightingMode: 'uniform' | 'center' | 'edge';
+    /** Fixed base layer filament (#95), already checked against the profile; null is None. */
+    baseFilamentId?: string | null;
     appearance?: AppearanceProfileV1;
 }
 
@@ -144,6 +146,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         optimizerAlgorithm,
         optimizerSeed,
         regionWeightingMode,
+        baseFilamentId = null,
         appearance,
     } = opts;
 
@@ -274,9 +277,11 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                 optimizerSeed,
                 regionWeightingMode,
                 appearanceKey,
+                baseFilamentId,
             ]),
         [
             appearanceKey,
+            baseFilamentId,
             autoPaintMaxHeight,
             enhancedColorMatch,
             failOnSeparationError,
@@ -515,6 +520,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                             preserveSeparation,
                             separationMaxDeltaE,
                             failOnSeparationError,
+                            baseFilamentId,
                         },
                         appearanceProfile: serializedAppearance
                             ? (JSON.parse(serializedAppearance) as AppearanceProfileV1)
@@ -541,6 +547,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                         failOnSeparationError,
                         ...(optimizerSeed !== undefined && { seed: optimizerSeed }),
                     },
+                    baseFilamentId,
                     appearanceJson: serializedAppearance,
                     diagnostics: diagnosticSession !== null,
                 };
@@ -584,6 +591,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         optimizerSeed,
         regionWeightingMode,
         appearanceKey,
+        baseFilamentId,
         getWorker,
         stableFilaments,
         stableImageSwatches,

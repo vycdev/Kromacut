@@ -233,6 +233,17 @@ Aktiviere **Stapel pro Region**, damit jede Bildfarbe ihren eigenen Filamentstap
 - Reliefdrucke brauchen mehr Werkzeugwechsel als die gemeinsame Abfolge. Flat-Paint-Platten werden meist dünner, bei etwa gleich vielen Werkzeugwechseln.
 - Höhen-Dithering gilt hier nicht, und Stapel pro Region lassen sich nicht mit dem Mehrkopfmodus kombinieren. Ist „Farbtrennung erhalten“ aktiv, bleiben die getrennten Farben auch auf ihren eigenen Stapeln innerhalb des Limits getrennt. Geplant werden bis zu 128 Bildfarben, bei sehr großen Bildern weniger; bei mehr Farben nutzt das Modell die gemeinsame Abfolge. Reduziere große Paletten daher vorher in 2D.
 
+## Basisschicht
+
+Unter **Basis** fügt **Basisschicht** eine erste Schicht aus einem Filament deines Profils unter dem ganzen Modell hinzu, etwa eine durchgehend schwarze oder weiße Rückseite. Die Basis ist eine **Erste Schicht** dick. Auto-paint plant seine eigenen Farben darüber: Die erste Farbe muss kein deckendes Fundament mehr sein, daher kann die Basis durch dünne Schichten scheinen, und die vorhergesagten Farben berücksichtigen das. **Keine** fügt wie bisher keine Basis hinzu. Löschst du das Basisfilament aus dem Profil, springt die Auswahl auf Keine zurück.
+
+- Wählst du das Filament, mit dem Auto-paint ohnehin beginnen würde, ändert sich nichts, denn dieses Filament ist schon das Fundament.
+- Die Basis funktioniert mit jeder Auto-paint-Druckmethode. Bei der gemeinsamen Wechselfolge beginnt der Druck im Basisfilament. Bei Flat Paint mit der Bildseite nach oben ist sie die unterste Schicht, bei Flat Paint mit der Bildseite nach unten die Rückseite der Platte, die zuletzt gedruckt wird. Stapel pro Region und der Mehrkopfmodus behalten sie als erste Schicht jeder Farbe.
+- Die Füllung ersetzt die Basis nie. Sie druckt nur verdeckte Schichten darüber.
+- **Maximale Höhe** schließt die Basis ein.
+
+Eine geänderte Basis führt Auto-paint erneut aus, daher werden die Ergebnisse aktualisiert und das Modell wird als veraltet markiert. Die Druckanleitung ergänzt einen Kasten **Basisschicht**, der das Basisfilament nennt.
+
 ## Füllung für verdecktes Material
 
 Tief im Druck können die Schichten darüber Material vollständig verdecken. Unter **Füllung** druckt **Verdecktes Material** dieses Material in einem anderen Filament aus deinem Profil, etwa einem günstigen oder reichlich vorhandenen. Kromacut wertet Material nur dann als verdeckt, wenn die Füllung keine vorhergesagte Farbe um mehr als ΔE 1 verschiebt. Ein dünnes dunkles Fundament über einer hellen Füllung bleibt deshalb, wie es ist. **Auto** behält Fundament und Hinterfüllung wie bisher, ebenso die Wahl des Fundamentfilaments.

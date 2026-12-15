@@ -3,7 +3,13 @@
  * swap's 1-based slicer layer and height. React-free so print instructions in the app and the
  * command-line tool list the same swaps.
  */
-import type { InstructionFiller, SmoothMeshingStrength, Swatch } from '../types/index.ts';
+import type {
+    InstructionBaseLayer,
+    InstructionFiller,
+    SmoothMeshingStrength,
+    Swatch,
+} from '../types/index.ts';
+import { baseLayerInstructionKey } from './baseLayer.ts';
 import type { MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import { printableFirstLayerHeight, printLayerStartingAt } from './colorSliceHeight.ts';
 import {
@@ -38,7 +44,7 @@ export interface SwapPlanOptions {
     /** The built final stack's layers, whose end heights say where a shared filler ends. */
     finalStackLayers?: ReadonlyArray<{ endHeight: number }>;
     /** Filler filament the built model prints hidden material in (#275). */
-    filler?: Pick<InstructionFiller, 'hex' | 'sharedLayers'>;
+    filler?: Pick<InstructionFiller, 'hex' | 'sharedLayers' | 'startLayer'>;
     /** Flat Paint and per-region stacks print several filaments per layer: no swap sequence. */
     multiFilamentLayers?: boolean;
 }
@@ -65,12 +71,17 @@ export function buildSwapPlan({
     // take priority over the original Auto-paint layers so that any
     // reordered windows appear as additional swaps in the instructions.
     // A shared-sequence filler is one more swap step at the bottom.
+    // With a base layer (#95) the filler step starts above the base.
     const fillerLayers = patchedTransitionZones ? 0 : (filler?.sharedLayers ?? 0);
-    const fillerTop = fillerLayers > 0 ? (finalStackLayers?.[fillerLayers - 1]?.endHeight ?? 0) : 0;
+    const fillerStart = filler?.startLayer ?? 0;
+    const fillerBottom =
+        fillerStart > 0 ? (finalStackLayers?.[fillerStart - 1]?.endHeight ?? 0) : 0;
+    const fillerTop =
+        fillerLayers > 0 ? (finalStackLayers?.[fillerStart + fillerLayers - 1]?.endHeight ?? 0) : 0;
     const effectiveLayers =
         patchedTransitionZones ??
         (autoPaintLayers && filler && fillerTop > 0
-            ? sharedFillerSwapLayers(autoPaintLayers, fillerTop, filler.hex)
+            ? sharedFillerSwapLayers(autoPaintLayers, fillerTop, filler.hex, fillerBottom)
             : autoPaintLayers);
     if (paintMode === 'autopaint' && effectiveLayers && effectiveLayers.length > 0) {
         const plan: SwapEntry[] = [];
@@ -133,6 +144,8 @@ export interface PrintInstructionsTextOptions {
     smoothMeshingStrength?: SmoothMeshingStrength;
     /** Filler filament the built model prints hidden material in (#275). */
     filler?: InstructionFiller;
+    /** Fixed base layer under the model (#95). */
+    baseLayer?: InstructionBaseLayer;
 }
 
 export interface PrintInstructionsTranslator {
@@ -155,6 +168,7 @@ export function buildPrintInstructionsText(
         regionStacks = false,
         smoothMeshingStrength = 'none',
         filler,
+        baseLayer,
     }: PrintInstructionsTextOptions,
     { t, translate }: PrintInstructionsTranslator
 ): string {
@@ -182,8 +196,21 @@ export function buildPrintInstructionsText(
     lines.push('Recommended: Layer loops: 1; Infill: 100%');
     lines.push('');
 
+    // The Base layer box, mirrored.
+    const appendBase = () => {
+        if (!baseLayer) return;
+        lines.push('');
+        lines.push(`${t('printing:printInstructions.baseTitle')}:`);
+        const line = t(`printing:${baseLayerInstructionKey(flatPaint && !flatPaintFaceUp)}`, {
+            name: baseLayer.name,
+            thickness: baseLayer.thickness.toFixed(2),
+        });
+        lines.push(`- ${line.replace(/<swatch><\/swatch>\s*|<swatch\s*\/>\s*/g, '')}`);
+    };
+
     // The Filler box, mirrored. The shared sequence shows it as a swap step.
     const appendFiller = () => {
+        appendBase();
         if (!filler || filler.sharedLayers !== undefined) return;
         const name = filler.name;
         const summary = filler.summary;
@@ -296,6 +323,7 @@ export function buildPrintInstructionsText(
                 idx++;
             }
         }
+        appendBase();
     }
     appendFooter();
     return lines.map(translate).join('\n');

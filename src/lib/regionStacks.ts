@@ -850,6 +850,8 @@ export interface RegionStackLayoutOptions {
     carrierThickness: number;
     /** Print hidden material in this filament; its key is the filament ID. */
     filler?: StackLayoutFiller;
+    /** Every stack starts with the fixed base layer (#95). */
+    baseLayer?: boolean;
 }
 
 /**
@@ -934,5 +936,6 @@ export function buildRegionStackLayout(options: RegionStackLayoutOptions): FlatP
         filamentGroup: (id: string) => `${group}:${id}`,
         filamentPartName: partName,
         filler: options.filler,
+        baseLayer: options.baseLayer,
     });
 }

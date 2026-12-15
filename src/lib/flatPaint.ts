@@ -100,6 +100,8 @@ export interface FlatPaintLayoutOptions {
     layerFilamentIds?: string[];
     /** Print hidden material in this filament (see StackLayoutOptions.filler). */
     filler?: Omit<StackLayoutFiller, 'key'>;
+    /** Stack layer 0 is a fixed base layer (see StackLayoutOptions.baseLayer). */
+    baseLayer?: boolean;
 }
 
 /** A filler filament for hidden material (#275). */
@@ -110,8 +112,13 @@ export interface StackLayoutFiller {
     /**
      * How many bottom layers of a column, given bottom-up at their printed
      * thickness, the filler can print: -1 when it may not even back the column.
+     * With a base layer the column includes the base, and the count is of the
+     * layers above it.
      */
-    hiddenLayers: (layers: readonly { filamentId: string; thickness: number }[]) => number;
+    hiddenLayers: (
+        layers: readonly { filamentId: string; thickness: number }[],
+        backingThickness?: number
+    ) => number;
 }
 
 export const FLAT_PAINT_CARRIER_GROUP = 'flat-paint:carrier';
@@ -263,6 +270,23 @@ export interface StackLayoutOptions {
      * same check, in this filament. Parts it prints are marked `filler`.
      */
     filler?: StackLayoutFiller;
+    /**
+     * Every class's stack layer 0 is a fixed base layer (#95). In a uniform
+     * slab it prints as one outer slab over the whole footprint (the bottom
+     * face-up, the back face-down) with any backing between it and the rest
+     * of the column, and the filler never prints it.
+     */
+    baseLayer?: boolean;
+}
+
+/**
+ * Face-down Flat Paint prints a base layer (#95) last, at the back. It keeps
+ * the first layer's thickness, rounded up to whole regular layers; this is
+ * how much that adds over one regular layer.
+ */
+export function faceDownBaseExtraThickness(firstLayerThickness: number, layerHeight: number) {
+    if (!(layerHeight > 0)) return 0;
+    return Math.max(0, Math.ceil(firstLayerThickness / layerHeight - 1e-6) - 1) * layerHeight;
 }
 
 const flatPaintFilamentGroup = (hex: string) => `flat-paint:filament:${hex}`;
@@ -289,6 +313,7 @@ export function buildFlatPaintLayout(options: FlatPaintLayoutOptions): FlatPaint
         layerFilamentHexes,
         layerFilamentIds,
         filler,
+        baseLayer = false,
     } = options;
 
     const pixelCount = width * height;
@@ -344,6 +369,7 @@ export function buildFlatPaintLayout(options: FlatPaintLayoutOptions): FlatPaint
         orientation,
         firstLayerThickness,
         foundationHex: stackHexes[0],
+        baseLayer,
         // Shared-stack parts are keyed by color, so the filler is too.
         filler: filler && {
             ...filler,
@@ -373,6 +399,12 @@ export function buildFlatPaintLayout(options: FlatPaintLayoutOptions): FlatPaint
  *
  * In face-down mode every opaque pixel also receives the transparent CARRIER
  * slab at [0, carrierThickness].
+ *
+ * With a base layer, a slab class of two or more layers prints its layer 0 as
+ * the outermost level instead (bottom face-up, back face-down), and its
+ * backing sits between the base and the rest of the column. Backing that is
+ * not filler is the foundation, which is the base filament, so the base side
+ * stays one color.
  */
 export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
     const {
@@ -387,8 +419,11 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
         filamentGroup = flatPaintFilamentGroup,
         filamentPartName = flatPaintFilamentPartName,
         filler,
+        baseLayer = false,
     } = options;
     const foundation = { hex: foundationHex, key: foundationKey };
+    // Stack layers below `skip` are the base: never filler.
+    const skip = baseLayer ? 1 : 0;
     const fillerFilament = filler && { hex: filler.hex, key: filler.key };
 
     const parts: FlatPaintPart[] = [];
@@ -413,9 +448,17 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
         ...present.map((entry) => entry.layerFilamentHexes.length)
     );
 
+    const backBaseExtra =
+        skip > 0 && orientation === 'face-down'
+            ? faceDownBaseExtraThickness(effectiveFirstLayerThickness, layerHeight)
+            : 0;
     const levelBase = (level: number) => {
         if (orientation === 'face-down') {
-            return effectiveCarrierThickness + level * layerHeight;
+            return (
+                effectiveCarrierThickness +
+                level * layerHeight +
+                (level >= effectiveLayerCount ? backBaseExtra : 0)
+            );
         }
         if (level <= 0) return 0;
         return effectiveFirstLayerThickness + (level - 1) * layerHeight;
@@ -451,23 +494,32 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
     };
 
     /**
-     * Bottom stack layers the filler prints in a class: -1 for none, so its
-     * backing stays foundation too. The visible top layer always stays.
+     * Stack layers above the base the filler prints in a class: -1 for none,
+     * so its backing stays foundation too. The visible top layer always stays.
      */
     const hiddenLayers = (entry: StackLayoutClass) => {
         const ids = entry.layerFilamentIds;
         const k = entry.layerFilamentHexes.length;
-        if (!filler || !ids || ids.length < k) return -1;
+        if (!filler || !ids || ids.length < k || k <= skip) return -1;
         const layers = Array.from({ length: k }, (_, layer) => {
             const level = levelOfLayer(k, layer);
             return { filamentId: ids[layer], thickness: levelBase(level + 1) - levelBase(level) };
         });
-        return Math.min(k - 1, filler.hiddenLayers(layers));
+        // Over a base, the backing lies between it and the column, so the
+        // filler there is as thick as that backing plus the layers it takes.
+        const backing =
+            skip > 0 && orientation === 'face-up'
+                ? levelBase(effectiveLayerCount - k + 1) - levelBase(1)
+                : skip > 0 && orientation === 'face-down'
+                  ? levelBase(effectiveLayerCount - 1) - levelBase(k - 1)
+                  : 0;
+        return Math.min(k - 1 - skip, filler.hiddenLayers(layers, Math.max(0, backing)));
     };
 
     /**
      * Runs of the same physical filament within stack layers [from, to),
-     * bottom-up. Layers below `hidden` print in the filler, in runs of their own.
+     * bottom-up. Layers from `skip` up to `skip + hidden` print in the filler,
+     * in runs of their own.
      */
     const runs = (entry: StackLayoutClass, from: number, to: number, hidden: number) => {
         const result: Array<{
@@ -478,7 +530,7 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
             filler?: boolean;
         }> = [];
         for (let layer = from; layer < to; layer++) {
-            const isFiller = !!fillerFilament && layer < hidden;
+            const isFiller = !!fillerFilament && layer >= skip && layer < skip + hidden;
             const hex = isFiller ? fillerFilament.hex : entry.layerFilamentHexes[layer];
             const key = isFiller
                 ? fillerFilament.key
@@ -518,11 +570,78 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
     for (const entry of present) {
         const k = entry.layerFilamentHexes.length;
         const hidden = hiddenLayers(entry);
-        const backing = hidden >= 0 && fillerFilament ? { ...fillerFilament, filler: true } : foundation;
+        const backing =
+            hidden >= 0 && fillerFilament ? { ...fillerFilament, filler: true } : foundation;
         const top = {
             hex: entry.layerFilamentHexes[k - 1],
             key: entry.layerFilamentKeys?.[k - 1] ?? entry.layerFilamentHexes[k - 1],
         };
+
+        // A base layer under a taller column becomes the outermost slab level.
+        const outerBase = skip > 0 && k > 1 && orientation !== 'relief';
+        if (outerBase) {
+            const baseFilament = {
+                hex: entry.layerFilamentHexes[0],
+                key: entry.layerFilamentKeys?.[0] ?? entry.layerFilamentHexes[0],
+            };
+            const baseLevel = orientation === 'face-down' ? effectiveLayerCount - 1 : 0;
+            parts.push(
+                part('zone', entry, levelBase(baseLevel), levelBase(baseLevel + 1), baseFilament)
+            );
+            if (orientation === 'face-down') {
+                // Face, the column above the base reversed, backing, then the base.
+                parts.push(part('face', entry, levelBase(0), levelBase(1), top, entry.faceHex));
+                for (const run of runs(entry, 1, k - 1, hidden).reverse()) {
+                    parts.push(
+                        part(
+                            'zone',
+                            entry,
+                            levelBase(k - 1 - run.end),
+                            levelBase(k - run.start),
+                            run
+                        )
+                    );
+                }
+                if (k < effectiveLayerCount) {
+                    parts.push(
+                        part(
+                            'backing',
+                            entry,
+                            levelBase(k - 1),
+                            levelBase(effectiveLayerCount - 1),
+                            backing
+                        )
+                    );
+                }
+                continue;
+            }
+            // Face-up: the base, backing, then the column above the base.
+            const start = effectiveLayerCount - k;
+            if (start > 0)
+                parts.push(part('backing', entry, levelBase(1), levelBase(start + 1), backing));
+            for (const run of runs(entry, 1, k - 1, hidden)) {
+                parts.push(
+                    part(
+                        'zone',
+                        entry,
+                        levelBase(start + run.start),
+                        levelBase(start + run.end + 1),
+                        run
+                    )
+                );
+            }
+            parts.push(
+                part(
+                    'face',
+                    entry,
+                    levelBase(start + k - 1),
+                    levelBase(start + k),
+                    top,
+                    entry.faceHex
+                )
+            );
+            continue;
+        }
 
         if (orientation === 'face-down') {
             // Printed level j holds stack layer k-1-j: the face first, then
