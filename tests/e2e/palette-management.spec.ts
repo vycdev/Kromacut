@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { downloadedPalette, routeCommunityCatalog } from './helpers/community';
 
 /**
  * Focused UI coverage for advanced palette management (issue #26):
@@ -7,24 +8,45 @@ import { expect, test } from '@playwright/test';
  */
 
 test('@smoke supplier palettes, clone, and color toggles work end to end', async ({ page }) => {
+    await routeCommunityCatalog(page);
     await page.goto('/app');
 
     const paletteTrigger = page.locator('#palette-select');
     await expect(paletteTrigger).toBeVisible();
 
-    // Supplier group, non-affiliation caption, and the Bambu palette (30 colors)
+    // Supplier palettes are not built in: the list has none until one is downloaded.
+    await paletteTrigger.click();
+    await expect(page.getByText('Supplier Palettes', { exact: true })).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('palette-import').click();
+    await page.getByRole('button', { name: 'Community palettes…' }).click();
+    const dialog = page.getByTestId('community-palettes-dialog');
+    const entry = dialog.getByTestId('community-entry').filter({ hasText: 'Bambu Lab PLA Basic' });
+    await expect(entry).toContainText('PLA');
+    await entry.getByRole('button', { name: 'Download Bambu Lab PLA Basic', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText('Downloaded Bambu Lab PLA Basic.')).toBeVisible();
+
+    // Supplier group, non-affiliation caption, and the downloaded palette (30 colors), checked
     await paletteTrigger.click();
     await expect(page.getByText('Supplier Palettes', { exact: true })).toBeVisible();
     await expect(
         page.getByText(/not affiliated with, endorsed by, or sponsored by/i).first()
     ).toBeVisible();
     const bambuOption = page.getByRole('option', { name: /Bambu Lab PLA Basic \(30\)/ });
-    await expect(bambuOption).toBeVisible();
-
-    // Checking it drives the color count, which becomes palette-determined
-    await bambuOption.click();
     await expect(bambuOption).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Escape');
+
+    // The dialog marks it as downloaded.
+    await page.getByTestId('palette-import').click();
+    await page.getByRole('button', { name: 'Community palettes…' }).click();
+    await expect(
+        entry.getByRole('button', { name: 'Download Bambu Lab PLA Basic', exact: true })
+    ).toHaveText('Download again');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
+    // Checking it drives the color count, which becomes palette-determined
     const finalColors = page.locator('#final-colors');
     await expect(finalColors).toHaveValue('30');
     await expect(finalColors).toBeDisabled();
@@ -56,12 +78,14 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
 test('@smoke several palettes can be checked at once and the saved single choice carries over', async ({
     page,
 }) => {
-    // A choice saved before several palettes could be checked.
-    await page.addInitScript(() => {
+    // A choice saved before several palettes could be checked, of a downloaded supplier palette.
+    const bambuPalette = downloadedPalette('palettes/bambu-lab/pla-basic');
+    await page.addInitScript((palette) => {
         if (localStorage.getItem('kromacut.palettes.selectedIds') === null) {
+            localStorage.setItem('kromacut.palettes', JSON.stringify([palette]));
             localStorage.setItem('kromacut.palettes.selected', 'sup_bambu-pla-basic');
         }
-    });
+    }, bambuPalette);
     await page.goto('/app');
 
     const trigger = page.locator('#palette-select');

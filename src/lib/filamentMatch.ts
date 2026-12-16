@@ -6,7 +6,38 @@
  * hiding distances or Auto-paint profiles.
  */
 import { deltaE2000Lab, srgbChannelsToLab, type Lab } from './colorDifference.ts';
-import type { FilamentMaterial, ReferenceFilament } from '../types/index.ts';
+import { toHex6 } from './colorUtils.ts';
+import { kebabSlug } from './nameUtils.ts';
+import type { CustomPalette, FilamentMaterial, ReferenceFilament } from '../types/index.ts';
+
+/**
+ * The matcher's catalog: every enabled color of the supplier palettes the user downloaded from
+ * the community catalog. A color's ID is its set (the palette ID without `sup_`) and its name,
+ * such as `bambu-pla-basic/red`, the IDs the built-in catalog used, so a choice never depends
+ * on where a color sits in its palette.
+ */
+export function referenceFilamentsFromPalettes(
+    palettes: readonly CustomPalette[]
+): ReferenceFilament[] {
+    return palettes.flatMap((palette) => {
+        const supplier = palette.supplier;
+        if (!supplier) return [];
+        const set = palette.id.replace(/^sup_/, '');
+        const disabled = new Set(palette.disabledColors ?? []);
+        const used = new Set<string>();
+        return palette.colors.flatMap((color, index) => {
+            const hex = toHex6(color);
+            const name = palette.colorNames?.[index] ?? '';
+            let id = `${set}/${kebabSlug(name) || index}`;
+            if (used.has(id)) id = `${set}/${index}`;
+            used.add(id);
+            if (!hex || disabled.has(index)) return [];
+            return [
+                { id, name: name || hex, hex, brand: supplier.brand, line: supplier.line, material: supplier.material },
+            ];
+        });
+    });
+}
 
 /** How many suggestions the matcher shows for one image color. */
 export const FILAMENT_SUGGESTION_LIMIT = 10;

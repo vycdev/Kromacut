@@ -1,0 +1,41 @@
+{
+  "id": "sup_elegoo-pla-rfid",
+  "name": "ELEGOO PLA (RFID)",
+  "version": 2,
+  "colors": [
+    "#FFEEC5",
+    "#000000",
+    "#9B6A4D",
+    "#2323F7",
+    "#747C7E",
+    "#29D464",
+    "#E97B47",
+    "#FBAFBC",
+    "#9E69E8",
+    "#FF0000",
+    "#09C299",
+    "#24A2CC",
+    "#979797",
+    "#FFFFFF",
+    "#FFC800"
+  ],
+  "colorNames": [
+    "Beige",
+    "Black",
+    "Brown",
+    "Dark Blue",
+    "Grey",
+    "Neon Green",
+    "Orange",
+    "Pink",
+    "Purple",
+    "Red",
+    "Sea Green",
+    "Sky Blue",
+    "Space Grey",
+    "White",
+    "Yellow"
+  ],
+  "createdAt": 1795046400000,
+  "updatedAt": 1795046400000
+}

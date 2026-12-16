@@ -113,9 +113,9 @@ La carte regroupe ses réglages sous **Filaments**, **Taille**, **Correspondance
 
 Les profils conservent des jeux nommés de filaments et les observations compatibles. Les modifications non enregistrées ne sont pas automatiquement réécrites dans le profil sélectionné. Consultez [Filaments et profils](auto-paint#filament-profiles) et [Fichiers de profils](settings-and-controls#filament-profile-files).
 
-### Modèles
+### Profils de la communauté
 
-Choisissez **Bambu Lab PLA Basic** pour des couleurs de référence ou **Snapmaker U1 · SnapSpeed PLA** pour des empilements mesurés à 0,08 mm. Consultez [Modèles](auto-paint#templates) pour l’étalonnage et les copies modifiables.
+**Importer → Profils de la communauté…** télécharge des profils de filaments partagés par d’autres utilisateurs, comme **Snapmaker U1 · SnapSpeed PLA** avec des empilements mesurés à 0,08 mm. Consultez [Profils de la communauté](auto-paint#community-profiles).
 
 ## Hauteur maximale
 

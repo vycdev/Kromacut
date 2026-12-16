@@ -63,7 +63,7 @@ Nutze **Manuell**, wenn du die reduzierten Bildfarben direkt steuern möchtest. 
 
 Für den ersten Auto-paint-Durchlauf:
 
-1. Füge die Filamente hinzu, mit denen du tatsächlich drucken möchtest. Ist die Liste leer, kannst du stattdessen direkt dort eine Herstellervorlage laden und anschließend die Farben entfernen, die du nicht besitzt. Siehe [Vorlagen](auto-paint#templates).
+1. Füge die Filamente hinzu, mit denen du tatsächlich drucken möchtest. Ist die Liste leer, kannst du stattdessen direkt dort ein Community-Profil herunterladen und anschließend die Farben entfernen, die du nicht besitzt. Siehe [Community-Profile](auto-paint#community-profiles).
 2. Stelle jede Filamentfarbe möglichst genau ein.
 3. Gib die **HD** jedes Filaments an. Klicke auf den Status-Chip des Filaments: **HD aus Farbe schätzen** reicht zum Experimentieren, und **Aus TD umrechnen…** rechnet einen herkömmlichen TD-Wert um (ungefähr das Zehnfache der HD). Kalibrierte Deckdistanzen liefern meist die besten Ergebnisse.
 4. Lass **Maximale Höhe** zunächst auf **Automatisch**.

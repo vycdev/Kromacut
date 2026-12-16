@@ -56,13 +56,13 @@ Con **Conservar detalles** activado, Kromacut elige los colores de la paleta par
 
 Tras Aplicar con una paleta fija aparece una nota cuando al menos una cuarta parte de la imagen está a más de ΔE 20 de todos los colores activados de la paleta, por ejemplo: «El 32 % de la imagen no tiene ningún color cercano en esta paleta, sobre todo tonos oscuros. Considera añadir un filamento oscuro.» Ninguna asignación puede recuperar tonos que faltan en la paleta; añadir o activar un color más cercano sí. La nota solo informa: no cambia nada y desaparece tras Deshacer, cualquier otra edición de la imagen o un cambio en las paletas marcadas o en sus colores. El porcentaje solo cuenta los píxeles visibles, tal como quedan tras el paso Algoritmo.
 
-Las **Paletas de proveedores** son referencias no oficiales de nombres y colores hexadecimales de filamentos. Los valores hexadecimales proceden de las fuentes citadas aquí y pueden diferir de los colores de las páginas de los fabricantes. Las paletas no garantizan disponibilidad actual ni exactitud del color impreso. Por ejemplo, los colores de referencia Bambu usan la [tabla hexadecimal de filamentos de Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut no está afiliado ni respaldado por los fabricantes.
+Las **Paletas de proveedores** son referencias no oficiales de nombres y colores hexadecimales de filamentos. No vienen integradas: abre el menú **Importar** de la tarjeta **Paleta**, elige **Paletas de la comunidad…** y descarga las líneas que uses. Consulta [Perfiles y paletas de la comunidad](community-profiles#downloading-a-supplier-palette). Los valores hexadecimales proceden de las fuentes citadas aquí y pueden diferir de los colores de las páginas de los fabricantes. Las paletas no garantizan disponibilidad actual ni exactitud del color impreso. Por ejemplo, los colores de referencia Bambu usan la [tabla hexadecimal de filamentos de Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut no está afiliado ni respaldado por los fabricantes.
 
 Consulta las fichas de producto de los fabricantes. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
 
 Los valores de color de las paletas de Polymaker, Prusament y SUNLU proceden de la [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). Los valores de ELEGOO PLA (RFID) proceden de [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Ambas fuentes tienen licencia MIT.
 
-Las paletas integradas y de proveedores son de solo lectura. Clona una para personalizarla. Usa por separado la [calibración de filamentos](calibration-theory) para el comportamiento real de bobinas y capas.
+Las paletas integradas son de solo lectura; clona una para personalizarla. Una paleta de proveedor descargada es tuya y puedes editarla. Usa por separado la [calibración de filamentos](calibration-theory) para el comportamiento real de bobinas y capas.
 
 ## Paletas personalizadas
 
@@ -75,7 +75,7 @@ Las paletas integradas y de proveedores son de solo lectura. Clona una para pers
 | Icono de ojo | Desactiva un color guardado sin borrarlo. Debe quedar al menos uno válido activado. |
 | Quitar fila | Borra la fila; no puedes quitar la última. |
 | Clonar | Copia una paleta distinta de Auto a una personalizada editable, conservando nombres y estados desactivados. |
-| Importar | Lee un `.kpal` e informa de entradas importadas, sobrescritas, duplicadas o renombradas. Marca solo la primera importada cuando procede. |
+| Importar | **Desde archivo…** lee un `.kpal` e informa de entradas importadas, sobrescritas, duplicadas o renombradas. Marca solo la primera importada cuando procede. **Paletas de la comunidad…** descarga una paleta de proveedor. |
 | Exportar | Guarda la paleta personalizada seleccionada como `.kpal`, con nombres y colores desactivados. Clona las integradas antes de exportar una copia editable. |
 | Eliminar paleta seleccionada | Quita la paleta guardada y la desmarca; si no queda otra marcada, Paleta vuelve a Auto. No borra píxeles. |
 | Guardar / Cancelar | Confirma o descarta el borrador del editor. |
@@ -110,7 +110,7 @@ Las instrucciones manuales de cambios se desactivan por encima de 64 colores no 
 
 ### Filamentos más cercanos
 
-Haz clic en una muestra opaca y elige **Filamentos más cercanos…** para ver los diez filamentos de referencia más próximos a ese color según el ΔE (CIEDE2000), del más cercano al menos. Los colores semitransparentes y transparentes no lo ofrecen. Los menús **Marca** y **Material** acotan la lista. Los colores de referencia proceden de las mismas cartas de colores de las marcas que las paletas de fabricantes.
+Haz clic en una muestra opaca y elige **Filamentos más cercanos…** para ver los diez filamentos de referencia más próximos a ese color según el ΔE (CIEDE2000), del más cercano al menos. Los colores semitransparentes y transparentes no lo ofrecen. Los menús **Marca** y **Material** acotan la lista. Los colores de referencia son los colores activados de las paletas de proveedores que has descargado, así que descarga primero las marcas que puedas comprar.
 
 Haz clic en una sugerencia para elegirla para ese color y vuelve a hacer clic para quitarla. Puedes elegir filamentos para varios colores; **Filamentos elegidos** los enumera y la imagen los previsualiza todos en vivo. **Aplicar** sustituye cada píxel totalmente opaco de cada color elegido por el color de su filamento a resolución completa, en un solo paso de deshacer; los píxeles semitransparentes con el mismo RGB se quedan como están. Mientras una herramienta de retoque o de bordes está abierta, la vista previa se oculta y **Aplicar** espera a que la cierres. **Borrar** descarta las elecciones, igual que cualquier otro cambio en la imagen. **Guardar como paleta** guarda los colores de los filamentos elegidos, con sus nombres de marca y color, como paleta personalizada; los filamentos con el mismo color hexadecimal se guardan una sola vez. Tus paletas marcadas y el número de colores no cambian, así que marca la nueva paleta en la lista **Paleta** cuando quieras usarla.
 

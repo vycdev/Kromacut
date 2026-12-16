@@ -11,7 +11,7 @@ Auto-paint prezice aspectul straturilor subțiri de filament suprapuse și alege
 
 Auto-paint este prima filă din 3D, iar utilizatorii noi încep cu ea. Kromacut reține dacă ai folosit ultima dată **Auto-paint** sau **Manual**. Setează [dimensiunea fizică, înălțimile straturilor și lățimea efectivă a liniei](3d-mode#3d-print-settings), adaugă filamente pe care le poți încărca efectiv, așteaptă calculul, apoi **Generează modelul 3D**. Datele de intrare se recalculează automat; geometria afișată se actualizează doar la generare.
 
-Cât timp nu ai încă filamente, lista goală oferă [șabloanele](#templates) furnizorilor ca punct de plecare. Încărcarea unuia completează lista; elimină culorile pe care nu le ai și calibrează înainte de imprimare.
+Cât timp nu ai încă filamente, alege **Răsfoiește profilurile comunității** pentru a descărca un [profil al comunității](#community-profiles) sau adaugă propriile role.
 
 ## Palete mari și anulare
 
@@ -44,20 +44,23 @@ Comportamentul măsurat al canalelor influențează atât culoarea prezisă, câ
 
 | Acțiune | Rezultat |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Salvează modificările în profilul curent** | Suprascrie profilul editabil cu setul curent. Dezactivat dacă nu există modificări, nu este selectat un profil sau este selectat un șablon. |
-| **Salvează ca profil nou** | Introdu un nume nevid pentru salvare separată, inclusiv pentru șabloane modificate. |
-| **Redenumește profilul selectat** | Schimbă eticheta fără a schimba filamentele. Indisponibil pentru șabloane sau fără profil selectat. |
-| **Importă profil din fișier** | Citește `.kfil` nativ, `.kapp` vechi, JSON sau CSV/TSV de role HueForge acceptat. |
+| **Salvează modificările în profilul curent** | Suprascrie profilul selectat cu setul curent. Dezactivat dacă nu există modificări sau nu este selectat un profil. |
+| **Salvează ca profil nou** | Introdu un nume nevid pentru a salva setul curent ca profil separat. |
+| **Redenumește profilul selectat** | Schimbă eticheta fără a schimba filamentele. Indisponibil fără profil selectat. |
+| **Importă profil → Din fișier…** | Citește `.kfil` nativ, `.kapp` vechi, JSON sau CSV/TSV de role HueForge acceptat. |
+| **Importă profil → Profiluri ale comunității…** | Descarcă un profil distribuit de alți utilizatori. Consultă [Profiluri ale comunității](#community-profiles). |
 | **Exportă filamentele curente ca fișier .kfil** | Exportă setul curent. Desktop deschide Salvează ca; browserul folosește fluxul său de descărcare. Anularea nu schimbă calibrarea. |
-| **Șterge profilul selectat** | Elimină profilul salvat. Exportă mai întâi o copie de siguranță dacă este necesar. Șabloanele nu pot fi șterse. |
+| **Șterge profilul selectat** | Elimină profilul salvat. Exportă mai întâi o copie de siguranță dacă este necesar. |
 
 Datele de aspect aparțin unei configurații exacte de filamente. Cât timp profilul selectat are editări nesalvate, datele sale de aspect nu sunt transmise către Auto-paint. Exportarea editărilor creează un profil denumit separat, fără date de aspect incompatibile din vechiul set. Calibrarea HD activă pentru fiecare filament este separată de datele matricelor și probelor la nivel de profil. Consultă [compatibilitatea profilurilor și gestionarea importului](settings-and-controls#filament-profile-files).
 
-### Șabloane
+### Profiluri ale comunității
 
-**Bambu Lab PLA Basic** — Șabloanele furnizorilor oferă culori publicate, nume, mărci și valori HD estimate. Sunt doar pentru citire. Elimină culorile pe care nu le ai, calibrează, apoi **Salvează ca profil nou**. Culorile de referință ale furnizorilor nu garantează aspectul unui lot sau într-o anumită lumină. Șabloanele sunt neoficiale, nu recomandări din partea furnizorilor.
+**Importă profil → Profiluri ale comunității…** afișează profilurile de filament distribuite prin depozitul GitHub al Kromacut. **Descarcă** salvează unul ca profil propriu și îl selectează; apoi funcționează offline și poate fi editat ca orice alt profil. Fiecare intrare arată imprimanta, duza, înălțimile straturilor, fundalul și iluminarea cu care a fost măsurată.
 
-**Snapmaker U1 · SnapSpeed PLA** — Cele patru matrice au fost măsurate pe un U1 cu PLA SnapSpeed alb, negru, galben și roșu, cu straturi de 0,08 mm și primul strat de 0,2 mm. Alege **Folosește 0,08 mm** pentru a aplica această calibrare. Salvează sau exportă șablonul nemodificat pentru a păstra toate cele 4.096 de măsurători. Verifică nuanțele cu rolele tale.
+Fostele șabloane încorporate se află tot acolo. **Snapmaker U1 · SnapSpeed PLA** include patru matrice măsurate pe un U1 cu PLA alb, negru, galben și roșu, cu straturi de 0,08 mm și primul strat de 0,2 mm; setează aceleași înălțimi de strat pentru a le folosi. **Bambu Lab PLA Basic (estimated)** folosește culori publicate și valori HD estimate: elimină culorile pe care nu le ai și calibrează-ți rolele.
+
+Consultă [Profiluri și palete ale comunității](community-profiles) pentru semnificația detaliilor și pentru când să-ți faci propria calibrare.
 
 ## Potrivirea standard
 

@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "kind": "estimated",
+  "brand": "Bambu Lab",
+  "line": "PLA Basic",
+  "material": "PLA",
+  "filaments": [
+    {
+      "id": "bambu-pla-basic/jade-white",
+      "color": "Jade White"
+    },
+    {
+      "id": "bambu-pla-basic/beige",
+      "color": "Beige"
+    },
+    {
+      "id": "bambu-pla-basic/light-gray",
+      "color": "Light Gray"
+    },
+    {
+      "id": "bambu-pla-basic/silver",
+      "color": "Silver"
+    },
+    {
+      "id": "bambu-pla-basic/gray",
+      "color": "Gray"
+    },
+    {
+      "id": "bambu-pla-basic/magenta",
+      "color": "Magenta"
+    },
+    {
+      "id": "bambu-pla-basic/pink",
+      "color": "Pink"
+    },
+    {
+      "id": "bambu-pla-basic/hot-pink",
+      "color": "Hot Pink"
+    },
+    {
+      "id": "bambu-pla-basic/orange",
+      "color": "Orange"
+    },
+    {
+      "id": "bambu-pla-basic/pumpkin-orange",
+      "color": "Pumpkin Orange"
+    },
+    {
+      "id": "bambu-pla-basic/gold",
+      "color": "Gold"
+    },
+    {
+      "id": "bambu-pla-basic/sunflower-yellow",
+      "color": "Sunflower Yellow"
+    },
+    {
+      "id": "bambu-pla-basic/yellow",
+      "color": "Yellow"
+    },
+    {
+      "id": "bambu-pla-basic/bright-green",
+      "color": "Bright Green"
+    },
+    {
+      "id": "bambu-pla-basic/bambu-green",
+      "color": "Bambu Green"
+    },
+    {
+      "id": "bambu-pla-basic/mistletoe-green",
+      "color": "Mistletoe Green"
+    },
+    {
+      "id": "bambu-pla-basic/bronze",
+      "color": "Bronze"
+    },
+    {
+      "id": "bambu-pla-basic/cocoa-brown",
+      "color": "Cocoa Brown"
+    },
+    {
+      "id": "bambu-pla-basic/brown",
+      "color": "Brown"
+    },
+    {
+      "id": "bambu-pla-basic/maroon-red",
+      "color": "Maroon Red"
+    },
+    {
+      "id": "bambu-pla-basic/red",
+      "color": "Red"
+    },
+    {
+      "id": "bambu-pla-basic/turquoise",
+      "color": "Turquoise"
+    },
+    {
+      "id": "bambu-pla-basic/cyan",
+      "color": "Cyan"
+    },
+    {
+      "id": "bambu-pla-basic/blue",
+      "color": "Blue"
+    },
+    {
+      "id": "bambu-pla-basic/cobalt-blue",
+      "color": "Cobalt Blue"
+    },
+    {
+      "id": "bambu-pla-basic/purple",
+      "color": "Purple"
+    },
+    {
+      "id": "bambu-pla-basic/indigo-purple",
+      "color": "Indigo Purple"
+    },
+    {
+      "id": "bambu-pla-basic/blue-grey",
+      "color": "Blue Grey"
+    },
+    {
+      "id": "bambu-pla-basic/dark-gray",
+      "color": "Dark Gray"
+    },
+    {
+      "id": "bambu-pla-basic/black",
+      "color": "Black"
+    }
+  ],
+  "contributor": "vycdev",
+  "source": {
+    "url": "https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf",
+    "kind": "manufacturer",
+    "checkedOn": "2026-11-19",
+    "redistribution": "Existing chart transcription. The manufacturer did not specify a license on the chart."
+  }
+}

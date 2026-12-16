@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { kmeansImageData, mapImageToPalette } from '../src/lib/algorithms.ts';
-import { SUPPLIER_PALETTES } from '../src/data/supplierFilaments.ts';
+import { SUPPLIER_PALETTES } from './helpers/communityData.ts';
 import {
     KEEP_DETAIL,
     PALETTE_GAP_DELTA_E,

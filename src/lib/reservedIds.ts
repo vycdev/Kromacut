@@ -1,11 +1,10 @@
 /**
- * Reserved id prefixes for built-in (non-user) palettes and profiles.
- * User data loaded from storage or imported from files must never carry
- * these prefixes — they would shadow built-ins and become undeletable.
+ * Id prefixes. `tpl_` was reserved for the former built-in profile templates: user data must
+ * never carry it. `sup_` marks supplier palettes, which are now downloaded from the community
+ * catalog and saved with that id so older projects find them.
  */
 
 export const SUPPLIER_PALETTE_PREFIX = 'sup_';
 export const TEMPLATE_PROFILE_PREFIX = 'tpl_';
 
-export const isSupplierPaletteId = (id: string) => id.startsWith(SUPPLIER_PALETTE_PREFIX);
 export const isTemplateProfileId = (id: string) => id.startsWith(TEMPLATE_PROFILE_PREFIX);

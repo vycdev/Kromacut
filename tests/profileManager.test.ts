@@ -21,7 +21,6 @@ import {
     repairDuplicateFilamentIds,
     type AutoPaintProfile,
 } from '../src/lib/profileManager.ts';
-import { TEMPLATE_PROFILES } from '../src/data/supplierFilaments.ts';
 import { testWithStorage } from './helpers/memoryStorage.ts';
 import { makeFrontlitCalibration } from './helpers/appearanceFixtures.ts';
 
@@ -739,7 +738,8 @@ test('loading a filament rejects non-positive hiding distances', () => {
 });
 
 test('profile import re-assigns ids that collide with reserved template ids', () => {
-    const template = TEMPLATE_PROFILES[0];
+    // Ids the built-in templates used stay reserved for user data.
+    const template = { id: 'tpl_bambu-pla-basic' };
     const incoming = [
         makeProfile({
             id: template.id,
@@ -749,7 +749,7 @@ test('profile import re-assigns ids that collide with reserved template ids', ()
         }),
     ];
 
-    const reserved = new Set(TEMPLATE_PROFILES.map((p) => p.id));
+    const reserved = new Set(['tpl_bambu-pla-basic']);
     const result = importProfiles([], incoming, reserved);
 
     assert.equal(result.imported.length, 1);
@@ -782,7 +782,7 @@ test('profile import keeps non-reserved ids unchanged', () => {
         }),
     ];
 
-    const reserved = new Set(TEMPLATE_PROFILES.map((p) => p.id));
+    const reserved = new Set(['tpl_bambu-pla-basic']);
     const result = importProfiles([], incoming, reserved);
 
     assert.equal(result.imported[0].id, 'user-profile-1');

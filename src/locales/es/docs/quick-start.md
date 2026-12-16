@@ -63,7 +63,7 @@ Usa **Manual** para controlar directamente los colores de la imagen reducida. El
 
 Para una primera prueba de pintura automática:
 
-1. Añade los filamentos que realmente vayas a usar. Si la lista está vacía, puedes cargar desde ella una plantilla de proveedor y luego quitar los colores que no tengas. Consulta [Plantillas](auto-paint#templates).
+1. Añade los filamentos que realmente vayas a usar. Si la lista está vacía, puedes descargar desde ella un perfil de la comunidad y luego quitar los colores que no tengas. Consulta [Perfiles de la comunidad](auto-paint#community-profiles).
 2. Define cada color de filamento con la mayor precisión posible.
 3. Define su **HD**. Haz clic en el chip de estado del filamento: **Estimar HD a partir del color** sirve para experimentar, y **Convertir desde TD…** convierte un valor TD convencional (≈10 veces la HD); las distancias calibradas suelen dar los mejores resultados.
 4. Deja **Altura máxima** en **Auto** al principio.

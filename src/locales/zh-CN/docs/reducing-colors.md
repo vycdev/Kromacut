@@ -56,13 +56,13 @@ description: 了解两阶段减色流程、固定调色板，以及重新着色�
 
 使用固定调色板应用后，如果图像中至少四分之一的部分与每种已启用的调色板颜色相差都超过ΔE 20，就会显示提示，例如：“图像中有 32% 的部分在此调色板中没有相近的颜色，主要是深色调。可考虑添加深色耗材。”任何匹配都无法找回调色板缺少的色调，添加或启用更接近的颜色才可以。该提示仅供参考：它不会改变任何内容，并会在撤销、任何其他图像编辑，或勾选的调色板及其颜色更改后消失。该百分比只计算可见像素，以算法步骤之后的状态为准。
 
-**供应商调色板**是耗材名称及十六进制颜色的非官方参考集合。十六进制值来自此处注明的来源，可能与制造商页面上的颜色不同。这些调色板不保证当前产品供应情况或打印颜色准确度。例如，Bambu参考颜色使用[Bambu Lab耗材十六进制色表](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf)。Kromacut与制造商没有隶属关系，也未获其认可。
+**供应商调色板**是耗材名称及十六进制颜色的非官方参考集合。它们并非内置：请在**调色板**卡片中打开**导入**菜单，选择**社区调色板…**，然后下载您使用的系列。参阅[社区配置与调色板](community-profiles#downloading-a-supplier-palette)。十六进制值来自此处注明的来源，可能与制造商页面上的颜色不同。这些调色板不保证当前产品供应情况或打印颜色准确度。例如，Bambu参考颜色使用[Bambu Lab耗材十六进制色表](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf)。Kromacut与制造商没有隶属关系，也未获其认可。
 
 可在制造商的产品页面查看颜色名称。 [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
 
 Polymaker、Prusament 和 SUNLU 调色板的颜色值来自 [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9)。ELEGOO PLA (RFID) 的颜色值来自 [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data)。两个来源均采用 MIT 许可证。
 
-内置和供应商调色板只读。克隆后可自定义。实际耗材卷及叠层表现请单独使用[耗材校准](calibration-theory)。
+内置调色板只读；克隆后可自定义。下载的供应商调色板归您所有，可以编辑。实际耗材卷及叠层表现请单独使用[耗材校准](calibration-theory)。
 
 ## 自定义调色板
 
@@ -75,7 +75,7 @@ Polymaker、Prusament 和 SUNLU 调色板的颜色值来自 [Open Filament Datab
 | 眼睛开关 | 禁用已保存颜色而不删除。必须保留至少一种有效颜色处于启用状态。 |
 | 移除行 | 删除该行；不能删除最后一行。 |
 | 克隆 | 将非自动调色板复制为可编辑自定义调色板，保留名称及禁用标记。 |
-| 导入 | 读取`.kpal`文件并报告导入、覆盖、重复或重命名项目。适用时仅勾选第一个导入调色板。 |
+| 导入 | **从文件…** 读取`.kpal`文件并报告导入、覆盖、重复或重命名项目。适用时仅勾选第一个导入调色板。**社区调色板…** 下载供应商调色板。 |
 | 导出 | 将所选自定义调色板保存为`.kpal`，包括名称及禁用颜色。内置调色板需先克隆才能导出可编辑副本。 |
 | 删除选中调色板 | 移除已保存调色板并取消勾选；若没有其他勾选项，调色板恢复为自动。不擦除图像像素。 |
 | 保存 / 取消 | 提交或丢弃编辑器草稿。 |
@@ -110,7 +110,7 @@ Polymaker、Prusament 和 SUNLU 调色板的颜色值来自 [Open Filament Datab
 
 ### 最接近的耗材
 
-点击一个不透明色块并选择**最接近的耗材…**，即可按 ΔE（CIEDE2000）列出与该颜色最接近的十种参考耗材，最接近的排在最前。半透明和透明颜色不提供此选项。**品牌**和**材料**菜单可缩小列表范围。参考色与厂商调色板来自相同的品牌色卡。
+点击一个不透明色块并选择**最接近的耗材…**，即可按 ΔE（CIEDE2000）列出与该颜色最接近的十种参考耗材，最接近的排在最前。半透明和透明颜色不提供此选项。**品牌**和**材料**菜单可缩小列表范围。参考色是您已下载的供应商调色板中已启用的颜色，因此请先下载您能买到的品牌。
 
 点击某个建议即可为该颜色选择它，再次点击则取消选择。你可以为多种颜色选择耗材；**已选耗材**会列出它们，图像会实时预览所有选择。**应用**会以全分辨率把每种所选颜色的所有完全不透明像素替换为其耗材颜色，作为一个撤销步骤；相同 RGB 的半透明像素保持不变。修饰或边缘工具打开时，预览会隐藏，**应用**会等到你关闭该工具。**清除**会放弃这些选择，对图像的任何其他更改也会放弃它们。**另存为调色板**会把所选耗材颜色连同品牌和颜色名称保存为自定义调色板；相同十六进制颜色的耗材只保存一次。已勾选的调色板和颜色数量保持不变，想使用新调色板时请在**调色板**列表中勾选它。
 

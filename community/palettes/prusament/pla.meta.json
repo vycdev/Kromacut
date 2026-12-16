@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "brand": "Prusament",
+  "line": "PLA",
+  "material": "PLA",
+  "contributor": "vycdev",
+  "source": {
+    "url": "https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9/data/prusament/PLA/pla",
+    "kind": "community",
+    "checkedOn": "2026-11-19",
+    "redistribution": "MIT"
+  },
+  "manufacturerUrl": "https://prusament.com/materials/pla/",
+  "colorUrls": [
+    "https://www.prusa3d.com/product/prusament-pla-anthracite-grey-1kg",
+    "https://www.prusa3d.com/product/prusament-pla-army-green-1kg/",
+    "https://www.prusa3d.com/product/prusament-pla-azure-blue-1kg/",
+    "https://www.prusa3d.com/product/prusament-pla-blood-red-1kg/",
+    "https://www.prusa3d.com/product/prusament-pla-chalky-blue-1kg",
+    "https://www.prusa3d.com/product/prusament-pla-gentleman-s-grey-1kg/",
+    "https://www.prusa3d.com/product/prusament-pla-gravity-grey-1kg/",
+    "https://www.prusa3d.com/product/prusament-pla-jet-black-1kg-refill/",
+    "https://www.prusa3d.com/product/prusament-pla-lipstick-red-1kg/",
+    "https://www.prusa3d.com/product/prusament-pla-noctua-beige-1kg-nfc/",
+    "https://www.prusa3d.com/product/prusament-pla-noctua-brown-1kg-nfc/",
+    "https://www.prusa3d.com/product/prusament-pla-opal-green-1kg/",
+    "https://www.prusa3d.com/product/prusament-pla-pearl-mouse-1kg/",
+    "https://www.prusa3d.com/product/prusament-pla-pineapple-yellow-1kg/",
+    "https://www.prusa3d.com/product/prusament-pla-pistachio-green-1kg",
+    "https://www.prusa3d.com/product/prusament-pla-pristine-white-1kg/",
+    "https://www.prusa3d.com/product/prusament-pla-prusa-orange-1kg/",
+    "https://www.prusa3d.com/product/prusament-pla-prusa-pro-green-1kg/",
+    "https://www.prusa3d.com/product/prusament-pla-simply-green-1kg/",
+    "https://www.prusa3d.com/product/prusament-pla-vanilla-white-1kg/"
+  ]
+}

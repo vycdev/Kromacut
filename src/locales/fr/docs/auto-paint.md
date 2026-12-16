@@ -11,7 +11,7 @@ La peinture automatique prédit l’apparence de fines couches de filament super
 
 La peinture automatique est le premier onglet du mode 3D, et les nouveaux utilisateurs commencent par elle. Kromacut retient si vous avez utilisé en dernier **Peinture automatique** ou **Manuel**. Définissez les [dimensions physiques, hauteurs de couche et largeur de ligne effective](3d-mode#3d-print-settings), ajoutez les filaments que vous pouvez réellement charger, attendez le calcul, puis cliquez sur **Générer le modèle 3D**. Les entrées relancent automatiquement le calcul ; la géométrie affichée n’est actualisée qu’à la génération.
 
-Tant que vous n’avez aucun filament, la liste vide propose les [modèles](#templates) de fournisseurs comme point de départ. En charger un remplit la liste ; retirez les couleurs que vous ne possédez pas et étalonnez avant d’imprimer.
+Tant que vous n’avez aucun filament, choisissez **Parcourir les profils de la communauté** pour télécharger un [profil de la communauté](#community-profiles), ou ajoutez vos propres bobines.
 
 ## Grandes palettes et annulation
 
@@ -44,20 +44,23 @@ Charger un profil enregistré remplace le jeu de filaments de travail. **Modific
 
 | Action | Résultat |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Enregistrer les modifications du profil actuel** | Remplace le profil modifiable par le jeu actuel. Désactivé sans changement, sans profil sélectionné ou avec un modèle sélectionné. |
-| **Enregistrer comme nouveau profil** | Saisissez un nom non vide pour enregistrer séparément, y compris les modèles modifiés. |
-| **Renommer le profil sélectionné** | Change son étiquette sans modifier les filaments. Indisponible pour les modèles ou sans profil sélectionné. |
-| **Importer un profil depuis un fichier** | Lit les formats natifs `.kfil`, anciens `.kapp`, JSON ou CSV/TSV de bobines HueForge pris en charge. |
+| **Enregistrer les modifications du profil actuel** | Remplace le profil sélectionné par le jeu actuel. Désactivé sans changement ou sans profil sélectionné. |
+| **Enregistrer comme nouveau profil** | Saisissez un nom non vide pour enregistrer le jeu actuel comme profil distinct. |
+| **Renommer le profil sélectionné** | Change son étiquette sans modifier les filaments. Indisponible sans profil sélectionné. |
+| **Importer → Depuis un fichier…** | Lit les formats natifs `.kfil`, anciens `.kapp`, JSON ou CSV/TSV de bobines HueForge pris en charge. |
+| **Importer → Profils de la communauté…** | Télécharge un profil partagé par d’autres utilisateurs. Consultez [Profils de la communauté](#community-profiles). |
 | **Exporter les filaments actuels en fichier .kfil** | Exporte le jeu actuel. Sur ordinateur, ouvre Enregistrer sous ; dans le navigateur, suit le téléchargement habituel. Annuler ne change pas l’étalonnage. |
-| **Supprimer le profil sélectionné** | Retire le profil enregistré. Exportez une sauvegarde d’abord si nécessaire. Les modèles ne peuvent pas être supprimés. |
+| **Supprimer le profil sélectionné** | Retire le profil enregistré. Exportez une sauvegarde d’abord si nécessaire. |
 
 Les observations d’apparence appartiennent à une configuration exacte de filaments. Tant qu’un profil sélectionné comporte des modifications non enregistrées, ses observations d’apparence sauvegardées ne sont pas transmises à la peinture automatique. Exporter ces modifications crée un profil nommé séparément, sans les observations incompatibles de l’ancien jeu. L’étalonnage HD actif par filament est distinct des observations de matrice et d’épreuve au niveau du profil. Consultez la [compatibilité des profils et la gestion des imports](settings-and-controls#filament-profile-files).
 
-### Modèles
+### Profils de la communauté
 
-**Bambu Lab PLA Basic** — Les modèles de fournisseurs apportent les couleurs annoncées, noms, marques et HD estimées. Ils sont en lecture seule. Retirez les couleurs que vous ne possédez pas, étalonnez, puis choisissez **Enregistrer comme nouveau profil**. Les couleurs de référence ne constituent aucune garantie pour un lot ou une condition d’observation. Les modèles sont non officiels et ne constituent pas une approbation du fournisseur.
+**Importer → Profils de la communauté…** liste les profils de filaments partagés via le dépôt GitHub de Kromacut. **Télécharger** en enregistre un comme votre propre profil et le sélectionne ; il fonctionne ensuite hors ligne et se modifie comme n’importe quel autre profil. Chaque entrée indique l’imprimante, la buse, les hauteurs de couche, le fond et l’éclairage avec lesquels elle a été mesurée.
 
-**Snapmaker U1 · SnapSpeed PLA** — Les quatre matrices ont été mesurées sur une U1 avec du PLA SnapSpeed blanc, noir, jaune et rouge, des couches de 0,08 mm et une première couche de 0,2 mm. Choisissez **Utiliser 0,08 mm** pour appliquer la calibration. Enregistrez ou exportez le modèle sans modification pour conserver les 4 096 mesures. Vérifiez les couleurs avec vos bobines.
+Les anciens modèles intégrés s’y trouvent aussi. **Snapmaker U1 · SnapSpeed PLA** comprend quatre matrices mesurées sur une U1 avec du PLA blanc, noir, jaune et rouge, des couches de 0,08 mm et une première couche de 0,2 mm ; réglez les mêmes hauteurs de couche pour les utiliser. **Bambu Lab PLA Basic (estimated)** utilise les couleurs annoncées et des valeurs HD estimées : retirez les couleurs que vous ne possédez pas et étalonnez vos bobines.
+
+Consultez [Profils et palettes de la communauté](community-profiles) pour comprendre ces informations et savoir quand étalonner les vôtres.
 
 ## Correspondance standard
 

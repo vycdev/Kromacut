@@ -15,6 +15,10 @@
     "title": "Fluxuri de calibrare",
     "description": "Alege un instrument de calibrare, înțelege comenzile sale și află ce măsurători se aplică următoarei imprimări."
   },
+  "community-profiles": {
+    "title": "Profiluri și palete ale comunității",
+    "description": "Descarcă profiluri de filament și palete de la producători distribuite de alți utilizatori și află când să-ți faci propria calibrare."
+  },
   "dedithering-cleanup": {
     "title": "Eliminarea ditheringului și curățarea",
     "description": "Eliminarea ditheringului, curățarea culorilor și previzualizarea după diametrul duzei cu unirea zonelor înguste, cu efectele lor asupra punctelor, marginilor, transparenței și detaliilor imprimabile."

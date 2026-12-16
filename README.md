@@ -103,7 +103,7 @@ same code as the app, print one JSON document with `--json` and return stable ex
 npm ci
 npm run cli -- inspect photo.jpg --json
 npm run cli -- process photo.jpg --max-size 800 --colors 8 -o reduced.png
-npm run cli -- export reduced.png --profile tpl_bambu-pla-basic -o print.3mf --instructions print.txt
+npm run cli -- export reduced.png --profile bambu-lab/pla-basic/chart-estimated -o print.3mf --instructions print.txt
 ```
 
 See the [command line guide](docs/CLI.md) for every command, the JSON output and example agent
@@ -160,6 +160,8 @@ Build artifacts are written to `src-tauri/target/release/bundle/`. See [TAURI.md
 ## Contributing
 
 Bug reports, feature suggestions, and pull requests are welcome. Use [GitHub Issues](https://github.com/vycdev/Kromacut/issues), and discuss larger changes before starting work.
+
+Measured a filament? Share the profile so others can print with it: [community/README.md](community/README.md) explains how.
 
 Read [AGENTS.md](AGENTS.md) for repository guidance and testing expectations. The [Changelog](CHANGELOG.md) tracks releases and upcoming changes.
 

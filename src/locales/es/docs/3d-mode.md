@@ -113,9 +113,9 @@ La tarjeta agrupa sus ajustes en **Filamentos**, **Tamaño**, **Correspondencia 
 
 Los perfiles guardan conjuntos nombrados y evidencia compatible. Las ediciones sin guardar no se escriben automáticamente en el seleccionado. Consulta [Filamentos y perfiles](auto-paint#filament-profiles) y [Archivos de perfil](settings-and-controls#filament-profile-files).
 
-### Plantillas
+### Perfiles de la comunidad
 
-Elige **Bambu Lab PLA Basic** para colores de referencia o **Snapmaker U1 · SnapSpeed PLA** para apilamientos medidos a 0,08 mm. Consulta [Plantillas](auto-paint#templates) para la calibración y las copias editables.
+**Importar → Perfiles de la comunidad…** descarga perfiles de filamento compartidos por otros usuarios, como **Snapmaker U1 · SnapSpeed PLA** con pilas medidas a 0,08 mm. Consulta [Perfiles de la comunidad](auto-paint#community-profiles).
 
 ## Altura máxima
 

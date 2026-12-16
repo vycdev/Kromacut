@@ -1,0 +1,93 @@
+{
+  "id": "example-measured-profile",
+  "name": "Example Brand Test PLA (test fixture)",
+  "version": 3,
+  "filaments": [
+    {
+      "id": "example-white",
+      "color": "#ffffff",
+      "td": 0.7522667613405599,
+      "calibration": {
+        "opacityLayers": 10,
+        "layerHeight": 0.08,
+        "firstLayerHeight": 0.2,
+        "td": [
+          0.7522667613405599,
+          0.7522667613405599,
+          0.7522667613405599
+        ],
+        "tdSingleValue": 0.7522667613405599,
+        "jnd": 2,
+        "baseColor": "#000000",
+        "confidence": 0.5000000000000001,
+        "basis": "frontlit",
+        "calibrationDate": "2026-11-26T17:38:03.430Z",
+        "reads": [
+          {
+            "baseColor": "#000000",
+            "opacityLayers": 10,
+            "mergeLayers": 6
+          }
+        ],
+        "channelSource": "heuristic",
+        "jndSource": "default",
+        "fitModelVersion": "selectivity-v1",
+        "fitDiagnostics": {
+          "modelVersion": "selectivity-v1",
+          "quickSelectivityStrength": 0.5,
+          "selectivityStrength": 0.5,
+          "selectivityRange": [
+            0.5,
+            0.5
+          ],
+          "opacityRmsLayers": 1.1641532182693481e-9,
+          "mergeReadCount": 1,
+          "mergeRmsLayers": 1
+        },
+        "filamentColor": "#ffffff"
+      },
+      "name": "White",
+      "brand": "Example Brand"
+    },
+    {
+      "id": "example-yellow",
+      "color": "#f7c100",
+      "td": 0.5196972388875277,
+      "calibration": {
+        "opacityLayers": 7,
+        "layerHeight": 0.08,
+        "firstLayerHeight": 0.2,
+        "td": [
+          0.5196972388875277,
+          0.4689993322134638,
+          0.2020159877522508
+        ],
+        "tdSingleValue": 0.5196972388875277,
+        "jnd": 2,
+        "baseColor": "#000000",
+        "confidence": 0.9,
+        "basis": "frontlit",
+        "calibrationDate": "2026-11-26T17:38:03.430Z",
+        "channelSource": "heuristic",
+        "jndSource": "default",
+        "fitModelVersion": "selectivity-v1",
+        "fitDiagnostics": {
+          "modelVersion": "selectivity-v1",
+          "quickSelectivityStrength": 0.5,
+          "selectivityStrength": 0.5,
+          "selectivityRange": [
+            0.5,
+            0.5
+          ],
+          "opacityRmsLayers": 0,
+          "mergeReadCount": 0
+        },
+        "filamentColor": "#f7c100"
+      },
+      "name": "Yellow",
+      "brand": "Example Brand"
+    }
+  ],
+  "createdAt": 0,
+  "updatedAt": 0
+}

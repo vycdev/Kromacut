@@ -1,0 +1,41 @@
+{
+  "id": "sup_sunlu-pla-classic",
+  "name": "SUNLU PLA Classic",
+  "version": 2,
+  "colors": [
+    "#000000",
+    "#F4364C",
+    "#7D4016",
+    "#808080",
+    "#F0EC74",
+    "#A8D5BA",
+    "#BAB86C",
+    "#608AFF",
+    "#E364CD",
+    "#EEEDF2",
+    "#F0EA02",
+    "#F2D4D7",
+    "#00B5E2",
+    "#FF8A00",
+    "#FFFFFF"
+  ],
+  "colorNames": [
+    "Black",
+    "Cherry Red",
+    "Chocolate",
+    "Grey",
+    "Lemon Yellow",
+    "Mint Green",
+    "Olive Green",
+    "Pri-Cyan",
+    "Pri-Magenta",
+    "Pri-White",
+    "Pri-Yellow",
+    "Sakura Pink",
+    "Sky Blue",
+    "Sunny Orange",
+    "White"
+  ],
+  "createdAt": 1795046400000,
+  "updatedAt": 1795046400000
+}

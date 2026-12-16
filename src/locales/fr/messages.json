@@ -94,7 +94,7 @@
     "saveFailed": "Impossible d’enregistrer les modifications du profil. Les profils existants et la sélection restent inchangés ; libérez de l’espace de stockage du navigateur puis réessayez.",
     "backgroundSaveFailed": "Les dernières modifications du profil n’ont pas pu être enregistrées et seront perdues à la fermeture de Kromacut. Exportez vos profils pour les conserver, puis libérez de l’espace de stockage du navigateur.",
     "storageDegraded": "Vos profils enregistrés n’ont pas pu être chargés cette fois-ci, la liste peut donc sembler vide. Redémarrez Kromacut pour les retrouver ; les profils enregistrés maintenant seront conservés à côté.",
-    "estimated": "{{name}} chargé — les distances de masquage sont estimées à partir de la couleur. Étalonnez avant d’imprimer.",
+    "estimated": "{{name}} chargé. Étalonnez avant d’imprimer.",
     "unsavedExport": "Les modifications non enregistrées des filaments ont été exportées comme nouveau profil sans données d’étalonnage incompatibles.",
     "exportFailed": "Impossible d’exporter le profil de filaments. Réessayez de l’enregistrer.",
     "proofNeedsProfile": "Enregistrez un profil de filaments nommé avant de suivre une épreuve de palette",
@@ -116,7 +116,8 @@
     "matrixDeleteSave": "Enregistrez ou annulez les modifications des filaments avant de supprimer cette matrice d’empilements",
     "matrixDeleteFailed": "Impossible de conserver la suppression de la matrice d’empilements",
     "importSaveFailed": "Impossible d’enregistrer l’importation. Les profils existants restent inchangés ; libérez de l’espace de stockage du navigateur puis réessayez.",
-    "none": "Aucun profil trouvé"
+    "none": "Aucun profil trouvé",
+    "downloaded": "{{name}} téléchargé."
   },
   "palettes": {
     "newSaveFailed": "Impossible d’enregistrer la nouvelle palette. Les palettes existantes restent inchangées ; libérez de l’espace de stockage du navigateur puis réessayez.",
@@ -127,7 +128,8 @@
     "cloned": "Copiée sous le nom « {{name}} »",
     "invalid": "Fichier de palette non valide",
     "exportFailed": "Impossible d’exporter la palette. Veuillez réessayer de l’enregistrer.",
-    "none": "Aucune palette trouvée"
+    "none": "Aucune palette trouvée",
+    "downloaded": "{{name}} téléchargé."
   },
   "calibration": {
     "readRequired": "Saisissez au moins une lecture d’opacité.",

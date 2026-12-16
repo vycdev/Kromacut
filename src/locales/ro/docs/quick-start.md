@@ -63,7 +63,7 @@ Folosește **Manual** când vrei control direct asupra culorilor imaginii reduse
 
 Pentru prima utilizare Auto-paint:
 
-1. Adaugă filamentele cu care intenționezi efectiv să imprimi. Dacă lista este goală, poți încărca în schimb din ea un șablon de furnizor, apoi să elimini culorile pe care nu le ai. Vezi [Șabloane](auto-paint#templates).
+1. Adaugă filamentele cu care intenționezi efectiv să imprimi. Dacă lista este goală, poți descărca în schimb din ea un profil al comunității, apoi să elimini culorile pe care nu le ai. Vezi [Profiluri ale comunității](auto-paint#community-profiles).
 2. Setează cât mai precis culoarea fiecărui filament.
 3. Setează **HD** pentru fiecare filament. Dă clic pe cipul de stare al filamentului: **Estimează HD din culoare** este potrivită pentru experimente, iar **Convertește din TD…** convertește o valoare TD convențională (≈10× HD); distanțele de acoperire calibrate dau de obicei cele mai bune rezultate.
 4. Lasă inițial **Înălțime maximă** pe **Auto**.
