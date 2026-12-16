@@ -7,18 +7,18 @@ description: Planifica asignaciones de filamentos, recargas de cabezales y expor
 
 # Impresión multicabezal
 
-El modo multicabezal reorganiza la pila imprimible elegida por [Auto-paint](auto-paint). Cada región de la imagen puede usar un filamento distinto en la misma capa. Varios cabezales mantienen los filamentos disponibles entre recargas manuales; el análisis busca mejores coincidencias de color previstas y planifica las recargas necesarias. Puede haber menos pausas, pero no está garantizado.
+El modo multicabezal reorganiza la pila imprimible elegida por la [pintura automática](auto-paint). Cada región de la imagen puede usar un filamento distinto en la misma capa. Varios cabezales mantienen los filamentos disponibles entre recargas manuales; el análisis busca mejores coincidencias de color previstas y planifica las recargas necesarias. Puede haber menos pausas, pero no está garantizado.
 
 ## Requisitos
 
-- Usa **Auto-paint** con al menos un filamento en su lista y activa el **Modo multicabezal**.
+- Usa **Pintura automática** con al menos un filamento en su lista y activa el **Modo multicabezal**.
 - Elige **2–8 cabezales** y una **Profundidad de búsqueda**, y pulsa **Crear modelo 3D**. El análisis necesita al menos dos filamentos disponibles para formar una ventana útil.
 
 Al activar el modo multicabezal se desactivan **Pintura plana** y **Pilas por región**, y al activar cualquiera de las dos se desactiva el modo multicabezal. Calibra los filamentos que realmente tienes; consulta [Teoría de calibración](calibration-theory). El modo, el número de cabezales y la profundidad de búsqueda se recuerdan entre sesiones. Vuelve a crear el modelo tras cambiar los datos.
 
 ## Tramos y ventanas
 
-Un **tramo** es un bloque continuo de capas que usan un solo filamento en la pila de Auto-paint. Su grosor procede del resultado imprimible de Auto-paint, incluidas la calibración y las restricciones de altura, no solo del brillo de la imagen original.
+Un **tramo** es un bloque continuo de capas que usan un solo filamento en la pila de la pintura automática. Su grosor procede del resultado imprimible de la pintura automática, incluidas la calibración y las restricciones de altura, no solo del brillo de la imagen original.
 
 Una **ventana** abarca N tramos consecutivos. N está limitado por el número de cabezales elegido, los filamentos disponibles y los tramos por encima del primero, que siempre conserva su filamento; los cabezales que no se necesitan quedan marcados como **VACÍO** en el programa de cabezales. El análisis selecciona ventanas útiles sin solapamientos; no agrupa automáticamente todos los tramos. Los tramos fuera de las ventanas seleccionadas conservan su filamento previsto y se incluyen en el programa de cabezales.
 
@@ -44,7 +44,7 @@ Dentro del presupuesto de cada profundidad se prueban todas las combinaciones. L
 
 Antes de la búsqueda, Kromacut agrupa la paleta en los colores objetivo que intentará reproducir. El control **Agrupación de colores** determina cómo:
 
-- **Por capa (actual)** — los colores asignados a la misma capa de impresión en el resultado de Auto-paint se combinan en un único objetivo. Por tanto, tonos diferentes pueden compartir un objetivo. Hay como máximo un grupo objetivo por capa ocupada.
+- **Por capa (actual)** — los colores asignados a la misma capa de impresión en el resultado de la pintura automática se combinan en un único objetivo. Por tanto, tonos diferentes pueden compartir un objetivo. Hay como máximo un grupo objetivo por capa ocupada.
 - **Por color (tono)** — los tonos distintos pueden mantenerse como objetivos separados en sus capas de impresión originales. Las paletas grandes se reducen dentro de un límite de grupos, conservando al menos un grupo por capa ocupada; nunca se combinan colores de capas diferentes.
 
 La agrupación por color no garantiza un menor error de color ni más colores impresos. Los resultados dependen de la imagen, la calibración de los filamentos, el número de cabezales y las ventanas seleccionadas. Las estimaciones rápidas de mezclas proponen una lista limitada de candidatos. Los órdenes seleccionados y las rutas finales de las regiones se evalúan con el modelo completo de apariencia calibrada y CIEDE2000 ponderado por uso, usando los colores originales de cada grupo. La construcción puede tardar más. Los colores imprimibles siguen limitados por los filamentos y sus pilas físicas.

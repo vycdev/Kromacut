@@ -15,9 +15,9 @@ Sem filamentos, a lista vazia oferece os [modelos de perfil](#templates) dos for
 
 ## Paletas grandes e cancelamento
 
-O tempo de pesquisa depende das cores de destino distintas, não apenas das dimensões. A partir de 1024 cores, a correspondência melhorada apresenta orientações e aguarda **Iniciar Auto-paint**. Para fotografias, experimente primeiro **2D → Definições de quantização → Aplicar** com 16–32 cores. Desativar o **Limite total de repetições** ou escolher **Rápido** e **Compacto** também reduz o trabalho; estas escolhas podem alterar o resultado. O atalho configura as três opções e aguarda o início. As cores não são reduzidas automaticamente. O limiar é um aviso baseado em pesquisas Equilibrado com repetições medidas, não um limite de tempo; paletas mais pequenas também podem ser lentas com pesquisas mais profundas ou mais filamentos.
+O tempo de pesquisa depende das cores de destino distintas, não apenas das dimensões. A partir de 1024 cores, a correspondência melhorada apresenta orientações e aguarda **Iniciar pintura automática**. Para fotografias, experimente primeiro **2D → Definições de quantização → Aplicar** com 16–32 cores. Desativar o **Limite total de repetições** ou escolher **Rápido** e **Compacto** também reduz o trabalho; estas escolhas podem alterar o resultado. O atalho configura as três opções e aguarda o início. As cores não são reduzidas automaticamente. O limiar é um aviso baseado em pesquisas Equilibrado com repetições medidas, não um limite de tempo; paletas mais pequenas também podem ser lentas com pesquisas mais profundas ou mais filamentos.
 
-Durante a pesquisa de filamentos, **Cancelar Auto-paint** termina o processo em segundo plano. A pesquisa fica parada até **Iniciar Auto-paint** ou uma alteração das definições. Alterar as definições ou mudar para 2D também cancela o trabalho ativo. O progresso é aproximado, não uma estimativa de tempo. O cancelamento não cria um modelo novo; a pré-visualização anterior pode continuar visível. Após o cálculo, escolha **Gerar modelo 3D**.
+Durante a pesquisa de filamentos, **Cancelar pintura automática** termina o processo em segundo plano. A pesquisa fica parada até **Iniciar pintura automática** ou uma alteração das definições. Alterar as definições ou mudar para 2D também cancela o trabalho ativo. O progresso é aproximado, não uma estimativa de tempo. O cancelamento não cria um modelo novo; a pré-visualização anterior pode continuar visível. Após o cálculo, escolha **Gerar modelo 3D**.
 
 ## Entradas de filamento
 
@@ -235,14 +235,14 @@ Ative **Pilhas por região** para dar a cada cor da imagem a sua própria pilha 
 
 ## Camada de base
 
-Em **Base**, **Camada de base** adiciona uma primeira camada de um filamento do teu perfil sob todo o modelo, por exemplo um verso preto ou branco uniforme. A base tem a espessura de uma primeira camada, com a altura de **Primeira camada** com que o modelo é criado; na Pintura plana virada para baixo, é arredondada para cima para camadas normais inteiras. O Auto-paint planeia as suas próprias cores por cima: a primeira cor já não tem de ser uma fundação opaca, por isso a base pode transparecer através das camadas finas, e as cores previstas têm isso em conta. **Nenhuma** não adiciona base, como antes. Se eliminares o filamento da base do perfil, a escolha volta a Nenhuma.
+Em **Base**, **Camada de base** adiciona uma primeira camada de um filamento do teu perfil sob todo o modelo, por exemplo um verso preto ou branco uniforme. A base tem a espessura de uma primeira camada, com a altura de **Primeira camada** com que o modelo é criado; na Pintura plana virada para baixo, é arredondada para cima para camadas normais inteiras. A pintura automática planeia as suas próprias cores por cima: a primeira cor já não tem de ser uma fundação opaca, por isso a base pode transparecer através das camadas finas, e as cores previstas têm isso em conta. **Nenhuma** não adiciona base, como antes. Se eliminares o filamento da base do perfil, a escolha volta a Nenhuma.
 
-- Escolher o filamento com que o Auto-paint começaria de qualquer forma não muda nada, porque esse filamento já é a fundação.
-- A base funciona com todos os métodos de impressão do Auto-paint. Com a sequência de trocas partilhada, a impressão começa no filamento da base. Na Pintura plana virada para cima é a camada de baixo, e na Pintura plana virada para baixo é o verso da placa, impresso por último. As pilhas por região e o modo multicabeças mantêm-na como primeira camada de cada cor.
+- Escolher o filamento com que a pintura automática começaria de qualquer forma não muda nada, porque esse filamento já é a fundação.
+- A base funciona com todos os métodos de impressão da pintura automática. Com a sequência de trocas partilhada, a impressão começa no filamento da base. Na Pintura plana virada para cima é a camada de baixo, e na Pintura plana virada para baixo é o verso da placa, impresso por último. As pilhas por região e o modo multicabeças mantêm-na como primeira camada de cada cor.
 - O filamento oculto nunca substitui a base. Só imprime camadas ocultas acima dela.
 - **Altura máxima** inclui a base.
 
-Mudar a base volta a executar o Auto-paint, por isso os resultados são atualizados e o modelo fica marcado como desatualizado. As instruções de impressão acrescentam uma caixa **Camada de base** que indica o filamento da base.
+Mudar a base volta a executar a pintura automática, por isso os resultados são atualizados e o modelo fica marcado como desatualizado. As instruções de impressão acrescentam uma caixa **Camada de base** que indica o filamento da base.
 
 ## Filamento para material oculto
 
@@ -253,11 +253,11 @@ No interior de uma impressão, as camadas de cima podem esconder totalmente o ma
 - No modo multicabeças, o filamento oculto vai para uma cabeça livre. Sem cabeça livre, vai para uma cabeça cujo filamento essas camadas já não precisam, e o plano das cabeças acrescenta um ponto de troca depois dessas camadas. Se não sobrar nenhuma cabeça livre, essas camadas mantêm o seu próprio filamento, e a linha sob a opção indica-o.
 - A linha sob a opção mostra que parte do modelo o filamento oculto imprime e quantas trocas ou trocas de ferramenta acrescenta ou poupa. Também avisa quando uma camada tem mais filamentos do que **Máx. de filamentos por camada**.
 
-Mudar o filamento oculto marca o modelo como desatualizado sem voltar a executar o Auto-paint, por isso volte a gerá-lo para o aplicar. A pré-visualização 3D mostra essas partes na cor dele, e o intervalo de camadas mostra-as dentro do modelo. As instruções de impressão acrescentam uma caixa **Filamento oculto** que indica o que carregar, exceto com a sequência de trocas partilhada, em que o plano de trocas inclui o filamento oculto.
+Mudar o filamento oculto marca o modelo como desatualizado sem voltar a executar a pintura automática, por isso volte a gerá-lo para o aplicar. A pré-visualização 3D mostra essas partes na cor dele, e o intervalo de camadas mostra-as dentro do modelo. As instruções de impressão acrescentam uma caixa **Filamento oculto** que indica o que carregar, exceto com a sequência de trocas partilhada, em que o plano de trocas inclui o filamento oculto.
 
 ## Impressão multicabeças
 
-Ativa o modo multicabeças no Auto-paint e escolhe 2–8 cabeças e uma profundidade de pesquisa. Ao criar o modelo, a ordem dos filamentos é analisada em segundo plano e cada região da imagem recebe o seu próprio filamento em cada camada. A pré-visualização mostra a mistura simulada; as cores físicas mostram o filamento real. O modo multicabeças e o Flat Paint excluem-se mutuamente.
+Ativa o modo multicabeças na pintura automática e escolhe 2–8 cabeças e uma profundidade de pesquisa. Ao criar o modelo, a ordem dos filamentos é analisada em segundo plano e cada região da imagem recebe o seu próprio filamento em cada camada. A pré-visualização mostra a mistura simulada; as cores físicas mostram o filamento real. O modo multicabeças e a pintura plana excluem-se mutuamente.
 
 Ativar **Modo multicabeças** desativa **Pintura plana** e **Pilhas por região**, e ativar qualquer uma destas opções desativa **Modo multicabeças**. Uma nota breve junto ao interruptor indica que modo foi desativado.
 

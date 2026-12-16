@@ -322,6 +322,7 @@
     },
     "40_build_export_snapshot": {
       "imagePrintSettings": 240,
+      "manualOrAutoPaint": 240,
       "trimTheViewToInspect": 236,
       "completeBuiltGeometry": 244
     },
@@ -429,6 +430,7 @@
     },
     "40_build_export_snapshot": {
       "imagePrintSettings": 240,
+      "manualOrAutoPaint": 240,
       "build3DModel": 208,
       "label2InspectTheBuild": 228,
       "trimTheViewToInspect": 236,
@@ -890,6 +892,7 @@
     "40_build_export_snapshot": {
       "imagePrintSettings": 240,
       "filamentsCalibration": 240,
+      "manualOrAutoPaint": 240,
       "build3DModel": 208,
       "label2InspectTheBuild": 228,
       "trimTheViewToInspect": 236,
