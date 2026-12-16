@@ -1,15 +1,12 @@
 import { useImageEditGuard } from './useImageEditGuard';
 import { countImageColors } from '../lib/algorithms';
-import { quantizeAlgorithmFor, quantizeImageData, type QuantizeOp } from '../lib/quantizeImage';
+import { quantizeImageData, type QuantizeOp } from '../lib/quantizeImage';
+import { quantizedSwatches, resolveQuantizeApply, type QuantizeTarget } from '../lib/quantizeApply';
 import { recordHistoryOp } from '../lib/historySteps';
 import { colorPassesForApply, type WasmColorPasses } from '../lib/colorPassesWasm';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
 import { loadWasmKernels, retireWasmKernels } from '../lib/wasmKernels';
-import { ALL_BUILTIN_PALETTES } from '../data/palettes';
-import { enabledColors } from '../lib/paletteManager';
-import { selectedPaletteColors } from '../lib/paletteSelection';
 import type { CustomPalette } from '../types';
-import { rgbToHsl } from '../lib/color';
 import { decodeImage } from '../lib/decodeImage';
 import {
     clampProgress,
@@ -20,7 +17,6 @@ import {
 import type { CanvasPreviewHandle } from '../types/workspace';
 import { canvasToPngBlob } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
-import { autoAlgorithmWeight } from '../lib/algorithmWeight';
 import type { AppliedPaletteGap, PaletteGap } from '../lib/paletteMapping';
 
 interface Params {
@@ -80,11 +76,6 @@ const ALGORITHM_LABELS: Record<QuantizeOp['algorithm'], string> = {
     none: 'Preparing source colors',
     posterize: 'Posterizing colors',
 };
-
-/** Where the quantized colors end up: a palette, or Auto's count. */
-type QuantizeTarget =
-    | { kind: 'fixed-palette'; colors: string[] }
-    | { kind: 'auto'; finalColors: number };
 
 function quantizePostLabel(target: QuantizeTarget) {
     if (target.kind === 'fixed-palette') return 'Mapping to selected palette';
@@ -160,31 +151,19 @@ export function useQuantize({
         bump(0.1);
         await yieldFrame();
         if (!current()) return;
-        // Resolve the target first: it decides the intermediate palette size (Algorithm Weight),
-        // which is chosen automatically rather than set by the user. The checked palettes map to
-        // their enabled colors combined; when none can be found or none has enabled colors, the
-        // Apply falls back to Auto's count.
         const paletteIds = selectedPaletteIds;
-        const namedPaletteColors = selectedPaletteColors(paletteIds, [
-            ...ALL_BUILTIN_PALETTES,
-            ...customPalettes.map((p) => ({ id: p.id, colors: enabledColors(p) })),
-        ]);
-        const target: QuantizeTarget =
-            namedPaletteColors.length > 0
-                ? { kind: 'fixed-palette', colors: namedPaletteColors }
-                : { kind: 'auto', finalColors };
-        const weight = autoAlgorithmWeight(
+        const { target, op } = resolveQuantizeApply({
             algorithm,
-            target.kind === 'fixed-palette'
-                ? { kind: 'fixed-palette' }
-                : { kind: 'auto', finalColors: target.finalColors }
-        );
+            finalColors,
+            selectedPaletteIds: paletteIds,
+            customPalettes,
+            keepDetail,
+        });
         const wasm = await quantizeWasmPasses();
         if (!current()) return;
         // Algorithm progress maps from 0.10 to 0.65.
         // The algorithm functions now accept { onProgress } and yield internally.
-        const resolvedAlgorithm = quantizeAlgorithmFor(algorithm);
-        const algorithmLabel = ALGORITHM_LABELS[resolvedAlgorithm];
+        const algorithmLabel = ALGORITHM_LABELS[op.algorithm];
         const algoEnd = quantizeAlgorithmProgress(1);
         const algoProgress = (f: number) => {
             reportStep(2, algorithmLabel, f);
@@ -200,15 +179,6 @@ export function useQuantize({
             bump(quantizePostProgress(f));
         };
         const measured: { gap: PaletteGap | null } = { gap: null };
-        const op: QuantizeOp = {
-            type: 'quantize',
-            algorithm: resolvedAlgorithm,
-            weight,
-            target:
-                target.kind === 'auto'
-                    ? { kind: 'auto', finalColors: target.finalColors }
-                    : { kind: 'palette', colors: target.colors, keepDetail },
-        };
         const finished = await quantizeImageData(data, op, {
             wasm,
             isCurrent: current,
@@ -246,7 +216,6 @@ export function useQuantize({
             const swatchLabel = 'Collecting final swatches';
             reportStep(4, swatchLabel, 0);
             const dd = data.data;
-            const SWATCH_CAP = 2 ** 14;
             const total = dd.length / 4;
             const colors = await countImageColors(
                 dd,
@@ -257,39 +226,7 @@ export function useQuantize({
                 { wasm }
             );
             if (!current()) return;
-            let transparentCount = total;
-            for (const { count } of colors) transparentCount -= count;
-            // Most used first; the sort is stable, so equal counts keep first-appearance order.
-            const topLocal = [...colors]
-                .sort((a, b) => b.count - a.count)
-                .slice(0, Math.min(colors.length, SWATCH_CAP))
-                .map(({ key, count }) => {
-                    const r = (key >> 16) & 0xff;
-                    const g = (key >> 8) & 0xff;
-                    const b = key & 0xff;
-                    const hex =
-                        '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
-                    return { hex, hsl: rgbToHsl(r, g, b), count };
-                });
-            topLocal.sort((a, b) => {
-                if (a.hsl.h !== b.hsl.h) return a.hsl.h - b.hsl.h;
-                if (a.hsl.s !== b.hsl.s) return b.hsl.s - a.hsl.s;
-                return b.hsl.l - a.hsl.l;
-            });
-            const structured = topLocal.map((t) => ({
-                hex: t.hex,
-                a: 255,
-                count: t.count,
-                isTransparent: false,
-            }));
-            if (transparentCount > 0) {
-                structured.push({
-                    hex: '#000000',
-                    a: 0,
-                    count: transparentCount,
-                    isTransparent: true,
-                });
-            }
+            const structured = quantizedSwatches(colors, total);
             if (!current()) return;
             onImmediateSwatches(structured);
             reportStep(4, swatchLabel, 1);
