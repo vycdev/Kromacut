@@ -220,6 +220,20 @@ test('validateImageFile refuses a truncated PNG before decoding it', async () =>
     });
 });
 
+test('validateImageFile refuses a PNG with damaged image data that the decoder accepts', async () => {
+    // Bytes flipped inside the first IDAT chunk, as in #289. Current Firefox and WebKit
+    // decode this to a blank image, as the stubs do here.
+    const damaged = new Uint8Array(rocco);
+    const firstIdat = Buffer.from(rocco).indexOf('IDAT');
+    for (let i = firstIdat + 40; i < firstIdat + 50; i++) damaged[i] ^= 0xff;
+    await withBrowserStubs({}, async (urls, decodes) => {
+        const result = await validateImageFile(png(damaged));
+        assert.deepEqual(result, { ok: false, reason: 'undecodable' });
+        assert.deepEqual(decodes, { images: 0, bitmaps: 1, closedBitmaps: 1 });
+        assert.deepEqual(urls.revoked, urls.created);
+    });
+});
+
 test('validateImageFile refuses raster files createImageBitmap rejects', async () => {
     await withBrowserStubs({ bitmapRejects: true }, async (urls) => {
         const result = await validateImageFile(png(rocco));

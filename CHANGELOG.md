@@ -33,6 +33,7 @@ All notable changes to Kromacut are documented in this file.
 
 - Rebuilding the 3D preview or opening another project releases the previous model's graphics resources, including materials used for color-accurate inspection.
 - Palette Proof and Stack Matrix edits now report an error if another tab has removed the active profile or changed its filaments before the edit is applied.
+- **Damaged PNGs are refused in every browser (#289).** A PNG whose image data is damaged but whose end marker is intact opened as a blank image in current Firefox (white) and in WebKit, including the macOS and Linux desktop apps (transparent). Every browser and desktop app now shows **Couldn't open image** and keeps the current image, as Chromium already did. Imports check the PNG's header, palette and image data checksums, inflate the image data to confirm every row is there, and check each row's filter type, while the browser decodes the file. Following Chromium, a bad checksum on metadata chunks, IEND or later APNG frames is still accepted. On a 16-megapixel, 31 MB PNG the check adds about 0.1–0.2 s to the import and never holds the page for more than about 25 ms at a time. The on-demand browser import check (`npm run test:e2e:firefox`) now also runs in WebKit and includes a damaged PNG.
 
 ## v4.4.0 - 2026-12-12
 
