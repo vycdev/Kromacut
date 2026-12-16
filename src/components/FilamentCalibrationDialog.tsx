@@ -1,6 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { i18n, translate } from '@/lib/i18n';
-import { translateRuntimeMessage } from '@/lib/runtimeMessages';
+import { translateMessage, translateRuntimeMessage } from '@/lib/runtimeMessages';
 /**
  * Frontlit Filament Calibration Dialog
  *
@@ -57,7 +57,7 @@ import {
     predictFrontlitColor,
     predictOpacityLayersForTds,
     solveOpacityTransmission,
-    getConfidenceLabel,
+    confidenceLabelMessage,
     getConfidenceColor,
     OPACITY_JND,
     type FrontlitCalibration,
@@ -308,7 +308,9 @@ export function FilamentCalibrationDialog({
             const selected: typeof pool = [];
             const anchor =
                 pool.find((candidate) => candidate.base.id === darkestFilamentId) ??
-                [...pool].sort((a, b) => hexLuminance(a.base.color) - hexLuminance(b.base.color))[0];
+                [...pool].sort(
+                    (a, b) => hexLuminance(a.base.color) - hexLuminance(b.base.color)
+                )[0];
             selected.push(anchor);
 
             while (selected.length < targetCount && selected.length < pool.length) {
@@ -1507,8 +1509,8 @@ export function FilamentCalibrationDialog({
                                                     getConfidenceColor(calibration.confidence)
                                                 )}
                                             >
-                                                {translateRuntimeMessage(
-                                                    getConfidenceLabel(calibration.confidence)
+                                                {translateMessage(
+                                                    confidenceLabelMessage(calibration.confidence)
                                                 )}
                                             </div>
                                             {calibration.fitDiagnostics && (
@@ -1537,7 +1539,7 @@ export function FilamentCalibrationDialog({
 
                                 {errorText && (
                                     <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-600 dark:text-amber-400">
-                                        {translateRuntimeMessage(errorText)}
+                                        {translateMessage(errorText)}
                                     </p>
                                 )}
 

@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { formatColorSeparationStatus } from '../src/lib/colorSeparationStatus.ts';
+import { englishT } from '../src/lib/i18n.ts';
 import type { ColorSeparationReport } from '../src/lib/autoPaint.ts';
+
+const englishStatus = (value: ColorSeparationReport, extraRepeatCount = 0) =>
+    formatColorSeparationStatus(value, extraRepeatCount, englishT);
 
 function report(overrides: Partial<ColorSeparationReport> = {}): ColorSeparationReport {
     return {
@@ -28,14 +32,14 @@ function report(overrides: Partial<ColorSeparationReport> = {}): ColorSeparation
 
 test('separation status explains that unmatched colors are dropped and merged', () => {
     assert.equal(
-        formatColorSeparationStatus(report()),
+        englishStatus(report()),
         '1/2 colors preserved within ΔE 6 · 1 color dropped and merged into a preserved color · 1 printable surface color used from 1 available · worst preserved ΔE 4 · no repeated filament runs needed'
     );
 });
 
 test('separation status reports available capacity without treating a merged color as preserved', () => {
     assert.equal(
-        formatColorSeparationStatus(
+        englishStatus(
             report({
                 printableColorCount: 2,
                 mappedWithinThresholdCount: 1,
@@ -52,7 +56,7 @@ test('separation status reports available capacity without treating a merged col
 
 test('separation status keeps unmapped colors separate from over-limit mappings', () => {
     assert.equal(
-        formatColorSeparationStatus(
+        englishStatus(
             report({
                 requestedColorCount: 1,
                 printableColorCount: 0,

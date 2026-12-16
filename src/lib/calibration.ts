@@ -16,6 +16,8 @@
 
 import { blendSrgbChannel } from './colorSpace.ts';
 import { deltaE2000 } from './colorDifference.ts';
+import { messageCode } from './messageCode.ts';
+import type { MessageCode } from '../types/index.ts';
 
 // ============================================================================
 // Types
@@ -86,7 +88,7 @@ export interface FrontlitCalibration {
 
 export type FrontlitCalibrationResult =
     | { ok: true; calibration: FrontlitCalibration }
-    | { ok: false; error: string };
+    | { ok: false; error: MessageCode };
 
 export interface FrontlitCalibrationInput {
     filamentColor: string;
@@ -1077,7 +1079,7 @@ function multiReadConfidence(
 
 function normalizeInputReads(
     input: FrontlitCalibrationInput
-): { ok: true; reads: FrontlitCalibrationRead[] } | { ok: false; error: string } {
+): { ok: true; reads: FrontlitCalibrationRead[] } | { ok: false; error: MessageCode } {
     const rawReads =
         input.reads && input.reads.length > 0
             ? input.reads
@@ -1091,7 +1093,7 @@ function normalizeInputReads(
               : [];
 
     if (rawReads.length === 0) {
-        return { ok: false, error: 'Enter at least one opacity read.' };
+        return { ok: false, error: messageCode('messages:calibration.readRequired') };
     }
 
     const reads: FrontlitCalibrationRead[] = [];
@@ -1100,7 +1102,7 @@ function normalizeInputReads(
         if (!read) {
             return {
                 ok: false,
-                error: 'Each opacity read needs a valid base color and layer count.',
+                error: messageCode('messages:calibration.invalidRead'),
             };
         }
         reads.push(read);
@@ -1133,13 +1135,13 @@ export function computeFrontlitCalibration(
     const baseColor = anchorRead.baseColor;
 
     if (!Number.isFinite(opacityLayers) || opacityLayers < 1) {
-        return { ok: false, error: 'Opacity layer count must be at least 1.' };
+        return { ok: false, error: messageCode('messages:calibration.layerCount') };
     }
     if (!Number.isFinite(layerHeight) || layerHeight <= 0) {
-        return { ok: false, error: 'Layer height must be a positive number.' };
+        return { ok: false, error: messageCode('messages:calibration.layerHeight') };
     }
     if (!Number.isFinite(firstLayerHeight) || firstLayerHeight <= 0) {
-        return { ok: false, error: 'First-layer height must be a positive number.' };
+        return { ok: false, error: messageCode('messages:calibration.firstLayerHeight') };
     }
 
     for (const read of reads) {
@@ -1147,14 +1149,14 @@ export function computeFrontlitCalibration(
         if (tStar === undefined || tStar <= 0 || tStar >= 1) {
             return {
                 ok: false,
-                error: 'Too little contrast with one selected base to calibrate. Pick a base with stronger contrast for this filament.',
+                error: messageCode('messages:calibration.contrast'),
             };
         }
     }
 
     const fit = fitChannelTdsForReads(filamentColor, reads, layerHeight, jnd, input.maxLayers);
     if (!fit) {
-        return { ok: false, error: 'Could not fit a calibration from these reads.' };
+        return { ok: false, error: messageCode('messages:calibration.fitFailed') };
     }
     const channelSource: FrontlitChannelSource = reads.length > 1 ? 'constrained' : 'heuristic';
     const td = fit.td;
@@ -1370,12 +1372,30 @@ export function computeProfileConfidence(profile: {
     return clamp(confidence, 0, 1);
 }
 
+export type ConfidenceLevel = 'excellent' | 'good' | 'fair' | 'low';
+
+export function getConfidenceLevel(confidence: number): ConfidenceLevel {
+    if (confidence >= CONFIDENCE_THRESHOLD_EXCELLENT) return 'excellent';
+    if (confidence >= CONFIDENCE_THRESHOLD_GOOD) return 'good';
+    if (confidence >= 0.5) return 'fair';
+    return 'low';
+}
+
+const CONFIDENCE_LABELS: Record<ConfidenceLevel, 'Excellent' | 'Good' | 'Fair' | 'Low'> = {
+    excellent: 'Excellent',
+    good: 'Good',
+    fair: 'Fair',
+    low: 'Low',
+};
+
+/** English confidence label, as the command line and result summaries report it. */
+export function getConfidenceLabel(confidence: number): 'Excellent' | 'Good' | 'Fair' | 'Low' {
+    return CONFIDENCE_LABELS[getConfidenceLevel(confidence)];
+}
+
 /** Confidence label for UI display. */
-export function getConfidenceLabel(confidence: number): string {
-    if (confidence >= CONFIDENCE_THRESHOLD_EXCELLENT) return 'Excellent';
-    if (confidence >= CONFIDENCE_THRESHOLD_GOOD) return 'Good';
-    if (confidence >= 0.5) return 'Fair';
-    return 'Low';
+export function confidenceLabelMessage(confidence: number): MessageCode {
+    return messageCode(`messages:confidence.${getConfidenceLevel(confidence)}`);
 }
 
 /** Confidence color (Tailwind classes) for UI display. */

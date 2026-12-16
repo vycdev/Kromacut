@@ -118,7 +118,7 @@ function check(file) {
             checkDisplayedExpression(node.expression);
         if (
             ts.isCallExpression(node) &&
-            ['t', 'translate', 'i18n.t'].includes(node.expression.getText(ast))
+            ['t', 'translate', 'i18n.t', 'messageCode'].includes(node.expression.getText(ast))
         ) {
             const key = node.arguments[0];
             if (key && ts.isStringLiteralLike(key))

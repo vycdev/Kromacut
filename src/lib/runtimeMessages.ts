@@ -1,4 +1,6 @@
+import type { RuntimeMessage } from '../types/index.ts';
 import { i18n } from './i18n.ts';
+import { renderMessageCode, type MessageTranslator } from './messageCode.ts';
 
 type MessagePattern = {
     key: string;
@@ -56,16 +58,27 @@ for (const namespace of ['messages', 'common', 'workspace', 'printing', 'calibra
 patterns.sort((left, right) => right.specificity - left.specificity);
 
 /**
- * Compatibility boundary for existing worker/status/error strings. Only explicitly
+ * A displayed message in the selected language: a message code through the catalog, legacy
+ * text through {@link translateRuntimeMessage}. Call at display time.
+ */
+export function translateMessage(message: RuntimeMessage): string {
+    return typeof message === 'string'
+        ? translateRuntimeMessage(message)
+        : renderMessageCode(message, i18n.t.bind(i18n) as unknown as MessageTranslator);
+}
+
+/**
+ * Compatibility boundary for legacy worker/status/error strings and stored English text; new
+ * lib and worker messages are message codes (see `messageCode.ts`). Only explicitly
  * catalogued complete messages are translated. Protocols and stored data stay English;
  * unknown OS errors, user content, filenames and diagnostic details remain untouched.
  * Call at display time so switching language does not restart a computation.
  */
 export function translateRuntimeMessage(message: string): string {
-    return translateMessage(message, 0);
+    return translateLegacy(message, 0);
 }
 
-function translateMessage(message: string, depth: number): string {
+function translateLegacy(message: string, depth: number): string {
     if (depth > 4) return message;
     const exact = exactMessages.get(message);
     if (exact) return translateCatalogMessage(exact, {});
@@ -92,7 +105,7 @@ function translateMessage(message: string, depth: number): string {
                     : ['label', 'error', 'message', 'details'].includes(name)
                       ? value
                             .split('; ')
-                            .map((part) => translateMessage(part, depth + 1))
+                            .map((part) => translateLegacy(part, depth + 1))
                             .join('; ')
                       : value;
         });

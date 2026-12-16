@@ -500,3 +500,22 @@ export interface RegionStackPlan {
     /** Usage-weighted mean CIEDE2000 of the chosen stacks. */
     deltaE: number;
 }
+
+/**
+ * A value a message code passes to its catalog template: text, a number, or another code
+ * (rendered in the same language first).
+ */
+export type MessageParam = string | number | MessageCode;
+
+/**
+ * A translatable message as lib and worker code hands it to the UI: a namespace-qualified
+ * catalog key such as `messages:instructions.swapPlan` and its `{{name}}` values. Render it
+ * with `t()` at display time so a language switch never reruns the work that produced it.
+ */
+export interface MessageCode {
+    key: string;
+    params?: Record<string, MessageParam>;
+}
+
+/** A displayed message: a code, or a legacy English string or OS/browser error text. */
+export type RuntimeMessage = string | MessageCode;

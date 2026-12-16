@@ -1,4 +1,6 @@
 import { createInstance } from 'i18next';
+import type { RuntimeMessage } from '../types/index.ts';
+import { renderMessage, type MessageTranslator } from './messageCode.ts';
 import common from '../locales/en/common.json' with { type: 'json' };
 import workspace from '../locales/en/workspace.json' with { type: 'json' };
 import printing from '../locales/en/printing.json' with { type: 'json' };
@@ -50,3 +52,14 @@ void i18n.init({
 
 /** Use in event handlers and non-React helpers, never in persistent model data. */
 export const translate = i18n.t.bind(i18n);
+
+/**
+ * The English catalog whatever the selected language. Text exports that must stay English (the
+ * command line, logs) render message codes with it.
+ */
+export const englishT = i18n.getFixedT('en') as unknown as MessageTranslator;
+
+/** A message code as English text, as the command line prints it. */
+export function formatEnglishMessage(message: RuntimeMessage): string {
+    return renderMessage(message, englishT);
+}

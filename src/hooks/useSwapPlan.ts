@@ -1,12 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { translateRuntimeMessage } from '../lib/runtimeMessages.ts';
 import {
     instructionHeadSchedule,
     instructionSwapPlan,
     instructionText,
     type PrintInstructionSettings,
 } from '../lib/printInstructionSettings.ts';
+import type { MessageTranslator } from '../lib/messageCode.ts';
 import type { SwapEntry } from '../lib/swapPlan.ts';
 import type { MultiHeadNozzleEntry, MultiHeadScheduleEvent } from '../lib/multiHeadSchedule.ts';
 
@@ -84,7 +84,7 @@ export function useSwapPlan(settings: UseSwapPlanOptions) {
     const buildInstructionsText = () =>
         instructionText(
             settings,
-            { t, translate: translateRuntimeMessage },
+            { t: t as unknown as MessageTranslator },
             { swapPlan, multiHeadPlan }
         );
 
