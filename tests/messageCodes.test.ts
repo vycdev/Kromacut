@@ -246,11 +246,11 @@ test('message codes: the command line prints the same English as before', () => 
     assert.equal(
         buildPrintInstructionsText(printCases.manual, ENGLISH_PRINTING),
         [
-            '3D Print Instructions',
+            '3D print instructions',
             '---------------------',
             'Layer height: 0.120 mm',
             'First layer height: 0.200 mm',
-            'Smooth Meshing: Medium',
+            'Smooth meshing: Medium',
             'Recommended: Layer loops: 1; Infill: 100%',
             '',
             'Start with color: #112233',
@@ -320,7 +320,7 @@ test('message codes: Palette Proof instructions keep their English text and tran
         const spec = buildPaletteProofSpec(snapshot);
         const english = buildPaletteProofPrintInstructions(snapshot, spec, 2).split('\n');
         assert.deepEqual(english.slice(0, 6), [
-            'Kromacut Palette Proof Print Instructions',
+            'Kromacut Palette Proof print instructions',
             '------------------------------------------',
             `Proof ID: ${spec.id}`,
             `Final stack: ${snapshot.fingerprint}`,
@@ -487,7 +487,7 @@ test('message errors: lib errors keep the English the command line printed befor
             merged: 2,
             error: messageCode('messages:separation.unavailable'),
         }).message,
-        'Could not uniquely preserve all 8 image colors within ΔE 2.5. 6 can be preserved; 2 would be dropped and merged. Worst preserved ΔE unavailable. Raise the Unique-match limit if less accurate matches are acceptable, increase Max Height or the total repeat limit, add a filament, or reduce the 2D palette.'
+        'Could not uniquely preserve all 8 image colors within ΔE 2.5. 6 can be preserved; 2 would be dropped and merged. Worst preserved ΔE unavailable. Raise the Unique-match limit if less accurate matches are acceptable, increase Max height or the total repeat limit, add a filament, or reduce the 2D palette.'
     );
 });
 
