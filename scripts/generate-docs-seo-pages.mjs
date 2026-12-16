@@ -94,7 +94,10 @@ function parseDocs(directory = docsDir) {
 function findBuiltAsset(prefix) {
     const assetsDir = path.join(distDir, 'assets');
     if (!existsSync(assetsDir)) return undefined;
-    const match = readdirSync(assetsDir).find((file) => file.startsWith(prefix));
+    // Images only: lazily loaded `?raw` diagram templates emit same-named JS chunks.
+    const match = readdirSync(assetsDir).find(
+        (file) => file.startsWith(prefix) && !/\.(?:js|css|map)$/.test(file)
+    );
     return match ? `/assets/${match}` : undefined;
 }
 
