@@ -380,6 +380,7 @@
         "estimate": "推定",
         "hdStatusMenu": "HDの状態：{{status}}",
         "hdActions": "遮蔽距離の操作",
+        "hdInputLabel": "{{name}} の遮蔽距離",
         "calibrateThisFilament": "このフィラメントを校正…",
         "estimateHdFromColor": "色からHDを推定",
         "convertFromTdMenu": "TDから変換…",
@@ -394,7 +395,8 @@
     "threeDColorRow": {
         "reorderColorDragHandle": "色の並べ替え用ドラッグハンドル",
         "dragToReorder": "ドラッグで並べ替え",
-        "colorSwatch": "色見本：{{hex}}"
+        "colorSwatch": "色見本：{{hex}}",
+        "heightSlider": "{{hex}} の高さ"
     },
     "runtime": {
         "preparingMeshInputs": "メッシュの入力を準備中",

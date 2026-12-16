@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { localizeDecimal } from '../lib/numberFormat';
 import type { TFunction } from 'i18next';
 import { translateRuntimeMessage } from '../lib/runtimeMessages';
 import React from 'react';
@@ -76,6 +77,8 @@ const LABEL_GROUP = 'flex min-w-0 items-center gap-1';
 const LABEL = 'cursor-pointer text-xs font-medium text-foreground';
 const SUBRULE = 'ml-1 border-l-2 border-border/60 pl-3';
 const SUBLIST = `${SUBRULE} space-y-2`;
+// A switched-off row or group fades once; its disabled controls don't fade a second time.
+const DIMMED = 'opacity-60 pointer-events-none [&_:disabled]:!opacity-100 [&_[data-disabled]]:!opacity-100';
 const ICON_BTN =
     'h-8 w-8 text-muted-foreground hover:text-primary cursor-pointer flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed';
 
@@ -124,7 +127,7 @@ function SwitchRow({
         <div
             className={
                 dimmed !== undefined
-                    ? `${ROW} transition-opacity ${dimmed ? 'opacity-40 pointer-events-none' : 'opacity-100'}`
+                    ? `${ROW} transition-opacity ${dimmed ? DIMMED : 'opacity-100'}`
                     : ROW
             }
         >
@@ -199,7 +202,7 @@ function SelectRow({
                 compact
                     ? 'flex items-center gap-2'
                     : dimmed !== undefined
-                      ? `${ROW} transition-opacity ${dimmed ? 'opacity-40 pointer-events-none' : 'opacity-100'}`
+                      ? `${ROW} transition-opacity ${dimmed ? DIMMED : 'opacity-100'}`
                       : ROW
             }
         >
@@ -1202,7 +1205,9 @@ export default function AutoPaintTab({
                                         step={0.1}
                                         value={autoPaintMaxHeight ?? ''}
                                         placeholder={
-                                            autoPaintResult?.totalHeight?.toFixed(1) ??
+                                            (autoPaintResult?.totalHeight !== undefined
+                                                ? localizeDecimal(autoPaintResult.totalHeight.toFixed(1), i18n.resolvedLanguage)
+                                                : undefined) ??
                                             t('autoPaintTab.auto')
                                         }
                                         onChange={(e) => {
@@ -1603,7 +1608,7 @@ export default function AutoPaintTab({
 
                             {/* Optimizer Settings */}
                             <div
-                                className={`space-y-2 transition-opacity ${enhancedColorMatch ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}
+                                className={`space-y-2 transition-opacity ${enhancedColorMatch ? 'opacity-100' : DIMMED}`}
                             >
                                 <SectionLabel>{t('autoPaintTab.sectionOptimizer')}</SectionLabel>
                                 <div className="space-y-2">

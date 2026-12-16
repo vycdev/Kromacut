@@ -414,6 +414,7 @@
     "estimate": "Estimativa",
     "hdStatusMenu": "Estado da HD: {{status}}",
     "hdActions": "Ações da distância de ocultação",
+    "hdInputLabel": "Distância de ocultação de {{name}}",
     "calibrateThisFilament": "Calibrar este filamento…",
     "estimateHdFromColor": "Estimar HD a partir da cor",
     "convertFromTdMenu": "Converter de TD…",
@@ -428,7 +429,8 @@
   "threeDColorRow": {
     "reorderColorDragHandle": "Reordenar cor — pega de arrastamento",
     "dragToReorder": "Arraste para reordenar",
-    "colorSwatch": "Amostra de cor: {{hex}}"
+    "colorSwatch": "Amostra de cor: {{hex}}",
+    "heightSlider": "Altura de {{hex}}"
   },
   "runtime": {
     "preparingMeshInputs": "A preparar os dados da malha",

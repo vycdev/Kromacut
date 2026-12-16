@@ -382,6 +382,7 @@
         "estimate": "Estimate",
         "hdStatusMenu": "HD status: {{status}}",
         "hdActions": "Hiding distance actions",
+        "hdInputLabel": "Hiding distance of {{name}}",
         "calibrateThisFilament": "Calibrate this filament…",
         "estimateHdFromColor": "Estimate HD from color",
         "convertFromTdMenu": "Convert from TD…",
@@ -396,7 +397,8 @@
     "threeDColorRow": {
         "reorderColorDragHandle": "Reorder color - drag handle",
         "dragToReorder": "Drag to reorder",
-        "colorSwatch": "Color swatch: {{hex}}"
+        "colorSwatch": "Color swatch: {{hex}}",
+        "heightSlider": "Height of {{hex}}"
     },
     "runtime": {
         "preparingMeshInputs": "Preparing mesh inputs",

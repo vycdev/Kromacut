@@ -140,7 +140,7 @@ export default function ProjectControls({
                         e.preventDefault();
                         if (!busy) setPending(null);
                     }}
-                    className="fixed inset-0 m-auto grid h-fit w-[min(32rem,calc(100vw-2rem))] gap-4 rounded-lg border bg-background p-6 text-foreground shadow-lg backdrop:bg-black/80"
+                    className="fixed inset-0 m-auto grid h-fit w-[min(32rem,calc(100vw-2rem))] gap-4 rounded-lg border bg-background p-6 text-foreground shadow-lg backdrop:bg-background/70 backdrop:backdrop-blur-sm"
                 >
                     <div className="flex flex-col space-y-2 text-center sm:text-left">
                         <h2 className="text-lg font-semibold">{pending.state.name}</h2>

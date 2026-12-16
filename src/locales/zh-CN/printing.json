@@ -380,6 +380,7 @@
         "estimate": "估算",
         "hdStatusMenu": "HD 状态：{{status}}",
         "hdActions": "遮盖距离操作",
+        "hdInputLabel": "{{name}} 的遮盖距离",
         "calibrateThisFilament": "校准此耗材…",
         "estimateHdFromColor": "根据颜色估算 HD",
         "convertFromTdMenu": "从TD转换…",
@@ -394,7 +395,8 @@
     "threeDColorRow": {
         "reorderColorDragHandle": "颜色排序拖动手柄",
         "dragToReorder": "拖动以调整顺序",
-        "colorSwatch": "色块：{{hex}}"
+        "colorSwatch": "色块：{{hex}}",
+        "heightSlider": "{{hex}} 的高度"
     },
     "runtime": {
         "preparingMeshInputs": "正在准备网格输入",

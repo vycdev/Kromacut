@@ -382,6 +382,7 @@
         "estimate": "अनुमान",
         "hdStatusMenu": "HD स्थिति: {{status}}",
         "hdActions": "अपारदर्शिता दूरी की क्रियाएँ",
+        "hdInputLabel": "{{name}} की अपारदर्शिता दूरी",
         "calibrateThisFilament": "इस फ़िलामेंट का अंशांकन करें…",
         "estimateHdFromColor": "रंग से HD अनुमानित करें",
         "convertFromTdMenu": "TD से बदलें…",
@@ -396,7 +397,8 @@
     "threeDColorRow": {
         "reorderColorDragHandle": "रंग का क्रम बदलने का ड्रैग हैंडल",
         "dragToReorder": "क्रम बदलने के लिए खींचें",
-        "colorSwatch": "रंग नमूना: {{hex}}"
+        "colorSwatch": "रंग नमूना: {{hex}}",
+        "heightSlider": "{{hex}} की ऊँचाई"
     },
     "runtime": {
         "preparingMeshInputs": "मेश इनपुट तैयार हो रहे हैं",

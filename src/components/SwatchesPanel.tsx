@@ -413,7 +413,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                     onKeyDown={(e) => {
                         if (e.key === 'Escape') closeModal();
                     }}
-                    className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm outline-none"
+                    className="fixed inset-0 bg-background/70 z-50 flex items-center justify-center p-4 backdrop-blur-sm outline-none"
                 >
                     <Card className="w-full max-w-sm border border-border/50 shadow-xl">
                         {/* Header */}
@@ -491,7 +491,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 </Button>
 
                                 <Button
-                                    className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
+                                    className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105 active:scale-95"
                                     onClick={() => {
                                         if (!openSwatch) return;
                                         let hex = pickerColor || '';

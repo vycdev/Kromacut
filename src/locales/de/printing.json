@@ -382,6 +382,7 @@
     "estimate": "Schätzung",
     "hdStatusMenu": "HD-Status: {{status}}",
     "hdActions": "Aktionen zur Deckdistanz",
+    "hdInputLabel": "Deckdistanz von {{name}}",
     "calibrateThisFilament": "Dieses Filament kalibrieren…",
     "estimateHdFromColor": "HD aus Farbe schätzen",
     "convertFromTdMenu": "Aus TD umrechnen…",
@@ -396,7 +397,8 @@
   "threeDColorRow": {
     "reorderColorDragHandle": "Farbreihenfolge ändern – Ziehgriff",
     "dragToReorder": "Zum Umordnen ziehen",
-    "colorSwatch": "Farbmuster: {{hex}}"
+    "colorSwatch": "Farbmuster: {{hex}}",
+    "heightSlider": "Höhe von {{hex}}"
   },
   "runtime": {
     "preparingMeshInputs": "Netzeingaben werden vorbereitet",

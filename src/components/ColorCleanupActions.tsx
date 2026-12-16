@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Merge, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -22,6 +22,7 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
     // The draft stays as typed; only an in-range value updates the threshold, and blur
     // normalizes the field.
     const [thresholdText, setThresholdText] = useState(String(merge.threshold));
+    const mergeToggle = useRef<HTMLButtonElement>(null);
 
     if (unavailable === 'noImage') return null;
     const preview = merge.preview;
@@ -49,6 +50,14 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
         <div
             className="mt-3 flex flex-col gap-2 rounded-lg border border-border p-2.5"
             data-testid="color-cleanup"
+            onKeyDown={(e) => {
+                // Escape closes Merge small colors while focus is in this box, like the other
+                // cleanup tools, and returns focus to its button.
+                if (e.key !== 'Escape' || !merge.open || e.defaultPrevented) return;
+                e.preventDefault();
+                merge.setOpen(false);
+                mergeToggle.current?.focus();
+            }}
         >
             <div className="text-xs font-semibold text-foreground">{t('colorCleanup.title')}</div>
             <div className="flex flex-wrap gap-2">
@@ -64,6 +73,7 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                     {t('colorCleanup.cleanEdges')}
                 </Button>
                 <Button
+                    ref={mergeToggle}
                     size="sm"
                     variant="outline"
                     className="flex-1"
@@ -125,9 +135,8 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                             {t('colorCleanup.mergeUnder')}
                         </Label>
                         <div className="flex items-center gap-1">
-                            <Input
+                            <NumberInput
                                 id="merge-threshold"
-                                type="number"
                                 inputMode="decimal"
                                 min={MERGE_THRESHOLD_MIN}
                                 max={MERGE_THRESHOLD_MAX}
@@ -192,6 +201,9 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                                   lines: preview.keptLines,
                               })
                             : t('colorCleanup.keepThinLinesHint')}
+                        {preview && preview.keptGrown > 0
+                            ? ` ${t('colorCleanup.mergeKeptGrown', { count: preview.keptGrown })}`
+                            : null}
                     </p>
                     <Button
                         size="sm"

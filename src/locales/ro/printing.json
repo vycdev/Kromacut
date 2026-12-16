@@ -414,6 +414,7 @@
     "estimate": "Estimare",
     "hdStatusMenu": "Stare HD: {{status}}",
     "hdActions": "Acțiuni pentru distanța de acoperire",
+    "hdInputLabel": "Distanța de acoperire pentru {{name}}",
     "calibrateThisFilament": "Calibrează acest filament…",
     "estimateHdFromColor": "Estimează HD din culoare",
     "convertFromTdMenu": "Convertește din TD…",
@@ -428,7 +429,8 @@
   "threeDColorRow": {
     "reorderColorDragHandle": "Reordonează culoarea — mâner de tragere",
     "dragToReorder": "Trage pentru reordonare",
-    "colorSwatch": "Mostră de culoare: {{hex}}"
+    "colorSwatch": "Mostră de culoare: {{hex}}",
+    "heightSlider": "Înălțimea pentru {{hex}}"
   },
   "runtime": {
     "preparingMeshInputs": "Se pregătesc datele geometriei",

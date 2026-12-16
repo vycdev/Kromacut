@@ -446,6 +446,7 @@
     "estimate": "Оцінка",
     "hdStatusMenu": "Стан HD: {{status}}",
     "hdActions": "Дії з товщиною перекриття",
+    "hdInputLabel": "Товщина перекриття для {{name}}",
     "calibrateThisFilament": "Калібрувати цей філамент…",
     "estimateHdFromColor": "Оцінити HD за кольором",
     "convertFromTdMenu": "Перетворити з TD…",
@@ -460,7 +461,8 @@
   "threeDColorRow": {
     "reorderColorDragHandle": "Змінити порядок кольору — маркер перетягування",
     "dragToReorder": "Перетягніть для зміни порядку",
-    "colorSwatch": "Зразок кольору: {{hex}}"
+    "colorSwatch": "Зразок кольору: {{hex}}",
+    "heightSlider": "Висота для {{hex}}"
   },
   "runtime": {
     "preparingMeshInputs": "Підготовка вхідних даних сітки",

@@ -29,7 +29,7 @@ test('@smoke Border previews on the canvas and applies in one Undo step', async 
         'true'
     );
     await expect(options(page).getByTestId('border-tool-status')).toHaveText(
-        /^Pixels changed: [\d,]+\.$/
+        /^Changes [\d,]+ px\.$/
     );
     await expect(page.getByTestId('swatch-canvas-caption')).toHaveText(
         'Border preview — Apply to keep'
@@ -58,7 +58,7 @@ test('@smoke Border settings persist, Escape cancels, and a new color is flagged
     await options(page).getByTestId('border-tool-corners-square').click();
     await options(page).getByTestId('border-tool-holes').click();
     await expect(options(page).getByTestId('border-tool-status')).toHaveText(
-        /^Pixels changed: [\d,]+\.$/
+        /^Changes [\d,]+ px\.$/
     );
 
     // A color that isn't in the image is allowed, with a note.
@@ -119,16 +119,16 @@ test('@smoke Round corners round the inner corners of an opaque square frame', a
     const status = options(page).getByTestId('border-tool-status');
     // Round, width 4: 12 corner pixels of the image (3 per corner) take the border color in
     // every position; Square would leave them.
-    await expect(status).toHaveText('Pixels changed: 1,060. The canvas grows from 64×64 to 72×72.');
+    await expect(status).toHaveText('Changes 1,060 px. The canvas grows from 64×64 to 72×72.');
     await options(page).getByTestId('border-tool-position-inside').click();
-    await expect(status).toHaveText('Pixels changed: 972.');
+    await expect(status).toHaveText('Changes 972 px.');
     await options(page).getByTestId('border-tool-position-center').click();
-    await expect(status).toHaveText('Pixels changed: 1,012. The canvas grows from 64×64 to 68×68.');
+    await expect(status).toHaveText('Changes 1,012 px. The canvas grows from 64×64 to 68×68.');
     await options(page).getByTestId('border-tool-corners-square').click();
-    await expect(status).toHaveText('Pixels changed: 1,024. The canvas grows from 64×64 to 68×68.');
+    await expect(status).toHaveText('Changes 1,024 px. The canvas grows from 64×64 to 68×68.');
     await options(page).getByTestId('border-tool-corners-round').click();
     await options(page).getByTestId('border-tool-position-outside').click();
-    await expect(status).toHaveText('Pixels changed: 1,060. The canvas grows from 64×64 to 72×72.');
+    await expect(status).toHaveText('Changes 1,060 px. The canvas grows from 64×64 to 72×72.');
 
     await options(page).getByTestId('border-tool-apply').click();
     await expect(page.getByText('Image: 72×72', { exact: true })).toBeVisible();

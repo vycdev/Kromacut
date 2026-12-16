@@ -1115,7 +1115,7 @@ export default function ThreeDControls({
                     }
                     data-testid="build-3d-model"
                     disabled={buildDisabled}
-                    className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5 disabled:opacity-60"
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5 disabled:opacity-60"
                 >
                     {isAutoPaintComputing || isMultiHeadComputing || isRegionStacksComputing ? (
                         <>

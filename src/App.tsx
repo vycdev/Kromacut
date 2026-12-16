@@ -437,6 +437,7 @@ function App(): React.ReactElement | null {
         importPending,
         importCommitted,
     });
+    const awaitingImage = !imageSrc && !recoveringImage;
     const { swatches, swatchesLoading, imageDimensions, invalidate, immediateOverride } =
         useSwatches(imageCanvas, imageCanvasLoading);
     // adjustments managed locally inside AdjustmentsPanel now
@@ -455,7 +456,8 @@ function App(): React.ReactElement | null {
     // tools, so focus moves on: to Choose image after Remove, to Choose file after a sample.
     const pickFileButtonRef = useRef<HTMLButtonElement | null>(null);
     const focusToolsAfterLoadRef = useRef(false);
-    const [focusStartScreen, setFocusStartScreen] = useState(false);
+    // The start screen takes focus on first load and after Remove image.
+    const [focusStartScreen, setFocusStartScreen] = useState(true);
     const exportOverlayRef = useRef<HTMLDivElement | null>(null);
     const [showCheckerboard, setShowCheckerboard] = useState<boolean>(false);
     const [isCropMode, setIsCropMode] = useState(false);
@@ -1297,9 +1299,12 @@ function App(): React.ReactElement | null {
                                             className="hidden-file-input"
                                         />
                                         {/* file input stays here (hidden); uploader buttons moved to preview actions */}
+                                        {/* Until an image is loaded the 2D controls are faded and
+                                        out of the Tab order, so focus goes to Choose image. */}
                                         <fieldset
-                                            className="space-y-4 min-w-0"
-                                            disabled={imageEditBusy}
+                                            className={`space-y-4 min-w-0 transition-opacity ${awaitingImage ? 'opacity-50' : ''}`}
+                                            disabled={imageEditBusy || awaitingImage}
+                                            inert={awaitingImage}
                                         >
                                             <AdjustmentsPanel
                                                 disabled={imageEditBusy}

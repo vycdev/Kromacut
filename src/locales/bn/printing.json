@@ -382,6 +382,7 @@
         "estimate": "অনুমান",
         "hdStatusMenu": "HD অবস্থা: {{status}}",
         "hdActions": "অস্বচ্ছতার দূরত্বের কাজ",
+        "hdInputLabel": "{{name}}-এর অস্বচ্ছতার দূরত্ব",
         "calibrateThisFilament": "এই ফিলামেন্ট ক্যালিব্রেট করুন…",
         "estimateHdFromColor": "রং থেকে HD অনুমান করুন",
         "convertFromTdMenu": "TD থেকে রূপান্তর…",
@@ -396,7 +397,8 @@
     "threeDColorRow": {
         "reorderColorDragHandle": "রঙের ক্রম বদলানোর ড্র্যাগ হ্যান্ডল",
         "dragToReorder": "ক্রম বদলাতে টানুন",
-        "colorSwatch": "রঙের নমুনা: {{hex}}"
+        "colorSwatch": "রঙের নমুনা: {{hex}}",
+        "heightSlider": "{{hex}}-এর উচ্চতা"
     },
     "runtime": {
         "preparingMeshInputs": "মেশের ইনপুট প্রস্তুত হচ্ছে",
