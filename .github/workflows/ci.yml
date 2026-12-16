@@ -195,7 +195,7 @@ jobs:
         needs: rust_tests_macos
         # A job no runner picked up has the result "abandoned" here, although the API and the
         # checks list call it cancelled. A "cancelled" result is retried only when the whole run
-        # was not cancelled, such as by a newer push; the first step checks it never started.
+        # was not cancelled, such as by a newer push; the first step checks no attempt started.
         if: >-
             ${{ always() && (needs.rust_tests_macos.result == 'abandoned' ||
             (!cancelled() && needs.rust_tests_macos.result == 'cancelled')) }}
@@ -206,18 +206,21 @@ jobs:
             actions: read
         steps:
             # A job that started and was then cancelled, such as by its timeout, is not retried.
-            - name: Check that the last attempt never got a runner
+            - name: Check that no earlier attempt got a runner
               env:
                   GH_TOKEN: ${{ github.token }}
-                  PREVIOUS_JOB: Rust tests (macos-latest)
+                  PREVIOUS_JOBS: |-
+                      Rust tests (macos-latest)
               run: |
-                  runner=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" \
-                      --jq '.jobs[] | select(.name == env.PREVIOUS_JOB) | .runner_id')
-                  echo "$PREVIOUS_JOB: runner id ${runner:-none}"
-                  if [ "$runner" != "0" ]; then
-                      echo "::error::$PREVIOUS_JOB ran on a runner before it was cancelled, so it is not retried."
-                      exit 1
-                  fi
+                  jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100")
+                  while IFS= read -r job; do
+                      runner=$(jq -r --arg name "$job" '.jobs[] | select(.name == $name) | .runner_id' <<<"$jobs")
+                      echo "$job: runner id ${runner:-none}"
+                      if [ "$runner" != "0" ]; then
+                          echo "::error::$job ran on a runner before it was cancelled, so it is not retried."
+                          exit 1
+                      fi
+                  done <<<"$PREVIOUS_JOBS"
 
             - name: Checkout
               uses: actions/checkout@v4
@@ -232,7 +235,7 @@ jobs:
         needs: rust_tests_macos_retry_1
         # A job no runner picked up has the result "abandoned" here, although the API and the
         # checks list call it cancelled. A "cancelled" result is retried only when the whole run
-        # was not cancelled, such as by a newer push; the first step checks it never started.
+        # was not cancelled, such as by a newer push; the first step checks no attempt started.
         if: >-
             ${{ always() && (needs.rust_tests_macos_retry_1.result == 'abandoned' ||
             (!cancelled() && needs.rust_tests_macos_retry_1.result == 'cancelled')) }}
@@ -243,18 +246,22 @@ jobs:
             actions: read
         steps:
             # A job that started and was then cancelled, such as by its timeout, is not retried.
-            - name: Check that the last attempt never got a runner
+            - name: Check that no earlier attempt got a runner
               env:
                   GH_TOKEN: ${{ github.token }}
-                  PREVIOUS_JOB: Rust tests (macos-latest, retry 1)
+                  PREVIOUS_JOBS: |-
+                      Rust tests (macos-latest)
+                      Rust tests (macos-latest, retry 1)
               run: |
-                  runner=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" \
-                      --jq '.jobs[] | select(.name == env.PREVIOUS_JOB) | .runner_id')
-                  echo "$PREVIOUS_JOB: runner id ${runner:-none}"
-                  if [ "$runner" != "0" ]; then
-                      echo "::error::$PREVIOUS_JOB ran on a runner before it was cancelled, so it is not retried."
-                      exit 1
-                  fi
+                  jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100")
+                  while IFS= read -r job; do
+                      runner=$(jq -r --arg name "$job" '.jobs[] | select(.name == $name) | .runner_id' <<<"$jobs")
+                      echo "$job: runner id ${runner:-none}"
+                      if [ "$runner" != "0" ]; then
+                          echo "::error::$job ran on a runner before it was cancelled, so it is not retried."
+                          exit 1
+                      fi
+                  done <<<"$PREVIOUS_JOBS"
 
             - name: Checkout
               uses: actions/checkout@v4
