@@ -22,11 +22,10 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     await page.getByRole('button', { name: 'Community palettes…' }).click();
     const dialog = page.getByTestId('community-palettes-dialog');
     const entry = dialog.getByTestId('community-entry').filter({ hasText: 'Bambu Lab PLA Basic' });
-    await expect(entry).toContainText('Colors: 30');
-    await expect(entry).toContainText("from the manufacturer's color chart");
+    await expect(entry).toContainText('PLA');
     await entry.getByRole('button', { name: 'Download Bambu Lab PLA Basic', exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByText('Downloaded Bambu Lab PLA Basic to your palettes.')).toBeVisible();
+    await expect(page.getByText('Downloaded Bambu Lab PLA Basic.')).toBeVisible();
 
     // Supplier group, non-affiliation caption, and the downloaded palette (30 colors), checked
     await paletteTrigger.click();
@@ -41,7 +40,9 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     // The dialog marks it as downloaded.
     await page.getByTestId('palette-import').click();
     await page.getByRole('button', { name: 'Community palettes…' }).click();
-    await expect(entry).toContainText('Already in your palettes');
+    await expect(
+        entry.getByRole('button', { name: 'Download Bambu Lab PLA Basic', exact: true })
+    ).toHaveText('Download again');
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
 

@@ -17,7 +17,7 @@ Kromacut-Nutzer teilen gemessene Filamentprofile und Filament-Farbkarten über d
 
 Lädst du ein Profil herunter, das du bereits hast, wird deine gespeicherte Kopie ausgewählt, statt eine weitere hinzuzufügen. Hast du ein heruntergeladenes Profil bearbeitet, fügt ein erneuter Download eine separate Kopie hinzu, sodass deine Änderungen nie überschrieben werden.
 
-Jeder Eintrag zeigt, womit er gemessen wurde:
+Jeder Eintrag zeigt sein Abzeichen und den Drucker; der Rest steht unter **Details**:
 
 | Angabe          | Bedeutung                                                                                                                       |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |

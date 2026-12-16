@@ -17,7 +17,7 @@ Os utilizadores do Kromacut partilham perfis de filamento medidos e cartas de co
 
 Se transferir um perfil que já tem, é selecionada a cópia guardada em vez de ser adicionada outra. Se editou um perfil transferido, transferi-lo novamente adiciona uma cópia separada, para que as suas edições nunca sejam substituídas.
 
-Cada entrada mostra as condições em que foi medida:
+Cada entrada mostra o selo e a impressora; abra **Detalhes** para ver o resto:
 
 | Detalhe | O que indica |
 | --- | --- |

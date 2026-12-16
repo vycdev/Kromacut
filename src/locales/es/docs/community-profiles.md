@@ -17,7 +17,7 @@ Los usuarios de Kromacut comparten perfiles de filamento medidos y cartas de col
 
 Si descargas un perfil que ya tienes, se selecciona tu copia guardada en lugar de añadir otra. Si editaste un perfil descargado, volver a descargarlo añade una copia aparte, así que tus cambios nunca se sobrescriben.
 
-Cada entrada muestra con qué se midió:
+Cada entrada muestra su etiqueta y la impresora; abre **Detalles** para ver el resto:
 
 | Dato                 | Qué te indica                                                                                                              |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |

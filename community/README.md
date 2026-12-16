@@ -175,5 +175,8 @@ the app labels them. New contributions should be measured.
 ## For maintainers
 
 - `npm run community:index` regenerates `index.json` after merging a pull request that couldn't.
+- A community pull request should change only files under `community/`. If it touches anything
+  else, such as a test or `package.json`, review that code before running anything from the
+  branch: `npm ci`, `npm test` and `npm run community:index` all run code from the checkout.
 - The app skips entries whose profile or palette schema is newer than it supports. Keep files at
   the oldest schema version that holds their data, so older app versions still list them.

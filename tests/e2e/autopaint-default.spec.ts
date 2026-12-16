@@ -60,6 +60,7 @@ test('@smoke the empty Auto-paint list downloads a community profile', async ({ 
     const dialog = page.getByTestId('community-profiles-dialog');
     const bambu = dialog.getByTestId('community-entry').filter({ hasText: 'Bambu Lab PLA Basic (estimated)' });
     await expect(bambu).toContainText('Estimated');
+    await bambu.getByText('Details', { exact: true }).click();
     await expect(bambu).toContainText('Hiding distances are estimated from color');
     await bambu.getByRole('button', { name: 'Download Bambu Lab PLA Basic (estimated)' }).click();
     await expect(dialog).toHaveCount(0);
@@ -67,7 +68,9 @@ test('@smoke the empty Auto-paint list downloads a community profile', async ({ 
     await expect(
         page.getByRole('combobox').filter({ hasText: 'Bambu Lab PLA Basic (estimated)' })
     ).toBeVisible();
-    await expect(page.getByText(/^Loaded Bambu Lab PLA Basic \(estimated\)/)).toBeVisible();
+    await expect(
+        page.getByText('Loaded Bambu Lab PLA Basic (estimated). Calibrate before printing.')
+    ).toBeVisible();
     await expect(page.getByPlaceholder('Name', { exact: true }).first()).toHaveValue('Jade White');
     await expect(page.getByTestId('build-3d-model')).not.toHaveText('Add filaments to build');
 });
@@ -85,12 +88,14 @@ test('@smoke a downloaded Snapmaker U1 profile uses its measured stacks and keep
     const dialog = page.getByTestId('community-profiles-dialog');
     const u1 = dialog.getByTestId('community-entry').filter({ hasText: 'Snapmaker U1' });
     await expect(u1).toContainText('Measured');
-    await expect(u1).toContainText('Snapmaker U1, 0.4 mm nozzle');
-    await expect(u1).toContainText('0.08 mm layers, 0.2 mm first layer');
+    await expect(u1).toContainText('Snapmaker U1 · 0.4 mm nozzle · 0.08 mm layers');
+    await expect(u1.getByText('Measured with:')).toBeHidden();
+    await u1.getByText('Details', { exact: true }).click();
+    await expect(u1).toContainText('First layer 0.2 mm');
     await expect(u1).toContainText('Measured with: hiding-distance wedges, Stack Matrix');
     await u1.getByRole('button', { name: /^Download Snapmaker U1/ }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByText('Downloaded Snapmaker U1 · SnapSpeed PLA to your profiles.')).toBeVisible();
+    await expect(page.getByText('Downloaded Snapmaker U1 · SnapSpeed PLA.')).toBeVisible();
     await expect(page.getByPlaceholder('Name', { exact: true })).toHaveCount(4);
 
     // The matrices were measured at 0.08 mm layers.
@@ -140,13 +145,13 @@ test('@smoke the community list can be retried after a failed download', async (
     await page.getByTestId('autopaint-profile-import').click();
     await page.getByRole('button', { name: 'Community profiles…' }).click();
     const dialog = page.getByTestId('community-profiles-dialog');
-    await expect(dialog.getByRole('alert')).toContainText("couldn't be loaded");
+    await expect(dialog.getByRole('alert')).toContainText("Couldn't load the list");
     await dialog.getByRole('button', { name: 'Try again' }).click();
     await expect(dialog.getByTestId('community-entry')).toHaveCount(2);
     await dialog.getByRole('searchbox').fill('snapmaker');
     await expect(dialog.getByTestId('community-entry')).toHaveCount(1);
     await dialog.getByRole('searchbox').fill('nothing like this');
-    await expect(dialog).toContainText('Nothing matches your search.');
+    await expect(dialog).toContainText('No matches.');
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(dialog).toHaveCount(0);
 });

@@ -17,7 +17,7 @@ Kromacut users share measured filament profiles and filament color charts throug
 
 Downloading a profile you already have selects your saved copy instead of adding another. If you edited a downloaded profile, downloading it again adds a separate copy, so your edits are never overwritten.
 
-Each entry shows what it was measured with:
+Each entry shows its badge and printer; open **Details** for the rest:
 
 | Detail          | What it tells you                                                                                          |
 | --------------- | ---------------------------------------------------------------------------------------------------------- |

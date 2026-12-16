@@ -326,6 +326,6 @@ test('@smoke Closest filaments says how to get suggestions when no supplier pale
     const panel = page.getByTestId('filament-match');
     await expect(panel.getByTestId('filament-suggestion')).toHaveCount(0);
     await expect(panel.getByTestId('filament-match-empty')).toHaveText(
-        'No supplier palettes downloaded yet. Under Palette, choose Import → Community palettes… and download the brands you print with.'
+        'No supplier palettes yet. Get them from Palette → Import → Community palettes…'
     );
 });

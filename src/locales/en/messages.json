@@ -94,7 +94,7 @@
         "saveFailed": "Profile changes could not be saved. Existing profiles and selection were left unchanged; free browser storage and try again.",
         "backgroundSaveFailed": "Recent profile changes could not be stored and will be lost when Kromacut closes. Export your profiles to keep them, then free browser storage.",
         "storageDegraded": "Your saved profiles could not be loaded this time, so the list may look empty. Restart Kromacut to get them back; profiles saved now are kept beside them.",
-        "estimated": "Loaded {{name}} — hiding distances are estimated from color. Calibrate before printing.",
+        "estimated": "Loaded {{name}}. Calibrate before printing.",
         "unsavedExport": "Exported unsaved filament edits as a new profile without incompatible calibration evidence.",
         "exportFailed": "Could not export the filament profile. Please try saving again.",
         "proofNeedsProfile": "Save a named filament profile before tracking a Palette Proof",
@@ -117,7 +117,7 @@
         "matrixDeleteFailed": "Could not persist Stack Matrix deletion",
         "importSaveFailed": "Import could not be saved. Existing profiles were left unchanged; free browser storage and try again.",
         "none": "No profiles found",
-        "downloaded": "Downloaded {{name}} to your profiles."
+        "downloaded": "Downloaded {{name}}."
     },
     "palettes": {
         "newSaveFailed": "The new palette could not be saved. Existing palettes were left unchanged; free browser storage and try again.",
@@ -129,7 +129,7 @@
         "invalid": "Invalid palette file",
         "exportFailed": "Could not export the palette. Please try saving again.",
         "none": "No palettes found",
-        "downloaded": "Downloaded {{name}} to your palettes."
+        "downloaded": "Downloaded {{name}}."
     },
     "calibration": {
         "readRequired": "Enter at least one opacity read.",

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMMUNITY_DIR, readCommunityFolder } from '../cli/communityFolder.ts';
 import {
@@ -181,6 +183,36 @@ test('bad submissions get a message that says what to fix', () => {
         ],
         /no matching \.kfil or \.kpal/
     );
+});
+
+test('symbolic links are reported and never followed', () => {
+    const root = mkdtempSync(join(tmpdir(), 'kromacut-community-'));
+    try {
+        const outside = join(root, 'outside.kfil');
+        writeFileSync(outside, 'SECRET-OUTSIDE-THE-FOLDER');
+        const dir = join(root, 'community');
+        cpSync(FIXTURE_DIR, dir, { recursive: true });
+        symlinkSync(outside, join(dir, 'profiles/example-brand/test-pla/linked.kfil'));
+        symlinkSync(root, join(dir, 'profiles/example-brand/linked-folder'));
+        const files = readCommunityFolder(dir);
+        const links = files.filter((file) => file.link).map((file) => file.path);
+        assert.deepEqual(links.sort(), [
+            'profiles/example-brand/linked-folder',
+            'profiles/example-brand/test-pla/linked.kfil',
+        ]);
+        assert.ok(files.every((file) => !new TextDecoder().decode(file.bytes).includes('SECRET')));
+        const { problems, index } = validateCommunityFolder(files);
+        assert.deepEqual(
+            problems.map((problem) => problem.message),
+            [
+                'Symbolic links are not allowed. Add the file itself.',
+                'Symbolic links are not allowed. Add the file itself.',
+            ]
+        );
+        assert.equal(index.profiles.length, 1);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
 });
 
 test('duplicates are rejected', () => {

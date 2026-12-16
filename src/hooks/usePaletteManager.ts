@@ -206,7 +206,7 @@ export function usePaletteManager() {
             const saved = result.resolved[0];
             if (!saved) return false;
             setSelectedPalette(saved.id);
-            setImportFeedback(`Downloaded ${saved.name} to your palettes.`);
+            setImportFeedback(`Downloaded ${saved.name}.`);
             return true;
         },
         [setCustomPalettes, setSelectedPalette]

@@ -17,7 +17,7 @@ Utilizatorii Kromacut distribuie profiluri de filament măsurate și paletare de
 
 Dacă descarci un profil pe care îl ai deja, este selectată copia ta salvată în loc să se adauge încă una. Dacă ai editat un profil descărcat, descărcarea lui din nou adaugă o copie separată, astfel că editările tale nu sunt niciodată suprascrise.
 
-Fiecare intrare arată cu ce a fost măsurată:
+Fiecare intrare arată eticheta și imprimanta; deschide **Detalii** pentru rest:
 
 | Detaliu | Ce îți spune |
 | --- | --- |

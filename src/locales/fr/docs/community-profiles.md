@@ -17,7 +17,7 @@ Les utilisateurs de Kromacut partagent des profils de filaments mesurés et des 
 
 Télécharger un profil que vous avez déjà sélectionne votre copie enregistrée au lieu d’en ajouter une autre. Si vous avez modifié un profil téléchargé, le télécharger de nouveau ajoute une copie distincte : vos modifications ne sont jamais écrasées.
 
-Chaque entrée indique les conditions de sa mesure :
+Chaque entrée affiche son badge et l’imprimante ; ouvrez **Détails** pour le reste :
 
 | Information         | Ce qu’elle vous apprend                                                                                                                  |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |

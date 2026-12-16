@@ -41,7 +41,7 @@
         "importFromCommunity": "コミュニティのプロファイル…",
         "exportCurrentFilamentsAsKfilFile": "現在のフィラメントを .kfil ファイルとして書き出す",
         "noFilamentsAdded": "フィラメントが追加されていません",
-        "emptyStartFromCommunity": "コミュニティで共有されたプロファイルをダウンロードするか、フィラメントを追加してください。",
+        "emptyStartFromCommunity": "コミュニティのプロファイルをダウンロードするか、フィラメントを追加してください。",
         "browseCommunityProfiles": "コミュニティのプロファイルを見る",
         "maxHeight": "最大高さ",
         "useAutomaticHeight": "高さを自動設定",

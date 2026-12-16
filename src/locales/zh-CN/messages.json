@@ -94,7 +94,7 @@
         "saveFailed": "无法保存配置更改。原有配置及选择未变，请释放浏览器存储空间后重试。",
         "backgroundSaveFailed": "最近的配置更改无法保存，关闭 Kromacut 后将会丢失。请导出配置以保留它们，然后释放浏览器存储空间。",
         "storageDegraded": "这次无法加载已保存的配置，因此列表可能显示为空。重新启动 Kromacut 即可找回；现在保存的配置会与它们一起保留。",
-        "estimated": "已加载 {{name}} — 遮盖距离由颜色估算，请在打印前校准。",
+        "estimated": "已加载 {{name}}。请在打印前校准。",
         "unsavedExport": "已将未保存的耗材更改导出为新配置，未包含不兼容的校准依据。",
         "exportFailed": "无法导出耗材配置，请重新尝试保存。",
         "proofNeedsProfile": "跟踪配色校样前，请先保存一个已命名的耗材配置",
@@ -117,7 +117,7 @@
         "matrixDeleteFailed": "无法保存叠层校准矩阵删除操作",
         "importSaveFailed": "无法保存导入内容。原有配置未变，请释放浏览器存储空间后重试。",
         "none": "未找到配置",
-        "downloaded": "已将 {{name}} 下载到您的配置中。"
+        "downloaded": "已下载 {{name}}。"
     },
     "palettes": {
         "newSaveFailed": "无法保存新调色板。原有调色板未变，请释放浏览器存储空间后重试。",
@@ -129,7 +129,7 @@
         "invalid": "无效的调色板文件",
         "exportFailed": "无法导出调色板。请重试保存。",
         "none": "未找到调色板",
-        "downloaded": "已将 {{name}} 下载到您的调色板中。"
+        "downloaded": "已下载 {{name}}。"
     },
     "calibration": {
         "readRequired": "请至少输入一项不透明度读数。",

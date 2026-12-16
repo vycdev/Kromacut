@@ -161,11 +161,6 @@ export function CommunityLibraryDialog(props: Props) {
                     t('communityLibrary.download')
                 )}
             </Button>
-            {done && (
-                <span className="text-[10px] text-muted-foreground">
-                    {t('communityLibrary.alreadyDownloaded')}
-                </span>
-            )}
         </div>
     );
 
@@ -179,10 +174,11 @@ export function CommunityLibraryDialog(props: Props) {
     const profileCard = (entry: CommunityProfileEntry) => {
         const { meta } = entry;
         const measured = meta.kind === 'measured';
+        const fact = 'text-[11px] text-muted-foreground';
         return (
             <li
                 key={entry.id}
-                className="space-y-1.5 rounded-md border border-border p-3"
+                className="space-y-1 rounded-md border border-border p-3"
                 data-testid="community-entry"
             >
                 <div className="flex items-start gap-3">
@@ -191,6 +187,7 @@ export function CommunityLibraryDialog(props: Props) {
                             <Swatches colors={entry.filaments.map((f) => f.color)} max={8} />
                             <span className="text-sm font-medium">{entry.name}</span>
                             <span
+                                title={measured ? undefined : t('communityLibrary.estimatedNote')}
                                 className={
                                     measured
                                         ? 'rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-400'
@@ -202,21 +199,36 @@ export function CommunityLibraryDialog(props: Props) {
                                     : t('communityLibrary.estimated')}
                             </span>
                         </div>
-                        <p className="line-clamp-2 text-xs text-muted-foreground">
-                            {[meta.brand, meta.line, meta.material].join(' · ')} ·{' '}
-                            {entry.filaments.map((f) => f.name).join(', ')}
+                        {measured && (
+                            <p className={fact}>
+                                {t('communityLibrary.setup', {
+                                    printer: meta.printer,
+                                    nozzle: number.format(meta.nozzleMm ?? 0),
+                                    layer: number.format(meta.layerHeightMm ?? 0),
+                                })}
+                            </p>
+                        )}
+                    </div>
+                    {props.kind === 'profiles' &&
+                        downloadButton(entry, () =>
+                            download(entry, (text) => props.onDownload(entry, text))
+                        )}
+                </div>
+                <details className="group">
+                    <summary className="cursor-pointer select-none text-[11px] text-muted-foreground hover:text-foreground">
+                        {t('communityLibrary.details')}
+                    </summary>
+                    <div className={`mt-1 space-y-0.5 ${fact}`}>
+                        <p>
+                            {t('communityLibrary.colors', {
+                                list: entry.filaments.map((f) => f.name).join(', '),
+                            })}
                         </p>
                         {measured ? (
-                            <div className="space-y-0.5 text-[11px] text-muted-foreground">
+                            <>
                                 <p>
-                                    {t('communityLibrary.printer', {
-                                        printer: meta.printer,
-                                        nozzle: number.format(meta.nozzleMm ?? 0),
-                                    })}{' '}
-                                    ·{' '}
-                                    {t('communityLibrary.layers', {
-                                        layer: number.format(meta.layerHeightMm ?? 0),
-                                        first: number.format(meta.firstLayerHeightMm ?? 0),
+                                    {t('communityLibrary.firstLayer', {
+                                        value: number.format(meta.firstLayerHeightMm ?? 0),
                                     })}{' '}
                                     · {t('communityLibrary.backing')}{' '}
                                     <span
@@ -237,24 +249,14 @@ export function CommunityLibraryDialog(props: Props) {
                                     {t('communityLibrary.lighting', { value: meta.lighting })} ·{' '}
                                     {t('communityLibrary.camera', { value: meta.camera })}
                                 </p>
-                            </div>
+                            </>
                         ) : (
-                            <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                                {t('communityLibrary.estimatedNote')}
-                            </p>
+                            <p>{t('communityLibrary.estimatedNote')}</p>
                         )}
-                        {meta.notes && (
-                            <p className="text-[11px] text-muted-foreground">{meta.notes}</p>
-                        )}
-                        <p className="text-[10px] text-muted-foreground">
-                            {t('communityLibrary.sharedBy', { name: meta.contributor })}
-                        </p>
+                        {meta.notes && <p>{meta.notes}</p>}
+                        <p>{t('communityLibrary.sharedBy', { name: meta.contributor })}</p>
                     </div>
-                    {props.kind === 'profiles' &&
-                        downloadButton(entry, () =>
-                            download(entry, (text) => props.onDownload(entry, text))
-                        )}
-                </div>
+                </details>
                 {failedNote(entry.id)}
             </li>
         );
@@ -266,23 +268,18 @@ export function CommunityLibraryDialog(props: Props) {
         return (
             <li
                 key={entry.id}
-                className="space-y-1.5 rounded-md border border-border p-3"
+                className="space-y-1 rounded-md border border-border p-3"
                 data-testid="community-entry"
             >
-                <div className="flex items-start gap-3">
+                <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1 space-y-1">
-                        <span className="text-sm font-medium">{entry.name}</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-medium">{entry.name}</span>
+                            <span className="text-[11px] text-muted-foreground">
+                                {meta.material}
+                            </span>
+                        </div>
                         <Swatches colors={entry.colors} max={24} />
-                        <p className="text-xs text-muted-foreground">
-                            {meta.material} ·{' '}
-                            {t('communityLibrary.colorCount', { count: entry.colors.length })} ·{' '}
-                            {meta.source.kind === 'manufacturer'
-                                ? t('communityLibrary.sourceManufacturer')
-                                : t('communityLibrary.sourceCommunity')}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground">
-                            {t('communityLibrary.sharedBy', { name: meta.contributor })}
-                        </p>
                     </div>
                     {props.kind === 'palettes' &&
                         downloadButton(
@@ -370,7 +367,7 @@ export function CommunityLibraryDialog(props: Props) {
                 </DialogClose>
                 <DialogHeader className="pr-8">
                     <DialogTitle>{title}</DialogTitle>
-                    <DialogDescription>
+                    <DialogDescription className="sr-only">
                         {kind === 'profiles'
                             ? t('communityLibrary.profilesDescription')
                             : t('communityLibrary.palettesDescription')}
@@ -383,11 +380,7 @@ export function CommunityLibraryDialog(props: Props) {
                         type="search"
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
-                        placeholder={
-                            kind === 'profiles'
-                                ? t('communityLibrary.profilesSearchPlaceholder')
-                                : t('communityLibrary.palettesSearchPlaceholder')
-                        }
+                        placeholder={t('communityLibrary.search')}
                         className="h-8 pl-8 text-sm"
                     />
                 </label>

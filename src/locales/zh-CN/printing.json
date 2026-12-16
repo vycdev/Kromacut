@@ -41,7 +41,7 @@
         "importFromCommunity": "社区配置…",
         "exportCurrentFilamentsAsKfilFile": "将当前耗材导出为 .kfil 文件",
         "noFilamentsAdded": "尚未添加耗材",
-        "emptyStartFromCommunity": "下载社区分享的配置，或添加自己的耗材。",
+        "emptyStartFromCommunity": "下载社区配置，或添加自己的耗材。",
         "browseCommunityProfiles": "浏览社区配置",
         "maxHeight": "最大高度",
         "useAutomaticHeight": "使用自动高度",

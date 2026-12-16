@@ -17,7 +17,7 @@ Gli utenti di Kromacut condividono profili filamento misurati e cartelle colori 
 
 Se scarichi un profilo che hai già, viene selezionata la copia salvata invece di aggiungerne un’altra. Se hai modificato un profilo scaricato, scaricarlo di nuovo aggiunge una copia separata, quindi le tue modifiche non vengono mai sovrascritte.
 
-Ogni voce indica con che cosa è stata misurata:
+Ogni voce mostra il badge e la stampante; apri **Dettagli** per il resto:
 
 | Dettaglio          | Che cosa indica                                                                                                             |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------- |

@@ -28,6 +28,8 @@ export interface CommunityFile {
     /** Path relative to `community/`, with forward slashes. */
     path: string;
     bytes: Uint8Array;
+    /** A symbolic link. Its target is never read: it could point outside the folder. */
+    link?: boolean;
 }
 
 export interface CommunityProblem {
@@ -805,7 +807,7 @@ function validatePalette(
  */
 export function validateCommunityFolder(files: readonly CommunityFile[]): CommunityValidation {
     const problems: CommunityProblem[] = [];
-    const byPath = new Map(files.map((file) => [file.path, file]));
+    const byPath = new Map(files.filter((file) => !file.link).map((file) => [file.path, file]));
     const usedMeta = new Set<string>();
     const profiles: ParsedProfile[] = [];
     const palettes: CommunityPaletteEntry[] = [];
@@ -814,6 +816,11 @@ export function validateCommunityFolder(files: readonly CommunityFile[]): Commun
     for (const file of sorted) {
         const segments = file.path.split('/');
         const report = new Reporter(file.path);
+        if (file.link) {
+            report.add('Symbolic links are not allowed. Add the file itself.');
+            problems.push(...report.problems);
+            continue;
+        }
         if (segments.length === 1 && ROOT_FILES.has(file.path)) continue;
         if (file.path.endsWith('.meta.json')) continue;
         const badSegment = segments.slice(0, -1).find((segment) => !SLUG.test(segment));

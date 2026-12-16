@@ -420,8 +420,8 @@ export function useProfileManager({
             if (!importText(JSON.stringify(profile), `${profile.name}.kfil`, true)) return false;
             setImportFeedback(
                 estimated
-                    ? `Loaded ${profile.name} — hiding distances are estimated from color. Calibrate before printing.`
-                    : `Downloaded ${profile.name} to your profiles.`
+                    ? `Loaded ${profile.name}. Calibrate before printing.`
+                    : `Downloaded ${profile.name}.`
             );
             return true;
         },
