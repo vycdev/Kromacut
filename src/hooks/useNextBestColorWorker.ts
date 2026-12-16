@@ -5,7 +5,7 @@ import type {
     NextBestColorWorkerRequest,
     NextBestColorWorkerResponse,
 } from '../workers/nextBestColor.worker';
-import { useOneShotWorker } from './useOneShotWorker';
+import { useWorkerTask } from './useWorkerJob';
 
 export interface UseNextBestColorWorkerResult {
     result: NextBestColorResult | null;
@@ -23,7 +23,7 @@ const createNextBestColorWorker = () =>
 
 export function useNextBestColorWorker(): UseNextBestColorWorkerResult {
     const [result, setResult] = useState<NextBestColorResult | null>(null);
-    const { isComputing, error, run, cancel, clearError } = useOneShotWorker<
+    const { isComputing, error, run, cancel, clearError } = useWorkerTask<
         NextBestColorWorkerRequest,
         NextBestColorWorkerResponse,
         NextBestColorResult

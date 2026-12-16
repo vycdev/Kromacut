@@ -11,6 +11,7 @@ import type {
     NozzlePreviewResult,
     NozzleSourceImage,
 } from '../types/imageEditing.ts';
+import { createWorkerClient } from './workerClient.ts';
 
 type RenderOutput = Extract<ImageEditRequest, { kind: 'render' }>['output'];
 type WorkerResult = ImageBitmap | Blob | null;
@@ -51,51 +52,25 @@ function releaseResponse(response: ImageEditResponse) {
 }
 
 export function createImageEditingClient() {
-    let worker: Worker | undefined;
-    let nextId = 0;
     // Set when the worker has no 2D OffscreenCanvas; pixel-only requests still use it.
     let canvasUnsupported = false;
-    const pending = new Map<
-        number,
-        { resolve: (response: ImageEditResponse) => void; reject: (error: unknown) => void }
-    >();
+    const client = createWorkerClient<ImageEditRequest, ImageEditResponse>({
+        create: () =>
+            new Worker(new URL('../workers/imageEditing.worker.ts', import.meta.url), {
+                type: 'module',
+            }),
+        label: 'Image worker',
+        unreadableMessage: 'Image worker response could not be read',
+        lifetime: 'shared',
+        cancelMessage: (id) => ({ kind: 'cancel', id }),
+        // A cancelled request's late result is discarded.
+        onStaleMessage: releaseResponse,
+    });
 
     function dispose(
         reason: unknown = new DOMException('Image rendering cancelled', 'AbortError')
     ) {
-        worker?.terminate();
-        worker = undefined;
-        for (const request of pending.values()) request.reject(reason);
-        pending.clear();
-    }
-
-    function getWorker() {
-        if (worker) return worker;
-        const connection = new Worker(
-            new URL('../workers/imageEditing.worker.ts', import.meta.url),
-            {
-                type: 'module',
-            }
-        );
-        connection.onmessage = ({ data }: MessageEvent<ImageEditResponse>) => {
-            const request = pending.get(data.id);
-            if (!request) {
-                // A cancelled request's late result is discarded.
-                releaseResponse(data);
-                return;
-            }
-            if (data.kind === 'error') request.reject(new Error(data.message));
-            else request.resolve(data);
-        };
-        connection.onerror = (event) => {
-            if (worker === connection) dispose(new Error(event.message || 'Image worker failed'));
-        };
-        connection.onmessageerror = () => {
-            if (worker === connection)
-                dispose(new Error('Image worker response could not be read'));
-        };
-        worker = connection;
-        return connection;
+        client.dispose(reason);
     }
 
     /**
@@ -103,33 +78,21 @@ export function createImageEditingClient() {
      * to stop, and drops whatever it still sends for that id. `onPosted` runs once the message
      * (and its transferables) has left this thread.
      */
-    async function post(
+    function post(
         build: (id: number) => ImageEditRequest,
         transfer: Transferable[],
         signal: AbortSignal,
         onPosted?: () => void
     ): Promise<ImageEditResponse> {
-        signal.throwIfAborted();
-        const connection = getWorker();
-        const id = ++nextId;
-        let abort: (() => void) | undefined;
-        try {
-            return await new Promise<ImageEditResponse>((resolve, reject) => {
-                pending.set(id, { resolve, reject });
-                abort = () => {
-                    pending.delete(id);
-                    reject(signal.reason);
-                    const cancel: ImageEditRequest = { kind: 'cancel', id };
-                    connection.postMessage(cancel);
-                };
-                signal.addEventListener('abort', abort, { once: true });
-                connection.postMessage(build(id), transfer);
-                onPosted?.();
-            });
-        } finally {
-            pending.delete(id);
-            if (abort) signal.removeEventListener('abort', abort);
-        }
+        return client.request(build, {
+            transfer,
+            signal,
+            onPosted,
+            handle: (response) => {
+                if (response.kind === 'error') throw new Error(response.message);
+                return response;
+            },
+        });
     }
 
     function canvasWorkerAvailable() {

@@ -10,10 +10,11 @@ import { cropPixels, pastePixels, type StepDescriptor } from '../lib/historyStep
 import { createImageEditingClient } from '../lib/imageEditingClient';
 import { quantizeImageData } from '../lib/quantizeImage';
 import { resampleImage } from '../lib/resample';
+import { runPixelJob, type PixelJob } from '../lib/workerClient';
+import { yieldToEventLoop } from '../lib/yield';
 import { canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
 import { colorCleanupJob } from './useColorCleanupWorker';
 import { deditherJob } from './useDeditherWorker';
-import { startPixelJob, type PixelJob } from './usePixelWorker';
 import { quantizeWasmPasses } from './useQuantize';
 import { shapeEdgesJob } from './useShapeEdgesWorker';
 
@@ -28,8 +29,6 @@ export function createReplaySession(signal: AbortSignal): ReplaySession & { disp
     const client = createImageEditingClient();
     return { client, signal, dispose: () => client.dispose() };
 }
-
-const yieldFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /** Pixels of an encoded image as an <img> decodes them, as the edits read them. */
 async function blobImageData(blob: Blob): Promise<ImageData> {
@@ -117,17 +116,7 @@ async function runJob<Request, Response extends { id: number }, Result>(
     pixels: Uint8ClampedArray,
     job: PixelJob<Request, Response, Result>
 ): Promise<Result> {
-    const run = startPixelJob(pixels, job);
-    const abort = () => run.cancel();
-    session.signal.addEventListener('abort', abort, { once: true });
-    try {
-        const result = await run.done;
-        session.signal.throwIfAborted();
-        if (result === null) throw new Error('History replay was cancelled');
-        return result;
-    } finally {
-        session.signal.removeEventListener('abort', abort);
-    }
+    return runPixelJob(pixels, job, session.signal);
 }
 
 /** Builds the step made from `previous` and returns it as a PNG. */
@@ -150,15 +139,15 @@ export async function replayHistoryStep(
             const wasm = await quantizeWasmPasses();
             await quantizeImageData(data, op, {
                 wasm,
-                onAlgorithmDone: yieldFrame,
-                onPostDone: yieldFrame,
+                onAlgorithmDone: yieldToEventLoop,
+                onPostDone: yieldToEventLoop,
             });
             return encode(data.data, data.width, data.height);
         }
         case 'resize': {
             const data = await exportedImageData(previous);
             const pixels = await resampleImage(data, op.width, op.height, op.mode, {
-                yieldNow: yieldFrame,
+                yieldNow: yieldToEventLoop,
             });
             return encode(pixels, op.width, op.height);
         }
