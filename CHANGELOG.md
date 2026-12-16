@@ -21,6 +21,20 @@ All notable changes to Kromacut are documented in this file.
 
 ### Changed
 
+- **Consistent interface.**
+  - On phones, the canvas sits on top at full width and the controls scroll below it.
+  - Every dialog uses the same blurred backdrop, and the Calibration dialog keeps one width on all three tabs.
+  - Labels, titles and guide headings use sentence case, for example "Build 3D model" and "Smooth meshing"; Auto-paint, Flat Paint, Palette Proof and Stack Matrix keep their capitals.
+  - Decimal fields and the Auto-paint results write numbers the way the app language does ("0.42" in English, "0,42" in German), instead of following the system region. Either "." or "," works when typing.
+  - Apply and Build 3D model are blue like the other main actions.
+  - The image size caption sits at the bottom-left of the canvas, so the toolbar never covers it.
+  - Merge small colors also counts small colors that grew past the threshold after taking in smaller ones, and Escape closes it.
+  - Border and Round edges both report "Changes N px".
+  - Until an image is loaded, the 2D controls are faded and skipped by Tab, and focus starts on Choose image.
+  - Switched-off Auto-paint settings fade once instead of twice, so they stay readable.
+  - Screen readers name each filament's hiding distance field and each Manual height slider.
+  - German uses "du" throughout, except Privacy and Terms.
+  - Every language translates the feature names: German, Italian, Romanian and Ukrainian no longer keep Auto-paint, Flat Paint, Palette Proof and Stack Matrix in English.
 - **A new image starts a new project (#266).** Loading another image or the sample now starts a fresh undo history instead of adding an Undo step. If the image or its history changed since the project was last saved or opened, Kromacut first asks whether to **Save project…**, **Don't save** or **Cancel**.
 - **Resize has a Smooth or Sharp method (#266).** Both use Kromacut's own resampling instead of the browser's, so a project can repeat a resize exactly. **Smooth**, the default, blends with a Mitchell filter that keeps edges free of dark fringes, and looks close to the earlier browser smoothing. **Sharp** gives each pixel the most common color in its area and never adds a color. The choice is remembered on the device.
 - **Pixel-exact Crop (#266).** Crop cuts along whole image pixels, so a project can repeat it exactly.
