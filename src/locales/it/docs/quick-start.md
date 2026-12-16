@@ -30,7 +30,7 @@ Se l’immagine è molto più grande del dettaglio da stampare, usa **Ridimensio
 In **Impostazioni di quantizzazione**:
 
 1. Lascia **Tavolozza** su **Automatico**, salvo che tu abbia una tavolozza specifica.
-2. Parti da **Numero di colori** a **16**. Riducilo per meno regioni sorgente o aumentalo se manca dettaglio. In Auto-paint non è il numero di bobine o cambi.
+2. Parti da **Numero di colori** a **16**. Riducilo per meno regioni sorgente o aumentalo se manca dettaglio. Nella pittura automatica non è il numero di bobine o cambi.
 3. Lascia **Algoritmo** sul predefinito **K-means**, consigliato come punto di partenza per molte immagini.
 4. Fai clic su **Applica**.
 
@@ -53,11 +53,11 @@ Fai clic su **3D**. Imposta prima i parametri essenziali:
 - **Primo strato** deve corrispondere alla relativa impostazione dello slicer.
 - **Mesh levigata** può ammorbidire confini collegati tra colori.
 
-## Scegliere Auto-paint o Manuale
+## Scegliere Pittura automatica o Manuale
 
-A un avvio da zero, il 3D si apre su **Auto-paint**. Kromacut ricorda se hai usato per ultimo **Auto-paint** o **Manuale**. Le versioni precedenti salvavano **Manuale** appena aperte, quindi, se hai già usato Kromacut, il 3D potrebbe aprirsi su **Manuale** finché non scegli **Auto-paint** una volta.
+A un avvio da zero, il 3D si apre su **Pittura automatica**. Kromacut ricorda se hai usato per ultimo **Pittura automatica** o **Manuale**. Le versioni precedenti salvavano **Manuale** appena aperte, quindi, se hai già usato Kromacut, il 3D potrebbe aprirsi su **Manuale** finché non scegli **Pittura automatica** una volta.
 
-Usa **Auto-paint** per pianificare la pila fisica. Parte dai filamenti reali anziché dai campioni ridotti e usa colore e **Distanza di copertura (HD)** di ciascuno — la profondità alla quale nasconde ciò che sta sotto — per stimare l’aspetto sovrapposto.
+Usa **Pittura automatica** per pianificare la pila fisica. Parte dai filamenti reali anziché dai campioni ridotti e usa colore e **Distanza di copertura (HD)** di ciascuno — la profondità alla quale nasconde ciò che sta sotto — per stimare l’aspetto sovrapposto.
 
 Usa **Manuale** per controllare direttamente i colori ridotti. Usa i campioni di **Colori dell’immagine**: trascinali nell’ordine di stampa e regola con ogni cursore lo spessore del colore. È una buona scelta se conosci l’ordine o usi una tavolozza piccola e semplice.
 
@@ -79,4 +79,4 @@ Apri il menu di download e scegli **Scarica STL** o **Scarica 3MF**. Copia le **
 
 Nell’app desktop, **Apri nello slicer** nello stesso menu esporta il 3MF e lo apre direttamente nello slicer. Se salvi uno slicer specifico anziché **Predefinita di sistema**, la voce di menu ne mostra il nome, ad esempio **Apri in Bambu Studio**. Vedi [Salvare e annullare](generating-exporting-output#saving-and-cancelling).
 
-Successivo: [Modalità 3D](3d-mode), [Auto-paint](auto-paint) o [Generazione ed esportazione](generating-exporting-output#before-you-export).
+Successivo: [Modalità 3D](3d-mode), [Pittura automatica](auto-paint) o [Generazione ed esportazione](generating-exporting-output#before-you-export).

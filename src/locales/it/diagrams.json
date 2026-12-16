@@ -55,7 +55,7 @@
     "schematicCurveAndExampleReadNotMeasurementData": "Curva schematica e lettura di esempio, non dati misurati"
   },
   "09_palette_proof": {
-    "title": "I candidati Palette Proof sono altezze di arresto su una stessa pila",
+    "title": "I candidati della prova di tavolozza sono altezze di arresto su una stessa pila",
     "description": "Una mappa di prova illustrativa ha due righe obiettivo e tre candidati da A a C. Un candidato segnato F è il margine della fondazione condivisa, non un ulteriore colore stampato. La vista laterale dei candidati di un obiettivo mostra lo stesso ordine dei materiali, con ogni candidato fermo a un diverso prefisso di strati. Gli strati orizzontali usano lo stesso filamento ovunque proseguano. Colori e altezze sono schematici.",
     "candidatesStopAtDifferentHeightsOfTheSame": "I candidati si fermano ad altezze diverse della stessa pila",
     "aPrefixIncludesTheFoundationAndEveryPreceding": "Un prefisso comprende la fondazione e ogni strato precedente, nell’ordine fisico di stampa.",
@@ -139,7 +139,7 @@
     "slicedToolpaths": "effettivi dello slicer.",
     "aSourceColorCheckNotALayerSimulation": "Un controllo sui colori sorgente, non una simulazione degli strati.",
     "label3OptionalCleanupOmitIsolatedColorSpecks": "3. Pulizia facoltativa: «Ometti puntini di colore isolati»",
-    "belowInputToAutoPaintNotAPrediction": "Sotto: ingresso di Auto-paint, non una previsione della stampa finita.",
+    "belowInputToAutoPaintNotAPrediction": "Sotto: ingresso della pittura automatica, non una previsione della stampa finita.",
     "oFFKeepAllSourceDetail": "OFF: conserva tutti i dettagli sorgente",
     "thePurpleStripeAnd": "La striscia viola e",
     "pinkSpeckBothStay": "il puntino rosa restano.",
@@ -204,7 +204,7 @@
     "columnsStopAtTheirColor": "Le colonne si fermano al proprio colore.",
     "viewThroughClearBottom": "Vista attraverso il fondo trasparente.",
     "foundationFillsUnderneath": "La fondazione riempie sotto.",
-    "schematicCrossSectionsFlatPaintNeedsMultiMaterial": "Sezioni schematiche. Flat Paint richiede 3MF multimateriale; non specchiare di nuovo."
+    "schematicCrossSectionsFlatPaintNeedsMultiMaterial": "Sezioni schematiche. La pittura piatta richiede 3MF multimateriale; non specchiare di nuovo."
   },
   "18_optimizer_choices": {
     "title": "Scegli dove concentrare il lavoro dell’ottimizzatore",
@@ -235,12 +235,12 @@
   },
   "20_calibration_choices": {
     "title": "Scegli i dati di calibrazione che ti servono",
-    "description": "Un cuneo misura l’opacità di un filamento. Palette Proof confronta gli obiettivi dell’immagine con candidati stampati. Stack Matrix fotografa molte ricette note. Tutti contribuiscono ai colori previsti e alle scelte della pila, non ai parametri di estrusione della stampante. I disegni sono schematici, non previsioni cromatiche misurate.",
+    "description": "Un cuneo misura l’opacità di un filamento. La prova di tavolozza confronta gli obiettivi dell’immagine con candidati stampati. La matrice di pile fotografa molte ricette note. Tutti contribuiscono ai colori previsti e alle scelte della pila, non ai parametri di estrusione della stampante. I disegni sono schematici, non previsioni cromatiche misurate.",
     "threeToolsThreeDifferentQuestions": "Tre strumenti, tre domande diverse",
     "combineEvidenceWhereItHelpsNoneOfThese": "Combina i dati quando serve. Nessuno di questi strumenti regola la stampante.",
     "hidingDistance": "Distanza di copertura",
-    "paletteProof": "Palette Proof",
-    "stackMatrix": "Stack Matrix",
+    "paletteProof": "Prova di tavolozza",
+    "stackMatrix": "Matrice di pile",
     "whenDoesTheBaseHide": "Quando si nasconde la base?",
     "readAPatchBesideItsRail": "Leggi un gradino accanto alla sua barra.",
     "outputMeasuredHD": "Risultato: HD misurato.",
@@ -257,7 +257,7 @@
     "bestAvailableEffect": "<label>Migliore disponibile:</label> sola preferenza",
     "closeEffect": "<label>Vicina:</label> lieve correzione cromatica locale",
     "deadOnEffect": "<label>Perfetta:</label> riferimento locale più forte",
-    "title": "Come i giudizi Palette Proof guidano un altro turno",
+    "title": "Come i giudizi della prova di tavolozza guidano un altro turno",
     "description": "«Migliore disponibile» sostiene un vincitore senza affermare una corrispondenza cromatica. «Vicina» aggiunge una lieve correzione e «Perfetta» un riferimento forte. «Continua obiettivi» conserva i vincitori ed esplora gli sfidanti. «Nessuno» non offre un vincitore e porta ad alternative non provate. «Nuovi obiettivi» raccoglie dati su un’altra parte dell’immagine. I colori di esempio sono schematici.",
     "aProofIsAComparisonNotAPass": "Una prova è un confronto, non un esame superato/non superato",
     "judgeThePhysicalPatchesFirstThenChooseWhat": "Valuta prima i campioni fisici. Poi scegli cosa verificare.",
@@ -277,7 +277,7 @@
     "schematicComparisonNotAPredictedPrintResult": "Confronto schematico, non un risultato di stampa previsto"
   },
   "22_matrix_alignment": {
-    "title": "Posiziona le maniglie Stack Matrix al centro dei marcatori",
+    "title": "Posiziona le maniglie della matrice di pile al centro dei marcatori",
     "description": "Una scheda schematica sei per sei contiene una griglia di ricette quattro per quattro circondata da un bordo largo una cella. I marcatori 1, 2, 3 e 4 sono nelle celle d’angolo del bordo. Le maniglie vanno al centro di tali celle, a mezza cella dal bordo esterno fisico. L’angolo ingrandito evidenzia l’angolo esterno sbagliato e il centro del marcatore corretto. Controlla ogni linea proiettata prima di confermare l’allineamento.",
     "theHandleIsACellCenterNotThe": "La maniglia è al centro della cella, non all’angolo della scheda",
     "useThisRecordSPrintedCornerKeyMarker": "Usa la legenda degli angoli stampata per questo record. I colori dei marcatori variano tra schede.",
@@ -454,7 +454,7 @@
     "label1Prepare": "1. Prepara",
     "imagePrintSettings": "Immagine + impostazioni di stampa",
     "filamentsCalibration": "Filamenti + calibrazione",
-    "manualOrAutoPaint": "Manuale o Auto-paint",
+    "manualOrAutoPaint": "Manuale o Pittura automatica",
     "build3DModel": "Genera modello 3D",
     "label2InspectTheBuild": "2. Controlla il modello",
     "trimTheViewToInspect": "Limita la vista per ispezionare",
@@ -496,7 +496,7 @@
     "how": "Come funziona",
     "run": "Sequenza:",
     "runDefinition": "Strati consecutivi con un solo filamento.",
-    "runHeight": "Lo spessore segue il risultato stampabile di Auto-paint.",
+    "runHeight": "Lo spessore segue il risultato stampabile della pittura automatica.",
     "window": "Finestra (N = 3 sequenze):",
     "windowSelection": "Le finestre scelte non si sovrappongono.",
     "windowPauses": "Pausa solo se una testa va ricaricata.",

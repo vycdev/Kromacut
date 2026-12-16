@@ -50,7 +50,7 @@
       "paragraphs": [
         "I controlli degli aggiornamenti desktop richiedono il file pubblico version.json da kromacut.com. I controlli automatici sono attivi per impostazione predefinita, vengono eseguiti all’avvio e ogni quattro ore mentre l’app resta aperta e possono essere disattivati nelle Impostazioni. Puoi comunque controllare manualmente.",
         "La richiesta di aggiornamento non include immagini, profili, impostazioni o versione installata. Il confronto delle versioni avviene localmente, ma il servizio di hosting riceve comunque le normali informazioni di connessione.",
-        "La registrazione diagnostica facoltativa di Auto-paint è disattivata per impostazione predefinita e scrive file locali. Possono contenere informazioni di esecuzione, dati di filamenti e calibrazione e colori della tavolozza, ma non l’immagine sorgente. Restano sul dispositivo finché non li elimini. Esamina i file diagnostici prima di condividerli."
+        "La registrazione diagnostica facoltativa della pittura automatica è disattivata per impostazione predefinita e scrive file locali. Possono contenere informazioni di esecuzione, dati di filamenti e calibrazione e colori della tavolozza, ma non l’immagine sorgente. Restano sul dispositivo finché non li elimini. Esamina i file diagnostici prima di condividerli."
       ],
       "links": []
     },
