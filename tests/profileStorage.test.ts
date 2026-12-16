@@ -690,6 +690,12 @@ test('a migration that changes IndexedDB tells open tabs to reload', async () =>
     const messages: unknown[] = [];
     otherTab.onmessage = (event) => messages.push(event.data);
     const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+    // Delivery can take longer than settle() on a busy machine, so wait for the message itself.
+    const received = async () => {
+        for (let waited = 0; messages.length === 0 && waited < 5000; waited += 10) {
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+    };
     try {
         const store = createRecordStore(profileList({ id: 'a' }));
         // An older app version wrote a list to localStorage after the move.
@@ -698,7 +704,7 @@ test('a migration that changes IndexedDB tells open tabs to reload', async () =>
         });
         await withStorage(storage, async () => {
             await initWith(store, storage);
-            await settle();
+            await received();
         });
         assert.deepEqual(messages, ['changed']);
 
