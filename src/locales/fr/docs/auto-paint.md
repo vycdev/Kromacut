@@ -15,9 +15,9 @@ Tant que vous n’avez aucun filament, la liste vide propose les [modèles](#tem
 
 ## Grandes palettes et annulation
 
-Le temps de recherche dépend du nombre de couleurs cibles distinctes, pas seulement des dimensions. À partir de 1 024 couleurs cibles, la correspondance améliorée attend **Lancer Auto-paint** et affiche des conseils avant la recherche. Pour une photo, essayez d’abord **2D → Paramètres de quantification → Appliquer** avec 16–32 couleurs. Désactiver la **Limite totale de répétitions** ou choisir **Rapide** et **Compact** réduit aussi le travail ; ces choix peuvent modifier le résultat. Le raccourci règle ces trois options, puis attend votre lancement. Aucune couleur n’est réduite automatiquement. Ce seuil est un avertissement fondé sur des recherches Équilibré avec répétitions, pas une limite de durée ; de plus petites palettes peuvent aussi être lentes avec une recherche plus poussée ou davantage de filaments.
+Le temps de recherche dépend du nombre de couleurs cibles distinctes, pas seulement des dimensions. À partir de 1 024 couleurs cibles, la correspondance améliorée attend **Lancer la peinture automatique** et affiche des conseils avant la recherche. Pour une photo, essayez d’abord **2D → Paramètres de quantification → Appliquer** avec 16–32 couleurs. Désactiver la **Limite totale de répétitions** ou choisir **Rapide** et **Compact** réduit aussi le travail ; ces choix peuvent modifier le résultat. Le raccourci règle ces trois options, puis attend votre lancement. Aucune couleur n’est réduite automatiquement. Ce seuil est un avertissement fondé sur des recherches Équilibré avec répétitions, pas une limite de durée ; de plus petites palettes peuvent aussi être lentes avec une recherche plus poussée ou davantage de filaments.
 
-Pendant la recherche de filaments, **Annuler Auto-paint** arrête le traitement en arrière-plan. Il reste arrêté jusqu’à **Lancer Auto-paint** ou une modification des réglages. Modifier les réglages ou revenir en 2D annule aussi le travail actif. La progression est approximative et ne donne pas de durée restante. L’annulation ne crée aucun nouveau modèle ; l’aperçu précédent peut rester visible. Après le calcul, choisissez **Construire le modèle 3D**.
+Pendant la recherche de filaments, **Annuler la peinture automatique** arrête le traitement en arrière-plan. Il reste arrêté jusqu’à **Lancer la peinture automatique** ou une modification des réglages. Modifier les réglages ou revenir en 2D annule aussi le travail actif. La progression est approximative et ne donne pas de durée restante. L’annulation ne crée aucun nouveau modèle ; l’aperçu précédent peut rester visible. Après le calcul, choisissez **Construire le modèle 3D**.
 
 ## Paramètres des filaments
 
@@ -235,14 +235,14 @@ Activez **Empilements par région** pour donner à chaque couleur de l’image s
 
 ## Couche de base
 
-Sous **Base**, **Couche de base** ajoute une première couche d’un filament de votre profil sous tout le modèle, par exemple un dos uni noir ou blanc. La base a l’épaisseur d’une première couche, selon la hauteur de **Première couche** avec laquelle le modèle est construit ; en Peinture à plat face vers le bas, elle est arrondie au nombre supérieur de couches normales entières. Auto-paint planifie ses propres couleurs par-dessus : sa première couleur n’a plus besoin d’être une fondation opaque, la base peut donc transparaître à travers les couches fines, et les couleurs prédites en tiennent compte. **Aucune** n’ajoute pas de base, comme avant. Si vous supprimez le filament de la base du profil, le choix revient à Aucune.
+Sous **Base**, **Couche de base** ajoute une première couche d’un filament de votre profil sous tout le modèle, par exemple un dos uni noir ou blanc. La base a l’épaisseur d’une première couche, selon la hauteur de **Première couche** avec laquelle le modèle est construit ; en Peinture à plat face vers le bas, elle est arrondie au nombre supérieur de couches normales entières. La peinture automatique planifie ses propres couleurs par-dessus : sa première couleur n’a plus besoin d’être une fondation opaque, la base peut donc transparaître à travers les couches fines, et les couleurs prédites en tiennent compte. **Aucune** n’ajoute pas de base, comme avant. Si vous supprimez le filament de la base du profil, le choix revient à Aucune.
 
-- Choisir le filament par lequel Auto-paint commencerait de toute façon ne change rien, car ce filament est déjà la fondation.
-- La base fonctionne avec toutes les méthodes d’impression d’Auto-paint. Avec la séquence de changements commune, l’impression commence dans le filament de la base. En Peinture à plat face vers le haut, c’est la couche du bas ; en Peinture à plat face vers le bas, c’est le dos de la plaque, imprimé en dernier. Les empilements par région et le mode multi-têtes la gardent comme première couche de chaque couleur.
+- Choisir le filament par lequel la peinture automatique commencerait de toute façon ne change rien, car ce filament est déjà la fondation.
+- La base fonctionne avec toutes les méthodes d’impression de la peinture automatique. Avec la séquence de changements commune, l’impression commence dans le filament de la base. En Peinture à plat face vers le haut, c’est la couche du bas ; en Peinture à plat face vers le bas, c’est le dos de la plaque, imprimé en dernier. Les empilements par région et le mode multi-têtes la gardent comme première couche de chaque couleur.
 - Le filament caché ne remplace jamais la base. Il imprime seulement des couches cachées au-dessus.
 - **Hauteur maximale** inclut la base.
 
-Changer la base relance Auto-paint : les résultats se mettent à jour et le modèle est marqué comme obsolète. Les instructions d’impression ajoutent un encadré **Couche de base** qui nomme le filament de la base.
+Changer la base relance la peinture automatique : les résultats se mettent à jour et le modèle est marqué comme obsolète. Les instructions d’impression ajoutent un encadré **Couche de base** qui nomme le filament de la base.
 
 ## Filament pour la matière cachée
 
@@ -253,11 +253,11 @@ Au cœur d’une impression, les couches supérieures peuvent cacher complèteme
 - En mode multi-têtes, le filament caché va sur une tête libre. Sans tête libre, il va sur une tête dont ces couches n’utilisent plus le filament, et le planning des têtes ajoute un point de changement après ces couches. S’il ne reste aucune tête libre, ces couches gardent leur propre filament, et la ligne sous le choix l’indique.
 - La ligne sous le choix indique la part du modèle imprimée par le filament caché et combien d’échanges ou de changements d’outil il ajoute ou économise. Elle signale aussi quand une couche contient plus de filaments que **Filaments max. par couche**.
 
-Changer le filament caché marque le modèle comme obsolète sans relancer Auto-paint : reconstruisez-le pour l’appliquer. L’aperçu 3D affiche ces parties dans sa couleur, et la plage de couches les montre à l’intérieur du modèle. Les instructions d’impression ajoutent un encadré **Filament caché** qui indique quoi charger, sauf avec la séquence de changements commune, où le plan de changements inclut le filament caché.
+Changer le filament caché marque le modèle comme obsolète sans relancer la peinture automatique : reconstruisez-le pour l’appliquer. L’aperçu 3D affiche ces parties dans sa couleur, et la plage de couches les montre à l’intérieur du modèle. Les instructions d’impression ajoutent un encadré **Filament caché** qui indique quoi charger, sauf avec la séquence de changements commune, où le plan de changements inclut le filament caché.
 
 ## Impression multi-têtes
 
-Activez le mode multi-têtes dans Auto-paint, puis choisissez 2 à 8 têtes et une profondeur de recherche. La construction analyse les ordres de filaments en arrière-plan et attribue à chaque région de l’image son propre filament à chaque couche. L’aperçu montre le mélange simulé ; les couleurs physiques montrent le filament réel. Le mode multi-têtes et Flat Paint sont incompatibles.
+Activez le mode multi-têtes dans la peinture automatique, puis choisissez 2 à 8 têtes et une profondeur de recherche. La construction analyse les ordres de filaments en arrière-plan et attribue à chaque région de l’image son propre filament à chaque couche. L’aperçu montre le mélange simulé ; les couleurs physiques montrent le filament réel. Le mode multi-têtes et la peinture à plat sont incompatibles.
 
 Activer **Mode multi-têtes** désactive **Peinture à plat** et **Empilements par région**, et activer l’une de ces deux options désactive **Mode multi-têtes**. Une courte note près de l’interrupteur indique quel mode a été désactivé.
 

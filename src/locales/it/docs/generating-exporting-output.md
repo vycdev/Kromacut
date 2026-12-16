@@ -17,7 +17,7 @@ Verifica questi punti:
 
 1. In 2D, riduci a un numero pratico di colori.
 2. Nelle **Impostazioni stampa 3D**, scegli dimensioni con **Dimensione pixel**. Allinea **Altezza strato** e **Primo strato** allo slicer e **Larghezza linea** all’estrusione prevista per controlli di dettaglio e dithering dell’altezza.
-3. Scegli **Manuale** o **Auto-paint**.
+3. Scegli **Manuale** o **Pittura automatica**.
 4. Fai clic su **Genera modello 3D**.
 5. Esamina modello e **Anteprima strati**.
 
@@ -29,7 +29,7 @@ Fai clic su **Genera modello 3D** quando vuoi che vista e geometria esportata ri
 
 Durante la generazione compaiono progressi come lettura degli strati di colore, mappatura e costruzione. L’export torna utile quando la sovrapposizione scompare e il modello aggiornato è pronto.
 
-Calcolare una nuova pila Auto-paint non equivale a generare una nuova mesh. L’export usa l’ultimo modello generato e le istruzioni restano collegate a esso. Dopo modifiche a immagine, profilo, calibrazione o stampa, attendi il calcolo e rigenera prima di esportare. Una vecchia vista può rimanere durante calcolo o rifiuto delle nuove impostazioni; non ne prova il successo.
+Calcolare una nuova pila della pittura automatica non equivale a generare una nuova mesh. L’export usa l’ultimo modello generato e le istruzioni restano collegate a esso. Dopo modifiche a immagine, profilo, calibrazione o stampa, attendi il calcolo e rigenera prima di esportare. Una vecchia vista può rimanere durante calcolo o rifiuto delle nuove impostazioni; non ne prova il successo.
 
 ## Scegliere STL o 3MF
 
@@ -40,13 +40,13 @@ Apri il menu di download 3D e scegli:
 | STL | Vuoi geometria unica ampiamente supportata e gestirai manualmente i cambi. |
 | 3MF | Vuoi colori per slicer che preservano oggetti colorati multipli. |
 
-Il 3MF preserva quando possibile i colori fisici Auto-paint. Verifica comunque le assegnazioni prima di stampare.
+Il 3MF preserva quando possibile i colori fisici della pittura automatica. Verifica comunque le assegnazioni prima di stampare.
 
 L’anteprima può mostrare decine di miscele con poche bobine. Il 3MF assegna i filamenti reali agli strati, non un materiale per miscela. La vista colori dello slicer può quindi differire da **Simulati** senza essere errata. Confronta con **Fisici** quando controlli le assegnazioni.
 
 STL non contiene colori né assegnazioni automatiche. Usa il piano copiato con i controlli cambio colore dello slicer. 3MF è comunque un modello, non G-code eseguibile: scegli stampante, ugello, profili, temperature e velocità, poi esegui slicing.
 
-Per **Flat Paint** è disponibile solo 3MF: un oggetto per filamento e, a faccia in giù predefinita, un supporto trasparente. L’opzione a faccia in su lo omette. STL senza colore e a geometria unica sarebbe inutile per entrambe le lastre. Entrambi gli orientamenti supportano tutte le intensità di **Mesh levigata**. Ricrea il modello dopo aver cambiato l’intensità per applicarla all’anteprima e alla geometria esportata.
+Per **Pittura piatta** è disponibile solo 3MF: un oggetto per filamento e, a faccia in giù predefinita, un supporto trasparente. L’opzione a faccia in su lo omette. STL senza colore e a geometria unica sarebbe inutile per entrambe le lastre. Entrambi gli orientamenti supportano tutte le intensità di **Mesh levigata**. Ricrea il modello dopo aver cambiato l’intensità per applicarla all’anteprima e alla geometria esportata.
 
 Anche i modelli **multi-testa** riusciti offrono solo 3MF, perché STL non può conservare le assegnazioni alle teste. Se viene creato invece un modello normale a testa singola, STL resta disponibile.
 
@@ -62,8 +62,8 @@ Il pannello fornisce:
 - **Inizia con il colore**.
 - **Piano cambi colore** con numeri di strato e altezze approssimative.
 - **Copia** per tutto il piano in testo semplice.
-- Un riquadro **Strato di base** che indica il filamento della base, quando Auto-paint usa uno [strato di base](auto-paint#base-layer).
-- Un riquadro **Filamento nascosto** che indica il filamento nascosto, quando Auto-paint usa un [filamento nascosto](auto-paint#filler-for-hidden-material). In Flat Paint e con le pile per regione il suo oggetto 3MF si chiama Filler, oppure condivide un oggetto con un filamento visibile dello stesso tipo. Con la sequenza di cambi condivisa non c’è nessun riquadro: il piano dei cambi include il filamento nascosto.
+- Un riquadro **Strato di base** che indica il filamento della base, quando la pittura automatica usa uno [strato di base](auto-paint#base-layer).
+- Un riquadro **Filamento nascosto** che indica il filamento nascosto, quando la pittura automatica usa un [filamento nascosto](auto-paint#filler-for-hidden-material). Nella pittura piatta e con le pile per regione il suo oggetto 3MF si chiama Filler, oppure condivide un oggetto con un filamento visibile dello stesso tipo. Con la sequenza di cambi condivisa non c’è nessun riquadro: il piano dei cambi include il filamento nascosto.
 
 Usa il piano accanto all’anteprima dello slicer. I numeri dipendono da **Altezza strato** e **Primo strato**: mantieni coerenza.
 
@@ -71,11 +71,11 @@ Usa il piano accanto all’anteprima dello slicer. I numeri dipendono da **Altez
 
 **Cambio allo strato N** significa che il filamento nuovo stampa N. Con primo 0,10 mm e normali 0,04 mm, gli strati 1, 2 e 3 finiscono a 0,10, 0,14 e 0,18 mm. Cambia dopo il 3, prima di estrudere il 4. Il nuovo strato termina a 0,22 mm.
 
-L’altezza approssimativa richiede attenzione: Manuale mostra Z superiore del nuovo strato, Auto-paint il confine del cambio. Usa numero e transizione reale nello slicing, non solo un valore Z simile. Gli slicer possono etichettare diversamente strato selezionato e punto d’inserimento.
+L’altezza approssimativa richiede attenzione: Manuale mostra Z superiore del nuovo strato, la pittura automatica il confine del cambio. Usa numero e transizione reale nello slicing, non solo un valore Z simile. Gli slicer possono etichettare diversamente strato selezionato e punto d’inserimento.
 
-Flat Paint non ha piano manuale. Il pannello riassume il flusso multimateriale: assegna oggetti ai filamenti, usa trasparente e capovolgi la stampa predefinita, oppure stampa a faccia in su senza supporto. Nessuna disposizione va specchiata nello slicer.
+La pittura piatta non ha piano manuale. Il pannello riassume il flusso multimateriale: assegna oggetti ai filamenti, usa trasparente e capovolgi la stampa predefinita, oppure stampa a faccia in su senza supporto. Nessuna disposizione va specchiata nello slicer.
 
-Anche un rilievo con **Pile per regione** non ha un piano dei cambi: esporta in 3MF, assegna ogni oggetto al suo filamento (serve AMS o cambio utensile) e stampalo a faccia in su senza specchiarlo. Le pile per regione in Flat Paint seguono le istruzioni di Flat Paint qui sopra.
+Anche un rilievo con **Pile per regione** non ha un piano dei cambi: esporta in 3MF, assegna ogni oggetto al suo filamento (serve AMS o cambio utensile) e stampalo a faccia in su senza specchiarlo. Le pile per regione nella pittura piatta seguono le istruzioni della pittura piatta qui sopra.
 
 Con la **Modalità multi-testa**, una creazione riuscita mostra il **Programma delle teste** al posto del colore iniziale e del piano dei cambi: prima di stampare carica i filamenti elencati nelle rispettive teste numerate, lascia inutilizzate le teste contrassegnate come **VUOTA** e a ogni punto di controllo di strato ricarica solo le teste indicate. Se la creazione ha ripiegato su un modello a testa singola, compaiono invece il normale colore iniziale e il piano dei cambi. Vedi [Stampa multitesta](multi-head-printing#head-schedule-and-export).
 

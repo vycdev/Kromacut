@@ -7,7 +7,7 @@ description: Comprendi la riduzione in due fasi, le tavolozze fisse e la differe
 
 # Riduzione dei colori
 
-La quantizzazione sostituisce molti colori sorgente con un insieme minore, semplificando le regioni usate dai flussi 3D Manuale e Auto-paint. Una tavolozza 2D contiene colori obiettivo, non un profilo filamenti né previsioni misurate di stampa.
+La quantizzazione sostituisce molti colori sorgente con un insieme minore, semplificando le regioni usate dai flussi 3D Manuale e Pittura automatica. Una tavolozza 2D contiene colori obiettivo, non un profilo filamenti né previsioni misurate di stampa.
 
 Ritaglia e ridimensiona prima; usa il metodo di ridimensionamento **Morbido** prima di quantizzare, oppure **Nitido** per mantenere i colori esatti dopo. Se hai cambiato le [regolazioni dell’immagine](image-adjustments), fai Applica nel pannello prima di quantizzare.
 
@@ -106,7 +106,7 @@ Fai clic su un campione per aprire **Unisci a…** per quel colore, con quota e 
 
 Ricolorare e unire cambiano ogni corrispondenza esatta nell’intera immagine. Usa [Riempimento o Gomma](loading-images#touch-up-pixels) per modifiche locali.
 
-Le istruzioni manuali sono disattivate oltre 64 colori non trasparenti. Una tavolozza minore semplifica anche sotto tale limite, ma meno obiettivi non significa automaticamente meno cambi Auto-paint.
+Le istruzioni manuali sono disattivate oltre 64 colori non trasparenti. Una tavolozza minore semplifica anche sotto tale limite, ma meno obiettivi non significa automaticamente meno cambi della pittura automatica.
 
 ### Filamenti più vicini
 
@@ -114,7 +114,7 @@ Fai clic su un campione opaco e scegli **Filamenti più vicini…** per elencare
 
 Fai clic su un suggerimento per sceglierlo per quel colore e fai di nuovo clic per annullare la scelta. Puoi scegliere filamenti per più colori; **Filamenti scelti** li elenca e l’immagine li mostra tutti in anteprima dal vivo. **Applica** sostituisce ogni pixel completamente opaco di ciascun colore scelto con il colore del suo filamento a piena risoluzione, in un unico passaggio annullabile; i pixel semitrasparenti con lo stesso RGB restano come sono. Finché è aperto uno strumento di ritocco o dei bordi, l’anteprima è nascosta e **Applica** attende che tu chiuda lo strumento. **Cancella** scarta le scelte, come qualsiasi altra modifica all’immagine. **Salva come tavolozza** salva i colori dei filamenti scelti, con i nomi di marca e colore, come tavolozza personalizzata; i filamenti con lo stesso colore esadecimale vengono salvati una sola volta. Le tavolozze selezionate e il numero di colori restano invariati: seleziona la nuova tavolozza nell’elenco **Tavolozza** quando vuoi usarla.
 
-I colori di riferimento sono campioni sRGB approssimativi tratti dalle cartelle colori dei marchi, non previsioni di stampa calibrate. Lo schermo, lo spessore degli strati e i colori sottostanti cambiano l’aspetto di un filamento stampato. Usa i suggerimenti per una prima selezione di bobine, poi controlla un campione stampato. Per colori previsti dai tuoi filamenti misurati, usa [Auto-paint](auto-paint).
+I colori di riferimento sono campioni sRGB approssimativi tratti dalle cartelle colori dei marchi, non previsioni di stampa calibrate. Lo schermo, lo spessore degli strati e i colori sottostanti cambiano l’aspetto di un filamento stampato. Usa i suggerimenti per una prima selezione di bobine, poi controlla un campione stampato. Per colori previsti dai tuoi filamenti misurati, usa [Pittura automatica](auto-paint).
 
 ## Soglie di luminosità in tempo reale
 

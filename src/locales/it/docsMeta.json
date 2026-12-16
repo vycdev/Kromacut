@@ -4,12 +4,12 @@
     "description": "Dimensioni fisiche, pile di colori manuali, mesh e controlli dell’anteprima."
   },
   "auto-paint": {
-    "title": "Controlli Auto-paint",
+    "title": "Controlli della pittura automatica",
     "description": "Dati dei filamenti, dettagli stampabili, corrispondenza, limiti di altezza e affidabilità."
   },
   "calibration-theory": {
     "title": "Teoria della calibrazione",
-    "description": "Ottica e matematica della calibrazione di distanza di copertura, Palette Proof e Stack Matrix."
+    "description": "Ottica e matematica della calibrazione con distanza di copertura, prova di tavolozza e matrice di pile."
   },
   "calibration-workflows": {
     "title": "Flussi di calibrazione",
@@ -24,7 +24,7 @@
     "description": "Risposte brevi alle domande comuni su Kromacut."
   },
   "flat-paint": {
-    "title": "Flat Paint",
+    "title": "Pittura piatta",
     "description": "Rilievo a gradini, supporti trasparenti a faccia in giù e lastre esposte a faccia in su."
   },
   "generating-exporting-output": {

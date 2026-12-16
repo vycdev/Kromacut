@@ -4,12 +4,12 @@
     "description": "Dimensiuni fizice, succesiuni manuale de culori, geometrie și comenzi de previzualizare."
   },
   "auto-paint": {
-    "title": "Comenzi Auto-paint",
+    "title": "Comenzi pentru colorarea automată",
     "description": "Datele filamentelor, detalii imprimabile, potrivire, limite de înălțime și încredere."
   },
   "calibration-theory": {
     "title": "Teoria calibrării",
-    "description": "Optica și matematica din spatele calibrării distanței de acoperire, Palette Proof și Stack Matrix."
+    "description": "Optica și matematica din spatele calibrării cu distanța de acoperire, proba de paletă și matricea de stive."
   },
   "calibration-workflows": {
     "title": "Fluxuri de calibrare",
@@ -24,7 +24,7 @@
     "description": "Răspunsuri scurte la întrebările frecvente despre Kromacut."
   },
   "flat-paint": {
-    "title": "Flat Paint",
+    "title": "Colorare plană",
     "description": "Relief în trepte, suporturi transparente cu fața în jos și plăci expuse cu fața în sus."
   },
   "generating-exporting-output": {

@@ -50,7 +50,7 @@
       "paragraphs": [
         "Verificările actualizărilor desktop solicită fișierul public version.json de la kromacut.com. Verificările automate sunt activate implicit, rulează la pornire și la fiecare patru ore cât timp aplicația rămâne deschisă și pot fi dezactivate în Setări. Poți verifica în continuare manual.",
         "Cererea de actualizare nu include imaginile, profilurile, setările sau versiunea instalată. Compararea versiunilor se face local, însă serviciul de găzduire primește informațiile obișnuite despre conexiune.",
-        "Înregistrarea opțională de diagnostic Auto-paint este dezactivată implicit și scrie fișiere locale. Acestea pot conține informații de execuție, date despre filamente și calibrare și culorile paletei, dar nu imaginea sursă. Rămân pe dispozitiv până le ștergi. Verifică fișierele de diagnostic înainte de a le distribui."
+        "Înregistrarea opțională de diagnostic de colorare automată este dezactivată implicit și scrie fișiere locale. Acestea pot conține informații de execuție, date despre filamente și calibrare și culorile paletei, dar nu imaginea sursă. Rămân pe dispozitiv până le ștergi. Verifică fișierele de diagnostic înainte de a le distribui."
       ],
       "links": []
     },

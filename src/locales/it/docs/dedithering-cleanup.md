@@ -96,7 +96,7 @@ Lavora in **pixel dell’immagine**, non millimetri. Tre pixel a 0,1 mm/pixel oc
 | Strumento | Dove | Cosa cambia |
 | ---------------- | ---------------- | -------------------------------------------------------------------------------- |
 | Rimuovi dithering | 2D | Regioni di colore esatto e potenzialmente contorno trasparente della sorgente. |
-| Dithering dell’altezza | Auto-paint in 3D | Schema di altezze superficiali generato per approssimare i colori. |
+| Dithering dell’altezza | Pittura automatica in 3D | Schema di altezze superficiali generato per approssimare i colori. |
 
 Uno non attiva l’altro. Non applicare la pulizia se vuoi preservare pixel art o puntinismo intenzionale.
 

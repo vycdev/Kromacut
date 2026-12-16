@@ -75,7 +75,7 @@ Usa exactamente **altura normal**, **primera capa** y **cambio después de capa 
 
 En escritorio ambos formatos abren **Guardar como**; en navegador siguen la descarga normal. Espera a terminar antes de cambiar ajustes o introducir resultados. Cancelar o un fallo conserva el último plan descargado con éxito; si falla el guardado aparece un error para reintentar.
 
-**Impresoras multicabezal:** con el **Modo multicabezal** activado en Auto-paint, **3MF** divide las lecturas elegidas en lotes que caben en tus cabezales, con un botón **Descargar 3MF** por lote. Antes de imprimir, carga el filamento indicado en cada cabezal numerado. Si las bases y los colores de la cuña no caben todos a la vez, el lote se pausa una vez (M600) en la primera capa de la cuña: recarga solo los cabezales marcados y continúa. En el laminador, elige un perfil de impresora con el mismo número de cabezales; cada cabezal muestra el filamento con el que empieza. **STL** funciona como en cualquier impresora.
+**Impresoras multicabezal:** con el **Modo multicabezal** activado en la pintura automática, **3MF** divide las lecturas elegidas en lotes que caben en tus cabezales, con un botón **Descargar 3MF** por lote. Antes de imprimir, carga el filamento indicado en cada cabezal numerado. Si las bases y los colores de la cuña no caben todos a la vez, el lote se pausa una vez (M600) en la primera capa de la cuña: recarga solo los cabezales marcados y continúa. En el laminador, elige un perfil de impresora con el mismo número de cabezales; cada cabezal muestra el filamento con el que empieza. **STL** funciona como en cualquier impresora.
 
 ### 3. Comparar y guardar
 

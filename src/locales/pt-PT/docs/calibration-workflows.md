@@ -75,7 +75,7 @@ Use exatamente **altura normal**, **primeira camada** e **trocar após camada / 
 
 No ambiente de trabalho, ambos abrem **Guardar como**; no navegador seguem transferência normal. Aguarde o fim antes de mudar ou introduzir resultados. Cancelar ou falhar mantém o último plano transferido com sucesso; uma falha mostra erro para repetir.
 
-**Impressoras multicabeças:** com o **Modo multicabeças** ativo no Auto-paint, **3MF** divide as leituras escolhidas em lotes que cabem nas tuas cabeças, com um botão **Transferir 3MF** por lote. Antes de imprimir, carrega o filamento indicado em cada cabeça numerada. Se as bases e as cores da cunha não couberem todas ao mesmo tempo, o lote faz uma pausa (M600) na primeira camada da cunha: recarrega só as cabeças marcadas e continua. No slicer, escolhe um perfil de impressora com o mesmo número de cabeças; cada cabeça mostra o filamento com que começa. **STL** funciona como em qualquer impressora.
+**Impressoras multicabeças:** com o **Modo multicabeças** ativo na pintura automática, **3MF** divide as leituras escolhidas em lotes que cabem nas tuas cabeças, com um botão **Transferir 3MF** por lote. Antes de imprimir, carrega o filamento indicado em cada cabeça numerada. Se as bases e as cores da cunha não couberem todas ao mesmo tempo, o lote faz uma pausa (M600) na primeira camada da cunha: recarrega só as cabeças marcadas e continua. No slicer, escolhe um perfil de impressora com o mesmo número de cabeças; cada cabeça mostra o filamento com que começa. **STL** funciona como em qualquer impressora.
 
 ### 3. Comparar e guardar
 

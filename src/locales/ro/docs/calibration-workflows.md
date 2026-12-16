@@ -7,17 +7,17 @@ description: Alege un instrument de calibrare, înțelege comenzile sale și afl
 
 # Fluxuri de calibrare
 
-Calibrarea ajută Auto-paint să prezică aspectul filamentelor suprapuse. Nu este calibrarea imprimantei: aceste instrumente nu reglează extrudarea, temperaturile, nivelarea patului sau setările duzei. Folosește întâi o configurație de slicer fiabilă, apoi măsoară aceleași materiale și condiții de vizualizare pe care intenționezi să le folosești pentru lucrări.
+Calibrarea ajută colorarea automată să prezică aspectul filamentelor suprapuse. Nu este calibrarea imprimantei: aceste instrumente nu reglează extrudarea, temperaturile, nivelarea patului sau setările duzei. Folosește întâi o configurație de slicer fiabilă, apoi măsoară aceleași materiale și condiții de vizualizare pe care intenționezi să le folosești pentru lucrări.
 
-Deschide **3D → Auto-paint → Calibrează**. Dialogul conține **Distanță de acoperire**, **Palette Proof** și **Stack Matrix**. Măsoară lucruri diferite și pot fi folosite împreună.
+Deschide **3D → Colorare automată → Calibrează**. Dialogul conține **Distanță de acoperire**, **Probă de paletă** și **Matrice de stive**. Măsoară lucruri diferite și pot fi folosite împreună.
 
-![Trei căi de calibrare: o pană măsoară opacitatea filamentului, Palette Proof compară câteva culori ale imaginii, iar o Stack Matrix fotografiată măsoară multe rețete. Toate contribuie la culorile prezise și stiva imprimabilă.](20_calibration_choices.svg)
+![Trei căi de calibrare: o pană măsoară opacitatea filamentului, o probă de paletă compară câteva culori ale imaginii, iar o matrice de stive fotografiată măsoară multe rețete. Toate contribuie la culorile prezise și stiva imprimabilă.](20_calibration_choices.svg)
 
 | Instrument | Când îl folosești | Ce furnizezi | Ce se poate schimba după aceea |
 | --------------- | ------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Distanță de acoperire | Opacitatea unui filament este necunoscută sau doar estimată | Prima treaptă a penei care se potrivește cu bara de referință | HD, estimările canalelor, grosimea tranzițiilor, înălțimea totală și planul de schimbări |
-| Palette Proof | Câteva culori dintr-o imagine contează cel mai mult | Candidații imprimați cei mai apropiați și calitatea potrivirii | Predicții locale de culoare și preferințe de stivă; posibil ordinea, înălțimile și geometria |
-| Stack Matrix | Vrei culori măsurate pentru multe rețete scurte | O fotografie frontal iluminată, aliniată corect | Predicții ale rețetelor măsurate, interpolare locală și o ajustare fizică validată |
+| Probă de paletă | Câteva culori dintr-o imagine contează cel mai mult | Candidații imprimați cei mai apropiați și calitatea potrivirii | Predicții locale de culoare și preferințe de stivă; posibil ordinea, înălțimile și geometria |
+| Matrice de stive | Vrei culori măsurate pentru multe rețete scurte | O fotografie frontal iluminată, aliniată corect | Predicții ale rețetelor măsurate, interpolare locală și o ajustare fizică validată |
 
 Niciun instrument nu mărește rezoluția XY a imprimantei și nu face realizabilă fiecare culoare țintă. Un profil bine calibrat poate avea totuși o gamă cromatică limitată. Pentru modelul de bază, consultă [Teoria calibrării](calibration-theory).
 
@@ -75,7 +75,7 @@ Folosește exact **înălțimea normală a stratului**, **înălțimea primului 
 
 Pe desktop, ambele formate ale penei deschid **Salvează ca**; în browser folosesc descărcarea obișnuită. Așteaptă finalizarea exportului înainte de a schimba setări sau a introduce rezultate. Anularea Salvează ca sau un export eșuat lasă neschimbat ultimul plan de pană descărcat cu succes; dacă salvarea eșuează, apare o eroare pentru a putea reîncerca.
 
-**Imprimante cu mai multe capete:** cu **Mod cu mai multe capete** activ în Auto-paint, **3MF** împarte citirile alese în loturi care încap pe capetele tale, cu un buton **Descarcă 3MF** pentru fiecare lot. Înainte de imprimare, încarcă filamentul indicat în fiecare cap numerotat. Dacă bazele și culorile panei nu încap toate deodată, lotul face o pauză (M600) la primul strat al panei: reîncarcă doar capetele marcate, apoi continuă. În slicer, alege un profil de imprimantă cu același număr de capete; fiecare cap arată filamentul cu care începe. **STL** funcționează ca pe orice imprimantă.
+**Imprimante cu mai multe capete:** cu **Mod cu mai multe capete** activ în colorarea automată, **3MF** împarte citirile alese în loturi care încap pe capetele tale, cu un buton **Descarcă 3MF** pentru fiecare lot. Înainte de imprimare, încarcă filamentul indicat în fiecare cap numerotat. Dacă bazele și culorile panei nu încap toate deodată, lotul face o pauză (M600) la primul strat al panei: reîncarcă doar capetele marcate, apoi continuă. În slicer, alege un profil de imprimantă cu același număr de capete; fiecare cap arată filamentul cu care începe. **STL** funcționează ca pe orice imprimantă.
 
 ### 3. Compară și salvează
 
@@ -88,7 +88,7 @@ Privește pana imprimată cu fața în sus, sub iluminarea frontală dorită. Cl
 
 Dacă și ultima treaptă diferă de bară, nu o declara potrivită doar ca să termini: creează o pană mai lungă. Dacă prima treaptă se potrivește deja, o înălțime de strat mai fină și imprimabilă sau o bază mai contrastantă poate face măsurătoarea mai informativă. Citirile de la capetele intervalului disponibil au încredere mai mică.
 
-Recalibrarea unui filament înlocuiește rezultatul său anterior cu pană. Pentru a combina mai multe baze, citește-le împreună într-o singură sesiune Precis. Salvează/suprascrie apoi profilul denumit și exportă o copie de siguranță. HD măsurat schimbă atât culoarea prezisă, cât și cantitatea de material considerată necesară de Auto-paint; regenerează și verifică noile înălțimi și instrucțiuni de schimbare.
+Recalibrarea unui filament înlocuiește rezultatul său anterior cu pană. Pentru a combina mai multe baze, citește-le împreună într-o singură sesiune Precis. Salvează/suprascrie apoi profilul denumit și exportă o copie de siguranță. HD măsurat schimbă atât culoarea prezisă, cât și cantitatea de material considerată necesară de colorarea automată; regenerează și verifică noile înălțimi și instrucțiuni de schimbare.
 
 **Înapoi** permite revenirea la pașii asistentului. Închiderea dialogului resetează selecțiile și citirile nesalvate ale penei, deci salvează rezultatele utilizabile înainte de ieșire. Dacă mai multe citiri complete pe baze multiple declanșează ajustarea sesiunii, așteaptă finalizarea înainte de salvare; calculul în așteptare nu este încă o măsurătoare pe care trebuie să o introduci.
 
@@ -100,13 +100,13 @@ Această imprimare reală de calibrare a fost finalizată la 13 septembrie 2026.
 
 Folosește fotografia pentru a recunoaște aranjamentul treaptă-bară și progresia către opacitate, nu pentru a copia numerele Potrivire sau a eșantiona culori calibrate. Expunerea camerei, balansul de alb, iluminarea și ecranul pot schimba potrivirea aparentă. Citește propria imprimare fizică lângă bara sa, sub iluminare frontală consecventă.
 
-## Palette Proof: compară culorile imaginii
+## Probă de paletă: compară culorile imaginii
 
-O probă imprimă mai mulți candidați din stiva Auto-paint curentă. Un **prefix** înseamnă fundația și fiecare strat de deasupra ei până la o înălțime de oprire aleasă. Probele compară înălțimi de oprire imprimabile, nu amestecuri arbitrare independente ale rolelor.
+O probă imprimă mai mulți candidați din stiva colorării automate curentă. Un **prefix** înseamnă fundația și fiecare strat de deasupra ei până la o înălțime de oprire aleasă. Probele compară înălțimi de oprire imprimabile, nu amestecuri arbitrare independente ale rolelor.
 
 ### Alege țintele și candidații
 
-Lasă întâi Auto-paint să termine un rezultat cu cel puțin două prefixe imprimabile eligibile. Nu trebuie să generezi mai întâi geometria 3D a lucrării. Salvează profilul denumit de filamente, apoi deschide **Palette Proof**.
+Lasă întâi colorarea automată să termine un rezultat cu cel puțin două prefixe imprimabile eligibile. Nu trebuie să generezi mai întâi geometria 3D a lucrării. Salvează profilul denumit de filamente, apoi deschide **Probă de paletă**.
 
 | Comandă | Semnificație |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -114,7 +114,7 @@ Lasă întâi Auto-paint să termine un rezultat cu cel puțin două prefixe imp
 | Candidați | Alternativele cerute pentru fiecare țintă, în mod normal 2–5, limitate de prefixele utile disponibile. Mai mulți candidați lățesc proba. |
 | Alege din imagine | Deschide o vedere separată de selectare a țintelor. Apasă regiuni importante ale imaginii sau comutatoarele culorilor lor. |
 | Imagine originală | Vizează culorile imaginii procesate înainte de ajustarea aspectului, nu fotografia încărcată neatinsă. |
-| Ajustat / realizabil | Vizează culorile prezise exacte folosite de rezultatul Auto-paint curent. Folosește pentru a verifica dacă imprimarea corespunde previzualizării; cuvântul realizabil nu certifică precizia fizică. |
+| Ajustat / realizabil | Vizează culorile prezise exacte folosite de rezultatul colorării automate curent. Folosește pentru a verifica dacă imprimarea corespunde previzualizării; cuvântul realizabil nu certifică precizia fizică. |
 | Total ținte ale probei | Stabilește același număr de ținte în timpul alegerii din imagine. |
 | Golește selecțiile | Elimină prioritățile manuale și lasă locurile libere selecției inteligente. |
 | Folosește ținte inteligente / Folosește alese + inteligente | Revine la probă cu prioritățile tale, completând automat locurile rămase. |
@@ -151,11 +151,11 @@ Răspunsurile se păstrează pe măsură ce le introduci. **Finalizează rezulta
 - **Mai puțini candidați / ținte epuizate:** căutarea nu umple placa cu repetări fără legătură doar pentru a atinge dimensiunea cerută. Citește avertismentul; mai puține alegeri utile nu înseamnă că s-a pierdut calibrarea.
 - **Șterge proba:** după confirmare, elimină proba salvată și toate evaluările ei din datele de aspect.
 
-Rezultatele salvate rămân lizibile fără imaginea originală. Redescărcarea unei probe salvate necesită instantaneul Auto-paint sursă exact; continuarea țintelor necesită o lucrare/un proces curent compatibil. Păstrează 3MF-ul original dacă ai putea dori să îl reimprimi ulterior.
+Rezultatele salvate rămân lizibile fără imaginea originală. Redescărcarea unei probe salvate necesită instantaneul colorării automate sursă exact; continuarea țintelor necesită o lucrare/un proces curent compatibil. Păstrează 3MF-ul original dacă ai putea dori să îl reimprimi ulterior.
 
 Evaluările probelor pot modifica culorile prezise apropiate, clasamentele stivelor și, în final, înălțimile imprimate. Nu schimbă materialul real atribuit straturilor exportate și nu suprascriu calibrarea HD a rolei. Un singur rezultat nu stabilește o paletă precisă global. Ajustarea mai largă are condiții de date și validare pe observații rezervate; evaluările locale pot fi utile chiar când această ajustare nu este activă.
 
-## Stack Matrix: fotografiază rețete cunoscute
+## Matrice de stive: fotografiază rețete cunoscute
 
 ### Planifică placa
 
@@ -225,7 +225,7 @@ Nu plasa reperele pe ultimele celule de rețetă sau în colțurile fizice exter
 
 **Salvează calibrarea** devine disponibil când mostrele și verificarea alinierii sunt pregătite. Pentru o înregistrare finalizată, butonul este **Înlocuiește calibrarea** și înlocuiește măsurătorile fotografiate ale acelei înregistrări; descarcă/exportă mai întâi o copie de siguranță dacă vrei să păstrezi ambele versiuni. Profilul salvat conține culori, rețete și metadate foto, nu fotografia originală. Păstrează separat fotografia sursă dacă ai putea avea nevoie să o reeșantionezi.
 
-**Matrice nouă** începe altă placă; **Înapoi la matricele salvate** revine la înregistrările existente. **Șterge Stack Matrix** elimină placa selectată și datele sale. Plăcile compatibile finalizate pot contribui împreună, deci nu trebuie să ștergi una veche doar fiindcă ai măsurat una nouă.
+**Matrice nouă** începe altă placă; **Înapoi la matricele salvate** revine la înregistrările existente. **Șterge matricea de stive** elimină placa selectată și datele sale. Plăcile compatibile finalizate pot contribui împreună, deci nu trebuie să ștergi una veche doar fiindcă ai măsurat una nouă.
 
 ## Ce date se aplică următoarei imprimări?
 
@@ -234,9 +234,9 @@ Nu plasa reperele pe ultimele celule de rețetă sau în colțurile fizice exter
 | Date | Compatibilitate de verificat |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | HD din pană | Aparține culorii măsurate a filamentului. HD este un model de grosime, nu o căutare a unui număr de straturi; setările noi merită totuși o verificare fizică. |
-| Preferințe Palette Proof și ajustarea mai largă | Necesită aceleași identități ordonate de filamente, culori, date HD/calibrare, înălțime normală, înălțime a primului strat și setare de opacitate a tranziției. |
+| Preferințe din proba de paletă și ajustarea mai largă | Necesită aceleași identități ordonate de filamente, culori, date HD/calibrare, înălțime normală, înălțime a primului strat și setare de opacitate a tranziției. |
 | Ancore Exactă ale probelor | Necesită filamentul/profilul și înălțimile straturilor corespunzătoare. Pot rămâne eligibile când se schimbă detalierea tranzițiilor, dacă sufixul fizic necesar este realizabil. |
-| Stack Matrix | Necesită o aliniere finalizată și acceptată, date compatibile de filament/profil și aceeași înălțime normală a stratului. Utilizarea exactă a rețetei depinde suplimentar de suportul măsurat sau de echivalența optică susținută. |
+| Matrice de stive | Necesită o aliniere finalizată și acceptată, date compatibile de filament/profil și aceeași înălțime normală a stratului. Utilizarea exactă a rețetei depinde suplimentar de suportul măsurat sau de echivalența optică susținută. |
 
 Schimbarea de la 0,08 la 0,04 mm nu reinterpretează o rețetă fotografiată de trei straturi ca șase straturi. Matricea se află în afara noului context al înălțimii normale. Profilul selectat poate oferi în continuare estimări HD din pană, dar **Modelul de aspect** poate raporta corect **Doar estimare** și zero rețete LUT din matrice.
 
