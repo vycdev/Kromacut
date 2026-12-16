@@ -38,7 +38,7 @@ import {
     resolveEffectiveTransitionOptics,
     effectiveTransitionTransmissionRatio,
 } from './effectiveOptics.ts';
-import { linearChannelToSrgb, srgbChannelToLinear } from './colorSpace.ts';
+import { formatHexRgb, linearChannelToSrgb, srgbChannelToLinear } from './colorSpace.ts';
 import { BoundedCache } from './boundedCache.ts';
 import { fingerprintJson, stableHash32 } from './fingerprint.ts';
 
@@ -2358,9 +2358,7 @@ function layersMatchOpticsMaterials(
         swatches = new Map(
             optics.filaments.map((filament) => [
                 filament.filamentId,
-                `#${filament.priorOpaqueColor
-                    .map((channel) => Math.round(channel).toString(16).padStart(2, '0'))
-                    .join('')}`,
+                formatHexRgb(...filament.priorOpaqueColor),
             ])
         );
         opticsSwatchCache.set(optics, swatches);

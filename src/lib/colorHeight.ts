@@ -1,12 +1,12 @@
 import { srgbChannelsToLab, type Lab } from './colorDifference.ts';
+import { deltaE76Squared, srgbLuma } from './colorSpace.ts';
 
+/** Rec. 709 luma of 0–255 channels, on the 0–1 scale. */
 export function getLuminance(r: number, g: number, b: number) {
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    return srgbLuma(r, g, b) / 255;
 }
 
-function distanceSquared(p: Lab, q: Lab) {
-    return (p.L - q.L) ** 2 + (p.a - q.a) ** 2 + (p.b - q.b) ** 2;
-}
+const distanceSquared = deltaE76Squared;
 
 /** Project colors onto the Lab path through successive printed heights.
  * Within a run of nearly identical colors, luminance preserves surface detail.

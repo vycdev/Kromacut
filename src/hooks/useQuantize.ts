@@ -10,6 +10,7 @@ import { enabledColors } from '../lib/paletteManager';
 import { selectedPaletteColors } from '../lib/paletteSelection';
 import type { CustomPalette } from '../types';
 import { rgbToHsl } from '../lib/color';
+import { formatHexRgb } from '../lib/colorSpace';
 import { decodeImage } from '../lib/decodeImage';
 import {
     clampProgress,
@@ -267,8 +268,7 @@ export function useQuantize({
                     const r = (key >> 16) & 0xff;
                     const g = (key >> 8) & 0xff;
                     const b = key & 0xff;
-                    const hex =
-                        '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+                    const hex = formatHexRgb(r, g, b);
                     return { hex, hsl: rgbToHsl(r, g, b), count };
                 });
             topLocal.sort((a, b) => {

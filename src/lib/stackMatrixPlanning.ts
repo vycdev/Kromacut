@@ -2,6 +2,7 @@ import type { Filament } from '../types';
 import type { CanonicalSrgbColor } from '../types/appearance';
 import { fingerprintAppearanceFilaments, type StackMatrixCalibrationV1 } from './appearanceProfile.ts';
 import { rgbToLab, type Lab } from './colorDifference.ts';
+import { deltaE76Squared } from './colorSpace.ts';
 import {
     createPriorEffectiveOpticsModel,
     minimumOpaqueFoundationThickness,
@@ -74,9 +75,7 @@ export function orderStackMatrixCandidatesForLayout<T extends AdaptiveMatrixCand
     });
 }
 
-function squaredDistance(left: Lab, right: Lab): number {
-    return (left.L - right.L) ** 2 + (left.a - right.a) ** 2 + (left.b - right.b) ** 2;
-}
+const squaredDistance = deltaE76Squared;
 
 function sameHeights(left: readonly number[], right: readonly number[]): boolean {
     return (

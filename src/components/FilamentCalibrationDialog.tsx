@@ -40,6 +40,7 @@ import {
     Grid3X3,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { parseHexRgb } from '@/lib/colorSpace';
 import { hexLuminance } from '@/lib/colorUtils';
 import { openDocsAt } from '@/lib/docs/navigation';
 import { saveBlobToFile } from '@/hooks/saveBlobToFile';
@@ -141,12 +142,7 @@ function rgbCss(rgb: [number, number, number]): string {
 }
 
 function hexToRgbTuple(hex: string): [number, number, number] {
-    const h = hex.replace(/^#/, '');
-    return [
-        parseInt(h.slice(0, 2), 16) || 0,
-        parseInt(h.slice(2, 4), 16) || 0,
-        parseInt(h.slice(4, 6), 16) || 0,
-    ];
+    return parseHexRgb(hex) ?? [0, 0, 0];
 }
 
 function readKey(filamentId: string, baseId: string): string {

@@ -9,6 +9,7 @@ import {
 import { blendColors, hexToRgb, rgbToHex, type RGB } from './autoPaint.ts';
 import { channelHdsForSubstrate } from './calibration.ts';
 import { rgbToLab, type Rgb } from './colorDifference.ts';
+import { deltaE76Squared, srgbLuma } from './colorSpace.ts';
 import { fingerprintJson } from './fingerprint.ts';
 import { createProjectiveMapper, type MatrixPhotoPoint } from './stackMatrixPhotoAlignment.ts';
 import { planAdaptiveStackMatrix } from './stackMatrixPlanning.ts';
@@ -51,7 +52,7 @@ export function lightestStackMatrixFilamentId(
     let lightestLuminance = Number.NEGATIVE_INFINITY;
     for (const filament of filaments) {
         const rgb = hexToRgb(filament.color);
-        const luminance = rgb.r * 0.2126 + rgb.g * 0.7152 + rgb.b * 0.0722;
+        const luminance = srgbLuma(rgb.r, rgb.g, rgb.b);
         if (luminance > lightestLuminance) {
             lightestId = filament.id;
             lightestLuminance = luminance;
@@ -159,9 +160,7 @@ interface Candidate {
     lab: ReturnType<typeof rgbToLab>;
 }
 
-function squaredLabDistance(left: Candidate['lab'], right: Candidate['lab']): number {
-    return (left.L - right.L) ** 2 + (left.a - right.a) ** 2 + (left.b - right.b) ** 2;
-}
+const squaredLabDistance = deltaE76Squared;
 
 function selectHdGamutCandidates(
     candidates: Candidate[],

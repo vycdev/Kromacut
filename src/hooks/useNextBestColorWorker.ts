@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { NextBestColorResult } from '../lib/nextBestColor';
 import type { Filament } from '../types';
+import type { AppearanceEffectiveOpticsModelV1 } from '../types/appearance';
 import type {
     NextBestColorWorkerRequest,
     NextBestColorWorkerResponse,
@@ -13,7 +14,8 @@ export interface UseNextBestColorWorkerResult {
     error?: string;
     requestSuggestion: (
         filaments: Filament[],
-        imageSwatches: Array<{ hex: string; count?: number }>
+        imageSwatches: Array<{ hex: string; count?: number }>,
+        effectiveOptics?: AppearanceEffectiveOpticsModelV1
     ) => void;
     reset: () => void;
 }
@@ -36,13 +38,17 @@ export function useNextBestColorWorker(): UseNextBestColorWorkerResult {
     }, [cancel, clearError]);
 
     const requestSuggestion = useCallback(
-        (filaments: Filament[], imageSwatches: Array<{ hex: string; count?: number }>) => {
+        (
+            filaments: Filament[],
+            imageSwatches: Array<{ hex: string; count?: number }>,
+            effectiveOptics?: AppearanceEffectiveOpticsModelV1
+        ) => {
             if (filaments.length === 0 || imageSwatches.length === 0) {
                 reset();
                 return;
             }
             setResult(null);
-            void run((id) => ({ id, filaments, imageSwatches })).then((next) => {
+            void run((id) => ({ id, filaments, imageSwatches, effectiveOptics })).then((next) => {
                 if (next) setResult(next);
             });
         },

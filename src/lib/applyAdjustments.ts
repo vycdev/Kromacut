@@ -2,6 +2,8 @@
 // Each adjustment key corresponds to the sliderDefs keys.
 // Returns a new ImageData instance (does not mutate source).
 
+import { srgbLuma } from './colorSpace.ts';
+
 export interface Adjustments {
     [key: string]: number;
 }
@@ -229,7 +231,7 @@ export function applyAdjustments(
         }
 
         // Tone region adjustments based on luminance (after previous operations)
-        const lumLin = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; // 0..1
+        const lumLin = srgbLuma(r, g, b) / 255; // 0..1
         let toneScale = 1;
         if (lumLin < 0.1 && blacks !== 0) {
             toneScale *= 1 + blacks * 0.7; // stronger in deep blacks

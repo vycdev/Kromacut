@@ -28,6 +28,7 @@ import { createMultiHeadTargetHeightCache, generateMultiHeadMeshes } from './mul
 import { translate } from './i18n.ts';
 import { quantizeHeightMap } from './heightDithering.ts';
 import { srgbChannelsToLab } from './colorDifference.ts';
+import { parseHexRgb } from './colorSpace.ts';
 import {
     buildFlatPaintLayout,
     heightMapToFlatPaintLayerCounts,
@@ -187,13 +188,9 @@ export function opaqueBounds(image: ModelBuildImage): ModelBuildBounds {
     return { minX, minY, boxW: maxX - minX + 1, boxH: maxY - minY + 1 };
 }
 
-// Convert hex color to RGB tuple
+// Convert hex color to RGB tuple; unreadable colors read as black.
 function hexToRGB(hex: string): [number, number, number] {
-    const h = hex.replace(/^#/, '');
-    const r = parseInt(h.slice(0, 2), 16) || 0;
-    const g = parseInt(h.slice(2, 4), 16) || 0;
-    const b = parseInt(h.slice(4, 6), 16) || 0;
-    return [r, g, b];
+    return parseHexRgb(hex) ?? [0, 0, 0];
 }
 
 // Nearest-color match with small cache to avoid exact equality issues

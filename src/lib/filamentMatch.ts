@@ -6,6 +6,7 @@
  * hiding distances or Auto-paint profiles.
  */
 import { deltaE2000Lab, srgbChannelsToLab, type Lab } from './colorDifference.ts';
+import { parseHexRgb } from './colorSpace.ts';
 import { toHex6 } from './colorUtils.ts';
 import { kebabSlug } from './nameUtils.ts';
 import type { CustomPalette, FilamentMaterial, ReferenceFilament } from '../types/index.ts';
@@ -74,8 +75,8 @@ export function normalizeImageHex(hex: string): string | null {
 }
 
 function hexToLab(hex: string): Lab {
-    const value = parseInt(hex.replace(/^#/, '').slice(0, 6), 16);
-    return srgbChannelsToLab((value >> 16) & 255, (value >> 8) & 255, value & 255);
+    const [r, g, b] = parseHexRgb(hex) ?? [0, 0, 0];
+    return srgbChannelsToLab(r, g, b);
 }
 
 const labCache = new WeakMap<ReferenceFilament, Lab>();

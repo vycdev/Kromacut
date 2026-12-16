@@ -16,7 +16,11 @@ type LabTuple = [number, number, number];
 
 // [rgb, Auto-paint Lab (κ = 903.3), palette-mapping Lab (7.787)]
 const LAB_GOLDENS: Array<[LabTuple, LabTuple, LabTuple]> = [
-    [[0, 0, 0], [0, 0, 0], [0, 0, 0]],
+    [
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+    ],
     [
         [0, 0, 9],
         [0.17809782598797952, 1.2515039034370483, -3.4061178108385493],
@@ -74,9 +78,30 @@ function nearest(target: LabTuple, candidates: LabTuple[]): number {
 test('the two Lab conversions break near ties differently, so they stay separate', () => {
     // Dark targets halfway between two palette colors: the dark-segment slope decides the winner.
     const cases: Array<{ target: LabTuple; palette: [LabTuple, LabTuple]; viaPalette: number }> = [
-        { target: [0, 0, 9], palette: [[0, 0, 8], [0, 0, 10]], viaPalette: 0 },
-        { target: [0, 3, 0], palette: [[0, 0, 0], [0, 6, 0]], viaPalette: 0 },
-        { target: [0, 3, 0], palette: [[0, 1, 0], [0, 5, 0]], viaPalette: 0 },
+        {
+            target: [0, 0, 9],
+            palette: [
+                [0, 0, 8],
+                [0, 0, 10],
+            ],
+            viaPalette: 0,
+        },
+        {
+            target: [0, 3, 0],
+            palette: [
+                [0, 0, 0],
+                [0, 6, 0],
+            ],
+            viaPalette: 0,
+        },
+        {
+            target: [0, 3, 0],
+            palette: [
+                [0, 1, 0],
+                [0, 5, 0],
+            ],
+            viaPalette: 0,
+        },
     ];
     const autoPaintLab = ([r, g, b]: LabTuple): LabTuple => {
         const lab = srgbChannelsToLab(r, g, b);
@@ -168,13 +193,16 @@ const NEXT_BEST_GOLDENS: Array<{
             { hex: '#f0e0d0', count: 100 },
             { hex: '#204060', count: 80 },
         ],
+        // Intended change: Next Best Color moved from its own Lab copy (7.787) to Auto-paint's
+        // (κ = 903.3). Only dark colors move, by under 0.001: improvementPct was
+        // 60.462695505872766 and baselineAvgDeltaE 8.227808533789227. The suggestion is the same.
         expected: {
             hex: '#204060',
             td: 0.1,
-            improvementPct: 60.462695505872766,
+            improvementPct: 60.463260808607735,
             pixelsCaptured: 580,
             isolationScore: 0.30208741668091654,
-            baselineAvgDeltaE: 8.227808533789227,
+            baselineAvgDeltaE: 8.227781912617381,
             totalPixels: 830,
         },
     },

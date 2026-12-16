@@ -4,6 +4,7 @@ import type {
     FinalPrintableStackSnapshot,
     TargetSampleContext,
 } from '../types/appearance';
+import { formatHexRgb } from './colorSpace.ts';
 import { fingerprintJson } from './fingerprint.ts';
 import type { PaletteProofCandidateRole, PaletteProofSpec } from './paletteProof';
 
@@ -279,7 +280,7 @@ function sanitizeCanonicalColor(value: unknown): CanonicalSrgbColor | null {
     const rgb = value.rgb.map((channel) => integer(channel, 0, 255));
     if (rgb.some((channel) => channel === null)) return null;
     const tuple = rgb as [number, number, number];
-    const hex = `#${tuple.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+    const hex = formatHexRgb(...tuple);
     if (
         value.space !== 'srgb' ||
         value.encoding !== 'uint8' ||
