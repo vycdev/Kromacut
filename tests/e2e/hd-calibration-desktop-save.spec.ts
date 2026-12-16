@@ -36,7 +36,7 @@ async function expectMeasurePlan(dialog: Locator, maxLayers: number) {
     await dialog.getByRole('button', { name: 'Next: Enter results', exact: true }).click();
     await expect(dialog.getByRole('heading', { name: 'Enter opacity layers' })).toBeVisible();
     for (const input of await dialog.getByRole('spinbutton').all()) {
-        await expect(input).toHaveAttribute('max', String(maxLayers));
+        await expect(input).toHaveAttribute('aria-valuemax', String(maxLayers));
     }
     await dialog.getByRole('button', { name: 'Back', exact: true }).click();
 }
