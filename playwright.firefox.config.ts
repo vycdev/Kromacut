@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import base from './playwright.config';
+import base, { buildCommand } from './playwright.config';
 
 // Image imports in Chromium, Firefox (#188) and WebKit, which the macOS and Linux desktop apps
 // use (#289). Not part of test:e2e:all or CI; run it with `npm run test:e2e:firefox` after
@@ -26,7 +26,7 @@ export default defineConfig({
     testMatch: 'image-import-browsers.spec.ts',
     use: { ...base.use, baseURL },
     webServer: {
-        command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
+        command: `${buildCommand} && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
         url: baseURL,
         reuseExistingServer: false,
         timeout: 180_000,

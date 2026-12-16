@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { buildCommand } from './playwright.config';
 
 export default defineConfig({
     testDir: './tests/e2e',
@@ -12,7 +13,7 @@ export default defineConfig({
         screenshot: 'only-on-failure',
     },
     webServer: {
-        command: 'npm run build && node tests/helpers/pagesPreviewServer.mjs',
+        command: `${buildCommand} && node tests/helpers/pagesPreviewServer.mjs`,
         env: { PORT: '5193' },
         url: 'http://127.0.0.1:5193',
         reuseExistingServer: false,
