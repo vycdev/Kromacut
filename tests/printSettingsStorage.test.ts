@@ -137,6 +137,26 @@ test("a newer build's print settings keep their version and unknown fields when 
             layerHeight: 0.2,
         });
     });
+    // A value this build cannot read stays as stored until the user changes that field.
+    withWindowStorage((data) => {
+        const newer = {
+            version: PRINT_SETTINGS_VERSION + 1,
+            layerHeight: 0.16,
+            slicerFirstLayerHeight: 0.2,
+            pixelSize: 0.1,
+            smoothMeshingStrength: 'ultra',
+        };
+        data.set(PRINT_SETTINGS_STORAGE_KEY, JSON.stringify(newer));
+        const loaded = loadPrintSettingsFromStorage()!;
+        assert.equal(loaded.smoothMeshingStrength, 'none');
+        savePrintSettingsToStorage(loaded);
+        assert.deepEqual(JSON.parse(data.get(PRINT_SETTINGS_STORAGE_KEY)!), newer);
+        savePrintSettingsToStorage({ ...loaded, smoothMeshingStrength: 'medium' });
+        assert.equal(
+            JSON.parse(data.get(PRINT_SETTINGS_STORAGE_KEY)!).smoothMeshingStrength,
+            'medium'
+        );
+    });
     // An older or unreadable record is replaced by the current one.
     const current = printSettingsRecord({ ...DEFAULT_PRINT_SETTINGS }, '{"version":0,"old":1}');
     assert.deepEqual(current, { version: PRINT_SETTINGS_VERSION, ...DEFAULT_PRINT_SETTINGS });

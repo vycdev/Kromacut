@@ -131,8 +131,11 @@ export function readStoredBuildSettings(
         Object.assign(settings, { [key]: setting });
 
     for (const [key, [min, max]] of Object.entries(BUILD_SETTING_NUMBER_BOUNDS)) {
-        const number = input[key];
-        if (typeof number !== 'number' || !Number.isFinite(number)) continue;
+        const saved = input[key];
+        if (typeof saved !== 'number' || !Number.isFinite(saved)) continue;
+        // The optimizer seeds its generator with the unsigned 32-bit form of the number typed
+        // (`seed >>> 0`), so a saved seed outside that range reads as the seed it ran with.
+        const number = key === 'optimizerSeed' ? saved >>> 0 : saved;
         if (number < min || number > max) continue;
         assign(
             key as StoredBuildSettingKey,

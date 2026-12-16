@@ -55,33 +55,34 @@ export function normalizeSmoothMeshingStrength(
 export const clampNumber = (value: number, min: number, max: number) =>
     Math.max(min, Math.min(max, value));
 
+/** Print settings as this build reads them from a stored record. */
+function readPrintSettings(parsed: Record<string, unknown>): PrintSettings {
+    const number = (value: unknown, min: number, max: number, fallback: number) =>
+        typeof value === 'number' && isFinite(value) ? clampNumber(value, min, max) : fallback;
+    return {
+        layerHeight: number(parsed.layerHeight, 0.01, 10, DEFAULT_PRINT_SETTINGS.layerHeight),
+        slicerFirstLayerHeight: number(
+            parsed.slicerFirstLayerHeight,
+            0,
+            10,
+            DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight
+        ),
+        pixelSize: number(parsed.pixelSize, 0.01, 10, DEFAULT_PRINT_SETTINGS.pixelSize),
+        smoothMeshingStrength: normalizeSmoothMeshingStrength(
+            parsed.smoothMeshingStrength,
+            parsed.smoothMeshing
+        ),
+    };
+}
+
 export const loadPrintSettingsFromStorage = (): PrintSettings | null => {
     if (typeof window === 'undefined') return null;
     try {
         const raw = window.localStorage.getItem(PRINT_SETTINGS_STORAGE_KEY);
         if (!raw) return null;
-        const parsed = JSON.parse(raw) as Partial<PrintSettings> & {
-            smoothMeshing?: boolean;
-            version?: unknown;
-        };
-        const layerHeight =
-            typeof parsed.layerHeight === 'number' && isFinite(parsed.layerHeight)
-                ? clampNumber(parsed.layerHeight, 0.01, 10)
-                : DEFAULT_PRINT_SETTINGS.layerHeight;
-        const slicerFirstLayerHeight =
-            typeof parsed.slicerFirstLayerHeight === 'number' &&
-            isFinite(parsed.slicerFirstLayerHeight)
-                ? clampNumber(parsed.slicerFirstLayerHeight, 0, 10)
-                : DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight;
-        const pixelSize =
-            typeof parsed.pixelSize === 'number' && isFinite(parsed.pixelSize)
-                ? clampNumber(parsed.pixelSize, 0.01, 10)
-                : DEFAULT_PRINT_SETTINGS.pixelSize;
-        const smoothMeshingStrength = normalizeSmoothMeshingStrength(
-            parsed.smoothMeshingStrength,
-            parsed.smoothMeshing
-        );
-        return { layerHeight, slicerFirstLayerHeight, pixelSize, smoothMeshingStrength };
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed === null) return null;
+        return readPrintSettings(Object(parsed) as Record<string, unknown>);
     } catch {
         return null;
     }
@@ -112,12 +113,16 @@ export function printSettingsRecord(
         typeof (stored as { version?: unknown }).version === 'number' &&
         (stored as { version: number }).version > PRINT_SETTINGS_VERSION
     ) {
-        // A newer build's record: keep what this build cannot read, and its version.
-        return {
-            ...(stored as Record<string, unknown>),
-            ...record,
-            version: (stored as { version: number }).version,
-        };
+        // A newer build's record: keep what this build cannot read, and its version. A field
+        // this build read without changing keeps its stored value, which may be one this
+        // build does not know (a newer smoothing preset read here as none).
+        const newer = stored as Record<string, unknown>;
+        const asRead = readPrintSettings(newer);
+        const merged: Record<string, unknown> = { ...newer, ...record, version: newer.version };
+        for (const key of Object.keys(asRead) as (keyof PrintSettings)[]) {
+            if (key in newer && settings[key] === asRead[key]) merged[key] = newer[key];
+        }
+        return merged;
     }
     return record;
 }

@@ -856,3 +856,33 @@ testWithStorage(
         assert.equal(edited.futureField, undefined);
     }
 );
+
+testWithStorage(
+    "a newer build's unchanged profile exports as stored and is not overwritten by a same-id import",
+    (storage) => {
+        const newerAppearance = makeProfile({
+            id: 'newer-appearance',
+            name: 'Newer appearance',
+            filaments: [{ id: 'a1', color: '#000000', td: 0.1 }],
+            appearance: { ...makeAppearance('proof'), schemaVersion: 2 } as never,
+        });
+        storage.setItem(PROFILES_KEY, JSON.stringify([newerAppearance]));
+        const [loaded] = loadProfiles();
+        assert.equal(loaded.appearance, undefined, 'this build cannot read the evidence');
+
+        // Exporting it unchanged keeps the newer evidence in the backup.
+        const exported = buildProfileExportSnapshot(loaded, loaded.filaments, false);
+        assert.deepEqual(JSON.parse(JSON.stringify(exported)), newerAppearance);
+
+        // An older file with the same id is imported as a copy beside it.
+        const legacy = makeProfile({
+            id: 'newer-appearance',
+            name: 'Newer appearance',
+            filaments: [{ id: 'a1', color: '#000000', td: 0.2 }],
+        });
+        const result = importProfiles([loaded], [legacy]);
+        assert.equal(result.profiles.length, 2);
+        assert.equal(result.profiles[0], loaded);
+        assert.notEqual(result.profiles[1].id, 'newer-appearance');
+    }
+);

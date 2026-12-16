@@ -192,7 +192,7 @@ test('out-of-range and mistyped values fall back to defaults while the rest load
             paintMode: 'sometimes',
             autoPaintMaxHeight: -5,
             calibrationLayerHeight: 'tall',
-            optimizerSeed: -1,
+            optimizerSeed: 'seven',
             regionWeightingMode: 'diagonal',
             enhancedColorMatch: 'yes',
             separationMaxDeltaE: 500,
@@ -245,7 +245,8 @@ test('out-of-range and mistyped values fall back to defaults while the rest load
         })
     );
     assert.equal(rounded?.multiHeadCount, 3);
-    assert.equal(rounded?.optimizerSeed, 8);
+    // The optimizer truncates a fractional seed (`seed >>> 0`).
+    assert.equal(rounded?.optimizerSeed, 7);
     assert.deepEqual(
         rounded?.filaments.map((filament) => filament.id),
         ['a', 'a-2']
@@ -336,4 +337,11 @@ test('.kproj files and local storage read settings through the same validation',
         },
     }).working3D;
     assert.deepEqual(project.filaments, [{ id: 'f', color: '#FFC060', td: 0.25 }]);
+});
+
+test('a saved seed reads as the 32-bit seed the optimizer ran with', () => {
+    // The seed field accepts any integer; the optimizer seeds with `seed >>> 0`.
+    for (const seed of [1700000000000, -1, 2 ** 32 + 5, 42]) {
+        assert.equal(readStoredBuildSettings({ optimizerSeed: seed }).optimizerSeed, seed >>> 0);
+    }
 });

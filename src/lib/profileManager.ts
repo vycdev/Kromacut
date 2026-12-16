@@ -362,6 +362,9 @@ export function buildProfileExportSnapshot(
     isDirty: boolean
 ): AutoPaintProfile {
     if (active && !isTemplateProfileId(active.id) && !isDirty) {
+        // A newer build's record, left unchanged here, exports as it was stored.
+        const newer = newerProfileRecords.get(active);
+        if (newer) return structuredClone(newer) as unknown as AutoPaintProfile;
         return {
             ...active,
             filaments: filaments.map((filament) => ({ ...filament })),
@@ -510,10 +513,12 @@ export function importProfiles(
         // A same-id file without usable appearance data must not erase newer
         // Palette Proof or Stack Matrix evidence. Import it as a separate copy;
         // the name collision path below will make the fork visible to the user.
+        // A saved record from a newer build may hold evidence this build cannot read at all.
         const collidingProfile = result.profiles.find((candidate) => candidate.id === profile.id);
         if (
-            appearanceHasEvidence(collidingProfile?.appearance) &&
-            !appearanceHasEvidence(profile.appearance)
+            (collidingProfile && newerProfileRecords.has(collidingProfile)) ||
+            (appearanceHasEvidence(collidingProfile?.appearance) &&
+                !appearanceHasEvidence(profile.appearance))
         ) {
             profile.id = crypto.randomUUID();
         }
