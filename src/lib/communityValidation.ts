@@ -32,12 +32,12 @@ export interface CommunityFile {
     link?: boolean;
 }
 
-export interface CommunityProblem {
+interface CommunityProblem {
     path: string;
     message: string;
 }
 
-export interface CommunityValidation {
+interface CommunityValidation {
     problems: CommunityProblem[];
     index: CommunityIndex;
 }

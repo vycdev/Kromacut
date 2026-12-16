@@ -4,7 +4,7 @@ import type { CanvasPreviewHandle } from '../types/workspace';
 import { createLatestRenderQueue } from '../lib/latestRenderQueue';
 
 export type ThresholdRenderer = CanvasPreviewHandle['renderThresholdImage'];
-export type ThresholdPreview = ImageBitmap | HTMLCanvasElement;
+type ThresholdPreview = ImageBitmap | HTMLCanvasElement;
 
 export function releaseThresholdPreview(preview: ThresholdPreview | Blob | null) {
     if (preview instanceof HTMLCanvasElement) preview.width = preview.height = 1;

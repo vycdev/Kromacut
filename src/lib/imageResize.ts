@@ -4,7 +4,7 @@ export const MIN_IMAGE_RESIZE_PERCENT = 1;
 export const MAX_IMAGE_RESIZE_PERCENT = 100;
 export const DEFAULT_IMAGE_RESIZE_PERCENT = 50;
 
-export interface ImageResizeDimensions {
+interface ImageResizeDimensions {
     width: number;
     height: number;
     percent: number;
@@ -33,7 +33,7 @@ export function calculateImageResizeDimensions(
     };
 }
 
-export const RESIZE_MODE_STORAGE_KEY = 'kromacut.ui.resizeMode.v1';
+const RESIZE_MODE_STORAGE_KEY = 'kromacut.ui.resizeMode.v1';
 
 /** The Resize method last chosen on this device; Smooth when none was or storage fails. */
 export function loadResizeMode(): ResizeMode {

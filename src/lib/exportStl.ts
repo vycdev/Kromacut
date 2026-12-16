@@ -730,5 +730,3 @@ export async function exportObjectToStlBlob(
         }
     });
 }
-
-export default exportObjectToStlBlob;

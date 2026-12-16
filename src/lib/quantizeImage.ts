@@ -17,7 +17,7 @@ import type { HistoryOp, QuantizeTarget } from './historySteps.ts';
 import type { PaletteGap } from './paletteMapping.ts';
 
 export type QuantizeOp = Extract<HistoryOp, { type: 'quantize' }>;
-export type QuantizeAlgorithm = QuantizeOp['algorithm'];
+type QuantizeAlgorithm = QuantizeOp['algorithm'];
 
 const ALGORITHMS: Record<QuantizeAlgorithm, typeof medianCutImageData | null> = {
     'median-cut': medianCutImageData,
@@ -33,7 +33,7 @@ export function quantizeAlgorithmFor(name: string): QuantizeAlgorithm {
     return Object.hasOwn(ALGORITHMS, name) ? (name as QuantizeAlgorithm) : 'posterize';
 }
 
-export interface QuantizeRunOptions {
+interface QuantizeRunOptions {
     wasm?: WasmColorPasses;
     onAlgorithmProgress?: (fraction: number) => void;
     onAlgorithmDone?: () => Promise<void> | void;

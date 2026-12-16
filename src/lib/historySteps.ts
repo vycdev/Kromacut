@@ -11,7 +11,7 @@ import { isResizeMode, type ResizeMode } from './resample.ts';
 import { ROUND_EDGES_MAX_RADIUS, ROUND_EDGES_MIN_RADIUS } from './roundEdges.ts';
 import { sha256 } from './sha256.ts';
 import { BORDER_WIDTH_MAX, BORDER_WIDTH_MIN } from './shapeBorder.ts';
-import SLIDER_DEFS from './sliderDefs.ts';
+import { SLIDER_DEFS } from './sliderDefs.ts';
 
 export type Rgb = readonly [number, number, number];
 export type Rgba = readonly [number, number, number, number];
@@ -417,7 +417,7 @@ export function pruneHistorySteps(retained: ReadonlySet<string>): void {
 // ---------------------------------------------------------------------------------------------
 // Pixels
 
-export interface Pixels {
+interface Pixels {
     data: Uint8ClampedArray;
     width: number;
     height: number;

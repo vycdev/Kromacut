@@ -53,7 +53,7 @@ export function normalizeColorNames(colors: string[], names: unknown): string[] 
 const SUPPLIER_MATERIALS = new Set(['PLA', 'PETG']);
 
 /** Keep a downloaded supplier palette's brand, line and material when they are well formed. */
-export function normalizeSupplierInfo(value: unknown): SupplierPaletteInfo | undefined {
+function normalizeSupplierInfo(value: unknown): SupplierPaletteInfo | undefined {
     if (!value || typeof value !== 'object') return undefined;
     const { brand, line, material } = value as Record<string, unknown>;
     if (
@@ -162,7 +162,7 @@ export function saveCustomPalettes(palettes: CustomPalette[]): boolean {
     }
 }
 
-export function loadLastCustomPaletteId(): string | null {
+function loadLastCustomPaletteId(): string | null {
     try {
         return localStorage.getItem(LAST_PALETTE_KEY);
     } catch {
@@ -170,7 +170,7 @@ export function loadLastCustomPaletteId(): string | null {
     }
 }
 
-export function saveLastCustomPaletteId(id: string | null) {
+function saveLastCustomPaletteId(id: string | null) {
     try {
         if (id) {
             localStorage.setItem(LAST_PALETTE_KEY, id);
@@ -182,7 +182,7 @@ export function saveLastCustomPaletteId(id: string | null) {
     }
 }
 
-export function loadSelectedPalette(): string | null {
+function loadSelectedPalette(): string | null {
     try {
         return localStorage.getItem(SELECTED_PALETTE_KEY);
     } catch {
@@ -364,7 +364,7 @@ function paletteContentEqual(a: CustomPalette, b: CustomPalette): boolean {
     return na.length === nb.length && na.every((v, i) => v === nb[i]);
 }
 
-export interface ImportPaletteResult extends ImportSummary<CustomPalette> {
+interface ImportPaletteResult extends ImportSummary<CustomPalette> {
     palettes: CustomPalette[];
 }
 

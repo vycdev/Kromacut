@@ -32,7 +32,7 @@ interface PreviewMeshBaseline {
     colorAccurateMaterial?: MeshMaterial;
 }
 
-export interface PreviewMaterialBaselines {
+interface PreviewMaterialBaselines {
     materials: WeakMap<THREE.Material, PreviewMaterialBaseline>;
     meshes: WeakMap<THREE.Mesh, PreviewMeshBaseline>;
 }

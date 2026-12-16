@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-export interface ProjectMarker {
+interface ProjectMarker {
     imageSrc: string | null;
     past: number;
     future: number;

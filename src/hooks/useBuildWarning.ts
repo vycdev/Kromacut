@@ -5,12 +5,12 @@ const LAYER_WARNING_THRESHOLD = 64;
 const PIXEL_WARNING_THRESHOLD = 2500000;
 const FLAT_PAINT_LAYER_WARNING_THRESHOLD = 32;
 
-export interface BuildWarning {
+interface BuildWarning {
     warnings: string[];
     pendingState: ThreeDControlsStateShape;
 }
 
-export interface UseBuildWarningOptions {
+interface UseBuildWarningOptions {
     imageSrc?: string | null;
     imageCanvas?: HTMLCanvasElement | null;
     initialState?: Partial<ThreeDControlsStateShape> | null;

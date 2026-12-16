@@ -115,7 +115,7 @@ export function resolveFillerChoice(
  * back to the prior model, as per-region planning does; so does a fitted model
  * that cannot predict the filler, so both colors come from one model.
  */
-export function fillerOpticsModel(
+function fillerOpticsModel(
     finalStack: Pick<FinalPrintableStackSnapshot, 'appearanceModel'>,
     filaments: readonly Filament[],
     fillerFilamentId: string
@@ -255,7 +255,7 @@ export function sharedFillerLayers(
 }
 
 /** Physical filament sets of a slab layout, one per printed layer, bottom-up. */
-export function layoutLayerFilaments(
+function layoutLayerFilaments(
     layout: Pick<FlatPaintLayout, 'parts'>,
     layerHeight: number
 ): Set<string>[] {

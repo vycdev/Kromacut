@@ -1,7 +1,7 @@
 import { createBooleanPreference } from './booleanPreference.ts';
 
-export const UPDATE_CHECK_ON_STARTUP_STORAGE_KEY = 'kromacut:update-check-on-startup';
-export const UPDATE_CHECK_ON_STARTUP_CHANGED_EVENT = 'kromacut:update-check-on-startup-changed';
+const UPDATE_CHECK_ON_STARTUP_STORAGE_KEY = 'kromacut:update-check-on-startup';
+const UPDATE_CHECK_ON_STARTUP_CHANGED_EVENT = 'kromacut:update-check-on-startup-changed';
 
 const updateCheckOnStartup = createBooleanPreference(
     UPDATE_CHECK_ON_STARTUP_STORAGE_KEY,

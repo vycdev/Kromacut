@@ -177,7 +177,7 @@ export function routingColorTopLayers(
 }
 
 /** A cached analysis, reused only by a rebuild that changes the filler alone. */
-export interface MultiHeadAnalysisCache<T> {
+interface MultiHeadAnalysisCache<T> {
     /**
      * The stored analysis when every key input is the same value and only the
      * filler changed; otherwise undefined, and the caller runs the analysis.

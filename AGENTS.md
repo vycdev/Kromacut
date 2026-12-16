@@ -75,8 +75,8 @@ geometry, slicer behavior, and print instructions at the same time.
 
 The project uses a lightweight Node test runner with `node:test`. `npm test` runs every
 `tests/**/*.test.ts`, covering meshing and 3MF topology, auto-paint, projects and history, the CLI,
-i18n and the guides. Auto-paint and dedither golden files are refreshed with
-`npm run test:autopaint:update` and `npm run test:dedither:update`.
+i18n and the guides. Auto-paint, dedither and quantize golden files are refreshed with
+`npm run test:autopaint:update`, `npm run test:dedither:update` and `npm run test:quantize:update`.
 
 Run the focused tests when touching:
 

@@ -5,7 +5,7 @@
 const DEFAULT_CENTER_WEIGHT_STRENGTH = 0.5;
 const MAX_CENTER_WEIGHT_STRENGTH = 0.999;
 
-export interface CenterEdgeWeightPair {
+interface CenterEdgeWeightPair {
     center: number;
     edge: number;
 }

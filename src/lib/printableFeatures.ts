@@ -59,7 +59,7 @@ export function concealPrintableFeatureBuffers<
     return value;
 }
 
-export interface PrintableFeatureOptions {
+interface PrintableFeatureOptions {
     width: number;
     height: number;
     data: Uint8ClampedArray;

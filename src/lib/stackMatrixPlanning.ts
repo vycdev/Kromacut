@@ -43,7 +43,7 @@ export interface AdaptiveMatrixPlanOptions {
     predictColor: (stack: readonly number[]) => CanonicalSrgbColor;
 }
 
-export interface AdaptiveMatrixPlan {
+interface AdaptiveMatrixPlan {
     candidates: AdaptiveMatrixCandidate[];
     cornerStacks: number[][];
     candidateCount: number;

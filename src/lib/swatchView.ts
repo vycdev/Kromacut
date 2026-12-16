@@ -34,7 +34,7 @@ export interface OrderedSwatch<T extends ViewSwatch> {
     bar: number;
 }
 
-export interface OrderOptions {
+interface OrderOptions {
     /**
      * Nontransparent pixels in the whole image. Swatch lists are capped, so summing the listed
      * counts would overstate every share on photos with many colors.

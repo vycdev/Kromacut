@@ -5,9 +5,9 @@ export const PRIVACY_PATH = '/privacy';
 export const TERMS_PATH = '/terms';
 export const AWARDS_PATH = '/awards';
 
-export const HAS_LAUNCHED_STORAGE_KEY = 'kromacut.has-launched.v1';
+const HAS_LAUNCHED_STORAGE_KEY = 'kromacut.has-launched.v1';
 
-export type AppRoute = 'landing' | 'app' | 'docs' | 'privacy' | 'terms' | 'awards' | 'not-found';
+type AppRoute = 'landing' | 'app' | 'docs' | 'privacy' | 'terms' | 'awards' | 'not-found';
 
 /** Only our exact published locale prefixes are routes, never arbitrary language-like slugs. */
 export function languageFromPath(pathname: string): AppLanguage | undefined {

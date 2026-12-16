@@ -5,6 +5,6 @@
  */
 
 export const SUPPLIER_PALETTE_PREFIX = 'sup_';
-export const TEMPLATE_PROFILE_PREFIX = 'tpl_';
+const TEMPLATE_PROFILE_PREFIX = 'tpl_';
 
 export const isTemplateProfileId = (id: string) => id.startsWith(TEMPLATE_PROFILE_PREFIX);

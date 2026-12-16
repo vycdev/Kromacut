@@ -6,7 +6,7 @@ import {
     type SlicerPreference,
 } from '../lib/slicerPreference';
 
-export interface SlicerChooserRequest {
+interface SlicerChooserRequest {
     /** Name of a saved slicer that could no longer be found, so the user knows why we ask. */
     missingSlicerName: string | null;
     /** Opened from Settings: confirming only saves the choice, without exporting or opening. */

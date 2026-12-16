@@ -95,7 +95,7 @@ export function fitsImageCanvasLimits(
     );
 }
 
-export type ImageFileValidation =
+type ImageFileValidation =
     | { ok: true; image: DecodedImage; url: string; sourceFile: File }
     | { ok: false; reason: 'notImage' | 'undecodable' };
 

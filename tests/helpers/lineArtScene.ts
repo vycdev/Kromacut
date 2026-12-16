@@ -8,7 +8,7 @@
  */
 import { createSeededRandom } from '../../src/lib/algorithms.ts';
 
-export const SCENE_CLASSES = [
+const SCENE_CLASSES = [
     { name: 'background red', rgb: 0xd22d48 },
     { name: 'skin', rgb: 0xf6d2c0 },
     { name: 'hair light', rgb: 0xeedad0 },
@@ -33,7 +33,7 @@ export const CLASS = {
 } as const;
 
 /** Classes drawn as thin strokes ("ink"). */
-export const INK_CLASSES = new Set<number>([CLASS.strand, CLASS.outline, CLASS.foldLine]);
+const INK_CLASSES = new Set<number>([CLASS.strand, CLASS.outline, CLASS.foldLine]);
 
 /** Distance from (px, py) to the segment (ax, ay)–(bx, by). */
 function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
@@ -80,7 +80,7 @@ function classAt(x: number, y: number): number {
     return CLASS.background;
 }
 
-export interface LineArtScene {
+interface LineArtScene {
     image: ImageData;
     /** Majority class per pixel. */
     labels: Uint8Array;
@@ -142,7 +142,7 @@ export function renderLineArtScene(size = 160): LineArtScene {
     return { image: { data, width: size, height: size } as ImageData, labels };
 }
 
-export interface SceneScore {
+interface SceneScore {
     colors: number;
     /** Share of pixels whose output color's majority class is their own class. */
     accuracy: number;

@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import type { Filament } from '../types';
 import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
 
-export interface UseFilamentsOptions {
+interface UseFilamentsOptions {
     initial?: Filament[];
 }
 

@@ -92,5 +92,3 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
         </div>
     );
 };
-
-export default ResizableSplitter;

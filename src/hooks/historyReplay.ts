@@ -17,9 +17,9 @@ import { startPixelJob, type PixelJob } from './usePixelWorker';
 import { quantizeWasmPasses } from './useQuantize';
 import { shapeEdgesJob } from './useShapeEdgesWorker';
 
-export type ReplayClient = ReturnType<typeof createImageEditingClient>;
+type ReplayClient = ReturnType<typeof createImageEditingClient>;
 
-export interface ReplaySession {
+interface ReplaySession {
     client: ReplayClient;
     signal: AbortSignal;
 }

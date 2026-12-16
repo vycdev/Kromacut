@@ -3,7 +3,7 @@ import type { Palette } from '../types/index.ts';
 /** Defined in src/types so data and lib modules share it without an import cycle. */
 export type { Palette };
 
-export const PALETTES: Palette[] = [
+const PALETTES: Palette[] = [
     { id: 'auto', label: 'Auto', colors: [], size: 0 },
 
     // Colored palettes grouped and ordered by size (ascending)

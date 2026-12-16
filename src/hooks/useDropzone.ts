@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-export interface UseDropzone {
+interface UseDropzone {
     dragOver: boolean;
     onDragOver: (e: React.DragEvent) => void;
     onDragLeave: (e: React.DragEvent) => void;

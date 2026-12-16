@@ -804,5 +804,3 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
         </CollapsibleCard>
     );
 };
-
-export default NozzlePreviewPanel;

@@ -258,5 +258,3 @@ export const DeditherPanel: React.FC<Props> = ({
         </CollapsibleCard>
     );
 };
-
-export default DeditherPanel;

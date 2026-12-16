@@ -2,7 +2,7 @@
 // Each adjustment key corresponds to the sliderDefs keys.
 // Returns a new ImageData instance (does not mutate source).
 
-export interface Adjustments {
+interface Adjustments {
     [key: string]: number;
 }
 
@@ -125,7 +125,7 @@ function boxBlur3(data: Uint8ClampedArray, w: number, h: number, out: Uint8Clamp
 }
 
 /** Optional reusable buffers; the caller keeps them at least as large as the input. */
-export interface AdjustmentScratch {
+interface AdjustmentScratch {
     output: Uint8ClampedArray;
     blurred: Uint8ClampedArray;
 }

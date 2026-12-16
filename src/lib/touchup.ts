@@ -16,14 +16,14 @@ export interface PixelSurface {
  * One horizontal run of a brush stamp, relative to the cursor pixel:
  * paint columns `dx0..dx1` (inclusive) on row `dy`.
  */
-export interface BrushSpan {
+interface BrushSpan {
     dy: number;
     dx0: number;
     dx1: number;
 }
 
 /** A brush span clipped and positioned within an image. */
-export interface PositionedBrushSpan {
+interface PositionedBrushSpan {
     y: number;
     x0: number;
     x1: number;

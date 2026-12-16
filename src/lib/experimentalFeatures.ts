@@ -1,9 +1,9 @@
 import { createBooleanPreference } from './booleanPreference.ts';
 
-export const MULTIPLATE_ENABLED_STORAGE_KEY = 'kromacut:experimental-multiplate';
-export const MULTIPLATE_ENABLED_CHANGED_EVENT = 'kromacut:experimental-multiplate-changed';
-export const WASM_ENABLED_STORAGE_KEY = 'kromacut:experimental-wasm';
-export const WASM_ENABLED_CHANGED_EVENT = 'kromacut:experimental-wasm-changed';
+const MULTIPLATE_ENABLED_STORAGE_KEY = 'kromacut:experimental-multiplate';
+const MULTIPLATE_ENABLED_CHANGED_EVENT = 'kromacut:experimental-multiplate-changed';
+const WASM_ENABLED_STORAGE_KEY = 'kromacut:experimental-wasm';
+const WASM_ENABLED_CHANGED_EVENT = 'kromacut:experimental-wasm-changed';
 
 const multiPlate = createBooleanPreference(
     MULTIPLATE_ENABLED_STORAGE_KEY,

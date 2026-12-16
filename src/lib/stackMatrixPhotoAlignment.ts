@@ -3,7 +3,7 @@ export interface MatrixPhotoPoint {
     y: number;
 }
 
-export interface MatrixTemplateLine {
+interface MatrixTemplateLine {
     start: MatrixPhotoPoint;
     end: MatrixPhotoPoint;
     outer: boolean;
@@ -16,7 +16,7 @@ export interface MatrixCornerEstimate {
     method: 'detected' | 'fallback';
 }
 
-export interface RectifiedMatrixPhoto {
+interface RectifiedMatrixPhoto {
     pixels: Uint8ClampedArray;
     width: number;
     height: number;

@@ -273,5 +273,3 @@ export function useThreeScene(
         sceneReady,
     } as const;
 }
-
-export default useThreeScene;

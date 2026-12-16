@@ -3,8 +3,8 @@
 
 import { paletteColorLab as srgbToLab } from './colorSpace.ts';
 
-export type Lab = [number, number, number];
-export type Rgb = [number, number, number];
+type Lab = [number, number, number];
+type Rgb = [number, number, number];
 
 const clamp = (v: number, a = 0, b = 255) => (v < a ? a : v > b ? b : v);
 
@@ -148,13 +148,13 @@ export const KEEP_DETAIL = {
 } as const;
 
 /** Boundaries between source colors: `weight[k]` 4-neighbor pixel pairs join `a[k]` and `b[k]`. */
-export interface ColorEdges {
+interface ColorEdges {
     a: ArrayLike<number>;
     b: ArrayLike<number>;
     weight: ArrayLike<number>;
 }
 
-export interface KeepDetailInput {
+interface KeepDetailInput {
     /** Lab of each source color. */
     sourceLab: Lab[];
     /** Pixel count of each source color. */
@@ -165,7 +165,7 @@ export interface KeepDetailInput {
     paletteLab: Lab[];
 }
 
-export interface KeepDetailResult {
+interface KeepDetailResult {
     /** Palette index chosen for each source color. */
     assignment: Int32Array;
     sweeps: number;
@@ -516,9 +516,9 @@ export const PALETTE_GAP_DELTA_E = 20;
  */
 export const PALETTE_GAP_MIN_SHARE = 0.25;
 /** Name a tone once at least this share of those far pixels belongs to it. */
-export const PALETTE_GAP_TONE_SHARE = 0.5;
+const PALETTE_GAP_TONE_SHARE = 0.5;
 
-export const PALETTE_GAP_TONES = [
+const PALETTE_GAP_TONES = [
     'dark',
     'light',
     'gray',

@@ -1,6 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 
-export const AUTO_PAINT_DIAGNOSTIC_EVENT_SCHEMA_VERSION = 1;
+const AUTO_PAINT_DIAGNOSTIC_EVENT_SCHEMA_VERSION = 1;
 
 interface NativeDiagnosticSession {
     id: string;
@@ -13,7 +13,7 @@ export interface DesktopDiagnosticSession extends NativeDiagnosticSession {
     writeError?: string;
 }
 
-export interface AutoPaintDiagnosticFileEvent {
+interface AutoPaintDiagnosticFileEvent {
     schemaVersion: typeof AUTO_PAINT_DIAGNOSTIC_EVENT_SCHEMA_VERSION;
     sessionId: string;
     recordedAt: string;

@@ -4,7 +4,7 @@ import { open } from '@tauri-apps/plugin-fs';
 import { translate } from '../lib/i18n';
 import { translateRuntimeMessage } from '../lib/runtimeMessages';
 
-export interface SaveBlobOptions {
+interface SaveBlobOptions {
     defaultFileName: string;
     extension: string;
     filterName: string;

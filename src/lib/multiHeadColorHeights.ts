@@ -81,7 +81,7 @@ export function multiHeadColorTopLayers(
 }
 
 /** Highest and, from actual dithered pixels, lowest printed layer per color. */
-export interface MultiHeadColorPrintedLayers {
+interface MultiHeadColorPrintedLayers {
     tops: Map<string, number>;
     /**
      * Lowest layer any pixel of each color prints up to; -1 means absent.

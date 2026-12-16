@@ -12,7 +12,7 @@ import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { recordHistoryOp } from '../lib/historySteps';
 import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
 
-export interface UseAppHandlersParams {
+interface UseAppHandlersParams {
     /**
      * Take the shared image-edit lock, as Quantize and Dedither do, so no other edit can land
      * while a swatch remap encodes. Returns null when another edit holds it.
@@ -467,5 +467,3 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         onApplyColorReplacements,
     } as const;
 }
-
-export default useAppHandlers;

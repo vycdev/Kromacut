@@ -192,5 +192,3 @@ export const ImageResizePanel: React.FC<Props> = ({
         </CollapsibleCard>
     );
 };
-
-export default ImageResizePanel;

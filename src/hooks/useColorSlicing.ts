@@ -27,7 +27,7 @@ function resetSliceHeights(
     return next;
 }
 
-export interface UseColorSlicingOptions {
+interface UseColorSlicingOptions {
     swatches: Swatch[] | null;
     layerHeight: number;
     slicerFirstLayerHeight: number;

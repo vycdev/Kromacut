@@ -260,5 +260,3 @@ export const PalettePicker: React.FC<Props> = ({
         </Popover>
     );
 };
-
-export default PalettePicker;

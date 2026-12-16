@@ -5,14 +5,14 @@ import { CALIBRATION_CORNER_SEGMENTS, roundedRectOutline } from './calibrationGe
 import type { PaletteProofCell, PaletteProofSpec } from './paletteProof';
 import { validatePaletteProofSpec } from './paletteProof.ts';
 
-export interface PaletteProofCellBounds {
+interface PaletteProofCellBounds {
     x0: number;
     y0: number;
     x1: number;
     y1: number;
 }
 
-export interface PaletteProofGeometryResult {
+interface PaletteProofGeometryResult {
     object: THREE.Group;
     usedLayerCount: number;
     reinforcementLayerCount: number;

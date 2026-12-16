@@ -19,7 +19,7 @@ import {
 import { TooManyColorsError, useColorCleanupWorker } from './useColorCleanupWorker';
 import { canvasSnapshotId, canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
 
-export const MERGE_THRESHOLD_DEFAULT = 0.5;
+const MERGE_THRESHOLD_DEFAULT = 0.5;
 export const MERGE_THRESHOLD_MIN = 0.01;
 export const MERGE_THRESHOLD_MAX = 10;
 
@@ -43,9 +43,9 @@ interface Params {
     commitImage: (url: string) => void;
 }
 
-export type ColorCleanupUnavailable = 'noImage' | 'tooManyColors' | 'tooFewColors' | null;
+type ColorCleanupUnavailable = 'noImage' | 'tooManyColors' | 'tooFewColors' | null;
 
-export interface CleanEdgesResult extends EdgeCleanStats {
+interface CleanEdgesResult extends EdgeCleanStats {
     /** The image this result belongs to; the note hides once the image changes (Undo, edits). */
     url: string;
 }

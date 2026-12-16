@@ -7,7 +7,7 @@ export interface ReleaseNotesFields {
     release_notes_localized?: Partial<Record<AppLanguage, string>>;
 }
 
-export interface LocalizedReleaseNotes {
+interface LocalizedReleaseNotes {
     text: string;
     language: AppLanguage;
 }

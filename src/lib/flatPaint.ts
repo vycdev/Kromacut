@@ -74,7 +74,7 @@ export interface FlatPaintLayout {
 
 export type FlatPaintOrientation = 'face-down' | 'face-up';
 
-export interface FlatPaintLayoutOptions {
+interface FlatPaintLayoutOptions {
     /**
      * Per-pixel layer counts (0 = transparent pixel, otherwise 1..layerCount),
      * already oriented for the selected print direction.
@@ -226,7 +226,7 @@ export function heightMapToFlatPaintLayerCounts(
 export type StackLayoutOrientation = FlatPaintOrientation | 'relief';
 
 /** Pixels that print the same bottom-up filament stack. */
-export interface StackLayoutClass {
+interface StackLayoutClass {
     classIndex: number;
     mask: Uint8Array;
     activeCount: number;
@@ -243,7 +243,7 @@ export interface StackLayoutClass {
     faceHex: string;
 }
 
-export interface StackLayoutOptions {
+interface StackLayoutOptions {
     classes: readonly StackLayoutClass[];
     /** Pixels in the grid; class masks all have this length. */
     pixelCount: number;
@@ -706,7 +706,7 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
 }
 
 /** One physical filament's columns in a slab layout's export. */
-export interface FilamentColumns {
+interface FilamentColumns {
     exportGroup: string;
     filamentHex: string;
     partName: string;
@@ -717,7 +717,7 @@ export interface FilamentColumns {
     runs: number[][];
 }
 
-export interface LayoutColumns {
+interface LayoutColumns {
     /** Distinct part boundaries in mm, ascending. */
     heights: number[];
     /** Coverage profile per pixel: pixels with one profile print alike. -1 prints nothing. */
