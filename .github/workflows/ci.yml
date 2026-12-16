@@ -68,7 +68,11 @@ jobs:
                   while IFS= read -r file; do
                       case "$file" in
                           # The Rust jobs build the app's Rust code and the WebAssembly kernels.
-                          src-tauri/* | wasm/* | scripts/build-wasm.mjs | .github/*) rust=true ;;
+                          # A Rust test reads public/version.json (include_str!); add any other
+                          # file outside src-tauri that the Rust code includes.
+                          src-tauri/* | wasm/* | scripts/build-wasm.mjs | public/version.json | .github/*)
+                              rust=true
+                              ;;
                       esac
                       case "$file" in
                           # Repository documentation the app never reads. src/docs is the app's.
