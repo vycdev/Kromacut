@@ -182,6 +182,17 @@ function isNewerProfileRecord(value: Record<string, unknown>): boolean {
     );
 }
 
+/** Whether two newer builds' records hold the same data, ignoring id, name and timestamps. */
+function newerRecordsEqual(
+    saved: Record<string, unknown> | undefined,
+    incoming: Record<string, unknown>
+): boolean {
+    if (!saved) return false;
+    const content = (record: Record<string, unknown>) =>
+        JSON.stringify({ ...record, id: '', name: '', createdAt: 0, updatedAt: 0 });
+    return content(saved) === content(incoming);
+}
+
 /** What saving writes for a profile: a newer build's record unchanged, or the profile itself. */
 function storedProfileRecord(profile: AutoPaintProfile): unknown {
     return newerProfileRecords.get(profile) ?? profile;
@@ -523,20 +534,23 @@ export function importProfiles(
             profile.id = crypto.randomUUID();
         }
 
+        // A file a newer build exported keeps what this build cannot read, under the id and
+        // name it was imported as, until the profile is edited here (see newerProfileRecords).
+        const rawRecord = raw as unknown as Record<string, unknown>;
+        const newerRecord = isNewerProfileRecord(rawRecord) ? rawRecord : undefined;
         mergeImport(
             result.profiles,
             result,
             profile,
             (saved, incomingProfile) =>
                 profileFilamentsEqual(saved.filaments, incomingProfile.filaments) &&
-                appearanceEqual(saved.appearance, incomingProfile.appearance)
+                appearanceEqual(saved.appearance, incomingProfile.appearance) &&
+                // Two newer records can differ only in what this build cannot read.
+                (!newerRecord || newerRecordsEqual(newerProfileRecords.get(saved), newerRecord))
         );
-        // A file a newer build exported keeps what this build cannot read, under the id and
-        // name it was imported as, until the profile is edited here (see newerProfileRecords).
-        const rawRecord = raw as unknown as Record<string, unknown>;
-        if (result.imported.includes(profile) && isNewerProfileRecord(rawRecord)) {
+        if (newerRecord && result.imported.includes(profile)) {
             newerProfileRecords.set(profile, {
-                ...structuredClone(rawRecord),
+                ...structuredClone(newerRecord),
                 id: profile.id,
                 name: profile.name,
             });

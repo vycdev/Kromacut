@@ -896,6 +896,30 @@ testWithStorage(
     }
 );
 
+test("an updated newer build's file is not mistaken for the one already imported", () => {
+    const newerFile = (proofId: string) => ({
+        ...makeProfile({
+            id: 'from-newer-file',
+            name: 'Newer',
+            filaments: [{ id: 'n1', color: '#000000', td: 0.1 }],
+            appearance: { ...makeAppearance(proofId), schemaVersion: 2 } as never,
+        }),
+        version: CURRENT_PROFILE_VERSION + 1,
+    });
+    const first = importProfiles([], [newerFile('first-proof')]);
+    // The same file again matches what is saved.
+    const again = importProfiles(first.profiles, [newerFile('first-proof')]);
+    assert.equal(again.imported.length, 0);
+    assert.equal(again.resolved[0], first.imported[0]);
+    // Newer evidence this build cannot read is imported beside it, not skipped as a match.
+    const updated = importProfiles(first.profiles, [newerFile('updated-proof')]);
+    assert.equal(updated.imported.length, 1);
+    assert.equal(updated.profiles.length, 2);
+    const [copy] = updated.imported;
+    const exported = buildProfileExportSnapshot(copy, copy.filaments, false);
+    assert.match(JSON.stringify(exported), /updated-proof/);
+});
+
 testWithStorage(
     "a newer build's unchanged profile exports as stored and is not overwritten by a same-id import",
     (storage) => {
