@@ -59,6 +59,11 @@ export interface WorkerClient<Request, Response> {
         build: (id: number) => Request,
         options: WorkerRequestOptions<Response, Result>
     ): Promise<Result>;
+    /**
+     * Posts a message that gets no reply to a shared worker that is already running, such as
+     * telling it to drop something it keeps. Does nothing when no worker is running.
+     */
+    notify(message: Request, transfer?: Transferable[]): void;
     /** Terminates the worker and rejects every pending request with `reason`. */
     dispose(reason?: unknown): void;
 }
@@ -198,7 +203,12 @@ export function createWorkerClient<Request, Response extends { id: number }>(
         }
     }
 
-    return { request, dispose };
+    function notify(message: Request, transfer: Transferable[] = []) {
+        if (!sharedConnection || sharedConnection.closed) return;
+        sharedConnection.port.postMessage(message, transfer);
+    }
+
+    return { request, notify, dispose };
 }
 
 /** Runs one request in a fresh worker that is terminated when it settles. */

@@ -307,3 +307,21 @@ test('runPixelJob transfers the pixel buffer, copying a view into a larger buffe
     await assert.rejects(cancelled, { name: 'AbortError' });
     assert.equal(workers[1].terminated, true);
 });
+
+test('notify posts to a running shared worker and never starts one', async () => {
+    const { workers, create } = fakeFactory();
+    const client = createWorkerClient<Request, Response>({
+        create,
+        label: 'Shared worker',
+        lifetime: 'shared',
+    });
+    client.notify({ id: 0, kind: 'cancel' });
+    assert.equal(workers.length, 0, 'no worker is started just to be told something');
+    const pending = client.request((id) => ({ id, kind: 'job' }), { handle });
+    const jobId = workers[0].lastId();
+    client.notify({ id: 0, kind: 'cancel' });
+    assert.deepEqual(workers[0].posted.at(-1)!.message, { id: 0, kind: 'cancel' });
+    workers[0].reply({ id: jobId, type: 'done', value: 1 });
+    assert.equal(await pending, 1);
+    client.dispose();
+});
