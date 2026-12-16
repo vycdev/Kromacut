@@ -9,7 +9,7 @@ description: Dimensiuni fizice, succesiuni manuale de culori, geometrie și come
 
 Modul 3D transformă culorile imaginii în straturi fizice. Pregătește imaginea în 2D, alege dimensiunile și metoda de imprimare, apoi apasă **Generează modelul 3D**. Schimbarea unei setări nu regenerează automat modelul afișat.
 
-Folosește **Auto-paint** pentru a prezice amestecurile filamentelor reale și a găsi o stivă pentru imagine. Folosește **Manual** pentru a alege singur ordinea culorilor și grosimea. La o pornire de la zero, 3D se deschide pe **Auto-paint**; după aceea, Kromacut reține ce ai folosit ultima dată. Niciuna dintre metode nu comandă imprimanta: exportă modelul și verifică-l în slicer.
+Folosește **Colorare automată** pentru a prezice amestecurile filamentelor reale și a găsi o stivă pentru imagine. Folosește **Manual** pentru a alege singur ordinea culorilor și grosimea. La o pornire de la zero, 3D se deschide pe **Colorare automată**; după aceea, Kromacut reține ce ai folosit ultima dată. Niciuna dintre metode nu comandă imprimanta: exportă modelul și verifică-l în slicer.
 
 ## Setări de imprimare 3D
 
@@ -20,7 +20,7 @@ Cardul afișează **Dimensiunea pixelului** și **Lățimea liniei**, apoi **În
 | **Dimensiunea pixelului** | Milimetri pe pixel al imaginii în ambele direcții orizontale. | Rândul **Model** de sub câmpuri estimează lățimea, înălțimea și adâncimea fizică înainte de generare. |
 | **Înălțimea stratului** | Pasul vertical normal folosit pentru înălțimi și schimbări. | Potrivește-l cu slicerul. Straturile mai mici oferă înălțimi mai fine, nu linii de extrudare mai înguste. |
 | **Primul strat** | Primul pas deasupra plăcii. | Potrivește-l separat. Prima culoare trebuie să aibă cel puțin valoarea mai mare dintre înălțimea normală și cea a primului strat. |
-| **Lățimea liniei** | Lățimea de extrudare folosită pentru verificările detaliilor imprimabile și ditheringul de înălțime din Auto-paint. | Potrivește-o cu lățimea de linie dorită în slicer, nu cu diametrul duzei sau dimensiunea pixelului. Nu schimbă profilul imprimantei. |
+| **Lățimea liniei** | Lățimea de extrudare folosită pentru verificările detaliilor imprimabile și ditheringul de înălțime din colorarea automată. | Potrivește-o cu lățimea de linie dorită în slicer, nu cu diametrul duzei sau dimensiunea pixelului. Nu schimbă profilul imprimantei. |
 | **Geometrie netezită** | Transformă limitele în trepte de pixeli în contururi conectate netezite. | Schimbă geometria exportată, nu doar iluminarea. Nu adaugă detalii imaginii și nu calcă suprafața. |
 | **Resetează** | Restabilește 0,1 mm/pixel, straturi normale de 0,12 mm, primul strat de 0,2 mm, lățimea liniei de 0,42 mm și netezirea dezactivată. | Resetează și grosimile manuale la minime, păstrând ordinea curentă a culorilor. |
 
@@ -32,7 +32,7 @@ O imagine lată de 1000 de pixeli la **0,1 mm/pixel** produce un model lat de ap
 
 _Schemă. Dimensiunea XY, rezoluția imaginii și lățimea de extrudare sunt comenzi separate._
 
-Pentru a păstra lățimea de 100 mm cu 2000 de pixeli, folosește **0,05 mm/pixel**. Mai mulți pixeli pot descrie margini mai fine, dar imprimanta are în continuare o limită de lățime a extrudării. Setează **Lățimea liniei** în **Setări de imprimare 3D**, apoi folosește [previzualizarea detaliilor imprimabile](auto-paint#printable-detail) din Auto-paint pentru a inspecta această limitare.
+Pentru a păstra lățimea de 100 mm cu 2000 de pixeli, folosește **0,05 mm/pixel**. Mai mulți pixeli pot descrie margini mai fine, dar imprimanta are în continuare o limită de lățime a extrudării. Setează **Lățimea liniei** în **Setări de imprimare 3D**, apoi folosește [previzualizarea detaliilor imprimabile](auto-paint#printable-detail) din colorarea automată pentru a inspecta această limitare.
 
 Mărirea dimensiunii pixelului nu reduce numărul de pixeli și nu face geometria în mod inerent mai ușor de generat. Pentru o generare mai ușoară, redimensionează sau decupează în [modul 2D](loading-images) ori simplifică paleta.
 
@@ -40,7 +40,7 @@ Mărirea dimensiunii pixelului nu reduce numărul de pixeli și nu face geometri
 
 Copiază lățimea de extrudare dorită din slicer în **Lățimea liniei**. Acceptă 0,1–2 mm. Resetarea **Setărilor de imprimare 3D** o readuce la 0,42 mm, împreună cu celelalte valori implicite ale secțiunii. Editarea acestui câmp nu schimbă profilul imprimantei.
 
-Auto-paint folosește lățimea pentru previzualizarea avertismentelor, curățarea opțională a punctelor de culoare izolate și dimensiunea blocurilor de dithering de înălțime. Comenzile de inspectare a avertismentelor sau de omitere a punctelor izolate rămân în [Auto-paint](auto-paint#printable-detail). Avertismentele nu înseamnă că un element va fi eliminat sau că nu poate fi imprimat.
+Colorarea automată folosește lățimea pentru previzualizarea avertismentelor, curățarea opțională a punctelor de culoare izolate și dimensiunea blocurilor de dithering de înălțime. Comenzile de inspectare a avertismentelor sau de omitere a punctelor izolate rămân în [Colorare automată](auto-paint#printable-detail). Avertismentele nu înseamnă că un element va fi eliminat sau că nu poate fi imprimat.
 
 ### Înălțimile straturilor și limitele valide
 
@@ -50,7 +50,7 @@ Dacă **Primul strat** este mai mic decât **Înălțimea stratului**, Kromacut 
 
 Schimbarea **Înălțimii stratului** resetează grosimile manuale la noul pas normal, apoi aplică minimul primei culori. Schimbarea valorii **Primul strat** resetează prima culoare la noul minim. Stabilește-le înainte de reglarea glisoarelor și verifică din nou planul dacă se schimbă.
 
-Câmpurile acceptă intervale largi ale aplicației: 0,01–10 mm/pixel pentru Dimensiunea pixelului, 0,01–10 mm pentru Înălțimea stratului și 0–10 mm pentru Primul strat. Acestea sunt limite de intrare, nu setări recomandate de imprimare; prima culoare este în continuare reconciliată cu minimul său fizic. Folosește valori acceptate de duză, material și slicer. O înălțime mai fină schimbă rețetele disponibile în Auto-paint; nu face automat compatibilă calibrarea existentă.
+Câmpurile acceptă intervale largi ale aplicației: 0,01–10 mm/pixel pentru Dimensiunea pixelului, 0,01–10 mm pentru Înălțimea stratului și 0–10 mm pentru Primul strat. Acestea sunt limite de intrare, nu setări recomandate de imprimare; prima culoare este în continuare reconciliată cu minimul său fizic. Folosește valori acceptate de duză, material și slicer. O înălțime mai fină schimbă rețetele disponibile în colorarea automată; nu face automat compatibilă calibrarea existentă.
 
 ## Modul Manual
 
@@ -66,7 +66,7 @@ De exemplu, setează negrul la **0,20 mm**, roșul la **0,16 mm** și albul la *
 
 Trage rândurile de sus în jos în ordinea imprimării. Rândul de sus începe pe placă. Rândurile ulterioare se imprimă peste cele anterioare doar unde imaginea are nevoie de ele, formând relief în trepte. Mutarea unei culori îi schimbă materialul de dedesubt, înălțimea suprafeței și secvența de schimbări. Un rând mutat primul este ridicat la minimul primului strat, dacă este necesar.
 
-Previzualizarea și exportul Manual folosesc culorile imaginii, nu modelul HD Auto-paint. Un strat subțire de roșu peste negru se poate imprima mai întunecat decât mostra, chiar dacă previzualizarea manuală pare roșie. Alege materialele și grosimile în consecință.
+Previzualizarea și exportul Manual folosesc culorile imaginii, nu modelul HD al colorării automate. Un strat subțire de roșu peste negru se poate imprima mai întunecat decât mostra, chiar dacă previzualizarea manuală pare roșie. Alege materialele și grosimile în consecință.
 
 ### Ajustează și resetează grosimile
 
@@ -97,17 +97,17 @@ _Comparație schematică de contururi, nu simulare de slicer._
 
 Folosește-o pentru contururi curbe sau diagonale care par prea treptate. Las-o oprită pentru pixel art intenționat sau margini exacte de grilă. Niciuna dintre opțiuni nu repară detalii prea mici pentru imprimare și nu inventează rezoluție sursă lipsă.
 
-Geometria netezită funcționează și cu [Flat Paint](flat-paint). Ambele orientări păstrează o placă plană și granițe comune între culori; alege o intensitate și reconstruiește pentru a o aplica.
+Geometria netezită funcționează și cu [Colorare plană](flat-paint). Ambele orientări păstrează o placă plană și granițe comune între culori; alege o intensitate și reconstruiește pentru a o aplica.
 
-## Auto-paint
+## Colorare automată
 
-Auto-paint primește culori reale de filament și **Distanța de acoperire (HD)**, prezice amestecuri și mapează culorile imaginii la înălțimi imprimabile. Citește [Comenzi Auto-paint](auto-paint) pentru toate comenzile de filament, potrivire, detaliu și încredere.
+Colorarea automată primește culori reale de filament și **Distanța de acoperire (HD)**, prezice amestecuri și mapează culorile imaginii la înălțimi imprimabile. Citește [Comenzi pentru colorarea automată](auto-paint) pentru toate comenzile de filament, potrivire, detaliu și încredere.
 
 Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea culorilor**, **Metodă de imprimare**, **Bază**, **Filament ascuns** și **Optimizare**. Treci cu mouse-ul peste ⓘ de lângă o setare sau atinge-l pentru o scurtă explicație.
 
 ## Calibrarea distanței de acoperire a filamentului
 
-**Calibrează**, sub lista de filamente, deschide **Distanță de acoperire**, **Palette Proof** și **Stack Matrix**. Urmează [Fluxuri de calibrare](calibration-workflows) pentru imprimarea și înregistrarea rezultatelor sau [Teoria calibrării](calibration-theory) pentru modelul optic.
+**Calibrează**, sub lista de filamente, deschide **Distanță de acoperire**, **Probă de paletă** și **Matrice de stive**. Urmează [Fluxuri de calibrare](calibration-workflows) pentru imprimarea și înregistrarea rezultatelor sau [Teoria calibrării](calibration-theory) pentru modelul optic.
 
 ## Profiluri de filamente
 
@@ -119,19 +119,19 @@ Profilurile stochează seturi denumite de filamente și date compatibile. Edită
 
 ## Înălțimea maximă
 
-Limita scurtează tranzițiile Auto-paint pe limite valide de strat, dar nu poate elimina fundația opacă decât dacă este setat un **Strat de bază**. Citește [Înălțimea maximă](auto-paint#max-height), inclusiv observația despre suportul Flat Paint.
+Limita scurtează tranzițiile colorării automate pe limite valide de strat, dar nu poate elimina fundația opacă decât dacă este setat un **Strat de bază**. Citește [Înălțimea maximă](auto-paint#max-height), inclusiv observația despre suportul colorării plane.
 
 ## Detalii imprimabile
 
-Setează **Lățimea liniei** în **Setări de imprimare 3D**, apoi folosește **Previzualizare** în Auto-paint pentru a inspecta regiunile înguste de culoare sursă. **Omite punctele de culoare izolate** înlocuiește opțional culorile folosite doar în puncte minuscule închise, păstrând liniile subțiri și detaliile conectate. Avertismentele și numărul efectiv de pixeli omiși sunt afișate separat. Consultă [Detalii imprimabile](auto-paint#printable-detail).
+Setează **Lățimea liniei** în **Setări de imprimare 3D**, apoi folosește **Previzualizare** în colorarea automată pentru a inspecta regiunile înguste de culoare sursă. **Omite punctele de culoare izolate** înlocuiește opțional culorile folosite doar în puncte minuscule închise, păstrând liniile subțiri și detaliile conectate. Avertismentele și numărul efectiv de pixeli omiși sunt afișate separat. Consultă [Detalii imprimabile](auto-paint#printable-detail).
 
 ## Potrivire îmbunătățită a culorilor
 
 Caută ordini de material cu repetări, cerințe de culori distincte sau dithering spațial de înălțime. Acestea implică compromisuri între acoperirea culorilor, grosime, schimbări și calcul. Consultă [Potrivire îmbunătățită a culorilor](auto-paint#enhanced-color-matching).
 
-## Flat Paint
+## Colorare plană
 
-Creează o placă multimaterial în locul reliefului în trepte, fie cu fața în jos și suport transparent, fie cu fața în sus fără suport. Citește [Flat Paint](flat-paint) înainte de export, deoarece direcția de vizualizare și atribuirea obiectelor contează.
+Creează o placă multimaterial în locul reliefului în trepte, fie cu fața în jos și suport transparent, fie cu fața în sus fără suport. Citește [Colorare plană](flat-paint) înainte de export, deoarece direcția de vizualizare și atribuirea obiectelor contează.
 
 ## Setările optimizatorului
 
@@ -139,13 +139,13 @@ Creează o placă multimaterial în locul reliefului în trepte, fie cu fața î
 
 ## Zonele de tranziție și încrederea
 
-După ce Auto-paint termină calculul, comută panoul din dreapta între **Model 3D** și **Rezultate**. O mică etichetă **Învechit** marchează un model generat înainte de cel mai recent rezultat; nu blochează niciodată modelul. Zonele descriu secvențe fizice; încrederea descrie datele și limitele modelării, nu precizia măsurată a imprimării. Consultă [Vizualizarea rezultatelor](auto-paint#results-view) și [Interpretarea rezultatului](auto-paint#transition-zones-and-confidence).
+După ce colorarea automată termină calculul, comută panoul din dreapta între **Model 3D** și **Rezultate**. O mică etichetă **Învechit** marchează un model generat înainte de cel mai recent rezultat; nu blochează niciodată modelul. Zonele descriu secvențe fizice; încrederea descrie datele și limitele modelării, nu precizia măsurată a imprimării. Consultă [Vizualizarea rezultatelor](auto-paint#results-view) și [Interpretarea rezultatului](auto-paint#transition-zones-and-confidence).
 
-## Palette Proof
+## Probă de paletă
 
 Compară o probă imprimată cu culori selectate ale imaginii și înregistrează candidații care se potrivesc. Consultă [Fluxuri de calibrare](calibration-workflows#palette-proof-compare-artwork-colors).
 
-## Stack Matrix
+## Matrice de stive
 
 Fotografiază o placă de rețete salvată, verifică alinierea și salvează culorile măsurate pentru stive compatibile. Consultă [Fluxuri de calibrare](calibration-workflows#stack-matrix-photograph-known-recipes).
 
@@ -161,12 +161,12 @@ Camera rămâne imediat în afara modelului în ambele proiecții. Zoomul ortogr
 | **Umbrire** | Inspectează relieful și forma iluminate. | Doar previzualizare; iluminarea schimbă culoarea aparentă. |
 | **Transparent** | Vezi straturile suprapuse. | Doar previzualizare; nu face filamentul transparent. |
 | **Schelet** | Inspectează muchiile elementelor colorate pe straturi. | Doar previzualizare; nu sunt trasee de extrudare. |
-| **Culori de previzualizare** | Comută între amestecurile simulate Auto-paint și culorile fizice ale filamentelor. | Doar previzualizare. Exporturile păstrează atribuirile reale de material. |
+| **Culori de previzualizare** | Comută între amestecurile simulate de colorarea automată și culorile fizice ale filamentelor. | Doar previzualizare. Exporturile păstrează atribuirile reale de material. |
 | **Comutator cameră** | Adâncime în perspectivă sau aliniere ortografică fără scurtare perspectivă. | Doar previzualizare. Unghiul de vizualizare și zoomul se păstrează între moduri. |
 | **Anulează / Refă** | Parcurge istoricul comun al editării imaginii. | Nu este un istoric de anulare pentru câmpuri 3D sau editări de filament. Regenerează după schimbarea imaginii. |
 | **Descarcă** | Exportă STL sau 3MF generat. | Folosește ultimul model generat, nu setări laterale neaplicate. |
 
-Modul de vizualizare și alegerile simulate/fizice sunt memorate. **Culori de previzualizare** apare doar pentru un model Auto-paint generat.
+Modul de vizualizare și alegerile simulate/fizice sunt memorate. **Culori de previzualizare** apare doar pentru un model de colorare automată generat.
 
 ## Previzualizarea straturilor
 
@@ -178,8 +178,8 @@ Selectează un mâner și folosește săgețile pentru a avansa câte un strat i
 
 _Schemă. Ascunderea unui strat pe ecran nu îl șterge niciodată din export._
 
-Flat Paint are o bară simplă, deoarece mai multe materiale pot ocupa un strat imprimat. Rotește camera sub aranjamentul implicit cu fața în jos pentru a-i vedea imaginea.
+Colorarea plană are o bară simplă, deoarece mai multe materiale pot ocupa un strat imprimat. Rotește camera sub aranjamentul implicit cu fața în jos pentru a-i vedea imaginea.
 
-Un calcul Auto-paint eșuat poate lăsa vizibil ultimul model generat cu succes. Nu îl considera dovada că noile setări au funcționat. Instrucțiunile de imprimare folosesc modelul fixat la generare când există. Rezolvă eroarea, generează din nou, apoi inspectează și exportă.
+Un calcul de colorare automată eșuat poate lăsa vizibil ultimul model generat cu succes. Nu îl considera dovada că noile setări au funcționat. Instrucțiunile de imprimare folosesc modelul fixat la generare când există. Rezolvă eroarea, generează din nou, apoi inspectează și exportă.
 
-În continuare: [Comenzi Auto-paint](auto-paint), [Flat Paint](flat-paint) sau [Generarea și exportul rezultatului](generating-exporting-output).
+În continuare: [Comenzi pentru colorarea automată](auto-paint), [Colorare plană](flat-paint) sau [Generarea și exportul rezultatului](generating-exporting-output).

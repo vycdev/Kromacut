@@ -153,7 +153,7 @@ export function useBuildWarning({ imageSrc, imageCanvas, initialState }: UseBuil
                 layerCount > FLAT_PAINT_LAYER_WARNING_THRESHOLD
             ) {
                 warnings.push(
-                    `Flat Paint fills every one of the ${layerCount} layers at full size, producing much heavier geometry and slower slicing. Consider raising the layer height or lowering Max Height.`
+                    `Flat Paint fills every one of the ${layerCount} layers at full size, producing much heavier geometry and slower slicing. Consider raising the layer height or lowering Max height.`
                 );
             }
 

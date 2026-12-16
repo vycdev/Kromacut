@@ -116,6 +116,8 @@ export interface MergeSmallColorsPlan {
     keptDistinct: number;
     /** Small colors kept as thin lines. */
     keptLines: number;
+    /** Small colors kept because they took in smaller colors and grew past the threshold. */
+    keptGrown: number;
 }
 
 export function planMergeSmallColors(
@@ -191,13 +193,19 @@ export function planMergeSmallColors(
         aliveCount--;
         merged++;
     }
+    let keptGrown = 0;
+    for (let c = 0; c < P; c++) {
+        if (!isUnder(colors[c].count) || !alive[c] || skipped[c]) continue;
+        if (protect && colors[c].line) continue;
+        if (!isUnder(mass[c])) keptGrown++;
+    }
     const target = new Int32Array(P);
     for (let c = 0; c < P; c++) {
         let r = c;
         while (parent[r] !== r) r = parent[r];
         target[c] = r;
     }
-    return { target, under, merged, colorsAfter: aliveCount, keptDistinct, keptLines };
+    return { target, under, merged, colorsAfter: aliveCount, keptDistinct, keptLines, keptGrown };
 }
 
 /**

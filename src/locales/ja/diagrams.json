@@ -496,7 +496,7 @@
     "how": "仕組み",
     "run": "ラン：",
     "runDefinition": "同じフィラメントを使う連続した層。",
-    "runHeight": "厚さは Auto-paint の印刷可能な結果に従います。",
+    "runHeight": "厚さは自動ペイントの印刷可能な結果に従います。",
     "window": "ウィンドウ（N = 3 ラン）：",
     "windowSelection": "選択したウィンドウは重複しません。",
     "windowPauses": "ヘッドへの再装填が必要なときだけ一時停止します。",

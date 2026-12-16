@@ -28,7 +28,7 @@
     "fillerPending": "Gere o modelo para ver o que o filamento oculto imprime.",
     "sectionBase": "Base",
     "baseLayer": "Camada de base",
-    "baseLayerTip": "Imprime uma primeira camada deste filamento sob todo o modelo, por exemplo um verso preto ou branco uniforme. O Auto-paint planeia as cores sobre a base, por isso as previsões incluem a base a transparecer através das camadas finas. O filamento oculto nunca substitui a base. Nenhuma não adiciona base, como antes.",
+    "baseLayerTip": "Imprime uma primeira camada deste filamento sob todo o modelo, por exemplo um verso preto ou branco uniforme. A pintura automática planeia as cores sobre a base, por isso as previsões incluem a base a transparecer através das camadas finas. O filamento oculto nunca substitui a base. Nenhuma não adiciona base, como antes.",
     "baseNone": "Nenhuma",
     "aboutSetting": "Sobre {{setting}}",
     "unsavedChanges": "Alterações por guardar",
@@ -246,12 +246,12 @@
     "physicalLayers_many": "({{count, number}} camadas físicas)"
   },
   "threeDControls": {
-    "runAutoPaint": "Iniciar Auto-paint",
-    "cancelAutoPaint": "Cancelar Auto-paint",
+    "runAutoPaint": "Iniciar pintura automática",
+    "cancelAutoPaint": "Cancelar pintura automática",
     "highTargetCount": "Esta imagem tem {{colors, number}} cores de destino distintas. A pesquisa melhorada pode demorar minutos, sobretudo com repetições.",
-    "highTargetGuidance": "Para começar mais depressa, vá a 2D → Definições de quantização → Aplicar com 16–32 cores, desative as repetições ou use Rápido / Compacto. Inicie Auto-paint para continuar com as definições atuais.",
+    "highTargetGuidance": "Para começar mais depressa, vá a 2D → Definições de quantização → Aplicar com 16–32 cores, desative as repetições ou use Rápido / Compacto. Inicie a pintura automática para continuar com as definições atuais.",
     "useFastCompact": "Usar Rápido / Compacto sem repetições",
-    "autoPaintCancelled": "Auto-paint cancelado. Reinicie Auto-paint ou altere as definições.",
+    "autoPaintCancelled": "Pintura automática cancelada. Reinicie a pintura automática ou altere as definições.",
     "build3DModel": "Gerar modelo 3D",
     "manual": "Manual",
     "autoPaint": "Pintura automática",
@@ -405,6 +405,7 @@
     "estimate": "Estimativa",
     "hdStatusMenu": "Estado da HD: {{status}}",
     "hdActions": "Ações da distância de ocultação",
+    "hdInputLabel": "Distância de ocultação de {{name}}",
     "calibrateThisFilament": "Calibrar este filamento…",
     "estimateHdFromColor": "Estimar HD a partir da cor",
     "convertFromTdMenu": "Converter de TD…",
@@ -419,7 +420,8 @@
   "threeDColorRow": {
     "reorderColorDragHandle": "Reordenar cor — pega de arrastamento",
     "dragToReorder": "Arraste para reordenar",
-    "colorSwatch": "Amostra de cor: {{hex}}"
+    "colorSwatch": "Amostra de cor: {{hex}}",
+    "heightSlider": "Altura de {{hex}}"
   },
   "runtime": {
     "preparingMeshInputs": "A preparar os dados da malha",

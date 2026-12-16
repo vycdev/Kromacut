@@ -87,7 +87,7 @@
     "performance": {
         "layers": "The model will have {{count}} layers to build. Consider reducing colors in 2D mode first for better performance.",
         "resolution": "The image resolution is {{width}}×{{height}} ({{thousands}}k pixels). Large images may take a long time to build and use significant memory.",
-        "flatPaint": "Flat Paint fills every one of the {{count}} layers at full size, producing much heavier geometry and slower slicing. Consider raising the layer height or lowering Max Height.",
+        "flatPaint": "Flat Paint fills every one of the {{count}} layers at full size, producing much heavier geometry and slower slicing. Consider raising the layer height or lowering Max height.",
         "dithering": "Flat Paint with height dithering can fragment color regions into many small parts, making builds, exports, and slicer processing much slower."
     },
     "profiles": {
@@ -221,7 +221,7 @@
     "instructions": {
         "notes": "Notes: Heights are approximate. Confirm in slicer before printing.",
         "credit": "Made with Kromacut by vycdev!",
-        "title": "3D Print Instructions",
+        "title": "3D print instructions",
         "layerHeight": "Layer height: {{height}} mm",
         "firstLayerHeight": "First layer height: {{height}} mm",
         "recommended": "Recommended: Layer loops: 1; Infill: 100%",
@@ -240,7 +240,7 @@
         "noSwaps": "- No swaps — only one color configured.",
         "startStep": "{{step}}. Start with {{color}}",
         "swapStep": "{{step}}. Swap to {{color}} at layer {{layer}} (~{{height}} mm)",
-        "proofTitle": "Kromacut Palette Proof Print Instructions",
+        "proofTitle": "Kromacut Palette Proof print instructions",
         "proofId": "Proof ID: {{id}}",
         "finalStack": "Final stack: {{fingerprint}}",
         "targetFitted": "Target color source: Fitted / achievable",
@@ -284,14 +284,14 @@
     },
     "model": {
         "assignmentColumns": "Color assignment requires at least as many columns as rows",
-        "opaqueFoundation": "The printable height limit cannot accommodate an opaque foundation. Increase Max Height or choose a filament with a shorter hiding distance.",
+        "opaqueFoundation": "The printable height limit cannot accommodate an opaque foundation. Increase Max height or choose a filament with a shorter hiding distance.",
         "sliceGrid": "Auto-paint final stack settings do not match the requested slice grid",
         "topology": "Unable to triangulate a smoothed cap without breaking topology",
         "repeatLimit": "Optimizer produced {{actual}} repeated filament appearances with a limit of {{limit}}",
         "detailDimensions": "Printable feature simulation requires positive integer dimensions",
         "detailPixels": "Printable feature simulation RGBA data does not match its dimensions",
         "desktopDiagnostics": "Auto-paint diagnostic files are available in the desktop app",
-        "noPreservedColors": "No image colors can be preserved within ΔE {{limit}}. Raise the Unique-match limit, increase Max Height or the total repeat limit, add a suitable filament, or reduce the 2D palette.",
-        "incompleteSeparation": "Could not uniquely preserve all {{requested}} image colors within ΔE {{limit}}. {{preserved}} can be preserved; {{merged}} would be dropped and merged. Worst preserved ΔE {{error}}. Raise the Unique-match limit if less accurate matches are acceptable, increase Max Height or the total repeat limit, add a filament, or reduce the 2D palette."
+        "noPreservedColors": "No image colors can be preserved within ΔE {{limit}}. Raise the Unique-match limit, increase Max height or the total repeat limit, add a suitable filament, or reduce the 2D palette.",
+        "incompleteSeparation": "Could not uniquely preserve all {{requested}} image colors within ΔE {{limit}}. {{preserved}} can be preserved; {{merged}} would be dropped and merged. Worst preserved ΔE {{error}}. Raise the Unique-match limit if less accurate matches are acceptable, increase Max height or the total repeat limit, add a filament, or reduce the 2D palette."
     }
 }

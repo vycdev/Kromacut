@@ -42,7 +42,7 @@ export async function waitForBuildAfter(
     await expect.poll(() => buildHistoryCount(page), options).toBeGreaterThan(previousCount);
 }
 
-/** Clicks Build 3D Model, waits for a new entry in `__KROMACUT_E2E.buildHistory`, and returns `lastBuild`. */
+/** Clicks Build 3D model, waits for a new entry in `__KROMACUT_E2E.buildHistory`, and returns `lastBuild`. */
 export async function build3DModel<Build = E2EBuildRecord>(
     page: Page,
     options?: { timeout?: number }

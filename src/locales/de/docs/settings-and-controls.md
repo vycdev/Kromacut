@@ -26,7 +26,7 @@ Der Einstellungsdialog enthält Links zur Dokumentation, zu Discord, Reddit, Git
 
 In der Desktop-App enthalten die Einstellungen außerdem eine Zeile **Im Slicer öffnen**. Sie zeigt, welchen Slicer **Im Slicer öffnen** verwendet: **Jedes Mal fragen**, **Systemstandard** oder Name und Speicherort des gespeicherten Slicers. **Ändern** öffnet die Slicer-Auswahl und speichert den gewählten Slicer, ohne eine Datei zu öffnen. **Vergessen** erscheint, wenn eine Auswahl gespeichert ist, und sorgt dafür, dass Kromacut wieder fragt. Siehe [Speichern und Abbrechen](generating-exporting-output#saving-and-cancelling).
 
-Der Web- und der Desktop-Editor suchen beim Öffnen und bei sichtbarem Fenster alle 15 Minuten auf GitHub nach Mitteilungen. Die Funktion ist standardmäßig aktiviert. GitHub erhält die üblichen Verbindungsdaten. Kennungen bereits angezeigter Mitteilungen bleiben auf dem Gerät. Deaktivieren Sie **Mitteilungen in der App** in den Einstellungen, um diese Anfragen zu beenden.
+Der Web- und der Desktop-Editor suchen beim Öffnen und bei sichtbarem Fenster alle 15 Minuten auf GitHub nach Mitteilungen. Die Funktion ist standardmäßig aktiviert. GitHub erhält die üblichen Verbindungsdaten. Kennungen bereits angezeigter Mitteilungen bleiben auf dem Gerät. Deaktiviere **Mitteilungen in der App** in den Einstellungen, um diese Anfragen zu beenden.
 
 Jede Mitteilung erscheint einmal pro Browserprofil oder Desktop-App und verschwindet nach Ablauf. Mit × kannst du sie schließen. Das Deaktivieren der Mitteilungen hat keine Auswirkung auf die Suche nach Desktop-Updates.
 
@@ -66,9 +66,9 @@ Gespeicherte Einstellungen gehören lokal zum aktuellen Browser und zur Website 
 
 Filamentprofile mit ihren Kalibrierungs- und Erscheinungsdaten liegen im größeren IndexedDB-Speicher des Browsers statt in den wenigen Megabyte des gewöhnlichen Website-Speichers. Profile aus früheren Versionen werden beim ersten Öffnen dieser Version automatisch und unverändert dorthin verschoben. Ist IndexedDB nicht verfügbar, etwa in manchen privaten Fenstern, bleiben Profile im gewöhnlichen Website-Speicher, wo sehr große Kalibrierungssätze möglicherweise nicht gespeichert werden können. Auch die Wiederherstellungskopie des Arbeitsbilds liegt in IndexedDB; siehe [Rückgängig, Herunterladen und Leeren](loading-images#undo-download-and-clear).
 
-## Gespeicherter Auto-paint-Zustand
+## Gespeicherter Zustand der Autofärbung
 
-Auto-paint-Einstellungen bleiben sitzungsübergreifend erhalten, darunter:
+Die Einstellungen der Autofärbung bleiben sitzungsübergreifend erhalten, darunter:
 
 - Filamente.
 - Farbmodus.
@@ -78,7 +78,7 @@ Auto-paint-Einstellungen bleiben sitzungsübergreifend erhalten, darunter:
 - Gesamtlimit für Wiederholungen, also die gemeinsam genutzten zusätzlichen Filamentvorkommen im Stapel.
 - Übergangsdetail und Höhen-Dithering.
 - Linienbreite, bearbeitet unter **3D-Druckeinstellungen**, für Breitenwarnungen, die Bereinigung isolierter Punkte und Höhen-Dithering sowie die gespeicherte Auswahl **Isolierte Farbpunkte auslassen**. Diese Bereinigungsoption entfernt nicht jede Breitenwarnung und steuert nicht das Höhen-Dithering.
-- Flat Paint und dessen Auswahl für Bildseite oben ohne transparente Schicht.
+- Flachdruck und dessen Auswahl für Bildseite oben ohne transparente Schicht.
 - Mehrkopfmodus, Druckkopfzahl, Suchtiefe und Farbgruppierung.
 - Stapel pro Region und Max. Filamente pro Schicht.
 - Basisschicht und Füllung. Ein gelöschtes Basisfilament fällt auf Keine zurück, eine gelöschte Füllung auf Auto.
@@ -89,7 +89,7 @@ Profile sind von diesem gespeicherten Zustand getrennt. Verwende Profile für be
 
 ## Palettendateien
 
-Eigene Paletten dienen der 2D-Farbreduktion. Palettendateien verwenden `.kpal`. Beim Export einer Palette in der Desktop-App öffnet sich **Speichern unter**. Wählen Sie einen beschreibbaren Speicherort oder brechen Sie ab, um weiterzuarbeiten. Im Browser erfolgt der übliche Download.
+Eigene Paletten dienen der 2D-Farbreduktion. Palettendateien verwenden `.kpal`. Beim Export einer Palette in der Desktop-App öffnet sich **Speichern unter**. Wähle einen beschreibbaren Speicherort oder brich ab, um weiterzuarbeiten. Im Browser erfolgt der übliche Download.
 
 Palettenformat-Version 2 ergänzt zwei optionale Felder: `disabledColors` für gespeicherte, aber von der Quantisierung ausgeschlossene Farben und `colorNames` für optionale Anzeigenamen je Farbe. Beide bleiben beim Exportieren und erneuten Importieren erhalten. Dateien der Version 1 werden unverändert geladen, wobei alle Farben aktiviert und unbenannt sind. Öffnet eine ältere Kromacut-Version eine v2-Datei, behandelt sie einfach alle Farben als aktiviert.
 
@@ -97,9 +97,9 @@ Nutze eigene Paletten, wenn das reduzierte Bild einem bekannten Filamentset oder
 
 ## Filamentprofildateien
 
-Auto-paint-Filamentprofile sind benannte Filamentsets zum Speichern, Laden, Importieren und Exportieren. Sie verwenden `.kfil` und speichern Filamentfarben, Namen, Deckdistanzen, Kalibrierdaten, gespeicherte Palette-Proof-Aufzeichnungen und Bewertungen sowie, sofern vorhanden, begrenzte Stack-Matrix-Pläne und gemessene Farben. Ältere `.kapp`-Profile lassen sich weiterhin importieren. Frühere Versionen speicherten unkalibrierte Werte auf der herkömmlichen TD-Skala; beim Laden oder Importieren werden sie automatisch umgerechnet (×0,1).
+Filamentprofile der Autofärbung sind benannte Filamentsets zum Speichern, Laden, Importieren und Exportieren. Sie verwenden `.kfil` und speichern Filamentfarben, Namen, Deckdistanzen, Kalibrierdaten, gespeicherte Aufzeichnungen und Bewertungen von Palettenproben sowie, sofern vorhanden, begrenzte Stapelmatrix-Pläne und gemessene Farben. Ältere `.kapp`-Profile lassen sich weiterhin importieren. Frühere Versionen speicherten unkalibrierte Werte auf der herkömmlichen TD-Skala; beim Laden oder Importieren werden sie automatisch umgerechnet (×0,1).
 
-Klicke auf das **Hochladen-Symbol** in der Auto-paint-Profilwerkzeugleiste und wähle **Aus Datei…**, um eine Datei zu importieren, oder **Community-Profile…**, um ein [geteiltes Profil herunterzuladen](community-profiles). Eine ältere Datei mit derselben ID ohne Erscheinungsdaten wird als separate, umbenannte Kopie importiert, statt neuere Kalibrierdaten zu löschen. Bei einem Speicherfehler bleibt die bestehende Profilliste unverändert und eine Fehlermeldung erscheint. Das **Herunterladen-Symbol** exportiert das aktuelle Filamentset. Exporte verwenden standardmäßig `.kfil`. Hat das geladene Profil ungespeicherte Filamentänderungen, entsteht beim Export ein neues Profil „ungespeicherte Änderungen“ ohne Erscheinungsdaten, die an die alten Filamentidentitäten gebunden sind.
+Klicke auf das **Hochladen-Symbol** in der Profilwerkzeugleiste der Autofärbung und wähle **Aus Datei…**, um eine Datei zu importieren, oder **Community-Profile…**, um ein [geteiltes Profil herunterzuladen](community-profiles). Eine ältere Datei mit derselben ID ohne Erscheinungsdaten wird als separate, umbenannte Kopie importiert, statt neuere Kalibrierdaten zu löschen. Bei einem Speicherfehler bleibt die bestehende Profilliste unverändert und eine Fehlermeldung erscheint. Das **Herunterladen-Symbol** exportiert das aktuelle Filamentset. Exporte verwenden standardmäßig `.kfil`. Hat das geladene Profil ungespeicherte Filamentänderungen, entsteht beim Export ein neues Profil „ungespeicherte Änderungen“ ohne Erscheinungsdaten, die an die alten Filamentidentitäten gebunden sind.
 
 ### Unterstützte Importformate
 
@@ -122,7 +122,7 @@ Nach jedem Import zeigt eine kurze Zusammenfassung die Anzahl importierter, übe
 
 ### Aus HueForge importieren
 
-Exporte der HueForge-Spulenbibliothek (`.csv` oder `.tsv`) lassen sich direkt importieren. Speichere in HueForge mit **Export Spools** eine CSV-Datei, klicke danach auf das Hochladen-Symbol der Auto-paint-Filamentprofilwerkzeugleiste, wähle **Aus Datei…** und dann die Datei. Das Trennzeichen, Komma oder Tabulator, wird automatisch an der Kopfzeile erkannt. Jede Spule wird zu einem Filamenteintrag namens `<Brand>-<Color Name>-<Hex>`, beispielsweise `Inland Basic-Light Brown-#BF9C81`. HueForge-UUIDs bleiben als Filament-IDs erhalten, damit ein erneuter Import derselben Bibliothek keine Duplikate erzeugt. HueForge-TD-Werte werden als herkömmliche Eingaben für hinterleuchtete Lithophanien behandelt und beim Import in Deckdistanzen für Auflicht umgerechnet.
+Exporte der HueForge-Spulenbibliothek (`.csv` oder `.tsv`) lassen sich direkt importieren. Speichere in HueForge mit **Export Spools** eine CSV-Datei, klicke danach auf das Hochladen-Symbol der Filamentprofil-Werkzeugleiste der Autofärbung, wähle **Aus Datei…** und dann die Datei. Das Trennzeichen, Komma oder Tabulator, wird automatisch an der Kopfzeile erkannt. Jede Spule wird zu einem Filamenteintrag namens `<Brand>-<Color Name>-<Hex>`, beispielsweise `Inland Basic-Light Brown-#BF9C81`. HueForge-UUIDs bleiben als Filament-IDs erhalten, damit ein erneuter Import derselben Bibliothek keine Duplikate erzeugt. HueForge-TD-Werte werden als herkömmliche Eingaben für hinterleuchtete Lithophanien behandelt und beim Import in Deckdistanzen für Auflicht umgerechnet.
 
 ## Desktop-Update-Hinweise
 
@@ -132,11 +132,11 @@ In der Desktop-App kann Kromacut auf eine verfügbare neuere Version hinweisen. 
 
 Unter Linux lassen sich AppImages mit eingebetteten Aktualisierungsinformationen durch kompatible Werkzeuge wie AppImageUpdate aktualisieren. Diese verwenden die `.AppImage.zsync`-Datei der Veröffentlichung, um geänderte Teile herunterzuladen. Bei älteren AppImages ohne Aktualisierungsinformationen muss einmalig eine unterstützte Version manuell heruntergeladen werden. Die `.zsync`-Datei ist kein Installationsprogramm, und der Aktualisierungshinweis von Kromacut installiert Updates nicht automatisch.
 
-## Auto-paint-Diagnose auf dem Desktop
+## Diagnose der Autofärbung auf dem Desktop
 
-Die Desktop-App kann strukturierte Informationen über neue Auto-paint-Berechnungen aufzeichnen. Öffne **Einstellungen** und aktiviere vor einer Berechnung **Auto-paint-Diagnosedaten aufzeichnen**. Diese Einstellung startet eine bereits abgeschlossene Berechnung nicht neu und zeichnet deren Ergebnis nicht nachträglich auf.
+Die Desktop-App kann strukturierte Informationen über neue Berechnungen der Autofärbung aufzeichnen. Öffne **Einstellungen** und aktiviere vor einer Berechnung **Diagnosedaten der Autofärbung aufzeichnen**. Diese Einstellung startet eine bereits abgeschlossene Berechnung nicht neu und zeichnet deren Ergebnis nicht nachträglich auf.
 
-Jede Berechnung erstellt eine eigene `.jsonl`-Datei in Kromacuts Auto-paint-Diagnoseordner. Mit **Ordner öffnen** neben der Einstellung findest du die Dateien. Jede Zeile ist ein vollständiges JSON-Ereignis, sodass Fortschritte, Fehler und Abbrüche auch lesbar bleiben, wenn eine Berechnung nicht fertig wird.
+Jede Berechnung erstellt eine eigene `.jsonl`-Datei im Diagnoseordner der Autofärbung von Kromacut. Mit **Ordner öffnen** neben der Einstellung findest du die Dateien. Jede Zeile ist ein vollständiges JSON-Ereignis, sodass Fortschritte, Fehler und Abbrüche auch lesbar bleiben, wenn eine Berechnung nicht fertig wird.
 
 Eine vollständige Aufzeichnung enthält grundlegende Laufzeitinformationen, den aktiven Filament- und Kalibrierstand, Modell- und Optimierungseinstellungen, eine begrenzte Auswahl an Fortschrittsdaten, den Status der Erscheinungsanpassung, Entscheidungen zu aufeinanderfolgenden Wiederholungsstufen, endgültige physische Schichten, jeden endgültigen druckbaren Farbkandidaten, Delta-E-Vergleiche zwischen Zielen und Kandidaten, Vorhersagezuverlässigkeit und die Messungen, die zu interpolierten oder lokal angepassten Farben beigetragen haben. Sie zeichnet verarbeitete Palettenfarben und Gewichte auf, nicht das hochgeladene Quellbild. Kalibrier- und Profildaten können dennoch sensibel sein; prüfe eine Aufzeichnung, bevor du sie öffentlich teilst.
 
@@ -144,14 +144,14 @@ Die Aufzeichnung dient Untersuchungen und kann große Dateien erzeugen. Lass sie
 
 ## Dateien vom Desktop öffnen
 
-Desktop-Installationen verknüpfen `.kfil`-Dateien und ältere `.kapp`-Dateien mit Filamentprofilen sowie `.kpal`-Dateien mit Paletten. Doppelklicken Sie auf eine Datei, um sie in Kromacut zu importieren und auszuwählen. Läuft die App bereits, wird das vorhandene Fenster verwendet. Die üblichen Regeln für Validierung, Migration, Duplikate und den Erhalt von Kalibrierungen gelten weiterhin.
+Desktop-Installationen verknüpfen `.kfil`-Dateien und ältere `.kapp`-Dateien mit Filamentprofilen sowie `.kpal`-Dateien mit Paletten. Doppelklicke auf eine Datei, um sie in Kromacut zu importieren und auszuwählen. Läuft die App bereits, wird das vorhandene Fenster verwendet. Die üblichen Regeln für Validierung, Migration, Duplikate und den Erhalt von Kalibrierungen gelten weiterhin.
 
 Vom Desktop geöffnete Dateien warten, solange der Paletteneditor, der Kalibrierungsdialog oder ein Formular zum Umbenennen oder Speichern eines neuen Profils geöffnet ist. Schließe die Bearbeitung ab oder brich sie ab, um die wartenden Importe fortzusetzen; eingegebene Namen und das bearbeitete Profil bleiben bis dahin unverändert.
 
 Importe warten auch, während du den Namen oder das HD-Feld eines Filaments bearbeitest oder dessen Farbauswahl oder das Popover **Aus TD umrechnen** geöffnet ist. Verlasse das Feld oder schließe die Farbauswahl beziehungsweise das Popover, um die wartenden Importe fortzusetzen; bevor ein anderes Profil ungespeicherte Filamentänderungen ersetzt, musst du weiterhin entscheiden, ob du sie behalten möchtest.
 
-Vor dem Ersetzen ungespeicherter Filamentänderungen bietet Kromacut **Änderungen behalten** oder **Profil öffnen** an. Behalten Sie die Änderungen, um sie zuerst zu speichern; beim Öffnen des Profils werden sie verworfen. So geöffnete Dateien müssen kleiner als 32 MiB sein. Allgemeine JSON-Dateien, Bilder und Modelle behalten ihre üblichen Importabläufe.
+Vor dem Ersetzen ungespeicherter Filamentänderungen bietet Kromacut **Änderungen behalten** oder **Profil öffnen** an. Behalte die Änderungen, um sie zuerst zu speichern; beim Öffnen des Profils werden sie verworfen. So geöffnete Dateien müssen kleiner als 32 MiB sein. Allgemeine JSON-Dateien, Bilder und Modelle behalten ihre üblichen Importabläufe.
 
-Unter Linux benötigen portable AppImages eine Desktop-Integration für Dateiverknüpfungen. Ist Kromacut nicht als Standard ausgewählt, verwenden Sie **Öffnen mit** im Dateimanager.
+Unter Linux benötigen portable AppImages eine Desktop-Integration für Dateiverknüpfungen. Ist Kromacut nicht als Standard ausgewählt, verwende **Öffnen mit** im Dateimanager.
 
 Weiter: [Fehlerbehebung](troubleshooting).

@@ -11,7 +11,7 @@ Gli utenti di Kromacut condividono profili filamento misurati e cartelle colori 
 
 ## Scaricare un profilo
 
-1. In Auto-paint, apri il menu **Importa** nella barra dei filamenti e scegli **Profili della community…**. Con l’elenco dei filamenti vuoto, **Sfoglia i profili della community** apre lo stesso elenco.
+1. Nella pittura automatica, apri il menu **Importa** nella barra dei filamenti e scegli **Profili della community…**. Con l’elenco dei filamenti vuoto, **Sfoglia i profili della community** apre lo stesso elenco.
 2. Cerca un profilo per marca, linea di prodotto, colore o stampante.
 3. Scegli **Scarica**. Kromacut lo salva tra i tuoi profili e lo seleziona.
 
@@ -21,7 +21,7 @@ Ogni voce mostra il badge e la stampante; apri **Dettagli** per il resto:
 
 | Dettaglio          | Che cosa indica                                                                                                             |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| **Misurato**       | I dati provengono da stampe di calibrazione di Kromacut: cunei di distanza di copertura, Stack Matrix o Palette Proof.      |
+| **Misurato**       | I dati provengono da stampe di calibrazione di Kromacut: cunei di distanza di copertura, Matrice di pile o Prova di tavolozza.      |
 | **Stimato**        | I colori provengono dalla cartella colori di un marchio e le distanze di copertura sono stimate dal colore. Calibra prima di stampare. |
 | Stampante, ugello  | La macchina e il diametro dell’ugello usati per le stampe di calibrazione.                                                  |
 | Strati             | L’altezza dello strato e l’altezza del primo strato delle stampe di calibrazione.                                           |

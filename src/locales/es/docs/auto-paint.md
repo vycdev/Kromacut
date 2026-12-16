@@ -15,9 +15,9 @@ Si aún no tienes filamentos, elige **Explorar perfiles de la comunidad** para d
 
 ## Paletas grandes y cancelación
 
-El tiempo de búsqueda depende de los colores de destino distintos, no solo de las dimensiones. A partir de 1024 colores, la coincidencia mejorada muestra consejos y espera a **Iniciar Auto-paint**. Para fotos, prueba primero **2D → Ajustes de cuantización → Aplicar** con 16–32 colores. Desactivar el **Límite total de repeticiones** o elegir **Rápido** y **Compacto** también reduce el trabajo; estas opciones pueden cambiar el resultado. El acceso rápido configura las tres opciones y espera al inicio. No se reducen colores automáticamente. El umbral es un aviso basado en búsquedas Equilibrado con repeticiones medidas, no un límite de tiempo; las paletas más pequeñas también pueden ser lentas con búsquedas más profundas o más filamentos.
+El tiempo de búsqueda depende de los colores de destino distintos, no solo de las dimensiones. A partir de 1024 colores, la coincidencia mejorada muestra consejos y espera a **Iniciar pintura automática**. Para fotos, prueba primero **2D → Ajustes de cuantización → Aplicar** con 16–32 colores. Desactivar el **Límite total de repeticiones** o elegir **Rápido** y **Compacto** también reduce el trabajo; estas opciones pueden cambiar el resultado. El acceso rápido configura las tres opciones y espera al inicio. No se reducen colores automáticamente. El umbral es un aviso basado en búsquedas Equilibrado con repeticiones medidas, no un límite de tiempo; las paletas más pequeñas también pueden ser lentas con búsquedas más profundas o más filamentos.
 
-Durante la búsqueda de filamentos, **Cancelar Auto-paint** detiene el proceso en segundo plano. La búsqueda queda detenida hasta **Iniciar Auto-paint** o un cambio de ajustes. Cambiar los ajustes o pasar a 2D también cancela el trabajo activo. El progreso es aproximado, no una estimación de tiempo. La cancelación no crea un modelo nuevo; la vista anterior puede seguir visible. Tras el cálculo, elige **Construir modelo 3D**.
+Durante la búsqueda de filamentos, **Cancelar pintura automática** detiene el proceso en segundo plano. La búsqueda queda detenida hasta **Iniciar pintura automática** o un cambio de ajustes. Cambiar los ajustes o pasar a 2D también cancela el trabajo activo. El progreso es aproximado, no una estimación de tiempo. La cancelación no crea un modelo nuevo; la vista anterior puede seguir visible. Tras el cálculo, elige **Construir modelo 3D**.
 
 ## Datos de filamentos
 
@@ -151,7 +151,7 @@ Puede distribuir el error de redondeo en bloques pequeños a alturas imprimibles
 
 _Mecanismo esquemático, no un antes/después garantizado. Distintos topes no significan más colores de bobina._
 
-Con el tramado activado, Auto-paint busca una altura intermedia entre la capa seleccionada y una capa imprimible adyacente cuando su mezcla mejora la coincidencia prevista. Las coincidencias exactas y las de objetivos calibrados conservan la altura seleccionada; las regiones sin una mezcla vecina útil no cambian. Regenera el modelo después de modificar la opción y compara la vista previa con el resultado del laminador. Desactivar el tramado restaura la asignación discreta habitual.
+Con el tramado activado, la pintura automática busca una altura intermedia entre la capa seleccionada y una capa imprimible adyacente cuando su mezcla mejora la coincidencia prevista. Las coincidencias exactas y las de objetivos calibrados conservan la altura seleccionada; las regiones sin una mezcla vecina útil no cambian. Regenera el modelo después de modificar la opción y compara la vista previa con el resultado del laminador. Desactivar el tramado restaura la asignación discreta habitual.
 
 El tamaño del punto sigue el **Ancho de línea** de **Ajustes de impresión 3D** respecto al **Tamaño de píxel**, redondeado a un bloque entero. Es aproximado, no una garantía exacta de anchura mínima. Los bordes evitan el mismo tratamiento para reducir artefactos. Revisa islas diminutas y desplazamientos extra en el laminador.
 
@@ -238,14 +238,14 @@ Activa **Pilas por región** para que cada color de la imagen tenga su propia pi
 
 ## Capa base
 
-En **Base**, **Capa base** añade una primera capa de un filamento de tu perfil bajo todo el modelo, por ejemplo un reverso negro o blanco uniforme. La base tiene el grosor de una primera capa, con la altura de **Primera capa** con la que se crea el modelo; en Pintura plana boca abajo se redondea hacia arriba a capas normales completas. Auto-paint planifica sus propios colores encima: su primer color ya no tiene que ser una base opaca, así que la base puede transparentarse a través de capas finas, y los colores previstos lo tienen en cuenta. **Ninguna** no añade base, como antes. Si eliminas el filamento de la base del perfil, la elección vuelve a Ninguna.
+En **Base**, **Capa base** añade una primera capa de un filamento de tu perfil bajo todo el modelo, por ejemplo un reverso negro o blanco uniforme. La base tiene el grosor de una primera capa, con la altura de **Primera capa** con la que se crea el modelo; en Pintura plana boca abajo se redondea hacia arriba a capas normales completas. La pintura automática planifica sus propios colores encima: su primer color ya no tiene que ser una base opaca, así que la base puede transparentarse a través de capas finas, y los colores previstos lo tienen en cuenta. **Ninguna** no añade base, como antes. Si eliminas el filamento de la base del perfil, la elección vuelve a Ninguna.
 
-- Elegir el filamento con el que Auto-paint empezaría de todos modos no cambia nada, porque ese filamento ya es la base opaca.
-- La base funciona con todos los métodos de impresión de Auto-paint. Con la secuencia de cambios compartida, la impresión empieza con el filamento de la base. En Pintura plana boca arriba es la capa inferior, y en Pintura plana boca abajo es el reverso de la placa, que se imprime al final. Las pilas por región y el modo multicabezal la mantienen como primera capa de cada color.
+- Elegir el filamento con el que la pintura automática empezaría de todos modos no cambia nada, porque ese filamento ya es la base opaca.
+- La base funciona con todos los métodos de impresión de la pintura automática. Con la secuencia de cambios compartida, la impresión empieza con el filamento de la base. En Pintura plana boca arriba es la capa inferior, y en Pintura plana boca abajo es el reverso de la placa, que se imprime al final. Las pilas por región y el modo multicabezal la mantienen como primera capa de cada color.
 - El filamento oculto nunca sustituye a la base. Solo imprime capas ocultas por encima de ella.
 - **Altura máxima** incluye la base.
 
-Cambiar la base vuelve a ejecutar Auto-paint, así que los resultados se actualizan y el modelo se marca como desactualizado. Las instrucciones de impresión añaden un recuadro **Capa base** que indica el filamento de la base.
+Cambiar la base vuelve a ejecutar la pintura automática, así que los resultados se actualizan y el modelo se marca como desactualizado. Las instrucciones de impresión añaden un recuadro **Capa base** que indica el filamento de la base.
 
 ## Filamento para el material oculto
 
@@ -256,11 +256,11 @@ En el interior de una impresión, las capas superiores pueden ocultar el materia
 - En el modo multicabezal, el filamento oculto va en un cabezal libre. Si no hay ninguno, va en un cabezal cuyo filamento ya no necesitan esas capas, y el programa de cabezales añade un punto de cambio tras esas capas. Si no queda ningún cabezal libre, esas capas mantienen su propio filamento, y la línea bajo la opción lo indica.
 - La línea bajo la opción muestra qué parte del modelo imprime el filamento oculto y cuántos cambios o cambios de herramienta añade o ahorra. También avisa cuando una capa tiene más filamentos que **Máx. filamentos por capa**.
 
-Cambiar el filamento oculto marca el modelo como desactualizado sin volver a ejecutar Auto-paint, así que vuelve a generarlo para aplicarlo. La vista previa 3D muestra esas partes en su color, y el rango de capas las muestra dentro del modelo. Las instrucciones de impresión añaden un recuadro **Filamento oculto** que indica qué cargar, salvo con la secuencia de cambios compartida, donde el plan de cambios incluye el filamento oculto.
+Cambiar el filamento oculto marca el modelo como desactualizado sin volver a ejecutar la pintura automática, así que vuelve a generarlo para aplicarlo. La vista previa 3D muestra esas partes en su color, y el rango de capas las muestra dentro del modelo. Las instrucciones de impresión añaden un recuadro **Filamento oculto** que indica qué cargar, salvo con la secuencia de cambios compartida, donde el plan de cambios incluye el filamento oculto.
 
 ## Impresión multicabezal
 
-Activa el modo multicabezal en Auto-paint y elige 2–8 cabezales y una profundidad de búsqueda. Al crear el modelo se analiza el orden de los filamentos en segundo plano y se asigna a cada región de la imagen su propio filamento en cada capa. La vista previa muestra la mezcla simulada; los colores físicos muestran el filamento real. El modo multicabezal y Flat Paint se excluyen mutuamente.
+Activa el modo multicabezal en la pintura automática y elige 2–8 cabezales y una profundidad de búsqueda. Al crear el modelo se analiza el orden de los filamentos en segundo plano y se asigna a cada región de la imagen su propio filamento en cada capa. La vista previa muestra la mezcla simulada; los colores físicos muestran el filamento real. El modo multicabezal y la pintura plana se excluyen mutuamente.
 
 Activar **Modo multicabezal** desactiva **Pintura plana** y **Pilas por región**, y activar cualquiera de estas dos opciones desactiva **Modo multicabezal**. Una nota breve junto al interruptor indica qué modo se desactivó.
 

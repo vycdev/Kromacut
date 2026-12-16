@@ -118,7 +118,7 @@ export const ShapeEdgeOptionsShell: React.FC<ShellProps> = ({
                     onClick={onApply}
                     disabled={disabled || !canApply}
                     aria-busy={applyAriaBusy}
-                    className="h-8 w-8 bg-green-600 hover:bg-green-700 text-white disabled:opacity-50"
+                    className="h-8 w-8 bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-50"
                     data-testid={`${testIdPrefix}-apply`}
                 >
                     {applying ? (
@@ -154,6 +154,7 @@ export const RoundEdgesToolOptions: React.FC<Props> = ({ round, disabled, onCanc
                 : round.status === 'nothing'
                   ? t('roundEdgesTool.nothing')
                   : t('roundEdgesTool.changes', {
+                        total: number.format(round.removed + round.added),
                         removed: number.format(round.removed),
                         added: number.format(round.added),
                     });

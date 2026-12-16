@@ -33,10 +33,10 @@ async function openWedge(page: Page, format: Format) {
 }
 
 async function expectMeasurePlan(dialog: Locator, maxLayers: number) {
-    await dialog.getByRole('button', { name: 'Next: Enter Results', exact: true }).click();
-    await expect(dialog.getByRole('heading', { name: 'Enter Opacity Layers' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Next: Enter results', exact: true }).click();
+    await expect(dialog.getByRole('heading', { name: 'Enter opacity layers' })).toBeVisible();
     for (const input of await dialog.getByRole('spinbutton').all()) {
-        await expect(input).toHaveAttribute('max', String(maxLayers));
+        await expect(input).toHaveAttribute('aria-valuemax', String(maxLayers));
     }
     await dialog.getByRole('button', { name: 'Back', exact: true }).click();
 }
@@ -104,7 +104,7 @@ for (const format of ['stl', '3mf'] as const) {
             ).toBeDisabled();
             await expect(maxLayersInput).toBeDisabled();
             await expect(
-                dialog.getByRole('button', { name: 'Next: Enter Results', exact: true })
+                dialog.getByRole('button', { name: 'Next: Enter results', exact: true })
             ).toBeDisabled();
             await expect(dialog.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
             await expect(

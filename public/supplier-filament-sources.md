@@ -1,6 +1,6 @@
 # Supplier filament reference colors
 
-Kromacut uses these sRGB references in the **Supplier Palettes** menu. The physical color of a
+Kromacut uses these sRGB references in the **Supplier palettes** menu. The physical color of a
 printed part can differ with the spool, print settings, and lighting. For optical blending, use a
 calibrated Auto-paint profile with your spool's hiding distance. The added reference palettes
 contain color names, RGB values, and source and product links.

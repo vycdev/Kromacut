@@ -1,15 +1,15 @@
 ---
-title: Community Profiles And Palettes
+title: Community profiles and palettes
 slug: community-profiles
 order: 66
 description: Download filament profiles and supplier palettes shared by other users, and know when to calibrate your own.
 ---
 
-# Community Profiles And Palettes
+# Community profiles and palettes
 
 Kromacut users share measured filament profiles and filament color charts through Kromacut's GitHub repository. You can download them from inside the app instead of starting from an empty list. A download becomes an ordinary profile or palette on your device: you can edit, rename, export or delete it, and it keeps working offline.
 
-## Downloading A Profile
+## Downloading a profile
 
 1. In Auto-paint, open the **Import** menu in the filament toolbar and choose **Community profiles…** to see the list. With an empty filament list, **Browse community profiles** opens the same list.
 2. Find a profile by brand, product line, color or printer.
@@ -30,7 +30,7 @@ Each entry shows its badge and printer; open **Details** for the rest:
 
 Measured stacks only apply at the layer heights they were printed with. A profile measured at 0.08 mm layers predicts nothing for a 0.12 mm print, so set the same **Layer height** and **First layer height** under print settings before relying on it.
 
-## Downloading A Supplier Palette
+## Downloading a supplier palette
 
 Supplier palettes list a filament line's colors by name, from the brand's color chart or a community filament database. In the **Palette** card, open the **Import** menu and choose **Community palettes…**, then **Download** the lines you own. A downloaded palette appears under **Supplier Palettes** in the **Palette** list and can be checked like any other palette.
 
@@ -38,7 +38,7 @@ Supplier palettes list a filament line's colors by name, from the brand's color 
 
 Projects saved with a supplier palette from an earlier version find it again once you download the same palette.
 
-## When To Calibrate Your Own
+## When to calibrate your own
 
 A community profile is a good start, not a guarantee. Calibrate your own spools when:
 
@@ -50,12 +50,12 @@ A community profile is a good start, not a guarantee. Calibrate your own spools 
 
 [Calibration workflows](calibration-workflows) explains the prints. Save your results as a profile, then consider sharing them.
 
-## Sharing Your Measurements
+## Sharing your measurements
 
 Anyone can add a profile or palette. Export the profile with the download icon in the filament toolbar, then follow the [contributor guide](https://github.com/vycdev/Kromacut/blob/develop/community/README.md): it explains the measurement details to record and how to open a pull request. If you can't open a pull request, use the **Community filament profile** issue form on GitHub and attach the file there.
 
 Every submission is checked automatically for a readable file, complete measurement details, plausible values and duplicates before it is reviewed. Once a submission is merged, it appears in the app without an app update.
 
-## Connection And Privacy
+## Connection and privacy
 
 The list and the files are downloaded from GitHub only when you open a community dialog or choose **Download**. GitHub receives normal connection information, as for any website. Nothing about your images, profiles or projects is sent. Without a connection the dialog says it couldn't load the list, and profiles and palettes you already downloaded keep working.

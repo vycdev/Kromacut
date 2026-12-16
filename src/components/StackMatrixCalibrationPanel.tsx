@@ -23,7 +23,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -2043,9 +2043,8 @@ export default function StackMatrixCalibrationPanel({
                             <Label htmlFor="matrix-maximum-thickness" className="text-xs">
                                 {t('matrix.maxColorThicknessMm')}
                             </Label>
-                            <Input
+                            <NumberInput
                                 id="matrix-maximum-thickness"
-                                type="number"
                                 min={layerHeight}
                                 max={Number(
                                     (layerHeight * MAX_STACK_MATRIX_RECIPE_LAYERS).toFixed(6)

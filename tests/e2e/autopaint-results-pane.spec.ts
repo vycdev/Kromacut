@@ -76,14 +76,14 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
 
     // The sidebar keeps only settings; the readouts moved to the report.
     const sidebar = page.locator('aside');
-    await expect(sidebar.getByText('Result Confidence')).toHaveCount(0);
+    await expect(sidebar.getByText('Result confidence')).toHaveCount(0);
     await expect(sidebar.getByText('Suggest next filament')).toHaveCount(0);
-    await expect(sidebar.getByText('Optimizer Performance')).toHaveCount(0);
+    await expect(sidebar.getByText('Optimizer performance')).toHaveCount(0);
 
     // Every detail is still available on demand.
     const details = results.getByTestId('autopaint-results-details');
     await details.getByRole('button').first().click();
-    await expect(details.getByText('Result Confidence', { exact: true })).toBeVisible();
+    await expect(details.getByText('Result confidence', { exact: true })).toBeVisible();
     await expect(results.getByTestId('autopaint-results-appearance-model')).toBeVisible();
 
     // Results show no outdated banner; the 3D model tab carries the dot.
@@ -125,9 +125,12 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await expect(page.getByTestId('model-outdated-dot')).toHaveCount(0);
     await expect(page.getByTestId('preview-view-model')).toHaveAttribute('data-state', 'active');
 
-    // A new Auto-paint result does not pull the user away from the model.
+    // A new Auto-paint result does not pull the user away from the model. Typed key by key,
+    // the decimal point survives the "0." step.
     const maxHeight = page.getByTestId('autopaint-max-height');
-    await maxHeight.fill('0.6');
+    await maxHeight.fill('');
+    await maxHeight.pressSequentially('0.6');
+    await expect(maxHeight).toHaveValue('0.6');
     await maxHeight.blur();
     await expect(page.getByTestId('model-outdated-chip')).toBeVisible({ timeout: 90_000 });
     await expect(page.getByTestId('preview-view-model')).toHaveAttribute('data-state', 'active');
@@ -154,7 +157,7 @@ test('@smoke the Results next step opens the Palette Proof calibration tab', asy
 
     // The sidebar's Calibrate button still opens on Hiding Distance.
     await page.getByRole('button', { name: 'Calibrate', exact: true }).click();
-    await expect(dialog.getByRole('tab', { name: 'Hiding Distance' })).toHaveAttribute(
+    await expect(dialog.getByRole('tab', { name: 'Hiding distance' })).toHaveAttribute(
         'aria-selected',
         'true'
     );

@@ -33,6 +33,7 @@ import { RoundEdgesToolOptions } from './components/RoundEdgesToolOptions';
 import { useColorCleanup } from './hooks/useColorCleanup';
 import { useBorderTool } from './hooks/useBorderTool';
 import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
+import { useEscapeKey } from './hooks/canvasTools';
 import AdjustmentsPanel from './components/AdjustmentsPanel';
 import DeditherPanel from './components/DeditherPanel';
 import NozzlePreviewPanel from './components/NozzlePreviewPanel';
@@ -438,6 +439,8 @@ function App(): React.ReactElement | null {
         importPending,
         importCommitted,
     });
+    const awaitingImage = !imageSrc && !recoveringImage;
+    const needsImage = `space-y-4 transition-opacity ${awaitingImage ? 'opacity-50' : ''}`;
     const { swatches, swatchesLoading, imageDimensions, invalidate, immediateOverride } =
         useSwatches(imageCanvas, imageCanvasLoading);
     // adjustments managed locally inside AdjustmentsPanel now
@@ -456,7 +459,8 @@ function App(): React.ReactElement | null {
     // tools, so focus moves on: to Choose image after Remove, to Choose file after a sample.
     const pickFileButtonRef = useRef<HTMLButtonElement | null>(null);
     const focusToolsAfterLoadRef = useRef(false);
-    const [focusStartScreen, setFocusStartScreen] = useState(false);
+    // The start screen takes focus on first load and after Remove image.
+    const [focusStartScreen, setFocusStartScreen] = useState(true);
     const exportOverlayRef = useRef<HTMLDivElement | null>(null);
     const [showCheckerboard, setShowCheckerboard] = useState<boolean>(false);
     const [isCropMode, setIsCropMode] = useState(false);
@@ -809,6 +813,8 @@ function App(): React.ReactElement | null {
             setProjectPrintSettings(undefined);
         },
     });
+    // Escape leaves crop like it closes the Border and Round edges tools.
+    useEscapeKey(isCropMode, imageActions.cancelCrop);
     const { handleFiles, applyQuantize } = imageActions;
     // A new image or the sample starts a new project. With unsaved changes, it waits until the
     // user saves or discards them.
@@ -1306,55 +1312,60 @@ function App(): React.ReactElement | null {
                                             className="hidden-file-input"
                                         />
                                         {/* file input stays here (hidden); uploader buttons moved to preview actions */}
+                                        {/* Until an image is loaded, the panels that need one are faded
+                                        and out of the Tab order, so focus goes to Choose image.
+                                        Quantization settings stays usable for managing palettes. */}
                                         <fieldset
                                             className="space-y-4 min-w-0"
                                             disabled={imageEditBusy}
                                         >
-                                            <AdjustmentsPanel
-                                                disabled={imageEditBusy}
-                                                key={adjustmentsEpoch}
-                                                defs={SLIDER_DEFS}
-                                                initial={adjustments}
-                                                onCommit={(vals) => {
-                                                    // A panel replaced by Apply or Open project
-                                                    // may commit on unmount; its values are stale.
-                                                    if (
-                                                        adjustmentsEpoch !==
-                                                        adjustmentsEpochRef.current
-                                                    )
-                                                        return;
-                                                    if (
-                                                        imageActions.isBakingAdjustments() ||
-                                                        !imageActions.beginEdit()
-                                                    )
-                                                        return;
-                                                    setTouchUpTool(null);
-                                                    setAdjustments(vals);
-                                                    // schedule a redraw
-                                                    requestAnimationFrame(() =>
-                                                        canvasPreviewRef.current?.redraw()
-                                                    );
-                                                }}
-                                                onBake={imageActions.bakeAdjustments}
-                                            />
-                                            <ImageResizePanel
-                                                imageDimensions={imageDimensions}
-                                                disabled={imageToolDisabled}
-                                                onApply={imageActions.resizeCurrentImage}
-                                            />
-                                            <DeditherPanel
-                                                beginEdit={imageActions.beginProcessingEdit}
-                                                canvasRef={canvasPreviewRef}
-                                                onApplyResult={commitImageUrl}
-                                                adjustments={adjustments}
-                                                onWorkingChange={
-                                                    imageActions.onDeditherWorkingChange
-                                                }
-                                                onStepChange={setProcessingStep}
-                                                onProgress={(value) => {
-                                                    setProcessingProgress(clampProgress(value));
-                                                }}
-                                            />
+                                            <div className={needsImage} inert={awaitingImage}>
+                                                <AdjustmentsPanel
+                                                    disabled={imageEditBusy}
+                                                    key={adjustmentsEpoch}
+                                                    defs={SLIDER_DEFS}
+                                                    initial={adjustments}
+                                                    onCommit={(vals) => {
+                                                        // A panel replaced by Apply or Open project
+                                                        // may commit on unmount; its values are stale.
+                                                        if (
+                                                            adjustmentsEpoch !==
+                                                            adjustmentsEpochRef.current
+                                                        )
+                                                            return;
+                                                        if (
+                                                            imageActions.isBakingAdjustments() ||
+                                                            !imageActions.beginEdit()
+                                                        )
+                                                            return;
+                                                        setTouchUpTool(null);
+                                                        setAdjustments(vals);
+                                                        // schedule a redraw
+                                                        requestAnimationFrame(() =>
+                                                            canvasPreviewRef.current?.redraw()
+                                                        );
+                                                    }}
+                                                    onBake={imageActions.bakeAdjustments}
+                                                />
+                                                <ImageResizePanel
+                                                    imageDimensions={imageDimensions}
+                                                    disabled={imageToolDisabled}
+                                                    onApply={imageActions.resizeCurrentImage}
+                                                />
+                                                <DeditherPanel
+                                                    beginEdit={imageActions.beginProcessingEdit}
+                                                    canvasRef={canvasPreviewRef}
+                                                    onApplyResult={commitImageUrl}
+                                                    adjustments={adjustments}
+                                                    onWorkingChange={
+                                                        imageActions.onDeditherWorkingChange
+                                                    }
+                                                    onStepChange={setProcessingStep}
+                                                    onProgress={(value) => {
+                                                        setProcessingProgress(clampProgress(value));
+                                                    }}
+                                                />
+                                            </div>
                                             <ControlsPanel
                                                 // finalColors controls postprocessing result count
                                                 finalColors={finalColors}
@@ -1386,66 +1397,71 @@ function App(): React.ReactElement | null {
                                                 paletteEditorOpen={paletteEditorOpen}
                                                 onPaletteEditorOpenChange={setPaletteEditorOpen}
                                             />
-                                            <SwatchesPanel
-                                                swatches={swatches}
-                                                loading={swatchesLoading}
-                                                cap={SWATCH_CAP}
-                                                pixelCount={
-                                                    imageDimensions
-                                                        ? imageDimensions.width *
-                                                          imageDimensions.height
-                                                        : undefined
-                                                }
-                                                inspector={swatchInspector}
-                                                onSwatchMerge={onSwatchMerge}
-                                                onSwatchApply={onSwatchApply}
-                                                filamentMatch={filamentMatch}
-                                                onApplyFilaments={onApplyColorReplacements}
-                                                onSaveFilamentPalette={(name, colors, names) =>
-                                                    // Saved for later: the checked palettes and
-                                                    // color count stay as they are.
-                                                    paletteManager.handleCreatePalette(
-                                                        name,
-                                                        colors,
-                                                        undefined,
-                                                        names,
-                                                        { select: false }
-                                                    )
-                                                }
-                                            >
-                                                <ColorCleanupActions cleanup={colorCleanup} />
-                                            </SwatchesPanel>
-                                            <ThresholdPanel
-                                                open={thresholdEditorOpen}
-                                                onOpenChange={setThresholdEditorOpen}
-                                                disabled={
-                                                    isCropMode || imageEditBusy || isImporting
-                                                }
-                                                imageSrc={imageSrc}
-                                                imageLoading={imageCanvasLoading}
-                                                imageColors={swatches
-                                                    .filter(
-                                                        (swatch) =>
-                                                            swatch.a > 0 && !swatch.isTransparent
-                                                    )
-                                                    .map((swatch) => swatch.hex)}
-                                                imageColorsLoading={swatchesLoading}
-                                                capture={imageActions.captureThresholdSnapshot}
-                                                render={renderThreshold}
-                                                palettes={allPalettes}
-                                                onApply={imageActions.commitAdjustedImage}
-                                            />
-                                            <NozzlePreviewPanel
-                                                canvasRef={canvasPreviewRef}
-                                                imageSrc={imageSrc}
-                                                adjustments={adjustments}
-                                                getPixelSizeMm={getPrintPixelSizeMm}
-                                                imageSize={imageDimensions}
-                                                disabled={imageToolDisabled}
-                                                onApplyMerge={(settings) =>
-                                                    void imageActions.mergeNarrowRegions(settings)
-                                                }
-                                            />
+                                            <div className={needsImage} inert={awaitingImage}>
+                                                <SwatchesPanel
+                                                    swatches={swatches}
+                                                    loading={swatchesLoading}
+                                                    cap={SWATCH_CAP}
+                                                    pixelCount={
+                                                        imageDimensions
+                                                            ? imageDimensions.width *
+                                                              imageDimensions.height
+                                                            : undefined
+                                                    }
+                                                    inspector={swatchInspector}
+                                                    onSwatchMerge={onSwatchMerge}
+                                                    onSwatchApply={onSwatchApply}
+                                                    filamentMatch={filamentMatch}
+                                                    onApplyFilaments={onApplyColorReplacements}
+                                                    onSaveFilamentPalette={(name, colors, names) =>
+                                                        // Saved for later: the checked palettes and
+                                                        // color count stay as they are.
+                                                        paletteManager.handleCreatePalette(
+                                                            name,
+                                                            colors,
+                                                            undefined,
+                                                            names,
+                                                            { select: false }
+                                                        )
+                                                    }
+                                                >
+                                                    <ColorCleanupActions cleanup={colorCleanup} />
+                                                </SwatchesPanel>
+                                                <ThresholdPanel
+                                                    open={thresholdEditorOpen}
+                                                    onOpenChange={setThresholdEditorOpen}
+                                                    disabled={
+                                                        isCropMode || imageEditBusy || isImporting
+                                                    }
+                                                    imageSrc={imageSrc}
+                                                    imageLoading={imageCanvasLoading}
+                                                    imageColors={swatches
+                                                        .filter(
+                                                            (swatch) =>
+                                                                swatch.a > 0 &&
+                                                                !swatch.isTransparent
+                                                        )
+                                                        .map((swatch) => swatch.hex)}
+                                                    imageColorsLoading={swatchesLoading}
+                                                    capture={imageActions.captureThresholdSnapshot}
+                                                    render={renderThreshold}
+                                                    palettes={allPalettes}
+                                                    onApply={imageActions.commitAdjustedImage}
+                                                />
+                                                <NozzlePreviewPanel
+                                                    canvasRef={canvasPreviewRef}
+                                                    imageSrc={imageSrc}
+                                                    adjustments={adjustments}
+                                                    getPixelSizeMm={getPrintPixelSizeMm}
+                                                    imageSize={imageDimensions}
+                                                    disabled={imageToolDisabled}
+                                                    onApplyMerge={(settings) =>
+                                                        void imageActions.mergeNarrowRegions(
+                                                            settings
+                                                        )
+                                                    }
+                                                />
+                                            </div>
                                         </fieldset>
                                     </>
                                 )}

@@ -24,7 +24,7 @@
         "fillerPending": "生成模型后即可看到隐藏层耗材打印了多少。",
         "sectionBase": "底层",
         "baseLayer": "底层耗材",
-        "baseLayerTip": "在整个模型下方用这种耗材打印一层首层，例如纯黑或纯白的背面。Auto-paint 会在底层之上规划颜色，因此预测会计入底层透过薄层显现的效果。隐藏层耗材永远不会替换底层。选择“无”则与以前一样不添加底层。",
+        "baseLayerTip": "在整个模型下方用这种耗材打印一层首层，例如纯黑或纯白的背面。自动配色会在底层之上规划颜色，因此预测会计入底层透过薄层显现的效果。隐藏层耗材永远不会替换底层。选择“无”则与以前一样不添加底层。",
         "baseNone": "无",
         "aboutSetting": "关于{{setting}}",
         "unsavedChanges": "未保存的更改",
@@ -222,12 +222,12 @@
         "isolationValue": "独立程度：<value>{{value}}</value>"
     },
     "threeDControls": {
-        "runAutoPaint": "运行 Auto-paint",
-        "cancelAutoPaint": "取消 Auto-paint",
+        "runAutoPaint": "运行自动配色",
+        "cancelAutoPaint": "取消自动配色",
         "highTargetCount": "此图像有 {{colors, number}} 种不同的目标颜色。增强搜索可能需要数分钟，尤其是在启用重复时。",
-        "highTargetGuidance": "要更快开始，请在 2D → 减色设置 → 应用中使用 16–32 色，关闭重复，或使用快速 / 精简。运行 Auto-paint 可按当前设置继续。",
+        "highTargetGuidance": "要更快开始，请在 2D → 减色设置 → 应用中使用 16–32 色，关闭重复，或使用快速 / 精简。运行自动配色可按当前设置继续。",
         "useFastCompact": "使用快速 / 精简并关闭重复",
-        "autoPaintCancelled": "Auto-paint 已取消。请重新运行 Auto-paint 或更改设置。",
+        "autoPaintCancelled": "自动配色已取消。请重新运行自动配色或更改设置。",
         "build3DModel": "构建3D模型",
         "manual": "手动",
         "autoPaint": "自动配色",
@@ -371,6 +371,7 @@
         "estimate": "估算",
         "hdStatusMenu": "HD 状态：{{status}}",
         "hdActions": "遮盖距离操作",
+        "hdInputLabel": "{{name}} 的遮盖距离",
         "calibrateThisFilament": "校准此耗材…",
         "estimateHdFromColor": "根据颜色估算 HD",
         "convertFromTdMenu": "从TD转换…",
@@ -385,7 +386,8 @@
     "threeDColorRow": {
         "reorderColorDragHandle": "颜色排序拖动手柄",
         "dragToReorder": "拖动以调整顺序",
-        "colorSwatch": "色块：{{hex}}"
+        "colorSwatch": "色块：{{hex}}",
+        "heightSlider": "{{hex}} 的高度"
     },
     "runtime": {
         "preparingMeshInputs": "正在准备网格输入",

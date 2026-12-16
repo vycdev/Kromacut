@@ -1,17 +1,17 @@
 ---
-title: Flat Paint
+title: Pittura piatta
 slug: flat-paint
 order: 64
 description: Rilievo a gradini, supporti trasparenti a faccia in giù e lastre esposte a faccia in su.
 ---
 
-# Flat Paint
+# Pittura piatta
 
-**Flat Paint** è una disposizione Auto-paint disponibile con corrispondenza standard o avanzata. Crea una lastra a spessore costante anziché un rilievo a gradini. Ogni strato copre l’intera impronta, eventualmente con materiali affiancati.
+**Pittura piatta** è una disposizione della pittura automatica disponibile con corrispondenza standard o avanzata. Crea una lastra a spessore costante anziché un rilievo a gradini. Ogni strato copre l’intera impronta, eventualmente con materiali affiancati.
 
 Usa un sistema multimateriale come AMS, CFS o cambio utensile con slicer adatto. Un cambio manuale a una certa altezza non può fornire diversi materiali affiancati nello stesso strato.
 
-![Sezioni di rilievo normale, Flat Paint a faccia in giù con supporto trasparente e a faccia in su senza supporto.](17_flat_paint_orientation.svg)
+![Sezioni di rilievo normale, pittura piatta a faccia in giù con supporto trasparente e a faccia in su senza supporto.](17_flat_paint_orientation.svg)
 
 _Sezioni concettuali. I colori identificano i materiali; le etichette indicano la faccia da osservare._
 
@@ -21,7 +21,7 @@ Se la creazione non riesce, Kromacut rimuove il modello incompleto e mostra l’
 
 ## Predefinito: faccia in giù con supporto trasparente
 
-Attiva **Flat Paint** e lascia **Faccia in su, senza strato trasparente** disattivato.
+Attiva **Pittura piatta** e lascia **Faccia in su, senza strato trasparente** disattivato.
 
 1. Il supporto trasparente stampa per primo e forma la faccia liscia contro il piano. Assegna il suo oggetto al filamento trasparente.
 2. Le colonne invertono l’ordine normale per essere viste da sotto. La fondazione riempie dietro le colonne corte.
@@ -49,11 +49,11 @@ Con uno **Strato di base**, la base è lo strato inferiore a faccia in su e il r
 
 | Flusso | Faccia osservata | Geometria | Assegnazione nello slicer |
 | ------------------- | ---------------------------- | --------------------------------------------------- | ---------------------------------- |
-| Auto-paint normale | Superficie a gradini | Colonne corte terminano prima. | Sequenze fisiche per altezza. |
-| Flat Paint predefinito | Fondo attraverso supporto | Colonne specchiate e invertite, fondazione dietro. | Oggetti per filamento più supporto. |
-| Flat Paint a faccia in su | Superficie piana esposta | Ordine normale, fondazione sotto colonne corte. | Oggetti per filamento; niente supporto. |
+| Pittura automatica normale | Superficie a gradini | Colonne corte terminano prima. | Sequenze fisiche per altezza. |
+| Pittura piatta predefinita | Fondo attraverso supporto | Colonne specchiate e invertite, fondazione dietro. | Oggetti per filamento più supporto. |
+| Pittura piatta a faccia in su | Superficie piana esposta | Ordine normale, fondazione sotto colonne corte. | Oggetti per filamento; niente supporto. |
 
-**Mesh levigata** funziona con entrambi gli orientamenti di Flat Paint. Scegli un’intensità e ricrea il modello. La levigatura ammorbidisce la sagoma esterna e i confini condivisi tra colori, mantenendo la lastra piatta, le altezze dei livelli e le pile di materiali. Piccole giunzioni condivise chiudono i contatti diagonali senza sovrapposizioni. Le istruzioni di stampa e il 3MF registrano l’intensità usata.
+**Mesh levigata** funziona con entrambi gli orientamenti della pittura piatta. Scegli un’intensità e ricrea il modello. La levigatura ammorbidisce la sagoma esterna e i confini condivisi tra colori, mantenendo la lastra piatta, le altezze dei livelli e le pile di materiali. Piccole giunzioni condivise chiudono i contatti diagonali senza sovrapposizioni. Le istruzioni di stampa e il 3MF registrano l’intensità usata.
 
 ## Esportare e verificare
 
@@ -71,6 +71,6 @@ Le **Istruzioni di stampa** sostituiscono i cambi manuali con indicazioni multim
 
 Una faccia piana non implica stampa più semplice. Riempire l’impronta a ogni strato aggiunge materiale e geometria. Strati sottili, pile alte e **Dithering dell’altezza** possono creare molte piccole regioni, più spostamenti e rallentare generazione, export o slicing.
 
-Kromacut avvisa prima dei lavori grandi. **Genera comunque** accetta il carico, non certifica l’idoneità della stampante. Prova un pezzo piccolo se materiale o finitura non sono verificati. Flat Paint preserva la disposizione ottica prevista, ma dipende da materiali calibrati e processo corrispondente.
+Kromacut avvisa prima dei lavori grandi. **Genera comunque** accetta il carico, non certifica l’idoneità della stampante. Prova un pezzo piccolo se materiale o finitura non sono verificati. La pittura piatta preserva la disposizione ottica prevista, ma dipende da materiali calibrati e processo corrispondente.
 
 Successivo: [Generazione ed esportazione](generating-exporting-output).

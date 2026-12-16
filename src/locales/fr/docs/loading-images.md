@@ -35,7 +35,7 @@ _Les dimensions schématiques illustrent la relation, pas une taille d’impress
 
 ### Recadrer
 
-Cliquez sur **Recadrer**, faites glisser la sélection ou ses poignées de coin et de bord, puis choisissez **Enregistrer le recadrage**. **Annuler le recadrage** laisse l’image inchangée. L’enregistrement conserve le rectangle sélectionné à la résolution des pixels de l’image.
+Cliquez sur **Recadrer**, faites glisser la sélection ou ses poignées de coin et de bord, puis choisissez **Enregistrer le recadrage**. **Annuler le recadrage** ou **Échap** laisse l’image inchangée. L’enregistrement conserve le rectangle sélectionné à la résolution des pixels de l’image.
 
 Retirez les marges inutiles avant la réduction des couleurs pour qu’elles ne concurrencent pas le sujet dans la palette. Le recadrage est rectangulaire ; utilisez la transparence pour un arrière-plan irrégulier.
 

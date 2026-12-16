@@ -109,7 +109,7 @@ test('@smoke a keyboard export during a rebuild never mixes the old mesh with th
     await page.evaluate(() => ((window as unknown as HarnessWindow).__holdIdle = true));
     await build.click();
     await expect.poll(async () => (await lastBuildRecord(page))?.status).toBe('building');
-    await expect(page.getByText('Head Schedule', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Head schedule', { exact: true })).toHaveCount(0);
 
     // The old mesh is no longer offered for export, and the download menu is off.
     expect(

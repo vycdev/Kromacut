@@ -16,8 +16,8 @@ Der Exportablauf beginnt, sobald das 2D-Bild und die 3D-Einstellungen fertig vor
 Prüfe folgende Punkte:
 
 1. Reduziere das Bild im 2D-Modus auf eine praktikable Anzahl von Farben.
-2. Lege unter **3D-Druckeinstellungen** die physischen Abmessungen mit **Pixelgröße** fest. Gleiche **Schichthöhe** und **Erste Schicht** mit deinem Slicer ab. Setze **Linienbreite** auf die geplante Extrusionsbreite für die Prüfung druckbarer Details und das Höhen-Dithering in Auto-paint.
-3. Wähle **Manuell** oder **Auto-paint**.
+2. Lege unter **3D-Druckeinstellungen** die physischen Abmessungen mit **Pixelgröße** fest. Gleiche **Schichthöhe** und **Erste Schicht** mit deinem Slicer ab. Setze **Linienbreite** auf die geplante Extrusionsbreite für die Prüfung druckbarer Details und das Höhen-Dithering in der Autofärbung.
+3. Wähle **Manuell** oder **Autofärbung**.
 4. Klicke auf **3D-Modell erstellen**.
 5. Prüfe das Modell und die **Schichtvorschau**.
 
@@ -29,7 +29,7 @@ Klicke auf **3D-Modell erstellen**, wenn Vorschau und Exportgeometrie die aktuel
 
 Während der Erstellung zeigt Kromacut Fortschritte wie das Einlesen von Bildfarbschichten, Zuordnen von Bildfarben oder Erstellen von Farbschichten. Die Exportfunktionen sind wieder sinnvoll nutzbar, sobald die Fortschrittsanzeige verschwindet und das aktualisierte Modell geprüft werden kann.
 
-Ein neu berechneter Auto-paint-Stapel ist nicht dasselbe wie ein neu erstelltes Netz. Der Export verwendet das zuletzt erstellte Modell; die Druckanweisungen bleiben an diesen Modellstand gebunden. Warte nach Bildänderungen, Profilwechseln, gespeicherter Kalibrierung oder geänderten Druckeinstellungen auf die aktuelle Berechnung und erstelle das Modell vor dem Export erneut. Eine ältere Vorschau kann sichtbar bleiben, während neue Einstellungen berechnet oder verworfen werden. Ihre Anzeige beweist nicht, dass die neuen Einstellungen erfolgreich waren.
+Ein neu berechneter Stapel der Autofärbung ist nicht dasselbe wie ein neu erstelltes Netz. Der Export verwendet das zuletzt erstellte Modell; die Druckanweisungen bleiben an diesen Modellstand gebunden. Warte nach Bildänderungen, Profilwechseln, gespeicherter Kalibrierung oder geänderten Druckeinstellungen auf die aktuelle Berechnung und erstelle das Modell vor dem Export erneut. Eine ältere Vorschau kann sichtbar bleiben, während neue Einstellungen berechnet oder verworfen werden. Ihre Anzeige beweist nicht, dass die neuen Einstellungen erfolgreich waren.
 
 ## STL oder 3MF wählen
 
@@ -40,13 +40,13 @@ Ein neu berechneter Auto-paint-Stapel ist nicht dasselbe wie ein neu erstelltes 
 | STL | Du ein breit unterstütztes Modell mit einer einzigen Geometrie möchtest und Filamentwechsel manuell behandelst. |
 | 3MF | Du eine farbfähige Ausgabe für Slicer möchtest, die mehrere farbige Objekte erhalten können. |
 
-Der 3MF-Export erhält in Auto-paint möglichst die tatsächlichen Filamentfarben. Prüfe vor dem Drucken trotzdem die Zuweisungen im Slicer.
+Der 3MF-Export erhält in der Autofärbung möglichst die tatsächlichen Filamentfarben. Prüfe vor dem Drucken trotzdem die Zuweisungen im Slicer.
 
-Eine Auto-paint-Vorschau kann Dutzende Mischfarben aus nur wenigen tatsächlichen Spulen zeigen. Die 3MF-Datei weist den physischen Schichten diese echten Filamente zu, nicht je ein Material pro vorhergesagter Mischung. Deshalb kann die normale Filamentfarbansicht eines Slicers anders aussehen als Kromacuts Ansicht **Simuliert**, ohne dass Materialzuweisungen falsch sind. Vergleiche zur Kontrolle der Zuweisungen mit den **physischen** Farben.
+Eine Vorschau der Autofärbung kann Dutzende Mischfarben aus nur wenigen tatsächlichen Spulen zeigen. Die 3MF-Datei weist den physischen Schichten diese echten Filamente zu, nicht je ein Material pro vorhergesagter Mischung. Deshalb kann die normale Filamentfarbansicht eines Slicers anders aussehen als Kromacuts Ansicht **Simuliert**, ohne dass Materialzuweisungen falsch sind. Vergleiche zur Kontrolle der Zuweisungen mit den **physischen** Farben.
 
 STL enthält keine Filamentfarben oder automatischen Spulenzuweisungen. Verwende den kopierten Wechselplan mit den Farbwechselfunktionen des Slicers. Auch eine 3MF-Datei ist weiterhin ein Modell und kein direkt ausführbarer G-Code: Wähle Drucker, Düse, Filamentprofile, Temperaturen und Geschwindigkeiten selbst und slice das Modell anschließend.
 
-Bei **Flat Paint** bietet das Downloadmenü nur 3MF an: Das Modell enthält je ein Objekt pro tatsächlichem Filament sowie in der Standardanordnung mit Bildseite unten ein transparentes Trägerobjekt. Die optionale Anordnung mit Bildseite oben lässt diesen Träger weg. Eine farblose STL mit nur einer Geometrie wäre bei beiden flachen Platten nutzlos. Beide Ausrichtungen unterstützen alle Stärken der **Glatten Vernetzung**. Baue das Modell nach einer Änderung der Stärke neu, um sie auf die Vorschau und die exportierte Geometrie anzuwenden.
+Beim **Flachdruck** bietet das Downloadmenü nur 3MF an: Das Modell enthält je ein Objekt pro tatsächlichem Filament sowie in der Standardanordnung mit Bildseite unten ein transparentes Trägerobjekt. Die optionale Anordnung mit Bildseite oben lässt diesen Träger weg. Eine farblose STL mit nur einer Geometrie wäre bei beiden flachen Platten nutzlos. Beide Ausrichtungen unterstützen alle Stärken der **Glatten Vernetzung**. Baue das Modell nach einer Änderung der Stärke neu, um sie auf die Vorschau und die exportierte Geometrie anzuwenden.
 
 Erfolgreiche **Mehrkopf**-Modelle bieten ebenfalls nur 3MF an, weil STL ihre Druckkopfzuweisungen nicht speichern kann. Fällt der Aufbau auf ein normales Einkopfmodell zurück, steht STL weiterhin zur Verfügung.
 
@@ -62,8 +62,8 @@ Der Bereich **Druckanweisungen** enthält:
 - **Mit Farbe beginnen**.
 - Einen **Farbwechselplan** mit Schichtnummern und ungefähren Höhen.
 - Eine Schaltfläche **Kopieren** für den vollständigen Plan als Klartext.
-- Einen Kasten **Basisschicht**, der das Basisfilament nennt, wenn Auto-paint eine [Basisschicht](auto-paint#base-layer) verwendet.
-- Einen Kasten **Füllung**, der das Füllfilament nennt, wenn Auto-paint eine [Füllung](auto-paint#filler-for-hidden-material) verwendet. Bei Flat Paint und Stapeln pro Region heißt ihr 3MF-Objekt Filler, oder sie teilt sich ein Objekt mit einem sichtbaren Filament derselben Sorte. Bei der gemeinsamen Wechselfolge gibt es keinen Kasten: Der Wechselplan enthält die Füllung.
+- Einen Kasten **Basisschicht**, der das Basisfilament nennt, wenn die Autofärbung eine [Basisschicht](auto-paint#base-layer) verwendet.
+- Einen Kasten **Füllung**, der das Füllfilament nennt, wenn die Autofärbung eine [Füllung](auto-paint#filler-for-hidden-material) verwendet. Beim Flachdruck und bei Stapeln pro Region heißt ihr 3MF-Objekt Filler, oder sie teilt sich ein Objekt mit einem sichtbaren Filament derselben Sorte. Bei der gemeinsamen Wechselfolge gibt es keinen Kasten: Der Wechselplan enthält die Füllung.
 
 Nutze den kopierten Plan neben der Slicer-Vorschau. Die Schichtnummern hängen von **Schichthöhe** und **Erste Schicht** ab; halte diese Werte daher konsistent.
 
@@ -71,11 +71,11 @@ Nutze den kopierten Plan neben der Slicer-Vorschau. Die Schichtnummern hängen v
 
 **Wechsel bei Schicht N** bedeutet, dass das neue Filament Schicht N druckt. Bei einer ersten Schicht von 0,10 mm und regulären Schichten von 0,04 mm enden die Schichten 1, 2 und 3 beispielsweise bei 0,10, 0,14 und 0,18 mm. Soll das nächste Filament mit Schicht 4 beginnen, wechsle es nach Schicht 3 und vor der Extrusion von Schicht 4. Diese neue Schicht endet bei 0,22 mm.
 
-Die ungefähre Höhenangabe im Plan erfordert Aufmerksamkeit: Der manuelle Ablauf zeigt die obere Z-Höhe der neuen Schicht, Auto-paint dagegen die Materialwechselgrenze. Verwende die Schichtnummer und prüfe den tatsächlichen geslicten Materialübergang, nicht nur eine scheinbar passende Z-Zahl. Slicer können die ausgewählte Schicht und den Einfügepunkt unterschiedlich beschriften.
+Die ungefähre Höhenangabe im Plan erfordert Aufmerksamkeit: Der manuelle Ablauf zeigt die obere Z-Höhe der neuen Schicht, die Autofärbung dagegen die Materialwechselgrenze. Verwende die Schichtnummer und prüfe den tatsächlichen geslicten Materialübergang, nicht nur eine scheinbar passende Z-Zahl. Slicer können die ausgewählte Schicht und den Einfügepunkt unterschiedlich beschriften.
 
-Im Flat-Paint-Modus gibt es keinen manuellen Wechselplan. Der Bereich fasst stattdessen den gewählten Mehrmaterialablauf zusammen: Weise jedes 3MF-Objekt seinem Filament zu. Nutze dann entweder transparentes Filament und drehe den standardmäßigen Druck mit Bildseite unten um, oder drucke die trägerlose Anordnung mit Bildseite oben. Keine der beiden Anordnungen darf im Slicer gespiegelt werden.
+Im Flachdruckmodus gibt es keinen manuellen Wechselplan. Der Bereich fasst stattdessen den gewählten Mehrmaterialablauf zusammen: Weise jedes 3MF-Objekt seinem Filament zu. Nutze dann entweder transparentes Filament und drehe den standardmäßigen Druck mit Bildseite unten um, oder drucke die trägerlose Anordnung mit Bildseite oben. Keine der beiden Anordnungen darf im Slicer gespiegelt werden.
 
-Ein Relief mit **Stapel pro Region** hat ebenfalls keinen Wechselplan: Exportiere als 3MF, weise jedes Objekt seinem Filament zu (AMS oder Werkzeugwechsler erforderlich) und drucke es mit der Bildseite nach oben, ohne Spiegelung. Stapel pro Region in Flat Paint folgen den Flat-Paint-Anweisungen oben.
+Ein Relief mit **Stapel pro Region** hat ebenfalls keinen Wechselplan: Exportiere als 3MF, weise jedes Objekt seinem Filament zu (AMS oder Werkzeugwechsler erforderlich) und drucke es mit der Bildseite nach oben, ohne Spiegelung. Stapel pro Region im Flachdruck folgen den Flachdruck-Anweisungen oben.
 
 Im **Mehrkopfmodus** zeigt eine erfolgreiche Erstellung statt Startfarbe und Wechselplan einen **Druckkopfplan**: Lade vor dem Druck die aufgeführten Filamente in ihre nummerierten Druckköpfe, lass als **LEER** markierte Köpfe unbenutzt und lade an jedem Schichtkontrollpunkt nur die markierten Köpfe neu. Ist die Erstellung auf ein Einkopfmodell zurückgefallen, erscheinen stattdessen die normale Startfarbe und der Wechselplan. Siehe [Mehrkopfdruck](multi-head-printing#head-schedule-and-export).
 

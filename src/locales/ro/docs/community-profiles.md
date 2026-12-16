@@ -11,7 +11,7 @@ Utilizatorii Kromacut distribuie profiluri de filament măsurate și paletare de
 
 ## Descărcarea unui profil
 
-1. În Auto-paint, deschide meniul **Importă profil** din bara de filamente și alege **Profiluri ale comunității…**. Când lista de filamente este goală, **Răsfoiește profilurile comunității** deschide aceeași listă.
+1. În colorarea automată, deschide meniul **Importă profil** din bara de filamente și alege **Profiluri ale comunității…**. Când lista de filamente este goală, **Răsfoiește profilurile comunității** deschide aceeași listă.
 2. Caută un profil după marcă, gamă de produse, culoare sau imprimantă.
 3. Alege **Descarcă**. Kromacut îl salvează în profilurile tale și îl selectează.
 
@@ -21,7 +21,7 @@ Fiecare intrare arată eticheta și imprimanta; deschide **Detalii** pentru rest
 
 | Detaliu | Ce îți spune |
 | --- | --- |
-| **Măsurat** | Datele provin din imprimări de calibrare Kromacut: pene pentru distanța de acoperire, Stack Matrix sau Palette Proof. |
+| **Măsurat** | Datele provin din imprimări de calibrare Kromacut: pene pentru distanța de acoperire, Matrice de stive sau Probă de paletă. |
 | **Estimat** | Culorile provin din paletarul unei mărci, iar distanțele de acoperire sunt estimate din culoare. Calibrează înainte de imprimare. |
 | Imprimantă, duză | Mașina și diametrul duzei pe care au fost făcute imprimările de calibrare. |
 | Straturi | Înălțimea stratului și înălțimea primului strat ale imprimărilor de calibrare. |

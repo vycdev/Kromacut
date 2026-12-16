@@ -7,7 +7,7 @@ description: Zweistufige Farbreduktion, feste Paletten und den Unterschied zwisc
 
 # Farben reduzieren
 
-Die Quantisierung ersetzt viele Quellfarben durch eine kleinere Auswahl und vereinfacht damit die Bereiche für die manuellen und Auto-paint-basierten 3D-Abläufe. Eine 2D-Palette enthält Zielbildfarben, kein Auto-paint-Filamentprofil und keine gemessenen Druckvorhersagen.
+Die Quantisierung ersetzt viele Quellfarben durch eine kleinere Auswahl und vereinfacht damit die Bereiche für die manuellen und die auf der Autofärbung basierenden 3D-Abläufe. Eine 2D-Palette enthält Zielbildfarben, kein Filamentprofil der Autofärbung und keine gemessenen Druckvorhersagen.
 
 Schneide das Bild zuerst zu und skaliere es; verwende vor der Quantisierung die Skalierungsmethode **Weich** oder danach **Scharf**, um exakte Farben zu erhalten. Hast du [Bildanpassungen](image-adjustments) geändert, klicke vor der Quantisierung in diesem Bereich auf Anwenden.
 
@@ -106,7 +106,7 @@ Klicke auf ein Farbfeld, um **Zusammenführen mit…** für diese Farbe zu öffn
 
 Umfärben und Zusammenführen ändern jede exakte Übereinstimmung im gesamten Bild. Verwende [Füllen oder Radierer](loading-images#touch-up-pixels) für lokale Änderungen.
 
-Manuelle Wechselanweisungen sind oberhalb von 64 nichttransparenten Farben deaktiviert. Auch unterhalb dieser Grenze kann eine kleinere Palette den Stapel vereinfachen. Weniger Zielfarben bedeuten aber nicht automatisch weniger Filamentwechsel in Auto-paint.
+Manuelle Wechselanweisungen sind oberhalb von 64 nichttransparenten Farben deaktiviert. Auch unterhalb dieser Grenze kann eine kleinere Palette den Stapel vereinfachen. Weniger Zielfarben bedeuten aber nicht automatisch weniger Filamentwechsel in der Autofärbung.
 
 ### Ähnlichste Filamente
 
@@ -114,7 +114,7 @@ Klicke auf ein deckendes Farbfeld und wähle **Ähnlichste Filamente…**, um di
 
 Klicke auf einen Vorschlag, um ihn für diese Farbe zu wählen, und klicke erneut, um die Wahl aufzuheben. Du kannst Filamente für mehrere Farben wählen; **Gewählte Filamente** listet sie auf, und das Bild zeigt alle live in der Vorschau. **Anwenden** ersetzt jedes vollständig deckende Pixel jeder gewählten Farbe in voller Auflösung durch die Farbe ihres Filaments, als ein einziger Rückgängig-Schritt; halbtransparente Pixel mit demselben RGB bleiben, wie sie sind. Solange ein Ausbesserungs- oder Kantenwerkzeug offen ist, ist die Vorschau ausgeblendet, und **Anwenden** wartet, bis du das Werkzeug schließt. **Leeren** verwirft die Auswahl, ebenso jede andere Änderung am Bild. **Als Palette speichern** speichert die gewählten Filamentfarben mit Marken- und Farbnamen als eigene Palette; Filamente mit demselben Hex-Wert werden nur einmal gespeichert. Deine angehakten Paletten und die Farbanzahl bleiben, wie sie sind; hake die neue Palette in der Liste **Palette** an, wenn du sie verwenden willst.
 
-Referenzfarben sind ungefähre sRGB-Muster aus den Farbkarten der Hersteller, keine kalibrierten Druckvorhersagen. Bildschirm, Schichtdicke und die darunterliegenden Farben verändern, wie ein gedrucktes Filament aussieht. Nutze die Vorschläge, um Spulen in die engere Wahl zu nehmen, und prüfe dann ein gedrucktes Muster. Für Farben, die aus deinen eigenen gemessenen Filamenten vorhergesagt werden, verwende [Auto-paint](auto-paint).
+Referenzfarben sind ungefähre sRGB-Muster aus den Farbkarten der Hersteller, keine kalibrierten Druckvorhersagen. Bildschirm, Schichtdicke und die darunterliegenden Farben verändern, wie ein gedrucktes Filament aussieht. Nutze die Vorschläge, um Spulen in die engere Wahl zu nehmen, und prüfe dann ein gedrucktes Muster. Für Farben, die aus deinen eigenen gemessenen Filamenten vorhergesagt werden, verwende die [Autofärbung](auto-paint).
 
 ## Live-Helligkeitsschwellen
 

@@ -29,7 +29,7 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
 
     // Supplier group, non-affiliation caption, and the downloaded palette (30 colors), checked
     await paletteTrigger.click();
-    await expect(page.getByText('Supplier Palettes', { exact: true })).toBeVisible();
+    await expect(page.getByText('Supplier palettes', { exact: true })).toBeVisible();
     await expect(
         page.getByText(/not affiliated with, endorsed by, or sponsored by/i).first()
     ).toBeVisible();
@@ -60,7 +60,7 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     await page.getByRole('button', { name: 'Edit selected palette' }).click();
     await expect(page.getByPlaceholder('Name (optional)').first()).toHaveValue('Jade White');
     await page.getByRole('button', { name: 'Disable color 1', exact: true }).click();
-    await page.getByRole('button', { name: 'Save Changes' }).click();
+    await page.getByRole('button', { name: 'Save changes' }).click();
 
     // The dropdown now reports enabled/total and the count input follows
     await expect(finalColors).toHaveValue('29');
@@ -153,7 +153,7 @@ test('@smoke several palettes can be checked at once and the saved single choice
         expect(await page.evaluate(() => document.activeElement?.outerHTML)).toBe(expected);
         // Also after a click on a group heading, which leaves focus on the popup itself.
         await trigger.press('ArrowDown');
-        await page.getByText('Supplier Palettes', { exact: true }).click();
+        await page.getByText('Supplier palettes', { exact: true }).click();
         await page.keyboard.press(key);
         await expect(page.getByRole('listbox', { name: 'Palette' })).toHaveCount(0);
         expect(await page.evaluate(() => document.activeElement?.outerHTML)).toBe(expected);

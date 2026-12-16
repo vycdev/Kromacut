@@ -1,23 +1,23 @@
 ---
-title: Comenzi Auto-paint
+title: Comenzi pentru colorarea automată
 slug: auto-paint
 order: 62
 description: Datele filamentelor, detalii imprimabile, potrivire, limite de înălțime și încredere.
 ---
 
-# Comenzi Auto-paint
+# Comenzi pentru colorarea automată
 
-Auto-paint prezice aspectul straturilor subțiri de filament suprapuse și alege înălțimi imprimabile pentru imaginea pregătită. Mai multe culori vizibile pot proveni din grosimi diferite ale aceluiași filament fizic. Douăzeci de culori ale imaginii nu necesită deci neapărat douăzeci de role.
+Colorarea automată prezice aspectul straturilor subțiri de filament suprapuse și alege înălțimi imprimabile pentru imaginea pregătită. Mai multe culori vizibile pot proveni din grosimi diferite ale aceluiași filament fizic. Douăzeci de culori ale imaginii nu necesită deci neapărat douăzeci de role.
 
-Auto-paint este prima filă din 3D, iar utilizatorii noi încep cu ea. Kromacut reține dacă ai folosit ultima dată **Auto-paint** sau **Manual**. Setează [dimensiunea fizică, înălțimile straturilor și lățimea efectivă a liniei](3d-mode#3d-print-settings), adaugă filamente pe care le poți încărca efectiv, așteaptă calculul, apoi **Generează modelul 3D**. Datele de intrare se recalculează automat; geometria afișată se actualizează doar la generare.
+Colorarea automată este prima filă din 3D, iar utilizatorii noi încep cu ea. Kromacut reține dacă ai folosit ultima dată **Colorare automată** sau **Manual**. Setează [dimensiunea fizică, înălțimile straturilor și lățimea efectivă a liniei](3d-mode#3d-print-settings), adaugă filamente pe care le poți încărca efectiv, așteaptă calculul, apoi **Generează modelul 3D**. Datele de intrare se recalculează automat; geometria afișată se actualizează doar la generare.
 
 Cât timp nu ai încă filamente, alege **Răsfoiește profilurile comunității** pentru a descărca un [profil al comunității](#community-profiles) sau adaugă propriile role.
 
 ## Palete mari și anulare
 
-Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de dimensiuni. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește Auto-paint**. Pentru fotografii, încearcă mai întâi **2D → Setări de cuantizare → Aplică** cu 16–32 de culori. Dezactivarea **Limitei totale de repetări** sau alegerea **Rapid** și **Compactă** reduce efortul de căutare; aceste opțiuni pot schimba rezultatul. Scurtătura setează toate cele trei opțiuni, apoi așteaptă pornirea. Culorile nu sunt reduse automat. Pragul este o avertizare bazată pe căutări Echilibrat cu repetări măsurate, nu o limită de timp; și paletele mai mici pot fi lente cu o căutare mai aprofundată sau mai multe filamente.
+Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de dimensiuni. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește colorarea automată**. Pentru fotografii, încearcă mai întâi **2D → Setări de cuantizare → Aplică** cu 16–32 de culori. Dezactivarea **Limitei totale de repetări** sau alegerea **Rapid** și **Compactă** reduce efortul de căutare; aceste opțiuni pot schimba rezultatul. Scurtătura setează toate cele trei opțiuni, apoi așteaptă pornirea. Culorile nu sunt reduse automat. Pragul este o avertizare bazată pe căutări Echilibrat cu repetări măsurate, nu o limită de timp; și paletele mai mici pot fi lente cu o căutare mai aprofundată sau mai multe filamente.
 
-În timpul căutării filamentelor, **Anulează Auto-paint** oprește procesul din fundal. Căutarea rămâne oprită până alegi **Pornește Auto-paint** sau schimbi setările. Schimbarea setărilor sau trecerea la 2D anulează și ele lucrul activ. Progresul este aproximativ, nu o estimare de timp. Anularea nu creează un model nou; previzualizarea anterioară poate rămâne vizibilă. După calcul, alege **Construiește modelul 3D**.
+În timpul căutării filamentelor, **Anulează colorarea automată** oprește procesul din fundal. Căutarea rămâne oprită până alegi **Pornește colorarea automată** sau schimbi setările. Schimbarea setărilor sau trecerea la 2D anulează și ele lucrul activ. Progresul este aproximativ, nu o estimare de timp. Anularea nu creează un model nou; previzualizarea anterioară poate rămâne vizibilă. După calcul, alege **Construiește modelul 3D**.
 
 ## Datele filamentelor
 
@@ -32,7 +32,7 @@ Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de d
 | **Estimează HD din culoare** | În meniul cipului de stare, estimează HD din culoarea mostrei. | O presupunere inițială, nu o măsurătoare. |
 | **Convertește din TD…** | În meniul cipului de stare, introdu Distanța de transmisie convențională pentru litofanie/retroiluminare și apasă **Convertește**. | Convertește aproximativ TD × 0,1, rotunjit la 0,01 mm și limitat la intervalul HD. Nu converti din nou o valoare HD. |
 | **Coș** | Elimină rândul. | Filamentul nu mai este disponibil. Profilurile salvate rămân neschimbate până la salvare. |
-| **Calibrează** | Deschide Distanță de acoperire, Palette Proof sau Stack Matrix. | Înregistrează date fizice folosind [Fluxuri de calibrare](calibration-workflows). |
+| **Calibrează** | Deschide Distanță de acoperire, Probă de paletă sau Matrice de stive. | Înregistrează date fizice folosind [Fluxuri de calibrare](calibration-workflows). |
 
 Confirmarea unei valori HD, conversia TD sau folosirea **Estimează HD din culoare** șterge calibrarea HD stocată a acelui rând. Schimbarea culorii unui filament calibrat face calibrarea inactivă și folosește o estimare derivată din culoare. Revenirea la culoarea măsurată poate reactiva calibrarea păstrată, dacă nu a fost între timp ștearsă sau înlocuită. Schimbarea numelui nu este o măsurătoare.
 
@@ -52,7 +52,7 @@ Comportamentul măsurat al canalelor influențează atât culoarea prezisă, câ
 | **Exportă filamentele curente ca fișier .kfil** | Exportă setul curent. Desktop deschide Salvează ca; browserul folosește fluxul său de descărcare. Anularea nu schimbă calibrarea. |
 | **Șterge profilul selectat** | Elimină profilul salvat. Exportă mai întâi o copie de siguranță dacă este necesar. |
 
-Datele de aspect aparțin unei configurații exacte de filamente. Cât timp profilul selectat are editări nesalvate, datele sale de aspect nu sunt transmise către Auto-paint. Exportarea editărilor creează un profil denumit separat, fără date de aspect incompatibile din vechiul set. Calibrarea HD activă pentru fiecare filament este separată de datele matricelor și probelor la nivel de profil. Consultă [compatibilitatea profilurilor și gestionarea importului](settings-and-controls#filament-profile-files).
+Datele de aspect aparțin unei configurații exacte de filamente. Cât timp profilul selectat are editări nesalvate, datele sale de aspect nu sunt transmise către colorarea automată. Exportarea editărilor creează un profil denumit separat, fără date de aspect incompatibile din vechiul set. Calibrarea HD activă pentru fiecare filament este separată de datele matricelor și probelor la nivel de profil. Consultă [compatibilitatea profilurilor și gestionarea importului](settings-and-controls#filament-profile-files).
 
 ### Profiluri ale comunității
 
@@ -80,11 +80,11 @@ _Schemă. Benzile colorate identifică secvențele materialelor, nu aspectul ame
 
 Fără un **Strat de bază**, fundația trebuie să atingă în continuare aproximativ 95% opacitate în fiecare canal RGB modelat. O limită insuficientă respinge stiva, nu tratează un suport translucid drept opac. Mărește limita sau folosește un filament potrivit pentru fundație, cu HD mai mic. Cu o bază, prima culoare poate rămâne subțire și poate lăsa baza să se vadă prin ea, iar Înălțimea maximă include baza.
 
-Comprimarea poate elimina culori intermediare utile. Nu este o scalare uniformă a unei imagini altfel identice. În **Flat Paint**, suportul transparent este geometrie suplimentară, iar aranjamentul primului strat diferă de relief. Verifică dimensiunile complete din **Model** și grosimea din slicer; Înălțimea maximă nu reprezintă grosimea plăcii inclusiv suportul.
+Comprimarea poate elimina culori intermediare utile. Nu este o scalare uniformă a unei imagini altfel identice. În **Colorare plană**, suportul transparent este geometrie suplimentară, iar aranjamentul primului strat diferă de relief. Verifică dimensiunile complete din **Model** și grosimea din slicer; Înălțimea maximă nu reprezintă grosimea plăcii inclusiv suportul.
 
 ## Detalii imprimabile
 
-Setează [**Lățimea liniei** în **Setări de imprimare 3D**](3d-mode#effective-line-width) la lățimea de extrudare dorită în slicer, nu la diametrul duzei sau dimensiunea pixelului. Previzualizarea avertismentelor de lățime și curățarea opțională a punctelor izolate din Auto-paint folosesc aceeași setare; comenzile lor rămân aici.
+Setează [**Lățimea liniei** în **Setări de imprimare 3D**](3d-mode#effective-line-width) la lățimea de extrudare dorită în slicer, nu la diametrul duzei sau dimensiunea pixelului. Previzualizarea avertismentelor de lățime și curățarea opțională a punctelor izolate din colorarea automată folosesc aceeași setare; comenzile lor rămân aici.
 
 Imaginează-ți o **dungă violet de doi pixeli** pe fundal albastru. La **0,10 mm/pixel**, dunga are **0,20 mm lățime**. Dacă linia de extrudare planificată are **0,40 mm lățime**, dunga este mai îngustă decât linia. Kromacut o poate marca **la risc**, dar păstrează dunga chiar cu curățarea activă. O regiune vizibilă îngustă poate face parte dintr-un strat de material mult mai lat de dedesubt, iar traseele slicerului pot păstra detalii semnalate de această verificare exclusiv a imaginii.
 
@@ -94,7 +94,7 @@ _Este o estimare de lățime, nu un traseu exact de slicer. Barele colorate comp
 
 **Omite punctele de culoare izolate** oferă două variante:
 
-- **Oprit:** păstrează toți pixelii sursă la intrarea Auto-paint, inclusiv fiecare regiune evidențiată.
+- **Oprit:** păstrează toți pixelii sursă la intrarea colorării automate, inclusiv fiecare regiune evidențiată.
 - **Pornit:** înainte de potrivire și generare, înlocuiește numai culorile folosite exclusiv în puncte minuscule, compacte și închise cu culoarea mai lată din jur. Întreaga întindere a punctului trebuie să fie mai mică decât lățimea efectivă a liniei și trebuie să aibă o singură culoare înconjurătoare neambiguă, cu o regiune mai lată. Dacă acea culoare sursă este folosită și într-o linie sau regiune mai mare oriunde în imagine, este păstrată peste tot.
 
 Liniile subțiri, conexiunile diagonale, ramurile atașate unor regiuni mai late, detaliile de la marginea imaginii și punctele lângă transparență sau mai multe culori sunt păstrate. Curățarea nu transformă niciodată un pixel într-o gaură și nu editează imaginea 2D originală. Este intenționat prudentă și poate lăsa puncte nedorite; folosește [curățarea 2D](dedithering-cleanup) pentru editare mai amplă.
@@ -102,12 +102,12 @@ Liniile subțiri, conexiunile diagonale, ramurile atașate unor regiuni mai late
 Folosește **Previzualizare** pentru a inspecta:
 
 - **La risc:** chihlimbariul marchează regiuni înguste de culoare sursă lângă culori mai late; rozul marchează regiuni înguste fără vecin mai lat. Ceilalți pixeli sunt estompați. Sunt avertismente, nu predicții că detaliul nu se poate imprima.
-- **Rezultat:** pixelii primiți de Auto-paint după curățarea opțională. Nu este o previzualizare de slicer sau o garanție a imprimabilității.
+- **Rezultat:** pixelii primiți de colorarea automată după curățarea opțională. Nu este o previzualizare de slicer sau o garanție a imprimabilității.
 - **Semnalați / eligibili / omiși:** proporția cu avertisment de lățime, pixelii care respectă regulile punctelor izolate și numărul efectiv înlocuit. **Pixeli semnalați păstrați** numără explicit avertismentele care nu schimbă imaginea.
 
-Când sunt omise culori de puncte eligibile, Auto-paint folosește imaginea curățată pentru a număra culorile țintă și a planifica stiva. Eliminarea unei culori țintă întregi poate schimba alegerile de potrivire în alte părți, deci inspectează rezultatul regenerat. Un procent nenul de avertismente cu **0 pixeli omiși** înseamnă că curățarea a păstrat toate detaliile sursă.
+Când sunt omise culori de puncte eligibile, colorarea automată folosește imaginea curățată pentru a număra culorile țintă și a planifica stiva. Eliminarea unei culori țintă întregi poate schimba alegerile de potrivire în alte părți, deci inspectează rezultatul regenerat. Un procent nenul de avertismente cu **0 pixeli omiși** înseamnă că curățarea a păstrat toate detaliile sursă.
 
-După schimbarea comutatorului, lasă Auto-paint să termine calculul și apasă din nou **Generează modelul 3D**. Analiza măsoară regiuni conectate de culoare sursă, nu straturi fizice de material, pereți, umplere sau extrudare cu lățime variabilă. Verifică întotdeauna traseele feliate. Dacă detaliile se pierd într-adevăr acolo, mărește dimensiunea XY a modelului, lățește-le în 2D sau alege o lățime de extrudare mai fină, acceptată de imprimantă și slicer.
+După schimbarea comutatorului, lasă colorarea automată să termine calculul și apasă din nou **Generează modelul 3D**. Analiza măsoară regiuni conectate de culoare sursă, nu straturi fizice de material, pereți, umplere sau extrudare cu lățime variabilă. Verifică întotdeauna traseele feliate. Dacă detaliile se pierd într-adevăr acolo, mărește dimensiunea XY a modelului, lățește-le în 2D sau alege o lățime de extrudare mai fină, acceptată de imprimantă și slicer.
 
 ## Potrivire îmbunătățită a culorilor
 
@@ -151,11 +151,11 @@ Ditheringul de înălțime poate distribui eroarea de rotunjire între blocuri m
 
 _Mecanism schematic, nu un rezultat înainte/după garantat. Înălțimi superioare diferite nu înseamnă culori suplimentare de role._
 
-Cu ditheringul activat, Auto-paint caută o înălțime intermediară între stratul ales și un strat imprimabil vecin atunci când amestecul lor îmbunătățește potrivirea estimată. Potrivirile exacte de culoare și cele ale țintelor calibrate păstrează înălțimea aleasă; regiunile fără un amestec vecin util rămân neschimbate. Reconstruiește modelul după modificarea setării, apoi compară previzualizarea și rezultatul din slicer. Dezactivarea ditheringului restabilește potrivirea discretă obișnuită.
+Cu ditheringul activat, colorarea automată caută o înălțime intermediară între stratul ales și un strat imprimabil vecin atunci când amestecul lor îmbunătățește potrivirea estimată. Potrivirile exacte de culoare și cele ale țintelor calibrate păstrează înălțimea aleasă; regiunile fără un amestec vecin util rămân neschimbate. Reconstruiește modelul după modificarea setării, apoi compară previzualizarea și rezultatul din slicer. Dezactivarea ditheringului restabilește potrivirea discretă obișnuită.
 
 Dimensiunea punctelor urmează **Lățimea liniei** din **Setări de imprimare 3D** în raport cu **Dimensiunea pixelului**, rotunjită la un bloc de pixeli întregi. Este o aproximație, nu o garanție exactă a lățimii minime. Regiunile de margine evită același tratament de dithering pentru a reduce artefactele de contur. Verifică în slicer insulele minuscule și deplasările suplimentare.
 
-Unde există eroare de înălțime fracționară, redistribuirea poate ajuta tonurile întinse, dar poate face grafica mică zgomotoasă sau geometria mai complexă. Nu poate adăuga o gamă cromatică lipsă ori valida o calibrare neacoperită de date. Când creează multe regiuni mici, combinarea cu Flat Paint poate fi deosebit de costisitoare, deoarece acele regiuni împart fiecare strat cu amprentă completă.
+Unde există eroare de înălțime fracționară, redistribuirea poate ajuta tonurile întinse, dar poate face grafica mică zgomotoasă sau geometria mai complexă. Nu poate adăuga o gamă cromatică lipsă ori valida o calibrare neacoperită de date. Când creează multe regiuni mici, combinarea cu colorarea plană poate fi deosebit de costisitoare, deoarece acele regiuni împart fiecare strat cu amprentă completă.
 
 ## Setările optimizatorului
 
@@ -176,12 +176,12 @@ Pentru aceeași sămânță, nivelurile euristice mai înalte păstrează cel ma
 
 ## Vizualizarea rezultatelor
 
-După ce Auto-paint termină calculul, panoul din dreapta afișează un comutator **Model 3D** / **Rezultate**. **Rezultate** se deschide prima dată când apar rezultatele, iar fiecare **Generează modelul 3D** revine la **Model 3D**. Recalcularea păstrează vizualizarea aleasă.
+După ce colorarea automată termină calculul, panoul din dreapta afișează un comutator **Model 3D** / **Rezultate**. **Rezultate** se deschide prima dată când apar rezultatele, iar fiecare **Generează modelul 3D** revine la **Model 3D**. Recalcularea păstrează vizualizarea aleasă.
 
 | Secțiune | Ce afișează |
 | -------- | ----------- |
 | **Rezumat** | Un rând despre **Încrederea în rezultat** și cât de sigur este Kromacut pe culori, plus ΔE mediu, certitudinea și înălțimea stivei. |
-| **Pasul următor** | Ce urmează: imprimă un Palette Proof pentru cele mai mari culori simulate, finalizează o probă de validare sau încearcă alt filament. **Sugerează următorul filament** se află tot aici. |
+| **Pasul următor** | Ce urmează: imprimă o probă de paletă pentru cele mai mari culori simulate, finalizează o probă de validare sau încearcă alt filament. **Sugerează următorul filament** se află tot aici. |
 | **Culori** | Fiecare culoare a imaginii lângă culoarea de imprimare prezisă, ΔE-ul ei, sursa predicției și ponderea ei în imagine. Cea mai slabă culoare este marcată. |
 | **Tipic** / **Percentila 95** / **Cel mai slab** | **Tipic** este mediana ΔE după suprafața imaginii. Cel mult 5% din suprafața imaginii cu predicție iese mai rău decât **Percentila 95**. **Cel mai slab** este cea mai slabă culoare individuală. |
 | **Zone de tranziție** și **Detalii** | Restrânse implicit. Detalii conține detalierea separării culorilor, factorii Încrederii rezultatului, modelul de aspect și statisticile optimizatorului descrise mai jos. |
@@ -199,7 +199,7 @@ Acești indicatori se află în vizualizarea rezultatelor: zonele la **Zone de t
 | **Zone de tranziție** | Secvențe fizice de material cu început, sfârșit și grosime. Etichetele de comprimare indică grosime sub cea ideală. |
 | **Înălțime totală / straturi fizice** | Dimensiunile calculate ale stivei, nu numărul culorilor imaginii sau al rolelor. |
 | **Starea separării culorilor** | Culori păstrate și unite, capacitate imprimabilă, cel mai mare ΔE păstrat și repetări. Țintele unite nu sunt potriviri reușite peste limită. |
-| **Model de aspect** | Dacă predicția este susținută de simulare, comportament ajustat, comparații locale sau date Stack Matrix. Un număr de măsurători nu înseamnă că fiecare rezultat a fost măsurat. |
+| **Model de aspect** | Dacă predicția este susținută de simulare, comportament ajustat, comparații locale sau date din matricea de stive. Un număr de măsurători nu înseamnă că fiecare rezultat a fost măsurat. |
 | **Încrederea predicției: medie / minimă** | Puterea datelor pentru culorile efectiv mapate. Media ponderată poate ascunde o regiune slabă dezvăluită de valoarea minimă. Numerele disting măsurători, interpolare, predicții ajustate și simulare. |
 | **Încrederea rezultatului** | Indicatori combinați de calibrare HD, acoperire și comprimare. Nu este un procent măsurat al preciziei și nu este identic cu încrederea predicției. |
 | **Calibrare / Acoperire / Comprimare** | Calitatea datelor HD, acoperirea culorilor sursă de filamente și impactul limitei de înălțime. Scorurile mari nu certifică imprimarea. |
@@ -232,37 +232,37 @@ Găsește o rolă reală dacă sugestia este utilă, apoi introdu culoarea și c
 Activează **Stive pe regiune** ca fiecare culoare din imagine să primească propria stivă de filamente. În mod normal, fiecare culoare tipărește primele straturi ale unei singure secvențe comune de filamente, așa că o culoare care are nevoie de o stivă neobișnuită obligă toate culorile de deasupra să tipărească și acele straturi. Cu această opțiune, fiecare culoare pornește de la fundația comună și continuă cu propria stivă scurtă, din orice filamente încărcate. O culoare se schimbă doar când propria stivă este estimată să arate la fel sau mai bine. Adesea este doar partea de sus vizibilă a vechii stive, pentru că, la câteva straturi adâncime, straturile de dedesubt nu mai schimbă culoarea.
 
 - Mai multe filamente împart același strat tipărit, deci este nevoie de o imprimantă multimaterial (AMS, CFS sau schimbător de scule). Exportă ca 3MF și atribuie fiecare obiect de filament în slicer.
-- **Număr maxim de filamente pe strat** (2–16, implicit 4) limitează câte filamente poate conține un strat. În Flat Paint toate culorile se termină pe același strat de față, așa că limita nu coboară niciodată sub ce are deja nevoie Flat Paint obișnuit.
-- Tipăririle în relief au nevoie de mai multe schimbări de sculă decât secvența comună. Plăcile Flat Paint sunt de obicei mai subțiri, cu aproximativ același număr de schimbări de sculă.
+- **Număr maxim de filamente pe strat** (2–16, implicit 4) limitează câte filamente poate conține un strat. În colorarea plană toate culorile se termină pe același strat de față, așa că limita nu coboară niciodată sub ce are deja nevoie colorarea plană obișnuită.
+- Tipăririle în relief au nevoie de mai multe schimbări de sculă decât secvența comună. Plăcile colorării plane sunt de obicei mai subțiri, cu aproximativ același număr de schimbări de sculă.
 - Dithering-ul de înălțime nu se aplică, iar stivele pe regiune nu pot fi combinate cu modul cu mai multe capete. Cu păstrarea separării culorilor activă, culorile pe care le ține separate rămân separate și pe propriile stive, în limita setată. Sunt planificate cel mult 128 de culori din imagine, mai puține pentru imaginile foarte mari; peste această limită modelul folosește secvența comună, așa că reduce mai întâi paletele mari în 2D.
 
 ## Strat de bază
 
-La **Bază**, **Strat de bază** adaugă un prim strat dintr-un filament din profilul tău sub tot modelul, de exemplu un spate negru sau alb uniform. Baza are grosimea unui prim strat, la înălțimea **Primul strat** cu care este construit modelul; la Flat Paint cu fața în jos, este rotunjită în sus la straturi obișnuite întregi. Auto-paint își planifică propriile culori deasupra ei: prima culoare nu mai trebuie să fie o fundație opacă, așa că baza se poate vedea prin straturile subțiri, iar culorile prezise țin cont de asta. **Niciuna** nu adaugă bază, ca înainte. Dacă ștergi filamentul bazei din profil, alegerea revine la Niciuna.
+La **Bază**, **Strat de bază** adaugă un prim strat dintr-un filament din profilul tău sub tot modelul, de exemplu un spate negru sau alb uniform. Baza are grosimea unui prim strat, la înălțimea **Primul strat** cu care este construit modelul; la colorarea plană cu fața în jos, este rotunjită în sus la straturi obișnuite întregi. Colorarea automată își planifică propriile culori deasupra ei: prima culoare nu mai trebuie să fie o fundație opacă, așa că baza se poate vedea prin straturile subțiri, iar culorile prezise țin cont de asta. **Niciuna** nu adaugă bază, ca înainte. Dacă ștergi filamentul bazei din profil, alegerea revine la Niciuna.
 
-- Alegerea filamentului cu care Auto-paint ar începe oricum nu schimbă nimic, pentru că acel filament este deja fundația.
-- Baza funcționează cu fiecare metodă de imprimare Auto-paint. Cu secvența comună de schimbări, imprimarea începe cu filamentul bazei. La Flat Paint cu fața în sus este stratul de jos, iar la Flat Paint cu fața în jos este spatele plăcii, imprimat ultimul. Stivele pe regiune și modul cu mai multe capete o păstrează ca prim strat al fiecărei culori.
+- Alegerea filamentului cu care colorarea automată ar începe oricum nu schimbă nimic, pentru că acel filament este deja fundația.
+- Baza funcționează cu fiecare metodă de imprimare a colorării automate. Cu secvența comună de schimbări, imprimarea începe cu filamentul bazei. La colorarea plană cu fața în sus este stratul de jos, iar la colorarea plană cu fața în jos este spatele plăcii, imprimat ultimul. Stivele pe regiune și modul cu mai multe capete o păstrează ca prim strat al fiecărei culori.
 - Filamentul ascuns nu înlocuiește niciodată baza. Imprimă doar straturile ascunse de deasupra ei.
 - **Înălțime maximă** include baza.
 
-Schimbarea bazei rulează din nou Auto-paint, așa că rezultatele se actualizează și modelul este marcat ca învechit. Instrucțiunile de imprimare adaugă o casetă **Strat de bază** care numește filamentul bazei.
+Schimbarea bazei rulează din nou colorarea automată, așa că rezultatele se actualizează și modelul este marcat ca învechit. Instrucțiunile de imprimare adaugă o casetă **Strat de bază** care numește filamentul bazei.
 
 ## Filament pentru materialul ascuns
 
 În interiorul unui print, straturile de deasupra pot ascunde complet materialul. La **Filament ascuns**, **Material ascuns** printează acel material cu alt filament din profilul tău, de exemplu unul ieftin sau din care ai mult. Kromacut consideră materialul ascuns doar dacă acel filament nu mută nicio culoare prezisă cu mai mult de ΔE 1, așa că o fundație subțire închisă peste un filament ascuns deschis rămâne neschimbată. **Auto** păstrează fundația și fondul ca înainte, la fel ca alegerea filamentului de fundație.
 
-- În Flat Paint și cu stive pe regiune, filamentul ascuns printează straturile de jos ascunse ale fiecărei culori și fondul de sub coloanele mai scurte. Este încă un obiect de filament, numit Filler, cu excepția cazului în care același filament printează și straturi vizibile.
+- În colorarea plană și cu stive pe regiune, filamentul ascuns printează straturile de jos ascunse ale fiecărei culori și fondul de sub coloanele mai scurte. Este încă un obiect de filament, numit Filler, cu excepția cazului în care același filament printează și straturi vizibile.
 - Cu secvența comună de schimbări se pot schimba doar straturile ascunse sub toate culorile, așa că de obicei nu e nimic ascuns. Când este, printul începe cu filamentul ascuns, după stratul de bază dacă este setat unul, și trece apoi la fundație.
 - În modul cu mai multe capete, filamentul ascuns merge pe un cap liber. Fără cap liber, merge pe un cap al cărui filament nu mai e necesar acelor straturi, iar programul capetelor adaugă un punct de schimbare după acele straturi. Dacă nu rămâne niciun cap liber, acele straturi își păstrează propriul filament, iar rândul de sub alegere spune asta.
 - Rândul de sub alegere arată cât din model printează filamentul ascuns și câte schimbări sau schimbări de unealtă adaugă sau economisește. Spune și când un strat are mai multe filamente decât **Număr maxim de filamente pe strat**.
 
-Schimbarea filamentului ascuns marchează modelul ca neactualizat fără să ruleze din nou Auto-paint, așa că reconstruiește-l ca să-l aplici. Previzualizarea 3D arată acele părți în culoarea lui, iar intervalul de straturi le arată în interiorul modelului. Instrucțiunile de printare adaugă o casetă **Filament ascuns** care spune ce să încarci, cu excepția secvenței comune de schimbări, unde planul de schimbări include filamentul ascuns.
+Schimbarea filamentului ascuns marchează modelul ca neactualizat fără să ruleze din nou colorarea automată, așa că reconstruiește-l ca să-l aplici. Previzualizarea 3D arată acele părți în culoarea lui, iar intervalul de straturi le arată în interiorul modelului. Instrucțiunile de printare adaugă o casetă **Filament ascuns** care spune ce să încarci, cu excepția secvenței comune de schimbări, unde planul de schimbări include filamentul ascuns.
 
 ## Imprimarea cu mai multe capete
 
-Activează modul cu mai multe capete în Auto-paint și alege 2–8 capete și o profunzime de căutare. Construirea analizează ordinea filamentelor în fundal și atribuie fiecărei regiuni a imaginii propriul filament pe fiecare strat. Previzualizarea arată amestecul simulat; culorile fizice arată filamentul real. Modul cu mai multe capete și Flat Paint se exclud reciproc.
+Activează modul cu mai multe capete în colorarea automată și alege 2–8 capete și o profunzime de căutare. Construirea analizează ordinea filamentelor în fundal și atribuie fiecărei regiuni a imaginii propriul filament pe fiecare strat. Previzualizarea arată amestecul simulat; culorile fizice arată filamentul real. Modul cu mai multe capete și colorarea plană se exclud reciproc.
 
-Când activezi **Mod cu mai multe capete**, se dezactivează **Flat Paint** și **Stive pe regiune**, iar activarea oricăreia dintre acestea dezactivează **Mod cu mai multe capete**. O notă scurtă lângă comutator spune ce mod a fost dezactivat.
+Când activezi **Mod cu mai multe capete**, se dezactivează **Colorare plană** și **Stive pe regiune**, iar activarea oricăreia dintre acestea dezactivează **Mod cu mai multe capete**. O notă scurtă lângă comutator spune ce mod a fost dezactivat.
 
 După o construire reușită, urmează programul capetelor din instrucțiunile de imprimare: încarcă filamentele indicate înainte de imprimare, lasă nefolosite capetele marcate GOL și schimbă filamentul doar în capetele semnalate la fiecare punct de control. Exportă în 3MF pentru a păstra atribuirile fizice ale capetelor, culorile filamentelor și marcajele de pauză M600 la aceleași straturi de schimbare. Folosește o imprimantă compatibilă cu mai multe capete și verifică atribuirile, înălțimile straturilor și pauzele în slicer.
 
@@ -270,4 +270,4 @@ Dacă analiza eșuează sau nu găsește o configurație utilizabilă care să �
 
 Imprimările de calibrare folosesc același număr de capete cât timp modul cu mai multe capete este activ; consultă [Fluxuri de calibrare](calibration-workflows). Pentru secvențe, ferestre, profunzimea căutării și fluxul complet, consultă [Imprimare cu mai multe capete](multi-head-printing).
 
-În continuare: [Flat Paint](flat-paint), [Fluxuri de calibrare](calibration-workflows) sau [Generarea și exportul rezultatului](generating-exporting-output).
+În continuare: [Colorare plană](flat-paint), [Fluxuri de calibrare](calibration-workflows) sau [Generarea și exportul rezultatului](generating-exporting-output).

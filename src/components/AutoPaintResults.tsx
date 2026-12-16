@@ -1,3 +1,5 @@
+import { i18n } from '../lib/i18n';
+import { formatFixed } from '../lib/numberFormat';
 import React from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import {
@@ -30,6 +32,10 @@ import { scrollToTopWithin } from '../lib/scrollWithin';
 import { useNextBestColorWorker } from '../hooks/useNextBestColorWorker';
 import type { AppearancePredictionMethod } from '../types/appearance';
 import type { Filament } from '../types';
+
+/** toFixed in the app language's decimal style, so German shows 12,3 rather than 12.3. */
+const fixed = (value: number, digits: number) =>
+    formatFixed(value, digits, i18n.resolvedLanguage);
 
 interface AutoPaintResultsProps {
     result: AutoPaintResult;
@@ -192,15 +198,15 @@ function AppearanceModelStat({ result }: { result: AutoPaintResult }) {
                 >
                     {physicalFitApplied
                         ? t('autoPaintTab.matrixPhysicalFit', {
-                              percentage: ((effectiveOptics?.confidence ?? 0) * 100).toFixed(0),
+                              percentage: fixed((effectiveOptics?.confidence ?? 0) * 100, 0),
                           })
                         : model.applied
                           ? localEvidenceCount > 0
                               ? t('autoPaintTab.globalLocalFit', {
-                                    percentage: (model.confidence * 100).toFixed(0),
+                                    percentage: fixed(model.confidence * 100, 0),
                                 })
                               : t('autoPaintTab.fittedEstimate', {
-                                    percentage: (model.confidence * 100).toFixed(0),
+                                    percentage: fixed(model.confidence * 100, 0),
                                 })
                           : localEvidenceCount > 0
                             ? exactAnchorCount > 0 || matrixLutSampleCount > 0
@@ -234,14 +240,14 @@ function AppearanceModelStat({ result }: { result: AutoPaintResult }) {
                         <>
                             {' / '}
                             {t('autoPaintTab.meanDeltaEChange', {
-                                before: effectiveOptics.baselineMeanDeltaE.toFixed(1),
-                                after: effectiveOptics.fittedMeanDeltaE.toFixed(1),
+                                before: fixed(effectiveOptics.baselineMeanDeltaE, 1),
+                                after: fixed(effectiveOptics.fittedMeanDeltaE, 1),
                             })}
                             {effectiveOptics.crossValidationSampleCount > 0 && (
                                 <>
                                     {' / '}
                                     {t('autoPaintTab.heldOutDeltaE', {
-                                        value: effectiveOptics.crossValidationMeanDeltaE.toFixed(1),
+                                        value: fixed(effectiveOptics.crossValidationMeanDeltaE, 1),
                                     })}
                                 </>
                             )}
@@ -252,8 +258,8 @@ function AppearanceModelStat({ result }: { result: AutoPaintResult }) {
             {averagePredictionConfidence !== null && minimumPredictionConfidence !== null && (
                 <div className="text-muted-foreground">
                     {t('autoPaintTab.predictionConfidence', {
-                        average: (averagePredictionConfidence * 100).toFixed(0),
-                        lowest: (minimumPredictionConfidence * 100).toFixed(0),
+                        average: fixed(averagePredictionConfidence * 100, 0),
+                        lowest: fixed(minimumPredictionConfidence * 100, 0),
                     })}
                     {[...predictionMethods.entries()].map(([method, count]) => (
                         <span key={method}>
@@ -274,8 +280,8 @@ function AppearanceModelStat({ result }: { result: AutoPaintResult }) {
             {(model.applied || physicalFitApplied || localEvidenceCount > 0) && (
                 <div className="text-muted-foreground">
                     {t('autoPaintTab.evidenceCoverage', {
-                        compared: (comparedCoverage * 100).toFixed(0),
-                        local: (localCoverage * 100).toFixed(0),
+                        compared: fixed(comparedCoverage * 100, 0),
+                        local: fixed(localCoverage * 100, 0),
                     })}
                 </div>
             )}
@@ -366,7 +372,7 @@ function OptimizerStats({ result }: { result: AutoPaintResult }) {
                         value: partial
                             ? t('autoPaintTab.partialPalette')
                             : Number.isFinite(metadata.score)
-                              ? metadata.score.toFixed(2)
+                              ? fixed(metadata.score, 2)
                               : t('autoPaintTab.unavailable'),
                         title: partial
                             ? t('autoPaintTab.someSourceColorsHadNoDistinctPrintableMatchInside')
@@ -407,7 +413,7 @@ function TransitionZones({
     return (
         <div className="space-y-3 text-xs">
             <div className="text-muted-foreground">
-                {t('autoPaintTab.totalHeight', { height: result.totalHeight.toFixed(2) })}
+                {t('autoPaintTab.totalHeight', { height: fixed(result.totalHeight, 2) })}
                 {physicalLayerCount !== undefined && (
                     <span className="ml-2">
                         {t('autoPaintTab.physicalLayers', { count: physicalLayerCount })}
@@ -425,14 +431,14 @@ function TransitionZones({
                                 width: `${(zone.actualThickness / result.totalHeight) * 100}%`,
                                 backgroundColor: zone.filamentColor,
                             }}
-                            title={`${zone.filamentColor} · ${zone.startHeight.toFixed(2)}–${zone.endHeight.toFixed(2)} mm · Δ${zone.actualThickness.toFixed(2)} mm`}
+                            title={`${zone.filamentColor} · ${fixed(zone.startHeight, 2)}–${fixed(zone.endHeight, 2)} mm · Δ${fixed(zone.actualThickness, 2)} mm`}
                         />
                     ))}
                 </div>
                 <div className="flex justify-between text-muted-foreground">
                     <span>{t('autoPaintTab.0MmPlate')}</span>
                     <span>
-                        {t('autoPaintTab.topHeight', { height: result.totalHeight.toFixed(2) })}
+                        {t('autoPaintTab.topHeight', { height: fixed(result.totalHeight, 2) })}
                     </span>
                 </div>
             </div>
@@ -449,7 +455,7 @@ function TransitionZones({
                             title={
                                 isCompressed
                                     ? t('autoPaintTab.compressedZone', {
-                                          thickness: zone.idealThickness.toFixed(2),
+                                          thickness: fixed(zone.idealThickness, 2),
                                       })
                                     : undefined
                             }
@@ -465,10 +471,10 @@ function TransitionZones({
                                 </span>
                             )}
                             <span className="ml-auto tabular-nums text-muted-foreground">
-                                {zone.startHeight.toFixed(2)} → {zone.endHeight.toFixed(2)} mm
+                                {fixed(zone.startHeight, 2)} → {fixed(zone.endHeight, 2)} mm
                             </span>
                             <span className="w-12 text-right font-medium tabular-nums text-primary">
-                                Δ{zone.actualThickness.toFixed(2)}
+                                Δ{fixed(zone.actualThickness, 2)}
                             </span>
                         </li>
                     );
@@ -610,7 +616,7 @@ function NextFilamentSuggestion({
                             <Trans
                                 ns="printing"
                                 i18nKey="autoPaintTab.estimatedImprovement"
-                                values={{ percentage: candidate.improvementPct.toFixed(1) }}
+                                values={{ percentage: fixed(candidate.improvementPct, 1) }}
                                 components={{
                                     value: <span className="text-sm font-bold text-primary" />,
                                 }}
@@ -626,7 +632,7 @@ function NextFilamentSuggestion({
                             <Trans
                                 ns="printing"
                                 i18nKey="autoPaintTab.suggestedHd"
-                                values={{ value: candidate.td.toFixed(2) }}
+                                values={{ value: fixed(candidate.td, 2) }}
                                 components={{
                                     value: <span className="font-semibold text-foreground" />,
                                 }}
@@ -641,10 +647,11 @@ function NextFilamentSuggestion({
                                 ns="printing"
                                 i18nKey="autoPaintTab.capturesPixels"
                                 values={{
-                                    percentage: (
+                                    percentage: fixed(
                                         (candidate.pixelsCaptured / nextBestResult.totalPixels) *
-                                        100
-                                    ).toFixed(1),
+                                            100,
+                                        1
+                                    ),
                                 }}
                                 components={{
                                     value: <span className="font-semibold text-foreground" />,
@@ -655,7 +662,7 @@ function NextFilamentSuggestion({
                             <Trans
                                 ns="printing"
                                 i18nKey="autoPaintTab.isolationValue"
-                                values={{ value: candidate.isolationScore.toFixed(2) }}
+                                values={{ value: fixed(candidate.isolationScore, 2) }}
                                 components={{
                                     value: <span className="font-semibold text-foreground" />,
                                 }}
@@ -735,7 +742,7 @@ function ColorRow({
                 />
             </span>
             <span className="w-16 flex-shrink-0 text-sm font-semibold tabular-nums">
-                {t('autoPaintResults.deltaE', { value: color.deltaE.toFixed(1) })}
+                {t('autoPaintResults.deltaE', { value: fixed(color.deltaE, 1) })}
             </span>
             <span className="w-14 flex-shrink-0">
                 {isWorst && (
@@ -744,7 +751,7 @@ function ColorRow({
                     </span>
                 )}
             </span>
-            <span className="flex w-28 flex-shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="flex min-w-28 flex-shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
                 <MethodIcon className="h-3.5 w-3.5" aria-hidden />
                 {color.method
                     ? t(`autoPaintResults.method.${color.method}`)
@@ -752,7 +759,7 @@ function ColorRow({
             </span>
             <span className="ml-auto text-xs tabular-nums text-muted-foreground">
                 {t('autoPaintResults.colorShare', {
-                    percentage: (color.share * 100).toFixed(1),
+                    percentage: fixed(color.share * 100, 1),
                 })}
             </span>
         </li>
@@ -777,7 +784,7 @@ function UnmappedColorRow({ hex, share }: { hex: string; share: number }) {
                 {t('autoPaintResults.noPrediction')}
             </span>
             <span className="ml-auto text-xs tabular-nums">
-                {t('autoPaintResults.colorShare', { percentage: (share * 100).toFixed(1) })}
+                {t('autoPaintResults.colorShare', { percentage: fixed(share * 100, 1) })}
             </span>
         </li>
     );
@@ -889,7 +896,7 @@ export default function AutoPaintResults({
             label: t('autoPaintResults.kpiConfidence', { label: qualityLabel }),
         },
         {
-            value: summary.error.average.toFixed(1),
+            value: fixed(summary.error.average, 1),
             label: t('autoPaintResults.kpiAverageDeltaE'),
         },
         {
@@ -900,7 +907,7 @@ export default function AutoPaintResults({
             label: t('autoPaintResults.kpiCertainty'),
         },
         {
-            value: `${result.totalHeight.toFixed(2)} mm`,
+            value: `${fixed(result.totalHeight, 2)} mm`,
             label:
                 physicalLayerCount !== undefined
                     ? t('autoPaintResults.kpiLayersZones', {
@@ -949,7 +956,7 @@ export default function AutoPaintResults({
                             {summary.error.worst &&
                                 t('autoPaintResults.summaryWorst', {
                                     hex: summary.error.worst.targetHex,
-                                    value: summary.error.worst.deltaE.toFixed(1),
+                                    value: fixed(summary.error.worst.deltaE, 1),
                                 })}
                         </p>
                         <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-card @2xl:grid-cols-4">
@@ -1015,7 +1022,7 @@ export default function AutoPaintResults({
                                 {t('autoPaintResults.statTypical')}{' '}
                                 <b className="tabular-nums text-foreground">
                                     {t('autoPaintResults.deltaE', {
-                                        value: summary.error.median.toFixed(1),
+                                        value: fixed(summary.error.median, 1),
                                     })}
                                 </b>
                             </span>
@@ -1023,7 +1030,7 @@ export default function AutoPaintResults({
                                 {t('autoPaintResults.statP95')}{' '}
                                 <b className="tabular-nums text-foreground">
                                     {t('autoPaintResults.deltaE', {
-                                        value: summary.error.p95.toFixed(1),
+                                        value: fixed(summary.error.p95, 1),
                                     })}
                                 </b>
                             </span>
@@ -1037,7 +1044,7 @@ export default function AutoPaintResults({
                                     />
                                     <b className="tabular-nums text-foreground">
                                         {t('autoPaintResults.deltaE', {
-                                            value: summary.error.worst.deltaE.toFixed(1),
+                                            value: fixed(summary.error.worst.deltaE, 1),
                                         })}
                                     </b>
                                 </span>
@@ -1080,7 +1087,7 @@ export default function AutoPaintResults({
                                 })}
                                 {' · '}
                                 {t('autoPaintTab.totalHeight', {
-                                    height: result.totalHeight.toFixed(2),
+                                    height: fixed(result.totalHeight, 2),
                                 })}
                             </>
                         }
