@@ -14,6 +14,8 @@ import type {
     PrintableFeatureWorkerRequest,
     PrintableFeatureWorkerResponse,
 } from '../workers/printableFeature.worker.ts';
+import { runWorkerRequest, WorkerCrashError } from '../lib/workerClient.ts';
+import { yieldToEventLoop } from '../lib/yield.ts';
 
 interface UsePrintableFeatureSimulationOptions {
     active?: boolean;
@@ -33,7 +35,10 @@ interface UsePrintableFeatureSimulationResult {
     error?: string;
 }
 
-let nextPrintableFeatureRequestId = 1;
+const createPrintableFeatureWorker = () =>
+    new Worker(new URL('../workers/printableFeature.worker.ts', import.meta.url), {
+        type: 'module',
+    });
 let lastCompletedSimulation: { key: string; simulation: PrintableFeatureSimulation } | undefined;
 
 function simulationKey(
@@ -92,112 +97,92 @@ export function usePrintableFeatureSimulation(
             return;
         }
 
-        const requestId = nextPrintableFeatureRequestId++;
-        let cancelled = false;
-        let activeWorker: Worker | null = null;
-        let retryTimer: number | null = null;
-        let attempt = 0;
+        const controller = new AbortController();
+        const { signal } = controller;
 
         setSimulation(undefined);
         setIsComputing(true);
         setError(undefined);
 
-        const finishWithError = (message: string) => {
-            if (cancelled) return;
-            activeWorker?.terminate();
-            activeWorker = null;
-            setSimulation(undefined);
-            setIsComputing(false);
-            setError(message);
+        const analyze = async (): Promise<PrintableFeatureSimulation> => {
+            signal.throwIfAborted();
+            // Read the same immutable pixels as the 2D swatches and 3D build.
+            // Transferring getImageData's copy never changes the shared canvas.
+            const canvas = imageCanvas;
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            if (!context) throw new Error('Canvas is unavailable for printable-detail analysis');
+
+            // A worker that crashes (or answers unreadably) gets one retry in a fresh worker.
+            for (let attempt = 1; ; attempt += 1) {
+                const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+                try {
+                    return await runWorkerRequest<
+                        PrintableFeatureWorkerRequest,
+                        PrintableFeatureWorkerResponse,
+                        PrintableFeatureSimulation
+                    >(
+                        createPrintableFeatureWorker,
+                        'Printable-detail analysis',
+                        (id) => ({
+                            id,
+                            width: canvas.width,
+                            height: canvas.height,
+                            data: imageData.data,
+                            pixelSizeMm,
+                            lineWidthMm,
+                            omitAtRiskPixels,
+                        }),
+                        {
+                            signal,
+                            transfer: [imageData.data.buffer as ArrayBuffer],
+                            handle: (response) => {
+                                if (response.error || !response.result) {
+                                    throw new Error(
+                                        response.error ?? 'Printable-detail analysis failed'
+                                    );
+                                }
+                                return response.result;
+                            },
+                        }
+                    );
+                } catch (attemptError) {
+                    if (!(attemptError instanceof WorkerCrashError) || attempt >= 2) {
+                        throw attemptError;
+                    }
+                    await yieldToEventLoop();
+                    signal.throwIfAborted();
+                }
+            }
         };
 
         void Promise.resolve()
-            .then(() => {
-                if (cancelled) return;
-                // Read the same immutable pixels as the 2D swatches and 3D build.
-                // Transferring getImageData's copy never changes the shared canvas.
-                const canvas = imageCanvas;
-                const context = canvas.getContext('2d', { willReadFrequently: true });
-                if (!context)
-                    throw new Error('Canvas is unavailable for printable-detail analysis');
-
-                const startAttempt = () => {
-                    if (cancelled) return;
-                    attempt += 1;
-                    const worker = new Worker(
-                        new URL('../workers/printableFeature.worker.ts', import.meta.url),
-                        { type: 'module' }
+            .then(analyze)
+            .then(
+                (result) => {
+                    if (signal.aborted) return;
+                    const simulation = concealPrintableFeatureBuffers(result);
+                    lastCompletedSimulation = {
+                        key: cacheKey,
+                        simulation,
+                    };
+                    completedKeyRef.current = cacheKey;
+                    setSimulation(simulation);
+                    setIsComputing(false);
+                    setError(undefined);
+                },
+                (analysisError: unknown) => {
+                    if (signal.aborted) return;
+                    setSimulation(undefined);
+                    setIsComputing(false);
+                    setError(
+                        analysisError instanceof Error
+                            ? analysisError.message
+                            : String(analysisError)
                     );
-                    activeWorker = worker;
+                }
+            );
 
-                    const retryOrFail = (message: string) => {
-                        if (cancelled || activeWorker !== worker) return;
-                        worker.terminate();
-                        activeWorker = null;
-                        if (attempt < 2) {
-                            retryTimer = window.setTimeout(() => {
-                                retryTimer = null;
-                                startAttempt();
-                            }, 0);
-                        } else {
-                            finishWithError(message);
-                        }
-                    };
-
-                    worker.onmessage = (event: MessageEvent<PrintableFeatureWorkerResponse>) => {
-                        if (cancelled || activeWorker !== worker || event.data.id !== requestId) {
-                            return;
-                        }
-                        worker.terminate();
-                        activeWorker = null;
-                        setIsComputing(false);
-                        if (event.data.error || !event.data.result) {
-                            setSimulation(undefined);
-                            setError(event.data.error ?? 'Printable-detail analysis failed');
-                        } else {
-                            const simulation = concealPrintableFeatureBuffers(event.data.result);
-                            lastCompletedSimulation = {
-                                key: cacheKey,
-                                simulation,
-                            };
-                            completedKeyRef.current = cacheKey;
-                            setSimulation(simulation);
-                            setError(undefined);
-                        }
-                    };
-                    worker.onerror = (event) => {
-                        event.preventDefault();
-                        retryOrFail(event.message || 'Printable-detail analysis failed');
-                    };
-                    worker.onmessageerror = () => {
-                        retryOrFail('Printable-detail analysis returned an unreadable result');
-                    };
-
-                    const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-                    const request: PrintableFeatureWorkerRequest = {
-                        id: requestId,
-                        width: canvas.width,
-                        height: canvas.height,
-                        data: imageData.data,
-                        pixelSizeMm,
-                        lineWidthMm,
-                        omitAtRiskPixels,
-                    };
-                    worker.postMessage(request, [imageData.data.buffer as ArrayBuffer]);
-                };
-
-                startAttempt();
-            })
-            .catch((loadError) => {
-                if (cancelled) return;
-                finishWithError(loadError instanceof Error ? loadError.message : String(loadError));
-            });
-
-        return () => {
-            cancelled = true;
-            if (retryTimer !== null) window.clearTimeout(retryTimer);
-            activeWorker?.terminate();
-        };
+        return () => controller.abort();
     }, [active, enabled, imageSrc, imageCanvas, lineWidthMm, omitAtRiskPixels, pixelSizeMm]);
 
     const printableSwatches = useMemo(

@@ -135,6 +135,7 @@ import {
 } from './components/ui/alert-dialog';
 import { Button } from './components/ui/button';
 import { Loader, X } from 'lucide-react';
+import { delay } from './lib/yield';
 // ...existing imports
 
 const AUTOPAINT_STORAGE_KEY = 'kromacut.autopaint.v1';
@@ -840,7 +841,7 @@ function App(): React.ReactElement | null {
         if (!preview?.hasPendingTouchUps?.()) return false;
         await settleTouchUpsBeforeCapture(preview);
         for (let wait = 0; wait < 300 && !settledRef.current?.imageReady; wait++) {
-            await new Promise((resolve) => setTimeout(resolve, 16));
+            await delay(16);
         }
         return true;
     };

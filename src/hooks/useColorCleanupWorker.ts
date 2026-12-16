@@ -7,7 +7,8 @@
 
 import { useCallback } from 'react';
 import type { ColorCleanupJobRequest, ColorCleanupJobResponse } from '../lib/colorCleanupJob';
-import { usePixelWorker, type PixelJob } from './usePixelWorker';
+import { runPixelJob, type PixelJob } from '../lib/workerClient';
+import { useWorkerJob } from './useWorkerJob';
 
 type ResultOf<K extends ColorCleanupJobRequest['kind']> = Extract<
     ColorCleanupJobResponse,
@@ -46,14 +47,15 @@ export function colorCleanupJob<J extends ColorCleanupJobInput>(
 }
 
 export function useColorCleanupWorker() {
-    const { runJob, cancel } = usePixelWorker();
+    const { run: runJob, cancel } = useWorkerJob();
 
     const run = useCallback(
         <J extends ColorCleanupJobInput>(
             job: J,
             pixels: Uint8ClampedArray,
             onProgress?: (fraction: number) => void
-        ): Promise<ResultOf<J['kind']> | null> => runJob(pixels, colorCleanupJob(job, onProgress)),
+        ): Promise<ResultOf<J['kind']> | null> =>
+            runJob((signal) => runPixelJob(pixels, colorCleanupJob(job, onProgress), signal)),
         [runJob]
     );
 

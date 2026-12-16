@@ -62,6 +62,12 @@ export function useImageEditRenderer(imageSrc: string | null) {
         ) => getClient().nozzlePreview(source, printWidthMm, lineWidthMm, mergeRule, signal),
         [getClient]
     );
+    /** Live adjustments on a whole frame of pixels, for the swatch and tool previews. */
+    const adjustPixels = useCallback(
+        (image: ImageData, adjustments: Record<string, number>, signal: AbortSignal) =>
+            getClient().adjustPixels(image, adjustments, signal),
+        [getClient]
+    );
     /** Full-resolution narrow-region merge for the nozzle preview's Apply. */
     const narrowMerge = useCallback(
         (
@@ -213,6 +219,7 @@ export function useImageEditRenderer(imageSrc: string | null) {
         nozzleSource,
         nozzlePreview,
         narrowMerge,
+        adjustPixels,
         previewFailed,
         render,
     };

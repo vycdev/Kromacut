@@ -35,6 +35,7 @@ import {
     type RgbaRowSource,
 } from './png.ts';
 import type { SmoothMeshingStrength } from '../types';
+import { yieldToEventLoop } from './yield.ts';
 
 /**
  * Physical head (1-based) for a mesh on a multi-head printer, if it has one.
@@ -687,7 +688,10 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                 const exportVertexMap = new Map<string, number>();
 
                 const addCoordVertex = (
-                    coordX: number, coordY: number, coordZ: number, sourceIndex?: number
+                    coordX: number,
+                    coordY: number,
+                    coordZ: number,
+                    sourceIndex?: number
                 ) => {
                     // A source index is seen once: its caller caches the result.
                     if (sourceIndex !== undefined) {
@@ -785,7 +789,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                             reportCollect(
                                 sourceTriangleCount > 0 ? (j + 1) / sourceTriangleCount : 1
                             );
-                            await new Promise((resolve) => setTimeout(resolve, 0));
+                            await yieldToEventLoop();
                         }
                     }
                 } else {
@@ -818,7 +822,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                             if (opsSinceYield > YIELD_EVERY) {
                                 opsSinceYield = 0;
                                 reportCollect((j + 3) / elementCount);
-                                await new Promise((resolve) => setTimeout(resolve, 0));
+                                await yieldToEventLoop();
                             }
                         }
                     } else {
@@ -829,7 +833,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                             if (opsSinceYield > YIELD_EVERY) {
                                 opsSinceYield = 0;
                                 reportCollect((j + 3) / elementCount);
-                                await new Promise((resolve) => setTimeout(resolve, 0));
+                                await yieldToEventLoop();
                             }
                         }
                     }
@@ -861,7 +865,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                             exportVertexCount > 0 ? (vertexIndex + 1) / exportVertexCount : 1
                         )
                     );
-                    await new Promise((resolve) => setTimeout(resolve, 0));
+                    await yieldToEventLoop();
                 }
             }
             reportMeshProgress(i, VERTEX_WRITE_END);
@@ -887,7 +891,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
                                 exportTriangleCount > 0 ? trianglesWritten / exportTriangleCount : 1
                             )
                         );
-                        await new Promise((resolve) => setTimeout(resolve, 0));
+                        await yieldToEventLoop();
                     }
                 }
             }

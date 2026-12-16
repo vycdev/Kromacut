@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createImageSwatchScanner, type ImageSwatchEntry } from '../lib/imageSwatches';
+import { yieldToEventLoop } from '../lib/yield';
 
 // Manages swatch computation with cancellation & immediate override
 export type SwatchEntry = ImageSwatchEntry;
@@ -52,7 +53,7 @@ export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading:
                 setImageDimensions({ width: w, height: h, opaqueWidth: w, opaqueHeight: h });
                 // Publish the size and loading state before scanning a large
                 // first row of tiles, which can otherwise delay the first paint.
-                await new Promise((resolve) => setTimeout(resolve, 0));
+                await yieldToEventLoop();
                 if (runId !== runRef.current || cancelled) return;
                 const scanner = createImageSwatchScanner(w, h, SWATCH_CAP);
                 const TILE = 1024;
@@ -69,7 +70,7 @@ export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading:
                         const sh = Math.min(TILE, h - y);
                         scanner.addTile(context.getImageData(x, y, sw, sh).data, x, y, sw);
                     }
-                    await new Promise((r) => setTimeout(r, 0));
+                    await yieldToEventLoop();
                     if (runId !== runRef.current || cancelled) return;
                 }
                 const scan = scanner.finish();

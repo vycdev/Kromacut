@@ -12,7 +12,8 @@ import { useCallback } from 'react';
 import type { DeditherSettings } from '../lib/dedither';
 import type { DeditherJobRequest, DeditherJobResponse } from '../lib/deditherJob';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
-import { usePixelWorker, type PixelJob } from './usePixelWorker';
+import { runPixelJob, type PixelJob } from '../lib/workerClient';
+import { useWorkerJob } from './useWorkerJob';
 
 export interface DeditherProgress {
     pass: number;
@@ -73,11 +74,13 @@ export function deditherJob(
 }
 
 export function useDeditherWorker(): UseDeditherWorkerResult {
-    const { runJob, cancel } = usePixelWorker(false);
+    const { run: runJob, cancel } = useWorkerJob(false);
 
     const run = useCallback<UseDeditherWorkerResult['run']>(
         (pixels, width, height, settings, onProgress) =>
-            runJob(pixels, deditherJob(width, height, settings, onProgress)),
+            runJob((signal) =>
+                runPixelJob(pixels, deditherJob(width, height, settings, onProgress), signal)
+            ),
         [runJob]
     );
 

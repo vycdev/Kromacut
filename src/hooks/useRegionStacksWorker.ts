@@ -12,7 +12,7 @@ import type {
     RegionStacksWorkerRequest,
     RegionStacksWorkerResponse,
 } from '../workers/regionStacks.worker';
-import { useOneShotWorker } from './useOneShotWorker';
+import { useWorkerTask } from './useWorkerJob';
 
 export interface UseRegionStacksWorkerResult {
     isComputing: boolean;
@@ -26,11 +26,15 @@ const createRegionStacksWorker = () =>
     new Worker(new URL('../workers/regionStacks.worker.ts', import.meta.url), { type: 'module' });
 
 export function useRegionStacksWorker(): UseRegionStacksWorkerResult {
-    const { isComputing, error, run: runWorker, cancel } = useOneShotWorker<
-        RegionStacksWorkerRequest,
-        RegionStacksWorkerResponse,
-        RegionStackPlan
-    >(createRegionStacksWorker, 'Region stack worker');
+    const {
+        isComputing,
+        error,
+        run: runWorker,
+        cancel,
+    } = useWorkerTask<RegionStacksWorkerRequest, RegionStacksWorkerResponse, RegionStackPlan>(
+        createRegionStacksWorker,
+        'Region stack worker'
+    );
 
     const run = useCallback(
         (options: RegionStackPlanOptions): Promise<RegionStackPlan | null> =>

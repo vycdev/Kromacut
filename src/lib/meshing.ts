@@ -7,6 +7,7 @@ import {
     type CapPolygon,
     type MaskBoundary,
 } from './capRegions.ts';
+import { nextAnimationFrame } from './yield.ts';
 
 export interface MeshData {
     positions: Float32Array;
@@ -591,12 +592,7 @@ export async function createBoundaryVertexMapperAsync(
 ): Promise<GridVertexMapper> {
     const work = relaxBoundaryVertices(boundaryNeighbors, width, height, strength, pinJunctions);
     const yieldIntervalMs = options.yieldIntervalMs ?? 8;
-    const yieldControl =
-        options.onYield ??
-        (() =>
-            new Promise<void>((resolve) => {
-                requestAnimationFrame(() => resolve());
-            }));
+    const yieldControl = options.onYield ?? nextAnimationFrame;
     let lastYield = performance.now();
     let step = work.next();
     while (!step.done) {
@@ -678,12 +674,7 @@ async function generateGridMesh(
     let vertCount = 0;
     const activePixelCount = countActivePixels(activePixels);
     const yieldIntervalMs = options.yieldIntervalMs ?? 8;
-    const yieldControl =
-        options.onYield ??
-        (() =>
-            new Promise<void>((resolve) => {
-                requestAnimationFrame(() => resolve());
-            }));
+    const yieldControl = options.onYield ?? nextAnimationFrame;
     let lastYield = performance.now();
     let lastReportedProgress = 0;
     const reportProgress = (progress: MeshProgress) => {

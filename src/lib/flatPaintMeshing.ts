@@ -7,6 +7,7 @@ import {
     type MeshProgress,
     type MeshYieldOptions,
 } from './meshing.ts';
+import { nextAnimationFrame } from './yield.ts';
 
 type Point = { key: string; id: number; x: number; y: number };
 type Rect = { x: number; y: number; w: number; h: number };
@@ -29,9 +30,7 @@ function createYield(options: MeshYieldOptions) {
     let lastYield = performance.now();
     return async () => {
         if (performance.now() - lastYield < (options.yieldIntervalMs ?? 8)) return;
-        await (
-            options.onYield ?? (() => new Promise<void>((r) => requestAnimationFrame(() => r())))
-        )();
+        await (options.onYield ?? nextAnimationFrame)();
         lastYield = performance.now();
     };
 }

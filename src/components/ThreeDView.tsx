@@ -41,6 +41,7 @@ import type { FillerModel } from '../lib/fillerFilament';
 import type { FillerSummary } from '../types';
 import ProgressOverlay from './ProgressOverlay';
 import { printableFirstLayerHeight, printLayerStartingAt } from '../lib/colorSliceHeight';
+import { nextAnimationFrame } from '@/lib/yield';
 
 interface ThreeDViewProps {
     imageSrc?: string | null;
@@ -435,7 +436,7 @@ export default function ThreeDView({
             isCurrent: () =>
                 wireframeBuildGenerationRef.current === generation &&
                 previewRenderModeRef.current === 'wireframe',
-            onYield: () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+            onYield: nextAnimationFrame,
             onLayerBuilt: () => {
                 syncPreviewWireframeVisibility(overlay);
                 requestRender();
@@ -844,8 +845,7 @@ export default function ThreeDView({
                     },
                     {
                         isCurrent: () => token === buildTokenRef.current,
-                        yieldFrame: () =>
-                            new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+                        yieldFrame: nextAnimationFrame,
                         onStep: pushBuildOverlayStep,
                         onProgress: pushProgress,
                         // Slab and multi-head parts appear as they finish.

@@ -96,20 +96,11 @@ export function nearestPaletteIndex(lab: Lab, paletteLab: Lab[]): number {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Timer-based yield helper. Checks if enough wall-clock time has elapsed since the last yield; if
- * so, yields to the event loop via setTimeout(0) so the browser can paint frames and the progress
- * bar can update.
+ * Timer-based yield helper: yields to the event loop via setTimeout(0) once 30 ms (by default) of
+ * work has passed, so the browser can paint frames and the progress bar can update. Re-exported
+ * for the color passes; it lives in `yield.ts`.
  */
-export function createYielder(intervalMs = 30) {
-    let last = performance.now();
-    return async () => {
-        const now = performance.now();
-        if (now - last >= intervalMs) {
-            await new Promise<void>((r) => setTimeout(r, 0));
-            last = performance.now();
-        }
-    };
-}
+export { createYielder } from './yield.ts';
 
 const noYield = async () => {};
 

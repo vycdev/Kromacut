@@ -6,6 +6,7 @@ import type { SmoothMeshingStrength } from '../types/index.ts';
 import { buildHeightfieldTriangles, repairHeightfieldCornerContacts } from './heightfieldMesh.ts';
 import { STL_TRIANGLE_BYTES, writeStlHeader, writeStlTriangle } from './binaryStl.ts';
 import { buildSmoothReliefSolid, reliefLevelCounts } from './smoothRelief.ts';
+import { yieldToEventLoop } from './yield.ts';
 
 type ExportGeometrySource = {
     positions: ArrayLike<number>;
@@ -166,7 +167,7 @@ async function buildSmoothReliefStlSolid(
             strength,
             {
                 yieldIntervalMs: 100,
-                onYield: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+                onYield: yieldToEventLoop,
                 onProgress: (progress) => onProgress?.(progress.progress),
             }
         );
@@ -500,7 +501,7 @@ async function exportCompactTrianglesToStlBlob(
             );
 
             if (shouldYield) {
-                await new Promise((resolve) => setTimeout(resolve, 0));
+                await yieldToEventLoop();
             }
         }
     });
@@ -648,7 +649,7 @@ export async function exportObjectToStlBlob(
                         transformed[c + 1],
                         transformed[c + 2]
                     );
-                    if (shouldYield) await new Promise((resolve) => setTimeout(resolve, 0));
+                    if (shouldYield) await yieldToEventLoop();
                 }
             }
         );
@@ -706,7 +707,7 @@ export async function exportObjectToStlBlob(
                             fastC[2]
                         )
                     ) {
-                        await new Promise((r) => setTimeout(r, 0));
+                        await yieldToEventLoop();
                     }
                 }
                 continue;
@@ -724,7 +725,7 @@ export async function exportObjectToStlBlob(
                 vC.fromBufferAttribute(pos, c).applyMatrix4(matrix);
 
                 if (writeTriangle(vA.x, vA.y, vA.z, vB.x, vB.y, vB.z, vC.x, vC.y, vC.z)) {
-                    await new Promise((r) => setTimeout(r, 0));
+                    await yieldToEventLoop();
                 }
             }
         }

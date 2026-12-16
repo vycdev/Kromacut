@@ -70,12 +70,8 @@ import {
     stackMatrixTemplateLines,
     type MatrixCornerEstimate,
 } from '@/lib/stackMatrixPhotoAlignment';
-import type {
-    StackMatrixWorkerCompleteResponse,
-    StackMatrixWorkerJob,
-    StackMatrixWorkerRequest,
-    StackMatrixWorkerResponse,
-} from '@/workers/stackMatrix.worker';
+import type { StackMatrixWorkerJob } from '@/workers/stackMatrix.worker';
+import { useStackMatrixWorker } from '@/hooks/useStackMatrixWorker';
 
 interface StackMatrixCalibrationPanelProps {
     filaments: Filament[];
@@ -117,11 +113,6 @@ interface PhotoViewportSize {
     height: number;
 }
 
-interface PendingMatrixGeneration {
-    worker: Worker;
-    reject: (reason: Error) => void;
-}
-
 const SAMPLE_CHOICES = [64, 144, 256, 400, 625, 1024, 1296, 1600, 2025];
 const POINT_LABEL_KEYS = [
     'matrix.topLeft',
@@ -135,7 +126,6 @@ const CORNER_MARKER_LAYOUT = [
     { cornerIndex: 3, number: 4, labelKey: 'matrix.bottomLeft', rightAligned: false },
     { cornerIndex: 2, number: 3, labelKey: 'matrix.bottomRight', rightAligned: true },
 ] as const;
-let nextMatrixWorkerRequestId = 1;
 
 function filamentLabel(filament: Filament): string {
     return filament.name || filament.brand || filament.color;
@@ -215,9 +205,16 @@ function MatrixSwitchCard({
                 <Label htmlFor={id} className="text-xs">
                     {label}
                 </Label>
-                {description && <p className="mt-0.5 text-[11px] text-muted-foreground">{description}</p>}
+                {description && (
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">{description}</p>
+                )}
             </div>
-            <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+            <Switch
+                id={id}
+                checked={checked}
+                onCheckedChange={onCheckedChange}
+                disabled={disabled}
+            />
         </div>
     );
 }
@@ -354,7 +351,6 @@ export default function StackMatrixCalibrationPanel({
     const draggingCornerRef = useRef<number | null>(null);
     const pendingCornerDragRef = useRef<PendingCornerDrag | null>(null);
     const cornerDragFrameRef = useRef<number | null>(null);
-    const generationWorkerRef = useRef<PendingMatrixGeneration | null>(null);
     const generationRequestRef = useRef(0);
     const panelMountedRef = useRef(true);
     const photoLoadGenerationRef = useRef(0);
@@ -388,57 +384,8 @@ export default function StackMatrixCalibrationPanel({
         []
     );
 
-    const cancelGenerationWorker = useCallback((message: string) => {
-        const pending = generationWorkerRef.current;
-        if (!pending) return;
-        generationWorkerRef.current = null;
-        pending.worker.terminate();
-        pending.reject(new Error(message));
-    }, []);
-
-    const runGenerationWorker = useCallback(
-        (job: StackMatrixWorkerJob): Promise<StackMatrixWorkerCompleteResponse> => {
-            cancelGenerationWorker('Stack Matrix generation was replaced');
-            const id = nextMatrixWorkerRequestId++;
-            return new Promise((resolve, reject) => {
-                const worker = new Worker(
-                    new URL('../workers/stackMatrix.worker.ts', import.meta.url),
-                    { type: 'module' }
-                );
-                generationWorkerRef.current = { worker, reject };
-                const finish = () => {
-                    worker.terminate();
-                    if (generationWorkerRef.current?.worker === worker) {
-                        generationWorkerRef.current = null;
-                    }
-                };
-                worker.onmessage = (event: MessageEvent<StackMatrixWorkerResponse>) => {
-                    const response = event.data;
-                    if (response.id !== id) return;
-                    if (response.type === 'phase') {
-                        setGenerationPhase(response.phase);
-                        return;
-                    }
-                    finish();
-                    if (response.type === 'error') {
-                        reject(new Error(response.error));
-                    } else {
-                        resolve(response);
-                    }
-                };
-                worker.onerror = (event) => {
-                    finish();
-                    reject(new Error(event.message || 'Stack Matrix worker failed'));
-                };
-                worker.onmessageerror = () => {
-                    finish();
-                    reject(new Error('Stack Matrix worker returned an unreadable result'));
-                };
-                worker.postMessage({ id, ...job } as StackMatrixWorkerRequest);
-            });
-        },
-        [cancelGenerationWorker]
-    );
+    const { run: runGenerationWorker, cancel: cancelGenerationWorker } =
+        useStackMatrixWorker(setGenerationPhase);
 
     useEffect(() => {
         panelMountedRef.current = true;

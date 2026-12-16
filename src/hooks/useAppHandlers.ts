@@ -11,6 +11,7 @@ import type * as THREE from 'three';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { recordHistoryOp } from '../lib/historySteps';
 import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
+import { delay, nextAnimationFrame } from '../lib/yield';
 
 export interface UseAppHandlersParams {
     /**
@@ -79,19 +80,15 @@ function createExportProgressReporter(
     };
 }
 
-function nextFrame() {
-    return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-}
-
 async function waitForOverlayPaint() {
-    await nextFrame();
-    await nextFrame();
+    await nextAnimationFrame();
+    await nextAnimationFrame();
 }
 
 async function keepOverlayVisibleSince(startedAt: number, minMs = 300) {
     const remainingMs = minMs - (performance.now() - startedAt);
     if (remainingMs > 0) {
-        await new Promise((resolve) => setTimeout(resolve, remainingMs));
+        await delay(remainingMs);
     }
 }
 

@@ -9,7 +9,7 @@ import React, {
     useCallback,
     useMemo,
 } from 'react';
-import { applyAdjustments, isAllDefault } from '../lib/applyAdjustments';
+import { isAllDefault } from '../lib/applyAdjustments';
 import { useImageEditRenderer } from '../hooks/useImageEditRenderer';
 import { Check, Move, X } from 'lucide-react';
 import {
@@ -44,6 +44,7 @@ import {
 import { SwatchCanvasOverlay } from './SwatchCanvasOverlay';
 import { canvasToPngBlob, useEscapeKey } from '../hooks/canvasTools';
 import type { TextTouchUp } from '../lib/historySteps';
+import { nextAnimationFrame } from '@/lib/yield';
 
 export interface CanvasPreviewHandle {
     redraw: () => void;
@@ -279,6 +280,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             nozzleSource,
             nozzlePreview,
             narrowMerge,
+            adjustPixels,
             previewFailed,
             render,
         } = useImageEditRenderer(imageSrc);
@@ -830,7 +832,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 setMergeInset(null);
                 return;
             }
-            const run = () => {
+            // Adjusting the full image runs in the image worker; a newer view abandons it.
+            const controller = new AbortController();
+            const { signal } = controller;
+            const build = async () => {
                 const entry = readSwatchSourceRef.current();
                 if (!entry) return;
                 const raw = entry.data;
@@ -842,7 +847,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 let shownBase = raw;
                 if (adjustmentsSig && adj) {
                     if (entry.adjusted?.sig !== adjustmentsSig) {
-                        entry.adjusted = { sig: adjustmentsSig, data: applyAdjustments(raw, adj) };
+                        const data = await adjustPixels(raw, adj, signal);
+                        entry.adjusted = { sig: adjustmentsSig, data };
+                        if (signal.aborted) return;
                     }
                     shownBase = entry.adjusted.data;
                 }
@@ -906,7 +913,10 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                     out.data.data.set(raw.data);
                     writePixels(out.data.data, pixels, view.to);
                     const merged =
-                        adjustmentsSig && adj ? applyAdjustments(out.data, adj) : out.data;
+                        adjustmentsSig && adj
+                            ? await adjustPixels(out.data, adj, signal)
+                            : out.data;
+                    if (signal.aborted) return;
                     out.canvas.getContext('2d')?.putImageData(merged, 0, 0);
                     if (win && before) inset = { before, after: crop(out.canvas, win) };
                 }
@@ -914,16 +924,27 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 setMergeInset(inset);
                 drawToCanvasRef.current();
             };
+            const run = () => {
+                build().catch((err: unknown) => {
+                    if (!signal.aborted) console.warn('Image colors preview failed', err);
+                });
+            };
             // Hovering across a row of swatches rebuilds once it settles; a merge preview
             // follows the next frame.
             if (view.kind === 'dim') {
                 const timer = setTimeout(run, 80);
-                return () => clearTimeout(timer);
+                return () => {
+                    clearTimeout(timer);
+                    controller.abort();
+                };
             }
             const frame = requestAnimationFrame(run);
-            return () => cancelAnimationFrame(frame);
+            return () => {
+                cancelAnimationFrame(frame);
+                controller.abort();
+            };
             // The key captures the view; the image identity and adjustments trigger a rebuild.
-        }, [swatchViewKey, loadedCanvas, imageSrc, adjustmentsSig, requestDraw]);
+        }, [swatchViewKey, loadedCanvas, imageSrc, adjustmentsSig, requestDraw, adjustPixels]);
         // A tool preview shows live adjustments too, so it looks like the applied result.
         useEffect(() => {
             if (!toolPreview) {
@@ -934,30 +955,42 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 }
                 return;
             }
-            let display = toolPreview.canvas;
+            const show = (display: HTMLCanvasElement) => {
+                toolPreviewRef.current = toolPreview;
+                toolPreviewDisplayRef.current = display;
+                requestDraw();
+            };
             const adj = adjustmentsRef.current;
-            if (adjustmentsSig && adj) {
-                const { width, height } = toolPreview.canvas;
+            if (!adjustmentsSig || !adj) {
+                show(toolPreview.canvas);
+                return;
+            }
+            // Adjusted in the image worker; the previous preview stays until this one is ready.
+            const controller = new AbortController();
+            const { width, height } = toolPreview.canvas;
+            void (async () => {
+                let display = toolPreview.canvas;
                 try {
                     const data = toolPreview.canvas
                         .getContext('2d')
                         ?.getImageData(0, 0, width, height);
                     if (data) {
+                        const adjustedData = await adjustPixels(data, adj, controller.signal);
                         const adjusted = document.createElement('canvas');
                         adjusted.width = width;
                         adjusted.height = height;
-                        adjusted.getContext('2d')?.putImageData(applyAdjustments(data, adj), 0, 0);
+                        adjusted.getContext('2d')?.putImageData(adjustedData, 0, 0);
                         display = adjusted;
                     }
                 } catch (err) {
+                    if (controller.signal.aborted) return;
                     // The unadjusted preview still shows the border.
                     console.warn('Adjusted tool preview failed', err);
                 }
-            }
-            toolPreviewRef.current = toolPreview;
-            toolPreviewDisplayRef.current = display;
-            requestDraw();
-        }, [toolPreview, adjustmentsSig, requestDraw]);
+                if (!controller.signal.aborted) show(display);
+            })();
+            return () => controller.abort();
+        }, [toolPreview, adjustmentsSig, requestDraw, adjustPixels]);
         // Pick mode samples the cached readback too; free it once neither needs it.
         useEffect(() => {
             if (!swatchPickActive && !swatchViewKey) swatchSourceRef.current = null;
@@ -1662,7 +1695,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             redraw: () => drawToCanvas(),
             redrawAsync: async (): Promise<void> => {
                 drawToCanvas();
-                await new Promise((r) => requestAnimationFrame(r));
+                await nextAnimationFrame();
             },
             waitForNextDraw: (): Promise<void> => {
                 return new Promise((resolve) => {

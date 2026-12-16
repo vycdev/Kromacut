@@ -20,11 +20,12 @@ import {
 import { resampleImage, type ResizeMode } from '../lib/resample';
 import { NARROW_MERGE_TOO_LARGE } from '../lib/narrowRegionMerge';
 import type { NarrowMergeSettings, ThresholdCapture } from '../types';
+import { afterNextPaint, nextAnimationFrame, yieldToEventLoop } from '../lib/yield';
 
 export async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
     await preview.settleTouchUps?.();
     // Let React render the image those saves committed before taking the guard.
-    await new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    await afterNextPaint();
 }
 
 interface Params {
@@ -187,7 +188,7 @@ export function useImageEditingActions({
             source.width = source.height = 1;
             // Kromacut's own resamplers give the same pixels in every browser.
             const pixels = await resampleImage(data, target.width, target.height, mode, {
-                yieldNow: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+                yieldNow: yieldToEventLoop,
             });
             if (!current()) return;
             const canvas = pixelsToCanvas(
@@ -310,7 +311,7 @@ export function useImageEditingActions({
         processing.setProcessingProgress(0);
         processing.setProcessingIndeterminate(false);
         try {
-            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+            await nextAnimationFrame();
             if (current()) await quantize(canvasRef);
         } finally {
             endProcessingEdit();
@@ -354,7 +355,7 @@ export function useImageEditingActions({
         setToolWorking(processing.setIsCleaningColors, true, label);
         processing.setProcessingIndeterminate(true);
         try {
-            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+            await nextAnimationFrame();
             if (!current()) return;
             const result = await canvasPreviewRef.current?.mergeNarrowRegions?.(
                 settings,

@@ -31,6 +31,7 @@ import {
 } from '../lib/imageSession';
 import type { useImageCanvas } from './useImageCanvas';
 import type { useImageHistory } from './useImageHistory';
+import { delay } from '../lib/yield';
 
 // Coalesce bursts such as touch-up strokes into one write.
 const SAVE_DELAY_MS = 400;
@@ -320,7 +321,7 @@ export function useImageSessionRecovery({
         // Wait while a picked file is checked: if it is refused, recovery goes on.
         const importSettled = async () => {
             while (!cancelled && importPending() && !importCommitted()) {
-                await new Promise((resolve) => window.setTimeout(resolve, IMPORT_POLL_MS));
+                await delay(IMPORT_POLL_MS);
             }
         };
         void (async () => {
