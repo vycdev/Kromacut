@@ -34,5 +34,3 @@ export const ModeTabs: React.FC<Props> = ({ mode, onChange }) => {
         </div>
     );
 };
-
-export default ModeTabs;

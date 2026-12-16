@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
 import { readFileSync } from 'node:fs';
 import { SUPPORTED_LANGUAGES } from './src/lib/languagePreferences';
+import { LANGUAGE_FONT_FAMILIES, selectFontFaceRules } from './src/lib/languageFonts';
 
 const packageJson = JSON.parse(
     readFileSync(new URL('./package.json', import.meta.url), 'utf8')
@@ -50,10 +51,41 @@ function localizedManifests(): Plugin {
     };
 }
 
+/**
+ * Serve `src/styles/language-fonts-<language>.css` as the slice of the vendored
+ * `language-fonts.css` that language needs, so English never ships the CJK/Indic faces.
+ */
+function languageFontStylesheets(): Plugin {
+    const stylesDir = path.resolve(__dirname, 'src/styles');
+    const source = path.join(stylesDir, 'language-fonts.css');
+    const pattern = /[\\/]language-fonts-([A-Za-z-]+)\.css$/;
+    const familiesFor = (id: string) => {
+        const language = id.match(pattern)?.[1];
+        return language
+            ? LANGUAGE_FONT_FAMILIES[language as keyof typeof LANGUAGE_FONT_FAMILIES]
+            : undefined;
+    };
+    return {
+        name: 'language-font-stylesheets',
+        enforce: 'pre',
+        resolveId(id, importer) {
+            const file = importer ? path.resolve(path.dirname(importer), id) : id;
+            if (path.dirname(file) === stylesDir && familiesFor(file)) return file;
+            return undefined;
+        },
+        load(id) {
+            const families = familiesFor(id);
+            if (path.dirname(id) !== stylesDir || !families) return undefined;
+            this.addWatchFile(source);
+            return selectFontFaceRules(readFileSync(source, 'utf8'), families);
+        },
+    };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
     base: '/',
-    plugins: [react(), tailwindcss(), localizedManifests()],
+    plugins: [languageFontStylesheets(), react(), tailwindcss(), localizedManifests()],
     define: {
         __APP_VERSION__: JSON.stringify(packageJson.version),
     },

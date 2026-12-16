@@ -1,6 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { i18n, translate } from '@/lib/i18n';
-import { translateRuntimeMessage } from '@/lib/runtimeMessages';
+import { translateMessage } from '@/lib/runtimeMessages';
 /**
  * Frontlit Filament Calibration Dialog
  *
@@ -40,6 +40,7 @@ import {
     Grid3X3,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { parseHexRgb } from '@/lib/colorSpace';
 import { hexLuminance } from '@/lib/colorUtils';
 import { openDocsAt } from '@/lib/docs/navigation';
 import { saveBlobToFile } from '@/hooks/saveBlobToFile';
@@ -57,7 +58,7 @@ import {
     predictFrontlitColor,
     predictOpacityLayersForTds,
     solveOpacityTransmission,
-    getConfidenceLabel,
+    confidenceLabelMessage,
     getConfidenceColor,
     OPACITY_JND,
     type FrontlitCalibration,
@@ -72,6 +73,7 @@ import {
     type CalibrationTile,
 } from '@/lib/generateCalibrationPrint';
 import { batchCalibrationTiles } from '@/lib/calibrationHeadPlan';
+import { printableFirstLayerHeight } from '@/lib/colorSliceHeight';
 
 type Step = 'select' | 'base' | 'print' | 'measure';
 type PrintFormat = 'stl' | '3mf';
@@ -141,12 +143,7 @@ function rgbCss(rgb: [number, number, number]): string {
 }
 
 function hexToRgbTuple(hex: string): [number, number, number] {
-    const h = hex.replace(/^#/, '');
-    return [
-        parseInt(h.slice(0, 2), 16) || 0,
-        parseInt(h.slice(2, 4), 16) || 0,
-        parseInt(h.slice(4, 6), 16) || 0,
-    ];
+    return parseHexRgb(hex) ?? [0, 0, 0];
 }
 
 function readKey(filamentId: string, baseId: string): string {
@@ -238,7 +235,7 @@ export function FilamentCalibrationDialog({
     const [mergeReads, setMergeReads] = useState<Record<string, string>>({});
     const [isSaving, setIsSaving] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
-    const [downloadError, setDownloadError] = useState<string | null>(null);
+    const [downloadError, setDownloadError] = useState<boolean>(false);
     // filament id -> chosen base filament ids (defaults are auto-picked).
     const [baseChoices, setBaseChoices] = useState<Record<string, string[]>>({});
     const [printedPlan, setPrintedPlan] = useState<CalibrationPrintPlan | null>(null);
@@ -438,7 +435,7 @@ export function FilamentCalibrationDialog({
         [calibrationTargets, printOptions, calibrationLayerHeight, firstLayerHeight, maxLayers]
     );
     const activeMeasurePlan = printedPlan ?? currentPrintPlan;
-    const firstLayerPrintHeight = Math.max(calibrationLayerHeight, firstLayerHeight);
+    const firstLayerPrintHeight = printableFirstLayerHeight(calibrationLayerHeight, firstLayerHeight);
     const swapZ = calibrationBaseHeight(printOptions);
 
     const reset = useCallback(() => {
@@ -454,7 +451,7 @@ export function FilamentCalibrationDialog({
         setMergeReads({});
         setIsSaving(false);
         setIsDownloading(false);
-        setDownloadError(null);
+        setDownloadError(false);
         setBaseChoices({});
         setPrintedPlan(null);
         setSavedBatchKeys(new Set());
@@ -546,7 +543,7 @@ export function FilamentCalibrationDialog({
 
             setIsDownloading(true);
             setDownloadingKey(batch?.key ?? null);
-            setDownloadError(null);
+            setDownloadError(false);
             try {
                 let blob: Blob;
                 let fileName: string;
@@ -586,9 +583,7 @@ export function FilamentCalibrationDialog({
                 }
             } catch (error) {
                 console.error('HD calibration export failed', error);
-                setDownloadError(
-                    'Could not export the calibration print. Please try saving again.'
-                );
+                setDownloadError(true);
             } finally {
                 setIsDownloading(false);
                 setDownloadingKey(null);
@@ -1260,7 +1255,7 @@ export function FilamentCalibrationDialog({
                     )}
                     {downloadError && (
                         <p role="alert" className="text-sm text-destructive">
-                            {translateRuntimeMessage(downloadError)}
+                            {t('calibration:runtime.hdExportFailed')}
                         </p>
                     )}
                 </Card>
@@ -1506,8 +1501,8 @@ export function FilamentCalibrationDialog({
                                                     getConfidenceColor(calibration.confidence)
                                                 )}
                                             >
-                                                {translateRuntimeMessage(
-                                                    getConfidenceLabel(calibration.confidence)
+                                                {translateMessage(
+                                                    confidenceLabelMessage(calibration.confidence)
                                                 )}
                                             </div>
                                             {calibration.fitDiagnostics && (
@@ -1536,7 +1531,7 @@ export function FilamentCalibrationDialog({
 
                                 {errorText && (
                                     <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-600 dark:text-amber-400">
-                                        {translateRuntimeMessage(errorText)}
+                                        {translateMessage(errorText)}
                                     </p>
                                 )}
 

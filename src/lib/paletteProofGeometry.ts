@@ -4,15 +4,17 @@ import type { FinalPrintableStackSnapshot } from '../types/appearance';
 import { CALIBRATION_CORNER_SEGMENTS, roundedRectOutline } from './calibrationGeometry.ts';
 import type { PaletteProofCell, PaletteProofSpec } from './paletteProof';
 import { validatePaletteProofSpec } from './paletteProof.ts';
+import { messageList } from './messageCode.ts';
+import { MessageError } from './messageError.ts';
 
-export interface PaletteProofCellBounds {
+interface PaletteProofCellBounds {
     x0: number;
     y0: number;
     x1: number;
     y1: number;
 }
 
-export interface PaletteProofGeometryResult {
+interface PaletteProofGeometryResult {
     object: THREE.Group;
     usedLayerCount: number;
     reinforcementLayerCount: number;
@@ -209,7 +211,7 @@ export function paletteProofCellBounds(
         column < 0 ||
         column >= spec.layout.columnCount
     ) {
-        throw new Error(`Palette Proof cell ${row},${column} is outside the matrix`);
+        throw new MessageError('messages:proof.outOfBounds', { row, column });
     }
 
     const pitch = spec.layout.patchSizeMm + spec.layout.gapMm;
@@ -248,7 +250,7 @@ function foundationContour(spec: PaletteProofSpec): Point2[] {
         { bl: true, br: true, tr: true, tl: false }
     );
     const sharpTopLeft = contour.findIndex(([x, y]) => x === x0 && y === y1);
-    if (sharpTopLeft < 0) throw new Error('Could not place Palette Proof orientation notch');
+    if (sharpTopLeft < 0) throw new MessageError('messages:proof.notchFailed');
     contour.splice(
         sharpTopLeft,
         1,
@@ -306,15 +308,17 @@ export function buildPaletteProofGeometry(
 ): PaletteProofGeometryResult {
     const validationErrors = validatePaletteProofSpec(snapshot, spec);
     if (validationErrors.length > 0) {
-        throw new Error(`Invalid Palette Proof specification: ${validationErrors.join('; ')}`);
+        throw new MessageError('messages:proof.invalidSpecification', {
+            details: messageList(validationErrors, '; '),
+        });
     }
     if (!spec.comparisonEnabled || spec.cells.length === 0) {
-        throw new Error('Palette Proof requires at least two printable stack prefixes');
+        throw new MessageError('messages:proof.prefixesRequired');
     }
 
     const maxPrefixIndex = Math.max(...spec.cells.map((cell) => cell.prefixIndex));
     if (maxPrefixIndex >= snapshot.layers.length) {
-        throw new Error('Palette Proof references a layer outside the final stack');
+        throw new MessageError('messages:proof.layerOutsideStack');
     }
 
     const object = new THREE.Group();
@@ -366,7 +370,7 @@ export function buildPaletteProofGeometry(
         }
 
         if (data.indices.length === 0) {
-            throw new Error(`Palette Proof layer ${layerIndex + 1} has no printable geometry`);
+            throw new MessageError('messages:proof.emptyLayer', { layer: layerIndex + 1 });
         }
         object.add(createLayerMesh(snapshot, layerIndex, data, activeCells));
         activeCellIdsByLayer.push(activeCells.map((cell) => cell.id));

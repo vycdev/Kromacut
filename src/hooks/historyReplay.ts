@@ -8,28 +8,38 @@ import { mergeColor } from '../lib/colorMerge';
 import { decodeImage } from '../lib/decodeImage';
 import { cropPixels, pastePixels, type StepDescriptor } from '../lib/historySteps';
 import { createImageEditingClient } from '../lib/imageEditingClient';
-import { quantizeImageData } from '../lib/quantizeImage';
+import { createQuantizeRunner } from '../lib/quantizeClient';
+import { getWasmEnabled } from '../lib/experimentalFeatures';
 import { resampleImage } from '../lib/resample';
+import { runPixelJob, type PixelJob } from '../lib/workerClient';
+import { yieldToEventLoop } from '../lib/yield';
 import { canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
 import { colorCleanupJob } from './useColorCleanupWorker';
 import { deditherJob } from './useDeditherWorker';
-import { startPixelJob, type PixelJob } from './usePixelWorker';
-import { quantizeWasmPasses } from './useQuantize';
+import { quantizeRunnerDeps } from './useQuantize';
 import { shapeEdgesJob } from './useShapeEdgesWorker';
 
-export type ReplayClient = ReturnType<typeof createImageEditingClient>;
+type ReplayClient = ReturnType<typeof createImageEditingClient>;
 
-export interface ReplaySession {
+interface ReplaySession {
     client: ReplayClient;
     signal: AbortSignal;
+    /** Started by the first quantize step the session replays. */
+    quantizer?: ReturnType<typeof createQuantizeRunner>;
 }
 
 export function createReplaySession(signal: AbortSignal): ReplaySession & { dispose(): void } {
     const client = createImageEditingClient();
-    return { client, signal, dispose: () => client.dispose() };
+    const session: ReplaySession & { dispose(): void } = {
+        client,
+        signal,
+        dispose: () => {
+            client.dispose();
+            session.quantizer?.dispose();
+        },
+    };
+    return session;
 }
-
-const yieldFrame = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /** Pixels of an encoded image as an <img> decodes them, as the edits read them. */
 async function blobImageData(blob: Blob): Promise<ImageData> {
@@ -117,17 +127,7 @@ async function runJob<Request, Response extends { id: number }, Result>(
     pixels: Uint8ClampedArray,
     job: PixelJob<Request, Response, Result>
 ): Promise<Result> {
-    const run = startPixelJob(pixels, job);
-    const abort = () => run.cancel();
-    session.signal.addEventListener('abort', abort, { once: true });
-    try {
-        const result = await run.done;
-        session.signal.throwIfAborted();
-        if (result === null) throw new Error('History replay was cancelled');
-        return result;
-    } finally {
-        session.signal.removeEventListener('abort', abort);
-    }
+    return runPixelJob(pixels, job, session.signal);
 }
 
 /** Builds the step made from `previous` and returns it as a PNG. */
@@ -146,19 +146,22 @@ export async function replayHistoryStep(
     const { op } = step;
     switch (op.type) {
         case 'quantize': {
-            const data = await exportedImageData(previous);
-            const wasm = await quantizeWasmPasses();
-            await quantizeImageData(data, op, {
-                wasm,
-                onAlgorithmDone: yieldFrame,
-                onPostDone: yieldFrame,
+            session.quantizer ??= createQuantizeRunner(quantizeRunnerDeps);
+            const result = await session.quantizer.run({
+                readPixels: () => exportedImageData(previous),
+                settings: op,
+                wasm: getWasmEnabled(),
+                swatches: false,
+                signal: session.signal,
             });
-            return encode(data.data, data.width, data.height);
+            session.signal.throwIfAborted();
+            if (!result) throw new Error('History replay was cancelled');
+            return encode(result.pixels, result.width, result.height);
         }
         case 'resize': {
             const data = await exportedImageData(previous);
             const pixels = await resampleImage(data, op.width, op.height, op.mode, {
-                yieldNow: yieldFrame,
+                yieldNow: yieldToEventLoop,
             });
             return encode(pixels, op.width, op.height);
         }

@@ -5,7 +5,7 @@ import type { ImageEditSnapshot } from '../types/imageEditing';
 
 type Preview = HTMLCanvasElement;
 /** Live adjustments plus optional color replacements and thresholds, as the image worker takes them. */
-export type ImageEdit = Omit<ImageEditSnapshot, 'bitmap'>;
+type ImageEdit = Omit<ImageEditSnapshot, 'bitmap'>;
 
 function releasePreview(image: Preview | undefined) {
     if (image) image.width = image.height = 1;
@@ -60,6 +60,12 @@ export function useImageEditRenderer(imageSrc: string | null) {
             mergeRule: NarrowMergeRule,
             signal: AbortSignal
         ) => getClient().nozzlePreview(source, printWidthMm, lineWidthMm, mergeRule, signal),
+        [getClient]
+    );
+    /** Live adjustments on a whole frame of pixels, for the swatch and tool previews. */
+    const adjustPixels = useCallback(
+        (image: ImageData, adjustments: Record<string, number>, signal: AbortSignal) =>
+            getClient().adjustPixels(image, adjustments, signal),
         [getClient]
     );
     /** Full-resolution narrow-region merge for the nozzle preview's Apply. */
@@ -213,6 +219,7 @@ export function useImageEditRenderer(imageSrc: string | null) {
         nozzleSource,
         nozzlePreview,
         narrowMerge,
+        adjustPixels,
         previewFailed,
         render,
     };

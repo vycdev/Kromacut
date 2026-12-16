@@ -43,7 +43,7 @@ export type HistoryNotice =
     /** Steps that could not be rebuilt and were removed. */
     | { kind: 'failed'; count: number };
 
-export interface ReplayProgress {
+interface ReplayProgress {
     done: number;
     total: number;
 }

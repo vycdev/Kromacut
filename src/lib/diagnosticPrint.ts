@@ -13,6 +13,7 @@ import {
     predictEffectiveAutoPaintColor,
 } from './effectiveOptics.ts';
 import { labToRgb, rgbToLab } from './colorDifference.ts';
+import { formatHexRgb } from './colorSpace.ts';
 import { exportObjectTo3MFBlob } from './export3mf.ts';
 
 export interface DiagnosticStripDesign {
@@ -32,15 +33,7 @@ export interface DiagnosticStripDesign {
 }
 
 const round = (value: number) => Math.round(value * 1e8) / 1e8;
-const hex = (rgb: readonly number[]) =>
-    '#' +
-    rgb
-        .map((v) =>
-            Math.round(Math.max(0, Math.min(255, v)))
-                .toString(16)
-                .padStart(2, '0')
-        )
-        .join('');
+const hex = (rgb: readonly number[]) => formatHexRgb(rgb[0], rgb[1], rgb[2]);
 
 export function planDiagnosticStrip(
     design: DiagnosticStripDesign,
@@ -254,7 +247,7 @@ export function verifyDiagnosticTraceMatch(
 }
 
 /** Closed prisms per physical layer. Separate pads never touch within a layer. */
-export function buildDiagnosticStripGeometry(strip: DiagnosticStrip): THREE.Group {
+function buildDiagnosticStripGeometry(strip: DiagnosticStrip): THREE.Group {
     const group = new THREE.Group();
     const { width, depth } = strip.dimensions;
     for (const [index, layer] of strip.layers.entries()) {

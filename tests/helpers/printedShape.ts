@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { MeshData } from '../../src/lib/meshing.ts';
 
-export interface PrintedShape {
+interface PrintedShape {
     /** Hash of the top cap's outline loops, straight-through vertices removed. */
     outline: string;
     /** Number of outline loops (outer outlines plus holes). */

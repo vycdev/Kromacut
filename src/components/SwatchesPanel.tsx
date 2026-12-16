@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { RgbaColorPicker } from '@/components/ui/localized-color-picker';
+import { formatHexByte, formatHexRgb, parseHexRgb } from '@/lib/colorSpace';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -8,8 +9,7 @@ import { CollapsibleCard } from '@/components/CollapsibleCard';
 import { Pipette, X } from 'lucide-react';
 import { Popover, PopoverAnchor } from '@/components/ui/popover';
 import { SwatchMergePopover } from '@/components/SwatchMergePopover';
-import type { SwatchInspector } from '@/hooks/useSwatchInspector';
-import type { FilamentMatch } from '@/hooks/useFilamentMatch';
+import type { FilamentMatch, SwatchInspector } from '@/types/workspace';
 import { FilamentMatchPanel } from '@/components/FilamentMatchPanel';
 import {
     formatShare,
@@ -56,20 +56,13 @@ interface Props {
 }
 
 function formatRgbaHex(r: number, g: number, b: number, a: number): string {
-    return (
-        '#' +
-        [r, g, b, Math.round(a * 255)]
-            .map((v) => v.toString(16).padStart(2, '0'))
-            .join('')
-    );
+    return formatHexRgb(r, g, b) + formatHexByte(a * 255);
 }
 
-function parseHexRgb(hex: string): { r: number; g: number; b: number } {
-    return {
-        r: parseInt(hex.slice(0, 2), 16) || 0,
-        g: parseInt(hex.slice(2, 4), 16) || 0,
-        b: parseInt(hex.slice(4, 6), 16) || 0,
-    };
+/** The color part of `rrggbb` or `rrggbbaa` (no `#`); the alpha byte is read separately. */
+function readRgb(hex: string): { r: number; g: number; b: number } {
+    const [r, g, b] = parseHexRgb(hex.slice(0, 6)) ?? [0, 0, 0];
+    return { r, g, b };
 }
 
 /** Ends pick mode and closes the popover when the card collapses or the panel unmounts. */
@@ -242,7 +235,7 @@ export const SwatchesPanel: React.FC<Props> = ({
         if (openSwatch) {
             // initialize picker color and RGBA from the swatch
             const hex = (openSwatch.hex || '#000000').replace(/^#/, '');
-            const { r, g, b } = parseHexRgb(hex);
+            const { r, g, b } = readRgb(hex);
             const a = typeof openSwatch.a === 'number' ? openSwatch.a / 255 : 1;
             setRgba({ r, g, b, a });
             // include alpha byte in the displayed hex (RRGGBBAA)
@@ -459,7 +452,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                                         if (/^#?[0-9a-fA-F]{0,8}$/.test(v)) {
                                             const hex = v.startsWith('#') ? v.slice(1) : v;
                                             if (hex.length === 8 || hex.length === 6) {
-                                                const rgb = parseHexRgb(hex);
+                                                const rgb = readRgb(hex);
                                                 setRgba((p) => ({
                                                     ...p,
                                                     ...rgb,
@@ -500,9 +493,7 @@ export const SwatchesPanel: React.FC<Props> = ({
                                         } else {
                                             hex = `#${hex.replace(/^#/, '').toLowerCase()}`;
                                             if (hex.length === 7) {
-                                                hex += Math.round(rgba.a * 255)
-                                                    .toString(16)
-                                                    .padStart(2, '0');
+                                                hex += formatHexByte(rgba.a * 255);
                                             }
                                         }
                                         // Not started yet (another edit is being saved): stay open.

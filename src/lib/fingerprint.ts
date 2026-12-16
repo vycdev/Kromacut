@@ -11,7 +11,7 @@ const FNV64_PRIME = 0x100000001b3n;
 const FNV64_MASK = 0xffffffffffffffffn;
 
 /** Deterministic, browser-safe 64-bit fingerprint for cache and integrity keys. */
-export function stableHash64(value: string): string {
+function stableHash64(value: string): string {
     let hash = FNV64_OFFSET;
 
     for (let index = 0; index < value.length; index++) {

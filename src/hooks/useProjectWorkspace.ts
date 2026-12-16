@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { canvasToPngBlob } from './canvasTools';
 import { saveBlobToFile } from './saveBlobToFile';
 import { createImageCanvas, validateCanvasImageFile } from '../lib/imageCanvas';
+import { messageCode } from '../lib/messageCode.ts';
 import {
     encodeProject,
     fitsProjectImage,
@@ -33,7 +34,7 @@ interface Options {
 }
 
 /** A file name from the project name, without characters file systems refuse. */
-export function projectFileName(name: string) {
+function projectFileName(name: string) {
     return `${
         Array.from(name)
             .filter((c) => c.charCodeAt(0) >= 32)
@@ -87,7 +88,7 @@ export function useProjectWorkspace({
         const saved = await saveBlobToFile(archive, {
             defaultFileName: projectFileName(name),
             extension: 'kproj',
-            filterName: 'Kromacut project',
+            filterName: messageCode('messages:files.project'),
         });
         if (saved) onSaved?.(startedWith);
         return !!saved;

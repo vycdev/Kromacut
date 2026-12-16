@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { englishMessageText } from '../src/lib/messageError.ts';
+import type { MessageCode } from '../src/types/index.ts';
 import { loadViteModule } from './helpers/viteModule.ts';
 
 // Typed by hand: the hook's module imports components, which this project's test types do not
@@ -64,7 +66,8 @@ for (const [handler, title] of [
                     setImage: () => {},
                     setExportingSTL: () => {},
                     setExportProgress: () => {},
-                    setExportStep: (step: { title: string }) => titles.push(step.title),
+                    setExportStep: (step: { title: MessageCode }) =>
+                        titles.push(englishMessageText(step.title)),
                     exportingSTL: false,
                     threeDBuildBusy: false,
                     exportObjectToStlBlob: exportBlob,

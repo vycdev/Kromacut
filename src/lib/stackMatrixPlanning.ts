@@ -2,10 +2,12 @@ import type { Filament } from '../types';
 import type { CanonicalSrgbColor } from '../types/appearance';
 import { fingerprintAppearanceFilaments, type StackMatrixCalibrationV1 } from './appearanceProfile.ts';
 import { rgbToLab, type Lab } from './colorDifference.ts';
+import { deltaE76Squared } from './colorSpace.ts';
 import {
     createPriorEffectiveOpticsModel,
     minimumOpaqueFoundationThickness,
 } from './effectiveOptics.ts';
+import { MessageError } from './messageError.ts';
 
 type SelectionReason = 'coverage' | 'exploration' | 'reference';
 
@@ -43,7 +45,7 @@ export interface AdaptiveMatrixPlanOptions {
     predictColor: (stack: readonly number[]) => CanonicalSrgbColor;
 }
 
-export interface AdaptiveMatrixPlan {
+interface AdaptiveMatrixPlan {
     candidates: AdaptiveMatrixCandidate[];
     cornerStacks: number[][];
     candidateCount: number;
@@ -74,9 +76,7 @@ export function orderStackMatrixCandidatesForLayout<T extends AdaptiveMatrixCand
     });
 }
 
-function squaredDistance(left: Lab, right: Lab): number {
-    return (left.L - right.L) ** 2 + (left.a - right.a) ** 2 + (left.b - right.b) ** 2;
-}
+const squaredDistance = deltaE76Squared;
 
 function sameHeights(left: readonly number[], right: readonly number[]): boolean {
     return (
@@ -466,9 +466,7 @@ export function planAdaptiveStackMatrix(options: AdaptiveMatrixPlanOptions): Ada
     for (const candidate of markerCandidates) select(candidate, 'reference');
     const minimumBudget = maskCycles(masks, backingIndex);
     if (options.maximumSwapCycles !== undefined && minimumBudget > options.maximumSwapCycles) {
-        throw new Error(
-            `The reference patches need a budget of at least ${minimumBudget} planned material changes. Increase the budget, reduce the thickness cap, or select fewer filaments.`
-        );
+        throw new MessageError('messages:matrix.minimumBudget', { budget: minimumBudget });
     }
 
     const repeatLimit = Math.min(4, Math.max(1, Math.floor(maximumSamples * 0.08)));

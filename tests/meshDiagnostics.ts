@@ -32,7 +32,7 @@ interface EdgeUse {
     directions: Map<string, number>;
 }
 
-export interface MeshIntegrityOptions {
+interface MeshIntegrityOptions {
     edgeEpsilon?: number;
     volumeEpsilon?: number;
     areaEpsilon?: number;

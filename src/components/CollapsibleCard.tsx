@@ -116,5 +116,3 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
         </Card>
     );
 };
-
-export default CollapsibleCard;

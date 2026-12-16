@@ -1,6 +1,7 @@
 // Lightweight image algorithms for Kromacut
 // Each function operates on an ImageData instance and returns the modified ImageData.
 
+import { bt601Luma } from './colorSpace.ts';
 import {
     PaletteGapCounter,
     createYielder,
@@ -308,7 +309,7 @@ export async function posterizeImageData(
         const scale = steps > 0 ? 255 / steps : 0;
         const total = d.length / 4;
         for (let i = 0; i < d.length; i += 4) {
-            const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const l = bt601Luma(d[i], d[i + 1], d[i + 2]);
             const idx = steps > 0 ? Math.round((l * steps) / 255) : 0;
             const v = Math.round(idx * scale);
             d[i] = d[i + 1] = d[i + 2] = v;
@@ -1280,7 +1281,7 @@ export async function enforcePaletteSizeAsync(
 }
 
 /** Options for `mapImageToPalette`. */
-export interface MapToPaletteOptions extends AlgoOptions {
+interface MapToPaletteOptions extends AlgoOptions {
     /**
      * "Keep detail": choose the palette color of every source color together, so touching colors
      * that differ in the source stay different when the palette allows it. Off by default; off

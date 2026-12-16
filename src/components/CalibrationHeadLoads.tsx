@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { HeadLoadPlan } from '@/lib/calibrationHeadPlan';
 
-export interface HeadFilamentInfo {
+interface HeadFilamentInfo {
     name: string;
     color: string;
 }

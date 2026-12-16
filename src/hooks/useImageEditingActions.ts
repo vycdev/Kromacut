@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CanvasPreviewHandle } from '../components/CanvasPreview';
+import type { CanvasPreviewHandle } from '../types/workspace';
 import { ADJUSTMENT_DEFAULTS } from '../lib/applyAdjustments';
 import { decodeImage } from '../lib/decodeImage';
 import { calculateImageResizeDimensions } from '../lib/imageResize';
@@ -19,12 +19,14 @@ import {
 } from '../lib/historySteps';
 import { resampleImage, type ResizeMode } from '../lib/resample';
 import { NARROW_MERGE_TOO_LARGE } from '../lib/narrowRegionMerge';
-import type { NarrowMergeSettings, ThresholdCapture } from '../types';
+import type { MessageCode, NarrowMergeSettings, ProgressStep, ThresholdCapture } from '../types';
+import { messageCode } from '../lib/messageCode.ts';
+import { afterNextPaint, nextAnimationFrame, yieldToEventLoop } from '../lib/yield';
 
 export async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
     await preview.settleTouchUps?.();
     // Let React render the image those saves committed before taking the guard.
-    await new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    await afterNextPaint();
 }
 
 interface Params {
@@ -48,12 +50,7 @@ interface Params {
     resetAdjustmentsPanel: () => void;
     exitCrop: () => void;
     processing: ReturnType<typeof useProcessingState>;
-    setProcessingStep: (step: {
-        stepIndex: number;
-        stepCount: number;
-        label?: string;
-        stepProgress?: number;
-    }) => void;
+    setProcessingStep: (step: ProgressStep) => void;
     quantize: ReturnType<typeof useQuantize>['applyQuantize'];
     /** A new image, the sample, or Remove image replaces the workspace. */
     onWorkspaceReplaced?: () => void;
@@ -187,7 +184,7 @@ export function useImageEditingActions({
             source.width = source.height = 1;
             // Kromacut's own resamplers give the same pixels in every browser.
             const pixels = await resampleImage(data, target.width, target.height, mode, {
-                yieldNow: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+                yieldNow: yieldToEventLoop,
             });
             if (!current()) return;
             const canvas = pixelsToCanvas(
@@ -300,17 +297,17 @@ export function useImageEditingActions({
         const current = beginProcessingEdit();
         if (!current) return;
         processing.setIsQuantizing(true);
-        processing.setProcessingLabel('Quantizing...');
+        processing.setProcessingLabel(messageCode('messages:progress.quantize'));
         setProcessingStep({
             stepIndex: 1,
             stepCount: 5,
-            label: 'Loading image data',
+            label: messageCode('messages:progress.loadImage'),
             stepProgress: 0,
         });
         processing.setProcessingProgress(0);
         processing.setProcessingIndeterminate(false);
         try {
-            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+            await nextAnimationFrame();
             if (current()) await quantize(canvasRef);
         } finally {
             endProcessingEdit();
@@ -322,7 +319,7 @@ export function useImageEditingActions({
     const setToolWorking = (
         setFlag: (working: boolean) => void,
         working: boolean,
-        processingLabel: string,
+        processingLabel: MessageCode,
         stepLabel = processingLabel
     ) => {
         setFlag(working);
@@ -347,14 +344,14 @@ export function useImageEditingActions({
         if (preview.hasPendingTouchUps?.()) await settleTouchUpsBeforeCapture(preview);
         const current = beginProcessingEdit();
         if (!current) return;
-        const label = 'Merging narrow regions';
+        const label = messageCode('messages:progress.mergeNarrowRegions');
         // The adjustments the merge bakes in, recorded with its history step.
         const baked = { ...adjustments };
         const controller = new AbortController();
         setToolWorking(processing.setIsCleaningColors, true, label);
         processing.setProcessingIndeterminate(true);
         try {
-            await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+            await nextAnimationFrame();
             if (!current()) return;
             const result = await canvasPreviewRef.current?.mergeNarrowRegions?.(
                 settings,
@@ -388,11 +385,11 @@ export function useImageEditingActions({
         setToolWorking(
             processing.setIsDedithering,
             working,
-            'Dedithering...',
-            'Dedithering pass 1'
+            messageCode('messages:progress.dedither'),
+            messageCode('messages:progress.deditherPass', { pass: 1 })
         );
     /** Clean edges and Merge small colors own the edit lock like Dedither does. */
-    const onColorCleanupWorkingChange = (working: boolean, label: string) =>
+    const onColorCleanupWorkingChange = (working: boolean, label: MessageCode) =>
         setToolWorking(processing.setIsCleaningColors, working, label);
     return {
         beginEdit,

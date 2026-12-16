@@ -17,6 +17,7 @@ import {
     makeAppliedAppearanceRankModel,
     makeFrontlitCalibration,
 } from './helpers/appearanceFixtures.ts';
+import { slowTest } from './helpers/slowTest.ts';
 
 const ALL_ALGORITHMS = [
     'exhaustive',
@@ -563,7 +564,7 @@ test('variable-length optimizers preserve sequence safety invariants', async (t)
     }
 });
 
-test('maxExtraRepeats supports the full user-facing repeat-limit range', () => {
+test('maxExtraRepeats supports the full user-facing repeat-limit range', slowTest, () => {
 
     const omittedFilamentSequence = [filaments[0], filaments[1], filaments[0], filaments[1]];
     assert.equal(countExtraFilamentOccurrences(omittedFilamentSequence), 2);
@@ -701,7 +702,7 @@ test('incomplete separation exhausts every configured repeat tier', () => {
     );
 });
 
-test('fast uses a narrow beam while explicit exhaustive remains exact', () => {
+test('fast uses a narrow beam while explicit exhaustive remains exact', slowTest, () => {
     const fast = optimizeFilamentOrder(mediumProfile, context, {
         algorithm: 'fast',
         seed: 7,
@@ -726,7 +727,7 @@ test('fast uses a narrow beam while explicit exhaustive remains exact', () => {
     assert.equal(new Set(fast.order.map((filament) => filament.id)).size, fast.order.length);
 });
 
-test('effort tiers are deterministic and preserve the previous tier best result', () => {
+test('effort tiers are deterministic and preserve the previous tier best result', slowTest, () => {
     const options = { seed: 7, cachingEnabled: false, maxIterations: 30 };
     const fast = optimizeFilamentOrder(mediumProfile, context, {
         ...options,

@@ -32,11 +32,11 @@ import {
     calibrationPart,
     materialXml,
     meshXml,
-    uuid,
     type IndexedMesh,
 } from './calibration3mf.ts';
+import { modelSettingsObjectXml, modelSettingsXml, modelStartTag, plateXml } from './package3mf.ts';
+import { randomUuid } from './uuid.ts';
 import { normalizeHexColor } from './colorUtils.ts';
-import { escapeXmlAttribute } from './xml.ts';
 import { headPauseLayers, planCalibrationTileHeads } from './calibrationHeadPlan.ts';
 import {
     CALIBRATION_CORNER_RADIUS_MM,
@@ -44,6 +44,11 @@ import {
     type CornerRounding,
     roundedRectOutline,
 } from './calibrationGeometry.ts';
+import type { CalibrationPrintOptions } from '../types/index.ts';
+import { printableFirstLayerHeight } from './colorSliceHeight.ts';
+
+/** Defined in src/types so data and lib modules share it without an import cycle. */
+export type { CalibrationPrintOptions };
 
 export interface CalibrationTile {
     filamentId: string;
@@ -58,23 +63,10 @@ export interface CalibrationTile {
 }
 
 /** Ordered profile filament, so 3MF slots line up with the user's AMS/machine. */
-export interface CalibrationProfileFilament {
+interface CalibrationProfileFilament {
     id: string;
     color: string;
     name: string;
-}
-
-export interface CalibrationPrintOptions {
-    layerHeight: number;
-    firstLayerHeight: number;
-    /** Wedge runs 1..maxLayers. */
-    maxLayers: number;
-    /** Black base thickness, in layers. Just enough to be opaque + provide a base. */
-    baseLayers: number;
-    /** Patch footprint (mm). */
-    patchSize: number;
-    /** Gap between patches (mm). */
-    gap: number;
 }
 
 export const DEFAULT_CALIBRATION_PRINT_OPTIONS: CalibrationPrintOptions = {
@@ -110,7 +102,7 @@ export function calibrationBaseHeight(
     options: Pick<CalibrationPrintOptions, 'baseLayers' | 'layerHeight' | 'firstLayerHeight'>
 ): number {
     if (!Number.isFinite(options.baseLayers) || options.baseLayers <= 0) return 0;
-    const firstLayer = Math.max(options.layerHeight, options.firstLayerHeight);
+    const firstLayer = printableFirstLayerHeight(options.layerHeight, options.firstLayerHeight);
     return firstLayer + Math.max(0, options.baseLayers - 1) * options.layerHeight;
 }
 
@@ -397,7 +389,7 @@ export async function generateCalibration3mf(
     const objects: string[] = [];
     const buildItems: string[] = [];
     const settingObjects: string[] = [];
-    const instances: string[] = [];
+    const tileIds: number[] = [];
 
     tiles.forEach((tile, index) => {
         const baseSlot = ensureSlot(tile.baseFilamentId, tile.baseColor, 'Base');
@@ -424,50 +416,39 @@ export async function generateCalibration3mf(
         );
         const ty = (index * rowPitch).toFixed(3);
         buildItems.push(
-            `<item objectid="${tileObjId}" p:UUID="${uuid()}" transform="1 0 0 0 1 0 0 0 1 0 ${ty} 0"/>`
+            `<item objectid="${tileObjId}" p:UUID="${randomUuid()}" transform="1 0 0 0 1 0 0 0 1 0 ${ty} 0"/>`
         );
 
         settingObjects.push(
-            ` <object id="${tileObjId}">\n` +
-                `  <metadata key="name" value="${escapeXmlAttribute(tile.name)}"/>\n` +
-                `  <metadata key="extruder" value="${colorExtruder}"/>\n` +
-                base.settings +
-                color.settings +
-                ` </object>\n`
+            modelSettingsObjectXml(
+                tileObjId,
+                tile.name,
+                colorExtruder,
+                base.settings + color.settings
+            )
         );
-        instances.push(
-            `  <model_instance>\n` +
-                `   <metadata key="object_id" value="${tileObjId}"/>\n` +
-                `   <metadata key="instance_id" value="0"/>\n` +
-                `  </model_instance>\n`
-        );
+        tileIds.push(tileObjId);
     });
 
     const model =
         `<?xml version="1.0" encoding="UTF-8"?>\n` +
-        `<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p">` +
+        modelStartTag() +
         `<metadata name="BambuStudio:3mfVersion">1</metadata>` +
         `<resources>` +
         `<basematerials id="1">${baseMaterialsXml}</basematerials>` +
         objects.join('') +
         `</resources>` +
-        `<build p:UUID="${uuid()}">${buildItems.join('')}</build>` +
+        `<build p:UUID="${randomUuid()}">${buildItems.join('')}</build>` +
         `</model>`;
 
     // Per-object/part extruder assignment (Bambu/Orca/Creality read this for
     // colors). No <assemble> block: the tiles stay independent, arrangeable objects.
-    const modelSettings =
-        `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n` +
-        settingObjects.join('') +
-        ` <plate>\n` +
-        `  <metadata key="plater_id" value="1"/>\n` +
-        `  <metadata key="plater_name" value=""/>\n` +
-        `  <metadata key="locked" value="false"/>\n` +
-        instances.join('') +
-        ` </plate>\n` +
-        `</config>`;
+    const modelSettings = modelSettingsXml(settingObjects.join(''), plateXml(tileIds));
 
-    const firstLayerHeight = Math.max(options.layerHeight, options.firstLayerHeight);
+    const firstLayerHeight = printableFirstLayerHeight(
+        options.layerHeight,
+        options.firstLayerHeight
+    );
     if (headPlan) {
         // One extruder slot per head, showing the filament it starts with.
         const headColors = headPlan.events[0].loads.map((id) => colorById.get(id) ?? '#FFFFFF');

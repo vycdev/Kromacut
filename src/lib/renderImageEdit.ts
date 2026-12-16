@@ -2,6 +2,7 @@ import { applyAdjustments, isAllDefault } from './applyAdjustments.ts';
 import { applyThresholdLookup, createThresholdLookup } from './thresholds.ts';
 import { applyReplacementLookup, createReplacementLookup } from './replaceImageColors.ts';
 import type { ImageEditSnapshot } from '../types';
+import { yieldToEventLoop } from './yield.ts';
 
 const TILE_SIZE = 128;
 const TILE_BYTES_WITH_HALO = (TILE_SIZE + 2) ** 2 * 4;
@@ -53,7 +54,7 @@ export async function renderImageEdit<Canvas extends HTMLCanvasElement | Offscre
         for (let y = 0; y < height; y += TILE_SIZE) {
             for (let x = 0; x < width; x += TILE_SIZE) {
                 if (performance.now() - lastYield >= 12) {
-                    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+                    await yieldToEventLoop();
                     lastYield = performance.now();
                 }
                 signal.throwIfAborted();

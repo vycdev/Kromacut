@@ -132,3 +132,79 @@ test('disposing the client rejects renders still in flight', async () => {
         await assert.rejects(pending, { name: 'AbortError' });
     });
 });
+
+class TestImageData {
+    readonly data: Uint8ClampedArray;
+    readonly width: number;
+    readonly height: number;
+    constructor(data: Uint8ClampedArray, width: number, height: number) {
+        this.data = data;
+        this.width = width;
+        this.height = height;
+    }
+}
+
+async function withImageData(run: () => Promise<void>) {
+    const globals = globalThis as Record<string, unknown>;
+    const saved = globals.ImageData;
+    globals.ImageData = TestImageData;
+    try {
+        await run();
+    } finally {
+        globals.ImageData = saved;
+    }
+}
+
+test('adjustPixels copies the pixels to the worker and returns its adjusted frame', async () => {
+    await withImageData(() =>
+        withFakeWorker(async () => {
+            const client = createImageEditingClient();
+            const pixels = new Uint8ClampedArray([10, 20, 30, 255, 40, 50, 60, 255]);
+            const image = new TestImageData(pixels, 2, 1) as unknown as ImageData;
+            const adjustments = { exposure: 1 };
+            const pending = client.adjustPixels(image, adjustments, new AbortController().signal);
+            const worker = FakeWorker.last!;
+            const request = worker.posted.at(-1) as Extract<
+                ImageEditRequest,
+                { kind: 'adjust-pixels' }
+            >;
+            assert.equal(request.kind, 'adjust-pixels');
+            assert.deepEqual(request.adjustments, adjustments);
+            assert.notEqual(request.data, pixels, 'the caller keeps its pixels');
+            assert.deepEqual([...request.data], [...pixels]);
+
+            const adjusted = new Uint8ClampedArray([1, 2, 3, 255, 4, 5, 6, 255]);
+            worker.reply({ id: request.id, kind: 'adjust-pixels', data: adjusted });
+            const result = await pending;
+            assert.equal(result.width, 2);
+            assert.equal(result.height, 1);
+            assert.deepEqual([...result.data], [...adjusted]);
+            client.dispose();
+        })
+    );
+});
+
+test('adjustPixels runs on the main thread when the image worker crashes', async () => {
+    await withImageData(() =>
+        withFakeWorker(async () => {
+            const { applyAdjustments } = await import('../src/lib/applyAdjustments.ts');
+            const client = createImageEditingClient();
+            const pixels = new Uint8ClampedArray([200, 100, 50, 255, 0, 0, 0, 0]);
+            const image = new TestImageData(pixels, 2, 1) as unknown as ImageData;
+            const adjustments = { contrast: 40, saturation: -30 };
+            const pending = client.adjustPixels(image, adjustments, new AbortController().signal);
+            const worker = FakeWorker.last!;
+            (worker.onerror as (event: unknown) => void)({
+                message: 'worker crashed',
+                preventDefault() {},
+            });
+            const result = await pending;
+            assert.deepEqual(
+                [...result.data],
+                [...applyAdjustments(image, adjustments).data],
+                'the same pixels as the worker would give'
+            );
+            client.dispose();
+        })
+    );
+});

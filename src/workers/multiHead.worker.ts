@@ -12,6 +12,8 @@ import type {
     ColorFirstResult,
     MultiHeadColorMode,
 } from '../lib/multiHeadAnalysisColorFirst';
+import { workerErrorFields } from '../lib/messageError.ts';
+import type { MessageCode } from '../types';
 
 export interface MultiHeadWorkerRequest {
     id: number;
@@ -31,6 +33,8 @@ export interface MultiHeadWorkerResponse {
     id: number;
     result?: ColorFirstResult;
     error?: string;
+    /** The catalog code of `error`, when it has one. */
+    errorCode?: MessageCode;
 }
 
 self.onmessage = (e: MessageEvent<MultiHeadWorkerRequest>) => {
@@ -53,7 +57,7 @@ self.onmessage = (e: MessageEvent<MultiHeadWorkerRequest>) => {
     } catch (err) {
         const response: MultiHeadWorkerResponse = {
             id: req.id,
-            error: err instanceof Error ? err.message : String(err),
+            ...workerErrorFields(err),
         };
         self.postMessage(response);
     }

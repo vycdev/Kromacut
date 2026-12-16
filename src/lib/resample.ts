@@ -17,13 +17,13 @@ export function isResizeMode(value: unknown): value is ResizeMode {
     return value === 'smooth' || value === 'sharp';
 }
 
-export interface PixelImage {
+interface PixelImage {
     data: Uint8ClampedArray;
     width: number;
     height: number;
 }
 
-export interface ResampleOptions {
+interface ResampleOptions {
     /** Called between rows; awaiting it lets the browser paint. */
     yieldNow?: () => Promise<void> | void;
     onProgress?: (fraction: number) => void;

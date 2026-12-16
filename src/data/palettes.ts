@@ -1,15 +1,9 @@
-export type Palette = {
-    id: string;
-    label: string;
-    colors: string[];
-    size: number;
-    /** Dropdown grouping: downloaded supplier palettes; generic palettes leave this unset. */
-    group?: 'supplier';
-    /** Optional display names parallel to `colors` (supplier filament names). */
-    colorNames?: string[];
-};
+import type { Palette } from '../types/index.ts';
 
-export const PALETTES: Palette[] = [
+/** Defined in src/types so data and lib modules share it without an import cycle. */
+export type { Palette };
+
+const PALETTES: Palette[] = [
     { id: 'auto', label: 'Auto', colors: [], size: 0 },
 
     // Colored palettes grouped and ordered by size (ascending)

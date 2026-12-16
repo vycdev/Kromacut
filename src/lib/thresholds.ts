@@ -1,3 +1,5 @@
+import { formatHexRgb, parseHexRgb, srgbLuma } from './colorSpace.ts';
+
 export const MIN_THRESHOLD_COLORS = 2;
 export const MAX_THRESHOLD_COLORS = 64;
 /**
@@ -9,16 +11,16 @@ export const DEFAULT_THRESHOLD_COLORS: readonly string[] = ['#000000', '#808080'
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-function parseHex(hex: string) {
-    return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+function parseHex(hex: string): number[] {
+    return parseHexRgb(hex) ?? [0, 0, 0];
 }
 
 function toHex(rgb: number[]) {
-    return ('#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('')).toUpperCase();
+    return formatHexRgb(rgb[0], rgb[1], rgb[2]).toUpperCase();
 }
 
 function luminance(rgb: number[]) {
-    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    return srgbLuma(rgb[0], rgb[1], rgb[2]);
 }
 
 export function createThresholdLookup(thresholds: number[], colors: string[]) {
@@ -47,9 +49,7 @@ export function createThresholdLookup(thresholds: number[], colors: string[]) {
 /** Reuse the lookup across tiles; mutate RGB in place and preserve every alpha byte. */
 export function applyThresholdLookup(data: Uint8ClampedArray, lookup: Uint8ClampedArray) {
     for (let i = 0; i < data.length; i += 4) {
-        const brightness = Math.round(
-            0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]
-        );
+        const brightness = Math.round(srgbLuma(data[i], data[i + 1], data[i + 2]));
         const offset = brightness * 3;
         data[i] = lookup[offset];
         data[i + 1] = lookup[offset + 1];

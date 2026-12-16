@@ -46,7 +46,13 @@
         "smoothCaps": "正在生成平滑网格顶底面",
         "smoothCollectWalls": "正在收集平滑网格侧壁",
         "smoothWalls": "正在生成平滑网格侧壁",
-        "smoothComplete": "平滑网格几何已完成"
+        "smoothComplete": "平滑网格几何已完成",
+        "solidEdges": "正在追踪实体边缘",
+        "solidCaps": "正在生成实体顶底面",
+        "solidWalls": "正在生成实体侧壁",
+        "solidSplitWalls": "正在拆分实体侧壁",
+        "solidContacts": "正在分离实体接触处",
+        "solidComplete": "实体网格已完成"
     },
     "files": {
         "save": "保存{{format}}",
@@ -57,6 +63,7 @@
         "threeMf": "3MF 模型",
         "profile": "耗材配置",
         "palette": "调色板",
+        "project": "Kromacut 项目",
         "noImage": "没有可下载的图像",
         "imageFailed": "图像导出失败，请查看控制台了解详情。",
         "modelNotReady": "3D 模型尚未准备好",
@@ -69,6 +76,7 @@
         "modelXml": "无法编码完整的 3MF 模型 XML",
         "metadataFilename": "无效的 3MF 元数据文件名：{{name}}",
         "metadataType": "无效的 3MF 元数据内容类型：{{type}}",
+        "metadataReserved": "保留的 3MF 元数据文件名：{{name}}",
         "metadataDuplicate": "重复的 3MF 元数据文件名：{{name}}",
         "groupColorMissing": "导出组“{{name}}”缺少 kromacutFilamentHex",
         "groupColorsMixed": "导出组“{{name}}”包含多种耗材颜色"
@@ -173,6 +181,7 @@
         "opaqueFoundation": "可打印高度上限不足以容纳不透明底层。请增大最大高度，或选择遮盖距离更短的耗材。",
         "sliceGrid": "自动配色的最终叠层设置与要求的切片网格不匹配",
         "topology": "无法在保持拓扑结构的情况下对平滑顶底面进行三角剖分",
+        "flatPaintTopology": "无法在保持拓扑结构的情况下对像素（{{x}}, {{y}}）处的平面打印顶底面进行三角剖分",
         "repeatLimit": "优化器生成了 {{actual}} 次耗材重复使用，超过上限 {{limit}}",
         "detailDimensions": "可打印细节模拟要求尺寸为正整数",
         "detailPixels": "可打印细节模拟的 RGBA 数据与尺寸不符",

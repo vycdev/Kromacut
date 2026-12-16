@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { nextBestColor } from '../src/lib/nextBestColor.ts';
+import {
+    blendPair,
+    nextBestColor,
+    resolvePairOptics,
+    type PairOptics,
+} from '../src/lib/nextBestColor.ts';
+import { blendColors, hexToRgb } from '../src/lib/autoPaint.ts';
+import { channelHds, channelHdsForSubstrate } from '../src/lib/calibration.ts';
+import { createPriorEffectiveOpticsModel } from '../src/lib/effectiveOptics.ts';
+import {
+    appendColorStackLayer,
+    startColorStack,
+    type PrinterLayer,
+} from '../src/lib/multiHeadAnalysis.ts';
+import type { AppearanceEffectiveOpticsModelV1 } from '../src/types/appearance.ts';
 import type { Filament } from '../src/types/index.ts';
 
 function filament(id: string, color: string, td: number): Filament {
@@ -327,33 +341,33 @@ test('baselineAvgDeltaE is 0 when all swatches exactly match filaments', () => {
 // Hiding-distance semantics + linear-light blending
 // ---------------------------------------------------------------------------
 
-test('blendRgb composites in linear light like blendSrgbChannel', async () => {
-    const { blendRgb } = await import('../src/lib/nextBestColor.ts');
+function plainOptics(
+    color: { r: number; g: number; b: number },
+    hds: [number, number, number]
+): PairOptics {
+    return { color, hds, transmissionExponent: 1, substrateHdMultiplier: 1 };
+}
+
+test('blendPair composites in linear light like blendSrgbChannel', () => {
     // 50% transmission of white background through a black layer: the
     // linear-light midpoint re-encodes to ~188 sRGB, not the gamma midpoint 128.
     const halfTransmissionThickness = Math.log10(2); // t = 10^(-th/td) = 0.5 at td=1
-    const blended = blendRgb(
+    const blended = blendPair(
         { r: 255, g: 255, b: 255 },
-        { r: 0, g: 0, b: 0 },
-        1,
+        plainOptics({ r: 0, g: 0, b: 0 }, [1, 1, 1]),
         halfTransmissionThickness
     );
     assert.ok(Math.abs(blended.r - 188) < 1.5, `expected ~188, got ${blended.r}`);
     assert.ok(Math.abs(blended.g - blended.r) < 1e-9 && Math.abs(blended.b - blended.r) < 1e-9);
 });
 
-test('blendRgb applies per-channel hiding distances independently', async () => {
-    const { blendRgb } = await import('../src/lib/nextBestColor.ts');
+test('blendPair applies per-channel hiding distances independently', () => {
     const white = { r: 255, g: 255, b: 255 };
     const black = { r: 0, g: 0, b: 0 };
     const thickness = Math.log10(2);
-    // A uniform triple must match the scalar path exactly.
-    const scalar = blendRgb(white, black, 1, thickness);
-    const uniform = blendRgb(white, black, [1, 1, 1], thickness);
-    assert.deepEqual(uniform, scalar);
     // Asymmetric HDs: the channel with the smaller HD hides the background
     // faster, so it must come out darker than the more transmissive channel.
-    const asymmetric = blendRgb(white, black, [0.2, 1, 1], thickness);
+    const asymmetric = blendPair(white, plainOptics(black, [0.2, 1, 1]), thickness);
     assert.ok(
         asymmetric.r < asymmetric.g - 10,
         `expected r (HD 0.2) to hide faster than g (HD 1): got r=${asymmetric.r}, g=${asymmetric.g}`
@@ -361,13 +375,12 @@ test('blendRgb applies per-channel hiding distances independently', async () => 
     assert.ok(Math.abs(asymmetric.g - asymmetric.b) < 1e-9);
 });
 
-test('blendRgb treats zero or invalid hiding distances as immediately opaque', async () => {
-    const { blendRgb } = await import('../src/lib/nextBestColor.ts');
+test('blendPair treats zero or invalid hiding distances as immediately opaque', () => {
     const background = { r: 255, g: 255, b: 255 };
     const filament = { r: 20, g: 80, b: 140 };
 
-    assert.deepEqual(blendRgb(background, filament, 0, 0.2), filament);
-    assert.deepEqual(blendRgb(background, filament, [0.2, 0, 0.2], 0.2), filament);
+    assert.deepEqual(blendPair(background, plainOptics(filament, [0, 0, 0]), 0.2), filament);
+    assert.deepEqual(blendPair(background, plainOptics(filament, [0.2, 0, 0.2]), 0.2), filament);
 });
 
 test('measured calibration channels change the blend-aware baseline', () => {
@@ -429,4 +442,122 @@ test('recommended hiding distance is borrowed on the stored (frontlit) scale', (
         `candidate td ${r.candidate!.td} must be borrowed from an existing filament`
     );
     assert.ok(r.candidate!.td <= 2, 'td must be on the hiding-distance scale');
+});
+
+// ---------------------------------------------------------------------------
+// Agreement with Auto-paint's optical model
+// ---------------------------------------------------------------------------
+
+/** A Stack Matrix fit with a transmission exponent and substrate HD multipliers (#7). */
+function fittedProfile() {
+    const filaments = [
+        filament('black', '#000000', 0.1),
+        filament('grey', '#888844', 0.3),
+        filament('white', '#ffffff', 0.5),
+    ];
+    const prior = createPriorEffectiveOpticsModel(filaments);
+    const model: AppearanceEffectiveOpticsModelV1 = {
+        ...prior,
+        applied: true,
+        gateReason: 'applied',
+        filaments: prior.filaments.map((entry) =>
+            entry.filamentId === 'white'
+                ? {
+                      ...entry,
+                      effectiveOpaqueColor: [235, 240, 245],
+                      effectiveHdChannels: [1, 1.1, 1.2],
+                      transmissionExponent: 1.3,
+                  }
+                : entry
+        ),
+        substrateInteractions: [
+            {
+                foregroundFilamentId: 'white',
+                substrateFilamentId: 'grey',
+                hdMultiplier: 1.6,
+                sampleCount: 20,
+                maxObservedThickness: 0.25,
+            },
+        ],
+    };
+    return { filaments, model };
+}
+
+function printerLayer(index: number, fil: Filament, thickness: number): PrinterLayer {
+    return {
+        filamentIdx: index,
+        filamentId: fil.id,
+        filamentRgb: hexToRgb(fil.color),
+        td: fil.td,
+        thickness,
+        startZ: 0,
+    };
+}
+
+test('blendPair predicts the same colors as Auto-paint for a fitted profile', () => {
+    const { filaments, model } = fittedProfile();
+    const [, grey, white] = filaments;
+    const optics = resolvePairOptics(white, grey, model);
+    assert.equal(optics.transmissionExponent, 1.3);
+    assert.equal(optics.substrateHdMultiplier, 1.6);
+    const transition = optics.transition;
+    assert.ok(transition);
+    const [r, g, b] = transition.color;
+
+    // Auto-paint's per-layer stack: a grey foundation, then 0.05 mm white layers.
+    const state = startColorStack({ ...printerLayer(1, grey, 0.2), isFoundation: true });
+    const background = { ...state.color };
+    for (let layer = 1; layer <= 12; layer++) {
+        appendColorStackLayer(state, printerLayer(2, white, 0.05), model);
+        const thickness = Number((layer * 0.05).toFixed(8));
+        // Inside the measured support (≤ 0.25 mm) and beyond it.
+        assert.deepEqual(blendPair(background, optics, thickness), state.color, `${thickness} mm`);
+        if (thickness <= 0.25) {
+            // Within support this is Auto-paint's blendColors with the profile's exponent and
+            // substrate HD multiplier.
+            assert.deepEqual(
+                blendPair(background, optics, thickness),
+                blendColors(background, { r, g, b }, [1, 1.1, 1.2], thickness, 1.3, 1.6)
+            );
+        }
+    }
+});
+
+test('Next Best Color no longer drops the profile parameters Auto-paint blends with', () => {
+    const { filaments, model } = fittedProfile();
+    const [, grey, white] = filaments;
+    const background = hexToRgb(grey.color);
+    const fitted = blendPair(background, resolvePairOptics(white, grey, model), 0.15);
+    // The old blend ignored the exponent, the substrate multiplier and the fitted transition.
+    const dropped = blendColors(background, hexToRgb(white.color), channelHds(white), 0.15);
+    const gap = Math.max(
+        Math.abs(fitted.r - dropped.r),
+        Math.abs(fitted.g - dropped.g),
+        Math.abs(fitted.b - dropped.b)
+    );
+    assert.ok(gap > 5, `expected the fitted blend to differ, got ${gap}`);
+
+    // Pairs the profile has no evidence for, and pairs with a suggested candidate, use the
+    // prior Auto-paint starts from.
+    assert.equal(resolvePairOptics(grey, white, model).transition, undefined);
+    assert.deepEqual(resolvePairOptics({ color: '#123456', td: 0.4 }, white, model), {
+        color: hexToRgb('#123456'),
+        hds: [...channelHdsForSubstrate({ color: '#123456', td: 0.4 }, white.color)],
+        transmissionExponent: 1,
+        substrateHdMultiplier: 1,
+    });
+
+    const swatches = [
+        { hex: '#888844', count: 100 },
+        { hex: '#d0d4c0', count: 300 },
+        { hex: '#ff2020', count: 50 },
+    ];
+    const withProfile = nextBestColor(filaments, swatches, model);
+    const withoutProfile = nextBestColor(filaments, swatches);
+    assert.notEqual(withProfile.baselineAvgDeltaE, withoutProfile.baselineAvgDeltaE);
+    // An unapplied profile changes nothing: Auto-paint ignores it too.
+    assert.deepEqual(
+        nextBestColor(filaments, swatches, { ...model, applied: false }),
+        withoutProfile
+    );
 });

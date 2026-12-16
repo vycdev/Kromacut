@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
 import { makeRectsPngFile } from './helpers/testImages';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 import { currentSize } from './helpers/workspace';
 
 /** Hex codes of the swatches in display order. */
@@ -74,12 +75,12 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
 test('@smoke sorting the panel leaves 3D color order and heights alone', async ({ page }) => {
     // The panel sorts a copy; the shared swatches array and its indices are untouched, so 3D
     // mode sees the same colors in the same order with the same heights whatever is shown.
-    await page.addInitScript(() => {
+    await page.addInitScript((key) => {
         localStorage.setItem(
-            'kromacut.autopaint.v1',
+            key,
             JSON.stringify({ schemaVersion: 2, filaments: [], paintMode: 'manual' })
         );
-    });
+    }, STORAGE_KEYS.autoPaint);
     await openWithSample(page);
     await page.getByTestId('image-file-input').setInputFiles(await fourColors(page));
     await expect(currentSize(page)).toContainText('40x10');

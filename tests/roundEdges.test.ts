@@ -870,13 +870,20 @@ test('the progress label is catalogued for translation', async () => {
     const en = JSON.parse(readFileSync('src/locales/en/messages.json', 'utf8'));
     const de = JSON.parse(readFileSync('src/locales/de/messages.json', 'utf8'));
     assert.equal(en.progress.roundEdges, 'Rounding edges');
-    assert.ok(readFileSync('src/hooks/useRoundEdgesTool.ts', 'utf8').includes("'Rounding edges'"));
-    const { translateRuntimeMessage } = await import('../src/lib/runtimeMessages.ts');
+    assert.ok(
+        readFileSync('src/hooks/useRoundEdgesTool.ts', 'utf8').includes(
+            "messageCode('messages:progress.roundEdges')"
+        )
+    );
+    const { translateMessage } = await import('../src/lib/runtimeMessages.ts');
     const { i18n } = await import('../src/lib/i18n.ts');
     i18n.addResourceBundle('de', 'messages', de, true, true);
     await i18n.changeLanguage('de');
     try {
-        assert.equal(translateRuntimeMessage('Rounding edges'), de.progress.roundEdges);
+        assert.equal(
+            translateMessage({ key: 'messages:progress.roundEdges' }),
+            de.progress.roundEdges
+        );
     } finally {
         await i18n.changeLanguage('en');
     }

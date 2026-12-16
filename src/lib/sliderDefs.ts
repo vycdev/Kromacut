@@ -43,5 +43,3 @@ export const SLIDER_DEFS: SliderDef[] = [
     adjustment('tint', 'adjustments.tint', ''),
     adjustment('clarity', 'adjustments.clarity', ''),
 ];
-
-export default SLIDER_DEFS;

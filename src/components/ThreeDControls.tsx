@@ -12,20 +12,9 @@ import {
     multiHeadBuildSnapshot,
     singleHeadBuildSnapshot,
 } from '../lib/multiHeadBuild';
-import {
-    autoPaintResultMatchesSliceGrid,
-    autoPaintToSliceHeights,
-    normalizeSeparationMaxDeltaE,
-} from '../lib/autoPaint';
-import {
-    arePrintSettingsDefault,
-    loadPrintSettingsFromStorage,
-    savePrintSettingsToStorage,
-    type PrintSettings,
-    DEFAULT_PRINT_SETTINGS,
-    DEFAULT_EFFECTIVE_LINE_WIDTH,
-} from '../lib/printSettingsStorage';
-import { useFilaments } from '../hooks/useFilaments';
+import { autoPaintResultMatchesSliceGrid, autoPaintToSliceHeights } from '../lib/autoPaint';
+import { DEFAULT_BUILD_SETTINGS } from '../lib/buildSettings';
+import { useBuildSettings } from '../hooks/useBuildSettings';
 import { useProfileManager } from '../hooks/useProfileManager';
 import { useColorSlicing } from '../hooks/useColorSlicing';
 import { useSwapPlan } from '../hooks/useSwapPlan';
@@ -33,23 +22,19 @@ import { useAutoPaintWorker } from '../hooks/useAutoPaintWorker';
 import { usePrintableFeatureSimulation } from '../hooks/usePrintableFeatureSimulation';
 import { useMultiHeadWorker } from '../hooks/useMultiHeadWorker';
 import { useRegionStacksWorker } from '../hooks/useRegionStacksWorker';
-import { normalizeMaxFilamentsPerLayer } from '../lib/regionStacks';
 import {
     applyFillerToBuild,
     effectiveFillerFilamentId,
     resolveFillerChoice,
 } from '../lib/fillerFilament';
-import { baseLayerCount, describeBaseLayer, effectiveBaseFilamentId } from '../lib/baseLayer';
+import { baseLayerCount, effectiveBaseFilamentId } from '../lib/baseLayer';
 import { faceDownBaseExtraThickness } from '../lib/flatPaint';
+import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
 import type {
-    AutoPaintRepeatLimit,
-    AutoPaintTransitionOpacity,
     FillerResult,
     FillerSummary,
-    InstructionFiller,
     RegionStackPlan,
     Swatch,
-    SmoothMeshingStrength,
     ThreeDControlsStateShape,
 } from '../types';
 import PrintSettingsCard from './PrintSettingsCard';
@@ -60,14 +45,14 @@ import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
 import { scrollToTopWithin } from '../lib/scrollWithin';
 import { resultPredictionBasis } from '../lib/autoPaintResultSummary';
 import type { CalibrationSurface } from './FilamentCalibrationDialog';
-import type { ImageDimensions } from '../hooks/useSwatches';
+import type { ImageDimensions } from '../types/workspace';
 import { concealPrintableFeatureBuffers } from '../lib/printableFeatures.ts';
 import {
     createBuildRevision,
     shouldApplyInitialProfileFilaments,
 } from '../lib/threeDWorkLifecycle';
 import type { DesktopFileRequest } from '../lib/desktopFileInbox';
-import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
+import { printInstructionSettings } from '../lib/printInstructionSettings';
 import { DesktopProfileImport } from './DesktopProfileImport';
 
 // Re-export types for backward compatibility
@@ -82,24 +67,14 @@ interface ThreeDControlsProps {
     imageDimensions: ImageDimensions | null;
     /** Snapshot of the settings used for the model currently built in the preview/export pane. */
     builtState?: ThreeDControlsStateShape | null;
-    /** Whether the model currently built in the preview/export pane is a Flat Paint slab. */
-    builtFlatPaint?: boolean;
     /** What the built model's filler does, as the preview reported it. */
     builtFillerSummary?: FillerSummary | null;
     onChange?: (state: ThreeDControlsStateShape) => void;
     /**
-     * Called whenever non-build settings change so the parent can keep
-     * its snapshot current without triggering a 3D rebuild.
-     */
-    onSettingsChange?: (partial: Partial<ThreeDControlsStateShape>) => void;
-    /**
-     * Persisted state from a previous mount used to hydrate this component
-     * when the user switches away from 3D mode and comes back later.
+     * The last build request over the current settings. Its manual color heights and order
+     * restore the Manual tab when the controls remount; the settings come from the store.
      */
     persisted?: ThreeDControlsStateShape | null;
-    projectPrintSettings?: PrintSettings;
-    /** Whether `persisted.filaments` belongs to an authoritative saved or in-session workspace. */
-    hasAutoPaintWorkingState?: boolean;
     desktopProfileFile?: DesktopFileRequest | null;
     onDesktopFileFinished?: (id: number) => void;
     calibrationDialogOpen: boolean;
@@ -138,13 +113,9 @@ export default function ThreeDControls({
     imageCanvas,
     imageDimensions,
     builtState = null,
-    builtFlatPaint = false,
     builtFillerSummary = null,
     onChange,
-    onSettingsChange,
     persisted,
-    projectPrintSettings,
-    hasAutoPaintWorkingState = false,
     desktopProfileFile = null,
     onDesktopFileFinished,
     calibrationDialogOpen,
@@ -160,35 +131,35 @@ export default function ThreeDControls({
     onShowResults,
 }: ThreeDControlsProps) {
     const { t } = useTranslation('printing');
-    // --- Filaments ---
+    // --- Build settings, owned by the store App provides ---
+    const { settings, actions, hasWorkingStateRef } = useBuildSettings();
     const {
         filaments,
-        setFilaments,
-        addFilament,
-        addFilamentWithProps,
-        removeFilament: removeProfileFilament,
-        updateFilament,
-    } = useFilaments({
-        initial: persisted?.filaments?.length ? persisted.filaments : undefined,
-    });
-
-    // --- Filler for hidden material (#275); null is Auto ---
-    const [fillerFilamentId, setFillerFilamentId] = useState<string | null>(
-        persisted?.fillerFilamentId ?? null
-    );
-    // --- Fixed base layer under the Auto-paint stack (#95); null is None ---
-    const [baseFilamentId, setBaseFilamentId] = useState<string | null>(
-        persisted?.baseFilamentId ?? null
-    );
-    // A deleted filler falls back to Auto, a deleted base to None.
-    const removeFilament = useCallback(
-        (id: string) => {
-            removeProfileFilament(id);
-            setFillerFilamentId((current) => (current === id ? null : current));
-            setBaseFilamentId((current) => (current === id ? null : current));
-        },
-        [removeProfileFilament]
-    );
+        fillerFilamentId,
+        baseFilamentId,
+        layerHeight,
+        slicerFirstLayerHeight,
+        pixelSize,
+        smoothMeshingStrength,
+        paintMode,
+        autoPaintMaxHeight,
+        enhancedColorMatch,
+        preserveSeparation,
+        separationMaxDeltaE,
+        failOnSeparationError,
+        maxRepeatedSwaps,
+        transitionOpacity,
+        ditherLineWidth,
+        omitAtRiskPixels,
+        flatPaint,
+        flatPaintFaceUp,
+        regionStacks,
+        optimizerAlgorithm,
+        optimizerSeed,
+        regionWeightingMode,
+        multiHeadMode,
+    } = settings;
+    const { setFilaments, addFilamentWithProps } = actions;
     const effectiveFillerId = effectiveFillerFilamentId(fillerFilamentId, filaments);
     const effectiveBaseId = effectiveBaseFilamentId(baseFilamentId, filaments);
 
@@ -219,7 +190,7 @@ export default function ThreeDControls({
         if (
             profileManager.initialFilaments &&
             shouldApplyInitialProfileFilaments(
-                hasAutoPaintWorkingState,
+                hasWorkingStateRef.current,
                 profileManager.initialFilaments.length
             )
         ) {
@@ -228,6 +199,8 @@ export default function ThreeDControls({
         return null;
     });
     useEffect(() => {
+        // From now on the working filaments are this session's, whatever a profile holds.
+        hasWorkingStateRef.current = true;
         if (appliedProfileInit) {
             setFilaments(appliedProfileInit);
         }
@@ -235,252 +208,27 @@ export default function ThreeDControls({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const initialPaintMode = persisted?.paintMode ?? 'autopaint';
-    const initialFlatPaint = persisted?.flatPaint ?? false;
-
-    // --- Print Settings ---
-    const [initialPrintSettings] = useState(() => {
-        if (projectPrintSettings) return projectPrintSettings;
-        const stored = loadPrintSettingsFromStorage();
-        const storedSmoothMeshingStrength =
-            stored?.smoothMeshingStrength ??
-            persisted?.smoothMeshingStrength ??
-            DEFAULT_PRINT_SETTINGS.smoothMeshingStrength;
-        return {
-            layerHeight:
-                stored?.layerHeight ?? persisted?.layerHeight ?? DEFAULT_PRINT_SETTINGS.layerHeight,
-            slicerFirstLayerHeight:
-                stored?.slicerFirstLayerHeight ??
-                persisted?.slicerFirstLayerHeight ??
-                DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight,
-            pixelSize:
-                stored?.pixelSize ?? persisted?.pixelSize ?? DEFAULT_PRINT_SETTINGS.pixelSize,
-            smoothMeshingStrength: storedSmoothMeshingStrength,
-        };
-    });
-
-    const [layerHeight, setLayerHeight] = useState<number>(initialPrintSettings.layerHeight);
-    const [slicerFirstLayerHeight, setSlicerFirstLayerHeight] = useState<number>(
-        initialPrintSettings.slicerFirstLayerHeight
-    );
-    const [pixelSize, setPixelSize] = useState<number>(initialPrintSettings.pixelSize);
-    const [smoothMeshingStrength, setSmoothMeshingStrength] = useState<SmoothMeshingStrength>(
-        initialPrintSettings.smoothMeshingStrength
-    );
-    const calibrationLayerHeight =
-        persisted?.calibrationLayerHeight ?? initialPrintSettings.layerHeight;
-    const [paintMode, setPaintMode] = useState<'manual' | 'autopaint'>(initialPaintMode);
-    const [autoPaintMaxHeight, setAutoPaintMaxHeight] = useState<number | undefined>(
-        persisted?.autoPaintMaxHeight
-    );
-    const [enhancedColorMatch, setEnhancedColorMatch] = useState(
-        persisted?.enhancedColorMatch ?? false
-    );
-    const initialPreserveSeparation = persisted?.preserveSeparation ?? false;
-    const [preserveSeparation, setPreserveSeparation] = useState(initialPreserveSeparation);
-    const [separationMaxDeltaE, setSeparationMaxDeltaE] = useState(() =>
-        normalizeSeparationMaxDeltaE(persisted?.separationMaxDeltaE)
-    );
-    const [failOnSeparationError, setFailOnSeparationError] = useState(
-        persisted?.failOnSeparationError !== false
-    );
-    const [maxRepeatedSwaps, setMaxRepeatedSwaps] = useState<AutoPaintRepeatLimit>(
-        persisted?.maxRepeatedSwaps ?? (persisted?.allowRepeatedSwaps ? 4 : 0)
-    );
-    const [transitionOpacity, setTransitionOpacity] = useState<AutoPaintTransitionOpacity>(
-        persisted?.transitionOpacity ?? 0.9
-    );
-    const [heightDithering, setHeightDithering] = useState(
-        initialPreserveSeparation ? false : (persisted?.heightDithering ?? false)
-    );
-    const [ditherLineWidth, setDitherLineWidth] = useState(
-        persisted?.ditherLineWidth ?? DEFAULT_EFFECTIVE_LINE_WIDTH
-    );
-    const [omitAtRiskPixels, setOmitAtRiskPixels] = useState(persisted?.omitAtRiskPixels ?? false);
-    const [flatPaint, setFlatPaint] = useState(initialFlatPaint);
-    const [flatPaintFaceUp, setFlatPaintFaceUp] = useState(persisted?.flatPaintFaceUp ?? false);
-    // Settings saved with Multi-head on load with Per-region stacks off, as
-    // the toggles allow.
-    const [regionStacks, setRegionStacks] = useState(
-        persisted?.regionStacks === true && persisted?.multiHeadMode !== true
-    );
-    const [regionStacksMaxFilaments, setRegionStacksMaxFilaments] = useState(() =>
-        normalizeMaxFilamentsPerLayer(persisted?.regionStacksMaxFilaments)
-    );
     const [regionStacksNotice, setRegionStacksNotice] = useState(false);
     // The result whose Per-region stacks plan failed, so a newer result is not assumed to fail too.
     const [regionStacksFallbackFor, setRegionStacksFallbackFor] = useState<string | undefined>();
-
-    // --- Optimizer Options ---
-    const [optimizerAlgorithm, setOptimizerAlgorithm] = useState<
-        'fast' | 'balanced' | 'thorough' | 'deep' | 'exact'
-    >(persisted?.optimizerAlgorithm ?? 'balanced');
-    const [optimizerSeed, setOptimizerSeed] = useState<number | undefined>(
-        persisted?.optimizerSeed
-    );
-    const [regionWeightingMode, setRegionWeightingMode] = useState<'uniform' | 'center' | 'edge'>(
-        persisted?.regionWeightingMode ?? 'uniform'
-    );
-
-    // --- Multi-head mode ---
-    const [multiHeadMode, setMultiHeadMode] = useState(persisted?.multiHeadMode ?? false);
-    const [multiHeadCount, setMultiHeadCount] = useState(persisted?.multiHeadCount ?? 4);
-    const [multiHeadSearchDepth, setMultiHeadSearchDepth] = useState<
-        'fast' | 'balanced' | 'thorough'
-    >(persisted?.multiHeadSearchDepth ?? 'balanced');
-    const [multiHeadColorMode, setMultiHeadColorMode] = useState<'luminance' | 'color'>(
-        persisted?.multiHeadColorMode ?? 'luminance'
-    );
     // Store translation keys so fallback notices follow the current UI language.
     const [multiHeadNotice, setMultiHeadNotice] = useState<{
         key: 'multiHead.noLayoutFallback' | 'multiHead.analysisFailedFallback';
         heads: number;
     }>();
-
-    const handleEnhancedColorMatchChange = useCallback((v: boolean) => {
-        setEnhancedColorMatch(v);
-        if (!v) {
-            setPreserveSeparation(false);
-            setHeightDithering(false);
+    // A build's fallback notice describes the mode it ran in: switching Multi-head or Per-region
+    // stacks clears it, and turning Per-region stacks on clears the Multi-head notice.
+    const [noticeModes, setNoticeModes] = useState({ multiHeadMode, regionStacks });
+    if (noticeModes.multiHeadMode !== multiHeadMode || noticeModes.regionStacks !== regionStacks) {
+        if (noticeModes.multiHeadMode !== multiHeadMode) setMultiHeadNotice(undefined);
+        if (noticeModes.regionStacks !== regionStacks) {
+            setRegionStacksNotice(false);
+            if (regionStacks) setMultiHeadNotice(undefined);
         }
-    }, []);
-
-    const handlePreserveSeparationChange = useCallback((enabled: boolean) => {
-        setPreserveSeparation(enabled);
-        if (enabled) {
-            setHeightDithering(false);
-        }
-    }, []);
-
-    const handleHeightDitheringChange = useCallback((enabled: boolean) => {
-        setHeightDithering(enabled);
-        if (enabled) {
-            setPreserveSeparation(false);
-        }
-    }, []);
+        setNoticeModes({ multiHeadMode, regionStacks });
+    }
 
     const flatPaintActive = paintMode === 'autopaint' && flatPaint;
-
-    // Flat Paint and Multi-head mode are mutually exclusive: the Flat Paint
-    // geometry path ignores multi-head nozzle assignments, so a schedule built
-    // for the stepped stack would misassign heads on export. Enabling either
-    // turns the other off.
-    const handleFlatPaintChange = useCallback((enabled: boolean) => {
-        setFlatPaint(enabled);
-        if (enabled) {
-            setMultiHeadMode(false);
-        }
-    }, []);
-
-    const handleMultiHeadModeChange = useCallback((enabled: boolean) => {
-        setMultiHeadMode(enabled);
-        setMultiHeadNotice(undefined);
-        if (enabled) {
-            setFlatPaint(false);
-            setRegionStacks(false);
-        }
-    }, []);
-
-    // Per-region stacks replace the shared sequence that multi-head routes
-    // through, so the two modes are mutually exclusive. Preserve color
-    // separation still applies: the planner keeps separated colors apart.
-    const handleRegionStacksChange = useCallback((enabled: boolean) => {
-        setRegionStacks(enabled);
-        setRegionStacksNotice(false);
-        if (enabled) {
-            setMultiHeadMode(false);
-            setMultiHeadNotice(undefined);
-        }
-    }, []);
-
-    const workingSettings = useMemo(
-        () => ({
-            paintMode,
-            filaments,
-            autoPaintMaxHeight,
-            calibrationLayerHeight,
-            enhancedColorMatch,
-            preserveSeparation,
-            separationMaxDeltaE,
-            failOnSeparationError,
-            maxRepeatedSwaps,
-            transitionOpacity,
-            heightDithering,
-            ditherLineWidth,
-            omitAtRiskPixels,
-            flatPaint,
-            flatPaintFaceUp,
-            regionStacks,
-            regionStacksMaxFilaments,
-            optimizerAlgorithm,
-            optimizerSeed,
-            regionWeightingMode,
-            layerHeight,
-            slicerFirstLayerHeight,
-            pixelSize,
-            smoothMeshingStrength,
-            multiHeadMode,
-            multiHeadCount,
-            multiHeadSearchDepth,
-            multiHeadColorMode,
-            fillerFilamentId,
-            baseFilamentId,
-        }),
-        [
-            paintMode,
-            filaments,
-            autoPaintMaxHeight,
-            calibrationLayerHeight,
-            enhancedColorMatch,
-            preserveSeparation,
-            separationMaxDeltaE,
-            failOnSeparationError,
-            maxRepeatedSwaps,
-            transitionOpacity,
-            heightDithering,
-            ditherLineWidth,
-            omitAtRiskPixels,
-            flatPaint,
-            flatPaintFaceUp,
-            regionStacks,
-            regionStacksMaxFilaments,
-            optimizerAlgorithm,
-            optimizerSeed,
-            regionWeightingMode,
-            layerHeight,
-            slicerFirstLayerHeight,
-            pixelSize,
-            smoothMeshingStrength,
-            multiHeadMode,
-            multiHeadCount,
-            multiHeadSearchDepth,
-            multiHeadColorMode,
-            fillerFilamentId,
-            baseFilamentId,
-        ]
-    );
-
-    // Sync non-build settings to parent so persisted stays current across mode switches
-    useEffect(() => {
-        onSettingsChange?.(workingSettings);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [workingSettings]);
-
-    useEffect(() => {
-        if (projectPrintSettings) return;
-        savePrintSettingsToStorage({
-            layerHeight,
-            slicerFirstLayerHeight,
-            pixelSize,
-            smoothMeshingStrength,
-        });
-    }, [
-        layerHeight,
-        slicerFirstLayerHeight,
-        pixelSize,
-        smoothMeshingStrength,
-        projectPrintSettings,
-    ]);
 
     // --- Color Slicing ---
     const {
@@ -500,17 +248,14 @@ export default function ThreeDControls({
         persisted,
     });
 
+    const { resetPrintSettings } = actions;
     const handleResetPrintSettings = useCallback(() => {
-        setLayerHeight(DEFAULT_PRINT_SETTINGS.layerHeight);
-        setSlicerFirstLayerHeight(DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight);
-        setPixelSize(DEFAULT_PRINT_SETTINGS.pixelSize);
-        setSmoothMeshingStrength(DEFAULT_PRINT_SETTINGS.smoothMeshingStrength);
-        setDitherLineWidth(DEFAULT_EFFECTIVE_LINE_WIDTH);
+        resetPrintSettings();
         resetHeightsToValues(
-            DEFAULT_PRINT_SETTINGS.layerHeight,
-            DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight
+            DEFAULT_BUILD_SETTINGS.layerHeight,
+            DEFAULT_BUILD_SETTINGS.slicerFirstLayerHeight
         );
-    }, [resetHeightsToValues]);
+    }, [resetPrintSettings, resetHeightsToValues]);
 
     // --- Printable-feature simulation (shared by scoring, preview, and geometry) ---
     const {
@@ -661,27 +406,56 @@ export default function ThreeDControls({
         slicerFirstLayerHeight,
     ]);
 
-    const instructionPaintMode = builtState?.paintMode ?? paintMode;
-    const instructionAutoPaintResult = builtState?.autoPaintResult ?? autoPaintResult;
-    const instructionColorOrder = builtState?.colorOrder ?? colorOrder;
-    const instructionColorSliceHeights = builtState?.colorSliceHeights ?? colorSliceHeights;
-    const instructionFiltered = builtState?.filteredSwatches ?? filtered;
-    const instructionLayerHeight = builtState?.layerHeight ?? layerHeight;
-    // The plan and instructions name the first layer the model is built on (#195).
-    const instructionSlicerFirstLayerHeight = printableFirstLayerHeight(
-        instructionLayerHeight,
-        builtState?.slicerFirstLayerHeight ?? slicerFirstLayerHeight
+    // What Print Instructions describe: the built model, or the working settings before a
+    // build. The command line derives them with the same helper.
+    const instructionSettings = useMemo(
+        () =>
+            printInstructionSettings(
+                builtState,
+                {
+                    paintMode,
+                    autoPaintResult,
+                    colorOrder,
+                    colorSliceHeights,
+                    filtered,
+                    filaments,
+                    layerHeight,
+                    slicerFirstLayerHeight,
+                    flatPaint: flatPaintActive,
+                    flatPaintFaceUp,
+                    regionStacks,
+                    multiHeadMode,
+                    smoothMeshingStrength,
+                },
+                builtFillerSummary
+            ),
+        [
+            builtState,
+            builtFillerSummary,
+            paintMode,
+            autoPaintResult,
+            colorOrder,
+            colorSliceHeights,
+            filtered,
+            filaments,
+            layerHeight,
+            slicerFirstLayerHeight,
+            flatPaintActive,
+            flatPaintFaceUp,
+            regionStacks,
+            multiHeadMode,
+            smoothMeshingStrength,
+        ]
     );
-    const instructionFlatPaint = builtState ? builtFlatPaint : flatPaintActive;
-    const instructionMultiHeadMode = builtState
-        ? !!builtState.multiHeadMode && instructionPaintMode === 'autopaint'
-        : multiHeadMode && paintMode === 'autopaint';
-    const instructionRegionStacks = builtState
-        ? !!builtState.regionStackPlan && instructionPaintMode === 'autopaint'
-        : regionStacks && !multiHeadMode && paintMode === 'autopaint';
-    const instructionFlatPaintFaceUp = builtState
-        ? !!builtState.flatPaintFaceUp
-        : flatPaintActive && flatPaintFaceUp;
+    const instructionPaintMode = instructionSettings.paintMode;
+    const instructionAutoPaintResult = instructionSettings.autoPaintResult;
+    const instructionColorOrder = instructionSettings.colorOrder;
+    const instructionLayerHeight = instructionSettings.layerHeight;
+    const instructionSlicerFirstLayerHeight = instructionSettings.slicerFirstLayerHeight;
+    const instructionFlatPaint = !!instructionSettings.flatPaint;
+    const instructionMultiHeadMode = !!instructionSettings.multiHeadMode;
+    const instructionRegionStacks = !!instructionSettings.regionStacks;
+    const instructionFlatPaintFaceUp = !!instructionSettings.flatPaintFaceUp;
     const instructionColorCount =
         instructionPaintMode === 'autopaint'
             ? (instructionAutoPaintResult?.layers.length ?? 0)
@@ -693,27 +467,8 @@ export default function ThreeDControls({
     // reported one: there may be no filaments yet, or it is still waiting to run.
     const autoPaintInstructionsPending = !instructionAvailable && !builtState && !autoPaintError;
 
-    // The built model's filler, with what it does once the preview reports it.
-    const instructionBaseLayer = useMemo(
-        () =>
-            instructionPaintMode === 'autopaint'
-                ? describeBaseLayer(
-                      instructionAutoPaintResult?.finalStack,
-                      builtState?.filaments ?? filaments
-                  )
-                : undefined,
-        [instructionPaintMode, instructionAutoPaintResult, builtState, filaments]
-    );
-    const instructionFiller: InstructionFiller | undefined =
-        builtState?.paintMode === 'autopaint' && builtState.builtFiller
-            ? {
-                  ...builtState.builtFiller,
-                  summary:
-                      builtFillerSummary?.filamentId === builtState.builtFiller.filamentId
-                          ? builtFillerSummary
-                          : undefined,
-              }
-            : undefined;
+    const instructionBaseLayer = instructionSettings.baseLayer;
+    const instructionFiller = instructionSettings.filler;
     // The filler a build would apply: null for Auto, and for the stack's own
     // foundation filament, which prints the same model as Auto.
     const resolvedFillerId =
@@ -731,30 +486,7 @@ export default function ThreeDControls({
             : { status: 'pending' };
 
     // --- Swap Plan ---
-    const { swapPlan, multiHeadPlan, copied, copyToClipboard } = useSwapPlan({
-        colorOrder: instructionColorOrder,
-        colorSliceHeights: instructionColorSliceHeights,
-        filtered: instructionFiltered,
-        layerHeight: instructionLayerHeight,
-        slicerFirstLayerHeight: instructionSlicerFirstLayerHeight,
-        paintMode: instructionPaintMode,
-        autoPaintResult: instructionAutoPaintResult,
-        multiHeadWindows: builtState?.multiHeadMode ? builtState.multiHeadWindows : undefined,
-        patchedTransitionZones: builtState?.multiHeadMode
-            ? builtState.patchedTransitionZones
-            : undefined,
-        nozzleAssignments: builtState?.multiHeadMode ? builtState.nozzleAssignments : undefined,
-        windowRunFilaments: builtState?.multiHeadMode ? builtState.windowRunFilaments : undefined,
-        nonWindowedRanges: builtState?.multiHeadMode ? builtState.nonWindowedRanges : undefined,
-        filaments: builtState?.filaments ?? filaments,
-        multiHeadMode: instructionMultiHeadMode,
-        flatPaint: instructionFlatPaint,
-        flatPaintFaceUp: instructionFlatPaintFaceUp,
-        regionStacks: instructionRegionStacks,
-        smoothMeshingStrength: builtState?.smoothMeshingStrength ?? smoothMeshingStrength,
-        filler: instructionFiller,
-        baseLayer: instructionBaseLayer,
-    });
+    const { swapPlan, multiHeadPlan, copied, copyToClipboard } = useSwapPlan(instructionSettings);
 
     // --- Apply handler ---
     const handleApply = useCallback(async () => {
@@ -776,7 +508,7 @@ export default function ThreeDControls({
             regionStacks,
             regionStacksMaxFilaments,
             slicerFirstLayerHeight,
-        } = workingSettings;
+        } = settings;
 
         setMultiHeadNotice(undefined);
         setRegionStacksNotice(false);
@@ -871,7 +603,7 @@ export default function ThreeDControls({
             }
             const routed = multiHeadBuildSnapshot(
                 {
-                    ...workingSettings,
+                    ...settings,
                     colorSliceHeights: autoPaintSliceData.colorSliceHeights,
                     colorOrder: autoPaintSliceData.colorOrder,
                     filteredSwatches: autoPaintSliceData.virtualSwatches,
@@ -905,7 +637,7 @@ export default function ThreeDControls({
         onChange(
             applyFillerToBuild(
                 singleHeadBuildSnapshot({
-                    ...workingSettings,
+                    ...settings,
                     colorSliceHeights,
                     colorOrder,
                     filteredSwatches: filtered,
@@ -916,7 +648,7 @@ export default function ThreeDControls({
         onChange,
         imageCanvas,
         buildRevision,
-        workingSettings,
+        settings,
         multiHeadAnalysisCache,
         resolvedFillerId,
         colorSliceHeights,
@@ -1102,7 +834,7 @@ export default function ThreeDControls({
                         (!profileManager.activeProfileId && filaments.length > 0)
                     }
                     importText={profileManager.importText}
-                    onImported={() => setPaintMode('autopaint')}
+                    onImported={() => actions.setPaintMode('autopaint')}
                     onFinished={onDesktopFileFinished}
                 />
             )}
@@ -1171,11 +903,13 @@ export default function ThreeDControls({
                         variant="outline"
                         size="sm"
                         className="h-auto min-h-8 whitespace-normal"
-                        onClick={() => {
-                            setOptimizerAlgorithm('fast');
-                            setTransitionOpacity(0.8);
-                            setMaxRepeatedSwaps(0);
-                        }}
+                        onClick={() =>
+                            actions.change({
+                                optimizerAlgorithm: 'fast',
+                                transitionOpacity: 0.8,
+                                maxRepeatedSwaps: 0,
+                            })
+                        }
                     >
                         {t('threeDControls.useFastCompact')}
                     </Button>
@@ -1189,33 +923,14 @@ export default function ThreeDControls({
 
             {/* Printing Parameters Card */}
             <PrintSettingsCard
-                layerHeight={layerHeight}
-                slicerFirstLayerHeight={slicerFirstLayerHeight}
-                pixelSize={pixelSize}
-                effectiveLineWidth={ditherLineWidth}
                 modelSizeEstimate={modelSizeEstimate}
-                smoothMeshingStrength={smoothMeshingStrength}
-                onLayerHeightChange={setLayerHeight}
-                onSlicerFirstLayerHeightChange={setSlicerFirstLayerHeight}
-                onPixelSizeChange={setPixelSize}
-                onEffectiveLineWidthChange={setDitherLineWidth}
-                onSmoothMeshingStrengthChange={setSmoothMeshingStrength}
                 onReset={handleResetPrintSettings}
-                allDefault={
-                    ditherLineWidth === DEFAULT_EFFECTIVE_LINE_WIDTH &&
-                    arePrintSettingsDefault({
-                        layerHeight,
-                        slicerFirstLayerHeight,
-                        pixelSize,
-                        smoothMeshingStrength,
-                    })
-                }
             />
 
             {/* Paint Mode Tabs */}
             <Tabs
                 value={paintMode}
-                onValueChange={(v) => setPaintMode(v as 'manual' | 'autopaint')}
+                onValueChange={(v) => actions.setPaintMode(v as 'manual' | 'autopaint')}
             >
                 <TabsList className="w-full">
                     <TabsTrigger value="autopaint" className="flex-1">
@@ -1234,69 +949,18 @@ export default function ThreeDControls({
                     calibrationInitialFilamentId={calibrationInitialFilamentId}
                     onCalibrationDialogOpenChange={handleCalibrationDialogOpenChange}
                     onCalibrateFilament={openFilamentCalibration}
-                    filaments={filaments}
-                    addFilament={addFilament}
-                    removeFilament={removeFilament}
-                    updateFilament={updateFilament}
                     profileManager={profileManager}
-                    autoPaintMaxHeight={autoPaintMaxHeight}
-                    setAutoPaintMaxHeight={setAutoPaintMaxHeight}
                     autoPaintResult={autoPaintResult}
                     isComputing={isAutoPaintComputing}
                     progress={autoPaintProgress}
                     error={autoPaintError}
                     printableFeatureSimulation={printableFeatureSimulation}
                     printableFeatureIsComputing={isPrintableFeatureComputing}
-                    printLayerHeight={layerHeight}
-                    calibrationLayerHeight={calibrationLayerHeight}
-                    firstLayerHeight={slicerFirstLayerHeight}
                     filteredCount={printableSwatches.length}
                     paletteProofImageCanvas={imageCanvas}
-                    enhancedColorMatch={enhancedColorMatch}
-                    setEnhancedColorMatch={handleEnhancedColorMatchChange}
-                    preserveSeparation={preserveSeparation}
-                    setPreserveSeparation={handlePreserveSeparationChange}
-                    separationMaxDeltaE={separationMaxDeltaE}
-                    setSeparationMaxDeltaE={setSeparationMaxDeltaE}
-                    failOnSeparationError={failOnSeparationError}
-                    setFailOnSeparationError={setFailOnSeparationError}
-                    maxRepeatedSwaps={maxRepeatedSwaps}
-                    setMaxRepeatedSwaps={setMaxRepeatedSwaps}
-                    transitionOpacity={transitionOpacity}
-                    setTransitionOpacity={setTransitionOpacity}
-                    heightDithering={heightDithering}
-                    setHeightDithering={handleHeightDitheringChange}
-                    omitAtRiskPixels={omitAtRiskPixels}
-                    setOmitAtRiskPixels={setOmitAtRiskPixels}
-                    flatPaint={flatPaint}
-                    setFlatPaint={handleFlatPaintChange}
-                    flatPaintFaceUp={flatPaintFaceUp}
-                    setFlatPaintFaceUp={setFlatPaintFaceUp}
-                    regionStacks={regionStacks}
-                    setRegionStacks={handleRegionStacksChange}
-                    regionStacksMaxFilaments={regionStacksMaxFilaments}
-                    setRegionStacksMaxFilaments={setRegionStacksMaxFilaments}
                     regionStacksNotice={
                         regionStacksNotice ? t('autoPaintTab.regionStacksFallback') : undefined
                     }
-                    optimizerAlgorithm={optimizerAlgorithm}
-                    setOptimizerAlgorithm={setOptimizerAlgorithm}
-                    optimizerSeed={optimizerSeed}
-                    setOptimizerSeed={setOptimizerSeed}
-                    regionWeightingMode={regionWeightingMode}
-                    setRegionWeightingMode={setRegionWeightingMode}
-                    multiHeadMode={multiHeadMode}
-                    setMultiHeadMode={handleMultiHeadModeChange}
-                    multiHeadCount={multiHeadCount}
-                    setMultiHeadCount={setMultiHeadCount}
-                    multiHeadSearchDepth={multiHeadSearchDepth}
-                    setMultiHeadSearchDepth={setMultiHeadSearchDepth}
-                    multiHeadColorMode={multiHeadColorMode}
-                    setMultiHeadColorMode={setMultiHeadColorMode}
-                    fillerFilamentId={effectiveFillerId}
-                    setFillerFilamentId={setFillerFilamentId}
-                    baseFilamentId={effectiveBaseId}
-                    setBaseFilamentId={setBaseFilamentId}
                     fillerResult={fillerResult}
                     onShowSeparationDetails={onShowResults ? showSeparationDetails : undefined}
                     multiHeadNotice={
@@ -1357,7 +1021,10 @@ export default function ThreeDControls({
                                             const val = colorSliceHeights[fi] ?? layerHeight;
                                             const isFirst = idx === 0;
                                             const minForRow = isFirst
-                                                ? Math.max(layerHeight, slicerFirstLayerHeight)
+                                                ? printableFirstLayerHeight(
+                                                      layerHeight,
+                                                      slicerFirstLayerHeight
+                                                  )
                                                 : layerHeight;
                                             return (
                                                 <ThreeDColorRow

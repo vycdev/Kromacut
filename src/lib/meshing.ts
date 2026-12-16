@@ -1,5 +1,5 @@
 import { ShapeUtils, Vector2 } from 'three';
-import type { SmoothMeshingStrength } from '../types/index.ts';
+import type { MessageCode, SmoothMeshingStrength } from '../types/index.ts';
 import {
     traceMaskBoundarySteps,
     triangulateCapRegion,
@@ -7,6 +7,9 @@ import {
     type CapPolygon,
     type MaskBoundary,
 } from './capRegions.ts';
+import { messageCode } from './messageCode.ts';
+import { MessageError } from './messageError.ts';
+import { nextAnimationFrame } from './yield.ts';
 
 export interface MeshData {
     positions: Float32Array;
@@ -31,7 +34,8 @@ export interface MeshProgress {
         | 'rectangles'
         | 'caps'
         | 'walls';
-    label: string;
+    /** What the stage shows: one shared code per stage. */
+    label: MessageCode;
     progress: number;
 }
 
@@ -158,9 +162,30 @@ function countActivePixels(activePixels: PixelMask) {
     return activePixelCount;
 }
 
-function meshLabel(mesher: 'greedy' | 'smooth', label: string) {
-    return mesher === 'smooth' ? label.replace('mesh', 'smooth mesh') : label;
+/** What each meshing stage shows, for the greedy and the smooth mesher. */
+const MESH_STEPS: Record<MeshMetrics['mesher'], Record<MeshStage, MessageCode>> = {
+    greedy: {
+        rectangles: messageCode('messages:progress.meshRectangles'),
+        caps: messageCode('messages:progress.meshCaps'),
+        collectWalls: messageCode('messages:progress.meshCollectWalls'),
+        walls: messageCode('messages:progress.meshWalls'),
+        complete: messageCode('messages:progress.meshComplete'),
+    },
+    smooth: {
+        rectangles: messageCode('messages:progress.smoothRectangles'),
+        caps: messageCode('messages:progress.smoothCaps'),
+        collectWalls: messageCode('messages:progress.smoothCollectWalls'),
+        walls: messageCode('messages:progress.smoothWalls'),
+        complete: messageCode('messages:progress.smoothComplete'),
+    },
+};
+type MeshStage = 'rectangles' | 'caps' | 'collectWalls' | 'walls' | 'complete';
+
+/** The label a mesher reports for one of its stages. */
+export function meshStepLabel(mesher: MeshMetrics['mesher'], stage: MeshStage): MessageCode {
+    return MESH_STEPS[mesher][stage];
 }
+const SMOOTHING_STEP = messageCode('printing:threeDView.generatingSmoothMesh');
 
 function triangleArea2(a: Vector2, b: Vector2, c: Vector2) {
     return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
@@ -591,18 +616,13 @@ export async function createBoundaryVertexMapperAsync(
 ): Promise<GridVertexMapper> {
     const work = relaxBoundaryVertices(boundaryNeighbors, width, height, strength, pinJunctions);
     const yieldIntervalMs = options.yieldIntervalMs ?? 8;
-    const yieldControl =
-        options.onYield ??
-        (() =>
-            new Promise<void>((resolve) => {
-                requestAnimationFrame(() => resolve());
-            }));
+    const yieldControl = options.onYield ?? nextAnimationFrame;
     let lastYield = performance.now();
     let step = work.next();
     while (!step.done) {
         options.onProgress?.({
             phase: 'smoothing',
-            label: 'Generating smooth mesh',
+            label: SMOOTHING_STEP,
             progress: step.value,
         });
         if (performance.now() - lastYield >= yieldIntervalMs) {
@@ -678,12 +698,7 @@ async function generateGridMesh(
     let vertCount = 0;
     const activePixelCount = countActivePixels(activePixels);
     const yieldIntervalMs = options.yieldIntervalMs ?? 8;
-    const yieldControl =
-        options.onYield ??
-        (() =>
-            new Promise<void>((resolve) => {
-                requestAnimationFrame(() => resolve());
-            }));
+    const yieldControl = options.onYield ?? nextAnimationFrame;
     let lastYield = performance.now();
     let lastReportedProgress = 0;
     const reportProgress = (progress: MeshProgress) => {
@@ -743,7 +758,7 @@ async function generateGridMesh(
     const visited = new Uint8Array(width * height);
     reportProgress({
         phase: 'rectangles',
-        label: meshLabel(options.mesher, 'Finding mesh rectangles'),
+        label: MESH_STEPS[options.mesher].rectangles,
         progress: 0,
     });
 
@@ -785,7 +800,7 @@ async function generateGridMesh(
         }
         reportProgress({
             phase: 'rectangles',
-            label: meshLabel(options.mesher, 'Finding mesh rectangles'),
+            label: MESH_STEPS[options.mesher].rectangles,
             progress: progressInUnitSpan(y, height, 0, 0.28),
         });
         await maybeYield();
@@ -814,7 +829,7 @@ async function generateGridMesh(
 
     reportProgress({
         phase: 'caps',
-        label: meshLabel(options.mesher, 'Building mesh caps'),
+        label: MESH_STEPS[options.mesher].caps,
         progress: 0.42,
     });
 
@@ -927,7 +942,7 @@ async function generateGridMesh(
             ? triangulateBoundaryPreservingVertices(facePoints, roundedFacePoints, capAreaEpsilon)
             : ShapeUtils.triangulateShape(facePoints, []);
         if (!faces) {
-            throw new Error('Unable to triangulate a smoothed cap without breaking topology');
+            throw new MessageError('messages:model.topology');
         }
 
         for (const [a, b, c] of faces) {
@@ -961,10 +976,7 @@ async function generateGridMesh(
 
     reportProgress({
         phase: 'walls',
-        label:
-            options.mesher === 'smooth'
-                ? 'Smooth mesh geometry complete'
-                : 'Mesh geometry complete',
+        label: MESH_STEPS[options.mesher].complete,
         progress: 1,
     });
 
@@ -1048,7 +1060,7 @@ async function generateGridMesh(
 
         reportProgress({
             phase: 'caps',
-            label: meshLabel(options.mesher, 'Building mesh caps'),
+            label: MESH_STEPS[options.mesher].caps,
             progress: 0.5,
         });
         for (let region = 0; region < regionCount; region++) {
@@ -1096,7 +1108,7 @@ async function generateGridMesh(
             }
             reportProgress({
                 phase: 'caps',
-                label: meshLabel(options.mesher, 'Building mesh caps'),
+                label: MESH_STEPS[options.mesher].caps,
                 progress: progressInUnitSpan(region, regionCount, 0.5, 0.5),
             });
             await maybeYield();
@@ -1112,7 +1124,7 @@ async function generateGridMesh(
 
         reportProgress({
             phase: 'walls',
-            label: meshLabel(options.mesher, 'Collecting mesh walls'),
+            label: MESH_STEPS[options.mesher].collectWalls,
             progress: 0.62,
         });
 
@@ -1142,7 +1154,7 @@ async function generateGridMesh(
 
         reportProgress({
             phase: 'walls',
-            label: meshLabel(options.mesher, 'Building mesh walls'),
+            label: MESH_STEPS[options.mesher].walls,
             progress: 0.8,
         });
 

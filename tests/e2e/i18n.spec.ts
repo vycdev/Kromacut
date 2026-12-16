@@ -10,6 +10,7 @@ import {
 import { build3DModel, buildHistoryCount, downloadModelFile } from './helpers/model3d';
 import { requirePlaywrightConfig } from './helpers/playwrightConfig';
 import { uploadRectsPng } from './helpers/testImages';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 import { collectPageErrors, initAppStorage } from './helpers/workspace';
 
 requirePlaywrightConfig('playwright.i18n.config.ts', 'test:e2e:i18n');
@@ -60,7 +61,7 @@ test('language changes live, persists, and leaves workspace print settings untou
     const width = page.getByTestId('print-effective-line-width');
     await width.fill('0.27');
     await width.press('Enter');
-    const stored = await page.evaluate(() => localStorage.getItem('kromacut.autopaint.v1'));
+    const stored = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.autoPaint);
     await page.getByRole('button', { name: 'Open settings' }).click();
     const language = page.getByTestId('app-language');
     await expect(language).toHaveRole('combobox');
@@ -77,7 +78,9 @@ test('language changes live, persists, and leaves workspace print settings untou
     // The same value, written with the Romanian decimal comma.
     await expect(width).toHaveValue('0,27');
     await expect(width).toHaveAttribute('aria-valuenow', '0.27');
-    expect(await page.evaluate(() => localStorage.getItem('kromacut.autopaint.v1'))).toBe(stored);
+    expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.autoPaint)).toBe(
+        stored
+    );
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ro');
     await page.getByRole('button', { name: commonRo.settings.open }).click();
@@ -324,7 +327,7 @@ test('switching language keeps the built mesh and exported STL unchanged', async
     await initAppStorage(page, {
         storage: {
             'kromacut.language.v1': 'en',
-            'kromacut.autopaint.v1': {
+            [STORAGE_KEYS.autoPaint]: {
                 schemaVersion: 2,
                 filaments: [],
                 paintMode: 'manual',

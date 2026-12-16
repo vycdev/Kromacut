@@ -21,7 +21,7 @@ import {
     type IndexedImage,
 } from './edgeClean.ts';
 
-export const MERGE_SMALL_COLORS_MAX_DELTA_E = 20;
+const MERGE_SMALL_COLORS_MAX_DELTA_E = 20;
 
 /** One fully opaque image color, with what the merge needs to know about it. */
 export interface MergeColorStat {
@@ -49,7 +49,7 @@ export interface MergeColorStats {
  * Per-color pixel counts and line flags. A color counts as a line when at least 30% of its pixels
  * (and at least 20) resolve as part of a line. `detectLines: false` skips the edge analysis.
  */
-export function mergeColorStatsFromIndexed(
+function mergeColorStatsFromIndexed(
     image: IndexedImage,
     detectLines: boolean,
     onProgress?: EdgeProgress

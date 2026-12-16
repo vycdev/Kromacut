@@ -1,0 +1,216 @@
+/**
+ * The page's side of the mesh worker: starts builds (a newer one cancels the one before it),
+ * forwards their progress and finished parts, and runs STL/3MF exports in the worker.
+ */
+import type { ModelMeshPart } from '../types/modelMesh.ts';
+import { publishStlStats } from './exportStl.ts';
+import type { Export3MFOptions } from './export3mf.ts';
+import type {
+    ModelBuildBounds,
+    ModelBuildImage,
+    ModelBuildSettings,
+    ModelBuildStep,
+} from './modelBuild.ts';
+import {
+    meshWorkerSettings,
+    type MeshWorker3mfOptions,
+    type MeshWorkerBuildSummary,
+    type MeshWorkerRequest,
+    type MeshWorkerResponse,
+} from './meshWorkerProtocol.ts';
+import { errorFromWorker } from './messageError.ts';
+import type { RgbaImage } from './png.ts';
+import { createWorkerClient } from './workerClient.ts';
+
+/** The worker could not run this job; the caller can do it on the page instead. */
+export class MeshWorkerUnavailableError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = 'MeshWorkerUnavailableError';
+    }
+}
+
+export interface MeshWorkerBuildCallbacks {
+    onStep?: (step: ModelBuildStep) => void;
+    onProgress?: (progress: number) => void;
+    /** Each finished part, in the order the 3D view adds it to the scene. */
+    onPart?: (part: ModelMeshPart) => void;
+}
+
+export interface MeshWorkerBuild extends MeshWorkerBuildSummary {
+    buildId: number;
+}
+
+export interface MeshWorkerExport {
+    buildId: number;
+    format: 'stl' | '3mf';
+    /** The preview parts to write; a slab 3MF writes the build's own solids. */
+    parts: ModelMeshPart[];
+    options?: Export3MFOptions;
+    /** The image a 3MF stores and makes thumbnails from; null leaves it out. */
+    sourceImage?: RgbaImage | null;
+    onProgress?: (progress: number) => void;
+    onZipProgress?: (progress: { percent: number; currentFile?: string | null }) => void;
+}
+
+export interface MeshBuildClient {
+    /** Resolves null when a newer build or {@link cancel} replaced it. */
+    build(
+        image: ModelBuildImage,
+        bounds: ModelBuildBounds,
+        settings: ModelBuildSettings,
+        callbacks?: MeshWorkerBuildCallbacks
+    ): Promise<MeshWorkerBuild | null>;
+    /** Stops the build in flight, if any. */
+    cancel(): void;
+    export(job: MeshWorkerExport): Promise<Blob>;
+    /** Lets the worker drop what it keeps for a build's export. */
+    release(buildId: number): void;
+    dispose(): void;
+}
+
+/** Why a build stopped without a result: a newer build or {@link MeshBuildClient.cancel}. */
+const SUPERSEDED = Symbol('superseded');
+
+export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClient {
+    const client = createWorkerClient<MeshWorkerRequest, MeshWorkerResponse>({
+        create: createWorker,
+        label: 'The mesh worker',
+        unreadableMessage: 'The mesh worker sent an unreadable message',
+        lifetime: 'shared',
+        cancelMessage: (id) => ({ type: 'cancel', id }),
+    });
+    /** Errors the worker reported for a job, as opposed to the worker being unable to run it. */
+    const jobErrors = new WeakSet<object>();
+    const jobError = (error: unknown): Error => {
+        const result = error instanceof Error ? error : new Error(String(error));
+        jobErrors.add(result);
+        return result;
+    };
+    /** A crash, a worker that cannot start, or data it cannot receive: the page can do the job. */
+    const unavailable = (error: unknown): never => {
+        if (error instanceof Error && jobErrors.has(error)) throw error;
+        throw new MeshWorkerUnavailableError(
+            error instanceof Error ? error.message : String(error)
+        );
+    };
+    let activeBuild: AbortController | null = null;
+
+    const cancel = () => {
+        activeBuild?.abort(SUPERSEDED);
+        activeBuild = null;
+    };
+
+    return {
+        async build(image, bounds, settings, callbacks = {}) {
+            const workerSettings = meshWorkerSettings(settings);
+            if (!workerSettings) {
+                throw new MeshWorkerUnavailableError(
+                    'These build settings cannot be sent to a worker'
+                );
+            }
+            // The worker stops the older build when this one arrives.
+            cancel();
+            const controller = new AbortController();
+            activeBuild = controller;
+            let buildId = 0;
+            try {
+                return await client.request<MeshWorkerBuild | null>(
+                    (id) => {
+                        buildId = id;
+                        return { type: 'build', id, image, bounds, settings: workerSettings };
+                    },
+                    {
+                        signal: controller.signal,
+                        handle: (message) => {
+                            switch (message.type) {
+                                case 'progress':
+                                    if (message.step) callbacks.onStep?.(message.step);
+                                    if (message.progress !== undefined) {
+                                        callbacks.onProgress?.(message.progress);
+                                    }
+                                    return undefined;
+                                case 'part':
+                                    try {
+                                        callbacks.onPart?.(message.part);
+                                    } catch (error) {
+                                        // A part the page cannot show fails the build; the worker
+                                        // stops it.
+                                        controller.abort(jobError(error));
+                                    }
+                                    return undefined;
+                                case 'built':
+                                    return { buildId, ...message.summary };
+                                case 'cancelled':
+                                    return null;
+                                case 'error':
+                                    throw jobError(errorFromWorker(message));
+                                default:
+                                    return undefined;
+                            }
+                        },
+                    }
+                );
+            } catch (error) {
+                if (error === SUPERSEDED) return null;
+                return unavailable(error);
+            } finally {
+                if (activeBuild === controller) activeBuild = null;
+            }
+        },
+        cancel,
+        async export(job) {
+            // Callbacks stay here; the image goes separately, its pixels transferred.
+            const options = job.options
+                ? (Object.fromEntries(
+                      Object.entries(job.options).filter(
+                          ([key, value]) => typeof value !== 'function' && key !== 'sourceImage'
+                      )
+                  ) as MeshWorker3mfOptions)
+                : undefined;
+            try {
+                return await client.request<Blob>(
+                    // The parts are copied: the preview keeps showing them.
+                    (id) => ({
+                        type: 'export',
+                        id,
+                        buildId: job.buildId,
+                        format: job.format,
+                        parts: job.parts,
+                        options,
+                        sourceImage: job.sourceImage,
+                    }),
+                    {
+                        transfer: job.sourceImage ? [job.sourceImage.data.buffer] : [],
+                        handle: (message) => {
+                            switch (message.type) {
+                                case 'exportProgress':
+                                    if (message.progress !== undefined) {
+                                        job.onProgress?.(message.progress);
+                                    }
+                                    if (message.zip) job.onZipProgress?.(message.zip);
+                                    return undefined;
+                                case 'exported':
+                                    if (message.stlStats) publishStlStats(message.stlStats);
+                                    return message.blob;
+                                case 'error':
+                                    throw jobError(errorFromWorker(message));
+                                default:
+                                    return undefined;
+                            }
+                        },
+                    }
+                );
+            } catch (error) {
+                return unavailable(error);
+            }
+        },
+        release(buildId) {
+            client.notify({ type: 'release', buildId });
+        },
+        dispose() {
+            cancel();
+            client.dispose(new MeshWorkerUnavailableError('The mesh worker was closed'));
+        },
+    };
+}

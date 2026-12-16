@@ -218,5 +218,3 @@ export const ControlsPanel: React.FC<Props> = ({
         </CollapsibleCard>
     );
 };
-
-export default ControlsPanel;

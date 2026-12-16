@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { translate } from '../lib/i18n';
+import { messageCode } from '../lib/messageCode.ts';
+import { englishMessageText } from '../lib/messageError.ts';
 import type { RefObject } from 'react';
-import type { CanvasPreviewHandle } from '../components/CanvasPreview';
+import type { MessageCode } from '../types';
+import type { CanvasPreviewHandle } from '../types/workspace';
 import type { SwatchEntry } from './useSwatches';
 import { clampProgress } from '../lib/progress';
 import { saveBlobToFile } from './saveBlobToFile';
@@ -11,8 +14,9 @@ import type * as THREE from 'three';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { recordHistoryOp } from '../lib/historySteps';
 import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
+import { delay, nextAnimationFrame } from '../lib/yield';
 
-export interface UseAppHandlersParams {
+interface UseAppHandlersParams {
     /**
      * Take the shared image-edit lock, as Quantize and Dedither do, so no other edit can land
      * while a swatch remap encodes. Returns null when another edit holds it.
@@ -47,16 +51,16 @@ export interface UseAppHandlersParams {
 }
 
 export interface ExportProgressStep {
-    title: string;
-    stepLabel: string;
+    title: MessageCode;
+    stepLabel: MessageCode;
     stepIndex: number;
     stepCount: number;
     stepProgress?: number;
 }
 
-const DEFAULT_EXPORT_STEP: ExportProgressStep = {
-    title: 'Exporting model',
-    stepLabel: 'Preparing export',
+export const DEFAULT_EXPORT_STEP: ExportProgressStep = {
+    title: messageCode('messages:progress.exportModel'),
+    stepLabel: messageCode('messages:progress.prepareExport'),
     stepIndex: 1,
     stepCount: 1,
 };
@@ -79,32 +83,34 @@ function createExportProgressReporter(
     };
 }
 
-function nextFrame() {
-    return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-}
-
 async function waitForOverlayPaint() {
-    await nextFrame();
-    await nextFrame();
+    await nextAnimationFrame();
+    await nextAnimationFrame();
 }
 
 async function keepOverlayVisibleSince(startedAt: number, minMs = 300) {
     const remainingMs = minMs - (performance.now() - startedAt);
     if (remainingMs > 0) {
-        await new Promise((resolve) => setTimeout(resolve, remainingMs));
+        await delay(remainingMs);
     }
 }
 
-function compressionStepLabel(percent: number) {
+const COMPRESSION_STEPS = {
+    start: messageCode('messages:progress.startCompression'),
+    compress: messageCode('messages:progress.compress'),
+    finish: messageCode('messages:progress.finishCompression'),
+};
+
+function compressionStepLabel(percent: number): MessageCode {
     const roundedPercent = Math.max(0, Math.min(100, Math.floor(percent)));
-    if (roundedPercent <= 0) return 'Starting 3MF package compression';
-    if (roundedPercent >= 100) return 'Finalizing compressed 3MF package';
-    return 'Compressing 3MF package';
+    if (roundedPercent <= 0) return COMPRESSION_STEPS.start;
+    if (roundedPercent >= 100) return COMPRESSION_STEPS.finish;
+    return COMPRESSION_STEPS.compress;
 }
 
 /** Where a finished 3MF goes: a saved file, or the desktop's default 3MF app. */
 interface ThreeMFDestination {
-    stepLabel: string;
+    stepLabel: MessageCode;
     /** Resolves to null when the user cancels, such as closing the desktop save dialog. */
     deliver: (blob: Blob, fileName: string) => Promise<string | null>;
     failureMessage: string;
@@ -180,7 +186,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             await saveBlobToFile(blob, {
                 defaultFileName: exportFileName('png'),
                 extension: 'png',
-                filterName: 'PNG image',
+                filterName: messageCode('messages:files.png'),
             });
         } catch (err) {
             console.warn('Image export failed', err);
@@ -202,10 +208,14 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                 alert(translate('messages:files.modelNotReady'));
                 return;
             }
-            const title = stl ? 'Exporting STL' : 'Exporting 3MF';
-            const writing = stl ? 'Writing STL triangles' : 'Writing 3MF geometry';
+            const title = stl
+                ? messageCode('messages:progress.exportStl')
+                : messageCode('messages:progress.export3mf');
+            const writing = stl
+                ? messageCode('messages:progress.writeStl')
+                : messageCode('messages:progress.write3mf');
             const stepCount = stl ? 2 : 3;
-            const report = (stepIndex: number, stepLabel: string, stepProgress: number) =>
+            const report = (stepIndex: number, stepLabel: MessageCode, stepProgress: number) =>
                 setExportStep?.({ title, stepLabel, stepIndex, stepCount, stepProgress });
 
             cancelExportReset();
@@ -245,14 +255,18 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                     });
                     blob = await exportObjectTo3MFBlob(mesh, progress, (meta) => zip(meta.percent));
                 }
-                report(stepCount, stl ? 'Saving STL file' : destination.stepLabel, 1);
+                report(
+                    stepCount,
+                    stl ? messageCode('messages:progress.saveStl') : destination.stepLabel,
+                    1
+                );
                 setExportProgress(1);
                 delivering = true;
                 const saved = stl
                     ? await saveBlobToFile(blob, {
                           defaultFileName: exportFileName('stl'),
                           extension: 'stl',
-                          filterName: 'STL model',
+                          filterName: messageCode('messages:files.stl'),
                       })
                     : await destination.deliver(blob, exportFileName('3mf'));
                 exported = saved !== null;
@@ -262,7 +276,9 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                     alert(translate('messages:files.stlFailed'));
                 } else {
                     console.warn(
-                        delivering ? `${destination.stepLabel} failed` : '3MF export failed',
+                        delivering
+                            ? `${englishMessageText(destination.stepLabel)} failed`
+                            : '3MF export failed',
                         err
                     );
                     alert(
@@ -297,12 +313,12 @@ export function useAppHandlers(params: UseAppHandlersParams) {
     const onExport3MF = useCallback(
         () =>
             runModelExport({
-                stepLabel: 'Saving 3MF file',
+                stepLabel: messageCode('messages:progress.save3mf'),
                 deliver: (blob, fileName) =>
                     saveBlobToFile(blob, {
                         defaultFileName: fileName,
                         extension: '3mf',
-                        filterName: '3MF model',
+                        filterName: messageCode('messages:files.threeMf'),
                     }),
                 failureMessage: 'messages:files.threeMfFailed',
             }),
@@ -312,7 +328,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
     const onOpenInSlicer = useCallback(
         (slicer: SlicerApp | null) =>
             runModelExport({
-                stepLabel: 'Opening 3MF in slicer',
+                stepLabel: messageCode('messages:progress.openInSlicer'),
                 deliver: (blob, fileName) => openModelInSlicer(blob, fileName, slicer),
                 failureMessage: 'messages:files.slicerFailed',
             }),
@@ -467,5 +483,3 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         onApplyColorReplacements,
     } as const;
 }
-
-export default useAppHandlers;

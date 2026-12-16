@@ -43,10 +43,11 @@ const RED: Rgba = [255, 0, 0, 255];
 const GREEN: Rgba = [0, 255, 0, 255];
 const BLUE: Rgba = [0, 0, 255, 255];
 
-test('brush colors parse only complete six-digit hex values', () => {
+test('brush colors parse like every other hex color: #rgb or #rrggbb, else null', () => {
     assert.deepEqual(parseHexColor('#3050c0'), [0x30, 0x50, 0xc0]);
     assert.deepEqual(parseHexColor('FF8800'), [0xff, 0x88, 0x00]);
-    assert.equal(parseHexColor('#fff'), null);
+    assert.deepEqual(parseHexColor('#fff'), [0xff, 0xff, 0xff]);
+    assert.equal(parseHexColor('#ffff'), null);
     assert.equal(parseHexColor('#zzzzzz'), null);
 });
 

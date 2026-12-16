@@ -11,40 +11,13 @@ import {
 } from '../lib/colorMerge';
 import { formatShare, swatchKey } from '../lib/swatchView';
 import type { SwatchCanvasPick, SwatchCanvasView } from '../types';
-import type { SwatchEntry } from './useSwatches';
+import type { MergeSuggestion, SwatchEntry, SwatchInspector } from '../types/workspace';
+
+/** Defined in src/types so components never import types from hooks. */
+export type { MergeSuggestion, SwatchInspector };
 
 /** How many targets each suggestion row offers. */
 const SUGGESTIONS = 4;
-
-export interface MergeSuggestion {
-    swatch: SwatchEntry;
-    /** Perceptual distance for "closest" suggestions; undefined for touching ones. */
-    deltaE?: number;
-}
-
-export interface SwatchInspector {
-    /** Whether the Image colors tools can be used right now. */
-    enabled: boolean;
-    /** "Pick from image": a canvas click selects that pixel's swatch. */
-    pickActive: boolean;
-    setPickActive: (on: boolean) => void;
-    /** The swatch whose "Merge into…" popover is open. */
-    selected: SwatchEntry | null;
-    /** The selected color's share of the nontransparent pixels (0–1). */
-    selectedShare: number;
-    select: (swatch: SwatchEntry | null) => void;
-    /** Hovered or focused swatch in the panel, dimming the rest of the canvas. */
-    setHighlightKey: (key: string | null) => void;
-    target: SwatchEntry | null;
-    setTarget: (swatch: SwatchEntry | null) => void;
-    touching: MergeSuggestion[];
-    closest: MergeSuggestion[];
-    /** Display props for the 2D canvas. */
-    canvasView: SwatchCanvasView | null;
-    canvasPick: SwatchCanvasPick | null;
-    /** Close the popover, clear the target, and leave pick mode. */
-    reset: () => void;
-}
 
 const keyOfRgba = (c: Rgba) => `${rgbaToHex([c[0], c[1], c[2], 255])}-${c[3]}`;
 

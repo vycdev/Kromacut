@@ -11,7 +11,7 @@
  */
 
 import { stableHash32 } from './fingerprint.ts';
-import type { Filament } from '../types';
+import type { ColorSeparationReport, Filament } from '../types';
 import type { AppearanceAnchorLayer, AppearanceRankModelV1 } from '../types/appearance';
 import type { ResolvedAppearancePrediction } from './appearanceModel.ts';
 import {
@@ -23,12 +23,12 @@ import {
     mapTargetsWithSeparation,
     normalizeSeparationMaxDeltaE,
     type AppearancePredictionCache,
-    type ColorSeparationReport,
     type Lab,
     type SequenceScoreEvaluation,
     type WeightedLab,
-} from './autoPaint.ts';
+} from './autoPaintModel.ts';
 import { BoundedCache } from './boundedCache.ts';
+import { MessageError } from './messageError.ts';
 import { activeFrontlitCalibration, channelHds } from './calibration.ts';
 
 // ============================================================================
@@ -1576,9 +1576,10 @@ export function optimizeFilamentOrder(
 
     const actualExtraRepeats = countExtraFilamentOccurrences(result.order);
     if (!isWithinTotalRepeatLimit(result.order, requestedRepeats)) {
-        throw new Error(
-            `Optimizer produced ${actualExtraRepeats} repeated filament appearances with a limit of ${requestedRepeats}`
-        );
+        throw new MessageError('messages:model.repeatLimit', {
+            actual: actualExtraRepeats,
+            limit: requestedRepeats,
+        });
     }
     result.extraRepeatCount = actualExtraRepeats;
     result.repeatTiersEvaluated = repeatTiersEvaluated;

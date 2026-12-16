@@ -46,7 +46,13 @@
     "smoothCaps": "Deckflächen des geglätteten Netzes werden erstellt",
     "smoothCollectWalls": "Wände des geglätteten Netzes werden erfasst",
     "smoothWalls": "Wände des geglätteten Netzes werden erstellt",
-    "smoothComplete": "Geglättete Netzgeometrie fertig"
+    "smoothComplete": "Geglättete Netzgeometrie fertig",
+    "solidEdges": "Kanten des Körpers werden verfolgt",
+    "solidCaps": "Deckflächen des Körpers werden erstellt",
+    "solidWalls": "Wände des Körpers werden erstellt",
+    "solidSplitWalls": "Wände des Körpers werden geteilt",
+    "solidContacts": "Berührungen des Körpers werden getrennt",
+    "solidComplete": "Körpernetz fertig"
   },
   "files": {
     "save": "{{format}} speichern",
@@ -57,6 +63,7 @@
     "threeMf": "3MF-Modell",
     "profile": "Filamentprofil",
     "palette": "Farbpalette",
+    "project": "Kromacut-Projekt",
     "noImage": "Kein Bild zum Herunterladen verfügbar",
     "imageFailed": "Bildexport fehlgeschlagen. Details stehen in der Konsole.",
     "modelNotReady": "3D-Modell ist noch nicht bereit",
@@ -69,6 +76,7 @@
     "modelXml": "Vollständiges 3MF-Modell-XML konnte nicht kodiert werden",
     "metadataFilename": "Ungültiger 3MF-Metadaten-Dateiname: {{name}}",
     "metadataType": "Ungültiger 3MF-Metadaten-Inhaltstyp: {{type}}",
+    "metadataReserved": "Reservierter 3MF-Metadaten-Dateiname: {{name}}",
     "metadataDuplicate": "Doppelter 3MF-Metadaten-Dateiname: {{name}}",
     "groupColorMissing": "Exportgruppe „{{name}}“ fehlt kromacutFilamentHex",
     "groupColorsMixed": "Exportgruppe „{{name}}“ enthält mehrere Filamentfarben"
@@ -287,6 +295,7 @@
     "opaqueFoundation": "Die druckbare Höhenbegrenzung bietet keinen Platz für eine deckende Grundschicht. Erhöhe die maximale Höhe oder wähle ein Filament mit kürzerer Deckdistanz.",
     "sliceGrid": "Endgültige Stapeleinstellungen der Autofärbung stimmen nicht mit dem angeforderten Schichtraster überein",
     "topology": "Geglättete Deckfläche lässt sich nicht ohne Topologiefehler triangulieren",
+    "flatPaintTopology": "Flat-Paint-Deckfläche bei Pixel ({{x}}, {{y}}) lässt sich nicht ohne Topologiefehler triangulieren",
     "repeatLimit": "Optimierer erzeugte {{actual}} wiederholte Filamentvorkommen bei einem Limit von {{limit}}",
     "detailDimensions": "Simulation druckbarer Details benötigt positive ganzzahlige Abmessungen",
     "detailPixels": "RGBA-Daten der Detailsimulation stimmen nicht mit den Abmessungen überein",

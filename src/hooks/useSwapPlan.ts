@@ -1,96 +1,56 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { translateRuntimeMessage } from '../lib/runtimeMessages.ts';
-import type {
-    Swatch,
-    Filament,
-    InstructionBaseLayer,
-    InstructionFiller,
-    MultiHeadRangeAssignment,
-    SmoothMeshingStrength,
-} from '../types';
-import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
-import type { WindowResult } from '../lib/multiHeadAnalysis';
-import { buildMultiHeadSchedule } from '../lib/multiHeadSchedule.ts';
-import { printableFirstLayerHeight } from '../lib/colorSliceHeight.ts';
-import { buildPrintInstructionsText, buildSwapPlan, type SwapEntry } from '../lib/swapPlan.ts';
+import {
+    instructionHeadSchedule,
+    instructionSwapPlan,
+    instructionText,
+    type PrintInstructionSettings,
+} from '../lib/printInstructionSettings.ts';
+import type { MessageTranslator } from '../lib/messageCode.ts';
+import type { SwapEntry } from '../lib/swapPlan.ts';
 import type { MultiHeadNozzleEntry, MultiHeadScheduleEvent } from '../lib/multiHeadSchedule.ts';
 
 export type { MultiHeadNozzleEntry, MultiHeadScheduleEvent };
 
 export type { SwapEntry };
 
-export interface UseSwapPlanOptions {
-    colorOrder: number[];
-    colorSliceHeights: number[];
-    filtered: Swatch[];
-    layerHeight: number;
-    slicerFirstLayerHeight: number;
-    paintMode: 'manual' | 'autopaint';
-    autoPaintResult?: AutoPaintResult;
-    multiHeadWindows?: WindowResult[];
-    /** When set, used in place of autoPaintResult.layers for the swap plan. */
-    patchedTransitionZones?: TransitionZone[];
-    // Multi-head nozzle assignment data (from optimizeNozzleAssignments).
-    nozzleAssignments?: number[][];
-    windowRunFilaments?: string[][];
-    preWindowFilaments?: string[];
-    nonWindowedRanges?: MultiHeadRangeAssignment[];
-    filaments?: Filament[];
-    /** Multi-head is the instruction mode; without a schedule the plan is still pending. */
-    multiHeadMode?: boolean;
-    /** Flat Paint prints have no manual swap sequence (multi-material per layer) */
-    flatPaint?: boolean;
-    /** Flat Paint is printed face-up without a transparent carrier. */
-    flatPaintFaceUp?: boolean;
-    /** Per-region stacks put several filaments on a layer, so there is no manual swap sequence. */
-    regionStacks?: boolean;
-    smoothMeshingStrength?: SmoothMeshingStrength;
-    /** Filler filament the built model prints hidden material in (#275). */
-    filler?: InstructionFiller;
-    /** Fixed base layer under the model (#95). */
-    baseLayer?: InstructionBaseLayer;
-}
+/** See printInstructionSettings, which derives these from the built state. */
+export type UseSwapPlanOptions = PrintInstructionSettings;
 
-export function useSwapPlan({
-    colorOrder,
-    colorSliceHeights,
-    filtered,
-    layerHeight,
-    slicerFirstLayerHeight,
-    paintMode,
-    autoPaintResult,
-    multiHeadWindows = [],
-    patchedTransitionZones,
-    nozzleAssignments,
-    windowRunFilaments,
-    nonWindowedRanges,
-    filaments,
-    multiHeadMode = false,
-    flatPaint = false,
-    flatPaintFaceUp = false,
-    regionStacks = false,
-    smoothMeshingStrength = 'none',
-    filler,
-    baseLayer,
-}: UseSwapPlanOptions) {
+export function useSwapPlan(settings: UseSwapPlanOptions) {
     const { t } = useTranslation('printing');
-    // Swap layers count from the printable first layer, the one the 3MF gives the slicer (#195).
-    const firstLayerHeight = printableFirstLayerHeight(layerHeight, slicerFirstLayerHeight || 0);
+    const {
+        colorOrder,
+        colorSliceHeights,
+        filtered,
+        layerHeight,
+        slicerFirstLayerHeight,
+        paintMode,
+        autoPaintResult,
+        multiHeadWindows,
+        patchedTransitionZones,
+        nozzleAssignments,
+        windowRunFilaments,
+        nonWindowedRanges,
+        filaments,
+        flatPaint,
+        regionStacks,
+        filler,
+    } = settings;
     const swapPlan = useMemo(
         () =>
-            buildSwapPlan({
+            instructionSwapPlan({
                 colorOrder,
                 colorSliceHeights,
                 filtered,
                 layerHeight,
                 slicerFirstLayerHeight,
                 paintMode,
-                autoPaintLayers: autoPaintResult?.layers,
+                autoPaintResult,
                 patchedTransitionZones,
-                finalStackLayers: autoPaintResult?.finalStack?.layers,
+                flatPaint,
+                regionStacks,
                 filler,
-                multiFilamentLayers: flatPaint || regionStacks,
             }),
         [
             colorOrder,
@@ -110,7 +70,7 @@ export function useSwapPlan({
     // Per-checkpoint head schedule for multi-head mode, ordered by layer number.
     const multiHeadPlan = useMemo<MultiHeadScheduleEvent[] | null>(
         () =>
-            buildMultiHeadSchedule({
+            instructionHeadSchedule({
                 multiHeadWindows,
                 nozzleAssignments,
                 windowRunFilaments,
@@ -122,21 +82,10 @@ export function useSwapPlan({
 
     // Build a plain-text representation of the instructions for copying
     const buildInstructionsText = () =>
-        buildPrintInstructionsText(
-            {
-                swapPlan,
-                multiHeadPlan,
-                multiHeadMode,
-                layerHeight,
-                firstLayerHeight,
-                flatPaint,
-                flatPaintFaceUp,
-                regionStacks,
-                smoothMeshingStrength,
-                filler,
-                baseLayer,
-            },
-            { t, translate: translateRuntimeMessage }
+        instructionText(
+            settings,
+            { t: t as unknown as MessageTranslator },
+            { swapPlan, multiHeadPlan }
         );
 
     // Clipboard copy with fallback and brief copied feedback

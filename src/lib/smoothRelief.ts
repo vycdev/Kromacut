@@ -1,6 +1,7 @@
 import type { SmoothMeshingStrength } from '../types/index.ts';
 import type { MeshData, MeshYieldOptions } from './meshing.ts';
 import { createFlatPaintSolidMesher } from './flatPaintMeshing.ts';
+import { yieldToEventLoop } from './yield.ts';
 
 /**
  * Smoothed relief STL: every color layer covers its own pixels and every later layer's, so the
@@ -54,7 +55,7 @@ async function repairReliefCornerContactsAsync(
     options: MeshYieldOptions
 ) {
     const interval = options.yieldIntervalMs ?? 8;
-    const onYield = options.onYield ?? (() => new Promise<void>((r) => setTimeout(r, 0)));
+    const onYield = options.onYield ?? yieldToEventLoop;
     let lastYield = performance.now();
     const work = repairRows(counts, width, height);
     let step = work.next();

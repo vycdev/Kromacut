@@ -11,9 +11,9 @@ const VERTEX_WELD_PRECISION = 10_000;
 const DEFAULT_YIELD_INTERVAL_MS = 8;
 const WIRE_SOURCE_MESH_KEY = 'kromacutPreviewSourceMesh';
 
-export type PreviewWireframeStyle = 'overlay' | 'empty' | 'cancelled';
+type PreviewWireframeStyle = 'overlay' | 'empty' | 'cancelled';
 
-export interface PreviewWireframeBuildOptions {
+interface PreviewWireframeBuildOptions {
     /** Stops stale work after a mode change, rebuild, or unmount. */
     isCurrent?: () => boolean;
     /** Gives the browser a frame between long feature-edge scans. */

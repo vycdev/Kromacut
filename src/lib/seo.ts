@@ -4,18 +4,18 @@ import { publicPath, stripLanguagePrefix } from './routes';
 import { SUPPORTED_LANGUAGES } from './languagePreferences';
 
 export const SITE_URL = 'https://kromacut.com';
-export const SITE_NAME = 'Kromacut';
-export const SOCIAL_IMAGE_URL = `${SITE_URL}/android-chrome-512x512.png`;
+const SITE_NAME = 'Kromacut';
+const SOCIAL_IMAGE_URL = `${SITE_URL}/android-chrome-512x512.png`;
 
 function absoluteUrl(pathname: string): string {
     return new URL(pathname, SITE_URL).toString();
 }
 
-export function docPath(docSlug: string): string {
+function docPath(docSlug: string): string {
     return publicPath(`/docs/${encodeURIComponent(docSlug)}`);
 }
 
-export function docUrl(docSlug: string): string {
+function docUrl(docSlug: string): string {
     return absoluteUrl(docPath(docSlug));
 }
 
@@ -186,11 +186,11 @@ export function applyAwardsSeo() {
     });
 }
 
-export function docSeoTitle(doc: DocRecord): string {
+function docSeoTitle(doc: DocRecord): string {
     return translate('public:seo.docTitle', { title: doc.meta.title });
 }
 
-export function docSeoDescription(doc: DocRecord): string {
+function docSeoDescription(doc: DocRecord): string {
     return (
         doc.meta.description ?? translate('public:seo.docDescription', { title: doc.meta.title })
     );

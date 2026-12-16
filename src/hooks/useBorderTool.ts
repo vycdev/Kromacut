@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatHexRgb, parseHexRgb } from '../lib/colorSpace';
 import { hexLuminance } from '../lib/colorUtils';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { recordHistoryOp } from '../lib/historySteps';
@@ -20,6 +21,7 @@ import {
 } from '../lib/shapeBorder';
 import type { Rgba } from '../lib/colorMerge';
 import type { CanvasToolPreview, SwatchCanvasPick } from '../types';
+import { messageCode } from '../lib/messageCode.ts';
 import { importMaxSquareSide } from './useImageImport';
 import { fitsImageCanvasLimits } from '../lib/imageFile';
 import {
@@ -34,6 +36,7 @@ import {
     useShapeEdgesWorker,
     type ShapeEdgeToolCommonParams,
 } from './useShapeEdgesWorker';
+import { nextAnimationFrame } from '../lib/yield';
 
 interface Params extends ShapeEdgeToolCommonParams {
     swatches: readonly { hex: string; a: number; count: number }[];
@@ -53,12 +56,10 @@ interface PreviewResult {
 export const BORDER_CHIP_COUNT = 8;
 
 function hexToRgb(hex: string): [number, number, number] {
-    const n = Number.parseInt(hex.slice(1, 7), 16) || 0;
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    return parseHexRgb(hex) ?? [0, 0, 0];
 }
 
-const toHex = (r: number, g: number, b: number) =>
-    `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+const toHex = formatHexRgb;
 
 /** Normalizes typed or picked colors to lowercase #rrggbb; null when unreadable. */
 export function normalizeBorderHex(value: string): string | null {
@@ -210,13 +211,13 @@ export function useBorderTool({
         if (!canApply || !imageCanvas || !color || hasPendingTouchUps()) return;
         const isCurrent = beginProcessingEdit();
         if (!isCurrent) return;
-        const label = 'Adding border';
+        const label = messageCode('messages:progress.addBorder');
         setApplying(true);
         setPicking(false);
         onWorkingChange(true, label);
         onProgress(0.01);
         try {
-            await new Promise((r) => requestAnimationFrame(r));
+            await nextAnimationFrame();
             if (!isCurrent()) return;
             const result =
                 current ??

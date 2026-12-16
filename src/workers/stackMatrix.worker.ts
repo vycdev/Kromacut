@@ -6,6 +6,8 @@ import {
     type StackMatrixBuildOptions,
 } from '../lib/stackMatrixCalibration';
 import { generateStackMatrix3mf } from '../lib/stackMatrixExport';
+import { workerErrorFields } from '../lib/messageError.ts';
+import type { MessageCode } from '../types';
 
 interface StackMatrixWorkerCreateRequest {
     id: number;
@@ -48,6 +50,8 @@ interface StackMatrixWorkerErrorResponse {
     id: number;
     type: 'error';
     error: string;
+    /** The catalog code of `error`, when it has one. */
+    errorCode?: MessageCode;
 }
 
 export type StackMatrixWorkerResponse =
@@ -87,7 +91,7 @@ self.onmessage = async (event: MessageEvent<StackMatrixWorkerRequest>) => {
         self.postMessage({
             id: request.id,
             type: 'error',
-            error: caught instanceof Error ? caught.message : String(caught),
+            ...workerErrorFields(caught),
         } satisfies StackMatrixWorkerErrorResponse);
     }
 };

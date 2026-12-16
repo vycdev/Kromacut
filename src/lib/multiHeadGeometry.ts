@@ -1,11 +1,17 @@
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import type { MultiHeadRoutingPlan, SmoothMeshingStrength } from '../types/index.ts';
+import type { ModelMeshPart } from '../types/modelMesh.ts';
+import { modelPartMesh } from './modelPartMesh.ts';
 import type { MeshData, MeshProgress, MeshYieldOptions } from './meshing.ts';
 import { createFlatPaintMesher } from './flatPaintMeshing.ts';
 import { FILLER_PART_NAME } from './flatPaint.ts';
 import { LAYER_ACTIVATION_EPSILON } from './layerActivation.ts';
 import { resolveNozzleIndex } from './multiHeadBuild.ts';
 import { translate } from './i18n.ts';
+import { messageCode } from './messageCode.ts';
+import { yieldToEventLoop } from './yield.ts';
+
+const LAYER_MESH_COMPLETE = messageCode('printing:runtime.layerMeshComplete');
 
 export { createMultiHeadTargetHeightCache } from './multiHeadColorHeights.ts';
 
@@ -40,13 +46,29 @@ interface ColorRegion {
     geometry?: MeshData;
 }
 
-export interface MultiHeadMeshPart {
-    mesh: THREE.Mesh;
+interface MultiHeadPartInfo {
     layerIndex: number;
     activePixelCount: number;
     metrics?: MeshData['metrics'];
     /** Hidden material printed in the filler filament. */
     filler?: boolean;
+}
+
+export interface MultiHeadModelPart extends MultiHeadPartInfo {
+    part: ModelMeshPart;
+}
+
+export interface MultiHeadMeshPart extends MultiHeadPartInfo {
+    mesh: THREE.Mesh;
+}
+
+/** {@link generateMultiHeadParts} as three.js meshes. */
+export async function* generateMultiHeadMeshes(
+    options: MultiHeadGeometryOptions
+): AsyncGenerator<MultiHeadMeshPart> {
+    for await (const { part, ...info } of generateMultiHeadParts(options)) {
+        yield { mesh: modelPartMesh(part), ...info };
+    }
 }
 
 /**
@@ -55,9 +77,9 @@ export interface MultiHeadMeshPart {
  * tessellation is shared by ALL regions and layers, including diagonal repairs,
  * so both smoothed and grid-aligned material boundaries remain joined.
  */
-export async function* generateMultiHeadMeshes(
+export async function* generateMultiHeadParts(
     options: MultiHeadGeometryOptions
-): AsyncGenerator<MultiHeadMeshPart> {
+): AsyncGenerator<MultiHeadModelPart> {
     const {
         plan,
         data,
@@ -71,8 +93,7 @@ export async function* generateMultiHeadMeshes(
         heightScale,
         strength,
     } = options;
-    const onYield =
-        options.onYield ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+    const onYield = options.onYield ?? yieldToEventLoop;
     const isCurrent = options.isCurrent ?? (() => true);
     let lastYield = performance.now();
     const maybeYield = async () => {
@@ -198,36 +219,31 @@ export async function* generateMultiHeadMeshes(
                 if (i % 6144 === 0) await maybeYield();
             }
             if (!isCurrent()) return;
-            const geometry = new THREE.BufferGeometry();
-            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            geometry.setIndex(indices);
-            // Export writes this shared tessellation as-is, so the 3MF keeps
-            // the preview's smoothing and each region's physical filament.
-            geometry.userData.kromacutExportGeometry = { positions, indices };
-            const material = new THREE.MeshStandardMaterial({
-                color: previewHex,
-                side: THREE.FrontSide,
-                metalness: 0,
-                roughness: 0.7,
-                flatShading: true,
-            });
-            const mesh = new THREE.Mesh(geometry, material);
-            mesh.userData.baseZ = baseZ;
-            mesh.userData.topZ = topZ;
-            mesh.userData.nozzleIndex = nozzleIndex;
-            mesh.userData.kromacutFilamentHex = filament.color;
-            mesh.userData.kromacutPreviewVirtualHex = previewHex;
-            mesh.userData.kromacutPreviewFilamentHex = filament.color;
             const filler =
                 layerIndex >= (options.fillerStartLayer ?? 0) &&
                 layerIndex < (options.fillerLayers?.[region.hex] ?? 0);
-            // Name the 3MF part like its Head Schedule entry: 1-based print
-            // layer, head, and the filament name (hex when it has none).
-            mesh.userData.kromacutPartName = `Layer ${layerIndex + 1} · Head ${nozzleIndex} · ${
-                filler ? FILLER_PART_NAME : filament.name || filament.color
-            }`;
+            // Export writes this shared tessellation as-is, so the 3MF keeps
+            // the preview's smoothing and each region's physical filament.
+            const part: ModelMeshPart = {
+                positions,
+                indices,
+                material: { color: previewHex, roughness: 0.7 },
+                userData: {
+                    baseZ,
+                    topZ,
+                    nozzleIndex,
+                    kromacutFilamentHex: filament.color,
+                    kromacutPreviewVirtualHex: previewHex,
+                    kromacutPreviewFilamentHex: filament.color,
+                    // Name the 3MF part like its Head Schedule entry: 1-based print
+                    // layer, head, and the filament name (hex when it has none).
+                    kromacutPartName: `Layer ${layerIndex + 1} · Head ${nozzleIndex} · ${
+                        filler ? FILLER_PART_NAME : filament.name || filament.color
+                    }`,
+                },
+            };
             yield {
-                mesh,
+                part,
                 layerIndex,
                 activePixelCount: region.pixels.length,
                 metrics,
@@ -235,7 +251,7 @@ export async function* generateMultiHeadMeshes(
             };
             options.onLayerProgress?.(layerIndex, {
                 phase: 'walls',
-                label: 'Layer mesh complete',
+                label: LAYER_MESH_COMPLETE,
                 progress: (regionIndex + 1) / activeRegions.length,
             });
             await maybeYield();

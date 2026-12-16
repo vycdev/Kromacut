@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { storedProfilesText } from './helpers/appStorage';
+import { STORAGE_KEYS, storedProfilesText } from './helpers/appStorage';
 
 test.describe('landing page smoke @smoke', () => {
     test('all showcase cards share headers, captions, image sizing and full-size links across screen sizes', async ({ page }, testInfo) => {
@@ -164,7 +164,7 @@ test.describe('landing page smoke @smoke', () => {
             'kromacut.autopaint.profiles': '[{"id":"smoke"}]',
             'kromacut.palettes': '[{"id":"palette-smoke"}]',
             'kromacut:3d-print-settings': '{"layerHeight":0.2}',
-            'kromacut.autopaint.v1': '{"schemaVersion":2,"filaments":[]}',
+            [STORAGE_KEYS.autoPaint]: '{"schemaVersion":2,"filaments":[]}',
             'kromacut:3d-preview-mode': 'layered',
             theme: 'dark',
         };
@@ -180,16 +180,16 @@ test.describe('landing page smoke @smoke', () => {
         await expect(page.getByTestId('landing-page')).toBeVisible();
         await page.goto('/app');
         await expect(page.getByTestId('image-file-input')).toBeAttached();
-        await expect.poll(() => page.evaluate((values) => {
+        await expect.poll(() => page.evaluate(({ values, keys }) => {
             // Profiles move to IndexedDB on the app's first start; checked below.
-            const stableEntries = Object.entries(values).filter(([key]) => key !== 'kromacut.autopaint.v1' && key !== 'kromacut.autopaint.profiles');
-            const autoPaint = JSON.parse(localStorage.getItem('kromacut.autopaint.v1') ?? '{}');
+            const stableEntries = Object.entries(values).filter(([key]) => key !== keys.autoPaint && key !== keys.autoPaintProfiles);
+            const autoPaint = JSON.parse(localStorage.getItem(keys.autoPaint) ?? '{}');
             return stableEntries.every(([key, value]) => localStorage.getItem(key) === value)
                 && autoPaint.schemaVersion === 2
                 && Array.isArray(autoPaint.filaments)
                 && autoPaint.filaments.length === 0
                 && document.documentElement.classList.contains('dark');
-        }, persisted)).toBe(true);
+        }, { values: persisted, keys: STORAGE_KEYS })).toBe(true);
         await expect.poll(() => page.evaluate(() => localStorage.getItem('kromacut.autopaint.profiles'))).toBeNull();
         expect(await storedProfilesText(page)).toBe(persisted['kromacut.autopaint.profiles']);
 

@@ -1,19 +1,16 @@
-const KEY = 'kromacut.ui.collapsedGroups.v1';
+import { STORAGE_KEYS } from './storageKeys.ts';
+import { readJsonStorage, writeJsonStorage } from './storedPreference.ts';
+
+const KEY = STORAGE_KEYS.collapsedGroups;
 
 export function loadCollapsedGroups(): Record<string, boolean> {
-    try {
-        const raw = localStorage.getItem(KEY);
-        if (!raw) return {};
-        const parsed: unknown = JSON.parse(raw);
-        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
-        const groups: Record<string, boolean> = {};
-        for (const [id, collapsed] of Object.entries(parsed)) {
-            if (typeof collapsed === 'boolean') groups[id] = collapsed;
-        }
-        return groups;
-    } catch {
-        return {};
+    const parsed = readJsonStorage(KEY);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+    const groups: Record<string, boolean> = {};
+    for (const [id, collapsed] of Object.entries(parsed)) {
+        if (typeof collapsed === 'boolean') groups[id] = collapsed;
     }
+    return groups;
 }
 
 export function isGroupCollapsed(id: string): boolean {
@@ -21,15 +18,12 @@ export function isGroupCollapsed(id: string): boolean {
 }
 
 export function setGroupCollapsed(id: string, collapsed: boolean): void {
-    try {
-        const groups = loadCollapsedGroups();
-        if (collapsed) {
-            groups[id] = true;
-        } else {
-            delete groups[id];
-        }
-        localStorage.setItem(KEY, JSON.stringify(groups));
-    } catch {
-        // Storage unavailable; the in-memory React state still tracks the session.
+    const groups = loadCollapsedGroups();
+    if (collapsed) {
+        groups[id] = true;
+    } else {
+        delete groups[id];
     }
+    // Storage unavailable: the in-memory React state still tracks the session.
+    writeJsonStorage(KEY, groups);
 }

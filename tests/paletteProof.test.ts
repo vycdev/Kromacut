@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { buildPaletteProofSnapshot } from './helpers/paletteProofFixture.ts';
-import {buildPaletteProofSpec, calculatePaletteProofFootprint, enumerateFinalStackPrefixes, paletteProofTargetMappingsForMode, selectPaletteProofTargets, selectPrefixCandidates, validatePaletteProofSpec} from '../src/lib/paletteProof.ts';
+import {
+    buildPaletteProofSpec,
+    calculatePaletteProofFootprint,
+    enumerateFinalStackPrefixes,
+    paletteProofTargetMappingsForMode,
+    selectPaletteProofTargets,
+    selectPrefixCandidates,
+    validatePaletteProofSpec,
+} from '../src/lib/paletteProof.ts';
+import { englishMessageText } from '../src/lib/messageError.ts';
 
 test('default target-row footprint is a touching 44 x 68 mm matrix', () => {
     assert.deepEqual(calculatePaletteProofFootprint(8, 5), { widthMm: 44, heightMm: 68 });
@@ -50,9 +59,9 @@ test('new proofs pack sorted touching candidates', () => {
     overlappingReinforcement.layout.reinforcementLayers = 1;
     overlappingReinforcement.layout.reinforcementClearanceMm = 0.15;
     assert.ok(
-        validatePaletteProofSpec(snapshot, overlappingReinforcement).includes(
-            'layout reinforcement clearance overlaps adjacent cells'
-        )
+        validatePaletteProofSpec(snapshot, overlappingReinforcement)
+            .map(englishMessageText)
+            .includes('layout reinforcement clearance overlaps adjacent cells')
     );
 });
 
@@ -428,16 +437,16 @@ test('proof spec keeps targets on screen and validates only physical stack prefi
     const staleSpec = structuredClone(spec);
     staleSpec.snapshotFingerprint = 'stale-final-stack';
     assert.ok(
-        validatePaletteProofSpec(snapshot, staleSpec).includes(
-            'snapshot fingerprint does not match'
-        )
+        validatePaletteProofSpec(snapshot, staleSpec)
+            .map(englishMessageText)
+            .includes('snapshot fingerprint does not match')
     );
 
     const foreignSpec = structuredClone(spec);
     foreignSpec.cells[0].canonicalStackKey = 'not-a-prefix';
     assert.ok(
-        validatePaletteProofSpec(snapshot, foreignSpec).some((error) =>
-            error.includes('references a non-prefix stack')
-        )
+        validatePaletteProofSpec(snapshot, foreignSpec)
+            .map(englishMessageText)
+            .some((error) => error.includes('references a non-prefix stack'))
     );
 });

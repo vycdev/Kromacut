@@ -6,11 +6,11 @@
  */
 
 import { useCallback } from 'react';
-import type { Filament, MultiHeadDitherContext } from '../types';
+import type { Filament, MultiHeadDitherContext, RuntimeMessage } from '../types';
 import type { AutoPaintResult } from '../lib/autoPaint';
 import type { ColorFirstResult, MultiHeadColorMode } from '../lib/multiHeadAnalysisColorFirst';
 import type { MultiHeadWorkerRequest, MultiHeadWorkerResponse } from '../workers/multiHead.worker';
-import { useOneShotWorker } from './useOneShotWorker';
+import { useWorkerTask } from './useWorkerJob';
 
 interface MultiHeadRunParams {
     filaments: Filament[];
@@ -27,7 +27,7 @@ interface MultiHeadRunParams {
 
 export interface UseMultiHeadWorkerResult {
     isComputing: boolean;
-    error?: string;
+    error?: RuntimeMessage;
     cancel: () => void;
     run: (params: MultiHeadRunParams) => Promise<ColorFirstResult | null>;
 }
@@ -36,11 +36,15 @@ const createMultiHeadWorker = () =>
     new Worker(new URL('../workers/multiHead.worker.ts', import.meta.url), { type: 'module' });
 
 export function useMultiHeadWorker(): UseMultiHeadWorkerResult {
-    const { isComputing, error, run: runWorker, cancel } = useOneShotWorker<
-        MultiHeadWorkerRequest,
-        MultiHeadWorkerResponse,
-        ColorFirstResult
-    >(createMultiHeadWorker, 'Multi-head worker');
+    const {
+        isComputing,
+        error,
+        run: runWorker,
+        cancel,
+    } = useWorkerTask<MultiHeadWorkerRequest, MultiHeadWorkerResponse, ColorFirstResult>(
+        createMultiHeadWorker,
+        'Multi-head worker'
+    );
 
     const run = useCallback(
         (params: MultiHeadRunParams): Promise<ColorFirstResult | null> =>

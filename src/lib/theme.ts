@@ -1,7 +1,9 @@
+import { STORAGE_KEYS } from './storageKeys.ts';
+import { createEnumPreference } from './storedPreference.ts';
 export type ThemeMode = 'system' | 'dark' | 'light';
-export type ResolvedTheme = 'dark' | 'light';
+type ResolvedTheme = 'dark' | 'light';
 
-export const THEME_STORAGE_KEY = 'theme';
+export const THEME_STORAGE_KEY = STORAGE_KEYS.theme;
 
 const DEFAULT_THEME_MODE: ThemeMode = 'dark';
 const SYSTEM_THEME_QUERY = '(prefers-color-scheme: dark)';
@@ -14,36 +16,22 @@ const getSystemThemeQuery = (): MediaQueryList | null => {
     return window.matchMedia(SYSTEM_THEME_QUERY);
 };
 
-export const isThemeMode = (value: string | null): value is ThemeMode => {
+const isThemeMode = (value: string | null): value is ThemeMode => {
     return value === 'system' || value === 'dark' || value === 'light';
 };
 
-export const getStoredThemeMode = (): ThemeMode => {
-    if (typeof localStorage === 'undefined') {
-        return DEFAULT_THEME_MODE;
-    }
+// Theme changes still apply for the current session if storage is blocked.
+const themeMode = createEnumPreference(THEME_STORAGE_KEY, isThemeMode, DEFAULT_THEME_MODE);
 
-    try {
-        const storedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-        return isThemeMode(storedTheme) ? storedTheme : DEFAULT_THEME_MODE;
-    } catch {
-        return DEFAULT_THEME_MODE;
-    }
-};
+export const getStoredThemeMode = (): ThemeMode => themeMode.load();
 
-export const saveThemeMode = (themeMode: ThemeMode) => {
-    try {
-        localStorage.setItem(THEME_STORAGE_KEY, themeMode);
-    } catch {
-        // Theme changes should still apply for the current session if storage is blocked.
-    }
-};
+export const saveThemeMode = (mode: ThemeMode) => themeMode.save(mode);
 
-export const getSystemTheme = (): ResolvedTheme => {
+const getSystemTheme = (): ResolvedTheme => {
     return getSystemThemeQuery()?.matches ? 'dark' : 'light';
 };
 
-export const resolveThemeMode = (themeMode: ThemeMode): ResolvedTheme => {
+const resolveThemeMode = (themeMode: ThemeMode): ResolvedTheme => {
     return themeMode === 'system' ? getSystemTheme() : themeMode;
 };
 

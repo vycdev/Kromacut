@@ -78,12 +78,6 @@ function check(file) {
     const report = (node, value) => {
         const normalized = value.replace(/\s+/g, ' ').trim();
         if (!/[a-zA-Z]/.test(normalized) || allowed.has(normalized)) return;
-        // Progress identity is a worker/UI contract; ProgressOverlay translates at render time.
-        if (
-            relative === 'src/App.tsx' &&
-            ['Preparing 3D workspace', 'Preparing 3D model'].includes(normalized)
-        )
-            return;
         errors.push(
             `${relative}:${ast.getLineAndCharacterOfPosition(node.getStart(ast)).line + 1}: ${normalized}`
         );
@@ -128,6 +122,23 @@ function check(file) {
                     node.expression.getText(ast) === 't' ? defaultNamespace : 'common'
                 );
         }
+        // Message codes travel away from any useTranslation namespace, so their keys must name
+        // one; a MessageError's English text comes from the messages catalog alone.
+        if (
+            (ts.isCallExpression(node) && node.expression.getText(ast) === 'messageCode') ||
+            (ts.isNewExpression(node) && node.expression.getText(ast) === 'MessageError')
+        ) {
+            const key = node.arguments?.[0];
+            if (key && ts.isStringLiteralLike(key)) {
+                const line = ast.getLineAndCharacterOfPosition(key.getStart(ast)).line + 1;
+                const required = ts.isNewExpression(node) ? 'messages:' : '';
+                if (!/^\w+:/.test(key.text) || !key.text.startsWith(required)) {
+                    errors.push(
+                        `${relative}:${line}: ${node.expression.getText(ast)} key ${key.text} must be namespace-qualified${required ? ` with ${required}` : ''}`
+                    );
+                } else checkKey(key, key.text);
+            }
+        }
         if (
             (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
             node.tagName.getText(ast) === 'Trans'
@@ -171,5 +182,5 @@ if (errors.length) {
     process.exitCode = 1;
 } else
     console.log(
-        'Static UI text, attributes, and literal translation keys are catalogued (brand/unit/progress-contract exceptions documented).'
+        'Static UI text, attributes, and literal translation keys are catalogued (brand/unit exceptions documented).'
     );

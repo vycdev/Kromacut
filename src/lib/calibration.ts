@@ -14,79 +14,32 @@
  * form with a principled, color-aware constant instead of a hand-picked number.
  */
 
-import { blendSrgbChannel } from './colorSpace.ts';
+import { blendSrgbChannel, parseHexRgb } from './colorSpace.ts';
 import { deltaE2000 } from './colorDifference.ts';
+import { messageCode } from './messageCode.ts';
+import type { MessageCode } from '../types/index.ts';
+import type {
+    CalibrationRgb,
+    FrontlitCalibration,
+    FrontlitCalibrationFitDiagnostics,
+    FrontlitCalibrationRead,
+    FrontlitChannelSource,
+    FrontlitOpticsSource,
+} from '../types/index.ts';
 
-// ============================================================================
-// Types
-// ============================================================================
-
-export type CalibrationRgb = [number, number, number];
-
-export type FrontlitChannelSource = 'heuristic' | 'constrained' | 'measured';
-
-export interface FrontlitCalibrationFitDiagnostics {
-    modelVersion: 'selectivity-v1';
-    quickSelectivityStrength: number;
-    selectivityStrength: number;
-    selectivityRange: [number, number];
-    opacityRmsLayers: number;
-    mergeReadCount: number;
-    mergeRmsLayers?: number;
-}
-
-export interface FrontlitCalibrationRead {
-    baseColor: string;
-    opacityLayers: number;
-    /** Optional adjacent-step merge point, stored as model-form evidence. */
-    mergeLayers?: number;
-}
-
-export interface FrontlitCalibration {
-    /** Layer count at which the wedge first matched the opaque reference. */
-    opacityLayers: number;
-    /** Layer height the calibration print used (mm). */
-    layerHeight: number;
-    /** First-layer height the calibration print used (mm). */
-    firstLayerHeight: number;
-    /** Per-channel frontlit TD derived from the read (mm). */
-    td: CalibrationRgb;
-    /** Scalar working TD used by auto-paint (mm). */
-    tdSingleValue: number;
-    /** JND used for the opacity solve. */
-    jnd: number;
-    /** Base color the wedge was calibrated over (hex). */
-    baseColor: string;
-    /** 0-1 quality score. */
-    confidence: number;
-    /** Calibration method. `baseColor` records the actual base used. */
-    basis: 'frontlit';
-    /** ISO timestamp. */
-    calibrationDate: string;
-    /** All opacity reads used by a multi-base fit. Absent means Phase-1 single read. */
-    reads?: FrontlitCalibrationRead[];
-    /** How RGB HD ratios were obtained. `measured` is retained for legacy profiles. */
-    channelSource?: FrontlitChannelSource;
-    /** Versioned constrained wedge fit. Absent on legacy calibration records. */
-    fitModelVersion?: 'selectivity-v1';
-    /** Evidence and uncertainty retained for diagnostics and UI explanations. */
-    fitDiagnostics?: FrontlitCalibrationFitDiagnostics;
-    /** Whether the JND was the default constant or fitted across the session. */
-    jndSource?: 'default' | 'session-fit';
-    /**
-     * Swatch color (hex) the wedge was calibrated for. A calibration only
-     * applies while the filament still has this color — editing the swatch
-     * deactivates it (see activeFrontlitCalibration) instead of silently
-     * blending with measurements from a different material. Absent on records
-     * saved before the field existed; those are backfilled on load.
-     */
-    filamentColor?: string;
-    notes?: string;
-}
+/** Defined in src/types so the shared types module never imports from lib. */
+export type {
+    CalibrationRgb,
+    FrontlitCalibration,
+    FrontlitCalibrationFitDiagnostics,
+    FrontlitCalibrationRead,
+    FrontlitChannelSource,
+    FrontlitOpticsSource,
+};
 
 export type FrontlitCalibrationResult =
     | { ok: true; calibration: FrontlitCalibration }
-    | { ok: false; error: string };
+    | { ok: false; error: MessageCode };
 
 export interface FrontlitCalibrationInput {
     filamentColor: string;
@@ -189,11 +142,12 @@ const CONFIDENCE_THRESHOLD_GOOD = 0.7;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+/**
+ * Calibration data stores six-digit colors. Validation stays that strict so imported profiles are
+ * accepted or rejected exactly as before; parsing itself is the shared `parseHexRgb`.
+ */
 function hexToRgb(hex: string): CalibrationRgb | null {
-    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-    return result
-        ? [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)]
-        : null;
+    return /^#?[0-9a-f]{6}$/i.test(hex) ? parseHexRgb(hex) : null;
 }
 
 const isFinitePositive = (value: unknown): value is number =>
@@ -923,8 +877,6 @@ export function channelHdsForSubstrate(
         : quickCalibrationChannelHds(calibration, filament.color);
 }
 
-export type FrontlitOpticsSource = 'swatch-heuristic' | 'wedge-quick' | 'wedge-constrained';
-
 /** Explain which non-Matrix optical tier is valid for an immediate substrate. */
 export function frontlitOpticsSourceForSubstrate(
     filament: { color: string; td: number; calibration?: unknown },
@@ -1077,7 +1029,7 @@ function multiReadConfidence(
 
 function normalizeInputReads(
     input: FrontlitCalibrationInput
-): { ok: true; reads: FrontlitCalibrationRead[] } | { ok: false; error: string } {
+): { ok: true; reads: FrontlitCalibrationRead[] } | { ok: false; error: MessageCode } {
     const rawReads =
         input.reads && input.reads.length > 0
             ? input.reads
@@ -1091,7 +1043,7 @@ function normalizeInputReads(
               : [];
 
     if (rawReads.length === 0) {
-        return { ok: false, error: 'Enter at least one opacity read.' };
+        return { ok: false, error: messageCode('messages:calibration.readRequired') };
     }
 
     const reads: FrontlitCalibrationRead[] = [];
@@ -1100,7 +1052,7 @@ function normalizeInputReads(
         if (!read) {
             return {
                 ok: false,
-                error: 'Each opacity read needs a valid base color and layer count.',
+                error: messageCode('messages:calibration.invalidRead'),
             };
         }
         reads.push(read);
@@ -1133,13 +1085,13 @@ export function computeFrontlitCalibration(
     const baseColor = anchorRead.baseColor;
 
     if (!Number.isFinite(opacityLayers) || opacityLayers < 1) {
-        return { ok: false, error: 'Opacity layer count must be at least 1.' };
+        return { ok: false, error: messageCode('messages:calibration.layerCount') };
     }
     if (!Number.isFinite(layerHeight) || layerHeight <= 0) {
-        return { ok: false, error: 'Layer height must be a positive number.' };
+        return { ok: false, error: messageCode('messages:calibration.layerHeight') };
     }
     if (!Number.isFinite(firstLayerHeight) || firstLayerHeight <= 0) {
-        return { ok: false, error: 'First-layer height must be a positive number.' };
+        return { ok: false, error: messageCode('messages:calibration.firstLayerHeight') };
     }
 
     for (const read of reads) {
@@ -1147,14 +1099,14 @@ export function computeFrontlitCalibration(
         if (tStar === undefined || tStar <= 0 || tStar >= 1) {
             return {
                 ok: false,
-                error: 'Too little contrast with one selected base to calibrate. Pick a base with stronger contrast for this filament.',
+                error: messageCode('messages:calibration.contrast'),
             };
         }
     }
 
     const fit = fitChannelTdsForReads(filamentColor, reads, layerHeight, jnd, input.maxLayers);
     if (!fit) {
-        return { ok: false, error: 'Could not fit a calibration from these reads.' };
+        return { ok: false, error: messageCode('messages:calibration.fitFailed') };
     }
     const channelSource: FrontlitChannelSource = reads.length > 1 ? 'constrained' : 'heuristic';
     const td = fit.td;
@@ -1370,12 +1322,30 @@ export function computeProfileConfidence(profile: {
     return clamp(confidence, 0, 1);
 }
 
+export type ConfidenceLevel = 'excellent' | 'good' | 'fair' | 'low';
+
+export function getConfidenceLevel(confidence: number): ConfidenceLevel {
+    if (confidence >= CONFIDENCE_THRESHOLD_EXCELLENT) return 'excellent';
+    if (confidence >= CONFIDENCE_THRESHOLD_GOOD) return 'good';
+    if (confidence >= 0.5) return 'fair';
+    return 'low';
+}
+
+const CONFIDENCE_LABELS: Record<ConfidenceLevel, 'Excellent' | 'Good' | 'Fair' | 'Low'> = {
+    excellent: 'Excellent',
+    good: 'Good',
+    fair: 'Fair',
+    low: 'Low',
+};
+
+/** English confidence label, as the command line and result summaries report it. */
+export function getConfidenceLabel(confidence: number): 'Excellent' | 'Good' | 'Fair' | 'Low' {
+    return CONFIDENCE_LABELS[getConfidenceLevel(confidence)];
+}
+
 /** Confidence label for UI display. */
-export function getConfidenceLabel(confidence: number): string {
-    if (confidence >= CONFIDENCE_THRESHOLD_EXCELLENT) return 'Excellent';
-    if (confidence >= CONFIDENCE_THRESHOLD_GOOD) return 'Good';
-    if (confidence >= 0.5) return 'Fair';
-    return 'Low';
+export function confidenceLabelMessage(confidence: number): MessageCode {
+    return messageCode(`messages:confidence.${getConfidenceLevel(confidence)}`);
 }
 
 /** Confidence color (Tailwind classes) for UI display. */

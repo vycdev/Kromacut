@@ -19,11 +19,12 @@ import {
     resolveEffectiveTransitionOptics,
 } from './effectiveOptics.ts';
 import { deltaE2000Lab, labToRgb, rgbToLab, type Lab } from './colorDifference.ts';
+import { formatHexRgb } from './colorSpace.ts';
 import { fingerprintJson } from './fingerprint.ts';
 import type { AppearanceAnchorLayer } from '../types/appearance';
 
-export type AppearanceValidationScenario = 'recipe' | 'interaction' | 'board';
-export interface AppearanceValidationOptions {
+type AppearanceValidationScenario = 'recipe' | 'interaction' | 'board';
+interface AppearanceValidationOptions {
     folds?: number;
     maximumDeltaE?: number;
     scenarios?: readonly AppearanceValidationScenario[];
@@ -46,7 +47,7 @@ interface Observation {
     measured: Lab;
 }
 
-export interface AppearanceValidationFold {
+interface AppearanceValidationFold {
     id: string;
     scenario: AppearanceValidationScenario;
     heldOutGroups: string[];
@@ -321,7 +322,7 @@ export function appearanceValidationTrainingProfile(
                         predictedColor: {
                             ...sample.predictedColor,
                             rgb,
-                            hex: `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`,
+                            hex: formatHexRgb(...rgb),
                         },
                     };
                 });

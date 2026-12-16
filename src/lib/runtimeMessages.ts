@@ -1,4 +1,6 @@
+import type { MessageCode, MessageList, MessageParam, RuntimeMessage } from '../types/index.ts';
 import { i18n } from './i18n.ts';
+import { isMessageList, renderMessage, type MessageTranslator } from './messageCode.ts';
 
 type MessagePattern = {
     key: string;
@@ -56,16 +58,55 @@ for (const namespace of ['messages', 'common', 'workspace', 'printing', 'calibra
 patterns.sort((left, right) => right.specificity - left.specificity);
 
 /**
- * Compatibility boundary for existing worker/status/error strings. Only explicitly
- * catalogued complete messages are translated. Protocols and stored data stay English;
- * unknown OS errors, user content, filenames and diagnostic details remain untouched.
- * Call at display time so switching language does not restart a computation.
+ * A displayed message in the selected language: a message code or list through the catalog,
+ * legacy text through {@link translateRuntimeMessage}. Call at display time.
  */
-export function translateRuntimeMessage(message: string): string {
-    return translateMessage(message, 0);
+export function translateMessage(message: RuntimeMessage): string {
+    if (typeof message === 'string') return translateRuntimeMessage(message);
+    return renderMessage(
+        withLegacyDetails(message),
+        i18n.t.bind(i18n) as unknown as MessageTranslator
+    );
 }
 
-function translateMessage(message: string, depth: number): string {
+/**
+ * An `error`, `message` or `details` value that arrives as text (a caught error without a code)
+ * still goes through the legacy matcher, as it did when the whole message was English.
+ */
+function withLegacyDetails<Message extends MessageCode | MessageList>(message: Message): Message {
+    if (isMessageList(message)) {
+        return { ...message, list: message.list.map((code) => withLegacyDetails(code)) };
+    }
+    const code = message as MessageCode;
+    if (!code.params) return message;
+    const params: Record<string, MessageParam> = {};
+    for (const [name, value] of Object.entries(code.params)) {
+        params[name] =
+            typeof value === 'string'
+                ? LEGACY_DETAIL_PARAMS.has(name)
+                    ? translateRuntimeMessage(value)
+                    : value
+                : typeof value === 'object'
+                  ? withLegacyDetails(value)
+                  : value;
+    }
+    return { ...code, params } as Message;
+}
+const LEGACY_DETAIL_PARAMS = new Set(['error', 'message', 'details']);
+
+/**
+ * Compatibility boundary for text without a code: calibration notes stored in profiles, and
+ * errors that arrive as text (OS and browser errors); lib, worker and progress messages are
+ * message codes (see `messageCode.ts`). Only explicitly catalogued complete messages are
+ * translated. Protocols and stored data stay English; unknown OS errors, user content, filenames
+ * and diagnostic details remain untouched. Call at display time so switching language does not
+ * restart a computation.
+ */
+export function translateRuntimeMessage(message: string): string {
+    return translateLegacy(message, 0);
+}
+
+function translateLegacy(message: string, depth: number): string {
     if (depth > 4) return message;
     const exact = exactMessages.get(message);
     if (exact) return translateCatalogMessage(exact, {});
@@ -92,7 +133,7 @@ function translateMessage(message: string, depth: number): string {
                     : ['label', 'error', 'message', 'details'].includes(name)
                       ? value
                             .split('; ')
-                            .map((part) => translateMessage(part, depth + 1))
+                            .map((part) => translateLegacy(part, depth + 1))
                             .join('; ')
                       : value;
         });

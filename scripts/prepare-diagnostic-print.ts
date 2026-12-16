@@ -2,7 +2,7 @@ import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, relative } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import JSZip from 'jszip';
+import { zipSync, type Zippable } from 'fflate';
 import { withViteTestServer } from '../tests/helpers/viteModule.ts';
 import { verifyDiagnostic3mf } from '../tests/helpers/diagnostic3mf.ts';
 import type { AutoPaintDiagnosticRunInputV1 } from '../src/lib/autoPaintDiagnostics.ts';
@@ -322,11 +322,11 @@ async function main() {
             .trim()
             .split(/\r?\n/)
             .filter((p) => /\.(?:tsx?|m?js|json|css)$/.test(p));
-        const sourceZip = new JSZip(),
+        const sourceZip: Zippable = {},
             sourceHashes: Record<string, string> = {};
         for (const name of [...new Set(sourcePaths)].sort()) {
             const bytes = readFileSync(resolve(name));
-            sourceZip.file(name, bytes);
+            sourceZip[name] = new Uint8Array(bytes);
             sourceHashes[name] = hash(bytes);
         }
         mkdirSync(out);
@@ -341,10 +341,7 @@ async function main() {
             'working-tree.patch',
             execFileSync('git', ['diff', 'HEAD', '--binary'], { maxBuffer: 32 * 1024 * 1024 })
         );
-        write(
-            'source-code.zip',
-            await sourceZip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' })
-        );
+        write('source-code.zip', zipSync(sourceZip, { level: 6 }));
         write('README.md', instructions(strips));
         write('patch-map.html', patchMap(strips));
         write('verify-bundle.mjs', readFileSync(resolve('scripts/verify-diagnostic-bundle.mjs')));

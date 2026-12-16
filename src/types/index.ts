@@ -1,9 +1,4 @@
-import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
-import type { WindowResult } from '../lib/multiHeadAnalysis';
-import type { PatchedSliceData } from '../lib/patchedLayersToPlan';
-import type { FrontlitCalibration } from '../lib/calibration';
-import type { TargetSampleContext } from './appearance';
-import type { Rgba } from '../lib/colorMerge';
+import type { FinalPrintableStackSnapshot, TargetSampleContext } from './appearance';
 
 export type {
     ImageEditSnapshot,
@@ -14,6 +9,64 @@ export type {
     ThresholdBands,
     ThresholdCapture,
 } from './imageEditing';
+
+export type Rgba = readonly [r: number, g: number, b: number, a: number];
+
+/** Per-window output from the run-based search. */
+export interface WindowResult {
+    /** Index of the first layer in the window (1-based; required foundation layers stay fixed). */
+    windowStart: number;
+    /** Index of the last layer in the window (inclusive). */
+    windowEnd: number;
+    windowBottomZ: number;
+    windowTopZ: number;
+    /** Display names in filamentIds order. */
+    currentFilaments: string[];
+    /** Physical filaments available to this window. */
+    filamentIds: string[];
+    /** Weighted usage of groups whose original mapped surface reaches this window. */
+    affectedSwatches: number;
+    /** Full-model weighted CIEDE2000 opportunity across affected groups, always ≥ 0. */
+    errorFactor: number;
+}
+
+/**
+ * The three arrays ThreeDView needs to build a layered mesh, derived from the
+ * patched printer-layer stack.  Structurally identical to what App.tsx normally
+ * derives from autoPaintSliceData, so ThreeDView requires no changes.
+ *
+ * colorOrder is always the identity mapping [0, 1, …, N-1] so that
+ * colorSliceHeights[colorOrder[i]] == colorSliceHeights[i] == thickness of layer i.
+ */
+export interface PatchedSliceData {
+    colorOrder: number[];
+    colorSliceHeights: number[];
+    swatches: { hex: string; a: number }[];
+}
+
+export type Palette = {
+    id: string;
+    label: string;
+    colors: string[];
+    size: number;
+    /** Dropdown grouping: downloaded supplier palettes; generic palettes leave this unset. */
+    group?: 'supplier';
+    /** Optional display names parallel to `colors` (supplier filament names). */
+    colorNames?: string[];
+};
+
+export interface CalibrationPrintOptions {
+    layerHeight: number;
+    firstLayerHeight: number;
+    /** Wedge runs 1..maxLayers. */
+    maxLayers: number;
+    /** Black base thickness, in layers. Just enough to be opaque + provide a base. */
+    baseLayers: number;
+    /** Patch footprint (mm). */
+    patchSize: number;
+    /** Gap between patches (mm). */
+    gap: number;
+}
 
 export type SmoothMeshingStrength = 'none' | 'minimal' | 'medium' | 'aggressive';
 
@@ -262,6 +315,50 @@ export interface InstructionFiller extends BuiltFiller {
 /** The Filler result line: waiting for a build, or what the built filler does. */
 export type FillerResult = { status: 'pending' } | { status: 'built'; summary: FillerSummary };
 
+/**
+ * The settings a user picks in the 3D panel for the next build: print settings, the paint mode,
+ * the Auto-paint filaments and every Auto-paint, Flat Paint, multi-head, filler and base option.
+ * One store owns them (`useBuildSettings`); defaults and the reducer live in
+ * `src/lib/buildSettings.ts`. A build snapshot (`ThreeDControlsStateShape`) copies them.
+ */
+export interface BuildSettings {
+    layerHeight: number;
+    slicerFirstLayerHeight: number;
+    pixelSize: number;
+    smoothMeshingStrength: SmoothMeshingStrength;
+    paintMode: 'manual' | 'autopaint';
+    filaments: Filament[];
+    /** Max height cap for the Auto-paint stack; unset is Auto. */
+    autoPaintMaxHeight: number | undefined;
+    /** Layer height the hiding-distance calibration prints were made at. */
+    calibrationLayerHeight: number;
+    enhancedColorMatch: boolean;
+    preserveSeparation: boolean;
+    separationMaxDeltaE: number;
+    failOnSeparationError: boolean;
+    maxRepeatedSwaps: AutoPaintRepeatLimit;
+    transitionOpacity: AutoPaintTransitionOpacity;
+    heightDithering: boolean;
+    ditherLineWidth: number;
+    omitAtRiskPixels: boolean;
+    flatPaint: boolean;
+    flatPaintFaceUp: boolean;
+    regionStacks: boolean;
+    regionStacksMaxFilaments: number;
+    optimizerAlgorithm: 'fast' | 'balanced' | 'thorough' | 'deep' | 'exact';
+    /** Unset picks a fresh seed for each run. */
+    optimizerSeed: number | undefined;
+    regionWeightingMode: 'uniform' | 'center' | 'edge';
+    multiHeadMode: boolean;
+    multiHeadCount: number;
+    multiHeadSearchDepth: 'fast' | 'balanced' | 'thorough';
+    multiHeadColorMode: 'luminance' | 'color';
+    /** Filler for hidden material (#275); null is Auto. */
+    fillerFilamentId: string | null;
+    /** Fixed base layer under the Auto-paint stack (#95); null is None. */
+    baseFilamentId: string | null;
+}
+
 export interface ThreeDControlsStateShape {
     layerHeight: number;
     slicerFirstLayerHeight: number;
@@ -444,4 +541,265 @@ export interface RegionStackPlan {
     sharedDeltaE: number;
     /** Usage-weighted mean CIEDE2000 of the chosen stacks. */
     deltaE: number;
+}
+
+/**
+ * A value a message code passes to its catalog template: text, a number, or another code or
+ * list (rendered in the same language first).
+ */
+export type MessageParam = string | number | MessageCode | MessageList;
+
+/**
+ * A translatable message as lib and worker code hands it to the UI: a namespace-qualified
+ * catalog key such as `messages:instructions.swapPlan` and its `{{name}}` values. Render it
+ * with `t()` at display time so a language switch never reruns the work that produced it.
+ */
+export interface MessageCode {
+    key: string;
+    params?: Record<string, MessageParam>;
+}
+
+/** Codes shown as one message, each rendered and joined by `separator` (such as `'; '`). */
+export interface MessageList {
+    list: MessageCode[];
+    separator: string;
+}
+
+/** A displayed message: a code or list, or a legacy English string or OS/browser error text. */
+export type RuntimeMessage = string | MessageCode | MessageList;
+
+/** One step of a long job as a progress overlay shows it ("Step 2 of 5" and its label). */
+export interface ProgressStep {
+    stepIndex: number;
+    stepCount: number;
+    label: MessageCode;
+    stepProgress?: number;
+}
+// ============================================================================
+// Frontlit calibration (re-exported by src/lib/calibration.ts)
+// ============================================================================
+
+export type CalibrationRgb = [number, number, number];
+
+export type FrontlitChannelSource = 'heuristic' | 'constrained' | 'measured';
+
+export interface FrontlitCalibrationFitDiagnostics {
+    modelVersion: 'selectivity-v1';
+    quickSelectivityStrength: number;
+    selectivityStrength: number;
+    selectivityRange: [number, number];
+    opacityRmsLayers: number;
+    mergeReadCount: number;
+    mergeRmsLayers?: number;
+}
+
+export interface FrontlitCalibrationRead {
+    baseColor: string;
+    opacityLayers: number;
+    /** Optional adjacent-step merge point, stored as model-form evidence. */
+    mergeLayers?: number;
+}
+
+export interface FrontlitCalibration {
+    /** Layer count at which the wedge first matched the opaque reference. */
+    opacityLayers: number;
+    /** Layer height the calibration print used (mm). */
+    layerHeight: number;
+    /** First-layer height the calibration print used (mm). */
+    firstLayerHeight: number;
+    /** Per-channel frontlit TD derived from the read (mm). */
+    td: CalibrationRgb;
+    /** Scalar working TD used by auto-paint (mm). */
+    tdSingleValue: number;
+    /** JND used for the opacity solve. */
+    jnd: number;
+    /** Base color the wedge was calibrated over (hex). */
+    baseColor: string;
+    /** 0-1 quality score. */
+    confidence: number;
+    /** Calibration method. `baseColor` records the actual base used. */
+    basis: 'frontlit';
+    /** ISO timestamp. */
+    calibrationDate: string;
+    /** All opacity reads used by a multi-base fit. Absent means Phase-1 single read. */
+    reads?: FrontlitCalibrationRead[];
+    /** How RGB HD ratios were obtained. `measured` is retained for legacy profiles. */
+    channelSource?: FrontlitChannelSource;
+    /** Versioned constrained wedge fit. Absent on legacy calibration records. */
+    fitModelVersion?: 'selectivity-v1';
+    /** Evidence and uncertainty retained for diagnostics and UI explanations. */
+    fitDiagnostics?: FrontlitCalibrationFitDiagnostics;
+    /** Whether the JND was the default constant or fitted across the session. */
+    jndSource?: 'default' | 'session-fit';
+    /**
+     * Swatch color (hex) the wedge was calibrated for. A calibration only
+     * applies while the filament still has this color — editing the swatch
+     * deactivates it (see activeFrontlitCalibration) instead of silently
+     * blending with measurements from a different material. Absent on records
+     * saved before the field existed; those are backfilled on load.
+     */
+    filamentColor?: string;
+    notes?: string;
+}
+
+export type FrontlitOpticsSource = 'swatch-heuristic' | 'wedge-quick' | 'wedge-constrained';
+
+// ============================================================================
+// Auto-paint results (re-exported by src/lib/autoPaint.ts and src/lib/effectiveOptics.ts)
+// ============================================================================
+
+/** One contiguous run, including its conservative continuation beyond measured support. */
+export interface EffectiveTransitionOptics {
+    color: readonly [number, number, number];
+    hdChannels: readonly [number, number, number];
+    transmissionExponent: number;
+    substrateHdMultiplier: number;
+    maxFittedThickness: number;
+    fallbackColor: readonly [number, number, number];
+    fallbackHdChannels: readonly [number, number, number];
+}
+
+/** RGB color representation (0-255 range) */
+export interface RGB {
+    r: number;
+    g: number;
+    b: number;
+}
+
+/** A transition zone between two filaments */
+export interface TransitionZone {
+    filamentId: string;
+    filamentColor: string;
+    filamentTd: number; // Transmission Distance of this filament
+    filamentTdChannels?: CalibrationRgb; // Calibrated R, G, B TDs when available
+    /** Runtime optical properties jointly fitted from Stack Matrix measurements. */
+    effectiveColor?: RGB;
+    effectiveTdChannels?: CalibrationRgb;
+    transmissionExponent?: number;
+    substrateFilamentId?: string;
+    substrateHdMultiplier?: number;
+    transitionOptics?: EffectiveTransitionOptics;
+    /** Opaque foundation floor; not compressible or a selectable thinner surface. */
+    minimumThickness?: number;
+    /** Explicit evidence tier used to simulate this zone. */
+    opticsSource?:
+        | FrontlitOpticsSource
+        | 'matrix-foundation'
+        | 'matrix-supported'
+        | 'matrix-continuation';
+    startHeight: number; // mm from Z=0
+    endHeight: number; // mm from Z=0
+    idealThickness: number; // Uncompressed zone thickness
+    actualThickness: number; // After compression
+}
+
+/** A generated layer segment from the auto-paint algorithm */
+export interface AutoPaintLayer {
+    filamentId: string;
+    filamentColor: string;
+    startHeight: number; // mm from Z=0
+    endHeight: number; // mm from Z=0
+}
+
+/** Result from the auto-paint generator */
+export interface AutoPaintResult {
+    layers: AutoPaintLayer[];
+    totalHeight: number; // Actual height of the discrete printable stack
+    idealHeight: number; // Continuous optical height before compression
+    autoHeight: number; // Default discrete printable height when no cap is set
+    compressionRatio: number; // 1.0 = no compression, 0.5 = 50% compressed
+    filamentOrder: string[]; // Filament IDs in order (dark to light)
+    transitionZones: TransitionZone[]; // Detailed zone info
+    /** Frozen, serializable single source of truth for preview, proof, and export. */
+    finalStack: FinalPrintableStackSnapshot;
+    /** Present when hard color-separation constraints were requested. */
+    colorSeparation?: ColorSeparationReport;
+    // Confidence metrics
+    confidence: number; // Overall confidence score (0-1)
+    confidenceFactors: {
+        calibrationQuality: number; // 0-1: Quality of filament calibrations
+        filamentCoverage: number; // 0-1: How well filaments cover image colors
+        compressionImpact: number; // 0-1: Impact of height compression
+    };
+    // Optimizer metadata (for advanced optimizer only)
+    optimizerMetadata?: {
+        algorithm: string; // concrete tier path, such as 'beam', 'deep-hybrid', or 'exact-base'
+        score: number; // Quality score achieved
+        iterations: number; // Iterations performed
+        converged: boolean; // Whether algorithm converged
+        cacheHit: boolean; // Whether result came from cache
+        extraRepeatCount: number; // Actual repeated occurrences used by the chosen stack
+        repeatTiersEvaluated: number;
+        minimizationEvaluations: number;
+        optimality: 'exact' | 'best-found';
+        singleRemovalMinimal: boolean;
+        usedFilamentOccurrenceCount: number;
+        usedPrintableLayerCount: number;
+        usedHeight: number;
+    };
+}
+
+export interface ColorSeparationReport {
+    requestedColorCount: number;
+    /** Distinct printable colors available after collapsing perceptually equivalent entries. */
+    printableColorCount: number;
+    /** Maximum number of targets that can receive different printable colors within the limit. */
+    assignedDistinctColorCount: number;
+    /** Distinct, within-limit printable colors actually used by the final target mappings. */
+    uniquelyPreservedWithinThresholdCount: number;
+    /** Internal hard-constraint deficit retained for optimizer scoring and legacy benchmarks. */
+    unacceptableColorCount: number;
+    /** Final target mappings, including fallbacks, whose raw color error is within the limit. */
+    mappedWithinThresholdCount: number;
+    /** Final target mappings, including fallbacks, whose raw color error exceeds the limit. */
+    overThresholdColorCount: number;
+    /** Target colors for which no printable mapping exists at all. */
+    unmappedColorCount: number;
+    /** Final target mappings beyond the first use of each distinct printable color. */
+    reusedPrintableColorCount: number;
+    /** Worst raw color error across every final target mapping, including fallbacks. */
+    maximumDeltaE: number;
+    /** Worst raw color error among the uniquely preserved mappings only. */
+    maximumPreservedDeltaE: number;
+    /** Total normalized image weight owned by uniquely preserved source colors. */
+    preservedTargetWeight: number;
+    /** Weighted mean error among uniquely preserved source colors. */
+    preservedWeightedMeanDeltaE: number;
+    /** Source colors merged into the surviving printable mappings. */
+    mergedColorCount: number;
+    maximumAllowedDeltaE: number;
+    satisfied: boolean;
+}
+
+// ============================================================================
+// Image swatches and filament matching (re-exported by src/lib/imageSwatches.ts and
+// src/lib/filamentMatch.ts)
+// ============================================================================
+
+export interface ImageSwatchEntry {
+    hex: string;
+    a: number;
+    count: number;
+    centerWeight?: number;
+    edgeWeight?: number;
+    isTransparent?: boolean;
+}
+
+export interface FilamentFilters {
+    /** Only this brand; null or undefined for every brand. */
+    brand?: string | null;
+    /** Only this material; null or undefined for every material. */
+    material?: FilamentMaterial | null;
+}
+
+export interface FilamentSuggestion {
+    filament: ReferenceFilament;
+    /** CIEDE2000 between the image color and the reference swatch. */
+    deltaE: number;
+}
+
+export interface ResolvedFilamentChoice {
+    /** Image color, `#rrggbb` lowercase. */
+    from: string;
+    filament: ReferenceFilament;
 }

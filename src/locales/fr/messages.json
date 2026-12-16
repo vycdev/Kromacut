@@ -46,7 +46,13 @@
     "smoothCaps": "Construction des faces de fermeture du maillage lissé",
     "smoothCollectWalls": "Collecte des parois du maillage lissé",
     "smoothWalls": "Construction des parois du maillage lissé",
-    "smoothComplete": "Géométrie du maillage lissé terminée"
+    "smoothComplete": "Géométrie du maillage lissé terminée",
+    "solidEdges": "Tracé des arêtes du solide",
+    "solidCaps": "Construction des faces de fermeture du solide",
+    "solidWalls": "Construction des parois du solide",
+    "solidSplitWalls": "Découpage des parois du solide",
+    "solidContacts": "Séparation des contacts du solide",
+    "solidComplete": "Maillage du solide terminé"
   },
   "files": {
     "save": "Enregistrer {{format}}",
@@ -57,6 +63,7 @@
     "threeMf": "Modèle 3MF",
     "profile": "Profil de filaments",
     "palette": "Palette de couleurs",
+    "project": "Projet Kromacut",
     "noImage": "Aucune image à télécharger",
     "imageFailed": "Échec de l’export de l’image. Consultez la console pour plus de détails.",
     "modelNotReady": "Le modèle 3D n’est pas encore prêt",
@@ -69,6 +76,7 @@
     "modelXml": "Impossible d’encoder le XML complet du modèle 3MF",
     "metadataFilename": "Nom de fichier de métadonnées 3MF non valide : {{name}}",
     "metadataType": "Type de contenu des métadonnées 3MF non valide : {{type}}",
+    "metadataReserved": "Nom de fichier de métadonnées 3MF réservé : {{name}}",
     "metadataDuplicate": "Nom de fichier de métadonnées 3MF en double : {{name}}",
     "groupColorMissing": "Le groupe d’export « {{name}} » ne contient pas kromacutFilamentHex",
     "groupColorsMixed": "Le groupe d’export « {{name}} » contient plusieurs couleurs de filament"
@@ -291,6 +299,7 @@
     "opaqueFoundation": "La limite de hauteur imprimable ne permet pas une fondation opaque. Augmentez la hauteur maximale ou choisissez un filament ayant une distance de masquage plus courte.",
     "sliceGrid": "Les paramètres de l’empilement final de peinture automatique ne correspondent pas à la grille de tranchage demandée",
     "topology": "Impossible de trianguler une face de fermeture lissée sans rompre la topologie",
+    "flatPaintTopology": "Impossible de trianguler une face de fermeture de peinture à plat au pixel ({{x}}, {{y}}) sans rompre la topologie",
     "repeatLimit": "L’optimiseur a produit {{actual}} apparitions répétées de filaments pour une limite de {{limit}}",
     "detailDimensions": "La simulation des détails imprimables nécessite des dimensions entières positives",
     "detailPixels": "Les données RGBA de simulation des détails imprimables ne correspondent pas aux dimensions",

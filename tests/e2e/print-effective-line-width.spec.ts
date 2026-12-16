@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { STORAGE_KEYS, storedAutoPaint } from './helpers/appStorage';
 import { initAppStorage } from './helpers/workspace';
 
 async function openPrintSettings(page: Page, lineWidth: number) {
@@ -6,7 +7,7 @@ async function openPrintSettings(page: Page, lineWidth: number) {
     await initAppStorage(page, {
         onceKey: 'print-line-width-seeded',
         storage: {
-            'kromacut.autopaint.v1': {
+            [STORAGE_KEYS.autoPaint]: {
                 schemaVersion: 2,
                 filaments: [],
                 paintMode: 'manual',
@@ -27,15 +28,7 @@ async function openPrintSettings(page: Page, lineWidth: number) {
 }
 
 async function expectSavedLineWidth(page: Page, expected: number) {
-    await expect
-        .poll(() =>
-            page.evaluate(
-                () =>
-                    JSON.parse(localStorage.getItem('kromacut.autopaint.v1') ?? '{}')
-                        .ditherLineWidth
-            )
-        )
-        .toBe(expected);
+    await expect.poll(async () => (await storedAutoPaint(page)).ditherLineWidth).toBe(expected);
 }
 
 test('@smoke effective line width lives in shared print settings and preserves saved values', async ({

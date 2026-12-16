@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { localizeDecimal } from '../lib/numberFormat';
 import type { TFunction } from 'i18next';
-import { translateRuntimeMessage } from '../lib/runtimeMessages';
+import { translateMessage } from '../lib/runtimeMessages';
 import React from 'react';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import { NumberInput, Input } from '@/components/ui/input';
@@ -43,8 +43,16 @@ import type {
     AutoPaintTransitionOpacity,
     Filament,
     FillerResult,
+    RuntimeMessage,
 } from '../types';
-import { fillerEmptyKey, fillerSharePercent, formatFillerDelta } from '../lib/fillerFilament';
+import {
+    effectiveFillerFilamentId,
+    fillerEmptyKey,
+    fillerSharePercent,
+    formatFillerDelta,
+} from '../lib/fillerFilament';
+import { effectiveBaseFilamentId } from '../lib/baseLayer';
+import { useBuildSettings } from '../hooks/useBuildSettings';
 import FilamentRow from './FilamentRow';
 import {
     FilamentCalibrationDialog,
@@ -91,7 +99,13 @@ interface ConflictNoteState {
     text: string;
 }
 
-function ConflictNote({ note, anchor }: { note: ConflictNoteState | null; anchor: ConflictAnchor }) {
+function ConflictNote({
+    note,
+    anchor,
+}: {
+    note: ConflictNoteState | null;
+    anchor: ConflictAnchor;
+}) {
     if (note?.anchor !== anchor) return null;
     return (
         <p
@@ -438,7 +452,11 @@ function ProfileColorDots({
     );
 }
 
-function ProfileSelectItem({ profile }: { profile: Pick<AutoPaintProfile, 'id' | 'name' | 'filaments'> }) {
+function ProfileSelectItem({
+    profile,
+}: {
+    profile: Pick<AutoPaintProfile, 'id' | 'name' | 'filaments'>;
+}) {
     return (
         <SelectItem value={profile.id} className="text-xs">
             <div className="flex min-w-0 items-center gap-2">
@@ -591,148 +609,102 @@ interface AutoPaintTabProps {
     calibrationInitialFilamentId?: string;
     onCalibrationDialogOpenChange: (open: boolean) => void;
     onCalibrateFilament: (filamentId: string) => void;
-    filaments: Filament[];
-    addFilament: () => void;
-    removeFilament: (id: string) => void;
-    updateFilament: (id: string, updates: Partial<Omit<Filament, 'id'>>) => void;
     onFilamentEditingChange: (id: string, editing: boolean) => void;
     profileManager: ProfileManagerState;
-    autoPaintMaxHeight: number | undefined;
-    setAutoPaintMaxHeight: (v: number | undefined) => void;
     autoPaintResult?: AutoPaintResult;
     isComputing?: boolean;
     progress?: number;
-    error?: string;
+    error?: RuntimeMessage;
     printableFeatureSimulation?: PrintableFeatureSimulation;
     printableFeatureIsComputing?: boolean;
-    printLayerHeight: number;
-    calibrationLayerHeight: number;
-    firstLayerHeight: number;
     filteredCount: number;
     paletteProofImageCanvas: HTMLCanvasElement | null;
-    enhancedColorMatch: boolean;
-    setEnhancedColorMatch: (v: boolean) => void;
-    preserveSeparation: boolean;
-    setPreserveSeparation: (v: boolean) => void;
-    separationMaxDeltaE: number;
-    setSeparationMaxDeltaE: (v: number) => void;
-    failOnSeparationError: boolean;
-    setFailOnSeparationError: (v: boolean) => void;
-    maxRepeatedSwaps: AutoPaintRepeatLimit;
-    setMaxRepeatedSwaps: (v: AutoPaintRepeatLimit) => void;
-    transitionOpacity: AutoPaintTransitionOpacity;
-    setTransitionOpacity: (v: AutoPaintTransitionOpacity) => void;
-    heightDithering: boolean;
-    setHeightDithering: (v: boolean) => void;
-    omitAtRiskPixels: boolean;
-    setOmitAtRiskPixels: (v: boolean) => void;
-    flatPaint: boolean;
-    setFlatPaint: (v: boolean) => void;
-    flatPaintFaceUp: boolean;
-    setFlatPaintFaceUp: (v: boolean) => void;
-    regionStacks: boolean;
-    setRegionStacks: (v: boolean) => void;
-    regionStacksMaxFilaments: number;
-    setRegionStacksMaxFilaments: (v: number) => void;
     regionStacksNotice?: string;
-    optimizerAlgorithm: OptimizerTierValue;
-    setOptimizerAlgorithm: (v: OptimizerTierValue) => void;
-    optimizerSeed: number | undefined;
-    setOptimizerSeed: (v: number | undefined) => void;
-    regionWeightingMode: 'uniform' | 'center' | 'edge';
-    setRegionWeightingMode: (v: 'uniform' | 'center' | 'edge') => void;
-    multiHeadMode: boolean;
-    setMultiHeadMode: (v: boolean) => void;
-    multiHeadCount: number;
-    setMultiHeadCount: (v: number) => void;
-    multiHeadSearchDepth: 'fast' | 'balanced' | 'thorough';
-    setMultiHeadSearchDepth: (v: 'fast' | 'balanced' | 'thorough') => void;
-    multiHeadColorMode: 'luminance' | 'color';
-    setMultiHeadColorMode: (v: 'luminance' | 'color') => void;
     multiHeadNotice?: string;
-    /** Filament that prints hidden material; null is Auto (#275). */
-    fillerFilamentId?: string | null;
-    setFillerFilamentId?: (id: string | null) => void;
     /** What the chosen filler does in the built model. */
     fillerResult?: FillerResult;
-    /** Fixed base layer filament under the stack; null is None (#95). */
-    baseFilamentId?: string | null;
-    setBaseFilamentId?: (id: string | null) => void;
     onShowSeparationDetails?: () => void;
 }
 
+/** The Auto-paint settings tab. It reads and changes the build settings through their store. */
 export default function AutoPaintTab({
     calibrationDialogOpen,
     calibrationInitialSurface,
     calibrationInitialFilamentId,
     onCalibrationDialogOpenChange,
     onCalibrateFilament,
-    filaments,
-    addFilament,
-    removeFilament,
-    updateFilament,
     onFilamentEditingChange,
     profileManager,
-    autoPaintMaxHeight,
-    setAutoPaintMaxHeight,
     autoPaintResult,
     isComputing = false,
     progress = 0,
     error,
     printableFeatureSimulation,
     printableFeatureIsComputing = false,
-    printLayerHeight,
-    calibrationLayerHeight,
-    firstLayerHeight,
     filteredCount,
     paletteProofImageCanvas,
-    enhancedColorMatch,
-    setEnhancedColorMatch,
-    preserveSeparation,
-    setPreserveSeparation,
-    separationMaxDeltaE,
-    setSeparationMaxDeltaE,
-    failOnSeparationError,
-    setFailOnSeparationError,
-    maxRepeatedSwaps,
-    setMaxRepeatedSwaps,
-    transitionOpacity,
-    setTransitionOpacity,
-    heightDithering,
-    setHeightDithering,
-    omitAtRiskPixels,
-    setOmitAtRiskPixels,
-    flatPaint,
-    setFlatPaint,
-    flatPaintFaceUp,
-    setFlatPaintFaceUp,
-    regionStacks,
-    setRegionStacks,
-    regionStacksMaxFilaments,
-    setRegionStacksMaxFilaments,
     regionStacksNotice,
-    optimizerAlgorithm,
-    setOptimizerAlgorithm,
-    optimizerSeed,
-    setOptimizerSeed,
-    regionWeightingMode,
-    setRegionWeightingMode,
-    multiHeadMode,
-    setMultiHeadMode,
-    multiHeadCount,
-    setMultiHeadCount,
-    multiHeadSearchDepth,
-    setMultiHeadSearchDepth,
-    multiHeadColorMode,
-    setMultiHeadColorMode,
     multiHeadNotice,
-    fillerFilamentId = null,
-    setFillerFilamentId,
     fillerResult,
-    baseFilamentId = null,
-    setBaseFilamentId,
     onShowSeparationDetails,
 }: AutoPaintTabProps) {
+    const { settings, actions } = useBuildSettings();
+    const {
+        filaments,
+        autoPaintMaxHeight,
+        layerHeight: printLayerHeight,
+        calibrationLayerHeight,
+        slicerFirstLayerHeight: firstLayerHeight,
+        enhancedColorMatch,
+        preserveSeparation,
+        separationMaxDeltaE,
+        failOnSeparationError,
+        maxRepeatedSwaps,
+        transitionOpacity,
+        heightDithering,
+        omitAtRiskPixels,
+        flatPaint,
+        flatPaintFaceUp,
+        regionStacks,
+        regionStacksMaxFilaments,
+        optimizerAlgorithm,
+        optimizerSeed,
+        regionWeightingMode,
+        multiHeadMode,
+        multiHeadCount,
+        multiHeadSearchDepth,
+        multiHeadColorMode,
+    } = settings;
+    const {
+        addFilament,
+        removeFilament,
+        updateFilament,
+        setAutoPaintMaxHeight,
+        setEnhancedColorMatch,
+        setPreserveSeparation,
+        setSeparationMaxDeltaE,
+        setFailOnSeparationError,
+        setMaxRepeatedSwaps,
+        setTransitionOpacity,
+        setHeightDithering,
+        setOmitAtRiskPixels,
+        setFlatPaint,
+        setFlatPaintFaceUp,
+        setRegionStacks,
+        setRegionStacksMaxFilaments,
+        setOptimizerAlgorithm,
+        setOptimizerSeed,
+        setRegionWeightingMode,
+        setMultiHeadMode,
+        setMultiHeadCount,
+        setMultiHeadSearchDepth,
+        setMultiHeadColorMode,
+        setFillerFilamentId,
+        setBaseFilamentId,
+    } = actions;
+    // A filler or base filament no longer in the profile shows as Auto or None.
+    const fillerFilamentId = effectiveFillerFilamentId(settings.fillerFilamentId, filaments);
+    const baseFilamentId = effectiveBaseFilamentId(settings.baseFilamentId, filaments);
     const {
         profiles,
         activeProfileId,
@@ -782,12 +754,14 @@ export default function AutoPaintTab({
         setConflictNote(null);
     };
     const handleFlatPaintToggle = (enabled: boolean) => {
-        if (enabled && multiHeadMode) showConflictNote('flatPaint', t('autoPaintTab.multiHeadTurnedOff'));
+        if (enabled && multiHeadMode)
+            showConflictNote('flatPaint', t('autoPaintTab.multiHeadTurnedOff'));
         else if (!enabled) clearConflictNote('flatPaint');
         setFlatPaint(enabled);
     };
     const handleRegionStacksToggle = (enabled: boolean) => {
-        if (enabled && multiHeadMode) showConflictNote('regionStacks', t('autoPaintTab.multiHeadTurnedOff'));
+        if (enabled && multiHeadMode)
+            showConflictNote('regionStacks', t('autoPaintTab.multiHeadTurnedOff'));
         else if (!enabled) clearConflictNote('regionStacks');
         setRegionStacks(enabled);
     };
@@ -814,7 +788,10 @@ export default function AutoPaintTab({
     const [localSeparationMaxDeltaE, setLocalSeparationMaxDeltaE] = React.useState(
         separationMaxDeltaE.toString()
     );
-    React.useEffect(() => setLocalSeparationMaxDeltaE(separationMaxDeltaE.toString()), [separationMaxDeltaE]);
+    React.useEffect(
+        () => setLocalSeparationMaxDeltaE(separationMaxDeltaE.toString()),
+        [separationMaxDeltaE]
+    );
     const [maxFilamentsDraft, setMaxFilamentsDraft] = React.useState<string | null>(null);
     const [localOptimizerSeed, setLocalOptimizerSeed] = React.useState(
         optimizerSeed?.toString() ?? ''
@@ -863,7 +840,7 @@ export default function AutoPaintTab({
                         {error && !isComputing && (
                             <DirtyDot
                                 title={t('autoPaintTab.errorTitle', {
-                                    error: translateRuntimeMessage(error),
+                                    error: translateMessage(error),
                                 })}
                             />
                         )}
@@ -904,7 +881,9 @@ export default function AutoPaintTab({
                                         {t('autoPaintTab.noSavedProfiles')}
                                     </div>
                                 ) : (
-                                    profiles.map((p) => <ProfileSelectItem key={p.id} profile={p} />)
+                                    profiles.map((p) => (
+                                        <ProfileSelectItem key={p.id} profile={p} />
+                                    ))
                                 )}
                             </SelectContent>
                         </Select>
@@ -1000,10 +979,9 @@ export default function AutoPaintTab({
 
                     {importFeedback && (
                         <div className="text-[10px] px-2 py-1 rounded bg-primary/10 text-primary border border-primary/20">
-                            {translateRuntimeMessage(importFeedback)}
+                            {translateMessage(importFeedback)}
                         </div>
                     )}
-
                 </div>
 
                 <div className="space-y-3">
@@ -1191,9 +1169,11 @@ export default function AutoPaintTab({
                                         role="alert"
                                         className="space-y-1 text-[10px] text-destructive"
                                     >
-                                        <p>{translateRuntimeMessage(error)}</p>
+                                        <p>{translateMessage(error)}</p>
                                         <p>
-                                            {t('autoPaintTab.noNewAutoPaintModelWasCreatedThePreview')}
+                                            {t(
+                                                'autoPaintTab.noNewAutoPaintModelWasCreatedThePreview'
+                                            )}
                                         </p>
                                     </div>
                                 )}
@@ -1201,7 +1181,9 @@ export default function AutoPaintTab({
 
                             {/* Color matching */}
                             <div className="space-y-2">
-                                <SectionLabel>{t('autoPaintTab.sectionColorMatching')}</SectionLabel>
+                                <SectionLabel>
+                                    {t('autoPaintTab.sectionColorMatching')}
+                                </SectionLabel>
                                 <SwitchRow
                                     id="omit-at-risk-pixels"
                                     testId="autopaint-omit-at-risk-pixels"
@@ -1285,9 +1267,8 @@ export default function AutoPaintTab({
                                                         )
                                                     }
                                                     onBlur={() => {
-                                                        const parsed = Number(
-                                                            localSeparationMaxDeltaE
-                                                        );
+                                                        const parsed =
+                                                            Number(localSeparationMaxDeltaE);
                                                         const normalized =
                                                             localSeparationMaxDeltaE.trim() ===
                                                                 '' || !Number.isFinite(parsed)

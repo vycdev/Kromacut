@@ -19,6 +19,7 @@ import {
     openAutoPaintTab,
     TWO_COLOR_PROFILE_PATH,
 } from './helpers/workspace';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
 declare global {
     interface Window {
@@ -235,7 +236,7 @@ test('@smoke face-up finishes precision-sensitive caps and recovers cleanly from
                 slicerFirstLayerHeight: 0.16,
                 smoothMeshingStrength: 'medium',
             },
-            'kromacut.autopaint.v1': {
+            [STORAGE_KEYS.autoPaint]: {
                 filaments: [
                     { id: 'white', color: '#ffffff', td: 0.6 },
                     { id: 'black', color: '#000000', td: 0.016 },
@@ -289,7 +290,9 @@ test('@smoke face-up finishes precision-sensitive caps and recovers cleanly from
     };
     await build();
     await expect
-        .poll(async () => ['complete', 'failed'].includes((await lastBuildRecord(page))?.status ?? ''))
+        .poll(async () =>
+            ['complete', 'failed'].includes((await lastBuildRecord(page))?.status ?? '')
+        )
         .toBe(true);
     expect(await lastBuildRecord(page)).toMatchObject({
         status: 'complete',
@@ -393,7 +396,7 @@ test('@smoke enhanced matching preserves the artwork across both Flat Paint orie
                 slicerFirstLayerHeight: 0.2,
                 smoothMeshingStrength: 'none',
             },
-            'kromacut.autopaint.v1': {
+            [STORAGE_KEYS.autoPaint]: {
                 filaments,
                 schemaVersion: 2,
                 paintMode: 'autopaint',

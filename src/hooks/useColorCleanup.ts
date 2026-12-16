@@ -18,8 +18,12 @@ import {
 } from '../lib/mergeSmallColors';
 import { TooManyColorsError, useColorCleanupWorker } from './useColorCleanupWorker';
 import { canvasSnapshotId, canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
+import { nextAnimationFrame } from '../lib/yield';
+import { messageCode } from '../lib/messageCode.ts';
+import { englishMessageText } from '../lib/messageError.ts';
+import type { MessageCode } from '../types';
 
-export const MERGE_THRESHOLD_DEFAULT = 0.5;
+const MERGE_THRESHOLD_DEFAULT = 0.5;
 export const MERGE_THRESHOLD_MIN = 0.01;
 export const MERGE_THRESHOLD_MAX = 10;
 
@@ -38,14 +42,14 @@ interface Params {
     /** A touch-up stroke is still being saved; its Undo step must land first. */
     hasPendingTouchUps: () => boolean;
     beginProcessingEdit: () => (() => boolean) | null;
-    onWorkingChange: (working: boolean, label: string) => void;
+    onWorkingChange: (working: boolean, label: MessageCode) => void;
     onProgress: (fraction: number) => void;
     commitImage: (url: string) => void;
 }
 
-export type ColorCleanupUnavailable = 'noImage' | 'tooManyColors' | 'tooFewColors' | null;
+type ColorCleanupUnavailable = 'noImage' | 'tooManyColors' | 'tooFewColors' | null;
 
-export interface CleanEdgesResult extends EdgeCleanStats {
+interface CleanEdgesResult extends EdgeCleanStats {
     /** The image this result belongs to; the note hides once the image changes (Undo, edits). */
     url: string;
 }
@@ -167,7 +171,7 @@ export function useColorCleanup({
      */
     const runAction = useCallback(
         async <T>(
-            label: string,
+            label: MessageCode,
             op: HistoryOp,
             work: (
                 pixels: Uint8ClampedArray,
@@ -183,7 +187,7 @@ export function useColorCleanup({
             onWorkingChange(true, label);
             onProgress(0.01);
             try {
-                await new Promise((r) => requestAnimationFrame(r));
+                await nextAnimationFrame();
                 if (!isCurrent()) return null;
                 const { width, height } = source;
                 const result = await work(readCanvasPixels(source), width, height);
@@ -202,7 +206,7 @@ export function useColorCleanup({
                 return { url, value: result.value };
             } catch (err) {
                 if (err instanceof TooManyColorsError) setRefusedSnapshot(canvasSnapshotId(source));
-                else if (isCurrent()) console.warn(`${label} failed`, err);
+                else if (isCurrent()) console.warn(`${englishMessageText(label)} failed`, err);
                 return null;
             } finally {
                 setWorking(false);
@@ -229,7 +233,7 @@ export function useColorCleanup({
     const cleanEdges = useCallback(async () => {
         const sourceUrl = imageSrc;
         const done = await runAction(
-            'Cleaning edges',
+            messageCode('messages:progress.cleanEdges'),
             { type: 'cleanEdges' },
             async (pixels, width, height) => {
                 const result = await runJob(
@@ -252,7 +256,7 @@ export function useColorCleanup({
     const mergeSmall = useCallback(async () => {
         const options = { thresholdPercent: threshold, keepThinLines };
         await runAction(
-            'Merging small colors',
+            messageCode('messages:progress.mergeSmallColors'),
             { type: 'mergeSmallColors', ...options },
             async (pixels, width, height) => {
                 const result = await runJob(

@@ -1,27 +1,14 @@
 // Fixed-palette mapping helpers: palette color parsing, sRGB to Lab, the "Keep detail" assignment
 // and the palette gap measurement. React-free; `mapImageToPalette` in algorithms.ts uses these.
 
-import { paletteColorLab as srgbToLab } from './colorSpace.ts';
+import { paletteColorLab as srgbToLab, parseHexRgb } from './colorSpace.ts';
 
-export type Lab = [number, number, number];
-export type Rgb = [number, number, number];
+type Lab = [number, number, number];
+type Rgb = [number, number, number];
 
 const clamp = (v: number, a = 0, b = 255) => (v < a ? a : v > b ? b : v);
 
-const parseHex = (s: string): Rgb => {
-    const raw = s.replace(/^#/, '').trim();
-    if (raw.length === 3) {
-        const r = parseInt(raw[0] + raw[0], 16);
-        const g = parseInt(raw[1] + raw[1], 16);
-        const b = parseInt(raw[2] + raw[2], 16);
-        return [r, g, b];
-    }
-    return [
-        parseInt(raw.slice(0, 2), 16) || 0,
-        parseInt(raw.slice(2, 4), 16) || 0,
-        parseInt(raw.slice(4, 6), 16) || 0,
-    ];
-};
+const parseHex = (s: string): Rgb => parseHexRgb(s) ?? [0, 0, 0];
 
 const hslToRgb = (h: number, s: number, l: number): Rgb => {
     const c = (1 - Math.abs(2 * l - 1)) * s;
@@ -96,20 +83,11 @@ export function nearestPaletteIndex(lab: Lab, paletteLab: Lab[]): number {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Timer-based yield helper. Checks if enough wall-clock time has elapsed since the last yield; if
- * so, yields to the event loop via setTimeout(0) so the browser can paint frames and the progress
- * bar can update.
+ * Timer-based yield helper: yields to the event loop via setTimeout(0) once 30 ms (by default) of
+ * work has passed, so the browser can paint frames and the progress bar can update. Re-exported
+ * for the color passes; it lives in `yield.ts`.
  */
-export function createYielder(intervalMs = 30) {
-    let last = performance.now();
-    return async () => {
-        const now = performance.now();
-        if (now - last >= intervalMs) {
-            await new Promise<void>((r) => setTimeout(r, 0));
-            last = performance.now();
-        }
-    };
-}
+export { createYielder } from './yield.ts';
 
 const noYield = async () => {};
 
@@ -148,13 +126,13 @@ export const KEEP_DETAIL = {
 } as const;
 
 /** Boundaries between source colors: `weight[k]` 4-neighbor pixel pairs join `a[k]` and `b[k]`. */
-export interface ColorEdges {
+interface ColorEdges {
     a: ArrayLike<number>;
     b: ArrayLike<number>;
     weight: ArrayLike<number>;
 }
 
-export interface KeepDetailInput {
+interface KeepDetailInput {
     /** Lab of each source color. */
     sourceLab: Lab[];
     /** Pixel count of each source color. */
@@ -165,7 +143,7 @@ export interface KeepDetailInput {
     paletteLab: Lab[];
 }
 
-export interface KeepDetailResult {
+interface KeepDetailResult {
     /** Palette index chosen for each source color. */
     assignment: Int32Array;
     sweeps: number;
@@ -516,9 +494,9 @@ export const PALETTE_GAP_DELTA_E = 20;
  */
 export const PALETTE_GAP_MIN_SHARE = 0.25;
 /** Name a tone once at least this share of those far pixels belongs to it. */
-export const PALETTE_GAP_TONE_SHARE = 0.5;
+const PALETTE_GAP_TONE_SHARE = 0.5;
 
-export const PALETTE_GAP_TONES = [
+const PALETTE_GAP_TONES = [
     'dark',
     'light',
     'gray',

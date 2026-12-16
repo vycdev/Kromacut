@@ -4,16 +4,12 @@
  * transparent pixels. React-free so the 2D view and the command-line tool list the same colors.
  */
 import { rgbToHsl } from './color.ts';
+import { formatHexRgb } from './colorSpace.ts';
 import { createCenterEdgeWeight } from './regionWeighting.ts';
+import type { ImageSwatchEntry } from '../types/index.ts';
 
-export interface ImageSwatchEntry {
-    hex: string;
-    a: number;
-    count: number;
-    centerWeight?: number;
-    edgeWeight?: number;
-    isTransparent?: boolean;
-}
+/** Defined in src/types so the shared types module never imports from lib. */
+export type { ImageSwatchEntry };
 
 export interface ImageSwatchScan {
     swatches: ImageSwatchEntry[];
@@ -92,8 +88,7 @@ export function createImageSwatchScanner(
                     const g = (key >>> 16) & 0xff;
                     const b = (key >>> 8) & 0xff;
                     const a = key & 0xff;
-                    const hex =
-                        '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+                    const hex = formatHexRgb(r, g, b);
                     return {
                         hex,
                         a,

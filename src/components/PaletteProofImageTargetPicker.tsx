@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/lib/i18n';
-import { translateRuntimeMessage } from '@/lib/runtimeMessages';
+import { translateMessage } from '@/lib/runtimeMessages';
+import { messageCode } from '@/lib/messageCode';
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { Check, X } from 'lucide-react';
 import { swatchTextColor } from '../lib/colorUtils';
@@ -16,6 +17,7 @@ import {
     type PaletteProofTargetColorMode,
 } from '../lib/paletteProof';
 import type { FinalStackTargetMappingSnapshot } from '../types/appearance';
+import type { MessageCode } from '../types';
 
 interface PaletteProofImageTargetPickerProps {
     imageCanvas: HTMLCanvasElement;
@@ -47,8 +49,8 @@ export default function PaletteProofImageTargetPicker({
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const sourcePixelsRef = useRef<ImageData | null>(null);
     const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
-    const [loadError, setLoadError] = useState<string | null>(null);
-    const [selectionMessage, setSelectionMessage] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState<MessageCode | null>(null);
+    const [selectionMessage, setSelectionMessage] = useState<MessageCode | null>(null);
 
     const selectableTargets = useMemo(
         () => paletteProofTargetMappingsForMode(targets, targetColorMode),
@@ -106,7 +108,7 @@ export default function PaletteProofImageTargetPicker({
             samplingCanvas.height = size.height;
             const context = samplingCanvas.getContext('2d', { willReadFrequently: true });
             if (!context) {
-                setLoadError('Could not prepare the processed image for target selection.');
+                setLoadError(messageCode('calibration:runtime.imagePreparationFailed'));
                 return;
             }
             context.imageSmoothingEnabled = false;
@@ -115,7 +117,7 @@ export default function PaletteProofImageTargetPicker({
             sourcePixelsRef.current = context.getImageData(0, 0, size.width, size.height);
             setImageSize(size);
         } catch {
-            setLoadError('Could not read the processed image colors.');
+            setLoadError(messageCode('calibration:runtime.imageReadFailed'));
         }
     }, [imageCanvas]);
 
@@ -140,15 +142,18 @@ export default function PaletteProofImageTargetPicker({
     const toggleTarget = (target: FinalStackTargetMappingSnapshot) => {
         const isSelected = selectedTargetIds.includes(target.id);
         if (!isSelected && selectedTargetIds.length >= maximumSelected) {
-            setSelectionMessage(`You can select up to ${maximumSelected} target colors.`);
+            setSelectionMessage(
+                messageCode('calibration:runtime.targetLimit', { count: maximumSelected })
+            );
             return;
         }
+        const color = target.targetColor.hex.toUpperCase();
         setSelectionMessage(
             isSelected
-                ? `Removed ${target.targetColor.hex.toUpperCase()}.`
-                : `Selected ${target.targetColor.hex.toUpperCase()} across the ${
-                      targetColorMode === 'fitted' ? 'fitted preview' : 'image'
-                  }.`
+                ? messageCode('calibration:runtime.colorRemoved', { color })
+                : targetColorMode === 'fitted'
+                  ? messageCode('calibration:runtime.fittedColorSelected', { color })
+                  : messageCode('calibration:runtime.imageColorSelected', { color })
         );
         onToggleTarget(target.id);
     };
@@ -173,7 +178,7 @@ export default function PaletteProofImageTargetPicker({
             ? targetByDisplayRgbKey.get(paletteProofRgbKey(...displayRgb))
             : undefined;
         if (!target) {
-            setSelectionMessage('That area is not part of the current processed palette.');
+            setSelectionMessage(messageCode('calibration:runtime.outsidePalette'));
             return;
         }
         toggleTarget(target);
@@ -198,7 +203,7 @@ export default function PaletteProofImageTargetPicker({
                     </p>
                 )}
                 {loadError && (
-                    <p className="text-xs text-destructive">{translateRuntimeMessage(loadError)}</p>
+                    <p className="text-xs text-destructive">{translateMessage(loadError)}</p>
                 )}
             </div>
             <p className="text-[9px] text-muted-foreground">
@@ -293,7 +298,7 @@ export default function PaletteProofImageTargetPicker({
             </div>
             {selectionMessage && (
                 <p className="text-[9px] text-muted-foreground">
-                    {translateRuntimeMessage(selectionMessage)}
+                    {translateMessage(selectionMessage)}
                 </p>
             )}
         </div>

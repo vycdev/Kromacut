@@ -10,6 +10,7 @@ import type {
     Swatch,
 } from '../types/index.ts';
 import { baseLayerInstructionKey } from './baseLayer.ts';
+import type { MessageTranslator } from './messageCode.ts';
 import type { MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import { printableFirstLayerHeight, printLayerStartingAt } from './colorSliceHeight.ts';
 import {
@@ -149,11 +150,15 @@ export interface PrintInstructionsTextOptions {
 }
 
 export interface PrintInstructionsTranslator {
-    /** Looks up a `printing:` key, with `{{name}}` values. */
-    t: (key: string, values?: Record<string, string | number>) => string;
-    /** Translates the fixed English lines; identity keeps them English. */
-    translate: (message: string) => string;
+    /**
+     * Renders a namespace-qualified catalog key (`printing:`, `messages:instructions.`) with
+     * `{{name}}` values: the app's `t` for the selected language, `englishT` for English.
+     */
+    t: MessageTranslator;
 }
+
+const INSTRUCTIONS_RULE = '---------------------';
+const SWATCH_TAG = /<swatch><\/swatch>\s*|<swatch\s*\/>\s*/g;
 
 /** The print instructions as plain text, as the panel's Copy button gives them. */
 export function buildPrintInstructionsText(
@@ -170,21 +175,23 @@ export function buildPrintInstructionsText(
         filler,
         baseLayer,
     }: PrintInstructionsTextOptions,
-    { t, translate }: PrintInstructionsTranslator
+    { t }: PrintInstructionsTranslator
 ): string {
     const lines: string[] = [];
+    const say = (key: string, values?: Record<string, string | number>) =>
+        lines.push(t(`messages:instructions.${key}`, values));
     const appendFooter = () => {
         lines.push('');
-        lines.push('Notes: Heights are approximate. Confirm in slicer before printing.');
+        say('notes');
         lines.push('');
-        lines.push('---------------------');
-        lines.push('Made with Kromacut by vycdev!');
+        lines.push(INSTRUCTIONS_RULE);
+        say('credit');
     };
 
-    lines.push('3D print instructions');
-    lines.push('---------------------');
-    lines.push(`Layer height: ${layerHeight.toFixed(3)} mm`);
-    lines.push(`First layer height: ${firstLayerHeight.toFixed(3)} mm`);
+    say('title');
+    lines.push(INSTRUCTIONS_RULE);
+    say('layerHeight', { height: layerHeight.toFixed(3) });
+    say('firstLayerHeight', { height: firstLayerHeight.toFixed(3) });
     const strength = smoothMeshingStrength;
     const strengthKeys = {
         none: 'printing:printSettingsCard.smoothingNone',
@@ -193,7 +200,7 @@ export function buildPrintInstructionsText(
         aggressive: 'printing:printSettingsCard.smoothingAggressive',
     };
     lines.push(`${t('printing:printSettingsCard.smoothMeshing')}: ${t(strengthKeys[strength])}`);
-    lines.push('Recommended: Layer loops: 1; Infill: 100%');
+    say('recommended');
     lines.push('');
 
     // The Base layer box, mirrored.
@@ -205,7 +212,7 @@ export function buildPrintInstructionsText(
             name: baseLayer.name,
             thickness: baseLayer.thickness.toFixed(2),
         });
-        lines.push(`- ${line.replace(/<swatch><\/swatch>\s*|<swatch\s*\/>\s*/g, '')}`);
+        lines.push(`- ${line.replace(SWATCH_TAG, '')}`);
     };
 
     // The Filler box, mirrored. The shared sequence shows it as a swap step.
@@ -219,7 +226,7 @@ export function buildPrintInstructionsText(
         const share = summary ? fillerSharePercent(summary.share) : undefined;
         if (share !== 0) {
             const load = t(`printing:${fillerLoadKey(filler)}`, { name });
-            lines.push(`- ${load.replace(/<swatch><\/swatch>\s*|<swatch\s*\/>\s*/g, '')}`);
+            lines.push(`- ${load.replace(SWATCH_TAG, '')}`);
         }
         if (summary && share !== undefined) {
             lines.push(
@@ -236,43 +243,31 @@ export function buildPrintInstructionsText(
     };
 
     if (flatPaint) {
-        lines.push(
-            flatPaintFaceUp
-                ? 'Flat Paint mode (face-up, no clear layer):'
-                : 'Flat Paint mode (face-down with clear carrier):'
-        );
-        lines.push('- Export as 3MF: the model contains one object per filament.');
-        lines.push(
-            '- Assign each object to its filament in the slicer (multi-material printer required).'
-        );
+        say(flatPaintFaceUp ? 'flatFaceUp' : 'flatFaceDown');
+        say('export3mf');
+        say('assignFilaments');
         if (flatPaintFaceUp) {
-            lines.push('- No clear/transparent carrier is included.');
-            lines.push('- Print as-is and face-up. Do not mirror the model in the slicer.');
-            lines.push('- The artwork is exposed on the top surface.');
+            say('noCarrier');
+            say('faceUp');
+            say('topSurface');
         } else {
-            lines.push(
-                '- Use clear/transparent filament for the carrier object — it is the first printed layer and becomes the smooth viewing face.'
-            );
-            lines.push(
-                '- Print as-is: the artwork is already mirrored for face-down printing. Do not mirror in the slicer.'
-            );
-            lines.push('- After printing, flip the piece over: the image side is the bottom.');
+            say('clearCarrier');
+            say('faceDown');
+            say('flip');
         }
         appendFiller();
         appendFooter();
-        return lines.map(translate).join('\n');
+        return lines.join('\n');
     }
 
     if (regionStacks) {
         lines.push(`${t('printing:printInstructions.regionStacksMultiMaterialPrint')}:`);
-        lines.push('- Export as 3MF: the model contains one object per filament.');
-        lines.push(
-            '- Assign each object to its filament in the slicer (multi-material printer required).'
-        );
-        lines.push('- Print as-is and face-up. Do not mirror the model in the slicer.');
+        say('export3mf');
+        say('assignFilaments');
+        say('faceUp');
         appendFiller();
         appendFooter();
-        return lines.map(translate).join('\n');
+        return lines.join('\n');
     }
 
     if (multiHeadPlan) {
@@ -303,29 +298,28 @@ export function buildPrintInstructionsText(
     } else {
         if (swapPlan.length) {
             const first = swapPlan[0];
-            if (first.type === 'start') lines.push(`Start with color: ${first.swatch.hex}`);
+            if (first.type === 'start') say('startColor', { color: first.swatch.hex });
         }
         lines.push('');
-        lines.push('Color swap plan:');
+        say('swapPlan');
         if (swapPlan.length <= 1) {
-            lines.push('- No swaps — only one color configured.');
+            say('noSwaps');
         } else {
-            let idx = 1;
-            for (const entry of swapPlan) {
+            swapPlan.forEach((entry, index) => {
                 if (entry.type === 'start') {
-                    lines.push(`${idx}. Start with ${entry.swatch.hex}`);
+                    say('startStep', { step: index + 1, color: entry.swatch.hex });
                 } else {
-                    lines.push(
-                        `${idx}. Swap to ${entry.swatch.hex} at layer ${
-                            entry.layer
-                        } (~${entry.height.toFixed(3)} mm)`
-                    );
+                    say('swapStep', {
+                        step: index + 1,
+                        color: entry.swatch.hex,
+                        layer: entry.layer,
+                        height: entry.height.toFixed(3),
+                    });
                 }
-                idx++;
-            }
+            });
         }
         appendBase();
     }
     appendFooter();
-    return lines.map(translate).join('\n');
+    return lines.join('\n');
 }

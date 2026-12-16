@@ -1,24 +1,31 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import React, {
+    lazy,
+    Suspense,
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    useTransition,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { referenceFilamentsFromPalettes } from './lib/filamentMatch';
-import { translateRuntimeMessage } from './lib/runtimeMessages';
+import { translateMessage } from './lib/runtimeMessages';
 import ThreeDControls, { type AutoPaintPaneStatus } from './components/ThreeDControls';
 import ModelOutdatedChip from './components/ModelOutdatedChip';
 import PreviewPaneSwitch from './components/PreviewPaneSwitch';
 import { PREVIEW_PANE_IDS, PREVIEW_TAB_IDS, type PreviewPaneView } from './lib/previewPane';
 import {
-    AUTO_PAINT_REPEAT_LIMITS,
-    AUTO_PAINT_TRANSITION_OPACITIES,
-    type AutoPaintRepeatLimit,
-    type AutoPaintTransitionOpacity,
     type FillerSummary,
+    type MessageCode,
     type PreviewColorMode,
     type PreviewRenderMode,
+    type ProgressStep,
     type ReferenceFilament,
     type ShapeEdgeTool,
-    type ThreeDControlsStateShape,
     type TouchUpTool,
 } from './types';
+import { messageCode } from './lib/messageCode.ts';
 import ThreeDView from './components/ThreeDView';
 import ImageStartScreen from './components/ImageStartScreen';
 // The Kromacut logo doubles as the start screen's sample image; sessions refer to it but never store its bytes.
@@ -34,12 +41,12 @@ import { useColorCleanup } from './hooks/useColorCleanup';
 import { useBorderTool } from './hooks/useBorderTool';
 import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
 import { useEscapeKey } from './hooks/canvasTools';
-import AdjustmentsPanel from './components/AdjustmentsPanel';
-import DeditherPanel from './components/DeditherPanel';
-import NozzlePreviewPanel from './components/NozzlePreviewPanel';
-import ImageResizePanel from './components/ImageResizePanel';
+import { AdjustmentsPanel } from './components/AdjustmentsPanel';
+import { DeditherPanel } from './components/DeditherPanel';
+import { NozzlePreviewPanel } from './components/NozzlePreviewPanel';
+import { ImageResizePanel } from './components/ImageResizePanel';
 import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
-import SLIDER_DEFS from './lib/sliderDefs';
+import { SLIDER_DEFS } from './lib/sliderDefs';
 import ProjectControls from './components/ProjectControls';
 import { useProjectWorkspace } from './hooks/useProjectWorkspace';
 import { useProjectHistory, type HistoryNotice } from './hooks/useProjectHistory';
@@ -47,15 +54,10 @@ import { useUnsavedProject } from './hooks/useUnsavedProject';
 import { recordHistoryOp, type HistoryOp } from './lib/historySteps';
 import { fitsProjectImage } from './lib/projectFile';
 import { UnsavedProjectDialog } from './components/UnsavedProjectDialog';
-import {
-    DEFAULT_PRINT_SETTINGS,
-    loadPrintSettingsFromStorage,
-    savePrintSettingsToStorage,
-    type PrintSettings,
-} from './lib/printSettingsStorage';
+import { savePrintSettingsToStorage, type PrintSettings } from './lib/printSettingsStorage';
 import { useSwatches } from './hooks/useSwatches';
 import { useSwatchInspector } from './hooks/useSwatchInspector';
-import type { SwatchEntry } from './hooks/useSwatches';
+import type { SwatchEntry } from './types/workspace';
 import { useImageHistory } from './hooks/useImageHistory';
 import {
     settleTouchUpsBeforeCapture,
@@ -68,27 +70,25 @@ import { useImageImport, type ImageImportError } from './hooks/useImageImport';
 import { useQuantize } from './hooks/useQuantize';
 import { visiblePaletteGap, type AppliedPaletteGap } from './lib/paletteMapping';
 import { selectedPaletteColors } from './lib/paletteSelection';
-import Header from './components/Header';
-import ModeTabs from './components/ModeTabs';
-import PreviewActions from './components/PreviewActions';
+import { Header } from './components/Header';
+import { ModeTabs } from './components/ModeTabs';
+import { PreviewActions } from './components/PreviewActions';
 import { useDropzone } from './hooks/useDropzone';
-import { exportObjectToStlBlob } from './lib/exportStl';
-import { exportObjectTo3MFBlob } from './lib/export3mf';
+import { exportBuiltModel3mf, exportBuiltModelStl } from './lib/modelExport';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
-import { normalizeFillerFilamentId } from './lib/fillerFilament';
-import { normalizeBaseFilamentId } from './lib/baseLayer';
-import { normalizeMaxFilamentsPerLayer } from './lib/regionStacks';
-import { useAppHandlers, type ExportProgressStep } from './hooks/useAppHandlers';
+import {
+    DEFAULT_EXPORT_STEP,
+    useAppHandlers,
+    type ExportProgressStep,
+} from './hooks/useAppHandlers';
 import { useProcessingState } from './hooks/useProcessingState';
-import { useBuildWarning } from './hooks/useBuildWarning';
+import { createInitialThreeDState, useBuildWarning } from './hooks/useBuildWarning';
 import { clampProgress } from './lib/progress';
 import {
     scheduleAfterTwoAnimationFrames,
     type CancelDeferredWork,
 } from './lib/threeDWorkLifecycle';
-import { normalizeOptimizerTier } from './lib/optimizer';
-import { normalizeSeparationMaxDeltaE } from './lib/autoPaint';
-import ResizableSplitter from './components/ResizableSplitter';
+import { ResizableSplitter } from './components/ResizableSplitter';
 import { ControlsPanel } from './components/ControlsPanel';
 import { usePaletteManager } from './hooks/usePaletteManager';
 import { useFilamentMatch } from './hooks/useFilamentMatch';
@@ -103,8 +103,7 @@ import { AppNotificationCard } from './components/AppNotificationCard';
 import { useNotificationPreference } from './hooks/useAppNotifications';
 import { claimStarPrompt } from './lib/starPrompt';
 import ProgressOverlay from './components/ProgressOverlay';
-import DocsPage from './components/docs/DocsPage';
-import { defaultDocSlug } from './docs';
+import { defaultDocSlug } from './docs/defaultSlug';
 import { loadCameraMode, saveCameraMode } from './lib/cameraPrefs';
 import {
     loadPreviewColorMode,
@@ -116,12 +115,7 @@ import { buildDocsPath, parseDocsLocation } from './lib/docs/navigation';
 import { applyAppSeo } from './lib/seo';
 import { appPath, isDocsRoute, markLaunched } from './lib/routes';
 import { isTauri } from '@tauri-apps/api/core';
-import {
-    migrateLegacyFilamentTd,
-    prewarmAutoPaintProfiles,
-    repairDuplicateFilamentIds,
-    sanitizeProfileFilament,
-} from './lib/profileManager';
+import { prewarmAutoPaintProfiles } from './lib/profileManager';
 import PrintUnlockEffect from './components/PrintUnlockEffect';
 import { getMultiPlateEnabled, subscribeToMultiPlateEnabled } from './lib/experimentalFeatures';
 import {
@@ -136,155 +130,23 @@ import {
 } from './components/ui/alert-dialog';
 import { Button } from './components/ui/button';
 import { Loader, X } from 'lucide-react';
-// ...existing imports
+import { delay } from './lib/yield';
+import { BuildSettingsContext, useBuildSettingsStore } from './hooks/useBuildSettings';
+import { createBuildSettings } from './lib/buildSettings';
 
-const AUTOPAINT_STORAGE_KEY = 'kromacut.autopaint.v1';
+// The guides, their diagrams and fonts load only when the docs open.
+const DocsPage = lazy(() => import('./components/docs/DocsPage'));
 
-function progressStepName(label: string) {
-    const stepName = label.replace(/\.+$/, '').trim();
-    if (/dedither/i.test(stepName)) return 'Dedithering';
-    if (/quantiz/i.test(stepName)) return 'Quantizing colors';
-    return stepName || 'Processing';
-}
-
-interface ProcessingStepState {
-    stepIndex: number;
-    stepCount: number;
-    label?: string;
-    stepProgress?: number;
-}
-
-const AUTOPAINT_PERSISTED_KEYS = [
-    'filaments',
-    'paintMode',
-    'autoPaintMaxHeight',
-    'calibrationLayerHeight',
-    'optimizerAlgorithm',
-    'optimizerSeed',
-    'regionWeightingMode',
-    'enhancedColorMatch',
-    'preserveSeparation',
-    'separationMaxDeltaE',
-    'failOnSeparationError',
-    'maxRepeatedSwaps',
-    'transitionOpacity',
-    'heightDithering',
-    'ditherLineWidth',
-    'omitAtRiskPixels',
-    'flatPaint',
-    'flatPaintFaceUp',
-    'regionStacks',
-    'regionStacksMaxFilaments',
-    'multiHeadMode',
-    'multiHeadCount',
-    'multiHeadSearchDepth',
-    'multiHeadColorMode',
-    'fillerFilamentId',
-    'baseFilamentId',
-] as const;
-
-type AutoPaintPersisted = Pick<ThreeDControlsStateShape, (typeof AUTOPAINT_PERSISTED_KEYS)[number]>;
-
-// Schema v2: filament `td` values store frontlit hiding distances. State
-// persisted without this marker predates the change and carries uncalibrated
-// tds on the conventional backlit scale, which must be migrated once on load.
-const AUTOPAINT_SCHEMA_VERSION = 2;
-
-function isOneOf<T extends readonly number[]>(value: unknown, values: T): value is T[number] {
-    return typeof value === 'number' && values.includes(value as T[number]);
-}
-
-function normalizeRepeatLimit(value: unknown, legacyEnabled: unknown): AutoPaintRepeatLimit {
-    if (isOneOf(value, AUTO_PAINT_REPEAT_LIMITS)) return value;
-    return legacyEnabled === true ? 4 : 0;
-}
-
-function normalizeTransitionOpacity(value: unknown): AutoPaintTransitionOpacity {
-    return isOneOf(value, AUTO_PAINT_TRANSITION_OPACITIES) ? value : 0.9;
-}
-
-function positiveFiniteNumber(value: unknown): number | undefined {
-    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
-}
-
-const loadAutoPaintPersisted = (): AutoPaintPersisted | null => {
-    try {
-        const raw = localStorage.getItem(AUTOPAINT_STORAGE_KEY);
-        if (!raw) return null;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const parsed = JSON.parse(raw) as any;
-        if (!parsed || !Array.isArray(parsed.filaments)) return null;
-        const sanitized = parsed.filaments
-            .map((filament: unknown) => sanitizeProfileFilament(filament))
-            .filter(
-                (
-                    filament: ReturnType<typeof sanitizeProfileFilament>
-                ): filament is NonNullable<ReturnType<typeof sanitizeProfileFilament>> =>
-                    filament !== null
-            );
-        const persistedSchema = typeof parsed.schemaVersion === 'number' ? parsed.schemaVersion : 1;
-        const migratedFilaments =
-            persistedSchema >= AUTOPAINT_SCHEMA_VERSION
-                ? sanitized
-                : sanitized.map(migrateLegacyFilamentTd);
-        const filaments = repairDuplicateFilamentIds(migratedFilaments);
-        // A saved choice wins, including the legacy `autoPaintEnabled` boolean; Auto-paint is
-        // the default only when nothing was saved.
-        const paintMode: 'manual' | 'autopaint' =
-            parsed.paintMode === 'autopaint' || parsed.paintMode === 'manual'
-                ? parsed.paintMode
-                : parsed.autoPaintEnabled === false
-                  ? 'manual'
-                  : 'autopaint';
-        return {
-            filaments,
-            paintMode,
-            autoPaintMaxHeight: positiveFiniteNumber(parsed.autoPaintMaxHeight),
-            calibrationLayerHeight: positiveFiniteNumber(parsed.calibrationLayerHeight),
-            optimizerAlgorithm: normalizeOptimizerTier(parsed.optimizerAlgorithm),
-            optimizerSeed: parsed.optimizerSeed,
-            regionWeightingMode: parsed.regionWeightingMode,
-            enhancedColorMatch: parsed.enhancedColorMatch ?? false,
-            preserveSeparation: parsed.preserveSeparation ?? false,
-            separationMaxDeltaE: normalizeSeparationMaxDeltaE(parsed.separationMaxDeltaE),
-            failOnSeparationError: parsed.failOnSeparationError !== false,
-            maxRepeatedSwaps: normalizeRepeatLimit(
-                parsed.maxRepeatedSwaps,
-                parsed.allowRepeatedSwaps
-            ),
-            transitionOpacity: normalizeTransitionOpacity(parsed.transitionOpacity),
-            heightDithering: parsed.heightDithering ?? false,
-            ditherLineWidth: parsed.ditherLineWidth,
-            omitAtRiskPixels: parsed.omitAtRiskPixels === true,
-            flatPaint: parsed.flatPaint ?? false,
-            flatPaintFaceUp: parsed.flatPaintFaceUp === true,
-            regionStacks: parsed.regionStacks === true,
-            regionStacksMaxFilaments: normalizeMaxFilamentsPerLayer(
-                parsed.regionStacksMaxFilaments
-            ),
-            multiHeadMode: parsed.multiHeadMode ?? false,
-            multiHeadCount: parsed.multiHeadCount ?? 4,
-            multiHeadSearchDepth: parsed.multiHeadSearchDepth ?? 'balanced',
-            multiHeadColorMode: parsed.multiHeadColorMode ?? 'luminance',
-            // An unknown or deleted filament loads as Auto where it is used.
-            fillerFilamentId: normalizeFillerFilamentId(parsed.fillerFilamentId),
-            // An unknown or deleted base filament loads as None where it is used.
-            baseFilamentId: normalizeBaseFilamentId(parsed.baseFilamentId),
-        };
-    } catch {
-        return null;
-    }
+/** The processing overlay's step; until a job reports one, the overlay shows the job itself. */
+type ProcessingStepState = Omit<ProgressStep, 'label'> & { label?: MessageCode };
+const PROCESSING_LABEL = messageCode('messages:progress.processing');
+const WORKSPACE_PROGRESS = {
+    title: messageCode('messages:progress.workspace'),
+    stepLabel: messageCode('messages:progress.controls'),
 };
-
-const saveAutoPaintPersisted = (value: AutoPaintPersisted) => {
-    try {
-        localStorage.setItem(
-            AUTOPAINT_STORAGE_KEY,
-            JSON.stringify({ schemaVersion: AUTOPAINT_SCHEMA_VERSION, ...value })
-        );
-    } catch {
-        // ignore storage errors
-    }
+const BUILD_START_PROGRESS = {
+    title: messageCode('messages:progress.model'),
+    stepLabel: messageCode('messages:progress.startBuild'),
 };
 
 function App(): React.ReactElement | null {
@@ -619,23 +481,19 @@ function App(): React.ReactElement | null {
         useState<PreviewColorMode>(loadPreviewColorMode);
     const [exportingSTL, setExportingSTL] = useState(false);
     const [exportProgress, setExportProgress] = useState(0); // 0..1
-    const [exportStep, setExportStep] = useState<ExportProgressStep>({
-        title: 'Exporting model',
-        stepLabel: 'Preparing export',
-        stepIndex: 1,
-        stepCount: 1,
+    const [exportStep, setExportStep] = useState<ExportProgressStep>(DEFAULT_EXPORT_STEP);
+    // The build settings the 3D controls edit. While a project is open its settings are not saved
+    // as defaults; print settings are saved once the 3D controls have mounted.
+    const buildSettingsStore = useBuildSettingsStore({
+        persistAutoPaint: !projectPrintSettings,
+        persistPrintSettings: hasMountedThreeDControls && !projectPrintSettings,
     });
-    // Hydrate before the shared 3D state is created. Hydrating in an effect lets
-    // the persistence effect from the same initial commit overwrite saved values
-    // with defaults before React applies the hydrated state (especially on HMR).
-    const [autopaintHydrated] = useState(loadAutoPaintPersisted);
-    const autoPaintWorkingStateInitializedRef = useRef(autopaintHydrated !== null);
+    const buildSettings = buildSettingsStore.settings;
 
     // 3D printing shared state
     const {
-        threeDState,
-        handleThreeDSettingsChange,
-        restoreThreeDSettings,
+        lastBuildRequest,
+        resetBuild,
         threeDBuildSignal,
         builtThreeDState,
         builtFlatPaint,
@@ -645,7 +503,13 @@ function App(): React.ReactElement | null {
         confirmBuild,
         cancelBuild,
         markBuildStarted,
-    } = useBuildWarning({ imageSrc, imageCanvas, initialState: autopaintHydrated });
+    } = useBuildWarning({ imageSrc, imageCanvas });
+    // The current settings over the last build request, whose manual color heights restore the
+    // 3D controls when they remount.
+    const threeDState = useMemo(
+        () => ({ ...createInitialThreeDState(lastBuildRequest), ...buildSettings }),
+        [lastBuildRequest, buildSettings]
+    );
 
     // Open Results the first time they appear for an image in Auto-paint, and the model after
     // each build. Recomputing, or a cancelled or failed run, keeps the current view, so
@@ -699,26 +563,6 @@ function App(): React.ReactElement | null {
     // These models are built from parts that only 3MF keeps apart.
     const builtModelStlUnavailable =
         builtFlatPaint || builtMultiHeadPlan !== undefined || builtRegionStackPlan !== undefined;
-
-    const lastSavedAutoPaintRef = useRef<AutoPaintPersisted | null>(null);
-    useEffect(() => {
-        if (projectPrintSettings) {
-            lastSavedAutoPaintRef.current = null;
-            return;
-        }
-        // Avoid serializing filament profiles on unrelated preview state changes.
-        const previous = lastSavedAutoPaintRef.current;
-        if (
-            previous &&
-            AUTOPAINT_PERSISTED_KEYS.every((key) => Object.is(previous[key], threeDState[key]))
-        )
-            return;
-        const settings = Object.fromEntries(
-            AUTOPAINT_PERSISTED_KEYS.map((key) => [key, threeDState[key]])
-        ) as AutoPaintPersisted;
-        lastSavedAutoPaintRef.current = settings;
-        saveAutoPaintPersisted({ ...settings, paintMode: settings.paintMode ?? 'autopaint' });
-    }, [projectPrintSettings, threeDState]);
 
     // redraw when image changes
     useEffect(() => {
@@ -805,8 +649,8 @@ function App(): React.ReactElement | null {
         processing,
         setProcessingStep,
         quantize,
-        // Leaving an opened project lets the settings in use save as defaults again. The 3D
-        // controls save their own print settings; if they never mounted, save the project's.
+        // Leaving an opened project lets the settings in use save as defaults again. The settings
+        // store saves print settings once the 3D controls have mounted; before, save the project's.
         onWorkspaceReplaced: () => {
             if (!projectPrintSettings) return;
             if (!hasMountedThreeDControls) savePrintSettingsToStorage(projectPrintSettings);
@@ -846,7 +690,7 @@ function App(): React.ReactElement | null {
         if (!preview?.hasPendingTouchUps?.()) return false;
         await settleTouchUpsBeforeCapture(preview);
         for (let wait = 0; wait < 300 && !settledRef.current?.imageReady; wait++) {
-            await new Promise((resolve) => setTimeout(resolve, 16));
+            await delay(16);
         }
         return true;
     };
@@ -858,13 +702,9 @@ function App(): React.ReactElement | null {
         if (await settleTouchUps()) settledRef.current?.requestNewImage(next);
         else decideNewImage(next);
     };
-    // The pixel size a 3D build would use now: the live 3D setting once its controls have
-    // mounted, otherwise the opened project's or the saved print settings.
-    const getPrintPixelSizeMm = () =>
-        hasMountedThreeDControls
-            ? threeDState.pixelSize
-            : (projectPrintSettings ?? loadPrintSettingsFromStorage() ?? DEFAULT_PRINT_SETTINGS)
-                  .pixelSize;
+    // The pixel size a 3D build would use now. The settings store holds the opened project's or
+    // the saved print settings before the 3D controls first mount.
+    const getPrintPixelSizeMm = () => buildSettings.pixelSize;
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
     const imageToolDisabled = !imageSrc || isCropMode || imageEditBusy || imageCanvasLoading;
@@ -891,21 +731,13 @@ function App(): React.ReactElement | null {
                     selectedPaletteIds.includes(palette.id)
                 ),
             },
-            print: hasMountedThreeDControls
-                ? {
-                      layerHeight: threeDState.layerHeight,
-                      slicerFirstLayerHeight:
-                          threeDState.slicerFirstLayerHeight ??
-                          DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight,
-                      pixelSize: threeDState.pixelSize,
-                      smoothMeshingStrength:
-                          threeDState.smoothMeshingStrength ??
-                          DEFAULT_PRINT_SETTINGS.smoothMeshingStrength,
-                  }
-                : (projectPrintSettings ??
-                  loadPrintSettingsFromStorage() ??
-                  DEFAULT_PRINT_SETTINGS),
-            working3D: threeDState,
+            print: {
+                layerHeight: buildSettings.layerHeight,
+                slicerFirstLayerHeight: buildSettings.slicerFirstLayerHeight,
+                pixelSize: buildSettings.pixelSize,
+                smoothMeshingStrength: buildSettings.smoothMeshingStrength,
+            },
+            working3D: buildSettings,
         }),
         captureHistory: projectHistory.captureHistory,
         onSaveStart: unsavedProject.snapshot,
@@ -931,8 +763,10 @@ function App(): React.ReactElement | null {
                 handleModeChange('2d');
                 setHasMountedThreeDControls(false);
                 setProjectPrintSettings(settings.print);
-                autoPaintWorkingStateInitializedRef.current = true;
-                restoreThreeDSettings({ ...settings.working3D, ...settings.print });
+                buildSettingsStore.actions.replace(
+                    createBuildSettings(settings.working3D, settings.print)
+                );
+                resetBuild();
                 prepareImageCanvas(src, canvas, file);
                 invalidate();
             } catch (error) {
@@ -1138,9 +972,9 @@ function App(): React.ReactElement | null {
         exportingSTL,
         threeDBuildBusy,
         stlUnavailable: builtModelStlUnavailable,
-        exportObjectToStlBlob,
+        exportObjectToStlBlob: exportBuiltModelStl,
         exportObjectTo3MFBlob: (obj, onProgress, onZipProgress) =>
-            exportObjectTo3MFBlob(obj, {
+            exportBuiltModel3mf(obj, {
                 ...export3mfOptionsFromState(builtModelState),
                 onProgress,
                 onZipProgress,
@@ -1250,7 +1084,7 @@ function App(): React.ReactElement | null {
     );
 
     return (
-        <>
+        <BuildSettingsContext.Provider value={buildSettingsStore}>
             <div className="box-border text-inherit font-sans flex flex-col flex-1 min-w-0 max-w-full min-h-0 h-screen w-full">
                 <Header
                     notifications={notifications}
@@ -1269,7 +1103,15 @@ function App(): React.ReactElement | null {
                 />
                 {docsOpen && (
                     <div className="flex flex-1 min-h-0 w-full">
-                        <DocsPage />
+                        <Suspense
+                            fallback={
+                                <main className="flex flex-1 flex-col items-center justify-center p-6">
+                                    <p role="status">{t('public:docs.loading')}</p>
+                                </main>
+                            }
+                        >
+                            <DocsPage />
+                        </Suspense>
                     </div>
                 )}
                 <div
@@ -1479,18 +1321,9 @@ function App(): React.ReactElement | null {
                                             imageCanvas={imageCanvas}
                                             imageDimensions={imageDimensions}
                                             builtState={builtThreeDState}
-                                            builtFlatPaint={builtFlatPaint}
                                             builtFillerSummary={builtFillerSummary}
                                             onChange={handleThreeDStateChange}
-                                            onSettingsChange={(partial) => {
-                                                autoPaintWorkingStateInitializedRef.current = true;
-                                                handleThreeDSettingsChange(partial);
-                                            }}
                                             persisted={threeDState}
-                                            projectPrintSettings={projectPrintSettings}
-                                            hasAutoPaintWorkingState={
-                                                autoPaintWorkingStateInitializedRef.current
-                                            }
                                             desktopProfileFile={
                                                 desktopFile?.kind === 'profile' &&
                                                 desktopFile.content !== null
@@ -1525,8 +1358,8 @@ function App(): React.ReactElement | null {
                             >
                                 {mode === '3d' && !hasMountedThreeDControls && (
                                     <ProgressOverlay
-                                        title="Preparing 3D workspace"
-                                        stepLabel="Loading controls"
+                                        title={WORKSPACE_PROGRESS.title}
+                                        stepLabel={WORKSPACE_PROGRESS.stepLabel}
                                         progress={0}
                                         indeterminate
                                     />
@@ -1663,7 +1496,8 @@ function App(): React.ReactElement | null {
                                                 title={t('messages:progress.processImage')}
                                                 stepLabel={
                                                     processingStep.label ??
-                                                    progressStepName(processingLabel)
+                                                    processingLabel ??
+                                                    PROCESSING_LABEL
                                                 }
                                                 stepIndex={processingStep.stepIndex}
                                                 stepCount={processingStep.stepCount}
@@ -1759,8 +1593,8 @@ function App(): React.ReactElement | null {
                                             />
                                             {isBuildStarting && (
                                                 <ProgressOverlay
-                                                    title="Preparing 3D model"
-                                                    stepLabel="Starting build"
+                                                    title={BUILD_START_PROGRESS.title}
+                                                    stepLabel={BUILD_START_PROGRESS.stepLabel}
                                                     progress={0}
                                                     indeterminate
                                                 />
@@ -1799,7 +1633,7 @@ function App(): React.ReactElement | null {
                                     <p>{t('app.slowBuild')}</p>
                                     <ul className="list-disc pl-5 space-y-1">
                                         {buildWarning?.warnings.map((w, i) => (
-                                            <li key={i}>{translateRuntimeMessage(w)}</li>
+                                            <li key={i}>{translateMessage(w)}</li>
                                         ))}
                                     </ul>
                                     <p>{t('app.continue')}</p>
@@ -1872,7 +1706,7 @@ function App(): React.ReactElement | null {
                     )}
             </div>
             {printing && <PrintUnlockEffect onDone={handleEffectDone} />}
-        </>
+        </BuildSettingsContext.Provider>
     );
 }
 

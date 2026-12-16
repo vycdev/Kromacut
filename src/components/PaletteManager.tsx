@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { translateRuntimeMessage } from '../lib/runtimeMessages';
+import { translateMessage } from '../lib/runtimeMessages';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -206,7 +206,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
 
             {importFeedback && (
                 <div className="mt-1.5 px-2 py-1 rounded text-[10px] bg-muted text-muted-foreground border border-border/50">
-                    {translateRuntimeMessage(importFeedback)}
+                    {translateMessage(importFeedback)}
                 </div>
             )}
 
@@ -398,5 +398,3 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
         </>
     );
 };
-
-export default PaletteManager;

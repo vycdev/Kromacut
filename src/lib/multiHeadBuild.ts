@@ -12,6 +12,7 @@ import {
 } from './patchedLayersToPlan.ts';
 import { buildMultiHeadSchedule } from './multiHeadSchedule.ts';
 import { multiHeadColorTopLayers } from './multiHeadColorHeights.ts';
+import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 
 /** Clear previous analysis data when a build falls back to the original stack. */
 export function singleHeadBuildSnapshot(state: ThreeDControlsStateShape): ThreeDControlsStateShape {
@@ -121,7 +122,7 @@ export function getMultiHeadRoutingPlan(
             Math.abs(
                 patchedSliceData.colorSliceHeights[i] -
                     (i === 0
-                        ? Math.max(state.layerHeight, state.slicerFirstLayerHeight)
+                        ? printableFirstLayerHeight(state.layerHeight, state.slicerFirstLayerHeight)
                         : state.layerHeight)
             ) > 1e-6
         )
@@ -177,7 +178,7 @@ export function routingColorTopLayers(
 }
 
 /** A cached analysis, reused only by a rebuild that changes the filler alone. */
-export interface MultiHeadAnalysisCache<T> {
+interface MultiHeadAnalysisCache<T> {
     /**
      * The stored analysis when every key input is the same value and only the
      * filler changed; otherwise undefined, and the caller runs the analysis.
@@ -310,7 +311,10 @@ export function multiHeadBuildSnapshot(
     const built: ThreeDControlsStateShape = {
         ...state,
         multiHeadMode: true,
-        slicerFirstLayerHeight: Math.max(state.layerHeight, state.slicerFirstLayerHeight),
+        slicerFirstLayerHeight: printableFirstLayerHeight(
+            state.layerHeight,
+            state.slicerFirstLayerHeight
+        ),
         multiHeadWindows: result.windows,
         patchedTransitionZones: patchedLayersToPlan(result.patchedLayers, state.filaments),
         patchedSliceData: patchedLayersToSliceData(

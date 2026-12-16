@@ -11,15 +11,15 @@
  * palettes gain nothing above 64 intermediate colors while K-means keeps getting slower.
  */
 
-export const WEIGHT_MIN = 2;
-export const WEIGHT_MAX = 256;
+const WEIGHT_MIN = 2;
+const WEIGHT_MAX = 256;
 
 /** Intermediate size when a fixed palette is mapped afterwards. */
 export const FIXED_PALETTE_WEIGHT = 64;
 /** Posterize's channel grid needs many levels to keep tones; 128 was the old default. */
 export const POSTERIZE_WEIGHT = 128;
 
-export type WeightContext =
+type WeightContext =
     /** Auto palette: the final step reduces to `finalColors`. */
     | { kind: 'auto'; finalColors: number }
     /** A built-in, supplier or custom palette is mapped afterwards. */

@@ -31,6 +31,8 @@
  */
 
 import { buildDistanceEnvelope, distanceTransformLine } from './distanceTransform.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
+import { readStorage, writeJsonStorage } from './storedPreference.ts';
 
 export interface RoundEdgesOptions {
     /**
@@ -48,16 +50,16 @@ export interface RoundEdgesOptions {
 
 export const ROUND_EDGES_MIN_RADIUS = 1;
 export const ROUND_EDGES_MAX_RADIUS = 64;
-export const ROUND_EDGES_DEFAULT_RADIUS = 4;
+const ROUND_EDGES_DEFAULT_RADIUS = 4;
 
-export interface RoundEdgesStats {
+interface RoundEdgesStats {
     /** Shape pixels that became transparent. */
     removed: number;
     /** Transparent pixels that were filled. */
     added: number;
 }
 
-export type RoundEdgesProgress = (fraction: number) => void;
+type RoundEdgesProgress = (fraction: number) => void;
 
 const INF = 1 << 30;
 /**
@@ -888,7 +890,7 @@ export interface RoundEdgesPrefs {
     protectThin: boolean;
 }
 
-export const ROUND_EDGES_PREFS_STORAGE_KEY = 'kromacut.ui.roundEdgesTool.v1';
+export const ROUND_EDGES_PREFS_STORAGE_KEY = STORAGE_KEYS.roundEdgesTool;
 export const DEFAULT_ROUND_EDGES_PREFS: RoundEdgesPrefs = {
     radius: ROUND_EDGES_DEFAULT_RADIUS,
     fillInner: true,
@@ -921,25 +923,15 @@ export function parseRoundEdgesPrefs(raw: string | null): RoundEdgesPrefs {
 }
 
 export function loadRoundEdgesPrefs(): RoundEdgesPrefs {
-    try {
-        return parseRoundEdgesPrefs(localStorage.getItem(ROUND_EDGES_PREFS_STORAGE_KEY));
-    } catch {
-        return { ...DEFAULT_ROUND_EDGES_PREFS };
-    }
+    return parseRoundEdgesPrefs(readStorage(ROUND_EDGES_PREFS_STORAGE_KEY));
 }
 
 export function saveRoundEdgesPrefs(prefs: RoundEdgesPrefs): void {
-    try {
-        localStorage.setItem(
-            ROUND_EDGES_PREFS_STORAGE_KEY,
-            JSON.stringify({
-                radius: prefs.radius,
-                fillInner: prefs.fillInner,
-                holes: prefs.holes,
-                protectThin: prefs.protectThin,
-            })
-        );
-    } catch {
-        // Storage unavailable; the tool keeps the settings for this session.
-    }
+    // Storage unavailable: the tool keeps the settings for this session.
+    writeJsonStorage(ROUND_EDGES_PREFS_STORAGE_KEY, {
+        radius: prefs.radius,
+        fillInner: prefs.fillInner,
+        holes: prefs.holes,
+        protectThin: prefs.protectThin,
+    });
 }

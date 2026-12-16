@@ -12,9 +12,9 @@
  * Pure and deterministic, with no React or Three.js dependency.
  */
 
-import type { CalibrationPrintOptions } from './generateCalibrationPrint.ts';
+import type { CalibrationPrintOptions } from '../types/index.ts';
 
-export interface HeadLoadPhase {
+interface HeadLoadPhase {
     /** First printer layer of the phase, 1-based. */
     startLayer: number;
     /** Filaments every layer of the phase needs at the same time. */
@@ -148,12 +148,12 @@ export function headPauseLayers(
 }
 
 /** The part of a Hiding Distance tile that matters for head planning. */
-export interface HeadPlannedTile {
+interface HeadPlannedTile {
     filamentId: string;
     baseFilamentId: string;
 }
 
-export interface CalibrationTileBatch<T extends HeadPlannedTile> {
+interface CalibrationTileBatch<T extends HeadPlannedTile> {
     tiles: T[];
     plan: HeadLoadPlan;
 }

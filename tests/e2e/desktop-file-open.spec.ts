@@ -6,6 +6,7 @@ import {
     fakeDesktopCalls,
     type FakeDesktopWindow,
 } from './helpers/fakeDesktop';
+import { storedAutoPaint } from './helpers/appStorage';
 import { collectPageErrors } from './helpers/workspace';
 import { uploadRectsPng } from './helpers/testImages';
 
@@ -114,8 +115,7 @@ const profiles = (page: Page) =>
 const savedPalettes = (page: Page) =>
     page.evaluate(() => JSON.parse(localStorage.getItem('kromacut.palettes') ?? '[]'));
 
-const workingFilaments = (page: Page) =>
-    page.evaluate(() => JSON.parse(localStorage.getItem('kromacut.autopaint.v1')!).filaments);
+const workingFilaments = async (page: Page) => (await storedAutoPaint(page)).filaments;
 
 const lastProfileId = (page: Page) =>
     page.evaluate(() => localStorage.getItem('kromacut.autopaint.lastProfileId'));

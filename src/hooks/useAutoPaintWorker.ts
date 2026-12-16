@@ -12,7 +12,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AutoPaintResult } from '../lib/autoPaint';
-import type { AutoPaintRepeatLimit, AutoPaintTransitionOpacity, Filament, Swatch } from '../types';
+import type {
+    AutoPaintRepeatLimit,
+    AutoPaintTransitionOpacity,
+    Filament,
+    RuntimeMessage,
+    Swatch,
+} from '../types';
 import type {
     AutoPaintWorkerDiagnostic,
     AutoPaintWorkerProgress,
@@ -28,6 +34,8 @@ import {
     shouldRetainCompletedThreeDWork,
     shouldRunThreeDBackgroundWork,
 } from '../lib/threeDWorkLifecycle.ts';
+import { messageCode } from '../lib/messageCode.ts';
+import { errorFromWorker, errorMessage } from '../lib/messageError.ts';
 import { getAutoPaintDiagnosticsEnabled } from '../lib/diagnosticPreferences.ts';
 import {
     appendAutoPaintDiagnostic,
@@ -39,6 +47,7 @@ import type { AutoPaintDiagnosticRunInputV1 } from '../lib/autoPaintDiagnostics.
 import { frontlitCalibrationDiagnostics } from '../lib/calibration.ts';
 import { needsAutoPaintSearchGuidance } from '../lib/autoPaintSearchPolicy.ts';
 import { weightAutoPaintImageSwatches } from '../lib/autoPaintInputs.ts';
+import { runWorkerRequest } from '../lib/workerClient.ts';
 
 declare const __APP_VERSION__: string;
 
@@ -70,7 +79,7 @@ export interface UseAutoPaintWorkerResult {
     imageSwatches: AutoPaintWorkerRequest['imageSwatches'];
     isComputing: boolean;
     progress: number;
-    error?: string;
+    error?: RuntimeMessage;
     needsSearchGuidance: boolean;
     targetColorCount: number;
     isAwaitingStart: boolean;
@@ -80,6 +89,14 @@ export interface UseAutoPaintWorkerResult {
 }
 
 let nextRequestId = 1;
+
+const createAutoPaintWorker = () =>
+    new Worker(new URL('../workers/autoPaint.worker.ts', import.meta.url), { type: 'module' });
+const AUTO_PAINT_WORKER = {
+    label: 'Auto-paint worker',
+    failedCode: messageCode('messages:workers.autoPaintFailed'),
+    unreadableCode: messageCode('messages:workers.autoPaintUnreadable'),
+};
 
 export function isCurrentAutoPaintWorkerResponse(
     responseId: number,
@@ -153,10 +170,11 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
     const [autoPaintResult, setAutoPaintResult] = useState<AutoPaintResult | undefined>(undefined);
     const [isComputing, setIsComputing] = useState(false);
     const [progress, setProgress] = useState(0);
-    const [error, setError] = useState<string | undefined>(undefined);
+    const [error, setError] = useState<RuntimeMessage | undefined>(undefined);
     const [decision, setDecision] = useState<{ key: string; action: 'run' | 'cancel' }>();
 
-    const workerRef = useRef<Worker | null>(null);
+    /** Aborts the request in flight, which terminates its worker. */
+    const workerRequestRef = useRef<AbortController | null>(null);
     const activeRequestIdRef = useRef<number>(0);
     const activeRequestKeyRef = useRef<string | null>(null);
     const completedRequestKeyRef = useRef<string | null>(null);
@@ -186,16 +204,24 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
 
     const cancelWorker = useCallback(
         (reason: string = 'worker-cancelled') => {
-            workerRef.current?.terminate();
-            workerRef.current = null;
+            workerRequestRef.current?.abort();
+            workerRequestRef.current = null;
             closeDiagnosticSession(undefined, 'run-cancelled', { reason });
         },
         [closeDiagnosticSession]
     );
 
     const finishRequest = useCallback(
-        (id: number, nextError?: string, result?: AutoPaintResult) => {
+        (id: number, failure?: unknown, result?: AutoPaintResult) => {
             if (!isCurrentAutoPaintWorkerResponse(id, activeRequestIdRef.current)) return;
+            // Logs and diagnostic files keep the English text; the panel shows the code.
+            const errorText =
+                failure === undefined
+                    ? undefined
+                    : failure instanceof Error
+                      ? failure.message
+                      : String(failure);
+            const nextError = errorText ? errorMessage(failure) : undefined;
 
             const completedKey = activeRequestKeyRef.current;
             activeRequestIdRef.current = 0;
@@ -206,9 +232,9 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
 
             if (nextError) {
                 completedRequestKeyRef.current = null;
-                console.error('[autoPaintWorker] error:', nextError);
+                console.error('[autoPaintWorker] error:', errorText);
                 setAutoPaintResult(undefined);
-                closeDiagnosticSession(id, 'run-error', { error: nextError });
+                closeDiagnosticSession(id, 'run-error', { error: errorText });
             } else {
                 completedRequestKeyRef.current = result ? completedKey : null;
                 setAutoPaintResult(
@@ -300,84 +326,58 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         ]
     );
 
-    const getWorker = useCallback(() => {
-        if (!workerRef.current) {
-            workerRef.current = new Worker(
-                new URL('../workers/autoPaint.worker.ts', import.meta.url),
-                { type: 'module' }
-            );
-            const worker = workerRef.current;
+    /**
+     * Handles one worker message for request `id`: progress and diagnostics return undefined,
+     * the final response is returned, and an error response throws.
+     */
+    const handleWorkerResponse = useCallback(
+        (id: number, resp: AutoPaintWorkerResponse): AutoPaintWorkerResponse | undefined => {
+            if (!isCurrentAutoPaintWorkerResponse(id, activeRequestIdRef.current)) return;
 
-            workerRef.current.onmessage = (e: MessageEvent<AutoPaintWorkerResponse>) => {
-                const resp = e.data;
-                if (!isCurrentAutoPaintWorkerResponse(resp.id, activeRequestIdRef.current)) return;
-
-                if (isAutoPaintWorkerProgress(resp)) {
-                    setProgress((current) => Math.max(current, resp.progress));
-                    const activeDiagnostic = diagnosticSessionRef.current;
-                    const now = Date.now();
-                    const last = lastDiagnosticProgressRef.current;
-                    if (
-                        activeDiagnostic?.requestId === resp.id &&
-                        shouldRecordAutoPaintDiagnosticProgress(last, resp.progress, now)
-                    ) {
-                        appendAutoPaintDiagnostic(activeDiagnostic.session, 'progress', {
-                            progress: resp.progress,
-                            iteration: resp.iteration,
-                            total: resp.total,
-                            bestScore: resp.bestScore,
-                        });
-                        lastDiagnosticProgressRef.current = {
-                            at: now,
-                            progress: resp.progress,
-                        };
-                    }
-                    return;
+            if (isAutoPaintWorkerProgress(resp)) {
+                setProgress((current) => Math.max(current, resp.progress));
+                const activeDiagnostic = diagnosticSessionRef.current;
+                const now = Date.now();
+                const last = lastDiagnosticProgressRef.current;
+                if (
+                    activeDiagnostic?.requestId === id &&
+                    shouldRecordAutoPaintDiagnosticProgress(last, resp.progress, now)
+                ) {
+                    appendAutoPaintDiagnostic(activeDiagnostic.session, 'progress', {
+                        progress: resp.progress,
+                        iteration: resp.iteration,
+                        total: resp.total,
+                        bestScore: resp.bestScore,
+                    });
+                    lastDiagnosticProgressRef.current = {
+                        at: now,
+                        progress: resp.progress,
+                    };
                 }
+                return;
+            }
 
-                if (isAutoPaintWorkerDiagnostic(resp)) {
-                    const activeDiagnostic = diagnosticSessionRef.current;
-                    if (activeDiagnostic?.requestId === resp.id) {
-                        appendAutoPaintDiagnostic(
-                            activeDiagnostic.session,
-                            resp.kind,
-                            resp.payload
-                        );
-                    }
-                    return;
+            if (isAutoPaintWorkerDiagnostic(resp)) {
+                const activeDiagnostic = diagnosticSessionRef.current;
+                if (activeDiagnostic?.requestId === id) {
+                    appendAutoPaintDiagnostic(activeDiagnostic.session, resp.kind, resp.payload);
                 }
+                return;
+            }
 
-                if (resp.error) {
-                    finishRequest(resp.id, resp.error);
-                } else {
-                    const activeDiagnostic = diagnosticSessionRef.current;
-                    if (resp.diagnosticResult && activeDiagnostic?.requestId === resp.id) {
-                        appendAutoPaintDiagnostic(
-                            activeDiagnostic.session,
-                            'result',
-                            resp.diagnosticResult
-                        );
-                    }
-                    finishRequest(resp.id, undefined, resp.result);
-                }
-            };
-
-            const handleWorkerFailure = (message: string) => {
-                if (workerRef.current !== worker) return;
-                const id = activeRequestIdRef.current;
-                workerRef.current?.terminate();
-                workerRef.current = null;
-                finishRequest(id, message);
-            };
-
-            workerRef.current.onerror = (err) =>
-                handleWorkerFailure(err.message || 'Auto-paint worker failed');
-            workerRef.current.onmessageerror = () =>
-                handleWorkerFailure('Auto-paint worker returned an unreadable result');
-        }
-
-        return workerRef.current;
-    }, [finishRequest]);
+            if (resp.error) throw errorFromWorker({ error: resp.error, errorCode: resp.errorCode });
+            const activeDiagnostic = diagnosticSessionRef.current;
+            if (resp.diagnosticResult && activeDiagnostic?.requestId === id) {
+                appendAutoPaintDiagnostic(
+                    activeDiagnostic.session,
+                    'result',
+                    resp.diagnosticResult
+                );
+            }
+            return resp;
+        },
+        []
+    );
 
     // Match buildOptimizerImageTargets: zero-weight regional colors are not scored.
     const targetColorCount = useMemo(
@@ -528,9 +528,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                     };
                     appendAutoPaintDiagnostic(diagnosticSession, 'run-start', diagnosticInput);
                 }
-                const worker = getWorker();
-                const request: AutoPaintWorkerRequest = {
-                    id,
+                const request: Omit<AutoPaintWorkerRequest, 'id'> = {
                     filaments: stableFilaments,
                     imageSwatches: stableImageSwatches,
                     layerHeight,
@@ -552,14 +550,39 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
                     diagnostics: diagnosticSession !== null,
                 };
 
-                worker.postMessage(request);
-            } catch (postError) {
-                workerRef.current?.terminate();
-                workerRef.current = null;
-                finishRequest(
-                    id,
-                    postError instanceof Error ? postError.message : String(postError)
+                const workerRequest = new AbortController();
+                workerRequestRef.current = workerRequest;
+                void runWorkerRequest<
+                    AutoPaintWorkerRequest,
+                    AutoPaintWorkerResponse,
+                    AutoPaintWorkerResponse
+                >(
+                    createAutoPaintWorker,
+                    AUTO_PAINT_WORKER,
+                    (workerId) => ({ ...request, id: workerId }),
+                    {
+                        signal: workerRequest.signal,
+                        handle: (resp) => handleWorkerResponse(id, resp),
+                    }
+                ).then(
+                    (resp) => {
+                        if (workerRequestRef.current === workerRequest) {
+                            workerRequestRef.current = null;
+                        }
+                        if (!('type' in resp)) finishRequest(id, undefined, resp.result);
+                    },
+                    (workerError: unknown) => {
+                        if (workerRequest.signal.aborted) return;
+                        if (workerRequestRef.current === workerRequest) {
+                            workerRequestRef.current = null;
+                        }
+                        finishRequest(id, workerError);
+                    }
                 );
+            } catch (postError) {
+                workerRequestRef.current?.abort();
+                workerRequestRef.current = null;
+                finishRequest(id, postError);
             }
         }, 250);
 
@@ -592,7 +615,7 @@ export function useAutoPaintWorker(opts: UseAutoPaintWorkerOptions): UseAutoPain
         regionWeightingMode,
         appearanceKey,
         baseFilamentId,
-        getWorker,
+        handleWorkerResponse,
         stableFilaments,
         stableImageSwatches,
         serializedAppearance,
