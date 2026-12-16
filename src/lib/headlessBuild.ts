@@ -10,7 +10,6 @@ import type {
     AutoPaintTransitionOpacity,
     Filament,
     FillerSummary,
-    InstructionFiller,
     MultiHeadRoutingPlan,
     RegionStackPlan,
     SmoothMeshingStrength,
@@ -35,7 +34,7 @@ import { reconcileColorOrder } from './colorOrder.ts';
 import { reconcileColorSliceHeight } from './colorSliceHeight.ts';
 import type { Export3MFOptions } from './export3mf.ts';
 import { applyFillerToBuild, createFillerModel } from './fillerFilament.ts';
-import { describeBaseLayer, effectiveBaseFilamentId } from './baseLayer.ts';
+import { effectiveBaseFilamentId } from './baseLayer.ts';
 import {
     getMultiHeadRoutingPlan,
     multiHeadBuildSnapshot,
@@ -46,18 +45,20 @@ import {
     runMultiHeadLayerAnalysisColorFirst,
     type ColorFirstResult,
 } from './multiHeadAnalysisColorFirst.ts';
-import { buildMultiHeadSchedule, type MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
+import type { MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import type { ModelBuildSettings } from './modelBuild.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import { simulatePrintableFeatures, type PrintableFeatureSimulation } from './printableFeatures.ts';
 import { DEFAULT_EFFECTIVE_LINE_WIDTH, DEFAULT_PRINT_SETTINGS } from './printSettingsStorage.ts';
 import { DEFAULT_MAX_FILAMENTS_PER_LAYER, planRegionStacks } from './regionStacks.ts';
 import {
-    buildPrintInstructionsText,
-    buildSwapPlan,
-    type PrintInstructionsTranslator,
-    type SwapEntry,
-} from './swapPlan.ts';
+    instructionHeadSchedule,
+    instructionSwapPlan,
+    instructionText,
+    printInstructionSettingsFromState,
+    stateInstructionFiller,
+} from './printInstructionSettings.ts';
+import type { PrintInstructionsTranslator, SwapEntry } from './swapPlan.ts';
 
 export interface HeadlessPrintSettings {
     layerHeight: number;
@@ -427,51 +428,18 @@ export function export3mfOptionsFromState(
     };
 }
 
-/**
- * The built filler as Print Instructions describe it, with what the model build reported it
- * does when that build used the same filler.
- */
-export function stateInstructionFiller(
-    state: ThreeDControlsStateShape,
-    summary?: FillerSummary | null
-): InstructionFiller | undefined {
-    if (state.paintMode !== 'autopaint' || !state.builtFiller) return undefined;
-    return {
-        ...state.builtFiller,
-        summary: summary?.filamentId === state.builtFiller.filamentId ? summary : undefined,
-    };
-}
+export { stateInstructionFiller };
 
 /** The print instructions' swaps for a built state. */
 export function buildStateSwapPlan(state: ThreeDControlsStateShape): SwapEntry[] {
-    const autoPaint = state.paintMode === 'autopaint';
-    return buildSwapPlan({
-        colorOrder: state.colorOrder,
-        colorSliceHeights: state.colorSliceHeights,
-        filtered: state.filteredSwatches,
-        layerHeight: state.layerHeight,
-        slicerFirstLayerHeight: state.slicerFirstLayerHeight,
-        paintMode: state.paintMode,
-        autoPaintLayers: state.autoPaintResult?.layers,
-        patchedTransitionZones: state.multiHeadMode ? state.patchedTransitionZones : undefined,
-        finalStackLayers: state.autoPaintResult?.finalStack?.layers,
-        filler: stateInstructionFiller(state),
-        multiFilamentLayers: autoPaint && (!!state.flatPaint || !!state.regionStackPlan),
-    });
+    return instructionSwapPlan(printInstructionSettingsFromState(state));
 }
 
 /** The multi-head Head Schedule for a built state, or null without one. */
 export function buildStateHeadSchedule(
     state: ThreeDControlsStateShape
 ): MultiHeadScheduleEvent[] | null {
-    if (!state.multiHeadMode) return null;
-    return buildMultiHeadSchedule({
-        multiHeadWindows: state.multiHeadWindows,
-        nozzleAssignments: state.nozzleAssignments,
-        windowRunFilaments: state.windowRunFilaments,
-        nonWindowedRanges: state.nonWindowedRanges,
-        filaments: state.filaments,
-    });
+    return instructionHeadSchedule(printInstructionSettingsFromState(state));
 }
 
 /** The print instructions text for a built state, as the panel's Copy button gives it. */
@@ -481,26 +449,5 @@ export function buildStatePrintInstructionsText(
     /** What the model build reported the filler does (see ModelBuildResult). */
     fillerSummary?: FillerSummary | null
 ): string {
-    const autoPaint = state.paintMode === 'autopaint';
-    return buildPrintInstructionsText(
-        {
-            swapPlan: buildStateSwapPlan(state),
-            multiHeadPlan: buildStateHeadSchedule(state),
-            multiHeadMode: !!state.multiHeadMode && autoPaint,
-            layerHeight: state.layerHeight,
-            firstLayerHeight: printableFirstLayerHeight(
-                state.layerHeight,
-                state.slicerFirstLayerHeight
-            ),
-            flatPaint: !!state.flatPaint && autoPaint,
-            flatPaintFaceUp: !!state.flatPaintFaceUp,
-            regionStacks: !!state.regionStackPlan && autoPaint,
-            smoothMeshingStrength: state.smoothMeshingStrength,
-            filler: stateInstructionFiller(state, fillerSummary),
-            baseLayer: autoPaint
-                ? describeBaseLayer(state.autoPaintResult?.finalStack, state.filaments)
-                : undefined,
-        },
-        translator
-    );
+    return instructionText(printInstructionSettingsFromState(state, fillerSummary), translator);
 }
