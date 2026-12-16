@@ -78,12 +78,6 @@ function check(file) {
     const report = (node, value) => {
         const normalized = value.replace(/\s+/g, ' ').trim();
         if (!/[a-zA-Z]/.test(normalized) || allowed.has(normalized)) return;
-        // Progress identity is a worker/UI contract; ProgressOverlay translates at render time.
-        if (
-            relative === 'src/App.tsx' &&
-            ['Preparing 3D workspace', 'Preparing 3D model'].includes(normalized)
-        )
-            return;
         errors.push(
             `${relative}:${ast.getLineAndCharacterOfPosition(node.getStart(ast)).line + 1}: ${normalized}`
         );
@@ -188,5 +182,5 @@ if (errors.length) {
     process.exitCode = 1;
 } else
     console.log(
-        'Static UI text, attributes, and literal translation keys are catalogued (brand/unit/progress-contract exceptions documented).'
+        'Static UI text, attributes, and literal translation keys are catalogued (brand/unit exceptions documented).'
     );

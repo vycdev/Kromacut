@@ -8,7 +8,10 @@ import { FILLER_PART_NAME } from './flatPaint.ts';
 import { LAYER_ACTIVATION_EPSILON } from './layerActivation.ts';
 import { resolveNozzleIndex } from './multiHeadBuild.ts';
 import { translate } from './i18n.ts';
+import { messageCode } from './messageCode.ts';
 import { yieldToEventLoop } from './yield.ts';
+
+const LAYER_MESH_COMPLETE = messageCode('printing:runtime.layerMeshComplete');
 
 export { createMultiHeadTargetHeightCache } from './multiHeadColorHeights.ts';
 
@@ -248,7 +251,7 @@ export async function* generateMultiHeadParts(
             };
             options.onLayerProgress?.(layerIndex, {
                 phase: 'walls',
-                label: 'Layer mesh complete',
+                label: LAYER_MESH_COMPLETE,
                 progress: (regionIndex + 1) / activeRegions.length,
             });
             await maybeYield();

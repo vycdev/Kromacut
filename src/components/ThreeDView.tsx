@@ -1,6 +1,8 @@
-import type { RegionStackPlan, SmoothMeshingStrength } from '../types';
+import type { RegionStackPlan, RuntimeMessage, SmoothMeshingStrength } from '../types';
 import { useTranslation } from 'react-i18next';
-import { translateRuntimeMessage } from '../lib/runtimeMessages';
+import { messageCode } from '../lib/messageCode.ts';
+import { errorMessage } from '../lib/messageError.ts';
+import { translateMessage } from '../lib/runtimeMessages';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import * as THREE from 'three';
@@ -21,6 +23,7 @@ import {
     type ModelBuildBounds,
     type ModelBuildResult,
     type ModelBuildSettings,
+    type ModelBuildStep,
     type ModelLayerBuildMetrics,
 } from '../lib/modelBuild';
 import { modelPartMesh } from '../lib/modelPartMesh';
@@ -157,7 +160,11 @@ function normalizeHexColor(hex: string | undefined) {
     return normalizeHexColorValue(hex, '#3b82f6');
 }
 
-function getBuildOverlayStep(progress: number, layerCount: number, autoPaintEnabled: boolean) {
+function getBuildOverlayStep(
+    progress: number,
+    layerCount: number,
+    autoPaintEnabled: boolean
+): ModelBuildStep {
     const stepCount = Math.max(1, Math.floor(layerCount) + 1);
     const clampedProgress = clampProgress(progress);
     const rawStepProgress = clampedProgress * stepCount;
@@ -169,7 +176,7 @@ function getBuildOverlayStep(progress: number, layerCount: number, autoPaintEnab
 
     if (stepCount === 1) {
         return {
-            stepLabel: 'Preparing mesh inputs',
+            stepLabel: messageCode('printing:runtime.preparingMeshInputs'),
             stepIndex,
             stepCount,
             stepProgress,
@@ -179,8 +186,8 @@ function getBuildOverlayStep(progress: number, layerCount: number, autoPaintEnab
     if (stepIndex === 1) {
         return {
             stepLabel: autoPaintEnabled
-                ? 'Mapping image colors to printable heights'
-                : 'Reading image color layers',
+                ? messageCode('printing:runtime.mappingImageColors')
+                : messageCode('printing:runtime.readingImageLayers'),
             stepIndex,
             stepCount,
             stepProgress,
@@ -188,7 +195,10 @@ function getBuildOverlayStep(progress: number, layerCount: number, autoPaintEnab
     }
 
     return {
-        stepLabel: `Building color layer ${stepIndex - 1} of ${stepCount - 1}`,
+        stepLabel: messageCode('printing:runtime.buildingLayer', {
+            layer: stepIndex - 1,
+            total: stepCount - 1,
+        }),
         stepIndex,
         stepCount,
         stepProgress,
@@ -229,7 +239,7 @@ interface E2EBuildMetrics {
     };
 }
 
-type BuildOverlayStep = ReturnType<typeof getBuildOverlayStep>;
+type BuildOverlayStep = ModelBuildStep;
 
 type E2ELayerBuildMetrics = ModelLayerBuildMetrics;
 
@@ -413,7 +423,7 @@ export default function ThreeDView({
     const mountRef = useRef<HTMLDivElement | null>(null);
     const meshWorker = useMeshBuildWorker();
     const [isBuilding, setIsBuilding] = useState(false);
-    const [buildError, setBuildError] = useState<string | null>(null);
+    const [buildError, setBuildError] = useState<RuntimeMessage | null>(null);
     // Flat Paint and per-region stacks build multi-layer slabs with several
     // filaments per layer, so Layer Preview steps by physical layer.
     const slabLayout = flatPaint || !!regionStackPlan;
@@ -1101,7 +1111,7 @@ export default function ThreeDView({
                 setPreviewMinHeight(0);
                 setPreviewHeight(null);
                 const error = buildError instanceof Error ? buildError.message : String(buildError);
-                setBuildError(error);
+                setBuildError(errorMessage(buildError));
                 updateE2EBuild({
                     status: 'failed',
                     error,
@@ -1182,7 +1192,9 @@ export default function ThreeDView({
                 >
                     <p className="font-semibold text-destructive">{t('threeDView.buildFailed')}</p>
                     <p className="mt-1 text-muted-foreground">
-                        {t('threeDView.buildFailedDetails', { error: buildError })}
+                        {t('threeDView.buildFailedDetails', {
+                            error: translateMessage(buildError),
+                        })}
                     </p>
                 </div>
             )}
@@ -1193,7 +1205,7 @@ export default function ThreeDView({
                             ? t('threeDView.generatingSmoothMesh')
                             : t('threeDView.generatingMesh')
                     }
-                    stepLabel={translateRuntimeMessage(currentBuildOverlayStep.stepLabel)}
+                    stepLabel={currentBuildOverlayStep.stepLabel}
                     stepIndex={currentBuildOverlayStep.stepIndex}
                     stepCount={currentBuildOverlayStep.stepCount}
                     stepProgress={currentBuildOverlayStep.stepProgress}

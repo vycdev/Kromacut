@@ -46,7 +46,13 @@
     "smoothCaps": "A gerar as tampas da malha suavizada",
     "smoothCollectWalls": "A recolher as paredes da malha suavizada",
     "smoothWalls": "A gerar as paredes da malha suavizada",
-    "smoothComplete": "Geometria da malha suavizada concluída"
+    "smoothComplete": "Geometria da malha suavizada concluída",
+    "solidEdges": "A traçar as arestas do sólido",
+    "solidCaps": "A gerar as tampas do sólido",
+    "solidWalls": "A gerar as paredes do sólido",
+    "solidSplitWalls": "A dividir as paredes do sólido",
+    "solidContacts": "A separar os contactos do sólido",
+    "solidComplete": "Malha do sólido concluída"
   },
   "files": {
     "save": "Guardar {{format}}",
@@ -57,6 +63,7 @@
     "threeMf": "Modelo 3MF",
     "profile": "Perfil de filamentos",
     "palette": "Paleta de cores",
+    "project": "Projeto Kromacut",
     "noImage": "Não há nenhuma imagem disponível para transferir",
     "imageFailed": "A exportação da imagem falhou. Consulte a consola para obter detalhes.",
     "modelNotReady": "O modelo 3D ainda não está pronto",
@@ -69,6 +76,7 @@
     "modelXml": "Não foi possível codificar o XML completo do modelo 3MF",
     "metadataFilename": "Nome de ficheiro de metadados 3MF inválido: {{name}}",
     "metadataType": "Tipo de conteúdo de metadados 3MF inválido: {{type}}",
+    "metadataReserved": "Nome de ficheiro de metadados 3MF reservado: {{name}}",
     "metadataDuplicate": "Nome de ficheiro de metadados 3MF duplicado: {{name}}",
     "groupColorMissing": "O grupo de exportação «{{name}}» não contém kromacutFilamentHex",
     "groupColorsMixed": "O grupo de exportação «{{name}}» contém várias cores de filamento"
@@ -291,6 +299,7 @@
     "opaqueFoundation": "O limite de altura imprimível não permite uma base opaca. Aumente a altura máxima ou escolha um filamento com menor distância de ocultação.",
     "sliceGrid": "As definições do empilhamento final de pintura automática não correspondem à grelha de laminação pedida",
     "topology": "Não é possível triangular uma tampa suavizada sem danificar a topologia",
+    "flatPaintTopology": "Não é possível triangular uma tampa de pintura plana no píxel ({{x}}, {{y}}) sem danificar a topologia",
     "repeatLimit": "O otimizador produziu {{actual}} ocorrências repetidas de filamentos com um limite de {{limit}}",
     "detailDimensions": "A simulação de detalhes imprimíveis requer dimensões inteiras positivas",
     "detailPixels": "Os dados RGBA da simulação de detalhes imprimíveis não correspondem às dimensões",

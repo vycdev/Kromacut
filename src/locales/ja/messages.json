@@ -46,7 +46,13 @@
         "smoothCaps": "滑らかなメッシュの上下面を生成中",
         "smoothCollectWalls": "滑らかなメッシュの側面を収集中",
         "smoothWalls": "滑らかなメッシュの側面を生成中",
-        "smoothComplete": "滑らかなメッシュ形状の生成が完了"
+        "smoothComplete": "滑らかなメッシュ形状の生成が完了",
+        "solidEdges": "ソリッドの輪郭を追跡中",
+        "solidCaps": "ソリッドの上下面を生成中",
+        "solidWalls": "ソリッドの側面を生成中",
+        "solidSplitWalls": "ソリッドの側面を分割中",
+        "solidContacts": "ソリッドの接触部を分離中",
+        "solidComplete": "ソリッドメッシュの生成が完了"
     },
     "files": {
         "save": "{{format}}を保存",
@@ -57,6 +63,7 @@
         "threeMf": "3MF モデル",
         "profile": "フィラメントプロファイル",
         "palette": "カラーパレット",
+        "project": "Kromacut プロジェクト",
         "noImage": "ダウンロードできる画像がありません",
         "imageFailed": "画像の書き出しに失敗しました。詳細はコンソールを確認してください。",
         "modelNotReady": "3D モデルの準備がまだできていません",
@@ -69,6 +76,7 @@
         "modelXml": "3MF モデルの XML 全体をエンコードできませんでした",
         "metadataFilename": "無効な 3MF メタデータのファイル名：{{name}}",
         "metadataType": "無効な 3MF メタデータのコンテンツタイプ：{{type}}",
+        "metadataReserved": "予約済みの 3MF メタデータのファイル名：{{name}}",
         "metadataDuplicate": "重複する 3MF メタデータのファイル名：{{name}}",
         "groupColorMissing": "書き出しグループ「{{name}}」に kromacutFilamentHex がありません",
         "groupColorsMixed": "書き出しグループ「{{name}}」に複数のフィラメント色が含まれています"
@@ -173,6 +181,7 @@
         "opaqueFoundation": "印刷可能な高さの上限内に不透明な下地を収められません。最大高さを上げるか、遮蔽距離が短いフィラメントを選んでください。",
         "sliceGrid": "自動ペイントの最終積層設定が指定のスライス格子と一致しません",
         "topology": "形状の接続関係を保ったまま、平滑化した上下面を三角形分割できません",
+        "flatPaintTopology": "形状の接続関係を保ったまま、ピクセル（{{x}}, {{y}}）のフラット印刷の上下面を三角形分割できません",
         "repeatLimit": "最適化で生成されたフィラメントの再使用回数 {{actual}} が上限 {{limit}} を超えています",
         "detailDimensions": "印刷可能な細部のシミュレーションには、正の整数の寸法が必要です",
         "detailPixels": "印刷可能な細部のシミュレーションの RGBA データが寸法と一致しません",

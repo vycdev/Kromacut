@@ -7,6 +7,7 @@ import { applyMatrix4ToPoint, IDENTITY_MATRIX, matricesEqual, meshMatrix } from 
 import { exportModelFromObject } from './exportObjectModel.ts';
 import { buildHeightfieldTriangles, repairHeightfieldCornerContacts } from './heightfieldMesh.ts';
 import { STL_TRIANGLE_BYTES, writeStlHeader, writeStlTriangle } from './binaryStl.ts';
+import { MessageError } from './messageError.ts';
 import { buildSmoothReliefSolid, reliefLevelCounts } from './smoothRelief.ts';
 import { yieldToEventLoop } from './yield.ts';
 
@@ -607,7 +608,7 @@ export async function exportModelToStlBlob(
 ): Promise<Blob> {
     let onProgress = reportProgress;
     const meshes = model.meshes;
-    if (meshes.length === 0) throw new Error('No meshes found to export');
+    if (meshes.length === 0) throw new MessageError('messages:files.noStlMeshes');
 
     const compactHeightfield = buildKromacutHeightfieldQuads(meshes);
     if (compactHeightfield) {

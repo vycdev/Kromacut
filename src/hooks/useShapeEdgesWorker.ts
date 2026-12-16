@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { ShapeEdgesJobRequest, ShapeEdgesJobResponse } from '../lib/shapeEdgesJob';
 import { runPixelJob, type PixelJob } from '../lib/workerClient';
 import { useWorkerJob } from './useWorkerJob';
+import type { MessageCode } from '../types';
 
 type ResultOf<K extends ShapeEdgesJobRequest['kind']> = Extract<ShapeEdgesJobResponse, { type: K }>;
 export type ShapeEdgesJobInput = Omit<ShapeEdgesJobRequest, 'id' | 'pixels'>;
@@ -65,7 +66,7 @@ export interface ShapeEdgeToolCommonParams {
     /** A touch-up stroke is still being saved; its Undo step must land first. */
     hasPendingTouchUps: () => boolean;
     beginProcessingEdit: () => (() => boolean) | null;
-    onWorkingChange: (working: boolean, label: string) => void;
+    onWorkingChange: (working: boolean, label: MessageCode) => void;
     onProgress: (fraction: number) => void;
     /** Commits the result; `canvas` already holds its pixels. */
     commitImage: (url: string, canvas: HTMLCanvasElement) => void;

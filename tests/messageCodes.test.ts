@@ -10,6 +10,9 @@ import {
 } from '../src/lib/colorSeparationStatus.ts';
 import { englishT, formatEnglishMessage, i18n } from '../src/lib/i18n.ts';
 import { importSummaryMessage } from '../src/lib/importSummary.ts';
+import { meshStepLabel } from '../src/lib/meshing.ts';
+import { exportModelTo3MFBlob } from '../src/lib/export3mf.ts';
+import { exportModelToStlBlob } from '../src/lib/exportStl.ts';
 import {
     isMessageCode,
     messageCode,
@@ -488,6 +491,121 @@ test('message errors: lib errors keep the English the command line printed befor
     );
 });
 
+test('message codes: build steps and export errors keep their English', async () => {
+    // The smooth mesher's stages were the greedy text with "mesh" read as "smooth mesh".
+    for (const stage of ['rectangles', 'caps', 'collectWalls', 'walls'] as const) {
+        assert.equal(
+            formatEnglishMessage(meshStepLabel('smooth', stage)),
+            formatEnglishMessage(meshStepLabel('greedy', stage)).replace('mesh', 'smooth mesh')
+        );
+    }
+    assert.equal(
+        formatEnglishMessage(meshStepLabel('greedy', 'complete')),
+        'Mesh geometry complete'
+    );
+    assert.equal(
+        formatEnglishMessage(meshStepLabel('smooth', 'complete')),
+        'Smooth mesh geometry complete'
+    );
+    const label = messageCode('printing:runtime.selectingPixels');
+    assert.equal(
+        formatEnglishMessage(
+            messageCode('printing:runtime.layerProgress', { layer: 2, total: 9, label })
+        ),
+        'Layer 2 of 9: Selecting active pixels'
+    );
+    assert.equal(
+        formatEnglishMessage(
+            messageCode('printing:runtime.regionStackPartProgress', {
+                part: 1,
+                total: 3,
+                label: meshStepLabel('smooth', 'caps'),
+            })
+        ),
+        'Region stack mesh part 1 of 3: Building smooth mesh caps'
+    );
+    const failure = async (run: () => Promise<unknown>): Promise<MessageError> => {
+        try {
+            await run();
+        } catch (error) {
+            assert.ok(error instanceof MessageError, String(error));
+            return error;
+        }
+        assert.fail('expected a MessageError');
+    };
+    const metadata = (...names: string[]) => ({
+        metadataFiles: names.map((name) => ({
+            name,
+            contentType: name.includes('.') ? 'text/plain' : 'bad',
+            content: '',
+        })),
+    });
+    const triangle = { positions: new Float32Array(9), indices: [0, 1, 2] };
+    const cases: [MessageError, string, string][] = [
+        [
+            await failure(() => exportModelToStlBlob({ meshes: [] })),
+            'messages:files.noStlMeshes',
+            'No meshes found to export',
+        ],
+        [
+            await failure(() => exportModelTo3MFBlob({ meshes: [] })),
+            'messages:files.noMeshes',
+            'No meshes to export',
+        ],
+        [
+            await failure(() => exportModelTo3MFBlob({ meshes: [] }, metadata('../x.txt'))),
+            'messages:files.metadataFilename',
+            'Invalid 3MF metadata filename: ../x.txt',
+        ],
+        [
+            await failure(() => exportModelTo3MFBlob({ meshes: [] }, metadata('plain'))),
+            'messages:files.metadataType',
+            'Invalid 3MF metadata content type: bad',
+        ],
+        [
+            await failure(() => exportModelTo3MFBlob({ meshes: [] }, metadata('a.txt', 'a.txt'))),
+            'messages:files.metadataDuplicate',
+            'Duplicate 3MF metadata filename: a.txt',
+        ],
+        [
+            await failure(() => exportModelTo3MFBlob({ meshes: [] }, metadata('kromacut.config'))),
+            'messages:files.metadataReserved',
+            'Reserved 3MF metadata filename: kromacut.config',
+        ],
+        [
+            await failure(() =>
+                exportModelTo3MFBlob({ meshes: [{ ...triangle, exportGroup: 'g1' }] })
+            ),
+            'messages:files.groupColorMissing',
+            'Export group "g1" is missing kromacutFilamentHex',
+        ],
+        [
+            await failure(() =>
+                exportModelTo3MFBlob({
+                    meshes: [
+                        { ...triangle, exportGroup: 'g1', filamentHex: '#111111' },
+                        { ...triangle, exportGroup: 'g1', filamentHex: '#222222' },
+                    ],
+                })
+            ),
+            'messages:files.groupColorsMixed',
+            'Export group "g1" contains multiple filament colors',
+        ],
+    ];
+    for (const [error, key, english] of cases) {
+        assert.equal(error.code.key, key);
+        assert.equal(error.message, english);
+    }
+    assert.equal(
+        new MessageError('messages:model.topology').message,
+        'Unable to triangulate a smoothed cap without breaking topology'
+    );
+    assert.equal(
+        new MessageError('messages:model.flatPaintTopology', { x: 4, y: 7 }).message,
+        'Unable to triangulate a Flat Paint cap at pixel (4, 7) without breaking topology'
+    );
+});
+
 test('message codes: import summaries keep their English and fall back to the empty message', () => {
     const none = messageCode('messages:profiles.none');
     const summary = importSummaryMessage(
@@ -510,6 +628,45 @@ test('message codes: import summaries keep their English and fall back to the em
     );
 });
 
+/** Every 3D build step label: the build's own steps, and each mesher stage inside a layer or part. */
+function buildStepCodes(): MessageCode[] {
+    const progress = JSON.parse(readFileSync('src/locales/en/messages.json', 'utf8')).progress;
+    const meshLabels: MessageCode[] = [
+        ...(['greedy', 'smooth'] as const).flatMap((mesher) =>
+            (['rectangles', 'caps', 'collectWalls', 'walls', 'complete'] as const).map((stage) =>
+                meshStepLabel(mesher, stage)
+            )
+        ),
+        ...Object.keys(progress as Record<string, string>)
+            .filter((name) => name.startsWith('solid'))
+            .map((name) => messageCode(`messages:progress.${name}`)),
+        messageCode('printing:threeDView.generatingSmoothMesh'),
+    ];
+    const buildLabels = [
+        'preparingMeshInputs',
+        'mappingImageColors',
+        'mappingImageLuminance',
+        'readingImageLayers',
+        'selectingPixels',
+        'preparingPreview',
+        'layerMeshComplete',
+        'partMeshComplete',
+    ].map((name) => messageCode(`printing:runtime.${name}`));
+    const codes: MessageCode[] = [
+        ...meshLabels,
+        ...buildLabels,
+        messageCode('printing:runtime.buildingLayer', { layer: 2, total: 5 }),
+    ];
+    for (const label of [...meshLabels, ...buildLabels]) {
+        codes.push(
+            messageCode('printing:runtime.layerProgress', { layer: 2, total: 5, label }),
+            messageCode('printing:runtime.flatPaintPartProgress', { part: 2, total: 5, label }),
+            messageCode('printing:runtime.regionStackPartProgress', { part: 2, total: 5, label })
+        );
+    }
+    return codes;
+}
+
 /** Codes the hooks, components and lib errors now hand to the UI, one per message shape. */
 function migratedCodes(): RuntimeMessage[] {
     const codes: RuntimeMessage[] = [];
@@ -517,6 +674,7 @@ function migratedCodes(): RuntimeMessage[] {
         const section = key.split(':')[1].split('.')[0];
         if (
             ![
+                'progress',
                 'files',
                 'model',
                 'matrix',
@@ -531,7 +689,10 @@ function migratedCodes(): RuntimeMessage[] {
             continue;
         }
         const params = Object.fromEntries(
-            slots.map((slot) => [slot, slot === 'count' || slot === 'layers' ? 3 : 'Low'])
+            slots.map((slot) => [
+                slot,
+                ['count', 'layers', 'pass', 'x', 'y'].includes(slot) ? 3 : 'Low',
+            ])
         );
         if (plural) params.count = 3;
         codes.push(messageCode(key, slots.length || plural ? params : undefined));
@@ -563,6 +724,7 @@ function migratedCodes(): RuntimeMessage[] {
         }),
         messageCode('printing:runtime.minimumValue', { minimum: 0.04 })
     );
+    codes.push(...buildStepCodes());
     return codes;
 }
 

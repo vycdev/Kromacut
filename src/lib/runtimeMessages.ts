@@ -95,11 +95,12 @@ function withLegacyDetails<Message extends MessageCode | MessageList>(message: M
 const LEGACY_DETAIL_PARAMS = new Set(['error', 'message', 'details']);
 
 /**
- * Compatibility boundary for legacy worker/status/error strings and stored English text; new
- * lib and worker messages are message codes (see `messageCode.ts`). Only explicitly
- * catalogued complete messages are translated. Protocols and stored data stay English;
- * unknown OS errors, user content, filenames and diagnostic details remain untouched.
- * Call at display time so switching language does not restart a computation.
+ * Compatibility boundary for text without a code: calibration notes stored in profiles, and
+ * errors that arrive as text (OS and browser errors); lib, worker and progress messages are
+ * message codes (see `messageCode.ts`). Only explicitly catalogued complete messages are
+ * translated. Protocols and stored data stay English; unknown OS errors, user content, filenames
+ * and diagnostic details remain untouched. Call at display time so switching language does not
+ * restart a computation.
  */
 export function translateRuntimeMessage(message: string): string {
     return translateLegacy(message, 0);

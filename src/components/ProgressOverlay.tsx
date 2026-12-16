@@ -1,11 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import { translateRuntimeMessage } from '../lib/runtimeMessages';
+import { renderMessage, type MessageTranslator } from '../lib/messageCode.ts';
+import type { MessageCode } from '../types';
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { clampProgress, progressBarIndicatorClass } from '../lib/progress';
 
 interface ProgressOverlayProps {
-    title: string;
-    stepLabel: string;
+    /** A message code, or text already in the selected language. */
+    title: MessageCode | string;
+    stepLabel: MessageCode | string;
     stepIndex?: number;
     stepCount?: number;
     stepProgress?: number;
@@ -127,7 +129,9 @@ export default function ProgressOverlay({
 }: ProgressOverlayProps) {
     const { t } = useTranslation('workspace');
     const startedAtRef = useRef(Date.now());
-    const titleRef = useRef(title);
+    // A new job restarts the timer; a code is compared by its key and values, not identity.
+    const titleKey = typeof title === 'string' ? title : JSON.stringify(title);
+    const titleRef = useRef(titleKey);
     const etaStateRef = useRef<EtaState>({
         lastProgress: clampProgress(progress),
         lastAt: startedAtRef.current,
@@ -148,8 +152,9 @@ export default function ProgressOverlay({
         step: safeStepIndex,
         total: safeStepCount,
     });
-    const displayTitle = translateRuntimeMessage(title);
-    const displayStepLabel = translateRuntimeMessage(stepLabel);
+    const translator = t as unknown as MessageTranslator;
+    const displayTitle = renderMessage(title, translator);
+    const displayStepLabel = renderMessage(stepLabel, translator);
     const etaMs = useMemo(() => {
         if (!showPercent) {
             return undefined;
@@ -169,11 +174,11 @@ export default function ProgressOverlay({
     useEffect(() => {
         const timestamp = Date.now();
         const state = etaStateRef.current;
-        const titleChanged = titleRef.current !== title;
+        const titleChanged = titleRef.current !== titleKey;
         const progressReset = clampedProgress < state.lastProgress - 0.02;
 
         if (!showPercent || titleChanged || progressReset) {
-            titleRef.current = title;
+            titleRef.current = titleKey;
             startedAtRef.current = timestamp;
             etaStateRef.current = {
                 lastProgress: clampedProgress,
@@ -185,7 +190,7 @@ export default function ProgressOverlay({
 
         updateEtaState(state, clampedProgress, timestamp);
         setNow(timestamp);
-    }, [clampedProgress, title, showPercent]);
+    }, [clampedProgress, titleKey, showPercent]);
 
     useEffect(() => {
         const id = window.setInterval(() => setNow(Date.now()), ETA_INTERVAL_MS);

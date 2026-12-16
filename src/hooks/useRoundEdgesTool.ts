@@ -18,6 +18,7 @@ import {
     type RoundEdgesPrefs,
 } from '../lib/roundEdges';
 import type { CanvasToolPreview } from '../types';
+import { messageCode } from '../lib/messageCode.ts';
 import {
     canvasSnapshotId,
     canvasToPngBlob,
@@ -113,7 +114,7 @@ export function useRoundEdgesTool({
         if (!canApply || !current || !imageCanvas || hasPendingTouchUps()) return;
         const isCurrent = beginProcessingEdit();
         if (!isCurrent) return;
-        const label = 'Rounding edges';
+        const label = messageCode('messages:progress.roundEdges');
         setApplying(true);
         setApplyFailedKey(null);
         onWorkingChange(true, label);

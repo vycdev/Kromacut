@@ -9,6 +9,7 @@ import type * as THREE from 'three';
 import type { ExportLayerData, ExportMesh, ModelMeshPart } from '../types/modelMesh.ts';
 import type {
     FillerSummary,
+    MessageCode,
     MultiHeadRoutingPlan,
     RegionStackPlan,
     SmoothMeshingStrength,
@@ -28,6 +29,7 @@ import { LAYER_ACTIVATION_EPSILON } from './layerActivation.ts';
 import { createFlatPaintMesher, createFlatPaintSolidMesher } from './flatPaintMeshing.ts';
 import { createMultiHeadTargetHeightCache, generateMultiHeadParts } from './multiHeadGeometry.ts';
 import { translate } from './i18n.ts';
+import { messageCode } from './messageCode.ts';
 import { quantizeHeightMap } from './heightDithering.ts';
 import { srgbChannelsToLab } from './colorDifference.ts';
 import { parseHexRgb } from './colorSpace.ts';
@@ -100,11 +102,20 @@ export interface ModelBuildBounds {
 }
 
 export interface ModelBuildStep {
-    stepLabel: string;
+    stepLabel: MessageCode;
     stepIndex: number;
     stepCount: number;
     stepProgress: number;
 }
+
+/** The build's own step labels; meshers report theirs (see `MeshProgress`). */
+const MAPPING_COLORS = messageCode('printing:runtime.mappingImageColors');
+const MAPPING_LUMINANCE = messageCode('printing:runtime.mappingImageLuminance');
+const READING_LAYERS = messageCode('printing:runtime.readingImageLayers');
+const SELECTING_PIXELS = messageCode('printing:runtime.selectingPixels');
+const PREPARING_PREVIEW = messageCode('printing:runtime.preparingPreview');
+const LAYER_MESH_COMPLETE = messageCode('printing:runtime.layerMeshComplete');
+const PART_MESH_COMPLETE = messageCode('printing:runtime.partMeshComplete');
 
 export interface ModelLayerBuildMetrics {
     layerIndex: number;
@@ -341,7 +352,7 @@ export async function buildModelParts(
     const meshBuildMetrics: ModelLayerBuildMetrics[] = [];
     let slabHeight: number | undefined;
     const buildStepCount = Math.max(1, colorOrder.length + 1);
-    const pushScanDetail = (label: string, progress: number) => {
+    const pushScanDetail = (label: MessageCode, progress: number) => {
         onStep({
             stepLabel: label,
             stepIndex: 1,
@@ -349,10 +360,14 @@ export async function buildModelParts(
             stepProgress: progress,
         });
     };
-    const pushLayerDetail = (buildLayerIndex: number, label: string, progress: number) => {
+    const pushLayerDetail = (buildLayerIndex: number, label: MessageCode, progress: number) => {
         const stepProgress = clampProgress(progress);
         onStep({
-            stepLabel: `Layer ${buildLayerIndex + 1} of ${colorOrder.length}: ${label}`,
+            stepLabel: messageCode('printing:runtime.layerProgress', {
+                layer: buildLayerIndex + 1,
+                total: colorOrder.length,
+                label,
+            }),
             stepIndex: Math.min(buildStepCount, buildLayerIndex + 2),
             stepCount: buildStepCount,
             stepProgress,
@@ -405,11 +420,7 @@ export async function buildModelParts(
             let activeCount = 0;
             for (let y = 0; y < boxH; y++) {
                 activeCount += fillActiveMask(i, topZ, activePixels, y);
-                pushLayerDetail(
-                    i,
-                    'Selecting active pixels',
-                    progressInSpan(0, 0.35, (y + 1) / boxH)
-                );
+                pushLayerDetail(i, SELECTING_PIXELS, progressInSpan(0, 0.35, (y + 1) / boxH));
                 if (performance.now() - lastYield > YIELD_MS) {
                     await yieldFrame();
                     if (!isCurrent()) return false;
@@ -445,7 +456,7 @@ export async function buildModelParts(
                 compactHeightfield: !buildSmoothMeshing,
                 smoothReliefStrength: buildSmoothMeshing ? buildSmoothMeshingStrength : undefined,
             };
-            pushLayerDetail(i, 'Preparing preview geometry', 0.96);
+            pushLayerDetail(i, PREPARING_PREVIEW, 0.96);
             builtLayerParts[i] = {
                 positions: generatedMesh.positions,
                 indices: generatedMesh.indices,
@@ -463,7 +474,7 @@ export async function buildModelParts(
                         : {}),
                 },
             };
-            pushLayerDetail(i, 'Layer mesh complete', 1);
+            pushLayerDetail(i, LAYER_MESH_COMPLETE, 1);
 
             if (performance.now() - lastYield > YIELD_MS) {
                 await yieldFrame();
@@ -510,7 +521,7 @@ export async function buildModelParts(
                         throw new Error(translate('printing:multiHead.invalidPlan'));
                     pixelHeightMap[y * boxW + x] = height;
                 }
-                pushScanDetail('Mapping image colors to printable heights', (y + 1) / boxH);
+                pushScanDetail(MAPPING_COLORS, (y + 1) / boxH);
                 if (performance.now() - lastYield > YIELD_MS) {
                     await yieldFrame();
                     if (!isCurrent()) return null;
@@ -660,7 +671,7 @@ export async function buildModelParts(
                     pixelHeightMap[mapIdx] = targetHeight;
                     colorHeightCache.set(cacheKey, targetHeight);
                 }
-                pushScanDetail('Mapping image colors to printable heights', (py - minY + 1) / boxH);
+                pushScanDetail(MAPPING_COLORS, (py - minY + 1) / boxH);
                 onProgress(layeredBuildScanProgress(py - minY, boxH, colorOrder.length));
             }
 
@@ -734,10 +745,7 @@ export async function buildModelParts(
 
                     pixelHeightMap[mapIdx] = pixelHeight;
                 }
-                pushScanDetail(
-                    'Mapping image luminance to printable heights',
-                    (py - minY + 1) / boxH
-                );
+                pushScanDetail(MAPPING_LUMINANCE, (py - minY + 1) / boxH);
                 onProgress(layeredBuildScanProgress(py - minY, boxH, colorOrder.length));
             }
         }
@@ -847,10 +855,13 @@ export async function buildModelParts(
             const partCount = Math.max(1, layout.parts.length);
             slabHeight = layout.totalHeight;
             const scanSpanEnd = 1 / (colorOrder.length + 1);
-            const pushPartDetail = (partIndex: number, label: string, progress: number) => {
+            const pushPartDetail = (partIndex: number, label: MessageCode, progress: number) => {
                 const stepProgress = clampProgress(progress);
+                const partParams = { part: partIndex + 1, total: partCount, label };
                 onStep({
-                    stepLabel: `${regionStackPlan ? 'Region stack' : 'Flat Paint'} mesh part ${partIndex + 1} of ${partCount}: ${label}`,
+                    stepLabel: regionStackPlan
+                        ? messageCode('printing:runtime.regionStackPartProgress', partParams)
+                        : messageCode('printing:runtime.flatPaintPartProgress', partParams),
                     stepIndex: Math.min(partCount + 1, partIndex + 2),
                     stepCount: partCount + 1,
                     stepProgress,
@@ -949,7 +960,7 @@ export async function buildModelParts(
                         kromacutPreviewFilamentHex: part.filamentHex,
                     },
                 });
-                pushPartDetail(partIdx, 'Part mesh complete', 1);
+                pushPartDetail(partIdx, PART_MESH_COMPLETE, 1);
 
                 if (performance.now() - lastYield > YIELD_MS) {
                     await yieldFrame();
@@ -1158,7 +1169,7 @@ export async function buildModelParts(
                 pixelLayerPos[flippedRowOffset + x] = layerIndexBySwatch[sIdx];
             }
 
-            pushScanDetail('Reading image color layers', (y + 1) / boxH);
+            pushScanDetail(READING_LAYERS, (y + 1) / boxH);
             onProgress(layeredBuildScanProgress(y, boxH, colorOrder.length));
             if (performance.now() - lastYield > YIELD_MS) {
                 await yieldFrame();

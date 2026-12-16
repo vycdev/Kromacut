@@ -17,12 +17,15 @@ import PreviewPaneSwitch from './components/PreviewPaneSwitch';
 import { PREVIEW_PANE_IDS, PREVIEW_TAB_IDS, type PreviewPaneView } from './lib/previewPane';
 import {
     type FillerSummary,
+    type MessageCode,
     type PreviewColorMode,
     type PreviewRenderMode,
+    type ProgressStep,
     type ReferenceFilament,
     type ShapeEdgeTool,
     type TouchUpTool,
 } from './types';
+import { messageCode } from './lib/messageCode.ts';
 import ThreeDView from './components/ThreeDView';
 import ImageStartScreen from './components/ImageStartScreen';
 // The Kromacut logo doubles as the start screen's sample image; sessions refer to it but never store its bytes.
@@ -72,7 +75,11 @@ import { PreviewActions } from './components/PreviewActions';
 import { useDropzone } from './hooks/useDropzone';
 import { exportBuiltModel3mf, exportBuiltModelStl } from './lib/modelExport';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
-import { useAppHandlers, type ExportProgressStep } from './hooks/useAppHandlers';
+import {
+    DEFAULT_EXPORT_STEP,
+    useAppHandlers,
+    type ExportProgressStep,
+} from './hooks/useAppHandlers';
 import { useProcessingState } from './hooks/useProcessingState';
 import { createInitialThreeDState, useBuildWarning } from './hooks/useBuildWarning';
 import { clampProgress } from './lib/progress';
@@ -129,19 +136,17 @@ import { createBuildSettings } from './lib/buildSettings';
 // The guides, their diagrams and fonts load only when the docs open.
 const DocsPage = lazy(() => import('./components/docs/DocsPage'));
 
-function progressStepName(label: string) {
-    const stepName = label.replace(/\.+$/, '').trim();
-    if (/dedither/i.test(stepName)) return 'Dedithering';
-    if (/quantiz/i.test(stepName)) return 'Quantizing colors';
-    return stepName || 'Processing';
-}
-
-interface ProcessingStepState {
-    stepIndex: number;
-    stepCount: number;
-    label?: string;
-    stepProgress?: number;
-}
+/** The processing overlay's step; until a job reports one, the overlay shows the job itself. */
+type ProcessingStepState = Omit<ProgressStep, 'label'> & { label?: MessageCode };
+const PROCESSING_LABEL = messageCode('messages:progress.processing');
+const WORKSPACE_PROGRESS = {
+    title: messageCode('messages:progress.workspace'),
+    stepLabel: messageCode('messages:progress.controls'),
+};
+const BUILD_START_PROGRESS = {
+    title: messageCode('messages:progress.model'),
+    stepLabel: messageCode('messages:progress.startBuild'),
+};
 
 function App(): React.ReactElement | null {
     const { t } = useTranslation('common');
@@ -472,12 +477,7 @@ function App(): React.ReactElement | null {
         useState<PreviewColorMode>(loadPreviewColorMode);
     const [exportingSTL, setExportingSTL] = useState(false);
     const [exportProgress, setExportProgress] = useState(0); // 0..1
-    const [exportStep, setExportStep] = useState<ExportProgressStep>({
-        title: 'Exporting model',
-        stepLabel: 'Preparing export',
-        stepIndex: 1,
-        stepCount: 1,
-    });
+    const [exportStep, setExportStep] = useState<ExportProgressStep>(DEFAULT_EXPORT_STEP);
     // The build settings the 3D controls edit. While a project is open its settings are not saved
     // as defaults; print settings are saved once the 3D controls have mounted.
     const buildSettingsStore = useBuildSettingsStore({
@@ -1342,8 +1342,8 @@ function App(): React.ReactElement | null {
                             >
                                 {mode === '3d' && !hasMountedThreeDControls && (
                                     <ProgressOverlay
-                                        title="Preparing 3D workspace"
-                                        stepLabel="Loading controls"
+                                        title={WORKSPACE_PROGRESS.title}
+                                        stepLabel={WORKSPACE_PROGRESS.stepLabel}
                                         progress={0}
                                         indeterminate
                                     />
@@ -1480,7 +1480,8 @@ function App(): React.ReactElement | null {
                                                 title={t('messages:progress.processImage')}
                                                 stepLabel={
                                                     processingStep.label ??
-                                                    progressStepName(processingLabel)
+                                                    processingLabel ??
+                                                    PROCESSING_LABEL
                                                 }
                                                 stepIndex={processingStep.stepIndex}
                                                 stepCount={processingStep.stepCount}
@@ -1576,8 +1577,8 @@ function App(): React.ReactElement | null {
                                             />
                                             {isBuildStarting && (
                                                 <ProgressOverlay
-                                                    title="Preparing 3D model"
-                                                    stepLabel="Starting build"
+                                                    title={BUILD_START_PROGRESS.title}
+                                                    stepLabel={BUILD_START_PROGRESS.stepLabel}
                                                     progress={0}
                                                     indeterminate
                                                 />

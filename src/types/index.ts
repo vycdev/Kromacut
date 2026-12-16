@@ -567,6 +567,14 @@ export interface MessageList {
 
 /** A displayed message: a code or list, or a legacy English string or OS/browser error text. */
 export type RuntimeMessage = string | MessageCode | MessageList;
+
+/** One step of a long job as a progress overlay shows it ("Step 2 of 5" and its label). */
+export interface ProgressStep {
+    stepIndex: number;
+    stepCount: number;
+    label: MessageCode;
+    stepProgress?: number;
+}
 // ============================================================================
 // Frontlit calibration (re-exported by src/lib/calibration.ts)
 // ============================================================================

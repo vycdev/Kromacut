@@ -12,7 +12,7 @@ import {
     labOf,
 } from '../src/lib/edgeClean.ts';
 import { i18n } from '../src/lib/i18n.ts';
-import { translateRuntimeMessage } from '../src/lib/runtimeMessages.ts';
+import { translateMessage } from '../src/lib/runtimeMessages.ts';
 import {
     mergeColorStats,
     mergeSmallColors,
@@ -426,13 +426,22 @@ test('the cleanup progress labels are localized runtime messages', async () => {
     assert.equal(en.progress.cleanEdges, 'Cleaning edges');
     assert.equal(en.progress.mergeSmallColors, 'Merging small colors');
     const hook = readFileSync('src/hooks/useColorCleanup.ts', 'utf8');
-    assert.ok(hook.includes("'Cleaning edges'") && hook.includes("'Merging small colors'"));
+    assert.ok(
+        hook.includes("messageCode('messages:progress.cleanEdges')") &&
+            hook.includes("messageCode('messages:progress.mergeSmallColors')")
+    );
     const de = JSON.parse(readFileSync('src/locales/de/messages.json', 'utf8'));
     i18n.addResourceBundle('de', 'messages', de, true, true);
     try {
         await i18n.changeLanguage('de');
-        assert.equal(translateRuntimeMessage('Cleaning edges'), de.progress.cleanEdges);
-        assert.equal(translateRuntimeMessage('Merging small colors'), de.progress.mergeSmallColors);
+        assert.equal(
+            translateMessage({ key: 'messages:progress.cleanEdges' }),
+            de.progress.cleanEdges
+        );
+        assert.equal(
+            translateMessage({ key: 'messages:progress.mergeSmallColors' }),
+            de.progress.mergeSmallColors
+        );
     } finally {
         await i18n.changeLanguage('en');
     }

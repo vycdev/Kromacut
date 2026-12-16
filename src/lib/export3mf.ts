@@ -13,6 +13,7 @@ import {
     progressInSpan,
 } from './progress.ts';
 import { normalizeHexColor } from './colorUtils.ts';
+import { MessageError } from './messageError.ts';
 import { escapeXmlAttribute } from './xml.ts';
 import {
     applySingleHeadFilamentSettings,
@@ -203,20 +204,20 @@ export async function exportModelTo3MFBlob(
     const metadataNames = new Set<string>();
     for (const file of metadataFiles) {
         if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(file.name)) {
-            throw new Error(`Invalid 3MF metadata filename: ${file.name}`);
+            throw new MessageError('messages:files.metadataFilename', { name: file.name });
         }
         if (
             !/^[A-Za-z0-9][A-Za-z0-9.+-]{0,126}\/[A-Za-z0-9][A-Za-z0-9.+-]{0,126}$/.test(
                 file.contentType
             )
         ) {
-            throw new Error(`Invalid 3MF metadata content type: ${file.contentType}`);
+            throw new MessageError('messages:files.metadataType', { type: file.contentType });
         }
         if (RESERVED_METADATA_NAMES.has(file.name.toLowerCase())) {
-            throw new Error(`Reserved 3MF metadata filename: ${file.name}`);
+            throw new MessageError('messages:files.metadataReserved', { name: file.name });
         }
         if (metadataNames.has(file.name)) {
-            throw new Error(`Duplicate 3MF metadata filename: ${file.name}`);
+            throw new MessageError('messages:files.metadataDuplicate', { name: file.name });
         }
         metadataNames.add(file.name);
     }
@@ -258,7 +259,7 @@ export async function exportModelTo3MFBlob(
         ? await model.buildExportMeshes((fraction) => reportProgress(exportBuildProgress(fraction)))
         : model.meshes;
 
-    if (meshes.length === 0) throw new Error('No meshes to export');
+    if (meshes.length === 0) throw new MessageError('messages:files.noMeshes');
 
     // Group meshes into exported objects (see ExportMeshGroup).
     const groups: ExportMeshGroup[] = [];
@@ -272,7 +273,7 @@ export async function exportModelTo3MFBlob(
 
         if (groupKey) {
             if (!meshHex) {
-                throw new Error(`Export group "${groupKey}" is missing kromacutFilamentHex`);
+                throw new MessageError('messages:files.groupColorMissing', { name: groupKey });
             }
             let group = groupByKey.get(groupKey);
             if (!group) {
@@ -287,7 +288,7 @@ export async function exportModelTo3MFBlob(
             }
             group.meshes.push(mesh);
             if (meshHex !== group.overrideHex) {
-                throw new Error(`Export group "${groupKey}" contains multiple filament colors`);
+                throw new MessageError('messages:files.groupColorsMixed', { name: groupKey });
             }
             group.materialKey ??= materialKey ?? groupKey;
             group.partName ??= meshName;

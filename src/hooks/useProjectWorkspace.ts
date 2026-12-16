@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { canvasToPngBlob } from './canvasTools';
 import { saveBlobToFile } from './saveBlobToFile';
 import { createImageCanvas, validateCanvasImageFile } from '../lib/imageCanvas';
+import { messageCode } from '../lib/messageCode.ts';
 import {
     encodeProject,
     fitsProjectImage,
@@ -87,7 +88,7 @@ export function useProjectWorkspace({
         const saved = await saveBlobToFile(archive, {
             defaultFileName: projectFileName(name),
             extension: 'kproj',
-            filterName: 'Kromacut project',
+            filterName: messageCode('messages:files.project'),
         });
         if (saved) onSaved?.(startedWith);
         return !!saved;

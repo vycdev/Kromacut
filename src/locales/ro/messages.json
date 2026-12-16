@@ -46,7 +46,13 @@
     "smoothCaps": "Se generează suprafețele de închidere ale geometriei netezite",
     "smoothCollectWalls": "Se colectează pereții geometriei netezite",
     "smoothWalls": "Se generează pereții geometriei netezite",
-    "smoothComplete": "Geometrie netezită finalizată"
+    "smoothComplete": "Geometrie netezită finalizată",
+    "solidEdges": "Se urmăresc muchiile corpului",
+    "solidCaps": "Se generează suprafețele de închidere ale corpului",
+    "solidWalls": "Se generează pereții corpului",
+    "solidSplitWalls": "Se împart pereții corpului",
+    "solidContacts": "Se separă contactele corpului",
+    "solidComplete": "Geometria corpului finalizată"
   },
   "files": {
     "save": "Salvează {{format}}",
@@ -57,6 +63,7 @@
     "threeMf": "Model 3MF",
     "profile": "Profil de filamente",
     "palette": "Paletă de culori",
+    "project": "Proiect Kromacut",
     "noImage": "Nicio imagine disponibilă pentru descărcare",
     "imageFailed": "Exportul imaginii a eșuat. Vezi consola pentru detalii.",
     "modelNotReady": "Modelul 3D nu este încă pregătit",
@@ -69,6 +76,7 @@
     "modelXml": "Nu s-a putut codifica XML-ul complet al modelului 3MF",
     "metadataFilename": "Nume invalid de fișier metadate 3MF: {{name}}",
     "metadataType": "Tip invalid de conținut metadate 3MF: {{type}}",
+    "metadataReserved": "Nume rezervat de fișier metadate 3MF: {{name}}",
     "metadataDuplicate": "Nume duplicat de fișier metadate 3MF: {{name}}",
     "groupColorMissing": "Grupului de export „{{name}}” îi lipsește kromacutFilamentHex",
     "groupColorsMixed": "Grupul de export „{{name}}” conține mai multe culori de filament"
@@ -291,6 +299,7 @@
     "opaqueFoundation": "Limita de înălțime imprimabilă nu permite o fundație opacă. Mărește înălțimea maximă sau alege un filament cu distanță de acoperire mai mică.",
     "sliceGrid": "Setările succesiunii finale Auto-paint nu corespund grilei de feliere solicitate",
     "topology": "Nu se poate triangula o suprafață de închidere netezită fără a deteriora topologia",
+    "flatPaintTopology": "Nu se poate triangula o suprafață de închidere Flat Paint la pixelul ({{x}}, {{y}}) fără a deteriora topologia",
     "repeatLimit": "Optimizatorul a produs {{actual}} apariții repetate de filament, cu o limită de {{limit}}",
     "detailDimensions": "Simularea detaliilor imprimabile necesită dimensiuni întregi pozitive",
     "detailPixels": "Datele RGBA ale simulării detaliilor imprimabile nu corespund dimensiunilor",

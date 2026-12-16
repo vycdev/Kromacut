@@ -46,7 +46,13 @@
         "smoothCaps": "Building smooth mesh caps",
         "smoothCollectWalls": "Collecting smooth mesh walls",
         "smoothWalls": "Building smooth mesh walls",
-        "smoothComplete": "Smooth mesh geometry complete"
+        "smoothComplete": "Smooth mesh geometry complete",
+        "solidEdges": "Tracing solid edges",
+        "solidCaps": "Building solid caps",
+        "solidWalls": "Building solid walls",
+        "solidSplitWalls": "Splitting solid walls",
+        "solidContacts": "Separating solid contacts",
+        "solidComplete": "Solid mesh complete"
     },
     "files": {
         "save": "Save {{format}}",
@@ -57,6 +63,7 @@
         "threeMf": "3MF model",
         "profile": "Filament profile",
         "palette": "Color palette",
+        "project": "Kromacut project",
         "noImage": "No image available to download",
         "imageFailed": "Image export failed. See console for details.",
         "modelNotReady": "3D model not ready yet",
@@ -69,6 +76,7 @@
         "modelXml": "Could not encode complete 3MF model XML",
         "metadataFilename": "Invalid 3MF metadata filename: {{name}}",
         "metadataType": "Invalid 3MF metadata content type: {{type}}",
+        "metadataReserved": "Reserved 3MF metadata filename: {{name}}",
         "metadataDuplicate": "Duplicate 3MF metadata filename: {{name}}",
         "groupColorMissing": "Export group \"{{name}}\" is missing kromacutFilamentHex",
         "groupColorsMixed": "Export group \"{{name}}\" contains multiple filament colors"
@@ -287,6 +295,7 @@
         "opaqueFoundation": "The printable height limit cannot accommodate an opaque foundation. Increase Max Height or choose a filament with a shorter hiding distance.",
         "sliceGrid": "Auto-paint final stack settings do not match the requested slice grid",
         "topology": "Unable to triangulate a smoothed cap without breaking topology",
+        "flatPaintTopology": "Unable to triangulate a Flat Paint cap at pixel ({{x}}, {{y}}) without breaking topology",
         "repeatLimit": "Optimizer produced {{actual}} repeated filament appearances with a limit of {{limit}}",
         "detailDimensions": "Printable feature simulation requires positive integer dimensions",
         "detailPixels": "Printable feature simulation RGBA data does not match its dimensions",

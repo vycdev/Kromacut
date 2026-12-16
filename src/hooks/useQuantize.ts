@@ -7,7 +7,8 @@ import { recordHistoryOp } from '../lib/historySteps';
 import { colorPassesForApply, type WasmColorPasses } from '../lib/colorPassesWasm';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
 import { loadWasmKernels, retireWasmKernels } from '../lib/wasmKernels';
-import type { CustomPalette } from '../types';
+import type { CustomPalette, MessageCode, ProgressStep } from '../types';
+import { messageCode } from '../lib/messageCode.ts';
 import { decodeImage } from '../lib/decodeImage';
 import {
     clampProgress,
@@ -43,12 +44,7 @@ interface Params {
     ) => void;
     onProgress?: (value: number) => void;
     onStage?: (stage: 'load' | 'algorithm' | 'post' | 'swatches' | 'final') => void;
-    onStepChange?: (step: {
-        stepIndex: number;
-        stepCount: number;
-        label: string;
-        stepProgress?: number;
-    }) => void;
+    onStepChange?: (step: ProgressStep) => void;
 }
 
 const QUANTIZE_STEP_COUNT = 5;
@@ -77,18 +73,21 @@ export const quantizeRunnerDeps: QuantizeRunnerDeps = {
     retireMainThreadWasm: retireWasmKernels,
 };
 
-const ALGORITHM_LABELS: Record<QuantizeOp['algorithm'], string> = {
-    'median-cut': 'Running median cut quantizer',
-    kmeans: 'Running k-means quantizer',
-    octree: 'Running octree quantizer',
-    wu: 'Running Wu quantizer',
-    none: 'Preparing source colors',
-    posterize: 'Posterizing colors',
+const ALGORITHM_LABELS: Record<QuantizeOp['algorithm'], MessageCode> = {
+    'median-cut': messageCode('messages:progress.medianCut'),
+    kmeans: messageCode('messages:progress.kMeans'),
+    octree: messageCode('messages:progress.octree'),
+    wu: messageCode('messages:progress.wu'),
+    none: messageCode('messages:progress.sourceColors'),
+    posterize: messageCode('messages:progress.posterize'),
 };
+const LOADING_LABEL = messageCode('messages:progress.loadImage');
+const SWATCH_LABEL = messageCode('messages:progress.collectSwatches');
+const ENCODING_LABEL = messageCode('messages:progress.encodeImage');
 
-function quantizePostLabel(target: QuantizeTarget) {
-    if (target.kind === 'fixed-palette') return 'Mapping to selected palette';
-    return `Reducing palette to ${target.finalColors} colors`;
+function quantizePostLabel(target: QuantizeTarget): MessageCode {
+    if (target.kind === 'fixed-palette') return messageCode('messages:progress.selectedPalette');
+    return messageCode('messages:progress.reducePalette', { count: target.finalColors });
 }
 
 export function useQuantize({
@@ -120,7 +119,7 @@ export function useQuantize({
         const bump = (value: number) => {
             onProgress?.(clampProgress(value));
         };
-        const reportStep = (stepIndex: number, label: string, stepProgress = 0) => {
+        const reportStep = (stepIndex: number, label: MessageCode, stepProgress = 0) => {
             onStepChange?.({
                 stepIndex,
                 stepCount: QUANTIZE_STEP_COUNT,
@@ -132,14 +131,14 @@ export function useQuantize({
         const yieldFrame = yieldToEventLoop;
         bump(0.01);
         onStage?.('load');
-        reportStep(1, 'Loading image data', 0);
+        reportStep(1, LOADING_LABEL, 0);
         const blob = await canvasPreviewRef.current.exportImageBlob();
         if (!blob || !current()) return;
-        reportStep(1, 'Loading image data', 0.2);
+        reportStep(1, LOADING_LABEL, 0.2);
         bump(0.02);
         const img = await decodeImage(URL.createObjectURL(blob));
         if (!img || !current()) return;
-        reportStep(1, 'Loading image data', 0.4);
+        reportStep(1, LOADING_LABEL, 0.4);
         bump(0.04);
         try {
             if (typeof img.decode === 'function') {
@@ -148,7 +147,7 @@ export function useQuantize({
         } catch {
             // ignore decode errors; onload already fired
         }
-        reportStep(1, 'Loading image data', 0.6);
+        reportStep(1, LOADING_LABEL, 0.6);
         bump(0.06);
         await yieldFrame();
         if (!current()) return;
@@ -161,7 +160,7 @@ export function useQuantize({
         const ctx = c.getContext('2d');
         if (!ctx) return;
         ctx.drawImage(img, 0, 0, w, h);
-        reportStep(1, 'Loading image data', 1);
+        reportStep(1, LOADING_LABEL, 1);
         bump(0.1);
         await yieldFrame();
         if (!current()) return;
@@ -190,7 +189,7 @@ export function useQuantize({
             reportStep(3, postLabel, f);
             bump(quantizePostProgress(f));
         };
-        const swatchLabel = 'Collecting final swatches';
+        const swatchLabel = SWATCH_LABEL;
         // The passes and the swatch count run in the quantize worker (or here, without one).
         runnerRef.current ??= createQuantizeRunner(quantizeRunnerDeps);
         const quantized = await runnerRef.current.run({
@@ -238,10 +237,10 @@ export function useQuantize({
         }
         bump(0.98);
         onStage?.('final');
-        reportStep(5, 'Encoding processed image', 0);
+        reportStep(5, ENCODING_LABEL, 0);
         const outBlob = await canvasToPngBlob(c);
         if (!outBlob || !current()) return;
-        reportStep(5, 'Encoding processed image', 1);
+        reportStep(5, ENCODING_LABEL, 1);
         bump(1);
         const url = createHistoryImageUrl(outBlob);
         recordHistoryOp(url, imageSrc, op);

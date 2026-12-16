@@ -13,6 +13,8 @@ import type { HistoryOp } from '../lib/historySteps';
 import { canvasToPngBlob } from '../hooks/canvasTools';
 import { useDeditherWorker } from '../hooks/useDeditherWorker';
 import { nextAnimationFrame } from '@/lib/yield';
+import { messageCode } from '../lib/messageCode.ts';
+import type { ProgressStep } from '../types';
 
 interface Props {
     beginEdit: () => (() => boolean) | null;
@@ -22,12 +24,7 @@ interface Props {
     adjustments: Record<string, number>;
     onWorkingChange?: (working: boolean) => void;
     onProgress?: (value: number) => void;
-    onStepChange?: (step: {
-        stepIndex: number;
-        stepCount: number;
-        label: string;
-        stepProgress?: number;
-    }) => void;
+    onStepChange?: (step: ProgressStep) => void;
 }
 
 export const DeditherPanel: React.FC<Props> = ({
@@ -63,7 +60,7 @@ export const DeditherPanel: React.FC<Props> = ({
         onStepChange?.({
             stepIndex: 1,
             stepCount: totalPasses,
-            label: 'Dedithering pass 1',
+            label: messageCode('messages:progress.deditherPass', { pass: 1 }),
             stepProgress: 0,
         });
         onProgress?.(0.01);
@@ -95,7 +92,7 @@ export const DeditherPanel: React.FC<Props> = ({
                 onStepChange?.({
                     stepIndex: pass + 1,
                     stepCount: totalPasses,
-                    label: `Dedithering pass ${pass + 1}`,
+                    label: messageCode('messages:progress.deditherPass', { pass: pass + 1 }),
                     stepProgress,
                 });
             // The worker reports after each row chunk; stop it once this edit is superseded.

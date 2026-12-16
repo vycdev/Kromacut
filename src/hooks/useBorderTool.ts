@@ -21,6 +21,7 @@ import {
 } from '../lib/shapeBorder';
 import type { Rgba } from '../lib/colorMerge';
 import type { CanvasToolPreview, SwatchCanvasPick } from '../types';
+import { messageCode } from '../lib/messageCode.ts';
 import { importMaxSquareSide } from './useImageImport';
 import { fitsImageCanvasLimits } from '../lib/imageFile';
 import {
@@ -210,7 +211,7 @@ export function useBorderTool({
         if (!canApply || !imageCanvas || !color || hasPendingTouchUps()) return;
         const isCurrent = beginProcessingEdit();
         if (!isCurrent) return;
-        const label = 'Adding border';
+        const label = messageCode('messages:progress.addBorder');
         setApplying(true);
         setPicking(false);
         onWorkingChange(true, label);

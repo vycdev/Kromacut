@@ -1,12 +1,15 @@
 import { Vector2 } from 'three';
-import type { SmoothMeshingStrength } from '../types/index.ts';
+import type { MessageCode, SmoothMeshingStrength } from '../types/index.ts';
 import {
     createBoundaryVertexMapperAsync,
     triangulateBoundaryPreservingVertices,
+    meshStepLabel,
     type MeshData,
     type MeshProgress,
     type MeshYieldOptions,
 } from './meshing.ts';
+import { messageCode } from './messageCode.ts';
+import { MessageError } from './messageError.ts';
 import { nextAnimationFrame } from './yield.ts';
 
 type Point = { key: string; id: number; x: number; y: number };
@@ -197,6 +200,7 @@ export async function createFlatPaintMesher(
 ): Promise<(mask: Uint8Array, options?: FlatPaintMaskOptions) => Promise<MeshData>> {
     const { stride, vertex, diamondPoint, directions, cellPolygon, diamondOwners, specialCells } =
         await createTessellation(layerCounts, width, height, strength, options);
+    const mesher = strength === 'none' ? 'greedy' : 'smooth';
 
     let sharedVisited: Uint8Array | undefined;
     let sharedVisitedBusy = false;
@@ -225,7 +229,7 @@ export async function createFlatPaintMesher(
             lastCapProgress = Math.max(lastCapProgress, progress);
             meshOptions.onProgress?.({
                 phase: 'caps',
-                label: strength === 'none' ? 'Building mesh caps' : 'Building smooth mesh caps',
+                label: meshStepLabel(mesher, 'caps'),
                 progress: lastCapProgress,
             });
         };
@@ -315,9 +319,7 @@ export async function createFlatPaintMesher(
                     const upper = Math.floor(h / 2);
                     pending.push({ x, y: y + upper, w, h: h - upper }, { x, y, w, h: upper });
                 } else {
-                    throw new Error(
-                        'Unable to triangulate a smoothed cap without breaking topology'
-                    );
+                    throw new MessageError('messages:model.topology');
                 }
             }
         };
@@ -348,9 +350,7 @@ export async function createFlatPaintMesher(
                         }
                     }
                     if (!pieces.every(emitPolygon)) {
-                        throw new Error(
-                            `Unable to triangulate a Flat Paint cap at pixel (${x}, ${y}) without breaking topology`
-                        );
+                        throw new MessageError('messages:model.flatPaintTopology', { x, y });
                     }
                 }
                 completedCapCells++;
@@ -468,7 +468,7 @@ export async function createFlatPaintMesher(
         }
         meshOptions.onProgress?.({
             phase: 'walls',
-            label: strength === 'none' ? 'Mesh geometry complete' : 'Smooth mesh geometry complete',
+            label: meshStepLabel(mesher, 'complete'),
             progress: 1,
         });
         return {
@@ -484,6 +484,16 @@ export async function createFlatPaintMesher(
         };
     };
 }
+
+/** What {@link createFlatPaintSolidMesher} reports for each stage. */
+const SOLID_STEPS = {
+    edges: messageCode('messages:progress.solidEdges'),
+    caps: messageCode('messages:progress.solidCaps'),
+    walls: messageCode('messages:progress.solidWalls'),
+    splitWalls: messageCode('messages:progress.solidSplitWalls'),
+    contacts: messageCode('messages:progress.solidContacts'),
+    complete: messageCode('messages:progress.solidComplete'),
+};
 
 /** One filament's coverage, for {@link createFlatPaintSolidMesher}. */
 export interface SolidColumns {
@@ -903,10 +913,10 @@ export async function createFlatPaintSolidMesher(
     return async ({ levels, profiles, runs }, meshOptions = {}) => {
         const startedAt = performance.now();
         const yieldMesh = createYield(meshOptions);
-        const report = (phase: MeshProgress['phase'], label: string, progress: number) =>
+        const report = (phase: MeshProgress['phase'], label: MessageCode, progress: number) =>
             meshOptions.onProgress?.({ phase, label, progress });
         const edges = await cellEdges(profiles, yieldMesh);
-        report('topology', 'Tracing solid edges', SOLID_PROGRESS.edges);
+        report('topology', SOLID_STEPS.edges, SOLID_PROGRESS.edges);
         // Cap and wall building: everything made here but the mesh itself
         // is garbage before the topology pass allocates its own buffers.
         const surface = await (async () => {
@@ -991,9 +1001,7 @@ export async function createFlatPaintSolidMesher(
                         const upper = Math.floor(h / 2);
                         pending.push({ x, y: y + upper, w, h: h - upper }, { x, y, w, h: upper });
                     } else {
-                        throw new Error(
-                            'Unable to triangulate a smoothed cap without breaking topology'
-                        );
+                        throw new MessageError('messages:model.topology');
                     }
                 }
             };
@@ -1014,9 +1022,7 @@ export async function createFlatPaintSolidMesher(
                     }
                 }
                 if (!pieces.every((piece) => emitCap(piece, level, up))) {
-                    throw new Error(
-                        `Unable to triangulate a Flat Paint cap at pixel (${x}, ${y}) without breaking topology`
-                    );
+                    throw new MessageError('messages:model.flatPaintTopology', { x, y });
                 }
             };
             const mask = new Uint8Array(width * height);
@@ -1033,7 +1039,7 @@ export async function createFlatPaintSolidMesher(
                         if (k % 128 === 0) {
                             report(
                                 'caps',
-                                'Building solid caps',
+                                SOLID_STEPS.caps,
                                 progressBetween(
                                     SOLID_PROGRESS.edges,
                                     SOLID_PROGRESS.caps,
@@ -1136,7 +1142,7 @@ export async function createFlatPaintSolidMesher(
                 if (edge % 1024 === 0) {
                     report(
                         'walls',
-                        'Building solid walls',
+                        SOLID_STEPS.walls,
                         progressBetween(
                             SOLID_PROGRESS.caps,
                             SOLID_PROGRESS.walls,
@@ -1232,7 +1238,7 @@ export async function createFlatPaintSolidMesher(
                 if (index % 1024 === 0) {
                     report(
                         'walls',
-                        'Splitting solid walls',
+                        SOLID_STEPS.splitWalls,
                         progressBetween(
                             SOLID_PROGRESS.walls,
                             SOLID_PROGRESS.wallSplits,
@@ -1252,7 +1258,7 @@ export async function createFlatPaintSolidMesher(
             };
         })();
 
-        report('topology', 'Separating solid contacts', SOLID_PROGRESS.wallSplits);
+        report('topology', SOLID_STEPS.contacts, SOLID_PROGRESS.wallSplits);
         const split = await splitPinchedVertices(
             surface.positions,
             surface.vertexCount,
@@ -1263,11 +1269,11 @@ export async function createFlatPaintSolidMesher(
             (f) =>
                 report(
                     'topology',
-                    'Separating solid contacts',
+                    SOLID_STEPS.contacts,
                     progressBetween(SOLID_PROGRESS.wallSplits, 1, f)
                 )
         );
-        report('topology', 'Solid mesh complete', 1);
+        report('topology', SOLID_STEPS.complete, 1);
         return {
             positions: split.positions,
             indices: split.indices,

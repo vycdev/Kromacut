@@ -46,7 +46,13 @@
     "smoothCaps": "Generando tapas de la malla suavizada",
     "smoothCollectWalls": "Recopilando paredes de la malla suavizada",
     "smoothWalls": "Generando paredes de la malla suavizada",
-    "smoothComplete": "Geometría de malla suavizada completada"
+    "smoothComplete": "Geometría de malla suavizada completada",
+    "solidEdges": "Trazando los bordes del sólido",
+    "solidCaps": "Generando las tapas del sólido",
+    "solidWalls": "Generando las paredes del sólido",
+    "solidSplitWalls": "Dividiendo las paredes del sólido",
+    "solidContacts": "Separando los contactos del sólido",
+    "solidComplete": "Malla del sólido completada"
   },
   "files": {
     "save": "Guardar {{format}}",
@@ -57,6 +63,7 @@
     "threeMf": "Modelo 3MF",
     "profile": "Perfil de filamentos",
     "palette": "Paleta de colores",
+    "project": "Proyecto de Kromacut",
     "noImage": "No hay ninguna imagen disponible para descargar",
     "imageFailed": "La exportación de la imagen ha fallado. Consulta la consola para más detalles.",
     "modelNotReady": "El modelo 3D aún no está listo",
@@ -69,6 +76,7 @@
     "modelXml": "No se ha podido codificar el XML completo del modelo 3MF",
     "metadataFilename": "Nombre de archivo de metadatos 3MF no válido: {{name}}",
     "metadataType": "Tipo de contenido de metadatos 3MF no válido: {{type}}",
+    "metadataReserved": "Nombre de archivo de metadatos 3MF reservado: {{name}}",
     "metadataDuplicate": "Nombre de archivo de metadatos 3MF duplicado: {{name}}",
     "groupColorMissing": "Al grupo de exportación «{{name}}» le falta kromacutFilamentHex",
     "groupColorsMixed": "El grupo de exportación «{{name}}» contiene varios colores de filamento"
@@ -291,6 +299,7 @@
     "opaqueFoundation": "El límite de altura imprimible no permite una base opaca. Aumenta la altura máxima o elige un filamento con menor distancia de ocultación.",
     "sliceGrid": "Los ajustes del apilamiento final de pintura automática no coinciden con la cuadrícula de laminado solicitada",
     "topology": "No se puede triangular una tapa suavizada sin romper la topología",
+    "flatPaintTopology": "No se puede triangular una tapa de pintura plana en el píxel ({{x}}, {{y}}) sin romper la topología",
     "repeatLimit": "El optimizador ha generado {{actual}} apariciones repetidas de filamentos con un límite de {{limit}}",
     "detailDimensions": "La simulación de detalles imprimibles requiere dimensiones enteras positivas",
     "detailPixels": "Los datos RGBA de la simulación de detalles imprimibles no coinciden con sus dimensiones",

@@ -46,7 +46,13 @@
     "smoothCaps": "Generazione delle facce di chiusura della mesh levigata",
     "smoothCollectWalls": "Raccolta delle pareti della mesh levigata",
     "smoothWalls": "Generazione delle pareti della mesh levigata",
-    "smoothComplete": "Geometria della mesh levigata completata"
+    "smoothComplete": "Geometria della mesh levigata completata",
+    "solidEdges": "Tracciamento dei bordi del solido",
+    "solidCaps": "Generazione delle facce di chiusura del solido",
+    "solidWalls": "Generazione delle pareti del solido",
+    "solidSplitWalls": "Suddivisione delle pareti del solido",
+    "solidContacts": "Separazione dei contatti del solido",
+    "solidComplete": "Mesh del solido completata"
   },
   "files": {
     "save": "Salva {{format}}",
@@ -57,6 +63,7 @@
     "threeMf": "Modello 3MF",
     "profile": "Profilo filamenti",
     "palette": "Tavolozza di colori",
+    "project": "Progetto Kromacut",
     "noImage": "Nessuna immagine disponibile da scaricare",
     "imageFailed": "Esportazione dell’immagine non riuscita. Consulta la console per i dettagli.",
     "modelNotReady": "Il modello 3D non è ancora pronto",
@@ -69,6 +76,7 @@
     "modelXml": "Impossibile codificare l’XML completo del modello 3MF",
     "metadataFilename": "Nome file metadati 3MF non valido: {{name}}",
     "metadataType": "Tipo di contenuto metadati 3MF non valido: {{type}}",
+    "metadataReserved": "Nome file metadati 3MF riservato: {{name}}",
     "metadataDuplicate": "Nome file metadati 3MF duplicato: {{name}}",
     "groupColorMissing": "Nel gruppo di esportazione «{{name}}» manca kromacutFilamentHex",
     "groupColorsMixed": "Il gruppo di esportazione «{{name}}» contiene più colori di filamento"
@@ -291,6 +299,7 @@
     "opaqueFoundation": "Il limite di altezza stampabile non consente una base opaca. Aumenta l’altezza massima oppure scegli un filamento con distanza di copertura minore.",
     "sliceGrid": "Le impostazioni della pila finale Auto-paint non corrispondono alla griglia di slicing richiesta",
     "topology": "Impossibile triangolare una faccia di chiusura levigata senza alterare la topologia",
+    "flatPaintTopology": "Impossibile triangolare una faccia di chiusura Flat Paint al pixel ({{x}}, {{y}}) senza alterare la topologia",
     "repeatLimit": "L’ottimizzatore ha prodotto {{actual}} occorrenze ripetute di filamento con un limite di {{limit}}",
     "detailDimensions": "La simulazione dei dettagli stampabili richiede dimensioni intere positive",
     "detailPixels": "I dati RGBA della simulazione dei dettagli stampabili non corrispondono alle dimensioni",
