@@ -17,6 +17,7 @@
         "build:social-preview": "node scripts/render-social-preview.mjs",
         "test": "node --no-warnings --experimental-strip-types tests/run-tests.ts",
         "community:index": "node --no-warnings --experimental-strip-types scripts/community-index.ts",
+        "test:parallel": "node --no-warnings --experimental-strip-types --test \"tests/**/*.test.ts\"",
         "cli": "node --no-warnings --experimental-strip-types cli/run.ts",
         "test:autopaint:update": "node --no-warnings --experimental-strip-types scripts/generate-auto-paint-goldens.ts",
         "test:dedither:update": "node --no-warnings --experimental-strip-types scripts/generate-dedither-goldens.ts",

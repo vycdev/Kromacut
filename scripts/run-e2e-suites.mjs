@@ -23,6 +23,15 @@ const ON_DEMAND_TAG = '@full';
 // and tests, so nothing is left unreachable.
 const ON_DEMAND_SUITES = ['test:e2e:firefox', 'test:e2e:webview2'];
 
+// CI runs the same suites as test:e2e:all, spread over parallel jobs so the slowest job sets the
+// wall-clock time. The @smoke suite is split by spec file into SMOKE_SHARDS jobs, and the other
+// suites share AREA_JOBS jobs. Both are balanced by the seconds in e2e-durations.json, measured
+// on CI. Those numbers only balance the jobs: a spec file or suite missing from them still runs,
+// counted as a typical one.
+const SMOKE_SCRIPT = 'test:e2e';
+const SMOKE_SHARDS = 5;
+const AREA_JOBS = 3;
+
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const scripts = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).scripts;
 
@@ -50,7 +59,7 @@ function playwright(args, options = {}) {
     return spawnSync(process.execPath, [cli, ...args], { cwd: root, ...options });
 }
 
-function listTests(args) {
+function listReport(args) {
     const result = playwright([...args, '--list', '--reporter=json'], {
         encoding: 'utf8',
         maxBuffer: 64 * 1024 * 1024,
@@ -67,6 +76,11 @@ function listTests(args) {
         const details = [...problems, result.stderr].join('\n').trim();
         throw new Error(`could not list tests for "${args.join(' ')}":\n${details}`);
     }
+    return report;
+}
+
+function listTests(args) {
+    const report = listReport(args);
     const tests = new Map();
     const walk = (suite, titles) => {
         for (const spec of suite.specs ?? []) {
@@ -109,10 +123,79 @@ function checkE2eCoverage() {
     return errors;
 }
 
-function runSuites(extraArgs) {
+function readDurations() {
+    return JSON.parse(readFileSync(path.join(root, 'scripts/e2e-durations.json'), 'utf8'));
+}
+
+function median(values) {
+    const sorted = [...values].sort((a, b) => a - b);
+    return sorted.length === 0 ? 1 : sorted[Math.floor(sorted.length / 2)];
+}
+
+// Longest first, each onto the least loaded bin. Ties go by name, so every job computes the same
+// split.
+function balance(items, seconds, binCount) {
+    const fallback = median(Object.values(seconds));
+    const weight = (item) => seconds[item] ?? fallback;
+    const bins = Array.from({ length: binCount }, () => ({ items: [], seconds: 0 }));
+    const ordered = [...items].sort((a, b) => weight(b) - weight(a) || a.localeCompare(b));
+    for (const item of ordered) {
+        const bin = bins.reduce((least, next) => (next.seconds < least.seconds ? next : least));
+        bin.items.push(item);
+        bin.seconds += weight(item);
+    }
+    return bins.map((bin) => bin.items.sort());
+}
+
+function areaJobs() {
+    const areas = E2E_SUITES.filter((script) => script !== SMOKE_SCRIPT);
+    return balance(areas, readDurations().suites, AREA_JOBS)
+        .filter((suites) => suites.length > 0)
+        .map((suites, index) => ({
+            id: `area-${index + 1}`,
+            name: suites.map(suiteName).join(', '),
+            suites,
+        }));
+}
+
+// One entry per CI job; every suite in E2E_SUITES is in exactly one of them.
+function ciJobs() {
+    const smoke = Array.from({ length: SMOKE_SHARDS }, (_, index) => ({
+        id: `smoke-${index + 1}`,
+        name: `smoke ${index + 1}/${SMOKE_SHARDS}`,
+    }));
+    return [...smoke, ...areaJobs()];
+}
+
+function escapeRegExp(text) {
+    return text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+}
+
+// The @smoke spec files of one shard, as Playwright file filters that match only that file.
+function smokeShard(index) {
+    const files = listReport(suiteArgs(SMOKE_SCRIPT)).suites.map((suite) => suite.file);
+    const shard = balance(files, readDurations().smokeFiles, SMOKE_SHARDS)[index];
+    return shard.map((file) => `/(^|[\\\\/])${escapeRegExp(file)}$/`);
+}
+
+// Runs one CI job from ciJobs().
+function runCiJob(id, extraArgs) {
+    const job = ciJobs().find((candidate) => candidate.id === id);
+    if (!job) throw new Error(`no CI e2e job "${id}"; --list prints them`);
+    if (job.suites) return runSuites(job.suites, extraArgs);
+    const index = Number(id.slice('smoke-'.length)) - 1;
+    const files = smokeShard(index);
+    if (files.length === 0) {
+        console.log(`${job.name} has no spec files.`);
+        return [];
+    }
+    return runSuites([SMOKE_SCRIPT], [...files, ...extraArgs], id);
+}
+
+function runSuites(suites, extraArgs, label) {
     const failures = [];
-    for (const script of E2E_SUITES) {
-        const name = suiteName(script);
+    for (const script of suites) {
+        const name = label ?? suiteName(script);
         console.log(`\n=== ${script} (${scripts[script]})\n`);
         const started = Date.now();
         // Keep each suite's traces and HTML report; later suites would otherwise delete them.
@@ -135,11 +218,23 @@ function runSuites(extraArgs) {
     return failures;
 }
 
-// --list prints the suites as JSON for the CI job matrix, --check only checks coverage, and any
-// other arguments are passed to every suite's Playwright run.
+function report(failures, count) {
+    console.log(
+        failures.length === 0
+            ? `\nAll ${count} e2e suites passed.`
+            : `\nFailed e2e suites: ${failures.join(', ')}`
+    );
+    if (failures.length > 0) process.exitCode = 1;
+}
+
+// --list prints the CI jobs as JSON for the job matrix, --ci-job <id> runs one of them, --check
+// only checks coverage, and any other arguments are passed to every suite's Playwright run.
 const args = process.argv.slice(2);
 if (args[0] === '--list') {
-    console.log(JSON.stringify(E2E_SUITES.map((script) => ({ script, name: suiteName(script) }))));
+    console.log(JSON.stringify(ciJobs().map(({ id, name }) => ({ id, name }))));
+} else if (args[0] === '--ci-job') {
+    const job = ciJobs().find((candidate) => candidate.id === args[1]);
+    report(runCiJob(args[1], args.slice(2)), job?.suites?.length ?? 1);
 } else {
     const coverageErrors = checkE2eCoverage();
     for (const error of coverageErrors) console.error(`e2e coverage: ${error}`);
@@ -151,13 +246,7 @@ if (args[0] === '--list') {
             );
         }
     } else {
-        const failures = runSuites(args);
-        console.log(
-            failures.length === 0
-                ? `\nAll ${E2E_SUITES.length} e2e suites passed.`
-                : `\nFailed e2e suites: ${failures.join(', ')}`
-        );
-        if (failures.length > 0) process.exitCode = 1;
+        report(runSuites(E2E_SUITES, args), E2E_SUITES.length);
     }
     if (coverageErrors.length > 0) process.exitCode = 1;
 }

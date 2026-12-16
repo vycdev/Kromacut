@@ -1,0 +1,40 @@
+name: Install npm dependencies
+description: >-
+    Node.js 22 and node_modules for the exact package-lock.json. Runs on the base branches save
+    node_modules, so pull requests restore it instead of running npm ci, which took about 36 s in
+    every job.
+runs:
+    using: composite
+    steps:
+        - name: Setup Node.js
+          uses: actions/setup-node@v4
+          with:
+              node-version: '22'
+              # Speeds up npm ci when node_modules is not cached yet.
+              cache: 'npm'
+
+        # Keyed by the exact Node.js version too: npm ci builds some packages for it.
+        - name: Read the Node.js version
+          id: node
+          shell: bash
+          run: echo "version=$(node --version)" >> "$GITHUB_OUTPUT"
+
+        - name: Restore node_modules
+          id: restore
+          uses: actions/cache/restore@v4
+          with:
+              path: node_modules
+              key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.version }}-${{ hashFiles('package-lock.json') }}
+
+        - name: Install dependencies
+          if: steps.restore.outputs.cache-hit != 'true'
+          shell: bash
+          run: npm ci
+
+        # Pull requests only restore, so they do not each fill the repository's cache quota.
+        - name: Save node_modules
+          if: steps.restore.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+          uses: actions/cache/save@v4
+          with:
+              path: node_modules
+              key: ${{ steps.restore.outputs.cache-primary-key }}
