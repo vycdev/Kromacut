@@ -128,18 +128,17 @@ async function wasmEntriesAsync(
     const histogram = await wasmHistogramAsync(d, onProgress, wasm);
     if (!histogram) return null;
     const { keys, counts } = histogram;
-    // Pushed, as `histogramToEntries` builds them: an array of the same kind keeps the
-    // quantizers that read either one fast.
-    const entries: HistogramEntry[] = [];
+    // Sized up front, as `histogramToEntries` builds them too.
+    const entries: HistogramEntry[] = new Array(keys.length);
     for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
-        entries.push({
+        entries[i] = {
             key,
             r: (key >> 16) & 0xff,
             g: (key >> 8) & 0xff,
             b: key & 0xff,
             count: counts[i],
-        });
+        };
     }
     return entries;
 }
@@ -301,15 +300,20 @@ async function wasmApplyLookupAsync(
 
 /** Convert a histogram Map into the entry array used by all algorithms. */
 function histogramToEntries(map: Map<number, number>) {
-    const entries: { key: number; r: number; g: number; b: number; count: number }[] = [];
+    // Sized up front, like `wasmEntriesAsync`'s: the quantizers that read entries slow down once
+    // they have seen arrays of both kinds, as after a WebAssembly Apply and a JavaScript one.
+    const entries: { key: number; r: number; g: number; b: number; count: number }[] = new Array(
+        map.size
+    );
+    let i = 0;
     map.forEach((count, key) => {
-        entries.push({
+        entries[i++] = {
             key,
             r: (key >> 16) & 0xff,
             g: (key >> 8) & 0xff,
             b: key & 0xff,
             count,
-        });
+        };
     });
     return entries;
 }
