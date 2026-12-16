@@ -86,7 +86,8 @@ A swatch `index` is the color's position in the Swatches panel order. Pass it to
 Runs the 2D steps and writes a PNG. Steps run in this order, each one only when its flags are given:
 
 1. **Resize:** `--resize <percent>` (1–100, as in the Resize dialog) or `--max-size <px>` for the longer
-   side. Only shrinks.
+   side. Only shrinks. `--resize-mode smooth|sharp` picks the Resize dialog's method (default
+   `smooth`); both give the same pixels as the app.
 2. **Dedither:** `--dedither`, with `--dedither-weight <1-9>` (default 4) and
    `--dedither-passes <1-10>` (default 1).
 3. **Quantize:**
@@ -150,7 +151,8 @@ instructions.
 Builds the model and writes it. The extension picks the format.
 
 - **Manual mode** (the default without filaments) prints one band per image color.
-    - `--order 2,0,#FF0000` sets the bottom-to-top order using swatch indices or hex colors.
+    - `--order 2,0,#FF0000` sets the bottom-to-top order using swatch indices or hex colors. Without
+      it, colors stack darkest first, as the app orders a new image.
     - `--heights 0.44,0.24` or `--heights 1=0.36,#FF0000=0.6` sets band heights. Heights snap to the
       layer grid as they do in the app.
 - **Auto-paint mode** (`--profile`, `--paint autopaint`, or a project saved in Auto-paint) takes every
@@ -220,11 +222,10 @@ for p in projects/*.kproj; do kromacut export "$p" -o "out/$(basename "$p" .kpro
   chroma, for identical pixels. PNGs are checked strictly: a chunk with a bad checksum, an illegal bit
   depth for its color type, or image data that inflates past the size its header declares is rejected
   as `INVALID_INPUT`. WebP, GIF and BMP are not supported; convert them to PNG first.
-- **Resize** uses area averaging. The browser's high-quality canvas scaling can differ by a few levels
-  per channel.
 - **Projects.** The CLI uses the saved project image. Unbaked image adjustments are ignored, with a
   warning; bake them in the app first. Projects do not store per-color slice edits, so manual exports
-  use the Swatches order and one-layer bands unless you pass `--order`/`--heights`.
+  stack colors darkest first, as the app does for a new image, with one-layer bands unless you pass
+  `--order`/`--heights`.
 - **Instructions** are always in English.
 - The experimental WebAssembly kernels are not used. They give the same pixels as JavaScript.
 

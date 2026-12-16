@@ -31,6 +31,7 @@ import {
     weightAutoPaintImageSwatches,
     type RegionWeightingMode,
 } from './autoPaintInputs.ts';
+import { reconcileColorOrder } from './colorOrder.ts';
 import { reconcileColorSliceHeight } from './colorSliceHeight.ts';
 import type { Export3MFOptions } from './export3mf.ts';
 import { applyFillerToBuild, createFillerModel } from './fillerFilament.ts';
@@ -133,15 +134,16 @@ export interface HeadlessImage {
 }
 
 /**
- * Manual mode's color stack for the image's opaque swatches: the Swatches order, the first
- * color on the printable first layer and each later color one layer high, unless overridden.
+ * Manual mode's color stack for the image's opaque swatches: darkest first, as the 3D panel
+ * orders a new image, the first color on the printable first layer and each later color one
+ * layer high, unless overridden.
  */
 export function manualColorStack(
     filtered: readonly Swatch[],
     print: Pick<HeadlessPrintSettings, 'layerHeight' | 'slicerFirstLayerHeight'>,
     overrides: { colorOrder?: number[]; colorSliceHeights?: number[] } = {}
 ): { colorOrder: number[]; colorSliceHeights: number[] } {
-    const colorOrder = overrides.colorOrder ?? filtered.map((_, index) => index);
+    const colorOrder = overrides.colorOrder ?? reconcileColorOrder(filtered, [], []);
     const seen = new Set<number>();
     for (const index of colorOrder) {
         if (!Number.isInteger(index) || index < 0 || index >= filtered.length || seen.has(index)) {

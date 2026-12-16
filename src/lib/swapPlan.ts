@@ -299,6 +299,7 @@ export function buildPrintInstructionsText(
     } else if (multiHeadMode) {
         // Match the panel: a pending multi-head build has no plan to print yet.
         lines.push(t('printing:multiHead.buildSchedulePrompt').replace(/<\/?action>/g, ''));
+        appendFiller();
     } else {
         if (swapPlan.length) {
             const first = swapPlan[0];

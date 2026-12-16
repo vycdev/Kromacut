@@ -17,7 +17,7 @@ export const exportSpec: CommandSpec = {
     name: 'export',
     summary: 'Build the layered model from an image or project and write a 3MF or STL.',
     description:
-        'Manual mode prints one band per image color (order and heights from --order/--heights, else the Swatches order ' +
+        'Manual mode prints one band per image color (order and heights from --order/--heights, else darkest first ' +
         'and one layer each). Auto-paint mode (--profile, or a project saved in Auto-paint) plans filament stacks first, ' +
         'exactly as `kromacut autopaint`. The written file is read back and its topology checked; an open or ' +
         'non-manifold mesh fails the command unless --no-check is given. STL holds one color-less body and is not ' +

@@ -15,6 +15,8 @@ import { decodeImageBytes, encodePng, type RgbaImage } from '../cli/image.ts';
 import { inspect3mf, inspectStl, inspectTopology } from '../cli/meshReport.ts';
 import { encodeProject, readProjectState } from '../src/lib/projectFile.ts';
 import { exportCustomPaletteBlob } from '../src/lib/paletteManager.ts';
+import { hexLuminance } from '../src/lib/colorUtils.ts';
+import { resampleImage } from '../src/lib/resample.ts';
 import {
     PLATE_SMALL_THUMBNAIL_PATH,
     PLATE_THUMBNAIL_PATH,
@@ -504,6 +506,27 @@ describe('cli: process', () => {
             assert.ok(allowed.has(swatch.color), swatch.color);
     });
 
+    test('resize gives the same pixels as the app Resize, Smooth by default or Sharp', async () => {
+        const source = gradient();
+        for (const mode of ['smooth', 'sharp'] as const) {
+            const args = mode === 'smooth' ? [] : ['--resize-mode', 'sharp'];
+            const { code, json } = await cliJson(
+                'process',
+                'gradient.png',
+                '--resize',
+                '50',
+                ...args,
+                '-o',
+                `resized-${mode}.png`
+            );
+            assert.equal(code, 0, JSON.stringify(json.error));
+            const written = decodeImageBytes(readFileSync(join(dir, `resized-${mode}.png`)));
+            const app = await resampleImage(source, 32, 24, mode);
+            assert.deepEqual(written.data, app, mode);
+            assert.equal(json.result.steps[0].mode, mode);
+        }
+    });
+
     test('max-size keeps the aspect ratio; cleanups need a reduced image', async () => {
         const small = await cliJson(
             'process',
@@ -695,6 +718,32 @@ describe('cli: export', () => {
                 `${layer.endHeight} is on the grid`
             );
         }
+    });
+
+    test('manual default order stacks colors darkest first, as the app does', async () => {
+        const { code, json } = await cliJson('export', 'stripes.png', '-o', 'default-order.3mf');
+        assert.equal(code, 0, JSON.stringify(json.error));
+        const colors = json.result.build.layers.map((layer: { color: string }) => layer.color);
+        const luminance = colors.map(hexLuminance);
+        assert.deepEqual(
+            luminance,
+            [...luminance].sort((a, b) => a - b),
+            `${colors.join(', ')} runs dark to light`
+        );
+    });
+
+    test('a color listed twice in --order is a usage error', async () => {
+        const { code, json } = await cliJson(
+            'export',
+            'stripes.png',
+            '-o',
+            'twice.3mf',
+            '--order',
+            '0,#C83C32,2'
+        );
+        assert.equal(code, EXIT_CODES.USAGE);
+        assert.equal(json.error.code, 'USAGE');
+        assert.match(json.error.message, /listed more than once/);
     });
 
     test('manual STL is one closed body', async () => {

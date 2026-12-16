@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import JSZip from 'jszip';
+import { ALL_BUILTIN_PALETTES } from '../src/data/palettes.ts';
+import { selectedPaletteColors } from '../src/lib/paletteSelection.ts';
 import {
     changedBounds,
     cropPixels,
@@ -403,4 +405,52 @@ test('a step whose image a project cannot hold is left out, and the project stil
     assert.deepEqual(opened.past, []);
     assert.equal(opened.current, undefined);
     assert.deepEqual(opened.future, [keptOp]);
+});
+
+test('a quantize to any built-in palette reads back, the hsl() Gray palettes included', async () => {
+    // useQuantize records the checked palettes' colors as written; the Gray palettes use hsl().
+    const toPalette = (ids: string[]): HistoryOp => ({
+        type: 'quantize',
+        algorithm: 'kmeans',
+        weight: 64,
+        target: {
+            kind: 'palette',
+            colors: selectedPaletteColors(ids, ALL_BUILTIN_PALETTES),
+            keepDetail: false,
+        },
+    });
+    for (const palette of ALL_BUILTIN_PALETTES) {
+        if (palette.colors.length === 0) continue; // Auto
+        const op = toPalette([palette.id]);
+        assert.deepEqual(readHistoryOp(JSON.parse(JSON.stringify(op))), op, palette.id);
+    }
+    for (const colors of [['red'], ['hsl(0 0% 50%'], ['#12345'], ['#'.padEnd(80, '0')]]) {
+        const damaged: unknown = {
+            ...quantize,
+            target: { kind: 'palette', colors, keepDetail: false },
+        };
+        assert.equal(readHistoryOp(damaged), null, JSON.stringify(colors));
+    }
+
+    // One Gray step no longer drops the Undo side when the project is reopened.
+    const gray = toPalette(['g4']);
+    const decoded = await decodeProject(
+        await encodeProject({
+            state,
+            image,
+            history: {
+                appVersion: 'test',
+                past: [
+                    { kind: 'image', image: png() },
+                    { kind: 'op', op: gray, checksum: checksum(1) },
+                ],
+                current: { kind: 'op', op: toPalette(['g8']), checksum: checksum(2) },
+                future: [],
+                unreadable: 0,
+            },
+        })
+    );
+    assert.equal(decoded.history?.unreadable, 0);
+    assert.equal(decoded.history?.past.length, 2);
+    assert.deepEqual(decoded.history?.past[1], { kind: 'op', op: gray, checksum: checksum(1) });
 });
