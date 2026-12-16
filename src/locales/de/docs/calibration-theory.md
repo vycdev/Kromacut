@@ -2,18 +2,18 @@
 title: Kalibrierungstheorie
 slug: calibration-theory
 order: 62
-description: Optik und Mathematik hinter Deckdistanz-, Palette-Proof- und Stack-Matrix-Kalibrierung.
+description: Optik und Mathematik hinter der Kalibrierung von Deckdistanz, Palettenprobe und Stapelmatrix.
 ---
 
 # Kalibrierungstheorie
 
-Kromacut bietet drei sich ergänzende Kalibrierwerkzeuge. **Deckdistanz** misst die physische Deckkraft jedes Filaments. Bei **Palette Proof** bewertest du eine kleine Auswahl gedruckter Kandidaten für Farben, die für einen Auftrag wichtig sind. **Stack Matrix** erfasst anhand eines Fotos die beobachteten Farben vieler bekannter physischer Rezepte. Alle speisen dasselbe Auto-paint-Stapelmodell, beantworten aber unterschiedliche Fragen.
+Kromacut bietet drei sich ergänzende Kalibrierwerkzeuge. **Deckdistanz** misst die physische Deckkraft jedes Filaments. Bei der **Palettenprobe** bewertest du eine kleine Auswahl gedruckter Kandidaten für Farben, die für einen Auftrag wichtig sind. Die **Stapelmatrix** erfasst anhand eines Fotos die beobachteten Farben vieler bekannter physischer Rezepte. Alle speisen dasselbe Stapelmodell der Autofärbung, beantworten aber unterschiedliche Fragen.
 
 Schrittweise Bedienung, Speicherverhalten und Kompatibilität der Druckeinstellungen erklärt [Kalibrierabläufe](calibration-workflows). Den übrigen Druckarbeitsbereich beschreibt [3D-Modus](3d-mode).
 
 ## Warum sich dünne Schichten mischen
 
-Ein Druck wird unter Auflicht betrachtet: Licht tritt an der Oberseite ein, durchläuft das Filament, wird vom Untergrund reflektiert und tritt wieder aus. Eine dünne Schicht verdeckt den Untergrund nur teilweise. Die sichtbare Farbe mischt deshalb die Eigenfarbe des Filaments mit der von unten durchscheinenden Farbe. Auto-paint nutzt dieses Durchscheinen, um mit einem kleinen Filamentset Zwischenfarben zu erzeugen. Deshalb muss die HD genau sein.
+Ein Druck wird unter Auflicht betrachtet: Licht tritt an der Oberseite ein, durchläuft das Filament, wird vom Untergrund reflektiert und tritt wieder aus. Eine dünne Schicht verdeckt den Untergrund nur teilweise. Die sichtbare Farbe mischt deshalb die Eigenfarbe des Filaments mit der von unten durchscheinenden Farbe. Die Autofärbung nutzt dieses Durchscheinen, um mit einem kleinen Filamentset Zwischenfarben zu erzeugen. Deshalb muss die HD genau sein.
 
 ![Dünne Filamentschichten über einer schwarzen Grundlage verdecken diese nur teilweise; jede zusätzliche Schicht multipliziert das Durchscheinen, bis der Stapel der deckenden Filamentfarbe entspricht.](06_frontlit_hiding_distance.svg)
 
@@ -49,9 +49,9 @@ HD = −d* / log10(T*)
 
 Dabei zählt der Grundkontrast: Schwarzes Filament über schwarzer Grundlage unterscheidet sich nie um einen vollen JND von seiner Leiste; es gibt also nichts zu messen. Der Assistent erkennt dies und weist dunklen Filamenten eine hellere Grundlage zu.
 
-## Palette-Proof-Daten
+## Daten der Palettenprobe
 
-Ein Palette Proof vergleicht tatsächlich gedruckte Stapelpräfixe mit Farben des aktuellen Motivs. Kromacut bewahrt das physische Schichtrezept, seine ursprüngliche HD-Vorhersage, die gewünschte Zielfarbe und jede Antwort auf. Dadurch liefert ein Blatt zwei Arten von Daten, ohne jede Auswahl als exakte Messung auszugeben.
+Eine Palettenprobe vergleicht tatsächlich gedruckte Stapelpräfixe mit Farben des aktuellen Motivs. Kromacut bewahrt das physische Schichtrezept, seine ursprüngliche HD-Vorhersage, die gewünschte Zielfarbe und jede Antwort auf. Dadurch liefert ein Blatt zwei Arten von Daten, ohne jede Auswahl als exakte Messung auszugeben.
 
 **Beste verfügbare** stützt das gewählte Rezept und lehnt die nichtgewählten Alternativen nahe diesem Ziel ab, erzwingt aber keine Gleichheit zwischen Feld und Zielfarbe. **Nah** ergänzt eine teilweise lokale Farbkorrektur. **Exakt** ergänzt die stärkste Korrektur und erhält das exakt geprüfte deckende Suffix als direkten Anker. Bei Gleichstand erhält jedes ausgewählte Feld Unterstützung. **Keine** lehnt plausible Kandidaten nahe dem Ziel ab, ohne eine Korrekturrichtung zu erfinden.
 
@@ -59,9 +59,9 @@ Diese Effekte sind sowohl im physischen Rezeptraum als auch im Farbraum lokal. B
 
 Korrekturen aus Nah und Exakt fließen in dieselben vorhergesagten Lab-Farben ein, die Optimierungsbewertung und endgültige Vorschau verwenden. Unterstützungs- und Ablehnungsdaten ergänzen eine begrenzte, zielabhängige Optimierungspräferenz. Wiederholte Daten können dadurch einen knappen numerischen Gleichstand entscheiden, ohne den tatsächlichen Farbfehler oder exakte Anker zu überstimmen. Die allgemeinere globale Helligkeits-/Chroma-Anpassung bleibt getrennt und muss weiterhin ihre Validierung mit zurückgehaltenen Daten bestehen. Lokale Daten und Exakt-Anker können nützlich bleiben, wenn diese globale Anpassung gesperrt ist. Alle abgeleiteten Parameter werden deterministisch aus den gespeicherten Rohbewertungen neu aufgebaut.
 
-## Stack-Matrix-Kalibrierung
+## Stapelmatrix-Kalibrierung
 
-Die Stack Matrix beginnt als LUT-artige Messung, nicht als weitere Lösung eines Deckkraftkeils. Neue Tafeln beproben nützliche Rezepte unterschiedlicher Länge bis zu einer physischen Farbdickengrenze. Jede Schicht im Farbbereich behält dabei die gewählte reguläre Schichthöhe. Eine Grenze von 0,40 mm bei 0,04 mm erlaubt bis zu 10 Farbschichten. Die Grundlage besteht aus einer einzigen Schicht in effektiver erster Schichthöhe, nicht aus einer nach geschätzter Deckkraft bemessenen Platte. Bei einer ersten Schicht von 0,10 mm ist dieses Beispiel insgesamt 0,50 mm hoch und hat 11 Druckschichten.
+Die Stapelmatrix beginnt als LUT-artige Messung, nicht als weitere Lösung eines Deckkraftkeils. Neue Tafeln beproben nützliche Rezepte unterschiedlicher Länge bis zu einer physischen Farbdickengrenze. Jede Schicht im Farbbereich behält dabei die gewählte reguläre Schichthöhe. Eine Grenze von 0,40 mm bei 0,04 mm erlaubt bis zu 10 Farbschichten. Die Grundlage besteht aus einer einzigen Schicht in effektiver erster Schichthöhe, nicht aus einer nach geschätzter Deckkraft bemessenen Platte. Bei einer ersten Schicht von 0,10 mm ist dieses Beispiel insgesamt 0,50 mm hoch und hat 11 Druckschichten.
 
 Kürzere Rezepte liegen auf zusätzlichen Schichten desselben Grundfilaments innerhalb des Farbbereichs, sodass alle Probenflächen auf demselben Z enden, ohne die Grenze zu überschreiten. Beim Anwenden der Messungen wird diese zusätzliche Unterfütterung getrennt vom eigentlichen Rezept erfasst. Eine dünne Grundlage ist nicht garantiert deckend: Verwende deckendes Filament und einen einheitlichen, flachen Untergrund zum Fotografieren. Der gedruckte Untergrund muss das Trägermaterial tatsächlich verdecken, bevor zusätzliche Unterfütterung als optisch neutral behandelt werden kann. Ältere gespeicherte Tafeln behalten ihre ursprünglichen Grundlagendicken und Zellzuordnungen.
 
@@ -75,7 +75,7 @@ Eine abgeschlossene Matrix speichert vorhergesagte und fotografierte sRGB-Farben
 
 Die Anpassung vergleicht simulierte Farben mit fotografierten sRGB-Werten anhand eines robusten Fehlermaßes, während die physische Mischung weiterhin in linearem Licht erfolgt. Dadurch erhalten Unterschiede in dunklen Kanälen genügend Gewicht, um die Anpassung zu beeinflussen. Die Strafen für Abweichungen von Vorannahmen werden je Parameterfamilie über die tatsächlich in Trainingsproben vertretenen Materialien gemittelt. Zusätzliche ungenutzte Spulen schwächen oder deaktivieren dieselbe Anpassung daher nicht. Die Validierung entscheidet weiterhin, ob das angepasste Modell verwendet wird. Bessere Übereinstimmung bei bekannten Rezepten belegt keine Genauigkeit für zuvor ungemessene Filamentpaare.
 
-Die kompatiblen Matrizen bleiben außerdem verstreute empirische LUTs im vorhergesagten Lab- und physischen Rezeptraum. Eine neuere dünn beprobte Tafel löscht deshalb keine Rezepte einer älteren. Kromacut gewichtet jede Tafel nach geprüfter Ausrichtungszuverlässigkeit, gemessener Rezeptabdeckung, Aktualität und robuster Übereinstimmung mit Rezepten, die mindestens zwei andere Tafeln ebenfalls gemessen haben. Bei nur einer oder zwei Beobachtungen eines Rezepts bleibt die Übereinstimmung neutral, da die Daten zum Erkennen eines Ausreißers nicht ausreichen. Ein exaktes Schichtrezept fester Tiefe kombiniert seine fotografierten Lab-Beobachtungen direkt. Ein fehlendes Rezept kombiniert deterministische inverse Distanzinterpolationen benachbarter fotografierter Lab-Werte; die physische Schichtreihenfolge wird zugunsten der optisch dominanten oberen Schichten gewichtet. Interpolation ist nur innerhalb der lokalen vorhergesagten Lab-Abdeckung jeder Matrix und einer begrenzten Rezeptnachbarschaft erlaubt; andernfalls wird das gemeinsam angepasste physische Modell verwendet. Außerhalb kompatibler Matrixdaten fällt dieses Modell auf die gespeicherten Beer-Lambert-/HD-Vorannahmen zurück. Optimierungsbewertung und endgültige Vorschau verwenden dieselbe Vorhersage. Exakt-Anker aus Palette Proof haben weiterhin Vorrang vor Matrixdaten. Matrixzellen sind Beobachtungen, keine gewünschten Bildziele; eine breite Matrix zu drucken lässt die Optimierung daher nicht jeder beprobten Farbe hinterherlaufen.
+Die kompatiblen Matrizen bleiben außerdem verstreute empirische LUTs im vorhergesagten Lab- und physischen Rezeptraum. Eine neuere dünn beprobte Tafel löscht deshalb keine Rezepte einer älteren. Kromacut gewichtet jede Tafel nach geprüfter Ausrichtungszuverlässigkeit, gemessener Rezeptabdeckung, Aktualität und robuster Übereinstimmung mit Rezepten, die mindestens zwei andere Tafeln ebenfalls gemessen haben. Bei nur einer oder zwei Beobachtungen eines Rezepts bleibt die Übereinstimmung neutral, da die Daten zum Erkennen eines Ausreißers nicht ausreichen. Ein exaktes Schichtrezept fester Tiefe kombiniert seine fotografierten Lab-Beobachtungen direkt. Ein fehlendes Rezept kombiniert deterministische inverse Distanzinterpolationen benachbarter fotografierter Lab-Werte; die physische Schichtreihenfolge wird zugunsten der optisch dominanten oberen Schichten gewichtet. Interpolation ist nur innerhalb der lokalen vorhergesagten Lab-Abdeckung jeder Matrix und einer begrenzten Rezeptnachbarschaft erlaubt; andernfalls wird das gemeinsam angepasste physische Modell verwendet. Außerhalb kompatibler Matrixdaten fällt dieses Modell auf die gespeicherten Beer-Lambert-/HD-Vorannahmen zurück. Optimierungsbewertung und endgültige Vorschau verwenden dieselbe Vorhersage. Exakt-Anker aus der Palettenprobe haben weiterhin Vorrang vor Matrixdaten. Matrixzellen sind Beobachtungen, keine gewünschten Bildziele; eine breite Matrix zu drucken lässt die Optimierung daher nicht jeder beprobten Farbe hinterherlaufen.
 
 ## Vorhersageunsicherheit
 
@@ -83,7 +83,7 @@ Innerhalb der lokalen vorhergesagten Farbabdeckung einer Matrix gehen interpolie
 
 Bei einem identisch gemessenen Rezept kann Kromacut auch eine Übertragung auf einen anderen tieferen Untergrund abschätzen, wenn der unmittelbare Untergrund dasselbe Material ist und sich die simulierten Endfarben um höchstens 1 ΔE00 unterscheiden. Die Startgrundlage muss die Deckkraft-Mindestdicke entweder aus der aktuellen Anpassung oder aus der gespeicherten HD-Vorannahme erfüllen; die Diagnose hält fest, welche davon die Dicke stützte. Ein vorhandener Druck kann dadurch die Vorannahme behalten, die seine Grundlage rechtfertigte, wenn eine spätere Anpassung die geschätzte Mindestdicke verändert. Die gemessene Korrektur wird mit verringerter Zuverlässigkeit übertragen und als **interpoliert** gekennzeichnet, da die Gleichwertigkeit des Untergrunds aus dem Modell abgeleitet und nicht unabhängig gemessen wird. Diese Ausnahme erlaubt keine allgemeine Rezeptinterpolation auf einem anderen Untergrund.
 
-Zusätzliche Dicke desselben abschließenden Filaments kann die Korrektur eines gemessenen Präfixes fortsetzen. Ihr Einfluss wird durch den ursprünglichen physischen Abschnitt abgeschwächt und klingt spätestens nach einer zusätzlichen Dicke von einem Matrixrezept aus. Auch dies wird als interpoliert gekennzeichnet. Daraus werden keine dünneren Präfixe aus einer späteren Messung vorhergesagt; ein anderes zusätzliches Material beendet die Fortsetzung. Direkte Messungen und anwendbare Palette-Proof-Bewertungen behalten Vorrang. Diagnoseaufzeichnungen nennen die Quellproben und ob Daten auf einen anderen Untergrund übertragen oder durch zusätzliche Dicke fortgeführt wurden.
+Zusätzliche Dicke desselben abschließenden Filaments kann die Korrektur eines gemessenen Präfixes fortsetzen. Ihr Einfluss wird durch den ursprünglichen physischen Abschnitt abgeschwächt und klingt spätestens nach einer zusätzlichen Dicke von einem Matrixrezept aus. Auch dies wird als interpoliert gekennzeichnet. Daraus werden keine dünneren Präfixe aus einer späteren Messung vorhergesagt; ein anderes zusätzliches Material beendet die Fortsetzung. Direkte Messungen und anwendbare Bewertungen der Palettenprobe behalten Vorrang. Diagnoseaufzeichnungen nennen die Quellproben und ob Daten auf einen anderen Untergrund übertragen oder durch zusätzliche Dicke fortgeführt wurden.
 
 Jedes druckbare Präfix erhält zusammen mit seiner vorhergesagten Lab-Farbe eine Zuverlässigkeitsangabe. Diese hält vier Eingänge sichtbar, statt sie zu unerklärter Gewissheit zusammenzufassen:
 
@@ -94,7 +94,7 @@ Jedes druckbare Präfix erhält zusammen mit seiner vorhergesagten Lab-Farbe ein
 
 Die Optimierung addiert bei einer völlig unsicheren Zuordnung höchstens fünf ΔE-äquivalente Punkte. Das reicht, damit eine empirisch gestützte annähernde Zuordnung ein spekulativ perfekt wirkendes Grau schlagen kann. Der Wert bleibt aber begrenzt, damit Datenzuverlässigkeit keinen großen sichtbaren Farbfehler überstimmen kann. Exakt-Anker behalten ihren ausdrücklichen Vorrang, und Farbtrennung erhalten bewertet die Machbarkeit weiterhin anhand des unveränderten ΔE00 statt risikobereinigter Kosten. Optimierungspaletten, endgültige Vorschauschichten und gespeicherte Zielzuordnungen behalten dasselbe Zuverlässigkeitsobjekt. Suche und Darstellung können dadurch nicht unbemerkt unterschiedliche Datenannahmen verwenden.
 
-Fotokalibrierung reagiert grundsätzlich empfindlich auf Kamera, Belichtung, Spiegelungen, Weißabgleich und Betrachtungslicht. Der kamerafreie Keil bleibt die bevorzugte Methode zur Messung der Material-HD. Nutze eine Stack Matrix für breit angelegte empirische Rezeptfarben unter kontrollierten Bedingungen und Palette Proof, wenn wenige Farben eines Bildes besonders wichtig sind.
+Fotokalibrierung reagiert grundsätzlich empfindlich auf Kamera, Belichtung, Spiegelungen, Weißabgleich und Betrachtungslicht. Der kamerafreie Keil bleibt die bevorzugte Methode zur Messung der Material-HD. Nutze eine Stapelmatrix für breit angelegte empirische Rezeptfarben unter kontrollierten Bedingungen und eine Palettenprobe, wenn wenige Farben eines Bildes besonders wichtig sind.
 
 ## Deckdistanzen je Farbkanal
 
@@ -103,7 +103,7 @@ Filamente absorbieren Rot, Grün und Blau nicht gleich stark. Ein oranges Filame
 - **Eine Grundfarbenablesung (Schnellmodus):** Der Deckkraftvergleich misst skalare HD. RGB-Kanalunterschiede bleiben eine vorsichtige Schätzung aus der Filamentfarbe, so verankert, dass der hellste Kanal der Messung entspricht.
 - **Zusätzliche Grundfarbenablesungen (Genauer Modus):** Jede Grundlage beansprucht die geschätzte Kanalkurve anders. Kromacut passt eine begrenzte Stärke der Kanalselektivität und den Skalar nur so weit an, wie die quantisierten Feldintervalle es erfordern. Es behauptet nicht, dass zwei visuelle Schwellen unabhängig drei spektrale HD-Werte gemessen hätten.
 
-Die verfeinerte Kurve wird direkt für Grundmaterialien verwendet, die tatsächlich im Keil verglichen wurden. Bei einer ungeprüften Grundlage behält Kromacut die Schnellschätzung bei, statt eine starke Farbtonverschiebung zu extrapolieren. Du kannst bei Gelegenheit weitere Grundlagen hinzufügen; drei oder vier sind aber nicht erforderlich. Vollständig unabhängige Kanal-HD, nichtlineare Transmission und untergrundspezifische Wechselwirkungen bleiben Stack-Matrix-Daten mit Prüfung zurückgehaltener Daten und der gestützten Dicke vorbehalten.
+Die verfeinerte Kurve wird direkt für Grundmaterialien verwendet, die tatsächlich im Keil verglichen wurden. Bei einer ungeprüften Grundlage behält Kromacut die Schnellschätzung bei, statt eine starke Farbtonverschiebung zu extrapolieren. Du kannst bei Gelegenheit weitere Grundlagen hinzufügen; drei oder vier sind aber nicht erforderlich. Vollständig unabhängige Kanal-HD, nichtlineare Transmission und untergrundspezifische Wechselwirkungen bleiben Stapelmatrix-Daten mit Prüfung zurückgehaltener Daten und der gestützten Dicke vorbehalten.
 
 Die optionale Verschmelzungsablesung erfasst die letzte benachbarte Keilstufe, die noch unterschiedlich aussah. Sie validiert die angepasste Kurve, statt einen weiteren freien Parameter hinzuzufügen. Eine große Abweichung verringert die Zuverlässigkeit und wird in der Diagnose angezeigt.
 
@@ -123,6 +123,6 @@ Unkalibrierte Filamente erhalten einen niedrigeren Wert anhand der Plausibilitä
 
 ## Was sich nach der Kalibrierung ändert
 
-Kanalspezifische Deckdistanzen beeinflussen sowohl die von Auto-paint vorhergesagten **Farben** jedes Stapels als auch die **Dicke** seiner Übergangszonen. Kalibrierung kann deshalb erzeugte Stapelhöhen und den Wechselplan ändern, nicht nur die Vorschau.
+Kanalspezifische Deckdistanzen beeinflussen sowohl die von der Autofärbung vorhergesagten **Farben** jedes Stapels als auch die **Dicke** seiner Übergangszonen. Kalibrierung kann deshalb erzeugte Stapelhöhen und den Wechselplan ändern, nicht nur die Vorschau.
 
 Eine Kalibrierung gehört zum gemessenen Material: Sie ist an die beim Kalibrieren verwendete Farbfeldfarbe gebunden. Das Ändern der Filamentfarbe deaktiviert sie, und eine neue Kalibrierung ersetzt die vorherige Messung, statt mit ihr gemittelt zu werden.

@@ -30,7 +30,7 @@ Ist das Bild deutlich größer als die Details, die du drucken möchtest, verkle
 Im Bereich **Farbquantisierung**:
 
 1. Lass **Palette** auf **Automatisch**, sofern du noch keine bestimmte Palette verwenden möchtest.
-2. Beginne mit **Anzahl der Farben: 16**. Ein niedrigerer Wert erzeugt weniger Ausgangsfarbbereiche, ein höherer erhält mehr Details in der Vorschau. Bei Auto-paint ist dies nicht die Anzahl der Spulen oder Wechsel.
+2. Beginne mit **Anzahl der Farben: 16**. Ein niedrigerer Wert erzeugt weniger Ausgangsfarbbereiche, ein höherer erhält mehr Details in der Vorschau. Bei der Autofärbung ist dies nicht die Anzahl der Spulen oder Wechsel.
 3. Lass **Algorithmus** auf dem Standard **K-Means**. Er ist für die meisten Bilder der empfohlene Einstieg.
 4. Klicke auf **Anwenden**.
 
@@ -53,15 +53,15 @@ Klicke auf **3D**. Lege zuerst die grundlegenden Druckeinstellungen fest:
 - **Erste Schicht** sollte mit der entsprechenden Slicer-Einstellung übereinstimmen.
 - **Glatte Vernetzung** kann zusammenhängende Farbgrenzen für eine glattere Geometrie abrunden.
 
-## Auto-paint oder Manuell wählen
+## Autofärbung oder Manuell wählen
 
-Bei einem frischen Start öffnet sich 3D mit **Auto-paint**. Kromacut merkt sich, ob du zuletzt **Auto-paint** oder **Manuell** verwendet hast. Frühere Versionen haben **Manuell** schon beim Öffnen gespeichert; wenn du Kromacut bereits benutzt hast, öffnet sich 3D deshalb womöglich mit **Manuell**, bis du einmal **Auto-paint** wählst.
+Bei einem frischen Start öffnet sich 3D mit **Autofärbung**. Kromacut merkt sich, ob du zuletzt **Autofärbung** oder **Manuell** verwendet hast. Frühere Versionen haben **Manuell** schon beim Öffnen gespeichert; wenn du Kromacut bereits benutzt hast, öffnet sich 3D deshalb womöglich mit **Manuell**, bis du einmal **Autofärbung** wählst.
 
-Nutze **Auto-paint**, wenn Kromacut den physischen Filamentstapel planen soll. Auto-paint beginnt bei deinen tatsächlichen Filamenten statt bei den reduzierten Bildfarbfeldern. Farbe und **Deckdistanz (HD)** jedes Filaments – die Dicke, bei der es den Untergrund verdeckt – dienen zur Abschätzung des Aussehens übereinanderliegender Schichten.
+Nutze **Autofärbung**, wenn Kromacut den physischen Filamentstapel planen soll. Die Autofärbung beginnt bei deinen tatsächlichen Filamenten statt bei den reduzierten Bildfarbfeldern. Farbe und **Deckdistanz (HD)** jedes Filaments – die Dicke, bei der es den Untergrund verdeckt – dienen zur Abschätzung des Aussehens übereinanderliegender Schichten.
 
 Nutze **Manuell**, wenn du die reduzierten Bildfarben direkt steuern möchtest. Dieser Modus verwendet die Farbfelder unter **Bildfarben**: Ziehe die Farben in die gewünschte Druckreihenfolge und lege mit dem Regler jeder Zeile fest, wie viel Höhe diese Farbe beiträgt. Das ist eine gute Wahl, wenn die gewünschte Schichtreihenfolge bereits feststeht oder du eine kleine, einfache Palette abstimmst.
 
-Für den ersten Auto-paint-Durchlauf:
+Für den ersten Durchlauf der Autofärbung:
 
 1. Füge die Filamente hinzu, mit denen du tatsächlich drucken möchtest. Ist die Liste leer, kannst du stattdessen direkt dort eine Herstellervorlage laden und anschließend die Farben entfernen, die du nicht besitzt. Siehe [Vorlagen](auto-paint#templates).
 2. Stelle jede Filamentfarbe möglichst genau ein.
@@ -79,4 +79,4 @@ Klicke auf **3D-Modell erstellen**. Sobald das Modell erscheint, kannst du mit *
 
 In der Desktop-App exportiert **Im Slicer öffnen** im selben Menü die 3MF-Datei und öffnet sie direkt in deinem Slicer. Speicherst du einen bestimmten Slicer und nicht **Systemstandard**, zeigt der Menüeintrag dessen Namen, zum Beispiel **In Bambu Studio öffnen**. Siehe [Speichern und Abbrechen](generating-exporting-output#saving-and-cancelling).
 
-Weiter: [3D-Modus](3d-mode), [Auto-paint](auto-paint) oder [Ergebnisse erzeugen und exportieren](generating-exporting-output#before-you-export).
+Weiter: [3D-Modus](3d-mode), [Autofärbung](auto-paint) oder [Ergebnisse erzeugen und exportieren](generating-exporting-output#before-you-export).

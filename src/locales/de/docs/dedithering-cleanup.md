@@ -96,7 +96,7 @@ Sie arbeitet in **Bildpixeln**, nicht in Millimetern. Ein drei Pixel breites Det
 | Werkzeug | Bereich | Was sich ändert |
 | ---------------- | ---------------- | -------------------------------------------------------------------------------- |
 | Raster glätten | 2D | Bereiche exakter Farben und möglicherweise die transparente Kontur des Quellbilds. |
-| Höhen-Dithering | Auto-paint in 3D | Das erzeugte Oberflächenhöhenmuster zur Annäherung an Zielfarben. |
+| Höhen-Dithering | Autofärbung in 3D | Das erzeugte Oberflächenhöhenmuster zur Annäherung an Zielfarben. |
 
 Die Verwendung des einen aktiviert das andere nicht. Wende die Rasterglättung nicht an, wenn absichtliche Pixelkunst oder Punktmuster erhalten bleiben sollen.
 

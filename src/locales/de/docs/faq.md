@@ -9,23 +9,23 @@ description: Kurze Antworten auf häufige Fragen zu Kromacut.
 
 ## Was ist die Deckdistanz?
 
-Die Deckdistanz, kurz **HD** (Hiding Distance), ist der Deckkraftparameter in Millimetern für die Betrachtung unter Auflicht. Auto-paint schätzt damit das Aussehen gestapelter Filamentschichten. Bei einer Dicke von einer HD lässt das Grundmodell noch 10 % des Einflusses der darunterliegenden Farbe übrig. Ab wann du keinen Unterschied mehr erkennst, hängt zusätzlich vom Filament, der Grundfarbe und den Betrachtungsbedingungen ab.
+Die Deckdistanz, kurz **HD** (Hiding Distance), ist der Deckkraftparameter in Millimetern für die Betrachtung unter Auflicht. Die Autofärbung schätzt damit das Aussehen gestapelter Filamentschichten. Bei einer Dicke von einer HD lässt das Grundmodell noch 10 % des Einflusses der darunterliegenden Farbe übrig. Ab wann du keinen Unterschied mehr erkennst, hängt zusätzlich vom Filament, der Grundfarbe und den Betrachtungsbedingungen ab.
 
 Eine geringere HD bedeutet ein deckenderes Filament, das mit weniger Schichten abdeckt. Eine höhere HD bedeutet ein durchscheinenderes Filament, das mehr Dicke benötigt.
 
 HD ersetzt die in früheren Versionen angezeigte Transmission Distance (TD). Einen herkömmlichen TD-Wert für hinterleuchtete Lithophanien kannst du eingeben, indem du auf den Status-Chip eines Filaments klickst und **Aus TD umrechnen…** wählst. Kromacut multipliziert ihn mit 0,1, um eine anfängliche HD-Schätzung zu erhalten. Diese Umrechnung ist keine neue physische Messung. Siehe [Kalibrierabläufe](calibration-workflows).
 
-## Sollte ich Manuell oder Auto-paint verwenden?
+## Sollte ich Manuell oder Autofärbung verwenden?
 
 Nutze **Manuell**, wenn du Farbreihenfolge und Schichthöhen direkt gestalterisch steuern möchtest.
 
-Nutze **Auto-paint**, wenn dir tatsächliche Filamentfarben und Deckdistanzen vorliegen und Kromacut den Stapel automatisch planen soll.
+Nutze **Autofärbung**, wenn dir tatsächliche Filamentfarben und Deckdistanzen vorliegen und Kromacut den Stapel automatisch planen soll.
 
 ## Muss ich Filamente kalibrieren?
 
 Du kannst mit geschätzten Deckdistanzen beginnen. Veröffentlichte Transmission-Distance-Werte genau deines Filaments können ebenfalls einen Ausgangspunkt liefern. Gib sie mit **Aus TD umrechnen…** im Menü des Status-Chips des Filaments ein, nicht direkt ins HD-Feld.
 
-Eine Kalibrierung verbessert Auto-paint-Ergebnisse meist, insbesondere wenn keine veröffentlichten Werte vorliegen oder das Ergebnis weiterhin falsch aussieht. Sie ist besonders hilfreich, wenn:
+Eine Kalibrierung verbessert die Ergebnisse der Autofärbung meist, insbesondere wenn keine veröffentlichten Werte vorliegen oder das Ergebnis weiterhin falsch aussieht. Sie ist besonders hilfreich, wenn:
 
 - Ein Filament durchscheinend ist.
 - Zwei Filamente ähnlich aussehen.
@@ -35,7 +35,7 @@ Eine Kalibrierung verbessert Auto-paint-Ergebnisse meist, insbesondere wenn kein
 
 Palettenfarben sind die Bildfarben im 2D-Modus und im manuellen Modus.
 
-Filamentfarben stehen für die physischen Materialien von Auto-paint. Auto-paint kann aus dem physischen Filamentstapel virtuelle Schichtfarben berechnen. Der exportierte Druckplan basiert aber weiterhin auf echten Filamenten.
+Filamentfarben stehen für die physischen Materialien der Autofärbung. Die Autofärbung kann aus dem physischen Filamentstapel virtuelle Schichtfarben berechnen. Der exportierte Druckplan basiert aber weiterhin auf echten Filamenten.
 
 ## Warum braucht die 3D-Vorschau eine Erstellen-Schaltfläche?
 
@@ -63,16 +63,16 @@ Schichtnummern hängen vom Verhalten des Slicers ab, insbesondere von der Höhe 
 
 ## Kann ich meine Einstellungen teilen?
 
-Ja. Exportiere eigene 2D-Paletten als `.kpal` und Auto-paint-Filamentprofile als `.kfil`. Ältere Filamentprofile im Format `.kapp` lassen sich weiterhin importieren. Um ein ganzes Design zu teilen, nutze **Projekt speichern**: Die `.kproj`-Datei enthält Bild, Einstellungen, Arbeitsfilamente sowie bis zu 30 Rückgängig- und 30 Wiederholen-Schritte.
+Ja. Exportiere eigene 2D-Paletten als `.kpal` und Filamentprofile der Autofärbung als `.kfil`. Ältere Filamentprofile im Format `.kapp` lassen sich weiterhin importieren. Um ein ganzes Design zu teilen, nutze **Projekt speichern**: Die `.kproj`-Datei enthält Bild, Einstellungen, Arbeitsfilamente sowie bis zu 30 Rückgängig- und 30 Wiederholen-Schritte.
 
 ## Ersetzt eine kleinere Pixelgröße eine kleinere Düse?
 
-Nein. Die Pixelgröße bestimmt die physische Größe der Bildpixel. Dadurch kann ein Strich schmaler werden als die Extrusionsbahn, die deine Düse erzeugen kann. Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein, nutze die Vorschau druckbarer Details in Auto-paint und prüfe das geslicte Ergebnis. In 2D vergleicht die [Düsengrößen-Vorschau](dedithering-cleanup#nozzle-size-preview) zwei Linienbreiten und kann zu schmale Bereiche mit einer benachbarten Farbe verschmelzen. Siehe [3D-Modus](3d-mode).
+Nein. Die Pixelgröße bestimmt die physische Größe der Bildpixel. Dadurch kann ein Strich schmaler werden als die Extrusionsbahn, die deine Düse erzeugen kann. Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein, nutze die Vorschau druckbarer Details in der Autofärbung und prüfe das geslicte Ergebnis. In 2D vergleicht die [Düsengrößen-Vorschau](dedithering-cleanup#nozzle-size-preview) zwei Linienbreiten und kann zu schmale Bereiche mit einer benachbarten Farbe verschmelzen. Siehe [3D-Modus](3d-mode).
 
 ## Gilt meine Kalibrierung auch bei einer anderen Schichthöhe?
 
-Gehe nicht automatisch davon aus. HD-Messungen und Erscheinungsdaten haben unterschiedliche Aufgaben. Proof- und Matrix-Daten werden auf die Einstellungen und Filamente geprüft, mit denen sie erfasst wurden. Prüfe nach einem Wechsel der Schichthöhe die aktiven Daten und drucke eine kleine Validierungsprobe. Siehe [Kalibrierabläufe](calibration-workflows).
+Gehe nicht automatisch davon aus. HD-Messungen und Erscheinungsdaten haben unterschiedliche Aufgaben. Proben- und Matrix-Daten werden auf die Einstellungen und Filamente geprüft, mit denen sie erfasst wurden. Prüfe nach einem Wechsel der Schichthöhe die aktiven Daten und drucke eine kleine Validierungsprobe. Siehe [Kalibrierabläufe](calibration-workflows).
 
 ## Warum gibt es mehr Vorschaufarben als Spulen?
 
-Dünne Schichten lassen darunterliegendes Filament auf die sichtbare Farbe einwirken. Unterschiedliche Dicken derselben Spulenreihenfolge erzeugen unterschiedliche vorhergesagte Mischfarben. Auto-paint wählt aus diesen erreichbaren Stapelpräfixen, während die exportierten Teile weiterhin die tatsächlichen Filamente verwenden. Siehe [Auto-paint](auto-paint).
+Dünne Schichten lassen darunterliegendes Filament auf die sichtbare Farbe einwirken. Unterschiedliche Dicken derselben Spulenreihenfolge erzeugen unterschiedliche vorhergesagte Mischfarben. Die Autofärbung wählt aus diesen erreichbaren Stapelpräfixen, während die exportierten Teile weiterhin die tatsächlichen Filamente verwenden. Siehe [Autofärbung](auto-paint).

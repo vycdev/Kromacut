@@ -7,18 +7,18 @@ description: Filamentzuweisungen, Druckkopfwechsel und 3MF-Exporte für den Mehr
 
 # Mehrkopfdruck
 
-Der Mehrkopfmodus ordnet den von [Auto-paint](auto-paint) gewählten druckbaren Aufbau neu. Jeder Bildbereich kann in derselben Schicht ein anderes Filament verwenden. Mehrere Druckköpfe halten Filamente zwischen manuellen Nachladevorgängen bereit. Die Analyse sucht bessere vorhergesagte Farbtreffer und plant nötige Wechsel. Weniger Pausen sind möglich, aber nicht garantiert.
+Der Mehrkopfmodus ordnet den von der [Autofärbung](auto-paint) gewählten druckbaren Aufbau neu. Jeder Bildbereich kann in derselben Schicht ein anderes Filament verwenden. Mehrere Druckköpfe halten Filamente zwischen manuellen Nachladevorgängen bereit. Die Analyse sucht bessere vorhergesagte Farbtreffer und plant nötige Wechsel. Weniger Pausen sind möglich, aber nicht garantiert.
 
 ## Voraussetzungen
 
-- Verwende **Auto-paint** mit mindestens einem Filament in der Liste und aktiviere den **Mehrkopfmodus**.
+- Verwende **Autofärbung** mit mindestens einem Filament in der Liste und aktiviere den **Mehrkopfmodus**.
 - Wähle **2–8 Druckköpfe** und eine **Suchtiefe**, dann **3D-Modell erstellen**. Für ein sinnvolles Fenster benötigt die Analyse mindestens zwei verfügbare Filamente.
 
-Das Einschalten des Mehrkopfmodus schaltet **Flat Paint** und **Stapel pro Region** aus, und das Einschalten einer dieser beiden Optionen schaltet den Mehrkopfmodus aus. Kalibriere die tatsächlich vorhandenen Filamente; siehe [Kalibrierungstheorie](calibration-theory). Modus, Druckkopfzahl und Suchtiefe bleiben zwischen Sitzungen gespeichert. Erstelle das Modell nach geänderten Eingaben erneut.
+Das Einschalten des Mehrkopfmodus schaltet **Flachdruck** und **Stapel pro Region** aus, und das Einschalten einer dieser beiden Optionen schaltet den Mehrkopfmodus aus. Kalibriere die tatsächlich vorhandenen Filamente; siehe [Kalibrierungstheorie](calibration-theory). Modus, Druckkopfzahl und Suchtiefe bleiben zwischen Sitzungen gespeichert. Erstelle das Modell nach geänderten Eingaben erneut.
 
 ## Abschnitte und Fenster
 
-Ein **Abschnitt** ist ein zusammenhängender Block aus Schichten mit demselben Filament im Auto-paint-Aufbau. Seine Dicke stammt aus dem druckbaren Auto-paint-Ergebnis einschließlich Kalibrierung und Höhenbeschränkungen, nicht allein aus der Bildhelligkeit.
+Ein **Abschnitt** ist ein zusammenhängender Block aus Schichten mit demselben Filament im Aufbau der Autofärbung. Seine Dicke stammt aus dem druckbaren Ergebnis der Autofärbung einschließlich Kalibrierung und Höhenbeschränkungen, nicht allein aus der Bildhelligkeit.
 
 Ein **Fenster** umfasst N aufeinanderfolgende Abschnitte. N wird durch die gewählte Druckkopfzahl, die verfügbaren Filamente und die Abschnitte oberhalb des ersten Abschnitts begrenzt, der sein Filament immer behält; nicht benötigte Köpfe bleiben im Druckkopfplan als **LEER** markiert. Die Analyse wählt nützliche, nicht überlappende Fenster aus; sie gruppiert nicht automatisch alle Abschnitte. Abschnitte außerhalb gewählter Fenster behalten ihr geplantes Filament und werden im Druckkopfplan berücksichtigt.
 
@@ -42,14 +42,14 @@ Innerhalb des Budgets jeder Suchtiefe werden alle Kombinationen geprüft. Größ
 
 ## Farbgruppierung
 
-Vor der Suche fasst Kromacut Ihre Palette zu Zielfarben zusammen, die nachgebildet werden sollen. Die Einstellung **Farbgruppierung** bestimmt das Verfahren:
+Vor der Suche fasst Kromacut deine Palette zu Zielfarben zusammen, die nachgebildet werden sollen. Die Einstellung **Farbgruppierung** bestimmt das Verfahren:
 
-- **Nach Schicht (bisher)** — Farben, die im Auto-paint-Ergebnis derselben Druckschicht zugeordnet sind, werden zu einer Zielfarbe zusammengefasst. Verschiedene Farbtöne können daher eine Zielfarbe teilen. Pro belegter Schicht gibt es höchstens eine Zielgruppe.
+- **Nach Schicht (bisher)** — Farben, die im Ergebnis der Autofärbung derselben Druckschicht zugeordnet sind, werden zu einer Zielfarbe zusammengefasst. Verschiedene Farbtöne können daher eine Zielfarbe teilen. Pro belegter Schicht gibt es höchstens eine Zielgruppe.
 - **Nach Farbe (Farbton)** — unterschiedliche Farbtöne können auf ihren ursprünglichen Druckschichten getrennte Zielfarben bleiben. Große Paletten werden innerhalb eines Gruppenbudgets reduziert, wobei mindestens eine Gruppe pro belegter Schicht erhalten bleibt; Farben verschiedener Druckschichten werden nie zusammengefasst.
 
-Die Farbgruppierung garantiert weder einen geringeren Farbfehler noch mehr gedruckte Farben. Das Ergebnis hängt vom Bild, der Filamentkalibrierung, der Kopfanzahl und den ausgewählten Fenstern ab. Schnelle Mischungsprognosen liefern eine begrenzte Kandidatenliste. Die ausgewählten Reihenfolgen und endgültigen Filamentpfade der Regionen werden mit dem vollständigen kalibrierten Erscheinungsmodell und nutzungsgewichtetem CIEDE2000 anhand der ursprünglichen Farben jeder Gruppe bewertet. Der Aufbau kann länger dauern. Die druckbaren Farben bleiben durch Ihre Filamente und deren physische Schichtfolgen begrenzt.
+Die Farbgruppierung garantiert weder einen geringeren Farbfehler noch mehr gedruckte Farben. Das Ergebnis hängt vom Bild, der Filamentkalibrierung, der Kopfanzahl und den ausgewählten Fenstern ab. Schnelle Mischungsprognosen liefern eine begrenzte Kandidatenliste. Die ausgewählten Reihenfolgen und endgültigen Filamentpfade der Regionen werden mit dem vollständigen kalibrierten Erscheinungsmodell und nutzungsgewichtetem CIEDE2000 anhand der ursprünglichen Farben jeder Gruppe bewertet. Der Aufbau kann länger dauern. Die druckbaren Farben bleiben durch deine Filamente und deren physische Schichtfolgen begrenzt.
 
-Die Farbgruppierung wird sofort beim Ändern gespeichert, noch vor dem Aufbau. Erstellen Sie das Modell mit beiden Optionen neu und vergleichen Sie die Vorschauen Ihres Bildes.
+Die Farbgruppierung wird sofort beim Ändern gespeichert, noch vor dem Aufbau. Erstelle das Modell mit beiden Optionen neu und vergleiche die Vorschauen deines Bildes.
 
 ## Druckkopfplan und Export
 
@@ -64,7 +64,7 @@ Nach erfolgreicher Erstellung zeigt die Vorschau die zugewiesene simulierte Farb
 
 Verwende einen kompatiblen Mehrkopfdrucker. Prüfe vor dem Druck die Kopfzuordnung, erste und reguläre Schichthöhen sowie die Pausenbehandlung im Slicer. Ein Kontrollpunkt kann das Nachladen mehrerer Köpfe erfordern.
 
-Kalibrierdrucke verwenden dieselbe Kopfanzahl. Unter [Kalibrierabläufe](calibration-workflows) findest du die Deckdistanz-Chargen, den Druckkopfplan des Palette Proof und das Filamentlimit der Stack Matrix.
+Kalibrierdrucke verwenden dieselbe Kopfanzahl. Unter [Kalibrierabläufe](calibration-workflows) findest du die Deckdistanz-Chargen, den Druckkopfplan der Palettenprobe und das Filamentlimit der Stapelmatrix.
 
 ## Rückfall und Neuerstellung
 

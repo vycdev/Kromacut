@@ -50,7 +50,7 @@
       "paragraphs": [
         "Desktop-Updateprüfungen rufen die öffentliche Datei version.json von kromacut.com ab. Automatische Prüfungen sind standardmäßig aktiviert und laufen beim Start sowie alle vier Stunden, solange die App geöffnet ist. Sie können in den Einstellungen deaktiviert werden. Manuelle Prüfungen bleiben möglich.",
         "Die Updateanfrage enthält weder Ihre Motive, Profile, Einstellungen noch die installierte Version. Der Versionsvergleich erfolgt lokal, aber der Hostingdienst erhält weiterhin übliche Verbindungsdaten.",
-        "Optionale Auto-paint-Diagnoseaufzeichnung ist standardmäßig aus und schreibt lokale Dateien. Diese können Laufzeitinformationen, Filament- und Kalibrierdaten sowie Palettenfarben enthalten, aber nicht das Quellbild. Sie bleiben auf Ihrem Gerät, bis Sie sie löschen. Prüfen Sie Diagnosedateien vor dem Teilen."
+        "Die optionale Diagnoseaufzeichnung der Autofärbung ist standardmäßig aus und schreibt lokale Dateien. Diese können Laufzeitinformationen, Filament- und Kalibrierdaten sowie Palettenfarben enthalten, aber nicht das Quellbild. Sie bleiben auf Ihrem Gerät, bis Sie sie löschen. Prüfen Sie Diagnosedateien vor dem Teilen."
       ],
       "links": []
     },
