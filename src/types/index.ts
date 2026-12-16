@@ -1,9 +1,6 @@
 import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
-import type { WindowResult } from '../lib/multiHeadAnalysis';
-import type { PatchedSliceData } from '../lib/patchedLayersToPlan';
 import type { FrontlitCalibration } from '../lib/calibration';
 import type { TargetSampleContext } from './appearance';
-import type { Rgba } from '../lib/colorMerge';
 
 export type {
     ImageEditSnapshot,
@@ -14,6 +11,64 @@ export type {
     ThresholdBands,
     ThresholdCapture,
 } from './imageEditing';
+
+export type Rgba = readonly [r: number, g: number, b: number, a: number];
+
+/** Per-window output from the run-based search. */
+export interface WindowResult {
+    /** Index of the first layer in the window (1-based; required foundation layers stay fixed). */
+    windowStart: number;
+    /** Index of the last layer in the window (inclusive). */
+    windowEnd: number;
+    windowBottomZ: number;
+    windowTopZ: number;
+    /** Display names in filamentIds order. */
+    currentFilaments: string[];
+    /** Physical filaments available to this window. */
+    filamentIds: string[];
+    /** Weighted usage of groups whose original mapped surface reaches this window. */
+    affectedSwatches: number;
+    /** Full-model weighted CIEDE2000 opportunity across affected groups, always ≥ 0. */
+    errorFactor: number;
+}
+
+/**
+ * The three arrays ThreeDView needs to build a layered mesh, derived from the
+ * patched printer-layer stack.  Structurally identical to what App.tsx normally
+ * derives from autoPaintSliceData, so ThreeDView requires no changes.
+ *
+ * colorOrder is always the identity mapping [0, 1, …, N-1] so that
+ * colorSliceHeights[colorOrder[i]] == colorSliceHeights[i] == thickness of layer i.
+ */
+export interface PatchedSliceData {
+    colorOrder: number[];
+    colorSliceHeights: number[];
+    swatches: { hex: string; a: number }[];
+}
+
+export type Palette = {
+    id: string;
+    label: string;
+    colors: string[];
+    size: number;
+    /** Dropdown grouping: downloaded supplier palettes; generic palettes leave this unset. */
+    group?: 'supplier';
+    /** Optional display names parallel to `colors` (supplier filament names). */
+    colorNames?: string[];
+};
+
+export interface CalibrationPrintOptions {
+    layerHeight: number;
+    firstLayerHeight: number;
+    /** Wedge runs 1..maxLayers. */
+    maxLayers: number;
+    /** Black base thickness, in layers. Just enough to be opaque + provide a base. */
+    baseLayers: number;
+    /** Patch footprint (mm). */
+    patchSize: number;
+    /** Gap between patches (mm). */
+    gap: number;
+}
 
 export type SmoothMeshingStrength = 'none' | 'minimal' | 'medium' | 'aggressive';
 

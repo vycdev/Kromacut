@@ -79,8 +79,6 @@ export type HistoryOp =
           protectThin: boolean;
       };
 
-export type HistoryOpType = HistoryOp['type'];
-
 /** Text a touch-up placed; kept with its patch so the step can say what it was. */
 export interface TextTouchUp {
     text: string;

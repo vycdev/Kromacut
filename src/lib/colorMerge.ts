@@ -8,8 +8,10 @@
  * alpha) is left exactly as it was. React-free so it can be unit tested and reused by workers.
  */
 import { deltaE2000 } from './colorDifference.ts';
+import type { Rgba } from '../types/index.ts';
 
-export type Rgba = readonly [r: number, g: number, b: number, a: number];
+/** Defined in src/types so the shared types module never imports from lib. */
+export type { Rgba };
 
 /** Canonical form of a swatch color: fully transparent is always [0, 0, 0, 0]. */
 export function swatchRgba(hex: string, a: number): Rgba {

@@ -12,7 +12,7 @@
  * Pure and deterministic, with no React or Three.js dependency.
  */
 
-import type { CalibrationPrintOptions } from './generateCalibrationPrint.ts';
+import type { CalibrationPrintOptions } from '../types/index.ts';
 
 export interface HeadLoadPhase {
     /** First printer layer of the phase, 1-based. */

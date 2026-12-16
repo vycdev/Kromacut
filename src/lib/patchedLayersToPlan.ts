@@ -23,24 +23,14 @@ import {
     resolveEffectiveFilamentOptics,
     resolveEffectiveTransitionOptics,
 } from './effectiveOptics.ts';
+import type { PatchedSliceData } from '../types/index.ts';
+
+/** Defined in src/types so the shared types module never imports from lib. */
+export type { PatchedSliceData };
 
 // ---------------------------------------------------------------------------
 // Slice data — ThreeDView mesh generation
 // ---------------------------------------------------------------------------
-
-/**
- * The three arrays ThreeDView needs to build a layered mesh, derived from the
- * patched printer-layer stack.  Structurally identical to what App.tsx normally
- * derives from autoPaintSliceData, so ThreeDView requires no changes.
- *
- * colorOrder is always the identity mapping [0, 1, …, N-1] so that
- * colorSliceHeights[colorOrder[i]] == colorSliceHeights[i] == thickness of layer i.
- */
-export interface PatchedSliceData {
-    colorOrder: number[];
-    colorSliceHeights: number[];
-    swatches: { hex: string; a: number }[];
-}
 
 /**
  * Derive a PatchedSliceData triple from the patched printer-layer stack.

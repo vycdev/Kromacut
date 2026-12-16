@@ -44,6 +44,10 @@ import {
     type CornerRounding,
     roundedRectOutline,
 } from './calibrationGeometry.ts';
+import type { CalibrationPrintOptions } from '../types/index.ts';
+
+/** Defined in src/types so data and lib modules share it without an import cycle. */
+export type { CalibrationPrintOptions };
 
 export interface CalibrationTile {
     filamentId: string;
@@ -62,19 +66,6 @@ export interface CalibrationProfileFilament {
     id: string;
     color: string;
     name: string;
-}
-
-export interface CalibrationPrintOptions {
-    layerHeight: number;
-    firstLayerHeight: number;
-    /** Wedge runs 1..maxLayers. */
-    maxLayers: number;
-    /** Black base thickness, in layers. Just enough to be opaque + provide a base. */
-    baseLayers: number;
-    /** Patch footprint (mm). */
-    patchSize: number;
-    /** Gap between patches (mm). */
-    gap: number;
 }
 
 export const DEFAULT_CALIBRATION_PRINT_OPTIONS: CalibrationPrintOptions = {

@@ -24,6 +24,10 @@ import {
     resolveEffectiveTransitionOptics,
     type EffectiveTransitionOptics,
 } from './effectiveOptics.ts';
+import type { WindowResult } from '../types/index.ts';
+
+/** Defined in src/types so the shared types module never imports from lib. */
+export type { WindowResult };
 
 export interface PrinterLayer {
     /** Index into the original filaments array */
@@ -62,24 +66,6 @@ export interface PixelData {
     layerIdx: number;
     /** ΔE between target and actual stack color at layerIdx. */
     actualErr: number;
-}
-
-/** Per-window output from the run-based search. */
-export interface WindowResult {
-    /** Index of the first layer in the window (1-based; required foundation layers stay fixed). */
-    windowStart: number;
-    /** Index of the last layer in the window (inclusive). */
-    windowEnd: number;
-    windowBottomZ: number;
-    windowTopZ: number;
-    /** Display names in filamentIds order. */
-    currentFilaments: string[];
-    /** Physical filaments available to this window. */
-    filamentIds: string[];
-    /** Weighted usage of groups whose original mapped surface reaches this window. */
-    affectedSwatches: number;
-    /** Full-model weighted CIEDE2000 opportunity across affected groups, always ≥ 0. */
-    errorFactor: number;
 }
 
 /** Expand transition zones into individual printer-layer entries. */

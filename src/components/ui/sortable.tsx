@@ -30,7 +30,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Slot } from '@radix-ui/react-slot';
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
-import { useComposedRefs } from '@/lib/compose-refs';
+import { useComposedRefs } from '@/components/ui/compose-refs';
 import { cn } from '@/lib/utils';
 
 const VERTICAL_MODIFIERS = [restrictToVerticalAxis, restrictToParentElement];
