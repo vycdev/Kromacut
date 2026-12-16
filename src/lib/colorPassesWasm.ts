@@ -1,12 +1,14 @@
 /**
  * The full-image color passes of the quantize steps (counting colors, and replacing them through a
- * lookup) and the K-means color choice, with the Rust kernels compiled to WebAssembly
- * (wasm/kromacut-wasm/src/color_passes.rs and kmeans.rs). The JavaScript in `algorithms.ts` stays
+ * lookup) and the K-means and Median Cut color choices, with the Rust kernels compiled to
+ * WebAssembly (wasm/kromacut-wasm/src/color_passes.rs, kmeans.rs and median_cut.rs). The JavaScript in `algorithms.ts` stays
  * the reference and the fallback; the output must match it byte for byte.
  */
 
 /** The parts of the wasm-bindgen `ColorHistogram` class this module uses. */
 export interface WasmColorHistogram {
+    /** After `add` returned false, how many pixels of its chunk were counted. */
+    readonly overflowAt?: number;
     chunkPtr(): number;
     add(pixels: number): boolean;
     keys(): Uint32Array;
@@ -18,6 +20,16 @@ export interface WasmColorHistogram {
 export interface WasmColorLookup {
     chunkPtr(): number;
     apply(pixels: number, includeTransparent: boolean, opaquePartial: boolean): void;
+    free(): void;
+}
+
+/** The parts of the wasm-bindgen `MedianCut` class this module uses. */
+export interface WasmMedianCut {
+    readonly progress: number;
+    keysPtr(): number;
+    countsPtr(): number;
+    valuesPtr(): number;
+    step(budget: number): boolean;
     free(): void;
 }
 
@@ -35,8 +47,18 @@ export interface WasmKMeans {
 export interface ColorPassWasm {
     memory: WebAssembly.Memory;
     ColorHistogram: new (maxPixels: number) => WasmColorHistogram;
-    ColorLookup: new (keys: Uint32Array, values: Uint32Array, maxPixels: number) => WasmColorLookup;
+    ColorLookup: {
+        new (keys: Uint32Array, values: Uint32Array, maxPixels: number): WasmColorLookup;
+        /** A lookup onto at most 256 distinct colors, or undefined; absent before #68's round 2. */
+        compact?(
+            keys: Uint32Array,
+            values: Uint32Array,
+            maxPixels: number
+        ): WasmColorLookup | undefined;
+    };
     KMeans: new (len: number, weight: number, seed: number) => WasmKMeans;
+    /** Absent from a package built before the Median Cut kernel. */
+    MedianCut?: new (len: number, weight: number) => WasmMedianCut;
 }
 
 /** Pixels copied into WebAssembly memory per call; the caller can yield between chunks. */
@@ -44,10 +66,19 @@ export const COLOR_PASS_CHUNK_PIXELS = 1 << 18;
 
 /**
  * The most colors a WebAssembly pass handles; must equal `MAX_COLORS` in the kernel. WebAssembly
- * memory never shrinks, so an image with more colors (an unquantized photo, or noise) is counted
- * and recolored in JavaScript instead, and the kernels' memory stays at a few tens of MB.
+ * memory never shrinks, so on an image with more colors (an unquantized photo, or noise) the
+ * kernel counts until it has seen this many and JavaScript counts the rest, and the kernels'
+ * memory stays at a few tens of MB.
  */
 export const COLOR_PASS_MAX_COLORS = 1 << 19;
+
+/**
+ * The most colors a WebAssembly lookup pass replaces; must equal `MAX_COMPACT_COLORS` in the
+ * kernel. Above `COLOR_PASS_MAX_COLORS` it takes only lookups onto at most 256 distinct colors,
+ * which it keeps in a table of 4 bytes per slot (16 MiB at this limit), as every quantizer's lookup
+ * is; any other larger lookup runs in JavaScript.
+ */
+export const COLOR_LOOKUP_MAX_COLORS = 1 << 21;
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -91,16 +122,29 @@ function bytesOf(rgba: Uint8ClampedArray) {
     return new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength);
 }
 
+/** Colors counted in WebAssembly, in order of first appearance, with their pixel counts. */
+export interface WasmHistogram {
+    keys: Uint32Array;
+    counts: Uint32Array;
+    /**
+     * The pixels counted: all of them, or, when the image has more than `COLOR_PASS_MAX_COLORS`
+     * colors, those before the first pixel of the color past that limit. JavaScript counts the
+     * pixels from here on, continuing the same first-appearance order.
+     */
+    pixels: number;
+}
+
 /**
  * The distinct colors of the pixels that are not fully transparent, in order of first appearance,
- * with their pixel counts, or null when there are more than `COLOR_PASS_MAX_COLORS`. Reads `rgba`
- * only; it must hold whole RGBA pixels.
+ * with their pixel counts. On an image with more than `COLOR_PASS_MAX_COLORS` colors it stops
+ * there, and `pixels` says how far it counted; it is null only when the kernels cannot say that (a
+ * package built before #68's round 2). Reads `rgba` only; it must hold whole RGBA pixels.
  */
 export async function wasmColorHistogram(
     wasm: ColorPassWasm,
     rgba: Uint8ClampedArray,
     tick?: PassTick
-): Promise<{ keys: Uint32Array; counts: Uint32Array } | null> {
+): Promise<WasmHistogram | null> {
     if (rgba.length % 4 !== 0) throw new RangeError('Expected whole RGBA pixels');
     const bytes = bytesOf(rgba);
     const total = bytes.length >> 2;
@@ -114,24 +158,40 @@ export async function wasmColorHistogram(
         for (let start = 0; start < total; start += COLOR_PASS_CHUNK_PIXELS) {
             const pixels = Math.min(COLOR_PASS_CHUNK_PIXELS, total - start);
             let counted: boolean;
+            let overflowAt: number | undefined;
             try {
                 new Uint8Array(wasm.memory.buffer, histogram.chunkPtr(), pixels * 4).set(
                     bytes.subarray(start * 4, (start + pixels) * 4)
                 );
                 counted = histogram.add(pixels);
+                if (!counted) overflowAt = histogram.overflowAt;
             } catch (error) {
                 throw new WasmPassError(0, error);
             }
-            if (!counted) return null;
+            if (!counted) {
+                if (typeof overflowAt !== 'number') return null;
+                if (!Number.isInteger(overflowAt) || overflowAt < 0 || overflowAt >= pixels) {
+                    throw new WasmPassError(0, new Error('Histogram stopped outside its chunk'));
+                }
+                return takeHistogram(histogram, start + overflowAt);
+            }
             await tick?.((start + pixels) / total);
         }
-        try {
-            return { keys: histogram.keys(), counts: histogram.counts() };
-        } catch (error) {
-            throw new WasmPassError(0, error);
-        }
+        return takeHistogram(histogram, total);
     } finally {
         if (histogram) release(histogram);
+    }
+}
+
+function takeHistogram(histogram: WasmColorHistogram, pixels: number): WasmHistogram {
+    try {
+        const keys = histogram.keys();
+        const counts = histogram.counts();
+        if (counts.length !== keys.length)
+            throw new Error('Histogram counts do not match its keys');
+        return { keys, counts, pixels };
+    } catch (error) {
+        throw new WasmPassError(0, error);
     }
 }
 
@@ -160,7 +220,9 @@ export class WasmPassError extends Error {
  * Replaces each color `keys[i]` (packed RGB) with `values[i]` in `rgba`, in place. Each chunk is
  * written back only once the kernel has processed it, so after a `WasmPassError` the pixels from
  * `donePixels` on are still the input and JavaScript can finish them. Takes at most
- * `COLOR_PASS_MAX_COLORS` keys and whole RGBA pixels.
+ * `COLOR_LOOKUP_MAX_COLORS` keys and whole RGBA pixels. Returns false, having written nothing,
+ * when the kernels cannot hold the lookup: more than `COLOR_PASS_MAX_COLORS` keys onto more than
+ * 256 distinct colors, or a package built before the compact lookup.
  */
 export async function wasmApplyLookup(
     wasm: ColorPassWasm,
@@ -169,16 +231,23 @@ export async function wasmApplyLookup(
     values: Uint32Array,
     mode: LookupMode,
     tick?: PassTick
-): Promise<void> {
+): Promise<boolean> {
     if (rgba.length % 4 !== 0) throw new RangeError('Expected whole RGBA pixels');
-    if (keys.length > COLOR_PASS_MAX_COLORS) throw new RangeError('Too many lookup colors');
+    if (keys.length > COLOR_LOOKUP_MAX_COLORS) throw new RangeError('Too many lookup colors');
     const bytes = bytesOf(rgba);
     const total = bytes.length >> 2;
+    const maxPixels = Math.min(total, COLOR_PASS_CHUNK_PIXELS);
     let done = 0;
     let lookup: WasmColorLookup | undefined;
     try {
         try {
-            lookup = new wasm.ColorLookup(keys, values, Math.min(total, COLOR_PASS_CHUNK_PIXELS));
+            if (keys.length <= COLOR_PASS_MAX_COLORS) {
+                lookup = new wasm.ColorLookup(keys, values, maxPixels);
+            } else {
+                if (typeof wasm.ColorLookup.compact !== 'function') return false;
+                lookup = wasm.ColorLookup.compact(keys, values, maxPixels);
+                if (!lookup) return false;
+            }
         } catch (error) {
             throw new WasmPassError(done, error);
         }
@@ -195,6 +264,7 @@ export async function wasmApplyLookup(
             done += pixels;
             await tick?.(done / total);
         }
+        return true;
     } finally {
         if (lookup) release(lookup);
     }
@@ -263,6 +333,73 @@ export async function wasmKMeans(
             if (values.length !== len)
                 throw new Error('K-means returned the wrong number of colors');
             return values;
+        } catch (error) {
+            throw new WasmPassError(0, error);
+        }
+    } finally {
+        if (run) release(run);
+    }
+}
+
+/**
+ * The most colors a WebAssembly Median Cut run takes; must equal `MAX_COLORS` in
+ * `wasm/kromacut-wasm/src/median_cut.rs`. A run keeps 16 bytes per color, so this caps it at
+ * 32 MiB of instance memory. Above it, Median Cut runs in JavaScript.
+ */
+export const MEDIAN_CUT_MAX_COLORS = 1 << 21;
+
+/** Colors sorted per Median Cut step: a few milliseconds between progress ticks. */
+export const MEDIAN_CUT_STEP_BUDGET = 1 << 20;
+
+/**
+ * The Median Cut color choice of `medianCutLookup` in `algorithms.ts`, in WebAssembly: the colors
+ * of `keys` (packed RGB, `counts` pixels each) and the packed RGB of each one's box, in the order
+ * the JavaScript fills its lookup, which is the same lookup. Takes more than 1 and at most
+ * `MEDIAN_CUT_MAX_COLORS` colors and 1 to 256 boxes; any failure of the kernel throws a
+ * `WasmPassError`. Returns null, without touching the kernels, when they have no `MedianCut` (a
+ * package built before it), so JavaScript chooses and the other passes keep using WebAssembly.
+ */
+export async function wasmMedianCut(
+    wasm: ColorPassWasm,
+    keys: ArrayLike<number>,
+    counts: ArrayLike<number>,
+    weight: number,
+    tick?: PassTick
+): Promise<{ keys: Uint32Array; values: Uint32Array } | null> {
+    const len = keys.length;
+    if (counts.length !== len) throw new RangeError('Expected one count per color');
+    if (len > MEDIAN_CUT_MAX_COLORS) throw new RangeError('Too many Median Cut colors');
+    if (!Number.isInteger(weight) || weight < 1 || weight > 256) {
+        throw new RangeError('Expected 1 to 256 boxes');
+    }
+    if (typeof wasm.MedianCut !== 'function') return null;
+    let run: WasmMedianCut | undefined;
+    try {
+        try {
+            run = new wasm.MedianCut(len, weight);
+            // Both views are taken after the run has allocated everything it needs up front.
+            new Uint32Array(wasm.memory.buffer, run.keysPtr(), len).set(keys);
+            new Uint32Array(wasm.memory.buffer, run.countsPtr(), len).set(counts);
+        } catch (error) {
+            throw new WasmPassError(0, error);
+        }
+        for (;;) {
+            let done: boolean;
+            let progress: number;
+            try {
+                done = run.step(MEDIAN_CUT_STEP_BUDGET);
+                progress = run.progress;
+            } catch (error) {
+                throw new WasmPassError(0, error);
+            }
+            if (done) break;
+            await tick?.(progress);
+        }
+        try {
+            return {
+                keys: new Uint32Array(wasm.memory.buffer, run.keysPtr(), len).slice(),
+                values: new Uint32Array(wasm.memory.buffer, run.valuesPtr(), len).slice(),
+            };
         } catch (error) {
             throw new WasmPassError(0, error);
         }

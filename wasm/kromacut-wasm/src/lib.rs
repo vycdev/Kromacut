@@ -4,6 +4,7 @@
 pub mod color_passes;
 pub mod dedither;
 pub mod kmeans;
+pub mod median_cut;
 
 use wasm_bindgen::prelude::*;
 
@@ -76,7 +77,9 @@ impl Chunk {
 /// Counts the distinct colors of an image: JavaScript writes up to `maxPixels` RGBA pixels at
 /// `chunkPtr()`, calls `add(pixels)`, repeats for the rest of the image, then takes `keys()` and
 /// `counts()` (first appearance order) once each and calls `free()`. `add` returns false once the
-/// image has more than `MAX_COLORS` colors; the caller then counts in JavaScript.
+/// image has more than `MAX_COLORS` colors; `keys()` and `counts()` then hold the pixels before
+/// the one with the extra color, `overflowAt` of the last chunk, and the caller counts on in
+/// JavaScript.
 #[wasm_bindgen]
 pub struct ColorHistogram {
     histogram: color_passes::Histogram,
@@ -103,6 +106,12 @@ impl ColorHistogram {
     pub fn add(&mut self, pixels: u32) -> bool {
         let rgba = self.chunk.pixels(pixels);
         self.histogram.add(rgba)
+    }
+
+    /// After `add` returned false: how many pixels of its chunk were counted.
+    #[wasm_bindgen(getter, js_name = overflowAt)]
+    pub fn overflow_at(&self) -> Option<u32> {
+        self.histogram.overflow_at.map(|p| p as u32)
     }
 
     /// Takes the distinct colors, packed RGB, in order of first appearance.
@@ -133,6 +142,15 @@ impl ColorLookup {
             lookup: color_passes::Lookup::new(keys, values),
             chunk: Chunk::new(max_pixels),
         }
+    }
+
+    /// A lookup of at most `MAX_COMPACT_COLORS` keys onto at most 256 distinct colors, in a
+    /// smaller table; undefined when `values` has more distinct colors.
+    pub fn compact(keys: &[u32], values: &[u32], max_pixels: u32) -> Option<ColorLookup> {
+        color_passes::Lookup::compact(keys, values).map(|lookup| ColorLookup {
+            lookup,
+            chunk: Chunk::new(max_pixels),
+        })
     }
 
     /// Byte offset of the chunk in WebAssembly memory. Valid until memory grows.
@@ -197,5 +215,52 @@ impl KMeans {
     /// Takes the packed centroid color of each key, once the run is done.
     pub fn values(&mut self) -> Vec<u32> {
         std::mem::take(&mut self.0.values)
+    }
+}
+
+/// A Median Cut color choice over a histogram: JavaScript writes `len` packed RGB colors at
+/// `keysPtr()` and their pixel counts at `countsPtr()` (in `memory.buffer`), calls `step()` until
+/// it returns true, then reads `len` colors at `keysPtr()` and their packed box colors at
+/// `valuesPtr()`, in the order the TypeScript fills its lookup, and calls `free()`. The pointers
+/// stay valid until memory grows; the run allocates everything up front.
+#[wasm_bindgen]
+pub struct MedianCut(median_cut::MedianCutRun);
+
+#[wasm_bindgen]
+impl MedianCut {
+    /// At most `median_cut::MAX_COLORS` colors and 1 to 256 boxes.
+    #[wasm_bindgen(constructor)]
+    pub fn new(len: u32, weight: u32) -> MedianCut {
+        MedianCut(median_cut::MedianCutRun::new(len as usize, weight as usize))
+    }
+
+    /// Byte offset of the packed colors in WebAssembly memory. Valid until memory grows.
+    #[wasm_bindgen(js_name = keysPtr)]
+    pub fn keys_ptr(&mut self) -> *mut u32 {
+        self.0.keys.as_mut_ptr()
+    }
+
+    /// Byte offset of the pixel counts in WebAssembly memory. Valid until memory grows.
+    #[wasm_bindgen(js_name = countsPtr)]
+    pub fn counts_ptr(&mut self) -> *mut u32 {
+        self.0.counts.as_mut_ptr()
+    }
+
+    /// Byte offset of each color's packed box color, once the run is done.
+    #[wasm_bindgen(js_name = valuesPtr)]
+    pub fn values_ptr(&mut self) -> *mut u32 {
+        self.0.values.as_mut_ptr()
+    }
+
+    /// Sorts about `budget` colors; returns true once the run is done.
+    pub fn step(&mut self, budget: f64) -> bool {
+        // A float, so the budget is not limited to 32 bits; saturates on overflow or NaN.
+        self.0.step(budget.max(1.0) as u64)
+    }
+
+    /// How far the run is, from 0 to 1.
+    #[wasm_bindgen(getter)]
+    pub fn progress(&self) -> f64 {
+        self.0.progress()
     }
 }

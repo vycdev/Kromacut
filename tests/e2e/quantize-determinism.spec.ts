@@ -91,6 +91,44 @@ test('@smoke experimental WebAssembly quantizes to the same pinned result', asyn
     expect(warnings.filter((text) => text.includes('WebAssembly'))).toEqual([]);
 });
 
+test('@smoke Median Cut gives the same image with and without WebAssembly', async ({ page }) => {
+    const warnings: string[] = [];
+    page.on('console', (message) => {
+        if (message.type() === 'warning') warnings.push(message.text());
+    });
+    // Rocco has only 128 colors, no more than Median Cut keeps; 5,000 colors make it choose.
+    const rects: CanvasRect[] = [];
+    for (let x = 0; x < 1000; x++) {
+        for (let band = 0; band < 5; band++) {
+            const r = (x * 7 + band * 50) % 256;
+            const g = (x >> 2) % 256;
+            const b = (band * 61 + x * 3) % 256;
+            rects.push([x, band * 167, 1, 167, `rgb(${r}, ${g}, ${b})`]);
+        }
+    }
+    await uploadRectsPng(page, 'many-colors.png', 1000, 835, rects);
+    await expect(currentSize(page)).toContainText('1000x835');
+    await page.locator('#algorithm').click();
+    await page.getByRole('option', { name: 'Median-cut' }).click();
+    await expect(page.locator('#algorithm')).toContainText('Median-cut');
+    const apply = page.getByTestId('quantize-apply');
+    const applyDigests = async () => {
+        const seen = (await encodedCanvasDigests(page)).length;
+        await apply.click();
+        await expect.poll(async () => (await encodedCanvasDigests(page)).length).toBe(seen + 2);
+        await expect(apply).toBeEnabled();
+        return (await encodedCanvasDigests(page)).slice(seen);
+    };
+    const [input, js] = await applyDigests();
+    expect(js).not.toBe(input);
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(apply).toBeEnabled();
+
+    await enableExperimentalWasm(page);
+    expect(await applyDigests()).toEqual([input, js]);
+    expect(warnings.filter((text) => text.includes('WebAssembly'))).toEqual([]);
+});
+
 test('@smoke quantize falls back to JavaScript when WebAssembly fails to load', async ({
     page,
 }) => {

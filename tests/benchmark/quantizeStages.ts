@@ -2,7 +2,7 @@
  * Quantize benchmark: wall time of each color reduction step the Apply button runs, in JavaScript
  * and with the experimental WebAssembly kernels, split into stages by the step's progress marks.
  *
- *     npm run benchmark:quantize [-- --runs 5 --only kmeans]
+ *     npm run benchmark:quantize [-- --runs 5 --only kmeans --image photo]
  *
  * The WebAssembly column includes instantiating the module (reported once, separately) and every
  * copy into and out of WebAssembly memory. Each case asserts that both backends give the same
@@ -13,6 +13,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import jpeg from 'jpeg-js';
 
 import {
     enforcePaletteSizeAsync,
@@ -26,7 +28,12 @@ import {
 import { WasmColorPasses, type ColorPassWasm } from '../../src/lib/colorPassesWasm.ts';
 import { rgbaDigest } from '../helpers/deditherFixtures.ts';
 import { QUANTIZE_PALETTES } from '../helpers/quantizeFixtures.ts';
-import { logoFixturePath, readPngFixture, testAssetsRoot } from '../imageFixtures.ts';
+import {
+    largeIssueFixturePath,
+    logoFixturePath,
+    readPngFixture,
+    testAssetsRoot,
+} from '../imageFixtures.ts';
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -35,6 +42,7 @@ const flag = (name: string) => {
 };
 const RUNS = Number(flag('runs') ?? 3);
 const ONLY = flag('only');
+const IMAGE = flag('image');
 
 const pkg = resolve(fileURLToPath(new URL('../..', import.meta.url)), 'src/wasm/pkg');
 const gluePath = resolve(pkg, 'kromacut_wasm.js');
@@ -90,13 +98,25 @@ function png(name: string, path: string): Fixture {
     };
 }
 
+/** A real 11-megapixel camera photo (JPEG). */
+function cameraPhoto(): Fixture {
+    const image = jpeg.decode(readFileSync(largeIssueFixturePath), { useTArray: true });
+    const rgba = new Uint8ClampedArray(image.data.buffer, image.data.byteOffset, image.data.length);
+    const colors = new Set<number>();
+    for (let i = 0; i < rgba.length; i += 4)
+        colors.add((rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2]);
+    const name = `camera ${image.width}×${image.height} (${Math.round(colors.size / 1000)}k colors)`;
+    return { name, width: image.width, height: image.height, rgba };
+}
+
 const fixtures: Fixture[] = [
     png('logo 1024×1024', logoFixturePath),
     png('rocco 1000×835', resolve(testAssetsRoot, 'rocco__source.png')),
     photoFixture(1024, 768, 6),
     photoFixture(1024, 768, 24),
     photoFixture(2048, 1536, 24),
-];
+    cameraPhoto(),
+].filter((fixture) => !IMAGE || fixture.name.includes(IMAGE));
 
 type Run = (data: ImageData, opts: AlgoOptions) => Promise<unknown>;
 
@@ -185,12 +205,13 @@ const initStart = performance.now();
 const glue = await import(pathToFileURL(gluePath).href);
 const { memory } = glue.initSync({ module: readFileSync(binaryPath) });
 const initMs = performance.now() - initStart;
-// An earlier build has no KMeans; its quantizers never ask for it.
+// An earlier build has no KMeans or MedianCut; its quantizers never ask for them.
 const kernels: ColorPassWasm = {
     memory,
     ColorHistogram: glue.ColorHistogram,
     ColorLookup: glue.ColorLookup,
     KMeans: glue.KMeans,
+    MedianCut: glue.MedianCut,
 };
 
 const prepared = new Map<string, Uint8ClampedArray>();
