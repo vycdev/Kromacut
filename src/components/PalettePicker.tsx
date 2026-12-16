@@ -3,7 +3,7 @@ import React, { useId, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import type { MergedPalette } from '../hooks/usePaletteManager';
+import type { MergedPalette } from '../types/workspace';
 
 interface Props {
     /** The trigger's id, for the field label. */
@@ -260,5 +260,3 @@ export const PalettePicker: React.FC<Props> = ({
         </Popover>
     );
 };
-
-export default PalettePicker;

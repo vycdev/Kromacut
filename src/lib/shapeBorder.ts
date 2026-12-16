@@ -42,7 +42,7 @@ export interface BorderPadding {
     bottom: number;
 }
 
-export interface ShapeBorderResult {
+interface ShapeBorderResult {
     /** RGBA bytes of the bordered image, `width × height`. */
     pixels: Uint8ClampedArray;
     width: number;
@@ -56,10 +56,10 @@ export interface ShapeBorderResult {
 export const BORDER_WIDTH_MIN = 1;
 export const BORDER_WIDTH_MAX = 64;
 /** 4 px is 0.4 mm at the default 0.1 mm/pixel, about one extrusion line wide. */
-export const BORDER_WIDTH_DEFAULT = 4;
+const BORDER_WIDTH_DEFAULT = 4;
 
 /** Width that grows outward and width that covers the shape, for one position. */
-export function splitBorderWidth(
+function splitBorderWidth(
     width: number,
     position: BorderPosition
 ): { outer: number; inner: number } {
@@ -80,7 +80,7 @@ const roundLimit = (k: number) => k * k + k;
  * above the limit so the grid stays small integers (at most 64² + 65 for the widest border).
  * Square is a separable box dilation. Both are linear in the cell count.
  */
-export function dilate(
+function dilate(
     sources: Uint8Array,
     width: number,
     height: number,
@@ -242,7 +242,7 @@ function squaredDistance(
 }
 
 /** Rows and columns the outward part of the border needs beyond each side of the image. */
-export function borderPadding(
+function borderPadding(
     data: Uint8ClampedArray,
     width: number,
     height: number,

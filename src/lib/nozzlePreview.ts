@@ -307,7 +307,7 @@ function nearestSeeds(width: number, height: number, seeds: Uint8Array) {
     return { distance, nearest };
 }
 
-export interface NozzleAppearance {
+interface NozzleAppearance {
     data: Uint8ClampedArray;
     changedPixelCount: number;
     coreCount: number;
@@ -476,7 +476,7 @@ export function estimateNozzleAppearance(
     return { data, changedPixelCount, coreCount };
 }
 
-export interface NozzlePreviewInput {
+interface NozzlePreviewInput {
     source: NozzleSourceImage;
     printWidthMm: number;
     lineWidthMm: number;

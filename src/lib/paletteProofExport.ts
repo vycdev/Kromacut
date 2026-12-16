@@ -12,14 +12,14 @@ import {
     type HeadLoadPlan,
 } from './calibrationHeadPlan.ts';
 
-export interface PaletteProofExportOptions {
+interface PaletteProofExportOptions {
     /** Multi-head printer head count, when Multi-head mode is on. */
     heads?: number;
     onProgress?: (progress: number) => void;
     onZipProgress?: (progress: { percent: number; currentFile?: string | null }) => void;
 }
 
-export interface PaletteProofManifest {
+interface PaletteProofManifest {
     schemaVersion: 1;
     proof: PaletteProofSpec;
     finalStack: FinalPrintableStackSnapshot;
@@ -32,7 +32,7 @@ function assertValidProof(snapshot: FinalPrintableStackSnapshot, spec: PalettePr
     }
 }
 
-export function buildPaletteProofManifest(
+function buildPaletteProofManifest(
     snapshot: FinalPrintableStackSnapshot,
     spec: PaletteProofSpec
 ): PaletteProofManifest {

@@ -4,7 +4,6 @@ import hdWedgesPhoto from '@/assets/hd-wedges-eight-colors-2026-09-13.jpg';
 import { i18n } from '@/lib/i18n';
 import { localizeDiagramSvg } from '@/lib/docs/diagramLocalization';
 import { selectDiagramFontFaces } from '@/lib/docs/diagramFonts';
-import fontStylesheet from '@/styles/language-fonts.css?raw';
 import type { DocRecord } from '@/types/docs';
 
 // Keep diagrams as files, including small SVGs, so the static documentation and
@@ -14,11 +13,24 @@ const diagrams = import.meta.glob('../assets/diagrams/*.svg', {
     query: '?url&no-inline',
     import: 'default',
 });
-const diagramTemplates = import.meta.glob('../assets/diagrams/*.svg', {
-    eager: true,
+// Templates and the font stylesheet are only needed to translate a diagram, so English
+// readers and the workspace never download them.
+const diagramTemplates = import.meta.glob<string>('../assets/diagrams/*.svg', {
     query: '?raw',
     import: 'default',
 });
+let fontStylesheet: Promise<string> | undefined;
+
+function loadFontStylesheet(): Promise<string> {
+    fontStylesheet ??= import('@/styles/language-fonts.css?raw').then(
+        (module) => module.default,
+        (error) => {
+            fontStylesheet = undefined;
+            throw error;
+        }
+    );
+    return fontStylesheet;
+}
 const localizedAssets = new Map<string, string>();
 const pendingAssets = new Map<string, Promise<void>>();
 const fontData = new Map<string, Promise<string>>();
@@ -55,7 +67,8 @@ export async function prepareLocalizedDocAssets(doc: DocRecord, language: string
             const existing = pendingAssets.get(key);
             if (existing) return existing;
             const pending = (async () => {
-                const template = diagramTemplates[`../assets/diagrams/${name}`];
+                const loadTemplate = diagramTemplates[`../assets/diagrams/${name}`];
+                const template = loadTemplate ? await loadTemplate() : undefined;
                 const messages = i18n.getResource(
                     language,
                     'diagrams',
@@ -64,7 +77,7 @@ export async function prepareLocalizedDocAssets(doc: DocRecord, language: string
                 if (typeof template !== 'string' || !messages)
                     throw new Error(`Missing localized diagram: ${key}`);
                 const faces = selectDiagramFontFaces(
-                    fontStylesheet,
+                    await loadFontStylesheet(),
                     language,
                     Object.values(messages).join(' ')
                 );
@@ -109,8 +122,8 @@ export function resolveDocAsset(src: string): string | undefined {
     const explicitMatch = Object.keys(DOC_ASSETS).find((key) => src.includes(key));
     if (explicitMatch) {
         const language = i18n.resolvedLanguage ?? 'en';
-        const template = diagramTemplates[`../assets/diagrams/${explicitMatch}`];
-        if (language !== 'en' && typeof template === 'string') {
+        const isDiagram = `../assets/diagrams/${explicitMatch}` in diagramTemplates;
+        if (language !== 'en' && isDiagram) {
             const key = `${language}/${explicitMatch}`;
             // A translated guide is published only after preparation succeeds.
             // Never cache a fontless fallback that could later shadow the full SVG.

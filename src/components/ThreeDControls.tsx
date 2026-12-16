@@ -45,7 +45,7 @@ import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
 import { scrollToTopWithin } from '../lib/scrollWithin';
 import { resultPredictionBasis } from '../lib/autoPaintResultSummary';
 import type { CalibrationSurface } from './FilamentCalibrationDialog';
-import type { ImageDimensions } from '../hooks/useSwatches';
+import type { ImageDimensions } from '../types/workspace';
 import { concealPrintableFeatureBuffers } from '../lib/printableFeatures.ts';
 import {
     createBuildRevision,

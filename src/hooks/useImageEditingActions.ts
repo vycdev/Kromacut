@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { CanvasPreviewHandle } from '../components/CanvasPreview';
+import type { CanvasPreviewHandle } from '../types/workspace';
 import { ADJUSTMENT_DEFAULTS } from '../lib/applyAdjustments';
 import { decodeImage } from '../lib/decodeImage';
 import { calculateImageResizeDimensions } from '../lib/imageResize';

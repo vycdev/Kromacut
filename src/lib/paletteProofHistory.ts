@@ -10,7 +10,7 @@ import type {
     PaletteProofTargetColorMode,
 } from './paletteProof';
 
-export interface PaletteProofHistorySummary {
+interface PaletteProofHistorySummary {
     proofIds: readonly string[];
     selectionHistory: PaletteProofSelectionHistory;
     hasUnseenEvidence: boolean;

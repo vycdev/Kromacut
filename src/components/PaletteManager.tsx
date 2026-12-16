@@ -398,5 +398,3 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
         </>
     );
 };
-
-export default PaletteManager;

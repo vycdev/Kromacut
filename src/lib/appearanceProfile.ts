@@ -6,17 +6,17 @@ import type {
 } from '../types/appearance';
 import { formatHexRgb } from './colorSpace.ts';
 import { fingerprintJson } from './fingerprint.ts';
-import type { PaletteProofCandidateRole, PaletteProofSpec } from './paletteProof';
+import type { PaletteProofCandidateRole, PaletteProofSpec } from '../types/paletteProof.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 
 export const APPEARANCE_PROFILE_SCHEMA_VERSION = 1;
 export const APPEARANCE_RENDERER_VERSION = 'kromacut-palette-proof-v1';
-export const MAX_STORED_PALETTE_PROOFS = 50;
-export const MAX_STORED_VIEWING_SESSIONS = 100;
-export const MAX_STORED_TARGET_JUDGMENTS = 1_000;
-export const MAX_STORED_COMPLETED_STACK_MATRICES = 4;
-export const MAX_STORED_PLANNED_STACK_MATRICES = 4;
-export const MAX_STORED_STACK_MATRICES =
+const MAX_STORED_PALETTE_PROOFS = 50;
+const MAX_STORED_VIEWING_SESSIONS = 100;
+const MAX_STORED_TARGET_JUDGMENTS = 1_000;
+const MAX_STORED_COMPLETED_STACK_MATRICES = 4;
+const MAX_STORED_PLANNED_STACK_MATRICES = 4;
+const MAX_STORED_STACK_MATRICES =
     MAX_STORED_COMPLETED_STACK_MATRICES + MAX_STORED_PLANNED_STACK_MATRICES;
 export const MAX_STACK_MATRIX_SAMPLES = 2_025;
 export const MAX_STACK_MATRIX_RECIPE_LAYERS = 64;
@@ -208,7 +208,7 @@ export type PaletteTargetResponse =
       }
     | { response: 'none' };
 
-export interface PaletteProofEvaluationState {
+interface PaletteProofEvaluationState {
     session?: AppearanceViewingSession;
     judgments: PaletteTargetJudgment[];
     answeredColumns: number;

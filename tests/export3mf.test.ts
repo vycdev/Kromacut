@@ -61,6 +61,7 @@ import {
     applyPreviewRenderMode,
     createPreviewMaterialBaselines,
 } from '../src/lib/previewRenderMode.ts';
+import { slowTest } from './helpers/slowTest.ts';
 
 interface FixtureLayerSpec {
     mask: RasterMask;
@@ -1380,7 +1381,7 @@ test('3MF export keeps image fixture smooth meshes manifold', async () => {
     }
 });
 
-test('3MF export keeps the 8-color auto-paint logo regression manifold', async () => {
+test('3MF export keeps the 8-color auto-paint logo regression manifold', slowTest, async () => {
     const stack = await buildAutoPaintLogoRegressionStack(
         current8NonmanifoldProfile,
         1024,

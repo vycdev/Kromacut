@@ -8,7 +8,7 @@ import {
     normalizeSmoothMeshingStrength,
     type PrintSettings,
 } from './printSettingsStorage.ts';
-import SLIDER_DEFS from './sliderDefs.ts';
+import { SLIDER_DEFS } from './sliderDefs.ts';
 import {
     isChecksum,
     readHistoryOp,

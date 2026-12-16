@@ -3,7 +3,7 @@
  * `#rrggbbaa` key matches only that exact RGBA, as an Image colors swatch counts it. Values are
  * `#rrggbb`: alpha is always kept, and replacements never cascade.
  */
-export interface ReplacementLookup {
+interface ReplacementLookup {
     /** RGB → replacement RGB, at any nonzero alpha. */
     rgb: Map<number, number>;
     /** Exact RGBA (unsigned) → replacement RGB. Checked before `rgb`. */

@@ -43,7 +43,7 @@ const FALLBACK_FILAMENT = { color: '#000000', td: 0.5 };
  * All swatches that share the same layerIdx are merged: targetRgb is their
  * frequency-weighted centroid and count is the sum of their pixel counts.
  */
-export interface ColorFirstPixel {
+interface ColorFirstPixel {
     targetRgb: RGB;
     layerIdx: number;
     /** ΔE between the centroid color and the actual stack color at layerIdx. */
@@ -142,7 +142,7 @@ export const MAX_MULTI_HEAD_HEADS = 8;
  * rest. At or below the budget the scan is exhaustive. No RNG is involved, so
  * repeated runs on the same input produce identical stacks.
  */
-export const COMBO_BUDGET_BY_DEPTH: Record<'fast' | 'balanced' | 'thorough', number> = {
+const COMBO_BUDGET_BY_DEPTH: Record<'fast' | 'balanced' | 'thorough', number> = {
     fast: 4096,
     balanced: 65536,
     thorough: 1_048_576,
@@ -355,7 +355,7 @@ export function buildColorGroupedPixels(
  * A contiguous run of printer layers that all share the same filament.
  * Windows are defined in terms of runs, not individual layers.
  */
-export interface ColorRun {
+interface ColorRun {
     filamentIdx: number;
     /** First printer-layer index in this run (inclusive). */
     startLayerIdx: number;

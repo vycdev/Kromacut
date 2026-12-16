@@ -41,7 +41,7 @@ export function assertNarrowMergeSize(width: number, height: number): void {
     if (!canMergeNarrowRegions(width, height)) throw new RangeError(NARROW_MERGE_TOO_LARGE);
 }
 
-export interface NarrowMergeOptions {
+interface NarrowMergeOptions {
     width: number;
     height: number;
     /** RGBA pixels, edited in place. */
@@ -56,7 +56,7 @@ export interface NarrowMergeOptions {
     cores?: Uint8Array;
 }
 
-export interface NarrowMergeResult {
+interface NarrowMergeResult {
     /** Pixels whose color changed. */
     mergedPixelCount: number;
     /** Narrow regions next to a wider color, all of which were merged. */

@@ -247,7 +247,7 @@ export function verifyDiagnosticTraceMatch(
 }
 
 /** Closed prisms per physical layer. Separate pads never touch within a layer. */
-export function buildDiagnosticStripGeometry(strip: DiagnosticStrip): THREE.Group {
+function buildDiagnosticStripGeometry(strip: DiagnosticStrip): THREE.Group {
     const group = new THREE.Group();
     const { width, depth } = strip.dimensions;
     for (const [index, layer] of strip.layers.entries()) {

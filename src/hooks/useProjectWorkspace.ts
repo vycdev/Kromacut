@@ -33,7 +33,7 @@ interface Options {
 }
 
 /** A file name from the project name, without characters file systems refuse. */
-export function projectFileName(name: string) {
+function projectFileName(name: string) {
     return `${
         Array.from(name)
             .filter((c) => c.charCodeAt(0) >= 32)

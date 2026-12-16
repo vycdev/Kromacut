@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import { Check, Loader } from 'lucide-react';
-import type { ImageDimensions } from '../hooks/useSwatches';
+import type { ImageDimensions } from '../types/workspace';
 import {
     calculateImageResizeDimensions,
     clampImageResizePercent,
@@ -192,5 +192,3 @@ export const ImageResizePanel: React.FC<Props> = ({
         </CollapsibleCard>
     );
 };
-
-export default ImageResizePanel;

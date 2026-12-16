@@ -1,17 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { createImageSwatchScanner, type ImageSwatchEntry } from '../lib/imageSwatches';
+import { createImageSwatchScanner } from '../lib/imageSwatches';
 import { yieldToEventLoop } from '../lib/yield';
+import type { ImageDimensions, SwatchEntry } from '../types/workspace';
+
+/** Defined in src/types so components never import types from hooks. */
+export type { ImageDimensions, SwatchEntry };
 
 // Manages swatch computation with cancellation & immediate override
-export type SwatchEntry = ImageSwatchEntry;
-
-export interface ImageDimensions {
-    width: number;
-    height: number;
-    opaqueWidth: number;
-    opaqueHeight: number;
-}
-
 export function useSwatches(imageCanvas: HTMLCanvasElement | null, imageLoading: boolean) {
     const [swatches, setSwatches] = useState<SwatchEntry[]>([]);
     const [loading, setLoading] = useState(false);

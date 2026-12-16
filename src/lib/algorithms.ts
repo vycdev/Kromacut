@@ -1281,7 +1281,7 @@ export async function enforcePaletteSizeAsync(
 }
 
 /** Options for `mapImageToPalette`. */
-export interface MapToPaletteOptions extends AlgoOptions {
+interface MapToPaletteOptions extends AlgoOptions {
     /**
      * "Keep detail": choose the palette color of every source color together, so touching colors
      * that differ in the source stay different when the palette allows it. Off by default; off

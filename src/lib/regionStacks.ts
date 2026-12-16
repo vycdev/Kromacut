@@ -48,7 +48,7 @@ import type {
 } from '../types/appearance.ts';
 
 /** Runs a stack may add above the shared foundation. */
-export const DEFAULT_REGION_STACK_RUNS = 3;
+const DEFAULT_REGION_STACK_RUNS = 3;
 export const DEFAULT_MAX_FILAMENTS_PER_LAYER = 4;
 export const MIN_MAX_FILAMENTS_PER_LAYER = 2;
 /**
@@ -171,7 +171,7 @@ function layersToRuns(
 }
 
 /** Filament at each layer of a stack, bottom-up. */
-export function regionStackLayerFilaments(stack: Pick<RegionStack, 'runs'>): string[] {
+function regionStackLayerFilaments(stack: Pick<RegionStack, 'runs'>): string[] {
     const layers: string[] = [];
     for (const run of stack.runs) {
         for (let i = 0; i < run.layerCount; i++) layers.push(run.filamentId);
@@ -785,7 +785,7 @@ export function regionStackClasses(plan: Pick<RegionStackPlan, 'stacks'>): {
     return { classOf, representatives };
 }
 
-export interface RegionStackLabelOptions {
+interface RegionStackLabelOptions {
     plan: Pick<RegionStackPlan, 'stacks'>;
     /** RGBA pixels of the full image. */
     data: Uint8ClampedArray;
@@ -841,7 +841,7 @@ export function regionStackLabels(options: RegionStackLabelOptions): Uint16Array
     return labels;
 }
 
-export interface RegionStackLayoutOptions {
+interface RegionStackLayoutOptions {
     plan: Pick<RegionStackPlan, 'stacks' | 'layerHeight' | 'firstLayerHeight'>;
     /** Class labels from regionStackLabels, already oriented for the scene. */
     labels: Uint16Array;

@@ -41,9 +41,7 @@ test('every guide has matching navigation metadata in every language', () => {
         const metadata = JSON.parse(readFileSync(join(localeDir, 'docsMeta.json'), 'utf8'));
         for (const doc of docs) {
             const guide =
-                code === 'en'
-                    ? doc.raw
-                    : readFileSync(join(localeDir, 'docs', doc.file), 'utf8');
+                code === 'en' ? doc.raw : readFileSync(join(localeDir, 'docs', doc.file), 'utf8');
             for (const field of ['title', 'description']) {
                 const value = guide.match(new RegExp(`^${field}: (.+)$`, 'm'))?.[1].trim();
                 assert.ok(value, `${code}/${doc.file}: missing ${field}`);
@@ -124,4 +122,11 @@ test('documentation images are local, accessible and available to both renderers
             assert.match(svg, /aria-labelledby=/);
         }
     }
+});
+
+test('the workspace docs link opens the first guide', async () => {
+    const { defaultDocSlug } = await import('../src/docs/defaultSlug.ts');
+    const order = (raw: string) => Number(raw.match(/^order: (\d+)$/m)?.[1]);
+    const first = [...docs].sort((a, b) => order(a.raw) - order(b.raw))[0];
+    assert.equal(defaultDocSlug, first.slug);
 });

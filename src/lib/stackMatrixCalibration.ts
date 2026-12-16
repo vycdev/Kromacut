@@ -34,7 +34,7 @@ export interface StackMatrixBuildOptions {
     ownerProfileFingerprint?: string;
 }
 
-export interface StackMatrixCompletionEvidence {
+interface StackMatrixCompletionEvidence {
     alignmentConfidence: number;
     alignmentMethod: 'detected' | 'manual';
     alignmentVerified: boolean;
@@ -83,10 +83,7 @@ function canonicalColor(rgb: RGB | Rgb): CanonicalSrgbColor {
     };
 }
 
-export function matrixFoundationLayerThicknesses(
-    layerHeight: number,
-    firstLayerHeight: number
-): number[] {
+export function matrixFoundationLayerThicknesses(layerHeight: number, firstLayerHeight: number): number[] {
     // A new board starts with exactly one printable first layer. Do not add
     // structural or HD-derived layers: stored boards retain their own frozen
     // foundation schedule, while opacity is handled when applying evidence.

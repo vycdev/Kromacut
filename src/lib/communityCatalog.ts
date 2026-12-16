@@ -24,7 +24,7 @@ export const COMMUNITY_META_SCHEMA_VERSION = 1;
  */
 export const COMMUNITY_BASE_URL =
     'https://raw.githubusercontent.com/vycdev/Kromacut/refs/heads/develop/community/';
-export const COMMUNITY_INDEX_URL = `${COMMUNITY_BASE_URL}index.json`;
+const COMMUNITY_INDEX_URL = `${COMMUNITY_BASE_URL}index.json`;
 /** Where contributors read how to add a profile or palette. */
 export const COMMUNITY_GUIDE_URL =
     'https://github.com/vycdev/Kromacut/blob/develop/community/README.md';

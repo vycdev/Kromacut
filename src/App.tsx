@@ -1,4 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import React, {
+    lazy,
+    Suspense,
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    useTransition,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { referenceFilamentsFromPalettes } from './lib/filamentMatch';
 import { translateRuntimeMessage } from './lib/runtimeMessages';
@@ -28,12 +37,12 @@ import { RoundEdgesToolOptions } from './components/RoundEdgesToolOptions';
 import { useColorCleanup } from './hooks/useColorCleanup';
 import { useBorderTool } from './hooks/useBorderTool';
 import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
-import AdjustmentsPanel from './components/AdjustmentsPanel';
-import DeditherPanel from './components/DeditherPanel';
-import NozzlePreviewPanel from './components/NozzlePreviewPanel';
-import ImageResizePanel from './components/ImageResizePanel';
+import { AdjustmentsPanel } from './components/AdjustmentsPanel';
+import { DeditherPanel } from './components/DeditherPanel';
+import { NozzlePreviewPanel } from './components/NozzlePreviewPanel';
+import { ImageResizePanel } from './components/ImageResizePanel';
 import { ADJUSTMENT_DEFAULTS } from './lib/applyAdjustments';
-import SLIDER_DEFS from './lib/sliderDefs';
+import { SLIDER_DEFS } from './lib/sliderDefs';
 import ProjectControls from './components/ProjectControls';
 import { useProjectWorkspace } from './hooks/useProjectWorkspace';
 import { useProjectHistory, type HistoryNotice } from './hooks/useProjectHistory';
@@ -44,7 +53,7 @@ import { UnsavedProjectDialog } from './components/UnsavedProjectDialog';
 import { savePrintSettingsToStorage, type PrintSettings } from './lib/printSettingsStorage';
 import { useSwatches } from './hooks/useSwatches';
 import { useSwatchInspector } from './hooks/useSwatchInspector';
-import type { SwatchEntry } from './hooks/useSwatches';
+import type { SwatchEntry } from './types/workspace';
 import { useImageHistory } from './hooks/useImageHistory';
 import {
     settleTouchUpsBeforeCapture,
@@ -57,9 +66,9 @@ import { useImageImport, type ImageImportError } from './hooks/useImageImport';
 import { useQuantize } from './hooks/useQuantize';
 import { visiblePaletteGap, type AppliedPaletteGap } from './lib/paletteMapping';
 import { selectedPaletteColors } from './lib/paletteSelection';
-import Header from './components/Header';
-import ModeTabs from './components/ModeTabs';
-import PreviewActions from './components/PreviewActions';
+import { Header } from './components/Header';
+import { ModeTabs } from './components/ModeTabs';
+import { PreviewActions } from './components/PreviewActions';
 import { useDropzone } from './hooks/useDropzone';
 import { exportObjectToStlBlob } from './lib/exportStl';
 import { exportObjectTo3MFBlob } from './lib/export3mf';
@@ -72,7 +81,7 @@ import {
     scheduleAfterTwoAnimationFrames,
     type CancelDeferredWork,
 } from './lib/threeDWorkLifecycle';
-import ResizableSplitter from './components/ResizableSplitter';
+import { ResizableSplitter } from './components/ResizableSplitter';
 import { ControlsPanel } from './components/ControlsPanel';
 import { usePaletteManager } from './hooks/usePaletteManager';
 import { useFilamentMatch } from './hooks/useFilamentMatch';
@@ -87,8 +96,7 @@ import { AppNotificationCard } from './components/AppNotificationCard';
 import { useNotificationPreference } from './hooks/useAppNotifications';
 import { claimStarPrompt } from './lib/starPrompt';
 import ProgressOverlay from './components/ProgressOverlay';
-import DocsPage from './components/docs/DocsPage';
-import { defaultDocSlug } from './docs';
+import { defaultDocSlug } from './docs/defaultSlug';
 import { loadCameraMode, saveCameraMode } from './lib/cameraPrefs';
 import {
     loadPreviewColorMode,
@@ -118,6 +126,9 @@ import { Loader, X } from 'lucide-react';
 import { delay } from './lib/yield';
 import { BuildSettingsContext, useBuildSettingsStore } from './hooks/useBuildSettings';
 import { createBuildSettings } from './lib/buildSettings';
+
+// The guides, their diagrams and fonts load only when the docs open.
+const DocsPage = lazy(() => import('./components/docs/DocsPage'));
 
 function progressStepName(label: string) {
     const stepName = label.replace(/\.+$/, '').trim();
@@ -1087,7 +1098,15 @@ function App(): React.ReactElement | null {
                 />
                 {docsOpen && (
                     <div className="flex flex-1 min-h-0 w-full">
-                        <DocsPage />
+                        <Suspense
+                            fallback={
+                                <main className="flex flex-1 flex-col items-center justify-center p-6">
+                                    <p role="status">{t('public:docs.loading')}</p>
+                                </main>
+                            }
+                        >
+                            <DocsPage />
+                        </Suspense>
                     </div>
                 )}
                 <div

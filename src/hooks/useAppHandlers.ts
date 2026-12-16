@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { translate } from '../lib/i18n';
 import type { RefObject } from 'react';
-import type { CanvasPreviewHandle } from '../components/CanvasPreview';
+import type { CanvasPreviewHandle } from '../types/workspace';
 import type { SwatchEntry } from './useSwatches';
 import { clampProgress } from '../lib/progress';
 import { saveBlobToFile } from './saveBlobToFile';
@@ -13,7 +13,7 @@ import { recordHistoryOp } from '../lib/historySteps';
 import { mergeColor, parseRgbaHex, swatchRgba, type Rgba } from '../lib/colorMerge';
 import { delay, nextAnimationFrame } from '../lib/yield';
 
-export interface UseAppHandlersParams {
+interface UseAppHandlersParams {
     /**
      * Take the shared image-edit lock, as Quantize and Dedither do, so no other edit can land
      * while a swatch remap encodes. Returns null when another edit holds it.
@@ -464,5 +464,3 @@ export function useAppHandlers(params: UseAppHandlersParams) {
         onApplyColorReplacements,
     } as const;
 }
-
-export default useAppHandlers;

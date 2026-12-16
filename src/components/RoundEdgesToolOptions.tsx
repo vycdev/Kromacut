@@ -223,5 +223,3 @@ export const RoundEdgesToolOptions: React.FC<Props> = ({ round, disabled, onCanc
         </ShapeEdgeOptionsShell>
     );
 };
-
-export default RoundEdgesToolOptions;

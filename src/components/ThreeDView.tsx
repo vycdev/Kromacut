@@ -5,7 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import * as THREE from 'three';
 import * as SliderPrimitive from '@radix-ui/react-slider';
-import useThreeScene from '../hooks/useThreeScene';
+import { useThreeScene } from '../hooks/useThreeScene';
 import { normalizeHexColor as normalizeHexColorValue } from '../lib/colorUtils';
 import { KROMACUT_BUILD_EXPORT_MESHES, KROMACUT_SOURCE_IMAGE } from '../lib/export3mf';
 import type { RgbaRowSource } from '../lib/png';

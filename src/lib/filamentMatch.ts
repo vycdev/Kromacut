@@ -9,7 +9,17 @@ import { deltaE2000Lab, srgbChannelsToLab, type Lab } from './colorDifference.ts
 import { parseHexRgb } from './colorSpace.ts';
 import { toHex6 } from './colorUtils.ts';
 import { kebabSlug } from './nameUtils.ts';
-import type { CustomPalette, FilamentMaterial, ReferenceFilament } from '../types/index.ts';
+import type {
+    CustomPalette,
+    FilamentFilters,
+    FilamentMaterial,
+    FilamentSuggestion,
+    ReferenceFilament,
+    ResolvedFilamentChoice,
+} from '../types/index.ts';
+
+/** Defined in src/types so the shared types module never imports from lib. */
+export type { FilamentFilters, FilamentSuggestion, ResolvedFilamentChoice };
 
 /**
  * The matcher's catalog: every enabled color of the supplier palettes the user downloaded from
@@ -43,30 +53,11 @@ export function referenceFilamentsFromPalettes(
 /** How many suggestions the matcher shows for one image color. */
 export const FILAMENT_SUGGESTION_LIMIT = 10;
 
-export interface FilamentFilters {
-    /** Only this brand; null or undefined for every brand. */
-    brand?: string | null;
-    /** Only this material; null or undefined for every material. */
-    material?: FilamentMaterial | null;
-}
-
-export interface FilamentSuggestion {
-    filament: ReferenceFilament;
-    /** CIEDE2000 between the image color and the reference swatch. */
-    deltaE: number;
-}
-
 /**
  * Image color (`#rrggbb`, lowercase) → chosen filament's stable ID. IDs, never catalog
  * positions: reordering or extending the catalog must not change what a choice points at.
  */
 export type FilamentChoices = Record<string, string>;
-
-export interface ResolvedFilamentChoice {
-    /** Image color, `#rrggbb` lowercase. */
-    from: string;
-    filament: ReferenceFilament;
-}
 
 /** `#rrggbb` lowercase for a 6- or 8-digit hex (any alpha digits dropped); null otherwise. */
 export function normalizeImageHex(hex: string): string | null {

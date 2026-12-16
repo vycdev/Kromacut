@@ -14,52 +14,12 @@ import {
     type FilamentChoices,
     type FilamentFilters,
     type FilamentMatchState,
-    type FilamentSuggestion,
-    type ResolvedFilamentChoice,
 } from '../lib/filamentMatch';
-import type { ColorReplacementPreview, FilamentMaterial, ReferenceFilament } from '../types';
+import type { ColorReplacementPreview, ReferenceFilament } from '../types';
+import type { FilamentMatch } from '../types/workspace';
 
-export interface FilamentMatch {
-    /** Whether the matcher can be used right now. */
-    enabled: boolean;
-    /** The opaque image color whose suggestions are shown (`#rrggbb`), or null. */
-    openColor: string | null;
-    /** Opens the suggestions for an opaque image color and asks the panel to take focus. */
-    openFor: (hex: string) => void;
-    /**
-     * Counts `openFor` calls. The panel takes focus only when this grows, never because the
-     * suggestions reappear after crop mode, the guide or another pause.
-     */
-    focusRequest: number;
-    /** True once per new `focusRequest`, for whichever panel instance asks first. */
-    takeFocusRequest: () => boolean;
-    close: () => void;
-    filters: FilamentFilters;
-    setFilters: (filters: FilamentFilters) => void;
-    brands: string[];
-    materials: FilamentMaterial[];
-    /** The closest reference filaments for `openColor`, closest first. */
-    suggestions: FilamentSuggestion[];
-    /** Chosen filaments on this image, by stable filament ID. */
-    choices: ResolvedFilamentChoice[];
-    /** The filament chosen for an image color, if any. */
-    choiceFor: (hex: string) => ReferenceFilament | undefined;
-    /** Choose a filament for an image color; choosing the current one again clears it. */
-    toggle: (hex: string, filamentId: string) => void;
-    remove: (hex: string) => void;
-    clear: () => void;
-    /** Exact opaque image color (`#rrggbbff`) → filament RGB, for the preview and Apply. */
-    replacements: Record<string, string>;
-    /** The chosen filament colors, each hex once, for Save as palette. */
-    palette: { colors: string[]; names: string[] };
-    /**
-     * A touch-up or shape-edge tool covers the canvas, so the choices can't be previewed: Apply
-     * waits until the tool closes instead of baking in colors the user can't see.
-     */
-    previewPaused: boolean;
-    /** What the 2D canvas previews; null while nothing is chosen or the tools are paused. */
-    canvasPreview: ColorReplacementPreview | null;
-}
+/** Defined in src/types so components never import types from hooks. */
+export type { FilamentMatch };
 
 /**
  * The filament matcher's state, shared by the Image colors panel and the 2D canvas. Choices are

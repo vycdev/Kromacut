@@ -35,7 +35,7 @@ export function quantizeAlgorithmFor(name: string): QuantizeAlgorithm {
     return Object.hasOwn(ALGORITHMS, name) ? (name as QuantizeAlgorithm) : 'posterize';
 }
 
-export interface QuantizeRunOptions {
+interface QuantizeRunOptions {
     wasm?: WasmColorPasses;
     onAlgorithmProgress?: (fraction: number) => void;
     onAlgorithmDone?: () => Promise<void> | void;

@@ -63,7 +63,7 @@ export interface CalibrationTile {
 }
 
 /** Ordered profile filament, so 3MF slots line up with the user's AMS/machine. */
-export interface CalibrationProfileFilament {
+interface CalibrationProfileFilament {
     id: string;
     color: string;
     name: string;

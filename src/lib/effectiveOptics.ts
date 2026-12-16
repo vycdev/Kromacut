@@ -8,6 +8,10 @@ import { channelHds, channelHdsForSubstrate, quickFrontlitChannelHds } from './c
 import { deltaE2000 } from './colorDifference.ts';
 import { linearChannelToSrgb, parseHexRgb, srgbChannelToLinear } from './colorSpace.ts';
 import { fingerprintJson } from './fingerprint.ts';
+import type { EffectiveTransitionOptics } from '../types/index.ts';
+
+/** Defined in src/types so the shared types module never imports from lib. */
+export type { EffectiveTransitionOptics };
 
 export interface EffectiveOpticsFitSample {
     id: string;
@@ -35,17 +39,6 @@ export interface ResolvedEffectiveFilamentOptics {
     color: readonly [number, number, number];
     hdChannels: readonly [number, number, number];
     transmissionExponent: number;
-}
-
-/** One contiguous run, including its conservative continuation beyond measured support. */
-export interface EffectiveTransitionOptics {
-    color: readonly [number, number, number];
-    hdChannels: readonly [number, number, number];
-    transmissionExponent: number;
-    substrateHdMultiplier: number;
-    maxFittedThickness: number;
-    fallbackColor: readonly [number, number, number];
-    fallbackHdChannels: readonly [number, number, number];
 }
 
 interface RecipeRun {

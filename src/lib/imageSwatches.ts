@@ -6,15 +6,10 @@
 import { rgbToHsl } from './color.ts';
 import { formatHexRgb } from './colorSpace.ts';
 import { createCenterEdgeWeight } from './regionWeighting.ts';
+import type { ImageSwatchEntry } from '../types/index.ts';
 
-export interface ImageSwatchEntry {
-    hex: string;
-    a: number;
-    count: number;
-    centerWeight?: number;
-    edgeWeight?: number;
-    isTransparent?: boolean;
-}
+/** Defined in src/types so the shared types module never imports from lib. */
+export type { ImageSwatchEntry };
 
 export interface ImageSwatchScan {
     swatches: ImageSwatchEntry[];

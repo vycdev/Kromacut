@@ -31,7 +31,7 @@
 
 import { paletteColorLab } from './colorSpace.ts';
 
-export interface EdgeCleanOptions {
+interface EdgeCleanOptions {
     /** Cross-section half-width in pixels. */
     radius?: number;
     /** A core color needs at least this share of its pixels to be interior. */
@@ -59,7 +59,7 @@ export interface EdgeCleanOptions {
     lineFitMaxChromaExcess?: number;
 }
 
-export const EDGE_CLEAN_DEFAULTS: Required<EdgeCleanOptions> = {
+const EDGE_CLEAN_DEFAULTS: Required<EdgeCleanOptions> = {
     radius: 4,
     coreInteriorRatio: 0.12,
     coreMinInterior: 9,
@@ -144,7 +144,7 @@ const DIRS: readonly (readonly [number, number, number])[] = [
     [1, -1, Math.SQRT2],
 ];
 
-export interface EdgeAnalysis {
+interface EdgeAnalysis {
     /** Output palette index per pixel (-1 where the input pixel was not fully opaque). */
     out: Int32Array;
     /** Pixels per color in the input, before duplicates fold. */

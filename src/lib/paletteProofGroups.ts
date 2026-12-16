@@ -8,7 +8,7 @@ interface PaletteProofGroupRecord {
     };
 }
 
-export interface PaletteProofTargetGroup<T extends PaletteProofGroupRecord> {
+interface PaletteProofTargetGroup<T extends PaletteProofGroupRecord> {
     key: string;
     number: number;
     records: readonly T[];

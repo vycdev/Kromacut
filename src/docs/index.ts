@@ -14,7 +14,7 @@ export const docs: DocRecord[] = Object.entries(modules)
     .map(([sourcePath, content]) => createDocRecord(sourcePath, String(content)))
     .sort((a, b) => a.meta.order - b.meta.order || a.meta.title.localeCompare(b.meta.title));
 
-export const defaultDocSlug = docs[0]?.meta.slug ?? 'overview';
+export { defaultDocSlug } from './defaultSlug';
 
 // Only the requested guide is loaded; eleven translated libraries never enter the workspace bundle.
 const translatedModules = import.meta.glob('../locales/*/docs/*.md', {

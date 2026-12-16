@@ -9,8 +9,7 @@ import { CollapsibleCard } from '@/components/CollapsibleCard';
 import { Pipette, X } from 'lucide-react';
 import { Popover, PopoverAnchor } from '@/components/ui/popover';
 import { SwatchMergePopover } from '@/components/SwatchMergePopover';
-import type { SwatchInspector } from '@/hooks/useSwatchInspector';
-import type { FilamentMatch } from '@/hooks/useFilamentMatch';
+import type { FilamentMatch, SwatchInspector } from '@/types/workspace';
 import { FilamentMatchPanel } from '@/components/FilamentMatchPanel';
 import {
     formatShare,

@@ -229,5 +229,3 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
 );
 
 AdjustmentsPanel.displayName = 'AdjustmentsPanel';
-
-export default AdjustmentsPanel;

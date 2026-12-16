@@ -1,14 +1,12 @@
 import { useImageEditGuard } from './useImageEditGuard';
 import { useEffect, useRef } from 'react';
-import { quantizeAlgorithmFor, type QuantizeOp } from '../lib/quantizeImage';
+import type { QuantizeOp } from '../lib/quantizeImage';
+import { resolveQuantizeApply, type QuantizeTarget } from '../lib/quantizeApply';
 import { createQuantizeRunner, type QuantizeRunnerDeps } from '../lib/quantizeClient';
 import { recordHistoryOp } from '../lib/historySteps';
 import { colorPassesForApply, type WasmColorPasses } from '../lib/colorPassesWasm';
 import { getWasmEnabled } from '../lib/experimentalFeatures';
 import { loadWasmKernels, retireWasmKernels } from '../lib/wasmKernels';
-import { ALL_BUILTIN_PALETTES } from '../data/palettes';
-import { enabledColors } from '../lib/paletteManager';
-import { selectedPaletteColors } from '../lib/paletteSelection';
 import type { CustomPalette } from '../types';
 import { decodeImage } from '../lib/decodeImage';
 import {
@@ -20,7 +18,6 @@ import {
 import type { CanvasPreviewHandle } from '../components/CanvasPreview';
 import { canvasToPngBlob } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
-import { autoAlgorithmWeight } from '../lib/algorithmWeight';
 import type { AppliedPaletteGap } from '../lib/paletteMapping';
 import { yieldToEventLoop } from '../lib/yield';
 
@@ -88,11 +85,6 @@ const ALGORITHM_LABELS: Record<QuantizeOp['algorithm'], string> = {
     none: 'Preparing source colors',
     posterize: 'Posterizing colors',
 };
-
-/** Where the quantized colors end up: a palette, or Auto's count. */
-type QuantizeTarget =
-    | { kind: 'fixed-palette'; colors: string[] }
-    | { kind: 'auto'; finalColors: number };
 
 function quantizePostLabel(target: QuantizeTarget) {
     if (target.kind === 'fixed-palette') return 'Mapping to selected palette';
@@ -173,28 +165,17 @@ export function useQuantize({
         bump(0.1);
         await yieldFrame();
         if (!current()) return;
-        // Resolve the target first: it decides the intermediate palette size (Algorithm Weight),
-        // which is chosen automatically rather than set by the user. The checked palettes map to
-        // their enabled colors combined; when none can be found or none has enabled colors, the
-        // Apply falls back to Auto's count.
-        const paletteIds = selectedPaletteIds;
-        const namedPaletteColors = selectedPaletteColors(paletteIds, [
-            ...ALL_BUILTIN_PALETTES,
-            ...customPalettes.map((p) => ({ id: p.id, colors: enabledColors(p) })),
-        ]);
-        const target: QuantizeTarget =
-            namedPaletteColors.length > 0
-                ? { kind: 'fixed-palette', colors: namedPaletteColors }
-                : { kind: 'auto', finalColors };
-        const weight = autoAlgorithmWeight(
+        // The target decides the intermediate palette size (Algorithm Weight); see
+        // resolveQuantizeApply.
+        const { target, op } = resolveQuantizeApply({
             algorithm,
-            target.kind === 'fixed-palette'
-                ? { kind: 'fixed-palette' }
-                : { kind: 'auto', finalColors: target.finalColors }
-        );
+            finalColors,
+            selectedPaletteIds,
+            customPalettes,
+            keepDetail,
+        });
         // Algorithm progress maps from 0.10 to 0.65.
-        const resolvedAlgorithm = quantizeAlgorithmFor(algorithm);
-        const algorithmLabel = ALGORITHM_LABELS[resolvedAlgorithm];
+        const algorithmLabel = ALGORITHM_LABELS[op.algorithm];
         const algoEnd = quantizeAlgorithmProgress(1);
         const algoProgress = (f: number) => {
             reportStep(2, algorithmLabel, f);
@@ -210,15 +191,6 @@ export function useQuantize({
             bump(quantizePostProgress(f));
         };
         const swatchLabel = 'Collecting final swatches';
-        const op: QuantizeOp = {
-            type: 'quantize',
-            algorithm: resolvedAlgorithm,
-            weight,
-            target:
-                target.kind === 'auto'
-                    ? { kind: 'auto', finalColors: target.finalColors }
-                    : { kind: 'palette', colors: target.colors, keepDetail },
-        };
         // The passes and the swatch count run in the quantize worker (or here, without one).
         runnerRef.current ??= createQuantizeRunner(quantizeRunnerDeps);
         const quantized = await runnerRef.current.run({
@@ -277,7 +249,7 @@ export function useQuantize({
         onPaletteGap?.(
             target.kind === 'fixed-palette' && measured.gap
                 ? {
-                      paletteIds,
+                      paletteIds: selectedPaletteIds,
                       colors: target.colors,
                       imageSrc: url,
                       gap: measured.gap,

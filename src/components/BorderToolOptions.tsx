@@ -253,5 +253,3 @@ export const BorderToolOptions: React.FC<Props> = ({ border, disabled, onCancel 
         </ShapeEdgeOptionsShell>
     );
 };
-
-export default BorderToolOptions;

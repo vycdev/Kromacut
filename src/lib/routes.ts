@@ -10,7 +10,7 @@ export const AWARDS_PATH = '/awards';
 
 export const HAS_LAUNCHED_STORAGE_KEY = STORAGE_KEYS.hasLaunched;
 
-export type AppRoute = 'landing' | 'app' | 'docs' | 'privacy' | 'terms' | 'awards' | 'not-found';
+type AppRoute = 'landing' | 'app' | 'docs' | 'privacy' | 'terms' | 'awards' | 'not-found';
 
 /** Only our exact published locale prefixes are routes, never arbitrary language-like slugs. */
 export function languageFromPath(pathname: string): AppLanguage | undefined {

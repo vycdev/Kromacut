@@ -1,4 +1,4 @@
-export const PALETTE_PROOF_TARGET_IMAGE_MAX_DIMENSION = 900;
+const PALETTE_PROOF_TARGET_IMAGE_MAX_DIMENSION = 900;
 
 export function paletteProofRgbKey(red: number, green: number, blue: number): number {
     return ((red & 0xff) << 16) | ((green & 0xff) << 8) | (blue & 0xff);

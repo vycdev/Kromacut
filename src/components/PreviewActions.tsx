@@ -36,7 +36,7 @@ import {
     Type,
 } from 'lucide-react';
 
-export interface PreviewActionsProps {
+interface PreviewActionsProps {
     mode: '2d' | '3d';
     canUndo: boolean;
     canRedo: boolean;
@@ -738,5 +738,3 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
         </div>
     );
 };
-
-export default PreviewActions;

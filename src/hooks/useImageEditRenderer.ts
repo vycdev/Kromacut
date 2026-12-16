@@ -5,7 +5,7 @@ import type { ImageEditSnapshot } from '../types/imageEditing';
 
 type Preview = HTMLCanvasElement;
 /** Live adjustments plus optional color replacements and thresholds, as the image worker takes them. */
-export type ImageEdit = Omit<ImageEditSnapshot, 'bitmap'>;
+type ImageEdit = Omit<ImageEditSnapshot, 'bitmap'>;
 
 function releasePreview(image: Preview | undefined) {
     if (image) image.width = image.height = 1;

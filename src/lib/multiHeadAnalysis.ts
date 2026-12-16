@@ -60,7 +60,7 @@ export interface WindowFilament {
     td: number | CalibrationRgb;
 }
 
-export interface PixelData {
+interface PixelData {
     targetRgb: RGB;
     /** Index of the printer layer this swatch maps to. */
     layerIdx: number;
@@ -108,7 +108,7 @@ export function findLayerIdxAtHeight(layers: PrinterLayer[], h: number): number 
     return Math.max(0, layers.length - 1);
 }
 
-export interface ColorStackState {
+interface ColorStackState {
     color: RGB;
     runBackground: RGB;
     run: PrinterLayer;

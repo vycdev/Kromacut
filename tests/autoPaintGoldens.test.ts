@@ -8,6 +8,7 @@ import {
     migrateGoldenFixtureFilament,
 } from './autoPaintGoldenFixtures.ts';
 import { generateAutoLayers } from '../src/lib/autoPaint.ts';
+import { slowTest } from './helpers/slowTest.ts';
 
 interface AutoPaintGolden {
     filamentOrder: string[];
@@ -74,7 +75,7 @@ test('golden fixtures migrate hiding distance only across the v1 to v2 boundary'
     assert.equal(migrateGoldenFixtureFilament(3, filament).td, 5);
 });
 
-test('seeded auto-paint stack goldens stay deliberate', async (t: TestContext) => {
+test('seeded auto-paint stack goldens stay deliberate', slowTest, async (t: TestContext) => {
     const expected = JSON.parse(readFileSync(goldenPath, 'utf8')) as Record<string, AutoPaintGolden>;
     const scenarios = autoPaintGoldenScenarios();
     assert.deepEqual(Object.keys(expected).sort(), scenarios.map((scenario) => scenario.name).sort());

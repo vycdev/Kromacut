@@ -10,7 +10,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import type { FilamentMatch } from '@/hooks/useFilamentMatch';
+import type { FilamentMatch } from '@/types/workspace';
 import type { FilamentMaterial } from '@/types';
 
 interface Props {

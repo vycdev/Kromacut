@@ -19,9 +19,9 @@ import { deditherJob } from './useDeditherWorker';
 import { quantizeRunnerDeps } from './useQuantize';
 import { shapeEdgesJob } from './useShapeEdgesWorker';
 
-export type ReplayClient = ReturnType<typeof createImageEditingClient>;
+type ReplayClient = ReturnType<typeof createImageEditingClient>;
 
-export interface ReplaySession {
+interface ReplaySession {
     client: ReplayClient;
     signal: AbortSignal;
     /** Started by the first quantize step the session replays. */

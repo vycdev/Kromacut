@@ -51,7 +51,7 @@ function keyboardFocus(e: React.FocusEvent<HTMLElement>) {
     }
 }
 
-export interface SwatchHandlers {
+interface SwatchHandlers {
     onPick: (s: PanelSwatch) => void;
     onHover: (key: string | null) => void;
     onFocusSwatch: (key: string | null) => void;
