@@ -269,9 +269,9 @@ function counting(real: ColorPassWasm) {
             super(keys, values, maxPixels);
             used.lookups++;
         }
-        static compactFor(len: number, maxPixels: number) {
+        static compactFor(len: number, maxPixels: number, seed?: number) {
             used.lookups++;
-            return real.ColorLookup.compactFor!(len, maxPixels);
+            return real.ColorLookup.compactFor!(len, maxPixels, seed);
         }
     }
     class KMeans extends real.KMeans {

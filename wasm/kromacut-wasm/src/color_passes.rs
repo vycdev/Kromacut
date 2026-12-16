@@ -20,6 +20,18 @@ pub const MAX_COMPACT_COLORS: usize = 1 << 21;
 /// The most distinct replacement colors of a compact lookup.
 const MAX_COMPACT_VALUES: usize = 256;
 
+/// Past this many probes for one key, the tables JavaScript fills from image colors give up on
+/// it: a compact lookup is not built (JavaScript recolors instead), and a handed-over color goes
+/// over one pixel at a time. They hash with a random multiplier, so no image is likely to come
+/// near it; it bounds the work of one that does.
+const MAX_PROBES: usize = 64;
+
+/// The odd multiplier of a table hashed with a random `seed`: multiply-shift hashing, whose
+/// collisions an image cannot be made for without knowing the seed.
+fn multiplier(seed: u32) -> u32 {
+    (seed ^ 0x9e37_79b1) | 1
+}
+
 /// Marks an unused slot or a run with no color yet; no packed color has its top byte set.
 const EMPTY: u32 = u32::MAX;
 const EMPTY_SLOT: u64 = u64::MAX;
@@ -142,6 +154,7 @@ pub struct Handed {
     /// key's index in `counts` in the top 32. A slot from another generation is empty.
     slots: Vec<u64>,
     generation: u64,
+    mul: u32,
 }
 
 impl Default for Handed {
@@ -152,11 +165,18 @@ impl Default for Handed {
 
 impl Handed {
     pub fn new() -> Self {
+        Self::with_seed(0)
+    }
+
+    /// Hashing with a random `seed` (see `multiplier`).
+    pub fn with_seed(seed: u32) -> Self {
         Self {
             keys: Vec::new(),
             counts: Vec::new(),
             slots: Vec::new(),
-            generation: 0,
+            // Never 0, the generation of a zeroed slot.
+            generation: 1,
+            mul: multiplier(seed),
         }
     }
 
@@ -177,11 +197,12 @@ impl Handed {
             self.slots = vec![0; HANDED_SLOTS];
         }
         let mask = HANDED_SLOTS - 1;
-        let mut i =
-            (key.wrapping_mul(0x9e37_79b1) >> (32 - HANDED_SLOTS.trailing_zeros())) as usize;
-        loop {
+        let mut i = (key.wrapping_mul(self.mul) >> (32 - HANDED_SLOTS.trailing_zeros())) as usize;
+        for _ in 0..MAX_PROBES {
             let slot = self.slots[i];
             if (slot >> 24) & 0xff != self.generation {
+                // Once one color has gone over on its own, every later new color does too, so
+                // the counted colors stay first.
                 let counted = self.counts.len();
                 if counted == self.keys.len() && counted < HANDED_COLORS {
                     self.slots[i] =
@@ -197,6 +218,9 @@ impl Handed {
             }
             i = (i + 1) & mask;
         }
+        // Counted colors sit within MAX_PROBES of their slot, so this one is not counted: it
+        // goes over on its own, and stops further counting this chunk.
+        self.keys.push(key);
     }
 }
 
@@ -252,7 +276,8 @@ impl Histogram {
     /// caller to count.
     pub fn add(&mut self, rgba: &[u8], handed: &mut Handed) {
         let pixels = rgba.as_chunks::<4>().0;
-        let rest = if self.last_index == MISS || self.keys.len() == MAX_COLORS {
+        // Full only once a color past the first `MAX_COLORS` shows up.
+        let rest = if !self.held.is_empty() {
             pixels
         } else {
             match self.add_until_full(pixels) {
@@ -392,11 +417,12 @@ struct CompactMap {
     /// Keys the table is sized for; it holds no more.
     capacity: usize,
     len: usize,
+    mul: u32,
 }
 
 impl CompactMap {
-    /// An empty map for up to `len` keys.
-    fn with_len(len: usize) -> Self {
+    /// An empty map for up to `len` keys, hashing with a random `seed` (see `multiplier`).
+    fn with_len(len: usize, seed: u32) -> Self {
         let mut bits = 10;
         while (len * 2) > (1 << bits) {
             bits += 1;
@@ -409,11 +435,13 @@ impl CompactMap {
             indices: ColorMap::new(),
             capacity: len,
             len: 0,
+            mul: multiplier(seed),
         }
     }
 
     /// Maps `keys[i]` to `values[i]`, after the keys inserted so far; false, with the map left
-    /// unusable, once there are more than 256 distinct values.
+    /// unusable, once there are more than 256 distinct values, or a key needs more than
+    /// `MAX_PROBES` probes.
     fn insert(&mut self, keys: &[u32], values: &[u32]) -> bool {
         assert_eq!(keys.len(), values.len(), "a value for every key");
         self.len += keys.len();
@@ -440,32 +468,34 @@ impl CompactMap {
                 };
                 last = (value, index);
             }
-            self.set(key, last.1);
+            if !self.set(key, last.1) {
+                return false;
+            }
         }
         true
     }
 
     #[inline]
     fn slot(&self, key: u32) -> usize {
-        (key.wrapping_mul(0x9e37_79b1) >> self.shift) as usize
+        (key.wrapping_mul(self.mul) >> self.shift) as usize
     }
 
-    fn set(&mut self, key: u32, index: u8) {
+    /// False when `key` would need more than `MAX_PROBES` probes.
+    fn set(&mut self, key: u32, index: u8) -> bool {
         if key == 0xff_ffff {
             self.white = Some(index);
-            return;
+            return true;
         }
         let mask = self.slots.len() - 1;
         let entry = key | (u32::from(index) << 24);
-        let mut i = self.slot(key);
-        loop {
+        for i in (self.slot(key)..).take(MAX_PROBES) {
             let slot = &mut self.slots[i & mask];
             if *slot == EMPTY || *slot & 0xff_ffff == key {
                 *slot = entry;
-                return;
+                return true;
             }
-            i += 1;
         }
+        false
     }
 
     #[inline(always)]
@@ -474,8 +504,8 @@ impl CompactMap {
             return self.white.map(|i| self.palette[usize::from(i)]);
         }
         let mask = self.slots.len() - 1;
-        let mut i = self.slot(key);
-        loop {
+        // Every key sits within MAX_PROBES of its slot.
+        for i in (self.slot(key)..).take(MAX_PROBES) {
             let slot = self.slots[i & mask];
             if slot == EMPTY {
                 return None;
@@ -483,8 +513,8 @@ impl CompactMap {
             if slot & 0xff_ffff == key {
                 return Some(self.palette[(slot >> 24) as usize]);
             }
-            i += 1;
         }
+        None
     }
 }
 
@@ -541,23 +571,25 @@ pub struct CompactLookup {
 
 impl CompactLookup {
     /// An empty lookup for up to `len` keys (at most `MAX_COMPACT_COLORS`), filled with `insert`
-    /// a part at a time, so the caller never needs every key and value in memory at once.
-    pub fn with_len(len: usize) -> Self {
+    /// a part at a time, so the caller never needs every key and value in memory at once. It
+    /// hashes with a random `seed` (see `multiplier`).
+    pub fn with_len(len: usize, seed: u32) -> Self {
         assert!(len <= MAX_COMPACT_COLORS, "at most MAX_COMPACT_COLORS keys");
         Self {
-            map: CompactMap::with_len(len),
+            map: CompactMap::with_len(len, seed),
         }
     }
 
     /// Adds `keys[i]` → `values[i]` after the keys added so far (a later duplicate key wins);
-    /// false, with the lookup left unusable, once `values` has more than 256 distinct colors.
+    /// false, with the lookup left unusable, once `values` has more than 256 distinct colors, or
+    /// a key needs more than `MAX_PROBES` probes.
     pub fn insert(&mut self, keys: &[u32], values: &[u32]) -> bool {
         self.map.insert(keys, values)
     }
 
     /// The whole lookup at once; None when `values` has more than 256 distinct colors.
     pub fn new(keys: &[u32], values: &[u32]) -> Option<Self> {
-        let mut lookup = Self::with_len(keys.len());
+        let mut lookup = Self::with_len(keys.len(), 0);
         lookup.insert(keys, values).then_some(lookup)
     }
 
@@ -704,6 +736,82 @@ mod tests {
         keys.iter()
             .flat_map(|&k| [(k >> 16) as u8, (k >> 8) as u8, k as u8, 255])
             .collect()
+    }
+
+    /// Keys that a table of `bits` hashed with `seed` puts in its first few slots.
+    fn colliding(seed: u32, bits: u32, count: usize) -> Vec<u32> {
+        let mul = multiplier(seed);
+        (0..0x100_0000u32)
+            .filter(|k| k.wrapping_mul(mul) >> (32 - bits) < 8)
+            .take(count)
+            .collect()
+    }
+
+    #[test]
+    fn colliding_handed_colors_stop_being_counted_after_max_probes() {
+        let keys: Vec<u32> = colliding(0, HANDED_SLOTS.trailing_zeros(), 200)
+            .into_iter()
+            .filter(|&k| k >= MAX_COLORS as u32)
+            .take(150)
+            .collect();
+        let mut pixels = keys.clone();
+        pixels.extend(&keys);
+        let mut h = full_histogram();
+        let mut handed = Handed::new();
+        handed.clear();
+        h.add(&rgba_of(&pixels), &mut handed);
+        // Some colors went over on their own, but every pixel is counted once, in order.
+        assert!(handed.counts.len() < keys.len());
+        assert_eq!(handed_map(&handed), counted(&pixels));
+        // Another seed spreads them out and counts them all.
+        let mut seeded = Handed::with_seed(0x1234_5679);
+        seeded.clear();
+        h.add(&rgba_of(&pixels), &mut seeded);
+        assert_eq!(seeded.counts.len(), keys.len());
+        assert_eq!(handed_map(&seeded), counted(&pixels));
+    }
+
+    #[test]
+    fn a_compact_lookup_refuses_colliding_keys_past_max_probes() {
+        let keys = colliding(0, 10, 100);
+        let values: Vec<u32> = keys.iter().map(|&k| k & 0xff).collect();
+        assert!(CompactLookup::new(&keys, &values).is_none());
+        let mut seeded = CompactLookup::with_len(keys.len(), 0x1234_5679);
+        assert!(seeded.insert(&keys, &values));
+        let mut px = every_pixel(&keys);
+        seeded.apply(&mut px, KEEP);
+        let mut wide = every_pixel(&keys);
+        Lookup::new(&keys, &values).apply(&mut wide, KEEP);
+        assert_eq!(px, wide);
+    }
+
+    #[test]
+    fn a_histogram_with_exactly_max_colors_stays_in_its_first_mode() {
+        let mut h = full_histogram();
+        let mut handed = Handed::new();
+        h.add(
+            &[0, 0, 0, 0, 0, 0, 1, 255, 0xff, 0xff, 0xff, 0],
+            &mut handed,
+        );
+        assert!(h.held.is_empty());
+        assert!(handed.keys.is_empty());
+        // The first color past them changes that.
+        h.add(&[0x80, 0, 0, 255], &mut handed);
+        assert!(!h.held.is_empty());
+        assert_eq!(handed.keys, vec![0x80_0000]);
+    }
+
+    #[test]
+    fn a_new_handed_table_holds_no_colors() {
+        // Black, whose slot would read as a zeroed one, without a `clear` first.
+        let mut h = full_histogram();
+        let mut handed = Handed::new();
+        h.add(&rgba_of(&[0x80_0000, 0x80_0000]), &mut handed);
+        let mut zero = Handed::new();
+        zero.push(0);
+        zero.push(0);
+        assert_eq!((zero.keys, zero.counts), (vec![0], vec![2]));
+        assert_eq!((handed.keys, handed.counts), (vec![0x80_0000], vec![2]));
     }
 
     #[test]
@@ -917,7 +1025,8 @@ mod tests {
         let keys: Vec<u32> = (0..5000u32).map(|i| i * 2654 % 0x100_0000).collect();
         let values: Vec<u32> = (0..5000u32).map(|i| (i % 200) * 0x10101).collect();
         let whole = CompactLookup::new(&keys, &values).unwrap();
-        let mut parts = CompactLookup::with_len(keys.len());
+        // Another seed hashes differently and maps the same.
+        let mut parts = CompactLookup::with_len(keys.len(), 0xdead_beef);
         for (k, v) in keys.chunks(777).zip(values.chunks(777)) {
             assert!(parts.insert(k, v));
         }
@@ -927,7 +1036,7 @@ mod tests {
         parts.apply(&mut b, KEEP);
         assert_eq!(a, b);
         // The 257th distinct value, in a later part, is refused.
-        let mut over = CompactLookup::with_len(300);
+        let mut over = CompactLookup::with_len(300, 7);
         let ks: Vec<u32> = (0..300).collect();
         assert!(over.insert(&ks[..200], &ks[..200]));
         assert!(!over.insert(&ks[200..], &ks[200..]));

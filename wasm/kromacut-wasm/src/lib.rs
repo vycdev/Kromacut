@@ -90,12 +90,13 @@ pub struct ColorHistogram {
 
 #[wasm_bindgen]
 impl ColorHistogram {
+    /// `seed` picks the hashing of the colors it hands over; any value counts the same.
     #[wasm_bindgen(constructor)]
-    pub fn new(max_pixels: u32) -> ColorHistogram {
+    pub fn new(max_pixels: u32, seed: u32) -> ColorHistogram {
         ColorHistogram {
             histogram: color_passes::Histogram::new(),
             chunk: Chunk::new(max_pixels),
-            handed: color_passes::Handed::new(),
+            handed: color_passes::Handed::with_seed(seed),
         }
     }
 
@@ -170,11 +171,12 @@ impl ColorLookup {
     }
 
     /// An empty lookup for up to `len` keys (at most `MAX_COMPACT_COLORS`) onto at most 256
-    /// distinct colors, in a smaller table. JavaScript fills it with `insert` a part at a time.
+    /// distinct colors, in a smaller table. JavaScript fills it with `insert` a part at a time;
+    /// `seed` picks its hashing, and any value gives the same result.
     #[wasm_bindgen(js_name = compactFor)]
-    pub fn compact_for(len: u32, max_pixels: u32) -> ColorLookup {
+    pub fn compact_for(len: u32, max_pixels: u32, seed: u32) -> ColorLookup {
         ColorLookup {
-            lookup: LookupTable::Compact(color_passes::CompactLookup::with_len(len as usize)),
+            lookup: LookupTable::Compact(color_passes::CompactLookup::with_len(len as usize, seed)),
             chunk: Chunk::new(max_pixels),
         }
     }

@@ -59,14 +59,18 @@ export interface WasmKMeans {
 /** An initialized kernel module: its memory and the color pass classes. */
 export interface ColorPassWasm {
     memory: WebAssembly.Memory;
-    ColorHistogram: new (maxPixels: number) => WasmColorHistogram;
+    /**
+     * `seed` picks the hashing of the colors it hands over; any seed counts the same, and
+     * packages built before #68's round 2 ignore it.
+     */
+    ColorHistogram: new (maxPixels: number, seed?: number) => WasmColorHistogram;
     ColorLookup: {
         new (keys: Uint32Array, values: Uint32Array, maxPixels: number): WasmColorLookup;
         /**
          * An empty lookup for `len` keys onto at most 256 distinct colors, filled with `insert`.
          * Absent before #68's round 2.
          */
-        compactFor?(len: number, maxPixels: number): WasmColorLookup;
+        compactFor?(len: number, maxPixels: number, seed?: number): WasmColorLookup;
     };
     KMeans: new (len: number, weight: number, seed: number) => WasmKMeans;
     /** Absent from a package built before the Median Cut kernel. */
@@ -130,6 +134,14 @@ function release(instance: { free(): void }) {
     }
 }
 
+/**
+ * A random seed for a kernel table that JavaScript fills from image colors. Its hashing then
+ * cannot be predicted, so no image can make its lookups slow; any seed gives the same result.
+ */
+function hashSeed() {
+    return (Math.random() * 0x1_0000_0000) >>> 0;
+}
+
 function bytesOf(rgba: Uint8ClampedArray) {
     return new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength);
 }
@@ -157,7 +169,10 @@ export async function wasmColorHistogram(
     let histogram: WasmColorHistogram | undefined;
     try {
         try {
-            histogram = new wasm.ColorHistogram(Math.min(total, COLOR_PASS_CHUNK_PIXELS));
+            histogram = new wasm.ColorHistogram(
+                Math.min(total, COLOR_PASS_CHUNK_PIXELS),
+                hashSeed()
+            );
         } catch (error) {
             throw new WasmPassError(0, error);
         }
@@ -284,17 +299,24 @@ export async function wasmApplyLookup(
                 lookup = new wasm.ColorLookup(keys, values, maxPixels);
             } else {
                 if (typeof wasm.ColorLookup.compactFor !== 'function') return false;
-                lookup = wasm.ColorLookup.compactFor(keys.length, maxPixels);
-                // A part at a time, so the keys and values never sit beside the table whole.
-                for (let at = 0; at < keys.length; at += COLOR_PASS_CHUNK_PIXELS) {
-                    const end = Math.min(keys.length, at + COLOR_PASS_CHUNK_PIXELS);
-                    if (!lookup.insert!(keys.subarray(at, end), values.subarray(at, end))) {
-                        return false;
-                    }
-                }
+                lookup = wasm.ColorLookup.compactFor(keys.length, maxPixels, hashSeed());
             }
         } catch (error) {
             throw new WasmPassError(done, error);
+        }
+        if (keys.length > COLOR_PASS_MAX_COLORS) {
+            // A part at a time, so the keys and values never sit beside the table whole.
+            for (let at = 0; at < keys.length; at += COLOR_PASS_CHUNK_PIXELS) {
+                const end = Math.min(keys.length, at + COLOR_PASS_CHUNK_PIXELS);
+                let filled: boolean;
+                try {
+                    filled = lookup.insert!(keys.subarray(at, end), values.subarray(at, end));
+                } catch (error) {
+                    throw new WasmPassError(done, error);
+                }
+                if (!filled) return false;
+                await tick?.(0);
+            }
         }
         while (done < total) {
             const pixels = Math.min(COLOR_PASS_CHUNK_PIXELS, total - done);
