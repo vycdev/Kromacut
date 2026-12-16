@@ -4,12 +4,27 @@ import { deduplicateName } from './nameUtils.ts';
 import { toHex6 } from './colorUtils.ts';
 import { normalizePaletteSelection } from './paletteSelection.ts';
 
+/**
+ * Palette record versions. Each change so far has been additive, so no migration runs on load:
+ * - v1: id, name and colors.
+ * - v2: optional `disabledColors` (and later `colorNames` and `supplier`); a v1 palette loads with
+ *   every color enabled.
+ * A palette keeps the version and any fields it was stored with, so a newer build's palette is
+ * saved back with them rather than downgraded.
+ */
 export const CURRENT_PALETTE_VERSION = 2;
 
 const PALETTES_STORAGE_KEY = 'kromacut.palettes';
 const LAST_PALETTE_KEY = 'kromacut.palettes.lastId';
 const SELECTED_PALETTE_KEY = 'kromacut.palettes.selected';
 const SELECTED_PALETTE_IDS_KEY = 'kromacut.palettes.selectedIds';
+/** Where stored palettes that could not be parsed are kept before a save replaces them. */
+export const UNREADABLE_PALETTES_KEY = 'kromacut.palettes.unreadable';
+
+/** Stored entries the last load could not read; saving keeps them rather than dropping them. */
+let unreadablePaletteEntries: unknown[] = [];
+/** Stored text the last load could not parse as a list; backed up before the next save. */
+let unreadablePalettesRaw: string | null = null;
 
 /* ---------------------------------------------------------------------------
  * localStorage helpers
@@ -95,21 +110,49 @@ export function enabledColors(palette: CustomPalette): string[] {
     return palette.colors.filter((_, i) => !disabled.has(i));
 }
 
+/** A stored palette this build can use, or null. Optional fields are normalized afterwards. */
+function readStoredPalette(value: unknown): CustomPalette | null {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const palette = value as Record<string, unknown>;
+    if (
+        typeof palette.id !== 'string' ||
+        typeof palette.name !== 'string' ||
+        !Array.isArray(palette.colors) ||
+        !palette.colors.every((color) => typeof color === 'string')
+    ) {
+        return null;
+    }
+    return palette as unknown as CustomPalette;
+}
+
+/**
+ * The stored custom palettes. An entry that cannot be read is skipped and kept aside, and stored
+ * text that is not a list is kept aside whole, so the next save never loses them.
+ */
 export function loadCustomPalettes(reservedIds?: Set<string>): CustomPalette[] {
+    unreadablePaletteEntries = [];
+    unreadablePalettesRaw = null;
     try {
         const raw = localStorage.getItem(PALETTES_STORAGE_KEY);
         if (!raw) return [];
-        const parsed = JSON.parse(raw) as CustomPalette[];
-        if (!Array.isArray(parsed)) return [];
+        let parsed: unknown;
+        try {
+            parsed = JSON.parse(raw);
+        } catch {
+            parsed = undefined;
+        }
+        if (!Array.isArray(parsed)) {
+            unreadablePalettesRaw = raw;
+            return [];
+        }
         let migrated = false;
         const reassignedPaletteIds = new Map<string, string>();
         const palettes = parsed
-            .filter(
-                (p) =>
-                    typeof p.id === 'string' &&
-                    typeof p.name === 'string' &&
-                    Array.isArray(p.colors)
-            )
+            .flatMap((entry: unknown) => {
+                const palette = readStoredPalette(entry);
+                if (!palette) unreadablePaletteEntries.push(entry);
+                return palette ? [palette] : [];
+            })
             // A reserved (built-in) id in storage would shadow the built-in and
             // be undeletable — re-assign such palettes a fresh user id. Supplier
             // (`sup_`) ids are no longer built in: downloaded community palettes keep them.
@@ -152,10 +195,21 @@ export function loadCustomPalettes(reservedIds?: Set<string>): CustomPalette[] {
     }
 }
 
-/** Persist custom palettes, returning false when browser storage rejects the write. */
+/**
+ * Persist custom palettes, returning false when browser storage rejects the write. Stored entries
+ * the last load could not read are written back after them, and stored text it could not parse is
+ * first copied to `UNREADABLE_PALETTES_KEY`.
+ */
 export function saveCustomPalettes(palettes: CustomPalette[]): boolean {
     try {
-        localStorage.setItem(PALETTES_STORAGE_KEY, JSON.stringify(palettes));
+        if (unreadablePalettesRaw !== null) {
+            localStorage.setItem(UNREADABLE_PALETTES_KEY, unreadablePalettesRaw);
+            unreadablePalettesRaw = null;
+        }
+        localStorage.setItem(
+            PALETTES_STORAGE_KEY,
+            JSON.stringify([...palettes, ...unreadablePaletteEntries])
+        );
         return true;
     } catch {
         return false;

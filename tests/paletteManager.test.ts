@@ -15,6 +15,7 @@ import {
     normalizeDisabledColors,
     saveCustomPalettes,
     saveSelectedPaletteIds,
+    UNREADABLE_PALETTES_KEY,
     updateCustomPalette,
 } from '../src/lib/paletteManager.ts';
 import { toHex6 } from '../src/lib/colorUtils.ts';
@@ -539,4 +540,62 @@ test('toHex6 handles hex shorthand, full hex, and hsl strings', () => {
     assert.equal(toHex6('hsl(120, 100%, 50%)'), '#00FF00');
     assert.equal(toHex6('rebeccapurple'), null);
     assert.equal(toHex6(''), null);
+});
+
+testWithStorage(
+    'a bad stored palette is skipped and kept when the list is saved again',
+    (storage) => {
+        const good = makePalette({ id: 'good', name: 'Good' });
+        const newer = {
+            ...makePalette({ id: 'newer', name: 'Newer' }),
+            version: 3,
+            gradient: [1, 2],
+        };
+        const bad = [
+            null,
+            'text',
+            { id: 'no-name', colors: ['#000000'] },
+            { id: 'x', name: 'X', colors: [1] },
+        ];
+        storage.setItem('kromacut.palettes', JSON.stringify([good, null, newer, ...bad.slice(1)]));
+
+        const loaded = loadCustomPalettes();
+        assert.deepEqual(
+            loaded.map((palette) => palette.id),
+            ['good', 'newer']
+        );
+        // A newer build's palette keeps its version and fields.
+        assert.equal(loaded[1].version, 3);
+        assert.deepEqual((loaded[1] as unknown as { gradient: number[] }).gradient, [1, 2]);
+
+        const added = makePalette({ id: 'added', name: 'Added' });
+        assert.equal(saveCustomPalettes([...loaded, added]), true);
+        const saved = JSON.parse(storage.getItem('kromacut.palettes')!);
+        assert.deepEqual(
+            saved.slice(0, 3).map((palette: CustomPalette) => palette.id),
+            ['good', 'newer', 'added']
+        );
+        assert.deepEqual(saved.slice(3), bad);
+        // Loading again still shows only the usable palettes.
+        assert.deepEqual(
+            loadCustomPalettes().map((palette) => palette.id),
+            ['good', 'newer', 'added']
+        );
+    }
+);
+
+testWithStorage('stored palettes that cannot be parsed are backed up before a save', (storage) => {
+    for (const raw of ['{not json', '{"id":"object"}']) {
+        storage.removeItem(UNREADABLE_PALETTES_KEY);
+        storage.setItem('kromacut.palettes', raw);
+        assert.deepEqual(loadCustomPalettes(), []);
+        // Loading alone changes nothing.
+        assert.equal(storage.getItem('kromacut.palettes'), raw);
+        assert.equal(storage.getItem(UNREADABLE_PALETTES_KEY), null);
+
+        const palette = makePalette({ id: 'new', name: 'New' });
+        assert.equal(saveCustomPalettes([palette]), true);
+        assert.equal(storage.getItem(UNREADABLE_PALETTES_KEY), raw);
+        assert.deepEqual(JSON.parse(storage.getItem('kromacut.palettes')!), [palette]);
+    }
 });
