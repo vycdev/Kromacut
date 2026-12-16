@@ -2,7 +2,7 @@
  * Quantize benchmark: wall time of each color reduction step the Apply button runs, in JavaScript
  * and with the experimental WebAssembly kernels, split into stages by the step's progress marks.
  *
- *     npm run benchmark:quantize [-- --runs 5 --only kmeans]
+ *     npm run benchmark:quantize [-- --runs 5 --only kmeans --image photo]
  *
  * The WebAssembly column includes instantiating the module (reported once, separately) and every
  * copy into and out of WebAssembly memory. Each case asserts that both backends give the same
@@ -13,6 +13,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import jpeg from 'jpeg-js';
 
 import {
     enforcePaletteSizeAsync,
@@ -26,7 +28,12 @@ import {
 import { WasmColorPasses, type ColorPassWasm } from '../../src/lib/colorPassesWasm.ts';
 import { rgbaDigest } from '../helpers/deditherFixtures.ts';
 import { QUANTIZE_PALETTES } from '../helpers/quantizeFixtures.ts';
-import { logoFixturePath, readPngFixture, testAssetsRoot } from '../imageFixtures.ts';
+import {
+    largeIssueFixturePath,
+    logoFixturePath,
+    readPngFixture,
+    testAssetsRoot,
+} from '../imageFixtures.ts';
 
 const args = process.argv.slice(2);
 const flag = (name: string) => {
@@ -35,6 +42,7 @@ const flag = (name: string) => {
 };
 const RUNS = Number(flag('runs') ?? 3);
 const ONLY = flag('only');
+const IMAGE = flag('image');
 
 const pkg = resolve(fileURLToPath(new URL('../..', import.meta.url)), 'src/wasm/pkg');
 const gluePath = resolve(pkg, 'kromacut_wasm.js');
@@ -90,13 +98,121 @@ function png(name: string, path: string): Fixture {
     };
 }
 
-const fixtures: Fixture[] = [
-    png('logo 1024×1024', logoFixturePath),
-    png('rocco 1000×835', resolve(testAssetsRoot, 'rocco__source.png')),
-    photoFixture(1024, 768, 6),
-    photoFixture(1024, 768, 24),
-    photoFixture(2048, 1536, 24),
+/**
+ * A flat top (a plain backdrop) over a bottom with a different color in every pixel: the colors
+ * show up only after a third of the image, and there are more than any WebAssembly step takes.
+ */
+function flatThenDistinct(width: number, height: number): Fixture {
+    const rgba = new Uint8ClampedArray(width * height * 4).fill(255);
+    const flat = Math.floor(height / 3) * width;
+    for (let p = flat; p < width * height; p++) {
+        const key = Math.imul(p - flat, 0x9e3779b1) & 0xffffff;
+        rgba[p * 4] = key >> 16;
+        rgba[p * 4 + 1] = (key >> 8) & 0xff;
+        rgba[p * 4 + 2] = key & 0xff;
+    }
+    return { name: `flat top, distinct bottom ${width}×${height}`, width, height, rgba };
+}
+
+/** `photoFixture` under a flat top third, like a product photo on a plain backdrop. */
+function flatThenPhoto(width: number, height: number): Fixture {
+    const fixture = photoFixture(width, height, 24);
+    fixture.rgba.fill(255, 0, Math.floor(height / 3) * width * 4);
+    fixture.name = `flat top, photo bottom ${width}×${height}`;
+    return fixture;
+}
+
+/**
+ * Colors between long transparent runs: a quarter of transparency, then a million colors, then
+ * transparency to the end, so the colors seen so far say little about the rest.
+ */
+function colorsBetweenTransparency(): Fixture {
+    const width = 4096;
+    const height = 4096;
+    const chunk = 1 << 18;
+    const rgba = new Uint8ClampedArray(width * height * 4);
+    const put = (p: number, key: number) => {
+        rgba[p * 4] = key >> 16;
+        rgba[p * 4 + 1] = (key >> 8) & 0xff;
+        rgba[p * 4 + 2] = key & 0xff;
+        rgba[p * 4 + 3] = 255;
+    };
+    let p = 15 * chunk;
+    let next = 0;
+    for (const end = p + 2 * chunk; p < end; p++) put(p, next++);
+    for (let i = 0, end = p + 12 * chunk; p < end; p++, i++) put(p, next + (i % 30_000));
+    next += 30_000;
+    for (const end = p + 2 * chunk; p < end; p++) put(p, next++);
+    return { name: `colors between transparency ${width}×${height}`, width, height, rgba };
+}
+
+/**
+ * `head` distinct colors, then `colors` others in a scrambled order over the rest of the image,
+ * with `margin` transparent pixels starting each row: past the WebAssembly histogram's limit, the
+ * kernel holds none of the colors that fill most of the image.
+ */
+function colorsAfterDistinct(head: number, colors: number, margin: number): Fixture {
+    const width = 4096;
+    const height = 4096;
+    const rgba = new Uint8ClampedArray(width * height * 4);
+    let state = 12345;
+    let opaque = 0;
+    for (let p = 0; p < width * height; p++) {
+        if (p % width < margin) continue;
+        let key = opaque++;
+        if (key >= head) {
+            state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+            key = 0x800000 + (state % colors);
+        }
+        rgba[p * 4] = key >> 16;
+        rgba[p * 4 + 1] = (key >> 8) & 0xff;
+        rgba[p * 4 + 2] = key & 0xff;
+        rgba[p * 4 + 3] = 255;
+    }
+    const name = `${head} colors then ${colors} others${margin ? ', margins' : ''} ${width}×${height}`;
+    return { name, width, height, rgba };
+}
+
+/** A real 11-megapixel camera photo (JPEG). */
+function cameraPhoto(): Fixture {
+    const image = jpeg.decode(readFileSync(largeIssueFixturePath), { useTArray: true });
+    const rgba = new Uint8ClampedArray(image.data.buffer, image.data.byteOffset, image.data.length);
+    const colors = new Set<number>();
+    for (let i = 0; i < rgba.length; i += 4)
+        colors.add((rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2]);
+    const name = `camera ${image.width}×${image.height} (${Math.round(colors.size / 1000)}k colors)`;
+    return { name, width: image.width, height: image.height, rgba };
+}
+
+/**
+ * Each image with the label `--image` matches, built only when it runs. The 16-megapixel noisy
+ * photo, with more colors than any WebAssembly step takes, runs only when asked for by name.
+ */
+const images: { label: string; build: () => Fixture; onRequest?: boolean }[] = [
+    { label: 'logo', build: () => png('logo 1024×1024', logoFixturePath) },
+    {
+        label: 'rocco',
+        build: () => png('rocco 1000×835', resolve(testAssetsRoot, 'rocco__source.png')),
+    },
+    { label: 'photo 465k', build: () => photoFixture(1024, 768, 6) },
+    { label: 'photo 642k', build: () => photoFixture(1024, 768, 24) },
+    { label: 'photo 1719k', build: () => photoFixture(2048, 1536, 24) },
+    { label: 'camera', build: cameraPhoto },
+    { label: 'huge', build: () => photoFixture(4096, 4096, 24), onRequest: true },
+    { label: 'split distinct', build: () => flatThenDistinct(2048, 1600), onRequest: true },
+    { label: 'split photo', build: () => flatThenPhoto(4096, 4096), onRequest: true },
+    { label: 'split transparent', build: colorsBetweenTransparency, onRequest: true },
+    { label: 'repeat 1k', build: () => colorsAfterDistinct(1 << 19, 1024, 0), onRequest: true },
+    {
+        label: 'repeat 100k margins',
+        build: () => colorsAfterDistinct(1 << 19, 100_000, 640),
+        onRequest: true,
+    },
+    { label: 'repeat late', build: () => colorsAfterDistinct(3 << 19, 1024, 0), onRequest: true },
 ];
+const fixtures: Fixture[] = images
+    .filter(({ label, onRequest }) => (IMAGE ? label.includes(IMAGE) : !onRequest))
+    .map(({ build }) => build());
 
 type Run = (data: ImageData, opts: AlgoOptions) => Promise<unknown>;
 
@@ -185,12 +301,13 @@ const initStart = performance.now();
 const glue = await import(pathToFileURL(gluePath).href);
 const { memory } = glue.initSync({ module: readFileSync(binaryPath) });
 const initMs = performance.now() - initStart;
-// An earlier build has no KMeans; its quantizers never ask for it.
+// An earlier build has no KMeans or MedianCut; its quantizers never ask for them.
 const kernels: ColorPassWasm = {
     memory,
     ColorHistogram: glue.ColorHistogram,
     ColorLookup: glue.ColorLookup,
     KMeans: glue.KMeans,
+    MedianCut: glue.MedianCut,
 };
 
 const prepared = new Map<string, Uint8ClampedArray>();

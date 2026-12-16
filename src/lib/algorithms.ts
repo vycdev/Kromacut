@@ -15,15 +15,19 @@ import {
     type PaletteGap,
 } from './paletteMapping.ts';
 import {
+    COLOR_LOOKUP_MAX_COLORS,
     COLOR_PASS_MAX_COLORS,
     KMEANS_MAX_COLORS,
+    MEDIAN_CUT_MAX_COLORS,
     WasmColorPasses,
     WasmPassError,
+    packLargeLookup,
     packLookup,
     packRgb,
     wasmApplyLookup,
     wasmColorHistogram,
     wasmKMeans,
+    wasmMedianCut,
     type LookupMode,
 } from './colorPassesWasm.ts';
 
@@ -92,18 +96,20 @@ function passTick(onProgress?: (frac: number) => void) {
 
 /**
  * The opaque colors and their pixel counts, in order of first appearance, counted in WebAssembly.
- * Null when JavaScript has to count instead: no kernels, too many colors for them, or a kernel
- * failed (which drops the kernels).
+ * Null when JavaScript has to count instead: no kernels, kernels from before the hand-over of
+ * colors past their limit on an image with that many, or a kernel failed (which drops the
+ * kernels).
  */
 async function wasmHistogramAsync(
     d: Uint8ClampedArray,
     onProgress: ((frac: number) => void) | undefined,
-    wasm: WasmColorPasses | undefined
+    wasm: WasmColorPasses | undefined,
+    handOver?: boolean
 ): Promise<{ keys: Uint32Array; counts: Uint32Array } | null> {
     const kernels = wasm?.kernels;
     if (!kernels || d.length % 4 !== 0) return null;
     try {
-        const histogram = await wasmColorHistogram(kernels, d, passTick(onProgress));
+        const histogram = await wasmColorHistogram(kernels, d, passTick(onProgress), handOver);
         if (histogram) onProgress?.(1);
         return histogram;
     } catch (error) {
@@ -122,6 +128,7 @@ async function wasmEntriesAsync(
     const histogram = await wasmHistogramAsync(d, onProgress, wasm);
     if (!histogram) return null;
     const { keys, counts } = histogram;
+    // Sized up front, as `histogramToEntries` builds them too.
     const entries: HistogramEntry[] = new Array(keys.length);
     for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
@@ -215,9 +222,23 @@ async function applyLookupAsync(
     wasm?: WasmColorPasses,
     mode: LookupMode = QUANTIZER_LOOKUP
 ) {
-    if (wasm?.kernels && lookup.size <= COLOR_PASS_MAX_COLORS) {
-        const { keys, values } = packLookup(lookup);
-        const start = await wasmApplyLookupAsync(d, keys, values, onProgress, wasm, mode);
+    const kernels = wasm?.kernels;
+    const packed = !kernels
+        ? null
+        : lookup.size <= COLOR_PASS_MAX_COLORS
+          ? packLookup(lookup)
+          : lookup.size <= COLOR_LOOKUP_MAX_COLORS
+            ? await packLargeLookup(kernels, lookup, createYielder())
+            : null;
+    if (wasm && packed) {
+        const start = await wasmApplyLookupAsync(
+            d,
+            packed.keys,
+            packed.values,
+            onProgress,
+            wasm,
+            mode
+        );
         if (start === null) return;
         await applyLookupJs(d, lookup, mode, start, onProgress);
     } else {
@@ -262,9 +283,11 @@ async function wasmApplyLookupAsync(
     mode: LookupMode
 ): Promise<number | null> {
     const kernels = wasm.kernels;
-    if (!kernels || d.length % 4 !== 0 || keys.length > COLOR_PASS_MAX_COLORS) return 0;
+    if (!kernels || d.length % 4 !== 0 || keys.length > COLOR_LOOKUP_MAX_COLORS) return 0;
     try {
-        await wasmApplyLookup(kernels, d, keys, values, mode, passTick(onProgress));
+        if (!(await wasmApplyLookup(kernels, d, keys, values, mode, passTick(onProgress)))) {
+            return 0;
+        }
         onProgress?.(1);
         return null;
     } catch (error) {
@@ -277,15 +300,20 @@ async function wasmApplyLookupAsync(
 
 /** Convert a histogram Map into the entry array used by all algorithms. */
 function histogramToEntries(map: Map<number, number>) {
-    const entries: { key: number; r: number; g: number; b: number; count: number }[] = [];
+    // Sized up front, like `wasmEntriesAsync`'s: the quantizers that read entries slow down once
+    // they have seen arrays of both kinds, as after a WebAssembly Apply and a JavaScript one.
+    const entries: { key: number; r: number; g: number; b: number; count: number }[] = new Array(
+        map.size
+    );
+    let i = 0;
     map.forEach((count, key) => {
-        entries.push({
+        entries[i++] = {
             key,
             r: (key >> 16) & 0xff,
             g: (key >> 8) & 0xff,
             b: key & 0xff,
             count,
-        });
+        };
     });
     return entries;
 }
@@ -439,7 +467,54 @@ export async function medianCutImageData(
     return quantizeHistogram(data, weight, opts, medianCutLookup, 0.4);
 }
 
-function medianCutLookup(entries: HistogramEntry[], weight: number, opts?: AlgoOptions) {
+async function medianCutLookup(
+    entries: HistogramEntry[],
+    weight: number,
+    opts?: AlgoOptions
+): Promise<ColorLookup> {
+    // A JavaScript redo after a failed kernel must not move the progress bar back.
+    const steady = { ...opts, onProgress: monotonic(opts?.onProgress) };
+    return (
+        (await wasmMedianCutLookup(entries, weight, steady)) ??
+        medianCutLookupJs(entries, weight, steady)
+    );
+}
+
+/**
+ * `medianCutLookupJs` in WebAssembly, packed for the lookup pass, or null when JavaScript has to
+ * choose: no kernels or no Median Cut kernel, too many colors for them, a weight the kernel does
+ * not take, or a kernel failed (which drops the kernels).
+ */
+async function wasmMedianCutLookup(
+    entries: HistogramEntry[],
+    weight: number,
+    opts?: AlgoOptions
+): Promise<PackedLookup | null> {
+    const wasm = opts?.wasm;
+    const kernels = wasm?.kernels;
+    if (!wasm || !kernels || entries.length > MEDIAN_CUT_MAX_COLORS) return null;
+    if (!Number.isInteger(weight) || weight < 1 || weight > 256) return null;
+    const keys = new Uint32Array(entries.length);
+    const counts = new Uint32Array(entries.length);
+    for (let i = 0; i < entries.length; i++) {
+        keys[i] = entries[i].key;
+        counts[i] = entries[i].count;
+    }
+    // Same progress range as the JavaScript choice: 0.2 to 0.4 of the step.
+    const progress = (f: number) => opts?.onProgress?.(0.2 + 0.2 * f);
+    try {
+        const lookup = await wasmMedianCut(kernels, keys, counts, weight, passTick(progress));
+        if (!lookup) return null;
+        progress(1);
+        return lookup;
+    } catch (error) {
+        if (!(error instanceof WasmPassError)) throw error;
+        wasm.fail(error.cause);
+        return null;
+    }
+}
+
+function medianCutLookupJs(entries: HistogramEntry[], weight: number, opts?: AlgoOptions) {
     type Box = {
         items: typeof entries;
         rMin: number;
@@ -1354,9 +1429,13 @@ export async function mapImageToPalette(
 
     const progress = monotonic(opts?.onProgress);
     // With WebAssembly: count the colors, map each once, then replace them in one pass. When the
-    // kernels cannot count this image, the single JavaScript pass below is cheaper than a recount.
+    // kernels stop counting (more colors than they hold), the single JavaScript pass
+    // below is cheaper than finishing the count.
     const wasm = opts?.wasm;
-    const histogram = await wasmHistogramAsync(d, (f) => progress(f * 0.4), wasm);
+    // Stop at the first color past the kernel's: the single JavaScript pass costs about as much as
+    // finishing the count, and much less than a count that turns out to have more colors than any
+    // lookup takes, which an image whose colors show up late can only tell at the end.
+    const histogram = await wasmHistogramAsync(d, (f) => progress(f * 0.4), wasm, false);
     if (histogram && wasm) {
         const { keys, counts } = histogram;
         const values = new Uint32Array(keys.length);
