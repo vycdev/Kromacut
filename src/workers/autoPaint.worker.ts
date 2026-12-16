@@ -17,6 +17,8 @@ import {
     type AutoPaintDiagnosticTimingV1,
 } from '../lib/autoPaintDiagnostics';
 import type { OptimizerDiagnosticEvent } from '../lib/optimizer';
+import { workerErrorFields } from '../lib/messageError.ts';
+import type { MessageCode } from '../types';
 
 type WorkerOptimizerOptions = Omit<OptimizerOptions, 'onProgress' | 'onDiagnostic'>;
 
@@ -46,6 +48,8 @@ interface AutoPaintWorkerResult {
     /** Shares the result object in the same structured clone to avoid a second large message. */
     diagnosticResult?: AutoPaintDiagnosticRunResultV1;
     error?: string;
+    /** The catalog code of `error`, when it has one. */
+    errorCode?: MessageCode;
 }
 
 export interface AutoPaintWorkerProgress {
@@ -170,7 +174,7 @@ self.onmessage = (e: MessageEvent<AutoPaintWorkerRequest>) => {
     } catch (err) {
         const response: AutoPaintWorkerResult = {
             id: req.id,
-            error: err instanceof Error ? err.message : String(err),
+            ...workerErrorFields(err),
         };
         self.postMessage(response);
     }

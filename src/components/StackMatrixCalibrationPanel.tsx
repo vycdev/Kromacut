@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { i18n, translate } from '@/lib/i18n';
-import { translateRuntimeMessage } from '@/lib/runtimeMessages';
+import { translateMessage } from '@/lib/runtimeMessages';
+import { messageCode } from '@/lib/messageCode';
+import { errorMessage } from '@/lib/messageError';
 import { isImageFile, validateImageFile } from '@/lib/imageFile';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -35,7 +37,7 @@ import { Switch } from '@/components/ui/switch';
 import { hexLuminance } from '@/lib/colorUtils';
 import { saveBlobToFile } from '@/hooks/saveBlobToFile';
 import type { ProfileManagerState } from '@/hooks/useProfileManager';
-import type { Filament } from '@/types';
+import type { Filament, MessageCode, RuntimeMessage } from '@/types';
 import type { AutoPaintProfile } from '@/lib/profileManager';
 import {
     applyStackMatrixPanelOwnerUpdate,
@@ -320,7 +322,7 @@ export default function StackMatrixCalibrationPanel({
     const [generationPhase, setGenerationPhase] = useState<
         'planning' | 'exporting' | 'saving' | null
     >(null);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<RuntimeMessage | null>(null);
     const [photo, setPhoto] = useState<LoadedPhoto | null>(null);
     const [photoZoom, setPhotoZoom] = useState(1);
     const [photoViewportSize, setPhotoViewportSize] = useState<PhotoViewportSize>({
@@ -523,14 +525,15 @@ export default function StackMatrixCalibrationPanel({
         async ({
             job,
             initialPhase,
-            persistenceWarningPrefix,
+            persistenceWarning,
             failureFallback,
             onSaved,
         }: {
             job: StackMatrixWorkerJob;
             initialPhase: 'planning' | 'exporting';
-            persistenceWarningPrefix: string;
-            failureFallback: string;
+            /** The warning shown when the 3MF was saved but the profile could not keep it. */
+            persistenceWarning: (error: RuntimeMessage) => MessageCode;
+            failureFallback: MessageCode;
             onSaved: (requestProfileId: string | null, exported: StackMatrixCalibrationV1) => void;
         }) => {
             const requestProfileId = profileId;
@@ -552,17 +555,22 @@ export default function StackMatrixCalibrationPanel({
                     filterName: translate('calibration:matrix.saveDialogFormat'),
                 });
                 if (savedPath === null || !isCurrent()) return;
-                let persistenceWarning: string | null = null;
+                let warning: MessageCode | null = null;
                 try {
                     onUpsert(exported);
                 } catch (caught) {
-                    persistenceWarning = `${persistenceWarningPrefix}: ${caught instanceof Error ? caught.message : 'profile storage failed'}`;
+                    warning = persistenceWarning(
+                        errorMessage(
+                            caught,
+                            messageCode('calibration:runtime.profileStorageFailed')
+                        )
+                    );
                 }
                 onSaved(requestProfileId, exported);
-                setError(persistenceWarning);
+                setError(warning);
             } catch (caught) {
                 if (!isCurrent()) return;
-                setError(caught instanceof Error ? caught.message : failureFallback);
+                setError(errorMessage(caught, failureFallback));
             } finally {
                 if (isCurrent()) {
                     setBusy(false);
@@ -594,8 +602,9 @@ export default function StackMatrixCalibrationPanel({
                 },
             },
             initialPhase: 'planning',
-            persistenceWarningPrefix: '3MF saved, but its plan is only available in this session',
-            failureFallback: 'Could not create Stack Matrix',
+            persistenceWarning: (error) =>
+                messageCode('calibration:runtime.matrixPlanSessionOnly', { error }),
+            failureFallback: messageCode('calibration:runtime.matrixCreateFailed'),
             onSaved: (requestProfileId, exported) => {
                 updateOwnerState(requestProfileId, (current) => ({
                     ...current,
@@ -628,8 +637,9 @@ export default function StackMatrixCalibrationPanel({
         return runMatrixExportJob({
             job: { type: 'export', record: activeRecord, heads },
             initialPhase: 'exporting',
-            persistenceWarningPrefix: '3MF saved, but its refreshed export metadata was not saved',
-            failureFallback: 'Could not export Stack Matrix',
+            persistenceWarning: (error) =>
+                messageCode('calibration:runtime.matrixMetadataNotSaved', { error }),
+            failureFallback: messageCode('calibration:runtime.matrixExportFailed'),
             onSaved: (requestProfileId, exported) =>
                 updateOwnerState(requestProfileId, (current) => ({
                     ...current,
@@ -684,7 +694,7 @@ export default function StackMatrixCalibrationPanel({
             // Checked before taking a load generation, so a non-image does not
             // cancel a photo that is still loading.
             if (!isImageFile(file)) {
-                setError('Drop an image file for the Stack Matrix photo');
+                setError(messageCode('calibration:runtime.imageFileRequired'));
                 return;
             }
             const loadGeneration = ++photoLoadGenerationRef.current;
@@ -705,7 +715,7 @@ export default function StackMatrixCalibrationPanel({
             }
             // A truncated photo would otherwise load with only the rows that decoded.
             if (!result.ok) {
-                setError('Could not open that photo');
+                setError(messageCode('calibration:runtime.photoOpenFailed'));
                 return;
             }
             const { image, url } = result;
@@ -718,7 +728,7 @@ export default function StackMatrixCalibrationPanel({
                 scratch.height = height;
                 const context = scratch.getContext('2d', { willReadFrequently: true });
                 if (!context) {
-                    setError('This browser could not read the Stack Matrix photo');
+                    setError(messageCode('calibration:runtime.matrixPhotoReadFailed'));
                     return;
                 }
                 // At the default quality, a large bitmap downscales more coarsely than
@@ -757,7 +767,7 @@ export default function StackMatrixCalibrationPanel({
             scratch.height = rotated.height;
             const context = scratch.getContext('2d', { willReadFrequently: true });
             if (!context) {
-                setError('This browser could not rotate the Stack Matrix photo');
+                setError(messageCode('calibration:runtime.photoRotateFailed'));
                 return;
             }
             context.putImageData(
@@ -801,7 +811,7 @@ export default function StackMatrixCalibrationPanel({
         setPhotoDragActive(false);
         const file = Array.from(event.dataTransfer.files).find(isImageFile);
         if (!file) {
-            setError('Drop an image file for the Stack Matrix photo');
+            setError(messageCode('calibration:runtime.imageFileRequired'));
             return;
         }
         void handlePhotoFile(file);
@@ -1014,7 +1024,7 @@ export default function StackMatrixCalibrationPanel({
             setError(null);
         } catch (caught) {
             setMeasuredColors([]);
-            setError(caught instanceof Error ? caught.message : 'Could not sample the photo');
+            setError(errorMessage(caught, messageCode('calibration:runtime.photoSampleFailed')));
         }
     }, [activeRecord, corners, draggingCorner, photo, referenceCorrection]);
 
@@ -1252,7 +1262,7 @@ export default function StackMatrixCalibrationPanel({
             }));
             setError(null);
         } catch (caught) {
-            setError(caught instanceof Error ? caught.message : 'Could not save Stack Matrix');
+            setError(errorMessage(caught, messageCode('calibration:runtime.matrixSaveFailed')));
         }
     };
 
@@ -1261,7 +1271,7 @@ export default function StackMatrixCalibrationPanel({
         try {
             onDelete(activeRecord.id);
         } catch (caught) {
-            setError(caught instanceof Error ? caught.message : 'Could not delete Stack Matrix');
+            setError(errorMessage(caught, messageCode('calibration:runtime.matrixDeleteFailed')));
             return;
         }
         const remaining = records.filter((record) => record.id !== activeRecord.id);
@@ -1292,7 +1302,7 @@ export default function StackMatrixCalibrationPanel({
 
     const errorBanner = error ? (
         <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-            {translateRuntimeMessage(error)}
+            {translateMessage(error)}
         </p>
     ) : null;
 

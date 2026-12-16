@@ -1,6 +1,6 @@
-import type { RuntimeMessage } from '../types/index.ts';
+import type { MessageCode, MessageList, MessageParam, RuntimeMessage } from '../types/index.ts';
 import { i18n } from './i18n.ts';
-import { renderMessageCode, type MessageTranslator } from './messageCode.ts';
+import { isMessageList, renderMessage, type MessageTranslator } from './messageCode.ts';
 
 type MessagePattern = {
     key: string;
@@ -58,14 +58,41 @@ for (const namespace of ['messages', 'common', 'workspace', 'printing', 'calibra
 patterns.sort((left, right) => right.specificity - left.specificity);
 
 /**
- * A displayed message in the selected language: a message code through the catalog, legacy
- * text through {@link translateRuntimeMessage}. Call at display time.
+ * A displayed message in the selected language: a message code or list through the catalog,
+ * legacy text through {@link translateRuntimeMessage}. Call at display time.
  */
 export function translateMessage(message: RuntimeMessage): string {
-    return typeof message === 'string'
-        ? translateRuntimeMessage(message)
-        : renderMessageCode(message, i18n.t.bind(i18n) as unknown as MessageTranslator);
+    if (typeof message === 'string') return translateRuntimeMessage(message);
+    return renderMessage(
+        withLegacyDetails(message),
+        i18n.t.bind(i18n) as unknown as MessageTranslator
+    );
 }
+
+/**
+ * An `error`, `message` or `details` value that arrives as text (a caught error without a code)
+ * still goes through the legacy matcher, as it did when the whole message was English.
+ */
+function withLegacyDetails<Message extends MessageCode | MessageList>(message: Message): Message {
+    if (isMessageList(message)) {
+        return { ...message, list: message.list.map((code) => withLegacyDetails(code)) };
+    }
+    const code = message as MessageCode;
+    if (!code.params) return message;
+    const params: Record<string, MessageParam> = {};
+    for (const [name, value] of Object.entries(code.params)) {
+        params[name] =
+            typeof value === 'string'
+                ? LEGACY_DETAIL_PARAMS.has(name)
+                    ? translateRuntimeMessage(value)
+                    : value
+                : typeof value === 'object'
+                  ? withLegacyDetails(value)
+                  : value;
+    }
+    return { ...code, params } as Message;
+}
+const LEGACY_DETAIL_PARAMS = new Set(['error', 'message', 'details']);
 
 /**
  * Compatibility boundary for legacy worker/status/error strings and stored English text; new

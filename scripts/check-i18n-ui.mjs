@@ -118,7 +118,7 @@ function check(file) {
             checkDisplayedExpression(node.expression);
         if (
             ts.isCallExpression(node) &&
-            ['t', 'translate', 'i18n.t', 'messageCode'].includes(node.expression.getText(ast))
+            ['t', 'translate', 'i18n.t'].includes(node.expression.getText(ast))
         ) {
             const key = node.arguments[0];
             if (key && ts.isStringLiteralLike(key))
@@ -127,6 +127,23 @@ function check(file) {
                     key.text,
                     node.expression.getText(ast) === 't' ? defaultNamespace : 'common'
                 );
+        }
+        // Message codes travel away from any useTranslation namespace, so their keys must name
+        // one; a MessageError's English text comes from the messages catalog alone.
+        if (
+            (ts.isCallExpression(node) && node.expression.getText(ast) === 'messageCode') ||
+            (ts.isNewExpression(node) && node.expression.getText(ast) === 'MessageError')
+        ) {
+            const key = node.arguments?.[0];
+            if (key && ts.isStringLiteralLike(key)) {
+                const line = ast.getLineAndCharacterOfPosition(key.getStart(ast)).line + 1;
+                const required = ts.isNewExpression(node) ? 'messages:' : '';
+                if (!/^\w+:/.test(key.text) || !key.text.startsWith(required)) {
+                    errors.push(
+                        `${relative}:${line}: ${node.expression.getText(ast)} key ${key.text} must be namespace-qualified${required ? ` with ${required}` : ''}`
+                    );
+                } else checkKey(key, key.text);
+            }
         }
         if (
             (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&

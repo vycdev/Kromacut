@@ -15,6 +15,9 @@ import type {
     PaletteProofSpec,
     PaletteProofTargetColorMode,
 } from '../types/paletteProof.ts';
+import type { MessageCode } from '../types/index.ts';
+import { messageCode } from './messageCode.ts';
+import { MessageError } from './messageError.ts';
 
 /** Defined in src/types so the appearance profile never imports from this module. */
 export type {
@@ -121,7 +124,7 @@ export function enumerateFinalStackPrefixes(
     snapshot: FinalPrintableStackSnapshot
 ): PaletteProofPrefix[] {
     if (snapshot.layers.length !== snapshot.palette.length) {
-        throw new Error('Final stack layer and palette counts do not match');
+        throw new MessageError('messages:proof.layerCounts');
     }
 
     const seenKeys = new Set<string>();
@@ -133,10 +136,10 @@ export function enumerateFinalStackPrefixes(
             entry.layerId !== layer.id ||
             entry.canonicalStackKey !== layer.canonicalStackKey
         ) {
-            throw new Error(`Final stack prefix ${index} is structurally inconsistent`);
+            throw new MessageError('messages:proof.inconsistentPrefix', { index });
         }
         if (seenKeys.has(entry.canonicalStackKey)) {
-            throw new Error(`Final stack prefix ${index} duplicates a canonical stack key`);
+            throw new MessageError('messages:proof.duplicatePrefix', { index });
         }
         seenKeys.add(entry.canonicalStackKey);
 
@@ -199,18 +202,16 @@ export function selectPaletteProofTargets(
         availableTargets.length
     );
     if (new Set(prioritizedTargetMappingIds).size !== prioritizedTargetMappingIds.length) {
-        throw new Error('Prioritized Palette Proof targets must be unique');
+        throw new MessageError('messages:proof.uniquePriority');
     }
     if (prioritizedTargetMappingIds.length > limit) {
-        throw new Error('Prioritized Palette Proof targets exceed the requested target count');
+        throw new MessageError('messages:proof.tooManyPriority');
     }
 
     const prioritizedTargets = prioritizedTargetMappingIds.map((targetId) => {
         const target = availableTargets.find((candidate) => candidate.id === targetId);
         if (!target) {
-            throw new Error(
-                `Prioritized Palette Proof target ${targetId} is not in the current result`
-            );
+            throw new MessageError('messages:proof.priorityMissing', { id: targetId });
         }
         return target;
     });
@@ -359,7 +360,7 @@ export function selectPrefixCandidates(
     }
     if (prefixes.length === 0) return [];
     if (target.paletteIndex < 0 || target.paletteIndex >= prefixes.length) {
-        throw new Error(`Target ${target.id} maps outside the final stack prefix range`);
+        throw new MessageError('messages:proof.outsidePrefix', { id: target.id });
     }
     const evidenceReady = Boolean(
         evidence?.version.trim() &&
@@ -545,9 +546,7 @@ export function buildPaletteProofSpec(
     } = {}
 ): PaletteProofSpec {
     if (options.targetMappingIds && options.prioritizedTargetMappingIds) {
-        throw new Error(
-            'Palette Proof cannot combine an exact target set with prioritized targets'
-        );
+        throw new MessageError('messages:proof.incompatibleSelection');
     }
     const prefixes = enumerateFinalStackPrefixes(snapshot);
     const targetColorMode = options.targetColorMode ?? 'original';
@@ -559,7 +558,7 @@ export function buildPaletteProofSpec(
         ? options.targetMappingIds.map((targetId) => {
               const target = availableTargets.find((candidate) => candidate.id === targetId);
               if (!target) {
-                  throw new Error(`Palette Proof target ${targetId} is not in the current result`);
+                  throw new MessageError('messages:proof.targetMissing', { id: targetId });
               }
               return target;
           })
@@ -571,10 +570,12 @@ export function buildPaletteProofSpec(
               targetColorMode
           );
     if (targets.length > PALETTE_PROOF_MAX_TARGETS) {
-        throw new Error(`Palette Proof supports at most ${PALETTE_PROOF_MAX_TARGETS} targets`);
+        throw new MessageError('messages:proof.targetLimit', {
+            count: PALETTE_PROOF_MAX_TARGETS,
+        });
     }
     if (new Set(targets.map((target) => target.id)).size !== targets.length) {
-        throw new Error('Palette Proof targets must be unique');
+        throw new MessageError('messages:proof.uniqueTargets');
     }
     if (
         options.targetSetMappingIds &&
@@ -583,7 +584,7 @@ export function buildPaletteProofSpec(
             new Set(options.targetSetMappingIds).size !== options.targetSetMappingIds.length ||
             targets.some((target) => !options.targetSetMappingIds!.includes(target.id)))
     ) {
-        throw new Error('Palette Proof target-set lineage must contain unique targets');
+        throw new MessageError('messages:proof.uniqueLineage');
     }
     const minimumCandidateCount = prefixes.length >= 2 ? PALETTE_PROOF_MIN_CANDIDATES : 1;
     const requestedRowCount = Math.min(
@@ -714,11 +715,12 @@ export function buildPaletteProofSpec(
     };
 }
 
+/** The specification's inconsistencies with the final stack, as `messages:proof` codes. */
 export function validatePaletteProofSpec(
     snapshot: FinalPrintableStackSnapshot,
     spec: PaletteProofSpec
-): string[] {
-    const errors: string[] = [];
+): MessageCode[] {
+    const errors: MessageCode[] = [];
     const prefixes = new Map(
         enumerateFinalStackPrefixes(snapshot).map((prefix) => [prefix.canonicalStackKey, prefix])
     );
@@ -731,14 +733,14 @@ export function validatePaletteProofSpec(
     );
 
     if (spec.snapshotFingerprint !== snapshot.fingerprint) {
-        errors.push('snapshot fingerprint does not match');
+        errors.push(messageCode('messages:proof.snapshotFingerprint'));
     }
     if (
         spec.targetColorMode !== undefined &&
         spec.targetColorMode !== 'original' &&
         spec.targetColorMode !== 'fitted'
     ) {
-        errors.push('target color mode is inconsistent');
+        errors.push(messageCode('messages:proof.colorMode'));
     }
     if (
         spec.targetSetMappingIds !== undefined &&
@@ -750,35 +752,35 @@ export function validatePaletteProofSpec(
                 (column) => !spec.targetSetMappingIds!.includes(column.targetMappingId)
             ))
     ) {
-        errors.push('target-set lineage is inconsistent');
+        errors.push(messageCode('messages:proof.lineage'));
     }
     if (spec.layout.columnCount !== spec.columns.length) {
-        errors.push('layout column count does not match columns');
+        errors.push(messageCode('messages:proof.columnCount'));
     }
     if (spec.targetPalette.length !== spec.columns.length) {
-        errors.push('target palette is not UI-aligned with columns');
+        errors.push(messageCode('messages:proof.paletteAlignment'));
     }
     if (
         spec.layout.widthMm !== expectedFootprint.widthMm ||
         spec.layout.heightMm !== expectedFootprint.heightMm
     ) {
-        errors.push('layout footprint is inconsistent');
+        errors.push(messageCode('messages:proof.footprint'));
     }
     if (spec.layout.notchSizeMm !== PALETTE_PROOF_NOTCH_SIZE_MM) {
-        errors.push('layout orientation notch is inconsistent');
+        errors.push(messageCode('messages:proof.notch'));
     }
     if (spec.layout.cornerRadiusMm !== PALETTE_PROOF_CORNER_RADIUS_MM) {
-        errors.push('layout corner radius is inconsistent');
+        errors.push(messageCode('messages:proof.cornerRadius'));
     }
     if (spec.layout.gapMm !== 0 && spec.layout.gapMm !== 1) {
-        errors.push('layout gap is inconsistent');
+        errors.push(messageCode('messages:proof.gap'));
     }
     if (
         spec.layout.matrixOrientation !== undefined &&
         spec.layout.matrixOrientation !== 'target-columns' &&
         spec.layout.matrixOrientation !== 'target-rows'
     ) {
-        errors.push('layout matrix orientation is inconsistent');
+        errors.push(messageCode('messages:proof.orientation'));
     }
     const reinforcementLayers = spec.layout.reinforcementLayers ?? 0;
     const reinforcementClearanceMm = spec.layout.reinforcementClearanceMm ?? 0;
@@ -793,33 +795,33 @@ export function validatePaletteProofSpec(
         reinforcementLayers > Math.max(0, snapshot.layers.length - 1) ||
         reinforcementLayers > maximumSelectedPrefixIndex
     ) {
-        errors.push('layout reinforcement layer count is inconsistent');
+        errors.push(messageCode('messages:proof.reinforcementLayers'));
     }
     if (
         (reinforcementLayers === 0 && reinforcementClearanceMm !== 0) ||
         (reinforcementLayers > 0 &&
             reinforcementClearanceMm !== PALETTE_PROOF_REINFORCEMENT_CLEARANCE_MM)
     ) {
-        errors.push('layout reinforcement clearance is inconsistent');
+        errors.push(messageCode('messages:proof.reinforcementClearance'));
     }
     if (reinforcementLayers > 0 && spec.layout.gapMm < reinforcementClearanceMm * 2) {
-        errors.push('layout reinforcement clearance overlaps adjacent cells');
+        errors.push(messageCode('messages:proof.reinforcementOverlap'));
     }
     if (spec.layout.foundationPrefixKey !== (snapshot.palette[0]?.canonicalStackKey ?? null)) {
-        errors.push('foundation is not the first physical prefix');
+        errors.push(messageCode('messages:proof.foundationPrefix'));
     }
 
     for (const column of spec.columns) {
         const columnCells = spec.cells.filter((cell) => cell.column === column.column);
         const uniqueKeys = new Set(columnCells.map((cell) => cell.canonicalStackKey));
         if (columnCells.length !== spec.layout.rowCount) {
-            errors.push(`column ${column.id} does not contain the resolved row count`);
+            errors.push(messageCode('messages:proof.columnRows', { id: column.id }));
         }
         if (uniqueKeys.size !== columnCells.length) {
-            errors.push(`column ${column.id} contains duplicate prefixes`);
+            errors.push(messageCode('messages:proof.columnDuplicates', { id: column.id }));
         }
         if (column.cellIds.join('|') !== columnCells.map((cell) => cell.id).join('|')) {
-            errors.push(`column ${column.id} cell IDs are inconsistent`);
+            errors.push(messageCode('messages:proof.cellIds', { id: column.id }));
         }
     }
 
@@ -827,10 +829,10 @@ export function validatePaletteProofSpec(
         const prefix = prefixes.get(cell.canonicalStackKey);
         const patch = patches.get(cell.physicalPatchId);
         if (!prefix || prefix.index !== cell.prefixIndex) {
-            errors.push(`cell ${cell.id} references a non-prefix stack`);
+            errors.push(messageCode('messages:proof.nonPrefixCell', { id: cell.id }));
         }
         if (!patch || patch.canonicalStackKey !== cell.canonicalStackKey) {
-            errors.push(`cell ${cell.id} has no matching physical patch`);
+            errors.push(messageCode('messages:proof.missingPatch', { id: cell.id }));
         }
     }
 

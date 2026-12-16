@@ -8,7 +8,7 @@ import {
     shouldRetainCompletedThreeDWork,
     shouldRunThreeDBackgroundWork,
 } from '../lib/threeDWorkLifecycle.ts';
-import type { Swatch } from '../types';
+import type { RuntimeMessage, Swatch } from '../types';
 import { printableSwatchesFromSimulation } from '../lib/autoPaintInputs.ts';
 import type {
     PrintableFeatureWorkerRequest,
@@ -16,6 +16,8 @@ import type {
 } from '../workers/printableFeature.worker.ts';
 import { runWorkerRequest, WorkerCrashError } from '../lib/workerClient.ts';
 import { yieldToEventLoop } from '../lib/yield.ts';
+import { messageCode } from '../lib/messageCode.ts';
+import { errorFromWorker, errorMessage, MessageError } from '../lib/messageError.ts';
 
 interface UsePrintableFeatureSimulationOptions {
     active?: boolean;
@@ -32,13 +34,18 @@ interface UsePrintableFeatureSimulationResult {
     simulation?: PrintableFeatureSimulation;
     printableSwatches: Swatch[];
     isComputing: boolean;
-    error?: string;
+    error?: RuntimeMessage;
 }
 
 const createPrintableFeatureWorker = () =>
     new Worker(new URL('../workers/printableFeature.worker.ts', import.meta.url), {
         type: 'module',
     });
+const PRINTABLE_DETAIL_WORKER = {
+    label: 'Printable-detail analysis',
+    failedCode: messageCode('messages:workers.detailFailed'),
+    unreadableCode: messageCode('messages:workers.detailUnreadable'),
+};
 let lastCompletedSimulation: { key: string; simulation: PrintableFeatureSimulation } | undefined;
 
 function simulationKey(
@@ -65,7 +72,7 @@ export function usePrintableFeatureSimulation(
     } = options;
     const [simulation, setSimulation] = useState<PrintableFeatureSimulation | undefined>();
     const [isComputing, setIsComputing] = useState(false);
-    const [error, setError] = useState<string | undefined>();
+    const [error, setError] = useState<RuntimeMessage | undefined>();
     const completedKeyRef = useRef<string | null>(null);
 
     useEffect(() => {
@@ -110,7 +117,7 @@ export function usePrintableFeatureSimulation(
             // Transferring getImageData's copy never changes the shared canvas.
             const canvas = imageCanvas;
             const context = canvas.getContext('2d', { willReadFrequently: true });
-            if (!context) throw new Error('Canvas is unavailable for printable-detail analysis');
+            if (!context) throw new MessageError('messages:workers.detailCanvasFailed');
 
             // A worker that crashes (or answers unreadably) gets one retry in a fresh worker.
             for (let attempt = 1; ; attempt += 1) {
@@ -122,7 +129,7 @@ export function usePrintableFeatureSimulation(
                         PrintableFeatureSimulation
                     >(
                         createPrintableFeatureWorker,
-                        'Printable-detail analysis',
+                        PRINTABLE_DETAIL_WORKER,
                         (id) => ({
                             id,
                             width: canvas.width,
@@ -136,10 +143,14 @@ export function usePrintableFeatureSimulation(
                             signal,
                             transfer: [imageData.data.buffer as ArrayBuffer],
                             handle: (response) => {
-                                if (response.error || !response.result) {
-                                    throw new Error(
-                                        response.error ?? 'Printable-detail analysis failed'
-                                    );
+                                if (response.error) {
+                                    throw errorFromWorker({
+                                        error: response.error,
+                                        errorCode: response.errorCode,
+                                    });
+                                }
+                                if (!response.result) {
+                                    throw new MessageError('messages:workers.detailFailed');
                                 }
                                 return response.result;
                             },
@@ -174,11 +185,7 @@ export function usePrintableFeatureSimulation(
                     if (signal.aborted) return;
                     setSimulation(undefined);
                     setIsComputing(false);
-                    setError(
-                        analysisError instanceof Error
-                            ? analysisError.message
-                            : String(analysisError)
-                    );
+                    setError(errorMessage(analysisError));
                 }
             );
 

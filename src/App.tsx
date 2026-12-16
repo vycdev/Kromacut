@@ -10,7 +10,7 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { referenceFilamentsFromPalettes } from './lib/filamentMatch';
-import { translateRuntimeMessage } from './lib/runtimeMessages';
+import { translateMessage } from './lib/runtimeMessages';
 import ThreeDControls, { type AutoPaintPaneStatus } from './components/ThreeDControls';
 import ModelOutdatedChip from './components/ModelOutdatedChip';
 import PreviewPaneSwitch from './components/PreviewPaneSwitch';
@@ -1616,7 +1616,7 @@ function App(): React.ReactElement | null {
                                     <p>{t('app.slowBuild')}</p>
                                     <ul className="list-disc pl-5 space-y-1">
                                         {buildWarning?.warnings.map((w, i) => (
-                                            <li key={i}>{translateRuntimeMessage(w)}</li>
+                                            <li key={i}>{translateMessage(w)}</li>
                                         ))}
                                     </ul>
                                     <p>{t('app.continue')}</p>

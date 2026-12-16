@@ -23,7 +23,7 @@ import {
     type ResultPredictionBasis,
 } from '../lib/autoPaintResultSummary';
 import { confidenceLabelMessage } from '../lib/calibration';
-import { translateMessage, translateRuntimeMessage } from '../lib/runtimeMessages';
+import { translateMessage } from '../lib/runtimeMessages';
 import { formatColorSeparationStatus } from '../lib/colorSeparationStatus';
 import type { MessageTranslator } from '../lib/messageCode';
 import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
@@ -698,7 +698,7 @@ function NextFilamentSuggestion({
                 </p>
             )}
             {nextBestError && (
-                <p className="text-xs text-destructive">{translateRuntimeMessage(nextBestError)}</p>
+                <p className="text-xs text-destructive">{translateMessage(nextBestError)}</p>
             )}
         </div>
     );

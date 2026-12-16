@@ -28,6 +28,7 @@ import {
     type WeightedLab,
 } from './autoPaintModel.ts';
 import { BoundedCache } from './boundedCache.ts';
+import { MessageError } from './messageError.ts';
 import { activeFrontlitCalibration, channelHds } from './calibration.ts';
 
 // ============================================================================
@@ -1575,9 +1576,10 @@ export function optimizeFilamentOrder(
 
     const actualExtraRepeats = countExtraFilamentOccurrences(result.order);
     if (!isWithinTotalRepeatLimit(result.order, requestedRepeats)) {
-        throw new Error(
-            `Optimizer produced ${actualExtraRepeats} repeated filament appearances with a limit of ${requestedRepeats}`
-        );
+        throw new MessageError('messages:model.repeatLimit', {
+            actual: actualExtraRepeats,
+            limit: requestedRepeats,
+        });
     }
     result.extraRepeatCount = actualExtraRepeats;
     result.repeatTiersEvaluated = repeatTiersEvaluated;

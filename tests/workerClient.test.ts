@@ -9,6 +9,14 @@ import {
     type PixelJob,
     type WorkerPort,
 } from '../src/lib/workerClient.ts';
+import { messageCode } from '../src/lib/messageCode.ts';
+import {
+    errorFromWorker,
+    errorMessage,
+    MessageError,
+    workerErrorFields,
+} from '../src/lib/messageError.ts';
+import type { MessageCode } from '../src/types/index.ts';
 
 interface Request {
     id: number;
@@ -324,4 +332,57 @@ test('notify posts to a running shared worker and never starts one', async () =>
     workers[0].reply({ id: jobId, type: 'done', value: 1 });
     assert.equal(await pending, 1);
     client.dispose();
+});
+
+test('a fallback crash message carries its catalog code; browser text and error replies keep theirs', async () => {
+    const { workers, create } = fakeFactory();
+    const failedCode = messageCode('messages:workers.autoPaintFailed');
+    const unreadableCode = messageCode('messages:workers.autoPaintUnreadable');
+    const client = createWorkerClient<Request, Response>({
+        create,
+        label: 'Auto-paint worker',
+        failedCode,
+        unreadableCode,
+    });
+
+    const crashed = client.request((id) => ({ id, kind: 'job' }), { handle });
+    workers[0].crash();
+    await assert.rejects(crashed, (error) => {
+        assert.equal((error as Error).message, 'Auto-paint worker failed');
+        assert.deepEqual(errorMessage(error), failedCode);
+        return true;
+    });
+
+    const browser = client.request((id) => ({ id, kind: 'job' }), { handle });
+    workers[1].crash('out of memory');
+    await assert.rejects(browser, (error) => {
+        assert.equal(errorMessage(error), 'out of memory');
+        return true;
+    });
+
+    const unreadable = client.request((id) => ({ id, kind: 'job' }), { handle });
+    workers[2].onmessageerror?.({} as MessageEvent);
+    await assert.rejects(unreadable, (error) => {
+        assert.deepEqual(errorMessage(error), unreadableCode);
+        return true;
+    });
+
+    // An error reply posted with workerErrorFields is rebuilt with its code.
+    const replied = client.request((id) => ({ id, kind: 'job' }), {
+        handle: (response: Response & { errorCode?: MessageCode }) => {
+            if (response.type === 'error') throw errorFromWorker(response);
+            return handle(response);
+        },
+    });
+    const posted = structuredClone({
+        id: workers[3].lastId(),
+        type: 'error' as const,
+        ...workerErrorFields(new MessageError('messages:matrix.pickCorners')),
+    });
+    workers[3].reply(posted);
+    await assert.rejects(replied, (error) => {
+        assert.equal((error as Error).message, 'Pick all four Stack Matrix corner markers');
+        assert.deepEqual(errorMessage(error), { key: 'messages:matrix.pickCorners' });
+        return true;
+    });
 });

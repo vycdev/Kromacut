@@ -25,6 +25,7 @@ import {
     type EffectiveTransitionOptics,
 } from './effectiveOptics.ts';
 import type { WindowResult } from '../types/index.ts';
+import { MessageError } from './messageError.ts';
 
 /** Defined in src/types so the shared types module never imports from lib. */
 export type { WindowResult };
@@ -76,7 +77,7 @@ export function expandZonesToPrinterLayers(
     firstLayerHeight: number
 ): PrinterLayer[] {
     if (!autoPaintResultMatchesSliceGrid(result, layerHeight, firstLayerHeight)) {
-        throw new Error('Auto-paint final stack settings do not match the requested slice grid');
+        throw new MessageError('messages:model.sliceGrid');
     }
     const foundation = result.finalStack.zones[0];
     const minimumFoundationThickness = foundation?.minimumThickness ??

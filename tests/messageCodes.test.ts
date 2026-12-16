@@ -9,18 +9,29 @@ import {
     formatColorSeparationStatus,
 } from '../src/lib/colorSeparationStatus.ts';
 import { englishT, formatEnglishMessage, i18n } from '../src/lib/i18n.ts';
+import { importSummaryMessage } from '../src/lib/importSummary.ts';
 import {
     isMessageCode,
     messageCode,
+    messageList,
     renderMessage,
     type MessageTranslator,
 } from '../src/lib/messageCode.ts';
-import { translateMessage } from '../src/lib/runtimeMessages.ts';
+import {
+    englishMessageText,
+    errorFromWorker,
+    errorMessage,
+    MessageError,
+    workerErrorFields,
+} from '../src/lib/messageError.ts';
+import { translateMessage, translateRuntimeMessage } from '../src/lib/runtimeMessages.ts';
+import { buildStackMatrixCalibration } from '../src/lib/stackMatrixCalibration.ts';
+import { createProjectiveMapper } from '../src/lib/stackMatrixPhotoAlignment.ts';
 import {
     buildPrintInstructionsText,
     type PrintInstructionsTextOptions,
 } from '../src/lib/swapPlan.ts';
-import type { MessageCode, Swatch } from '../src/types/index.ts';
+import type { MessageCode, RuntimeMessage, Swatch } from '../src/types/index.ts';
 import { buildPaletteProofSnapshot } from './helpers/paletteProofFixture.ts';
 import { withViteTestServer } from './helpers/viteModule.ts';
 
@@ -339,4 +350,252 @@ test('message codes: Palette Proof instructions keep their English text and tran
             await proofI18n.changeLanguage('en');
         }
     });
+});
+
+/** Every leaf key of the English messages catalog, with plural forms folded into the base key. */
+function messagesCatalogKeys(): { key: string; slots: string[]; plural: boolean }[] {
+    const catalog = JSON.parse(readFileSync('src/locales/en/messages.json', 'utf8')) as Record<
+        string,
+        unknown
+    >;
+    const keys = new Map<string, { key: string; slots: string[]; plural: boolean }>();
+    const walk = (node: Record<string, unknown>, path: string) => {
+        for (const [name, value] of Object.entries(node)) {
+            const key = path ? `${path}.${name}` : name;
+            if (value && typeof value === 'object') {
+                walk(value as Record<string, unknown>, key);
+                continue;
+            }
+            const plural = /_(one|other)$/.test(key);
+            const base = `messages:${key.replace(/_(one|other)$/, '')}`;
+            const slots = [...String(value).matchAll(/{{\s*(\w+)\s*}}/g)].map((m) => m[1]);
+            const entry = keys.get(base) ?? { key: base, slots: [], plural };
+            entry.slots = [...new Set([...entry.slots, ...slots])];
+            entry.plural ||= plural;
+            keys.set(base, entry);
+        }
+    };
+    walk(catalog, '');
+    return [...keys.values()];
+}
+
+test('message errors: catalog English without i18next matches englishT for every messages key', () => {
+    const entries = messagesCatalogKeys();
+    assert.ok(entries.length > 200, `${entries.length} keys`);
+    for (const { key, slots, plural } of entries) {
+        const counts = plural ? [1, 2, 0] : [7];
+        for (const count of counts) {
+            const params = Object.fromEntries(
+                slots.map((slot, index) => [slot, slot === 'count' ? count : `v${index}`])
+            );
+            if (plural) params.count = count;
+            const code = messageCode(key, slots.length || plural ? params : undefined);
+            assert.equal(englishMessageText(code), formatEnglishMessage(code), key);
+        }
+    }
+});
+
+test('message errors: a MessageError keeps its code and English text across a worker message', () => {
+    const error = new MessageError('messages:matrix.invalidThickness', { layers: 64 });
+    assert.equal(
+        error.message,
+        'Choose a maximum recipe thickness between one and 64 regular print layers.'
+    );
+    assert.deepEqual(errorMessage(error), {
+        key: 'messages:matrix.invalidThickness',
+        params: { layers: 64 },
+    });
+    assert.equal(errorMessage(new Error('Disk full')), 'Disk full');
+    assert.equal(errorMessage('thrown text'), 'thrown text');
+    const fallback = messageCode('calibration:runtime.proofExportFailed');
+    assert.equal(errorMessage(42, fallback), fallback);
+    assert.equal(errorMessage(new Error('Disk full'), fallback), 'Disk full');
+
+    // What a worker posts survives structured cloning and is rebuilt with its code.
+    const posted = structuredClone(workerErrorFields(error));
+    const rebuilt = errorFromWorker(posted);
+    assert.ok(rebuilt instanceof MessageError);
+    assert.equal(rebuilt.message, error.message);
+    assert.deepEqual(errorMessage(rebuilt), error.code);
+    const plain = errorFromWorker(structuredClone(workerErrorFields(new RangeError('Too big'))));
+    assert.ok(!(plain instanceof MessageError));
+    assert.equal(errorMessage(plain), 'Too big');
+    assert.deepEqual(workerErrorFields('odd'), { error: 'odd' });
+});
+
+test('message errors: lib errors keep the English the command line printed before', () => {
+    const filaments = [
+        { id: 'black', color: '#101010', td: 0.45, name: 'Black' },
+        { id: 'white', color: '#f4f2ea', td: 1.2, name: 'White' },
+    ];
+    const options = {
+        layerHeight: 0.04,
+        firstLayerHeight: 0.1,
+        maximumRecipeThickness: 0.4,
+        maximumSamples: 16,
+        backingFilamentId: 'black',
+    };
+    const failure = (run: () => unknown): MessageError => {
+        try {
+            run();
+        } catch (error) {
+            assert.ok(error instanceof MessageError, String(error));
+            return error;
+        }
+        assert.fail('expected a MessageError');
+    };
+    const cases: [MessageError, string, string][] = [
+        [
+            failure(() => buildStackMatrixCalibration(filaments.slice(0, 1), options)),
+            'messages:matrix.filamentsRequired',
+            'Select at least two filaments for a Stack Matrix',
+        ],
+        [
+            failure(() =>
+                buildStackMatrixCalibration(filaments, { ...options, maximumSwapCycles: 1.5 })
+            ),
+            'messages:matrix.invalidBudget',
+            'Choose a whole-number swap-cycle budget of zero or more, or leave it unlimited.',
+        ],
+        [
+            failure(() => createProjectiveMapper([{ x: 0, y: 0 }])),
+            'messages:matrix.pickCorners',
+            'Pick all four Stack Matrix corner markers',
+        ],
+    ];
+    for (const [error, key, english] of cases) {
+        assert.equal(error.code.key, key);
+        assert.equal(error.message, english);
+    }
+
+    const details = messageList(
+        [messageCode('messages:proof.gap'), messageCode('messages:proof.columnRows', { id: 'C1' })],
+        '; '
+    );
+    assert.equal(
+        new MessageError('messages:proof.invalidSpecification', { details }).message,
+        'Invalid Palette Proof specification: layout gap is inconsistent; column C1 does not contain the resolved row count'
+    );
+    assert.equal(
+        new MessageError('messages:model.incompleteSeparation', {
+            requested: 8,
+            limit: 2.5,
+            preserved: 6,
+            merged: 2,
+            error: messageCode('messages:separation.unavailable'),
+        }).message,
+        'Could not uniquely preserve all 8 image colors within ΔE 2.5. 6 can be preserved; 2 would be dropped and merged. Worst preserved ΔE unavailable. Raise the Unique-match limit if less accurate matches are acceptable, increase Max Height or the total repeat limit, add a filament, or reduce the 2D palette.'
+    );
+});
+
+test('message codes: import summaries keep their English and fall back to the empty message', () => {
+    const none = messageCode('messages:profiles.none');
+    const summary = importSummaryMessage(
+        { imported: [1, 2], overwritten: [1], skipped: [1, 2, 3], renamed: [1] },
+        none
+    );
+    assert.equal(
+        formatEnglishMessage(summary),
+        '2 imported, 1 overwritten, 3 skipped (duplicates), 1 renamed'
+    );
+    assert.equal(
+        formatEnglishMessage(
+            importSummaryMessage({ imported: [], overwritten: [], skipped: [], renamed: [1] }, none)
+        ),
+        '1 renamed'
+    );
+    assert.equal(
+        importSummaryMessage({ imported: [], overwritten: [], skipped: [], renamed: [] }, none),
+        none
+    );
+});
+
+/** Codes the hooks, components and lib errors now hand to the UI, one per message shape. */
+function migratedCodes(): RuntimeMessage[] {
+    const codes: RuntimeMessage[] = [];
+    for (const { key, slots, plural } of messagesCatalogKeys()) {
+        const section = key.split(':')[1].split('.')[0];
+        if (
+            ![
+                'files',
+                'model',
+                'matrix',
+                'proof',
+                'profiles',
+                'palettes',
+                'import',
+                'performance',
+                'workers',
+            ].includes(section)
+        ) {
+            continue;
+        }
+        const params = Object.fromEntries(
+            slots.map((slot) => [slot, slot === 'count' || slot === 'layers' ? 3 : 'Low'])
+        );
+        if (plural) params.count = 3;
+        codes.push(messageCode(key, slots.length || plural ? params : undefined));
+    }
+    const runtime = JSON.parse(readFileSync('src/locales/en/calibration.json', 'utf8')).runtime;
+    for (const name of Object.keys(runtime as Record<string, string>)) {
+        const key = `calibration:runtime.${name.replace(/_(one|other)$/, '')}`;
+        codes.push(messageCode(key, { count: 2, color: '#AABBCC', error: 'disk full' }));
+    }
+    codes.push(
+        importSummaryMessage(
+            { imported: [1], overwritten: [1, 2], skipped: [], renamed: [1] },
+            messageCode('messages:profiles.none')
+        ),
+        messageCode('messages:proof.invalidSpecification', {
+            details: messageList(
+                [
+                    messageCode('messages:proof.gap'),
+                    messageCode('messages:proof.cellIds', { id: 'B2' }),
+                ],
+                '; '
+            ),
+        }),
+        messageCode('calibration:runtime.proofTrackingFailed', {
+            error: messageCode('messages:profiles.proofOwner'),
+        }),
+        messageCode('calibration:runtime.matrixPlanSessionOnly', {
+            error: 'Not enough browser storage to retain this Stack Matrix',
+        }),
+        messageCode('printing:runtime.minimumValue', { minimum: 0.04 })
+    );
+    return codes;
+}
+
+test('message codes: migrated messages translate at least as fully as the English matcher did', async () => {
+    const codes = migratedCodes();
+    assert.ok(codes.length > 180, `${codes.length} codes`);
+    for (const language of LOCALES) {
+        for (const namespace of [...NAMESPACES, 'common', 'workspace']) {
+            i18n.addResourceBundle(
+                language,
+                namespace,
+                JSON.parse(readFileSync(`src/locales/${language}/${namespace}.json`, 'utf8')),
+                true,
+                true
+            );
+        }
+    }
+    try {
+        for (const language of LOCALES) {
+            await i18n.changeLanguage(language);
+            for (const code of codes) {
+                const translated = translateMessage(code);
+                const label = `${language} ${JSON.stringify(code).slice(0, 80)}`;
+                assert.doesNotMatch(translated, /\{\{|messages:|calibration:|printing:/, label);
+                // The matcher read the English text back into the same key and values.
+                assert.equal(
+                    translated,
+                    translateRuntimeMessage(formatEnglishMessage(code)),
+                    label
+                );
+            }
+        }
+    } finally {
+        await i18n.changeLanguage('en');
+    }
 });

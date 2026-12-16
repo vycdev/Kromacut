@@ -1,4 +1,5 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import { MessageError } from './messageError.ts';
 
 const AUTO_PAINT_DIAGNOSTIC_EVENT_SCHEMA_VERSION = 1;
 
@@ -96,6 +97,6 @@ export function finishAutoPaintDiagnosticSession(
 }
 
 export async function openAutoPaintDiagnosticsDirectory(): Promise<string> {
-    if (!isTauri()) throw new Error('Auto-paint diagnostic files are available in the desktop app');
+    if (!isTauri()) throw new MessageError('messages:model.desktopDiagnostics');
     return invoke<string>('open_auto_paint_diagnostics_directory');
 }

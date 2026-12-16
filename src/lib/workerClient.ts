@@ -7,6 +7,7 @@
  * responses: it returns undefined for progress (and keeps waiting), returns the result to finish,
  * or throws to fail the request.
  */
+import type { MessageCode } from '../types/index.ts';
 
 /** The part of `Worker` the client uses, so tests can pass a fake. */
 export interface WorkerPort {
@@ -17,11 +18,17 @@ export interface WorkerPort {
     terminate(): void;
 }
 
-/** The worker crashed (`error` event) or sent a message that could not be read. */
+/**
+ * The worker crashed (`error` event) or sent a message that could not be read. `code` is set
+ * when the message is the client's own fallback text rather than the browser's.
+ */
 export class WorkerCrashError extends Error {
-    constructor(message: string) {
+    readonly code?: MessageCode;
+
+    constructor(message: string, code?: MessageCode) {
         super(message);
         this.name = 'WorkerCrashError';
+        if (code) this.code = code;
     }
 }
 
@@ -31,6 +38,10 @@ export interface WorkerClientOptions<Request, Response> {
     label: string;
     /** Replaces "<label> returned an unreadable result". */
     unreadableMessage?: string;
+    /** The catalog code for "<label> failed", so the UI can translate it. */
+    failedCode?: MessageCode;
+    /** The catalog code for the unreadable-result message. */
+    unreadableCode?: MessageCode;
     /**
      * `per-request` (the default) starts a fresh worker for each request and terminates it when
      * the request settles or is cancelled, so a cancelled synchronous job stops at once.
@@ -123,10 +134,15 @@ export function createWorkerClient<Request, Response extends { id: number }>(
         connection.port.onerror = (event) => {
             // Handled here: the error is not also reported as uncaught.
             event.preventDefault?.();
-            crash(connection, new WorkerCrashError(event.message || failedMessage));
+            crash(
+                connection,
+                event.message
+                    ? new WorkerCrashError(event.message)
+                    : new WorkerCrashError(failedMessage, options.failedCode)
+            );
         };
         connection.port.onmessageerror = () =>
-            crash(connection, new WorkerCrashError(unreadableMessage));
+            crash(connection, new WorkerCrashError(unreadableMessage, options.unreadableCode));
         if (shared) sharedConnection = connection;
         return connection;
     }
@@ -211,14 +227,22 @@ export function createWorkerClient<Request, Response extends { id: number }>(
     return { request, notify, dispose };
 }
 
+/** How a worker is named in its crash errors: a label, or a label with catalog codes. */
+export type WorkerName =
+    | string
+    | Pick<WorkerClientOptions<unknown, unknown>, 'label' | 'failedCode' | 'unreadableCode'>;
+
 /** Runs one request in a fresh worker that is terminated when it settles. */
 export function runWorkerRequest<Request, Response extends { id: number }, Result>(
     create: () => WorkerPort,
-    label: string,
+    name: WorkerName,
     build: (id: number) => Request,
     options: WorkerRequestOptions<Response, Result>
 ): Promise<Result> {
-    return createWorkerClient<Request, Response>({ create, label }).request(build, options);
+    return createWorkerClient<Request, Response>({
+        create,
+        ...(typeof name === 'string' ? { label: name } : name),
+    }).request(build, options);
 }
 
 /**
@@ -234,7 +258,7 @@ export function transferablePixels(pixels: Uint8ClampedArray): ArrayBuffer {
 /** A job that transfers one pixel buffer to a fresh worker. */
 export interface PixelJob<Request, Response, Result> {
     createWorker: () => WorkerPort;
-    workerLabel: string;
+    workerLabel: WorkerName;
     buildRequest: (id: number, buffer: ArrayBuffer) => Request;
     /** Return undefined for progress, return the result on completion, or throw on failure. */
     onMessage: (response: Response) => Result | undefined;

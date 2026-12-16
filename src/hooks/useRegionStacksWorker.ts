@@ -6,7 +6,7 @@
  */
 
 import { useCallback } from 'react';
-import type { RegionStackPlan } from '../types';
+import type { RegionStackPlan, RuntimeMessage } from '../types';
 import type { RegionStackPlanOptions } from '../lib/regionStacks';
 import type {
     RegionStacksWorkerRequest,
@@ -16,7 +16,7 @@ import { useWorkerTask } from './useWorkerJob';
 
 export interface UseRegionStacksWorkerResult {
     isComputing: boolean;
-    error?: string;
+    error?: RuntimeMessage;
     run: (options: RegionStackPlanOptions) => Promise<RegionStackPlan | null>;
     /** Stop planning in flight; its pending run resolves null. */
     cancel: () => void;

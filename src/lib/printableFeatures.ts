@@ -1,5 +1,6 @@
 import { distanceTransformLine } from './distanceTransform.ts';
 import { createCenterEdgeWeight } from './regionWeighting.ts';
+import { MessageError } from './messageError.ts';
 
 /** Image-space detail warnings; neither value means the pixel must be removed. */
 export const PRINTABLE_FEATURE_NEIGHBOR_TAKEOVER = 1;
@@ -280,10 +281,10 @@ export function simulatePrintableFeatures(
 ): PrintableFeatureSimulation {
     const { width, height, data } = options;
     if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
-        throw new Error('Printable feature simulation requires positive integer dimensions');
+        throw new MessageError('messages:model.detailDimensions');
     }
     if (data.length !== width * height * 4) {
-        throw new Error('Printable feature simulation RGBA data does not match its dimensions');
+        throw new MessageError('messages:model.detailPixels');
     }
 
     const pixelSizeMm = Number.isFinite(options.pixelSizeMm)

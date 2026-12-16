@@ -544,10 +544,10 @@ export interface RegionStackPlan {
 }
 
 /**
- * A value a message code passes to its catalog template: text, a number, or another code
- * (rendered in the same language first).
+ * A value a message code passes to its catalog template: text, a number, or another code or
+ * list (rendered in the same language first).
  */
-export type MessageParam = string | number | MessageCode;
+export type MessageParam = string | number | MessageCode | MessageList;
 
 /**
  * A translatable message as lib and worker code hands it to the UI: a namespace-qualified
@@ -559,8 +559,14 @@ export interface MessageCode {
     params?: Record<string, MessageParam>;
 }
 
-/** A displayed message: a code, or a legacy English string or OS/browser error text. */
-export type RuntimeMessage = string | MessageCode;
+/** Codes shown as one message, each rendered and joined by `separator` (such as `'; '`). */
+export interface MessageList {
+    list: MessageCode[];
+    separator: string;
+}
+
+/** A displayed message: a code or list, or a legacy English string or OS/browser error text. */
+export type RuntimeMessage = string | MessageCode | MessageList;
 // ============================================================================
 // Frontlit calibration (re-exported by src/lib/calibration.ts)
 // ============================================================================

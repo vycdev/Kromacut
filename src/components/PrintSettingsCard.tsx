@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { translateRuntimeMessage } from '../lib/runtimeMessages';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import { Input, NumberInput } from '@/components/ui/input';
@@ -85,7 +84,7 @@ function SettingField({
             </div>
             {error && (
                 <span id={`${id}-error`} className="block text-xs text-red-500">
-                    {translateRuntimeMessage(error)}
+                    {error}
                 </span>
             )}
         </div>
@@ -97,6 +96,7 @@ function useDraftNumberInput(
     onCommit: (value: number) => void,
     options: { min: number; max: number }
 ): DraftNumberInput {
+    const { t } = useTranslation('printing');
     const [draft, setDraft] = useState(() => formatDraftNumber(value));
     const [focused, setFocused] = useState(false);
 
@@ -111,9 +111,9 @@ function useDraftNumberInput(
         parsedDraft === undefined
             ? ''
             : parsedDraft < options.min
-              ? `Minimum value is ${options.min}`
+              ? t('runtime.minimumValue', { minimum: options.min })
               : parsedDraft > options.max
-                ? `Maximum value is ${options.max}`
+                ? t('runtime.maximumValue', { maximum: options.max })
                 : '';
 
     return {

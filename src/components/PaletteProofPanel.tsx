@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { i18n, translate } from '@/lib/i18n';
-import { translateRuntimeMessage } from '@/lib/runtimeMessages';
+import { translateMessage } from '@/lib/runtimeMessages';
+import { messageCode } from '@/lib/messageCode';
+import { errorMessage } from '@/lib/messageError';
 import { useEffect, useMemo, useState } from 'react';
 import {
     AlertTriangle,
@@ -57,7 +59,7 @@ import { groupPaletteProofRecords, paletteProofTargetSetKey } from '../lib/palet
 import { buildPaletteProofHistory } from '../lib/paletteProofHistory';
 import type { AutoPaintProfile } from '../lib/profileManager';
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
-import type { Filament } from '../types';
+import type { Filament, RuntimeMessage } from '../types';
 
 interface PaletteProofPanelProps {
     snapshot?: FinalPrintableStackSnapshot;
@@ -292,7 +294,7 @@ export default function PaletteProofPanel({
         targetColorMode,
     ]);
     const currentProofState = useMemo(() => {
-        if (!snapshot) return { spec: null, error: null };
+        if (!snapshot) return { spec: null, error: null as RuntimeMessage | null };
         try {
             return {
                 spec: buildPaletteProofSpec(snapshot, {
@@ -320,7 +322,7 @@ export default function PaletteProofPanel({
         } catch (error) {
             return {
                 spec: null,
-                error: error instanceof Error ? error.message : 'Could not build Palette Proof',
+                error: errorMessage(error, messageCode('calibration:runtime.proofBuildFailed')),
             };
         }
     }, [
@@ -359,8 +361,8 @@ export default function PaletteProofPanel({
     const [selectedProofId, setSelectedProofId] = useState<string>('');
     const [view, setView] = useState<PanelView>('proof');
     const [isExporting, setIsExporting] = useState(false);
-    const [exportError, setExportError] = useState<string | null>(null);
-    const [actionError, setActionError] = useState<string | null>(null);
+    const [exportError, setExportError] = useState<RuntimeMessage | null>(null);
+    const [actionError, setActionError] = useState<RuntimeMessage | null>(null);
     const [saved, setSaved] = useState(false);
     const [pendingDeleteProofId, setPendingDeleteProofId] = useState<string | null>(null);
     const targetCountOptions = Array.from({ length: maximumTargetCount }, (_, index) => index + 1);
@@ -475,26 +477,34 @@ export default function PaletteProofPanel({
                     onRegisterProof(selectedSnapshot, selectedSpec);
                 } catch (error) {
                     setActionError(
-                        `3MF saved, but results cannot be tracked: ${
-                            error instanceof Error ? error.message : 'profile update failed'
-                        }`
+                        messageCode('calibration:runtime.proofTrackingFailed', {
+                            error: errorMessage(
+                                error,
+                                messageCode('calibration:runtime.profileUpdateFailed')
+                            ),
+                        })
                     );
                 }
             }
         } catch (error) {
             console.error('Palette Proof export failed', error);
-            setExportError(error instanceof Error ? error.message : 'Palette Proof export failed');
+            setExportError(
+                errorMessage(error, messageCode('calibration:runtime.proofExportFailed'))
+            );
         } finally {
             setIsExporting(false);
         }
     };
 
-    const runProfileAction = (action: () => void, fallback = 'Could not save proof results') => {
+    const runProfileAction = (
+        action: () => void,
+        fallback = messageCode('calibration:runtime.proofSaveFailed')
+    ) => {
         setActionError(null);
         try {
             action();
         } catch (error) {
-            setActionError(error instanceof Error ? error.message : fallback);
+            setActionError(errorMessage(error, fallback));
         }
     };
 
@@ -549,7 +559,7 @@ export default function PaletteProofPanel({
             setPendingDeleteProofId(null);
             setProofGeneration({ mode: 'initial' });
             setView('proof');
-        }, 'Could not delete proof');
+        }, messageCode('calibration:runtime.proofDeleteFailed'));
     };
 
     const handleTargetCountChange = (value: string) => {
@@ -750,7 +760,7 @@ export default function PaletteProofPanel({
     if (currentProofState.error) {
         return (
             <div className="text-[10px] text-destructive">
-                {translateRuntimeMessage(currentProofState.error)}
+                {translateMessage(currentProofState.error)}
             </div>
         );
     }
@@ -1521,14 +1531,10 @@ export default function PaletteProofPanel({
             </Tabs>
 
             {exportError && (
-                <p className="text-[10px] text-destructive">
-                    {translateRuntimeMessage(exportError)}
-                </p>
+                <p className="text-[10px] text-destructive">{translateMessage(exportError)}</p>
             )}
             {actionError && (
-                <p className="text-[10px] text-destructive">
-                    {translateRuntimeMessage(actionError)}
-                </p>
+                <p className="text-[10px] text-destructive">{translateMessage(actionError)}</p>
             )}
             {!selectedSpec.comparisonEnabled && (
                 <p className="text-[10px] text-muted-foreground">

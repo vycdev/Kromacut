@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ThreeDControlsStateShape } from '../types';
+import type { MessageCode, ThreeDControlsStateShape } from '../types';
+import { messageCode } from '../lib/messageCode.ts';
 
 const LAYER_WARNING_THRESHOLD = 64;
 const PIXEL_WARNING_THRESHOLD = 2500000;
 const FLAT_PAINT_LAYER_WARNING_THRESHOLD = 32;
 
 interface BuildWarning {
-    warnings: string[];
+    warnings: MessageCode[];
     pendingState: ThreeDControlsStateShape;
 }
 
@@ -121,21 +122,23 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
     // Stable handler that checks for warnings before applying
     const handleThreeDStateChange = useCallback(
         (s: ThreeDControlsStateShape) => {
-            const warnings: string[] = [];
+            const warnings: MessageCode[] = [];
 
             // Per-region stacks print only as many layers as their tallest stack.
             const layerCount = s.regionStackPlan?.layerCount ?? s.colorOrder?.length ?? 0;
             if (layerCount > LAYER_WARNING_THRESHOLD) {
-                warnings.push(
-                    `The model will have ${layerCount} layers to build. Consider reducing colors in 2D mode first for better performance.`
-                );
+                warnings.push(messageCode('messages:performance.layers', { count: layerCount }));
             }
 
             if (imageCanvas) {
                 const totalPixels = imageCanvas.width * imageCanvas.height;
                 if (totalPixels > PIXEL_WARNING_THRESHOLD) {
                     warnings.push(
-                        `The image resolution is ${imageCanvas.width}\u00D7${imageCanvas.height} (${(totalPixels / 1000).toFixed(0)}k pixels). Large images may take a long time to build and use significant memory.`
+                        messageCode('messages:performance.resolution', {
+                            width: imageCanvas.width,
+                            height: imageCanvas.height,
+                            thousands: (totalPixels / 1000).toFixed(0),
+                        })
                     );
                 }
             }
@@ -145,9 +148,7 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
                 s.flatPaint &&
                 layerCount > FLAT_PAINT_LAYER_WARNING_THRESHOLD
             ) {
-                warnings.push(
-                    `Flat Paint fills every one of the ${layerCount} layers at full size, producing much heavier geometry and slower slicing. Consider raising the layer height or lowering Max Height.`
-                );
+                warnings.push(messageCode('messages:performance.flatPaint', { count: layerCount }));
             }
 
             // Per-region stacks label whole regions, so height dithering never applies.
@@ -157,9 +158,7 @@ export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOption
                 s.heightDithering &&
                 !s.regionStackPlan
             ) {
-                warnings.push(
-                    'Flat Paint with height dithering can fragment color regions into many small parts, making builds, exports, and slicer processing much slower.'
-                );
+                warnings.push(messageCode('messages:performance.dithering'));
             }
 
             if (warnings.length > 0) {

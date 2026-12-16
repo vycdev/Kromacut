@@ -1,8 +1,10 @@
+import { MessageError } from './messageError.ts';
+
 // Binary STL stores an 80-byte label, a little-endian count, then 50 bytes per face.
 export const STL_TRIANGLE_BYTES = 50;
 
 export function writeStlHeader(view: DataView, label: string, count: number) {
-    if (count > 0xffffffff) throw new Error('STL export exceeds the binary STL triangle limit');
+    if (count > 0xffffffff) throw new MessageError('messages:files.triangleLimit');
     for (let i = 0; i < label.length && i < 80; i++) view.setUint8(i, label.charCodeAt(i));
     view.setUint32(80, count, true);
 }

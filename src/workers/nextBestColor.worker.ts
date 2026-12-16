@@ -8,6 +8,8 @@
 import { nextBestColor, type NextBestColorResult } from '../lib/nextBestColor';
 import type { Filament } from '../types';
 import type { AppearanceEffectiveOpticsModelV1 } from '../types/appearance';
+import { workerErrorFields } from '../lib/messageError.ts';
+import type { MessageCode } from '../types';
 
 export interface NextBestColorWorkerRequest {
     id: number;
@@ -21,6 +23,8 @@ export interface NextBestColorWorkerResponse {
     id: number;
     result?: NextBestColorResult;
     error?: string;
+    /** The catalog code of `error`, when it has one. */
+    errorCode?: MessageCode;
 }
 
 self.onmessage = (e: MessageEvent<NextBestColorWorkerRequest>) => {
@@ -33,7 +37,7 @@ self.onmessage = (e: MessageEvent<NextBestColorWorkerRequest>) => {
     } catch (err) {
         const response: NextBestColorWorkerResponse = {
             id: req.id,
-            error: err instanceof Error ? err.message : String(err),
+            ...workerErrorFields(err),
         };
         self.postMessage(response);
     }
