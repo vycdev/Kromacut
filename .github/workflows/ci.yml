@@ -174,9 +174,9 @@ jobs:
               uses: ./.github/actions/rust-tests
 
     # GitHub is short of hosted macOS arm64 runners. When no runner picks a job up within 15
-    # minutes, GitHub cancels it before any step runs ("The job was not acquired by Runner of
-    # type hosted even after multiple attempts"). Each retry starts only after such a
-    # cancellation, still on arm64, and CI passes when any attempt passes.
+    # minutes, GitHub abandons it before any step runs ("The job was not acquired by Runner of
+    # type hosted even after multiple attempts"). Each retry starts only after that, still on
+    # arm64, and CI passes when any attempt passes.
     rust_tests_macos:
         name: Rust tests (macos-latest)
         runs-on: macos-latest
@@ -193,8 +193,12 @@ jobs:
     rust_tests_macos_retry_1:
         name: Rust tests (macos-latest, retry 1)
         needs: rust_tests_macos
-        # cancelled() is true only when the whole run is cancelled, such as by a newer push.
-        if: ${{ !cancelled() && needs.rust_tests_macos.result == 'cancelled' }}
+        # A job no runner picked up has the result "abandoned" here, although the API and the
+        # checks list call it cancelled. A "cancelled" result is retried only when the whole run
+        # was not cancelled, such as by a newer push; the first step checks it never started.
+        if: >-
+            ${{ always() && (needs.rust_tests_macos.result == 'abandoned' ||
+            (!cancelled() && needs.rust_tests_macos.result == 'cancelled')) }}
         runs-on: macos-latest
         timeout-minutes: 45
         permissions:
@@ -226,8 +230,12 @@ jobs:
     rust_tests_macos_retry_2:
         name: Rust tests (macos-latest, retry 2)
         needs: rust_tests_macos_retry_1
-        # cancelled() is true only when the whole run is cancelled, such as by a newer push.
-        if: ${{ !cancelled() && needs.rust_tests_macos_retry_1.result == 'cancelled' }}
+        # A job no runner picked up has the result "abandoned" here, although the API and the
+        # checks list call it cancelled. A "cancelled" result is retried only when the whole run
+        # was not cancelled, such as by a newer push; the first step checks it never started.
+        if: >-
+            ${{ always() && (needs.rust_tests_macos_retry_1.result == 'abandoned' ||
+            (!cancelled() && needs.rust_tests_macos_retry_1.result == 'cancelled')) }}
         runs-on: macos-latest
         timeout-minutes: 45
         permissions:
