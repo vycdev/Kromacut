@@ -1,0 +1,219 @@
+/**
+ * The mesh worker's side of {@link MeshWorkerRequest}: builds the model's part buffers and
+ * writes STL/3MF exports, posting progress, finished parts and results. Kept out of the worker
+ * file so tests can drive it in Node.
+ */
+import { yieldToEventLoop } from './yield.ts';
+import type { ExportMesh, ExportModel, ModelMeshPart } from '../types/modelMesh.ts';
+import { exportModelTo3MFBlob } from './export3mf.ts';
+import { exportModelToStlBlob, type CompactStlStats } from './exportStl.ts';
+import { buildModelParts, type ModelBuildStep } from './modelBuild.ts';
+import { exportMeshFromPart } from './modelPartMesh.ts';
+import {
+    modelBuildSettings,
+    type MeshWorkerRequest,
+    type MeshWorkerResponse,
+} from './meshWorkerProtocol.ts';
+
+export type MeshWorkerPost = (message: MeshWorkerResponse, transfer?: Transferable[]) => void;
+
+export interface MeshBuildHostOptions {
+    /** Lets queued messages (a newer build, a cancel) run; the worker posts to itself. */
+    yieldToEvents?: () => Promise<void>;
+    /** How long meshers run between yields; 16 ms by default. */
+    yieldIntervalMs?: number;
+    /** Shortest time between progress messages. */
+    progressIntervalMs?: number;
+    now?: () => number;
+}
+
+/**
+ * A part with buffers of its own to transfer. Meshers may share index arrays between parts,
+ * and slab masks stay with the worker for the export solids, so everything is copied; the copy
+ * costs the worker, not the page.
+ */
+function transferablePart(part: ModelMeshPart): { part: ModelMeshPart; transfer: Transferable[] } {
+    const positions = new Float32Array(part.positions);
+    const indices = Uint32Array.from(part.indices);
+    const transfer: Transferable[] = [positions.buffer, indices.buffer];
+    let exportLayer = part.exportLayer;
+    if (exportLayer) {
+        const { activePixels, ...layer } = exportLayer;
+        exportLayer = layer;
+        // Only relief layers' STL reads the mask: compact or smoothed solids.
+        if (activePixels && (layer.compactHeightfield !== false || layer.smoothReliefStrength)) {
+            const mask =
+                activePixels instanceof Uint8Array
+                    ? activePixels.slice()
+                    : Uint8Array.from(activePixels, (value) => (value ? 1 : 0));
+            exportLayer.activePixels = mask;
+            transfer.push(mask.buffer);
+        }
+    }
+    return {
+        part: {
+            positions,
+            indices,
+            ...(exportLayer ? { exportLayer } : {}),
+            material: part.material,
+            userData: part.userData,
+        },
+        transfer,
+    };
+}
+
+export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHostOptions = {}) {
+    const yieldToEvents = options.yieldToEvents ?? yieldToEventLoop;
+    const progressIntervalMs = options.progressIntervalMs ?? 33;
+    const now = options.now ?? (() => performance.now());
+    let currentBuild = 0;
+    /** What a slab build keeps for its 3MF export solids. */
+    let retained: { buildId: number; buildExportMeshes: ExportModel['buildExportMeshes'] } | null =
+        null;
+
+    const throttled = <T>(send: (value: T) => void) => {
+        let last = -Infinity;
+        let pending: T | undefined;
+        return {
+            push(value: T) {
+                pending = value;
+                if (now() - last < progressIntervalMs) return;
+                last = now();
+                send(value);
+                pending = undefined;
+            },
+            flush() {
+                if (pending === undefined) return;
+                send(pending);
+                pending = undefined;
+            },
+        };
+    };
+
+    async function build(request: Extract<MeshWorkerRequest, { type: 'build' }>) {
+        const { id } = request;
+        currentBuild = id;
+        retained = null;
+        const isCurrent = () => currentBuild === id;
+        let step: ModelBuildStep | undefined;
+        let progress: number | undefined;
+        const report = throttled<true>(() => post({ type: 'progress', id, progress, step }));
+        try {
+            const result = await buildModelParts(
+                request.image,
+                request.bounds,
+                modelBuildSettings(request.settings),
+                {
+                    isCurrent,
+                    yieldFrame: yieldToEvents,
+                    meshYield: {
+                        yieldIntervalMs: options.yieldIntervalMs ?? 16,
+                        onYield: yieldToEvents,
+                    },
+                    exportYield: { yieldIntervalMs: 50, onYield: yieldToEvents },
+                    onStep: (next) => {
+                        step = next;
+                        report.push(true);
+                    },
+                    onProgress: (next) => {
+                        progress = next;
+                        report.push(true);
+                    },
+                    onPart: (part) => {
+                        report.flush();
+                        const message = transferablePart(part);
+                        post({ type: 'part', id, part: message.part }, message.transfer);
+                    },
+                }
+            );
+            if (!result || !isCurrent()) {
+                post({ type: 'cancelled', id });
+                return;
+            }
+            report.flush();
+            if (result.buildExportMeshes) {
+                retained = { buildId: id, buildExportMeshes: result.buildExportMeshes };
+            }
+            post({
+                type: 'built',
+                id,
+                summary: {
+                    slabHeight: result.slabHeight,
+                    layerMetrics: result.layerMetrics,
+                    fillerSummary: result.fillerSummary,
+                    exportsSolids: !!result.buildExportMeshes,
+                },
+            });
+        } catch (error) {
+            post({
+                type: 'error',
+                id,
+                message: error instanceof Error ? error.message : String(error),
+            });
+        } finally {
+            if (currentBuild === id) currentBuild = 0;
+        }
+    }
+
+    async function exportModel(request: Extract<MeshWorkerRequest, { type: 'export' }>) {
+        const { id } = request;
+        const progress = throttled<number>((value) =>
+            post({ type: 'exportProgress', id, progress: value })
+        );
+        const zip = throttled<{ percent: number; currentFile?: string | null }>((value) =>
+            post({ type: 'exportProgress', id, zip: value })
+        );
+        try {
+            const meshes: ExportMesh[] = request.parts.map(exportMeshFromPart);
+            let blob: Blob;
+            let stlStats: CompactStlStats | undefined;
+            if (request.format === 'stl') {
+                blob = await exportModelToStlBlob({ meshes }, (value) => progress.push(value), {
+                    onStats: (stats) => (stlStats = stats),
+                });
+            } else {
+                const model: ExportModel = {
+                    meshes,
+                    sourceImage: request.sourceImage ?? undefined,
+                };
+                if (retained?.buildId === request.buildId) {
+                    model.buildExportMeshes = retained.buildExportMeshes;
+                } else if (meshes.length === 0) {
+                    throw new Error('The model to export is no longer available');
+                }
+                blob = await exportModelTo3MFBlob(model, {
+                    ...request.options,
+                    ...(request.sourceImage === null ? { sourceImage: null } : {}),
+                    onProgress: (value) => progress.push(value),
+                    onZipProgress: (value) => zip.push(value),
+                });
+            }
+            progress.flush();
+            zip.flush();
+            post({ type: 'exported', id, blob, ...(stlStats ? { stlStats } : {}) });
+        } catch (error) {
+            post({
+                type: 'error',
+                id,
+                message: error instanceof Error ? error.message : String(error),
+            });
+        }
+    }
+
+    return {
+        handle(request: MeshWorkerRequest): Promise<void> {
+            switch (request.type) {
+                case 'build':
+                    return build(request);
+                case 'cancel':
+                    if (currentBuild === request.id) currentBuild = 0;
+                    return Promise.resolve();
+                case 'export':
+                    return exportModel(request);
+                case 'release':
+                    if (retained?.buildId === request.buildId) retained = null;
+                    return Promise.resolve();
+            }
+        },
+    };
+}

@@ -1,10 +1,12 @@
 /**
  * Builds the printable model from an image and a built color stack, as the 3D preview shows it
- * and the STL and 3MF exports write it. React-free, so the 3D view and the command-line tool
- * share one geometry path: relief layers, Auto-paint height maps, Flat Paint and per-region
- * slabs, and multi-head routed layers.
+ * and the STL and 3MF exports write it. React-free, so the 3D view, its mesh worker and the
+ * command-line tool share one geometry path: relief layers, Auto-paint height maps, Flat Paint
+ * and per-region slabs, and multi-head routed layers. {@link buildModelParts} makes plain
+ * buffers; {@link buildModelMeshes} wraps them in three.js meshes.
  */
-import * as THREE from 'three';
+import type * as THREE from 'three';
+import type { ExportLayerData, ExportMesh, ModelMeshPart } from '../types/modelMesh.ts';
 import type {
     FillerSummary,
     MultiHeadRoutingPlan,
@@ -24,7 +26,7 @@ import {
 } from './meshing.ts';
 import { LAYER_ACTIVATION_EPSILON } from './layerActivation.ts';
 import { createFlatPaintMesher, createFlatPaintSolidMesher } from './flatPaintMeshing.ts';
-import { createMultiHeadTargetHeightCache, generateMultiHeadMeshes } from './multiHeadGeometry.ts';
+import { createMultiHeadTargetHeightCache, generateMultiHeadParts } from './multiHeadGeometry.ts';
 import { translate } from './i18n.ts';
 import { quantizeHeightMap } from './heightDithering.ts';
 import { srgbChannelsToLab } from './colorDifference.ts';
@@ -36,11 +38,8 @@ import {
     layoutFilamentColumns,
     orientFlatPaintLayerCounts,
 } from './flatPaint.ts';
-import {
-    KROMACUT_LOAD_EXPORT_GEOMETRY,
-    type BuildExportMeshes,
-    type LoadExportGeometry,
-} from './export3mf.ts';
+import type { BuildExportMeshes, LoadExportGeometry } from './exportObjectModel.ts';
+import { modelPartMesh } from './modelPartMesh.ts';
 import {
     createFinalStackTargetHeightCache,
     mapTargetsToPrintablePalette,
@@ -116,7 +115,7 @@ export interface ModelLayerBuildMetrics {
     metrics?: MeshMetrics;
 }
 
-export interface ModelBuildCallbacks {
+export interface ModelPartsCallbacks {
     /** False once a newer build replaced this one; the build then stops and returns null. */
     isCurrent?: () => boolean;
     /** Lets the host breathe between row scans; the 3D view waits for a frame. */
@@ -127,14 +126,16 @@ export interface ModelBuildCallbacks {
     exportYield?: MeshYieldOptions;
     onStep?: (step: ModelBuildStep) => void;
     onProgress?: (progress: number) => void;
+    /** Receives each finished part in the order the 3D view adds it to the scene. */
+    onPart?: (part: ModelMeshPart) => void;
+}
+
+export interface ModelBuildCallbacks extends Omit<ModelPartsCallbacks, 'onPart'> {
     /** Receives each finished mesh in the order the 3D view adds it to the scene. */
     onMesh?: (mesh: THREE.Mesh) => void;
 }
 
-export interface ModelBuildResult {
-    meshes: THREE.Mesh[];
-    /** Slab layouts export merged per-filament solids instead of the preview parts. */
-    buildExportMeshes?: BuildExportMeshes;
+interface ModelBuildSummary {
     /** Total slab height for Flat Paint and per-region stacks. */
     slabHeight?: number;
     layerMetrics: ModelLayerBuildMetrics[];
@@ -142,17 +143,16 @@ export interface ModelBuildResult {
     fillerSummary: FillerSummary | null;
 }
 
-interface KromacutExportLayerData {
-    activePixels: Uint8Array;
-    width: number;
-    height: number;
-    pixelSize: number;
-    topZ: number;
-    /** Layer bottom in output units, for the smoothed relief STL solid. */
-    baseZ?: number;
-    compactHeightfield?: boolean;
-    /** Smoothed relief layers export to STL as one solid (#111). */
-    smoothReliefStrength?: SmoothMeshingStrength;
+export interface ModelPartsResult extends ModelBuildSummary {
+    parts: ModelMeshPart[];
+    /** Slab layouts export merged per-filament solids instead of the preview parts. */
+    buildExportMeshes?: (onProgress?: (fraction: number) => void) => Promise<ExportMesh[]>;
+}
+
+export interface ModelBuildResult extends ModelBuildSummary {
+    meshes: THREE.Mesh[];
+    /** Slab layouts export merged per-filament solids instead of the preview parts. */
+    buildExportMeshes?: BuildExportMeshes;
 }
 
 /** Slab and multi-head builds put several filaments on one layer, which STL cannot carry. */
@@ -221,18 +221,6 @@ function buildNearestSwatchFinder(swatches: ModelBuildSwatch[]) {
     };
 }
 
-function createFlatShadedGeometry(
-    positions: Float32Array,
-    indices: number[],
-    exportLayer?: KromacutExportLayerData
-) {
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geom.setIndex(indices);
-    geom.userData.kromacutExportGeometry = { positions, indices, ...exportLayer };
-    return geom;
-}
-
 function remapMeshZRange(
     mesh: MeshData,
     baseZ: number,
@@ -262,8 +250,8 @@ function remapMeshZRange(
 }
 
 /**
- * Build the model's meshes, one object per color layer (relief) or per slab part. Returns null
- * when `isCurrent` turns false part-way. Errors (such as an invalid multi-head plan) throw.
+ * Build the model's meshes, one three.js mesh per color layer (relief) or per slab part. Returns
+ * null when `isCurrent` turns false part-way. Errors (such as an invalid multi-head plan) throw.
  */
 export async function buildModelMeshes(
     image: ModelBuildImage,
@@ -271,6 +259,36 @@ export async function buildModelMeshes(
     settings: ModelBuildSettings,
     callbacks: ModelBuildCallbacks = {}
 ): Promise<ModelBuildResult | null> {
+    const { onMesh, ...partCallbacks } = callbacks;
+    const meshes: THREE.Mesh[] = [];
+    const built = await buildModelParts(image, bounds, settings, {
+        ...partCallbacks,
+        onPart: (part) => {
+            const mesh = modelPartMesh(part);
+            meshes.push(mesh);
+            onMesh?.(mesh);
+        },
+    });
+    if (!built) return null;
+    return {
+        meshes,
+        buildExportMeshes: built.buildExportMeshes,
+        slabHeight: built.slabHeight,
+        layerMetrics: built.layerMetrics,
+        fillerSummary: built.fillerSummary,
+    };
+}
+
+/**
+ * Build the model as plain parts, one per color layer (relief) or per slab part. Returns null
+ * when `isCurrent` turns false part-way. Errors (such as an invalid multi-head plan) throw.
+ */
+export async function buildModelParts(
+    image: ModelBuildImage,
+    bounds: ModelBuildBounds,
+    settings: ModelBuildSettings,
+    callbacks: ModelPartsCallbacks = {}
+): Promise<ModelPartsResult | null> {
     const {
         layerHeight,
         colorSliceHeights,
@@ -304,12 +322,12 @@ export async function buildModelMeshes(
     const meshYield = callbacks.meshYield;
     const onStep = callbacks.onStep ?? (() => undefined);
     const onProgress = callbacks.onProgress ?? (() => undefined);
-    const meshes: THREE.Mesh[] = [];
-    const addMesh = (mesh: THREE.Mesh) => {
-        meshes.push(mesh);
-        callbacks.onMesh?.(mesh);
+    const parts: ModelMeshPart[] = [];
+    const addPart = (part: ModelMeshPart) => {
+        parts.push(part);
+        callbacks.onPart?.(part);
     };
-    let exportMeshes: BuildExportMeshes | undefined;
+    let exportMeshes: ModelPartsResult['buildExportMeshes'];
     let fillerSummary: FillerSummary | null = null;
 
     const nearestSwatchIndex = buildNearestSwatchFinder(swatches);
@@ -368,7 +386,7 @@ export async function buildModelMeshes(
         ) => number,
         options: { attachPreviewHexes: boolean; scaleTopZ: boolean }
     ) => {
-        const builtLayerMeshes: Array<THREE.Mesh | undefined> = new Array(colorOrder.length);
+        const builtLayerParts: Array<ModelMeshPart | undefined> = new Array(colorOrder.length);
         for (let i = 0; i < colorOrder.length; i++) {
             if (!isCurrent()) return false;
             const swatchIdx = colorOrder[i];
@@ -417,7 +435,7 @@ export async function buildModelMeshes(
                 metrics: generatedMesh.metrics,
             });
 
-            const geom = createFlatShadedGeometry(generatedMesh.positions, generatedMesh.indices, {
+            const exportLayer: ExportLayerData = {
                 activePixels,
                 width: boxW,
                 height: boxH,
@@ -426,24 +444,25 @@ export async function buildModelMeshes(
                 baseZ: baseZ * heightScale,
                 compactHeightfield: !buildSmoothMeshing,
                 smoothReliefStrength: buildSmoothMeshing ? buildSmoothMeshingStrength : undefined,
-            });
+            };
             pushLayerDetail(i, 'Preparing preview geometry', 0.96);
-            const mat = new THREE.MeshStandardMaterial({
-                color: colorHex,
-                side: THREE.FrontSide,
-                metalness: 0,
-                roughness: 0.7,
-                flatShading: true,
-            });
-            const mesh = new THREE.Mesh(geom, mat);
-            mesh.userData.baseZ = baseZ;
-            mesh.userData.topZ = topZ;
-            if (options.attachPreviewHexes) {
-                mesh.userData.kromacutPreviewVirtualHex = colorHex;
-                mesh.userData.kromacutPreviewFilamentHex =
-                    filamentSwatches?.[swatchIdx]?.hex ?? colorHex;
-            }
-            builtLayerMeshes[i] = mesh;
+            builtLayerParts[i] = {
+                positions: generatedMesh.positions,
+                indices: generatedMesh.indices,
+                exportLayer,
+                material: { color: colorHex, roughness: 0.7 },
+                userData: {
+                    baseZ,
+                    topZ,
+                    ...(options.attachPreviewHexes
+                        ? {
+                              kromacutPreviewVirtualHex: colorHex,
+                              kromacutPreviewFilamentHex:
+                                  filamentSwatches?.[swatchIdx]?.hex ?? colorHex,
+                          }
+                        : {}),
+                },
+            };
             pushLayerDetail(i, 'Layer mesh complete', 1);
 
             if (performance.now() - lastYield > YIELD_MS) {
@@ -452,8 +471,8 @@ export async function buildModelMeshes(
                 lastYield = performance.now();
             }
         }
-        for (const mesh of builtLayerMeshes) {
-            if (mesh) addMesh(mesh);
+        for (const part of builtLayerParts) {
+            if (part) addPart(part);
         }
         return true;
     };
@@ -897,43 +916,39 @@ export async function buildModelMeshes(
                     metrics: generatedMesh.metrics,
                 });
 
-                const geom = createFlatShadedGeometry(
-                    generatedMesh.positions,
-                    generatedMesh.indices,
-                    {
+                const isCarrier = part.kind === 'carrier';
+                addPart({
+                    positions: generatedMesh.positions,
+                    indices: generatedMesh.indices,
+                    exportLayer: {
                         activePixels: part.mask,
                         width: boxW,
                         height: boxH,
                         pixelSize,
                         topZ: part.topZ * heightScale,
                         compactHeightfield: false,
-                    }
-                );
-                const isCarrier = part.kind === 'carrier';
-                const mat = new THREE.MeshStandardMaterial({
-                    color: part.previewHex,
-                    side: THREE.FrontSide,
-                    metalness: 0,
-                    roughness: isCarrier ? 0.3 : 0.7,
-                    flatShading: true,
-                    transparent: isCarrier,
-                    opacity: isCarrier ? 0.3 : 1,
+                    },
+                    material: {
+                        color: part.previewHex,
+                        roughness: isCarrier ? 0.3 : 0.7,
+                        transparent: isCarrier,
+                        opacity: isCarrier ? 0.3 : 1,
+                    },
+                    userData: {
+                        // Slab Z range for the preview slider
+                        baseZ: part.baseZ,
+                        topZ: part.topZ,
+                        kromacutFlatPaintHeightScale: heightScale,
+                        // Export metadata: one 3MF object per physical filament
+                        kromacutExportGroup: part.exportGroup,
+                        kromacutFilamentHex: part.filamentHex,
+                        kromacutMaterialKey: part.exportGroup,
+                        kromacutPartName: part.partName,
+                        // Preview-only color-mode toggle (never read by export).
+                        kromacutPreviewVirtualHex: part.previewHex,
+                        kromacutPreviewFilamentHex: part.filamentHex,
+                    },
                 });
-
-                const mesh = new THREE.Mesh(geom, mat);
-                // Store slab Z range for the preview slider
-                mesh.userData.baseZ = part.baseZ;
-                mesh.userData.topZ = part.topZ;
-                mesh.userData.kromacutFlatPaintHeightScale = heightScale;
-                // Export metadata: one 3MF object per physical filament
-                mesh.userData.kromacutExportGroup = part.exportGroup;
-                mesh.userData.kromacutFilamentHex = part.filamentHex;
-                mesh.userData.kromacutMaterialKey = part.exportGroup;
-                mesh.userData.kromacutPartName = part.partName;
-                // Preview-only color-mode toggle (never read by export).
-                mesh.userData.kromacutPreviewVirtualHex = part.previewHex;
-                mesh.userData.kromacutPreviewFilamentHex = part.filamentHex;
-                addMesh(mesh);
                 pushPartDetail(partIdx, 'Part mesh complete', 1);
 
                 if (performance.now() - lastYield > YIELD_MS) {
@@ -956,7 +971,7 @@ export async function buildModelMeshes(
                 yieldIntervalMs: 100,
                 onYield: yieldToEventLoop,
             };
-            const buildExportMeshes: BuildExportMeshes = async (onProgress) => {
+            const buildExportMeshes: ModelPartsResult['buildExportMeshes'] = async (onProgress) => {
                 const meshSolid = await createFlatPaintSolidMesher(
                     exportGrid,
                     boxW,
@@ -979,14 +994,7 @@ export async function buildModelMeshes(
                       }
                     | undefined = { meshSolid, profiles: columns.profiles, levels };
                 let unmade = columns.filaments.length;
-                return columns.filaments.map((filament) => {
-                    const exportMesh = new THREE.Mesh();
-                    exportMesh.userData.kromacutExportGroup = filament.exportGroup;
-                    exportMesh.userData.kromacutFilamentHex = filament.filamentHex;
-                    exportMesh.userData.kromacutMaterialKey = filament.exportGroup;
-                    exportMesh.userData.kromacutPartName = filament.partName;
-                    // Self-contacts keep a vertex per side.
-                    exportMesh.userData.kromacutPreserveVertexIndices = true;
+                return columns.filaments.map((filament): ExportMesh => {
                     const loadGeometry: LoadExportGeometry = async (onMeshProgress) => {
                         if (!shared) throw new Error('Export solids already made');
                         const data = await shared.meshSolid(
@@ -1003,8 +1011,15 @@ export async function buildModelMeshes(
                         if (--unmade === 0) shared = undefined;
                         return data;
                     };
-                    exportMesh.userData[KROMACUT_LOAD_EXPORT_GEOMETRY] = loadGeometry;
-                    return exportMesh;
+                    return {
+                        exportGroup: filament.exportGroup || undefined,
+                        filamentHex: filament.filamentHex || undefined,
+                        materialKey: filament.exportGroup || undefined,
+                        partName: filament.partName || undefined,
+                        // Self-contacts keep a vertex per side.
+                        preserveVertexIndices: true,
+                        loadGeometry,
+                    };
                 });
             };
             exportMeshes = buildExportMeshes;
@@ -1012,7 +1027,7 @@ export async function buildModelMeshes(
             let fillerVolume = 0;
             let totalVolume = 0;
             let fillerAlsoVisible = false;
-            for await (const part of generateMultiHeadMeshes({
+            for await (const part of generateMultiHeadParts({
                 plan: multiHeadPlan,
                 data,
                 imageWidth: fullW,
@@ -1032,28 +1047,24 @@ export async function buildModelMeshes(
                 fillerLayers: filler?.colorLayers,
                 fillerStartLayer: filler?.startLayer,
             })) {
-                if (!isCurrent()) {
-                    part.mesh.geometry.dispose();
-                    (part.mesh.material as THREE.Material).dispose();
-                    return null;
-                }
-                addMesh(part.mesh);
+                if (!isCurrent()) return null;
+                addPart(part.part);
                 meshBuildMetrics.push({
                     layerIndex: part.layerIndex,
                     swatchIndex: part.layerIndex,
                     activePixelCount: part.activePixelCount,
-                    vertexCount: part.mesh.geometry.getAttribute('position').count,
-                    triangleCount: (part.mesh.geometry.index?.count ?? 0) / 3,
+                    vertexCount: part.part.positions.length / 3,
+                    triangleCount: part.part.indices.length / 3,
                     metrics: part.metrics,
                 });
                 if (filler) {
                     const volume =
                         part.activePixelCount *
-                        (part.mesh.userData.topZ - part.mesh.userData.baseZ);
+                        (part.part.userData.topZ - part.part.userData.baseZ);
                     totalVolume += volume;
                     if (part.filler) fillerVolume += volume;
                     else if (
-                        normalizeHexColor(part.mesh.userData.kromacutFilamentHex, '') === filler.hex
+                        normalizeHexColor(part.part.userData.kromacutFilamentHex, '') === filler.hex
                     ) {
                         fillerAlsoVisible = true;
                     }
@@ -1175,7 +1186,7 @@ export async function buildModelMeshes(
 
     if (!isCurrent()) return null;
     return {
-        meshes,
+        parts,
         buildExportMeshes: exportMeshes,
         slabHeight,
         layerMetrics: meshBuildMetrics,
