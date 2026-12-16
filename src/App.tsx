@@ -1,4 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import React, {
+    lazy,
+    Suspense,
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    useTransition,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { referenceFilamentsFromPalettes } from './lib/filamentMatch';
 import { translateRuntimeMessage } from './lib/runtimeMessages';
@@ -102,8 +111,7 @@ import { AppNotificationCard } from './components/AppNotificationCard';
 import { useNotificationPreference } from './hooks/useAppNotifications';
 import { claimStarPrompt } from './lib/starPrompt';
 import ProgressOverlay from './components/ProgressOverlay';
-import DocsPage from './components/docs/DocsPage';
-import { defaultDocSlug } from './docs';
+import { defaultDocSlug } from './docs/defaultSlug';
 import { loadCameraMode, saveCameraMode } from './lib/cameraPrefs';
 import {
     loadPreviewColorMode,
@@ -136,6 +144,9 @@ import {
 import { Button } from './components/ui/button';
 import { Loader, X } from 'lucide-react';
 // ...existing imports
+
+// The guides, their diagrams and fonts load only when the docs open.
+const DocsPage = lazy(() => import('./components/docs/DocsPage'));
 
 const AUTOPAINT_STORAGE_KEY = 'kromacut.autopaint.v1';
 
@@ -1263,7 +1274,15 @@ function App(): React.ReactElement | null {
                 />
                 {docsOpen && (
                     <div className="flex flex-1 min-h-0 w-full">
-                        <DocsPage />
+                        <Suspense
+                            fallback={
+                                <main className="flex flex-1 flex-col items-center justify-center p-6">
+                                    <p role="status">{t('public:docs.loading')}</p>
+                                </main>
+                            }
+                        >
+                            <DocsPage />
+                        </Suspense>
                     </div>
                 )}
                 <div
