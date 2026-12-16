@@ -710,6 +710,20 @@ describe('cli: export', () => {
         );
     });
 
+    test('a color listed twice in --order is a usage error', async () => {
+        const { code, json } = await cliJson(
+            'export',
+            'stripes.png',
+            '-o',
+            'twice.3mf',
+            '--order',
+            '0,#C83C32,2'
+        );
+        assert.equal(code, EXIT_CODES.USAGE);
+        assert.equal(json.error.code, 'USAGE');
+        assert.match(json.error.message, /listed more than once/);
+    });
+
     test('manual STL is one closed body', async () => {
         const { code, json } = await cliJson(
             'export',

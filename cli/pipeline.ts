@@ -96,6 +96,7 @@ function resolveManualOrder(
     filtered: Swatch[]
 ): number[] | undefined {
     if (!tokens?.length) return undefined;
+    const seen = new Set<number>();
     return tokens.map((token) => {
         const index = indexForToken(token, filtered);
         if (index === undefined) {
@@ -103,6 +104,10 @@ function resolveManualOrder(
                 `--order: "${token}" is not a swatch index (0–${filtered.length - 1}) or image color`
             );
         }
+        if (seen.has(index)) {
+            throw usage(`--order: color ${index} ("${token}") is listed more than once`);
+        }
+        seen.add(index);
         return index;
     });
 }
