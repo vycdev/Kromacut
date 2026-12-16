@@ -1,15 +1,6 @@
 /** `process`: the 2D image steps (resize, dedither, quantize, color cleanup) without the app. */
 import { extname } from 'node:path';
 import { autoAlgorithmWeight } from '../../src/lib/algorithmWeight.ts';
-import {
-    enforcePaletteSizeAsync,
-    kmeansImageData,
-    mapImageToPalette,
-    medianCutImageData,
-    octreeImageData,
-    posterizeImageData,
-    wuImageData,
-} from '../../src/lib/algorithms.ts';
 import { dedither } from '../../src/lib/dedither.ts';
 import {
     cleanEdges,
@@ -18,6 +9,7 @@ import {
 } from '../../src/lib/edgeClean.ts';
 import { calculateImageResizeDimensions } from '../../src/lib/imageResize.ts';
 import { mergeSmallColors } from '../../src/lib/mergeSmallColors.ts';
+import { quantizeImageData, type QuantizeAlgorithm } from '../../src/lib/quantizeImage.ts';
 import { DEFAULT_RESIZE_MODE, RESIZE_MODES, resampleImage } from '../../src/lib/resample.ts';
 import { selectedPaletteColors } from '../../src/lib/paletteSelection.ts';
 import type { PaletteGap } from '../../src/lib/paletteMapping.ts';
@@ -29,15 +21,22 @@ import { ALL_BUILTIN_PALETTES, loadSource, resolvePalettes } from '../inputs.ts'
 import { describeImage } from './inspect.ts';
 import type { CommandResult } from './types.ts';
 
-const ALGORITHMS = ['kmeans', 'wu', 'median-cut', 'octree', 'posterize', 'none'] as const;
+const ALGORITHMS = [
+    'kmeans',
+    'wu',
+    'median-cut',
+    'octree',
+    'posterize',
+    'none',
+] as const satisfies readonly QuantizeAlgorithm[];
 
 export const processSpec: CommandSpec = {
     name: 'process',
     summary: 'Run the 2D image steps (resize, dedither, reduce colors, clean up) and write a PNG.',
     description:
         'Steps run in a fixed order: resize, dedither, quantize (reduce colors), clean edges, merge small colors. ' +
-        'Each runs only when its flag is given. Dedither, quantize and the cleanups use the same code as the app, ' +
-        'so the same input gives the same pixels. Resizing uses area averaging, which can differ slightly from the browser.',
+        'Each runs only when its flag is given. Every step uses the same code as the app, ' +
+        'so the same input gives the same pixels.',
     positionals: [
         { name: 'input', description: 'Image (.png/.jpg) or project (.kproj)', required: true },
     ],
@@ -167,20 +166,11 @@ export const processSpec: CommandSpec = {
     output: '{input, output, steps:[{step, ...details}], image:{width,height,colorCount,swatches,...}}',
 };
 
-const QUANTIZERS = {
-    'median-cut': medianCutImageData,
-    kmeans: kmeansImageData,
-    octree: octreeImageData,
-    wu: wuImageData,
-    posterize: posterizeImageData,
-    none: null,
-} as const;
-
-/** The app's quantize Apply (useQuantize) on raw pixels. */
+/** The app's quantize Apply (useQuantize) on raw pixels, through the same library call. */
 async function quantize(
     image: RgbaImage,
     options: {
-        algorithm: (typeof ALGORITHMS)[number];
+        algorithm: QuantizeAlgorithm;
         finalColors: number;
         paletteColors: string[];
         keepDetail: boolean;
@@ -194,24 +184,24 @@ async function quantize(
         options.algorithm,
         fixed ? { kind: 'fixed-palette' } : { kind: 'auto', finalColors: options.finalColors }
     );
-    const run = QUANTIZERS[options.algorithm];
-    if (run) await run(data, weight, { onProgress: (f) => options.onProgress(f * 0.6) });
     const measured: { gap: PaletteGap | null } = { gap: null };
-    const post = (f: number) => options.onProgress(0.6 + f * 0.4);
-    if (fixed) {
-        await mapImageToPalette(data, options.paletteColors, {
-            onProgress: post,
-            keepDetail: options.keepDetail,
+    await quantizeImageData(
+        data,
+        {
+            algorithm: options.algorithm,
+            weight,
+            target: fixed
+                ? { kind: 'palette', colors: options.paletteColors, keepDetail: options.keepDetail }
+                : { kind: 'auto', finalColors: options.finalColors },
+        },
+        {
+            onAlgorithmProgress: (f) => options.onProgress(f * 0.6),
+            onPostProgress: (f) => options.onProgress(0.6 + f * 0.4),
             onPaletteGap: (gap) => {
                 measured.gap = gap;
             },
-        });
-    } else {
-        await enforcePaletteSizeAsync(data, options.finalColors, post);
-    }
-    // As the app does: partly transparent pixels become opaque after quantizing.
-    const d = image.data;
-    for (let i = 3; i < d.length; i += 4) if (d[i] > 0 && d[i] < 255) d[i] = 255;
+        }
+    );
     return measured;
 }
 
