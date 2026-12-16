@@ -7,6 +7,7 @@ import {
 } from './printableFeatures.ts';
 import { mergeNarrowRegions, type NarrowMergeRule } from './narrowRegionMerge.ts';
 import type { NozzlePreviewResult, NozzleSourceImage } from '../types/imageEditing.ts';
+import { yieldToEventLoop } from './yield.ts';
 
 /**
  * Read-only nozzle size preview. Everything here is a geometric estimate on the image grid:
@@ -49,8 +50,6 @@ function abortError(): DOMException {
 function throwIfAborted(signal?: AbortSignal) {
     if (signal?.aborted) throw signal.reason ?? abortError();
 }
-
-const yieldToEvents = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /**
  * Size of the bounded preview grid for a cropped image: at most about `maxSide`² pixels, with
@@ -193,7 +192,7 @@ export async function sampleNozzleSource(
     let lastYield = performance.now();
     const maybeYield = async () => {
         if (performance.now() - lastYield < YIELD_MS) return;
-        await yieldToEvents();
+        await yieldToEventLoop();
         lastYield = performance.now();
         throwIfAborted(signal);
     };
@@ -502,11 +501,11 @@ export async function computeNozzlePreview(
     }
     const pixelSizeMm = nozzlePixelSizeMm(source, printWidthMm);
     throwIfAborted(signal);
-    await yieldToEvents();
+    await yieldToEventLoop();
     throwIfAborted(signal);
     // One core mask serves both views, so "Estimated print" and "Too narrow" always agree.
     const cores = printableCorePixels(data, width, height, lineWidthMm / pixelSizeMm, true);
-    await yieldToEvents();
+    await yieldToEventLoop();
     throwIfAborted(signal);
     const features = simulatePrintableFeatures({
         width,
@@ -516,7 +515,7 @@ export async function computeNozzlePreview(
         lineWidthMm,
         coreMask: cores,
     });
-    await yieldToEvents();
+    await yieldToEventLoop();
     throwIfAborted(signal);
     const appearance = estimateNozzleAppearance(
         width,
@@ -528,7 +527,7 @@ export async function computeNozzlePreview(
         cores
     );
     throwIfAborted(signal);
-    await yieldToEvents();
+    await yieldToEventLoop();
     throwIfAborted(signal);
     // The same merge Apply runs at full resolution, here on the sampled pixels.
     const merged = new Uint8ClampedArray(data);

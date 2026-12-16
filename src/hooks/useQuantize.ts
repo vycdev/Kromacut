@@ -22,6 +22,7 @@ import { canvasToPngBlob } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { autoAlgorithmWeight } from '../lib/algorithmWeight';
 import type { AppliedPaletteGap, PaletteGap } from '../lib/paletteMapping';
+import { yieldToEventLoop } from '../lib/yield';
 
 interface Params {
     algorithm: string;
@@ -123,7 +124,7 @@ export function useQuantize({
         // Yield to the event loop so the browser can paint the progress bar.
         // setTimeout(0) schedules on the macrotask queue, guaranteeing a render
         // opportunity between heavy synchronous blocks.
-        const yieldFrame = () => new Promise<void>((r) => setTimeout(r, 0));
+        const yieldFrame = yieldToEventLoop;
         bump(0.01);
         onStage?.('load');
         reportStep(1, 'Loading image data', 0);

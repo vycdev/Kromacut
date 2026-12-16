@@ -41,7 +41,10 @@ class FakeWorker implements WorkerPort {
     }
     crash(message = '') {
         let prevented = false;
-        this.onerror?.({ message, preventDefault: () => (prevented = true) } as ErrorEvent);
+        this.onerror?.({
+            message,
+            preventDefault: () => (prevented = true),
+        } as unknown as ErrorEvent);
         return prevented;
     }
     lastId() {

@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { MINIMAL_PROJECT_SETTINGS, KROMACUT_CONFIG } from './slicerDefaults.ts';
-import { applyMultiHeadProjectSettings, customGcodePerLayerXml } from './multiHeadSlicerSettings.ts';
+import {
+    applyMultiHeadProjectSettings,
+    customGcodePerLayerXml,
+} from './multiHeadSlicerSettings.ts';
 import {
     clampProgress,
     exportBuildProgress,
@@ -22,6 +25,7 @@ import {
     type RgbaRowSource,
 } from './png.ts';
 import type { SmoothMeshingStrength } from '../types';
+import { yieldToEventLoop } from './yield.ts';
 
 /**
  * Physical head (1-based) for a mesh on a multi-head printer, if it has one.
@@ -458,7 +462,10 @@ ${thumbnailRels}</Relationships>`;
         // Single-head / AMS-style fallback: one nozzle_diameter, K colour slots.
         projectSettings.filament_colour = exportColors.map((c) => '#' + c);
         projectSettings.filament_type = expand('PLA', exportColors.length);
-        projectSettings.filament_settings_id = expand('Generic PLA @Kromacut 0.4 nozzle', exportColors.length);
+        projectSettings.filament_settings_id = expand(
+            'Generic PLA @Kromacut 0.4 nozzle',
+            exportColors.length
+        );
         projectSettings.filament_vendor = expand('Generic', exportColors.length);
         // Keep filament_diameter length in step with the colour slots so Orca's
         // filament-count derivation (filament_diameter.length) matches; see the
@@ -714,7 +721,10 @@ ${thumbnailRels}</Relationships>`;
                 const exportVertexMap = new Map<string, number>();
 
                 const addCoordVertex = (
-                    coordX: number, coordY: number, coordZ: number, sourceIndex?: number
+                    coordX: number,
+                    coordY: number,
+                    coordZ: number,
+                    sourceIndex?: number
                 ) => {
                     // A source index is seen once: its caller caches the result.
                     if (sourceIndex !== undefined) {
@@ -812,7 +822,7 @@ ${thumbnailRels}</Relationships>`;
                             reportCollect(
                                 sourceTriangleCount > 0 ? (j + 1) / sourceTriangleCount : 1
                             );
-                            await new Promise((resolve) => setTimeout(resolve, 0));
+                            await yieldToEventLoop();
                         }
                     }
                 } else {
@@ -845,7 +855,7 @@ ${thumbnailRels}</Relationships>`;
                             if (opsSinceYield > YIELD_EVERY) {
                                 opsSinceYield = 0;
                                 reportCollect((j + 3) / elementCount);
-                                await new Promise((resolve) => setTimeout(resolve, 0));
+                                await yieldToEventLoop();
                             }
                         }
                     } else {
@@ -856,7 +866,7 @@ ${thumbnailRels}</Relationships>`;
                             if (opsSinceYield > YIELD_EVERY) {
                                 opsSinceYield = 0;
                                 reportCollect((j + 3) / elementCount);
-                                await new Promise((resolve) => setTimeout(resolve, 0));
+                                await yieldToEventLoop();
                             }
                         }
                     }
@@ -888,7 +898,7 @@ ${thumbnailRels}</Relationships>`;
                             exportVertexCount > 0 ? (vertexIndex + 1) / exportVertexCount : 1
                         )
                     );
-                    await new Promise((resolve) => setTimeout(resolve, 0));
+                    await yieldToEventLoop();
                 }
             }
             reportMeshProgress(i, VERTEX_WRITE_END);
@@ -914,7 +924,7 @@ ${thumbnailRels}</Relationships>`;
                                 exportTriangleCount > 0 ? trianglesWritten / exportTriangleCount : 1
                             )
                         );
-                        await new Promise((resolve) => setTimeout(resolve, 0));
+                        await yieldToEventLoop();
                     }
                 }
             }

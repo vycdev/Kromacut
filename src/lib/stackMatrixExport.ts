@@ -9,6 +9,7 @@ import {
     uuid,
     type IndexedMesh as Mesh,
 } from './calibration3mf.ts';
+import { yieldToEventLoop } from './yield.ts';
 
 interface MeshPart {
     filamentIndex: number;
@@ -157,7 +158,7 @@ export async function generateStackMatrix3mf(
         record.schemaVersion === 2
             ? async () => {
                   if (performance.now() - lastYield < 12) return;
-                  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+                  await yieldToEventLoop();
                   lastYield = performance.now();
               }
             : undefined;

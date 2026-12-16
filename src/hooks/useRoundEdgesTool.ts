@@ -30,6 +30,7 @@ import {
     useShapeEdgesWorker,
     type ShapeEdgeToolCommonParams,
 } from './useShapeEdgesWorker';
+import { nextAnimationFrame } from '../lib/yield';
 
 interface PreviewResult {
     key: string;
@@ -118,7 +119,7 @@ export function useRoundEdgesTool({
         onWorkingChange(true, label);
         onProgress(0.01);
         try {
-            await new Promise((r) => requestAnimationFrame(r));
+            await nextAnimationFrame();
             if (!isCurrent()) return;
             onProgress(0.5);
             const blob = await canvasToPngBlob(current.canvas);

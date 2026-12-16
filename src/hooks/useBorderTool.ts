@@ -34,6 +34,7 @@ import {
     useShapeEdgesWorker,
     type ShapeEdgeToolCommonParams,
 } from './useShapeEdgesWorker';
+import { nextAnimationFrame } from '../lib/yield';
 
 interface Params extends ShapeEdgeToolCommonParams {
     swatches: readonly { hex: string; a: number; count: number }[];
@@ -216,7 +217,7 @@ export function useBorderTool({
         onWorkingChange(true, label);
         onProgress(0.01);
         try {
-            await new Promise((r) => requestAnimationFrame(r));
+            await nextAnimationFrame();
             if (!isCurrent()) return;
             const result =
                 current ??

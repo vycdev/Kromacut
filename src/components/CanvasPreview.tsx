@@ -44,6 +44,7 @@ import {
 import { SwatchCanvasOverlay } from './SwatchCanvasOverlay';
 import { canvasToPngBlob, useEscapeKey } from '../hooks/canvasTools';
 import type { TextTouchUp } from '../lib/historySteps';
+import { nextAnimationFrame } from '@/lib/yield';
 
 export interface CanvasPreviewHandle {
     redraw: () => void;
@@ -1662,7 +1663,7 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             redraw: () => drawToCanvas(),
             redrawAsync: async (): Promise<void> => {
                 drawToCanvas();
-                await new Promise((r) => requestAnimationFrame(r));
+                await nextAnimationFrame();
             },
             waitForNextDraw: (): Promise<void> => {
                 return new Promise((resolve) => {

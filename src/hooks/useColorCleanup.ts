@@ -18,6 +18,7 @@ import {
 } from '../lib/mergeSmallColors';
 import { TooManyColorsError, useColorCleanupWorker } from './useColorCleanupWorker';
 import { canvasSnapshotId, canvasToPngBlob, pixelsToCanvas, readCanvasPixels } from './canvasTools';
+import { nextAnimationFrame } from '../lib/yield';
 
 export const MERGE_THRESHOLD_DEFAULT = 0.5;
 export const MERGE_THRESHOLD_MIN = 0.01;
@@ -183,7 +184,7 @@ export function useColorCleanup({
             onWorkingChange(true, label);
             onProgress(0.01);
             try {
-                await new Promise((r) => requestAnimationFrame(r));
+                await nextAnimationFrame();
                 if (!isCurrent()) return null;
                 const { width, height } = source;
                 const result = await work(readCanvasPixels(source), width, height);

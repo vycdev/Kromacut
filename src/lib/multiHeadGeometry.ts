@@ -6,6 +6,7 @@ import { FILLER_PART_NAME } from './flatPaint.ts';
 import { LAYER_ACTIVATION_EPSILON } from './layerActivation.ts';
 import { resolveNozzleIndex } from './multiHeadBuild.ts';
 import { translate } from './i18n.ts';
+import { yieldToEventLoop } from './yield.ts';
 
 export { createMultiHeadTargetHeightCache } from './multiHeadColorHeights.ts';
 
@@ -71,8 +72,7 @@ export async function* generateMultiHeadMeshes(
         heightScale,
         strength,
     } = options;
-    const onYield =
-        options.onYield ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+    const onYield = options.onYield ?? yieldToEventLoop;
     const isCurrent = options.isCurrent ?? (() => true);
     let lastYield = performance.now();
     const maybeYield = async () => {

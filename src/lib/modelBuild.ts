@@ -50,6 +50,7 @@ import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import { normalizeHexColor } from './colorUtils.ts';
 import { summarizeLayoutFiller, type FillerModel } from './fillerFilament.ts';
 import { baseLayerCount, standardMappingCeiling, standardMappingFloor } from './baseLayer.ts';
+import { yieldToEventLoop } from './yield.ts';
 
 export interface ModelBuildSwatch {
     hex: string;
@@ -302,8 +303,7 @@ export async function buildModelMeshes(
     const buildSmoothMeshingStrength = settings.smoothMeshingStrength ?? 'none';
     const buildSmoothMeshing = buildSmoothMeshingStrength !== 'none';
     const isCurrent = callbacks.isCurrent ?? (() => true);
-    const yieldFrame =
-        callbacks.yieldFrame ?? (() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+    const yieldFrame = callbacks.yieldFrame ?? yieldToEventLoop;
     const meshYield = callbacks.meshYield;
     const onStep = callbacks.onStep ?? (() => undefined);
     const onProgress = callbacks.onProgress ?? (() => undefined);
@@ -953,7 +953,7 @@ export async function buildModelMeshes(
             // yield can wait for a preview frame, so yield rarely.
             const exportYield = callbacks.exportYield ?? {
                 yieldIntervalMs: 100,
-                onYield: () => new Promise<void>((r) => setTimeout(r, 0)),
+                onYield: yieldToEventLoop,
             };
             const buildExportMeshes: BuildExportMeshes = async (onProgress) => {
                 const meshSolid = await createFlatPaintSolidMesher(

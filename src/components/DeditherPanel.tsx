@@ -12,6 +12,7 @@ import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import type { HistoryOp } from '../lib/historySteps';
 import { canvasToPngBlob } from '../hooks/canvasTools';
 import { useDeditherWorker } from '../hooks/useDeditherWorker';
+import { nextAnimationFrame } from '@/lib/yield';
 
 interface Props {
     beginEdit: () => (() => boolean) | null;
@@ -66,7 +67,7 @@ export const DeditherPanel: React.FC<Props> = ({
             stepProgress: 0,
         });
         onProgress?.(0.01);
-        await new Promise((r) => requestAnimationFrame(r));
+        await nextAnimationFrame();
         let sourceUrl: string | null = null;
         try {
             if (!isCurrent() || !canvasRef.current) return;
