@@ -111,9 +111,9 @@ The card groups its settings under **Filaments**, **Size**, **Color matching**, 
 
 Profiles store named filament sets and compatible evidence. Unsaved edits are not automatically written back to the selected profile. See [Filaments and profiles](auto-paint#filament-profiles) and [profile files](settings-and-controls#filament-profile-files).
 
-### Templates
+### Community Profiles
 
-Choose **Bambu Lab PLA Basic** for reference colors or **Snapmaker U1 · SnapSpeed PLA** for measured stacks at 0.08 mm. See [Templates](auto-paint#templates) for calibration and editable copies.
+**Import → Community profiles…** downloads filament profiles shared by other users, such as **Snapmaker U1 · SnapSpeed PLA** with measured stacks at 0.08 mm. See [Community profiles](auto-paint#community-profiles).
 
 ## Max height
 

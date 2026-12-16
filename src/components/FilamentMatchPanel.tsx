@@ -196,8 +196,14 @@ export const FilamentMatchPanel: React.FC<Props> = ({
                         </label>
                     </div>
                     {suggestions.length === 0 ? (
-                        <p className="text-xs text-muted-foreground" role="status">
-                            {t('filamentMatch.noMatches')}
+                        <p
+                            className="text-xs text-muted-foreground"
+                            role="status"
+                            data-testid="filament-match-empty"
+                        >
+                            {match.brands.length === 0
+                                ? t('filamentMatch.noCatalog')
+                                : t('filamentMatch.noMatches')}
                         </p>
                     ) : (
                         <ol

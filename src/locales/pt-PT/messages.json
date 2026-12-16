@@ -94,7 +94,7 @@
     "saveFailed": "Não foi possível guardar as alterações do perfil. Os perfis existentes e a seleção ficaram inalterados; liberte espaço de armazenamento do navegador e tente novamente.",
     "backgroundSaveFailed": "Não foi possível guardar as alterações recentes do perfil, que se perderão quando fechar o Kromacut. Exporte os seus perfis para os manter e liberte espaço de armazenamento do navegador.",
     "storageDegraded": "Desta vez não foi possível carregar os seus perfis guardados, pelo que a lista pode parecer vazia. Reinicie o Kromacut para os recuperar; os perfis guardados agora são mantidos ao lado deles.",
-    "estimated": "{{name}} carregado — as distâncias de ocultação são estimadas a partir da cor. Calibre antes de imprimir.",
+    "estimated": "{{name}} carregado. Calibre antes de imprimir.",
     "unsavedExport": "As alterações de filamentos por guardar foram exportadas como um novo perfil, sem evidência de calibração incompatível.",
     "exportFailed": "Não foi possível exportar o perfil de filamentos. Tente guardar novamente.",
     "proofNeedsProfile": "Guarde um perfil de filamentos com nome antes de registar uma prova de paleta",
@@ -116,7 +116,8 @@
     "matrixDeleteSave": "Guarde ou anule as alterações dos filamentos antes de eliminar esta matriz de empilhamentos",
     "matrixDeleteFailed": "Não foi possível armazenar a eliminação da matriz de empilhamentos",
     "importSaveFailed": "Não foi possível guardar a importação. Os perfis existentes ficaram inalterados; liberte espaço de armazenamento do navegador e tente novamente.",
-    "none": "Não foram encontrados perfis"
+    "none": "Não foram encontrados perfis",
+    "downloaded": "{{name}} transferido."
   },
   "palettes": {
     "newSaveFailed": "Não foi possível guardar a nova paleta. As paletas existentes ficaram inalteradas; liberte espaço de armazenamento do navegador e tente novamente.",
@@ -127,7 +128,8 @@
     "cloned": "Duplicada como «{{name}}»",
     "invalid": "Ficheiro de paleta inválido",
     "exportFailed": "Não foi possível exportar a paleta. Tente guardá-la novamente.",
-    "none": "Não foram encontradas paletas"
+    "none": "Não foram encontradas paletas",
+    "downloaded": "{{name}} transferido."
   },
   "calibration": {
     "readRequired": "Introduza pelo menos uma leitura de opacidade.",

@@ -94,7 +94,7 @@
     "saveFailed": "No se han podido guardar los cambios del perfil. Los perfiles existentes y la selección no han cambiado; libera espacio de almacenamiento del navegador e inténtalo de nuevo.",
     "backgroundSaveFailed": "Los últimos cambios del perfil no se han podido guardar y se perderán al cerrar Kromacut. Exporta tus perfiles para conservarlos y libera espacio de almacenamiento del navegador.",
     "storageDegraded": "Esta vez no se han podido cargar tus perfiles guardados, así que la lista puede aparecer vacía. Reinicia Kromacut para recuperarlos; los perfiles que guardes ahora se conservarán junto a ellos.",
-    "estimated": "Se ha cargado {{name}}: las distancias de ocultación se estiman a partir del color. Calibra antes de imprimir.",
+    "estimated": "Se ha cargado {{name}}. Calibra antes de imprimir.",
     "unsavedExport": "Se han exportado los cambios de filamentos sin guardar como un perfil nuevo, sin evidencia de calibración incompatible.",
     "exportFailed": "No se ha podido exportar el perfil de filamentos. Intenta guardarlo de nuevo.",
     "proofNeedsProfile": "Guarda un perfil de filamentos con nombre antes de registrar una prueba de paleta",
@@ -116,7 +116,8 @@
     "matrixDeleteSave": "Guarda o deshaz los cambios de los filamentos antes de eliminar esta matriz de apilamientos",
     "matrixDeleteFailed": "No se ha podido almacenar la eliminación de la matriz de apilamientos",
     "importSaveFailed": "No se ha podido guardar la importación. Los perfiles existentes no han cambiado; libera espacio de almacenamiento del navegador e inténtalo de nuevo.",
-    "none": "No se han encontrado perfiles"
+    "none": "No se han encontrado perfiles",
+    "downloaded": "Se ha descargado {{name}}."
   },
   "palettes": {
     "newSaveFailed": "No se ha podido guardar la paleta nueva. Las paletas existentes no han cambiado; libera espacio de almacenamiento del navegador e inténtalo de nuevo.",
@@ -127,7 +128,8 @@
     "cloned": "Duplicada como «{{name}}»",
     "invalid": "Archivo de paleta no válido",
     "exportFailed": "No se pudo exportar la paleta. Intenta guardarla de nuevo.",
-    "none": "No se han encontrado paletas"
+    "none": "No se han encontrado paletas",
+    "downloaded": "Se ha descargado {{name}}."
   },
   "calibration": {
     "readRequired": "Introduce al menos una lectura de opacidad.",

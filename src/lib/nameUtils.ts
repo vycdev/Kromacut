@@ -10,3 +10,14 @@ export function deduplicateName(name: string, existingNames: Iterable<string>): 
     while (names.has(`${name} (${suffix})`)) suffix++;
     return `${name} (${suffix})`;
 }
+
+/** Lower-case kebab slug: "Gentleman's Grey" → "gentlemans-grey". */
+export function kebabSlug(text: string): string {
+    return text
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/['’]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+}

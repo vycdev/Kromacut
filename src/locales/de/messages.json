@@ -94,7 +94,7 @@
     "saveFailed": "Profiländerungen konnten nicht gespeichert werden. Vorhandene Profile und Auswahl blieben unverändert; gib Browserspeicher frei und versuche es erneut.",
     "backgroundSaveFailed": "Die letzten Profiländerungen konnten nicht gespeichert werden und gehen verloren, wenn Kromacut geschlossen wird. Exportiere deine Profile, um sie zu behalten, und gib dann Browserspeicher frei.",
     "storageDegraded": "Deine gespeicherten Profile konnten diesmal nicht geladen werden, daher kann die Liste leer wirken. Starte Kromacut neu, um sie zurückzubekommen; jetzt gespeicherte Profile werden zusätzlich behalten.",
-    "estimated": "{{name}} geladen – Deckdistanzen sind aus der Farbe geschätzt. Vor dem Drucken kalibrieren.",
+    "estimated": "{{name}} geladen. Vor dem Drucken kalibrieren.",
     "unsavedExport": "Ungespeicherte Filamentänderungen als neues Profil ohne inkompatible Kalibrierdaten exportiert.",
     "exportFailed": "Filamentprofil konnte nicht exportiert werden. Bitte erneut speichern.",
     "proofNeedsProfile": "Benanntes Filamentprofil speichern, bevor eine Palettenprobe erfasst wird",
@@ -116,7 +116,8 @@
     "matrixDeleteSave": "Filamentänderungen speichern oder zurücknehmen, bevor diese Stapelmatrix gelöscht wird",
     "matrixDeleteFailed": "Löschung der Stapelmatrix konnte nicht dauerhaft gespeichert werden",
     "importSaveFailed": "Import konnte nicht gespeichert werden. Vorhandene Profile blieben unverändert; gib Browserspeicher frei und versuche es erneut.",
-    "none": "Keine Profile gefunden"
+    "none": "Keine Profile gefunden",
+    "downloaded": "{{name}} heruntergeladen."
   },
   "palettes": {
     "newSaveFailed": "Die neue Palette konnte nicht gespeichert werden. Vorhandene Paletten blieben unverändert; gib Browserspeicher frei und versuche es erneut.",
@@ -127,7 +128,8 @@
     "cloned": "Als „{{name}}“ geklont",
     "invalid": "Ungültige Palettendatei",
     "exportFailed": "Die Palette konnte nicht exportiert werden. Versuche erneut, sie zu speichern.",
-    "none": "Keine Paletten gefunden"
+    "none": "Keine Paletten gefunden",
+    "downloaded": "{{name}} heruntergeladen."
   },
   "calibration": {
     "readRequired": "Mindestens eine Deckkraftablesung eingeben.",

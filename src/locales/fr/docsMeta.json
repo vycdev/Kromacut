@@ -3,6 +3,7 @@
  "auto-paint":{"title":"Commandes de peinture automatique","description":"Filaments, détails imprimables, correspondance des couleurs, contraintes de hauteur et confiance."},
  "calibration-theory":{"title":"Théorie de l’étalonnage","description":"L’optique et les mathématiques de l’étalonnage par distance de masquage, épreuve de palette et matrice d’empilements."},
  "calibration-workflows":{"title":"Méthodes d’étalonnage","description":"Choisir un outil d’étalonnage, comprendre ses commandes et déterminer quelles mesures s’appliquent à votre prochaine impression."},
+ "community-profiles":{"title":"Profils et palettes de la communauté","description":"Télécharger des profils de filaments et des palettes de fabricants partagés par d’autres utilisateurs, et savoir quand étalonner les vôtres."},
  "dedithering-cleanup":{"title":"Détramage et nettoyage","description":"Détramage, nettoyage des couleurs et aperçu selon la taille de buse avec fusion des zones étroites, et leurs effets sur les points isolés, les bords, la transparence et les détails imprimables."},
  "faq":{"title":"FAQ","description":"Réponses courtes aux questions fréquentes sur Kromacut."},
  "flat-paint":{"title":"Peinture à plat","description":"Relief en paliers, supports transparents face vers le bas et plaques exposées face vers le haut."},

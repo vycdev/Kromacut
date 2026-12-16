@@ -87,7 +87,7 @@ export interface PreparedBuild {
         plan: AutoPaintPlan;
         settings: HeadlessAutoPaintSettings;
         mode: AutoPaintMode;
-        profile: { name: string; id: string; source: 'template' | 'file' | 'project' };
+        profile: { name: string; id: string; source: 'community' | 'file' | 'project' };
     };
 }
 
@@ -164,7 +164,7 @@ async function resolveFilaments(
     context: CommandContext,
     options: ParsedOptions,
     source: LoadedSource
-): Promise<{ profile: AutoPaintProfile; source: 'template' | 'file' | 'project' }> {
+): Promise<{ profile: AutoPaintProfile; source: 'community' | 'file' | 'project' }> {
     if (typeof options.profile === 'string') {
         const loaded = await loadProfile(
             context,
@@ -187,7 +187,7 @@ async function resolveFilaments(
             },
         };
     }
-    throw usage('Auto-paint needs filaments: pass --profile <file|template-id>');
+    throw usage('Auto-paint needs filaments: pass --profile <file|community-profile-id>');
 }
 
 export async function prepareBuild(

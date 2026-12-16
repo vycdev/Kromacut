@@ -8,9 +8,15 @@ import {
     encodedCanvasDigests,
     installEncodedCanvasDigests,
 } from './helpers/workspace';
+import { downloadedPalette } from './helpers/community';
 
 test.beforeEach(async ({ page }) => {
     await installEncodedCanvasDigests(page, 1000, 835);
+    // The Bambu supplier palette, as if downloaded from Community palettes. After the digest
+    // hook, which clears storage on every load.
+    await page.addInitScript((palette) => {
+        localStorage.setItem('kromacut.palettes', JSON.stringify([palette]));
+    }, downloadedPalette('palettes/bambu-lab/pla-basic'));
     await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');

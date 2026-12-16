@@ -306,7 +306,7 @@ describe('cli: errors and exit codes', () => {
             'UNSUPPORTED_FORMAT',
         ],
         [
-            'unknown template',
+            'unknown community profile',
             ['autopaint', 'stripes.png', '-p', 'tpl_nope'],
             EXIT_CODES.INVALID_INPUT,
             'NOT_FOUND',
@@ -430,15 +430,20 @@ describe('cli: inspect', () => {
 });
 
 describe('cli: profiles and palettes', () => {
-    test('profiles lists templates and shows one', async () => {
+    test('profiles lists the community catalog and shows one', async () => {
         const list = await cliJson('profiles');
         assert.equal(list.code, 0);
-        assert.ok(list.json.result.templates.length > 0);
-        const template = list.json.result.templates[0];
-        assert.match(template.id, /^tpl_/);
-        const show = await cliJson('profiles', template.id);
-        assert.equal(show.json.result.profiles[0].filaments.length, template.filamentCount);
-        const unprefixed = await cliJson('profiles', template.id.replace(/^tpl_/, ''));
+        const profiles = list.json.result.profiles;
+        assert.ok(profiles.some((p: { id: string }) => p.id === 'snapmaker/snapspeed-pla/u1-four-color'));
+        const [first] = profiles;
+        const show = await cliJson('profiles', first.id);
+        assert.equal(show.json.result.profiles[0].filaments.length, first.filamentCount);
+        assert.equal(show.json.result.profiles[0].source, 'community');
+        // The ids of the former built-in templates still work.
+        const legacy = await cliJson('profiles', 'tpl_snapmaker-u1-snapspeed-pla');
+        assert.equal(legacy.code, 0);
+        assert.equal(legacy.json.result.profiles[0].appearanceEvidence, true);
+        const unprefixed = await cliJson('profiles', 'bambu-pla-basic');
         assert.equal(unprefixed.code, 0);
         const file = await cliJson('profiles', profilePath);
         assert.equal(file.json.result.profiles[0].source, 'file');
@@ -450,6 +455,15 @@ describe('cli: profiles and palettes', () => {
         assert.ok(!list.json.result.palettes.some((p: { id: string }) => p.id === 'auto'));
         const show = await cliJson('palettes', 'p8');
         assert.equal(show.json.result.palettes[0].colors.length, 8);
+        // Supplier palettes come from the community folder on disk.
+        assert.ok(
+            list.json.result.palettes.some(
+                (p: { id: string; group: string }) =>
+                    p.id === 'sup_bambu-pla-basic' && p.group === 'supplier'
+            )
+        );
+        const bambu = await cliJson('palettes', 'bambu-pla-basic');
+        assert.equal(bambu.json.result.palettes[0].colors.length, 30);
         const missing = await cliJson('palettes', 'nope');
         assert.equal(missing.code, EXIT_CODES.INVALID_INPUT);
     });

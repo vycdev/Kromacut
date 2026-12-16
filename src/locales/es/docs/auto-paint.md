@@ -11,7 +11,7 @@ La pintura automática predice capas finas de filamento superpuestas y elige alt
 
 La pintura automática es la primera pestaña de 3D y es donde empiezan los usuarios nuevos. Kromacut recuerda si usaste por última vez **Pintura automática** o **Manual**. Define [tamaño físico, alturas de capa y ancho efectivo](3d-mode#3d-print-settings), añade filamentos que realmente puedas cargar, espera al cálculo y pulsa **Generar modelo 3D**. Las entradas recalculan automáticamente; la geometría mostrada solo cambia al generar.
 
-Si aún no tienes filamentos, la lista vacía ofrece las [plantillas](#templates) de proveedores como punto de partida. Al cargar una, se llena la lista; quita los colores que no tengas y calibra antes de imprimir.
+Si aún no tienes filamentos, elige **Explorar perfiles de la comunidad** para descargar un [perfil de la comunidad](#community-profiles) o añade tus propias bobinas.
 
 ## Paletas grandes y cancelación
 
@@ -44,20 +44,23 @@ Cargar un perfil sustituye el conjunto de trabajo. **Cambios sin guardar** signi
 
 | Acción | Resultado |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Guardar cambios en el perfil actual** | Sobrescribe el perfil editable con el conjunto actual. Desactivado si no hay cambios, perfil seleccionado o si es una plantilla. |
-| **Guardar como nuevo perfil** | Escribe un nombre no vacío para guardar por separado, incluidas plantillas modificadas. |
-| **Renombrar perfil seleccionado** | Cambia su etiqueta sin cambiar filamentos. No disponible para plantillas ni sin selección. |
-| **Importar perfil desde archivo** | Lee `.kfil`, `.kapp` antiguo, JSON o CSV/TSV de bobinas HueForge compatibles. |
+| **Guardar cambios en el perfil actual** | Sobrescribe el perfil seleccionado con el conjunto actual. Desactivado si no hay cambios o perfil seleccionado. |
+| **Guardar como nuevo perfil** | Escribe un nombre no vacío para guardar el conjunto actual como perfil aparte. |
+| **Renombrar perfil seleccionado** | Cambia su etiqueta sin cambiar filamentos. No disponible sin selección. |
+| **Importar → Desde archivo…** | Lee `.kfil`, `.kapp` antiguo, JSON o CSV/TSV de bobinas HueForge compatibles. |
+| **Importar → Perfiles de la comunidad…** | Descarga un perfil compartido por otros usuarios. Consulta [Perfiles de la comunidad](#community-profiles). |
 | **Exportar filamentos actuales como .kfil** | Exporta el conjunto actual. Escritorio abre Guardar como; navegador usa su descarga. Cancelar no cambia calibración. |
-| **Eliminar perfil seleccionado** | Quita el perfil guardado. Exporta antes una copia si la necesitas. Las plantillas no se eliminan. |
+| **Eliminar perfil seleccionado** | Quita el perfil guardado. Exporta antes una copia si la necesitas. |
 
 La evidencia de apariencia pertenece a una configuración exacta. Mientras el perfil seleccionado tenga cambios sin guardar, su evidencia guardada no se pasa a pintura automática. Exportarlos crea otro perfil nombrado sin evidencia incompatible del conjunto antiguo. La calibración HD activa por filamento es distinta de las pruebas y matrices del perfil. Consulta [Compatibilidad de perfiles e importación](settings-and-controls#filament-profile-files).
 
-### Plantillas
+### Perfiles de la comunidad
 
-**Bambu Lab PLA Basic** — Las plantillas de proveedores incluyen colores anunciados, nombres, marcas y HD estimadas. Son de solo lectura. Quita colores que no tengas, calibra y **Guarda como nuevo perfil**. Las referencias no garantizan un lote o condición de observación. Son plantillas no oficiales, no avales del proveedor.
+**Importar → Perfiles de la comunidad…** muestra los perfiles de filamento compartidos a través del repositorio de GitHub de Kromacut. **Descargar** guarda uno como perfil propio y lo selecciona; después funciona sin conexión y se puede editar como cualquier otro perfil. Cada entrada muestra la impresora, la boquilla, las alturas de capa, el fondo y la iluminación con que se midió.
 
-**Snapmaker U1 · SnapSpeed PLA** — Se midieron cuatro matrices en una U1 con PLA SnapSpeed blanco, negro, amarillo y rojo, capas de 0,08 mm y una primera capa de 0,2 mm. Elige **Usar 0,08 mm** para aplicar la calibración. Guarda o exporta la plantilla sin modificar para conservar las 4096 mediciones. Comprueba los colores con tus bobinas.
+Las antiguas plantillas integradas también están ahí. **Snapmaker U1 · SnapSpeed PLA** incluye cuatro matrices medidas en una U1 con PLA blanco, negro, amarillo y rojo, con capas de 0,08 mm y una primera capa de 0,2 mm; usa las mismas alturas de capa para aprovecharlas. **Bambu Lab PLA Basic (estimated)** usa colores anunciados y valores HD estimados: quita los colores que no tengas y calibra tus bobinas.
+
+Consulta [Perfiles y paletas de la comunidad](community-profiles) para saber qué significan los datos y cuándo calibrar los tuyos.
 
 ## Correspondencia estándar
 

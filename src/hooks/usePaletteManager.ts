@@ -10,6 +10,7 @@ import {
     updateCustomPalette,
     deleteCustomPalette as deleteFromList,
     importCustomPalettes,
+    importSupplierPalette,
     parseCustomPaletteFile,
     exportCustomPaletteBlob,
     customPaletteFileName,
@@ -36,6 +37,8 @@ function toPalette(cp: CustomPalette): Palette & { custom: true; totalColors: nu
         size: enabled.length,
         custom: true,
         totalColors: cp.colors.length,
+        // Downloaded supplier palettes stay grouped with their non-affiliation note.
+        ...(cp.supplier ? { group: 'supplier' as const } : {}),
         ...(cp.colorNames ? { colorNames: cp.colorNames.filter((_, i) => !disabled.has(i)) } : {}),
     };
 }
@@ -181,6 +184,30 @@ export function usePaletteManager() {
         [customPalettes, selectedPaletteIds, commitPalettes, setSelectedPaletteIds]
     );
 
+    /** Save a palette downloaded from the community catalog and check it. */
+    const importCommunityPalette = useCallback(
+        (palette: CustomPalette): boolean => {
+            const result = importSupplierPalette(
+                customPalettesRef.current,
+                palette,
+                RESERVED_PALETTE_IDS
+            );
+            if (result.imported.length > 0) {
+                if (!saveCustomPalettes(result.palettes)) {
+                    setImportFeedback(paletteStorageFailure('The palette import'));
+                    return false;
+                }
+                setCustomPalettes(result.palettes);
+            }
+            const saved = result.resolved[0];
+            if (!saved) return false;
+            setSelectedPalette(saved.id);
+            setImportFeedback(`Downloaded ${saved.name}.`);
+            return true;
+        },
+        [setCustomPalettes, setSelectedPalette]
+    );
+
     // ---- Import / Export ----
 
     const handleExportPalette = useCallback(
@@ -270,7 +297,8 @@ export function usePaletteManager() {
     /**
      * Checks a project's palettes. Built-in and supplier palettes are referenced by ID. A custom
      * palette comes from the project's snapshot, imported as a new copy unless an identical one is
-     * already in the library, so library palettes are never overwritten. A custom palette with no
+     * already in the library, so library palettes are never overwritten; a supplier palette keeps its
+     * catalog id when it is free (see importSupplierPalette). A custom palette with no
      * snapshot is kept only if the library still has it. The selection is not saved as the
      * default until the user changes it.
      */
@@ -294,11 +322,13 @@ export function usePaletteManager() {
                     }
                     continue;
                 }
-                const result = importCustomPalettes(
-                    palettes,
-                    [{ ...snapshot, id: '' }],
-                    RESERVED_PALETTE_IDS
-                );
+                const result = snapshot.supplier
+                    ? importSupplierPalette(palettes, snapshot, RESERVED_PALETTE_IDS)
+                    : importCustomPalettes(
+                          palettes,
+                          [{ ...snapshot, id: '' }],
+                          RESERVED_PALETTE_IDS
+                      );
                 const selected = result.resolved[0];
                 if (!selected) throw new Error('invalid');
                 if (result.imported.length) {
@@ -349,6 +379,7 @@ export function usePaletteManager() {
         handleExportPalette,
         handleImportFile,
         importText,
+        importCommunityPalette,
     };
 }
 

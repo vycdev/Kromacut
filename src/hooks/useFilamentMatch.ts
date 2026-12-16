@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { REFERENCE_FILAMENTS } from '../data/supplierFilaments';
 import {
     choicesForImage,
     filamentBrands,
@@ -72,7 +71,7 @@ export function useFilamentMatch({
     enabled: available,
     busy = false,
     previewPaused = false,
-    catalog = REFERENCE_FILAMENTS,
+    catalog,
 }: {
     /** The committed image the swatches were counted from. */
     imageCanvas: HTMLCanvasElement | null;
@@ -82,7 +81,8 @@ export function useFilamentMatch({
     busy?: boolean;
     /** A touch-up or shape-edge tool draws over the canvas instead of the preview. */
     previewPaused?: boolean;
-    catalog?: readonly ReferenceFilament[];
+    /** Reference colors to search: the downloaded supplier palettes. */
+    catalog: readonly ReferenceFilament[];
 }): FilamentMatch {
     const { t } = useTranslation('workspace');
     const enabled = available && !busy;

@@ -113,9 +113,9 @@ Die Karte gliedert ihre Einstellungen in **Filamente**, **Größe**, **Farbabsti
 
 Profile speichern benannte Filamentsets und kompatible Daten. Ungespeicherte Änderungen werden nicht automatisch ins ausgewählte Profil zurückgeschrieben. Siehe [Filamente und Profile](auto-paint#filament-profiles) und [Profildateien](settings-and-controls#filament-profile-files).
 
-### Vorlagen
+### Community-Profile
 
-Wähle **Bambu Lab PLA Basic** für Referenzfarben oder **Snapmaker U1 · SnapSpeed PLA** für gemessene Stapel bei 0,08 mm. Unter [Vorlagen](auto-paint#templates) findest du Kalibrierung und bearbeitbare Kopien.
+**Importieren → Community-Profile…** lädt von anderen Nutzern geteilte Filamentprofile herunter, etwa **Snapmaker U1 · SnapSpeed PLA** mit gemessenen Stapeln bei 0,08 mm. Siehe [Community-Profile](auto-paint#community-profiles).
 
 ## Maximale Höhe
 

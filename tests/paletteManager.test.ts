@@ -8,6 +8,7 @@ import {
     customPaletteFileName,
     enabledColors,
     importCustomPalettes,
+    importSupplierPalette,
     loadCustomPalettes,
     loadSelectedPaletteIds,
     normalizeColorNames,
@@ -52,6 +53,56 @@ function makePalette(overrides: Partial<CustomPalette> = {}): CustomPalette {
     };
 }
 
+test('a supplier download keeps its id beside an ordinary palette with the same colors', () => {
+    const supplier = { brand: 'Bambu Lab', line: 'PLA Basic', material: 'PLA' as const };
+    const download = makePalette({
+        id: 'sup_bambu-pla-basic',
+        name: 'Bambu Lab PLA Basic',
+        colorNames: ['Red', 'Green', 'Blue'],
+        supplier,
+    });
+    // A clone of the former built-in: same colors and names, no supplier details.
+    const clone = { ...download, id: 'clone', name: 'My Bambu', supplier: undefined };
+    const added = importSupplierPalette([clone], download);
+    assert.deepEqual(
+        added.palettes.map((p) => [p.id, p.supplier?.brand]),
+        [
+            ['clone', undefined],
+            ['sup_bambu-pla-basic', 'Bambu Lab'],
+        ]
+    );
+    assert.equal(added.resolved[0].id, 'sup_bambu-pla-basic');
+
+    // Downloading it again reuses the saved copy.
+    const again = importSupplierPalette(added.palettes, download);
+    assert.equal(again.imported.length, 0);
+    assert.equal(again.palettes.length, 2);
+    assert.equal(again.resolved[0].id, 'sup_bambu-pla-basic');
+
+    // An edited download is never overwritten: the new one is a copy with the supplier details.
+    const edited = added.palettes.map((p) =>
+        p.id === 'sup_bambu-pla-basic' ? { ...p, colors: ['#FF0000', '#00FF00', '#000000'] } : p
+    );
+    const copy = importSupplierPalette(edited, download);
+    assert.equal(copy.palettes.length, 3);
+    assert.equal(copy.palettes[1].colors[2], '#000000');
+    assert.notEqual(copy.resolved[0].id, 'sup_bambu-pla-basic');
+    assert.deepEqual(copy.resolved[0].supplier, supplier);
+
+    // Once the edited download is deleted, the catalog id is free again and is used.
+    const freed = copy.palettes.filter((p) => p.id !== 'sup_bambu-pla-basic');
+    const restored = importSupplierPalette(freed, download);
+    assert.equal(restored.resolved[0].id, 'sup_bambu-pla-basic');
+    assert.equal(restored.palettes.length, 3);
+
+    // An identical palette of another supplier line never stands in for this one.
+    const other = { ...download, id: 'sup_other', supplier: { ...supplier, line: 'PLA Matte' } };
+    const taken = [other, { ...download, colors: ['#000000'] }];
+    const kept = importSupplierPalette(taken, download);
+    assert.equal(kept.imported.length, 1);
+    assert.deepEqual(kept.resolved[0].supplier, supplier);
+});
+
 test('custom palette exports use kpal filenames', () => {
     assert.equal(customPaletteFileName('My Palette!'), 'My_Palette_.kpal');
 });
@@ -62,20 +113,23 @@ testWithStorage(
     (storage) => {
         const stored = [
             makePalette({ id: 'p4', name: 'Shadowing Built-in' }),
-            makePalette({ id: 'sup_bambu-pla-basic', name: 'Shadowing Supplier' }),
+            makePalette({ id: 'p8', name: 'Shadowing Built-in 2' }),
             makePalette({ id: 'legit-uuid', name: 'Untouched' }),
+            // A supplier palette downloaded from the community catalog keeps its id.
+            makePalette({ id: 'sup_bambu-pla-basic', name: 'Downloaded Supplier' }),
         ];
         storage.setItem('kromacut.palettes', JSON.stringify(stored));
         storage.setItem('kromacut.palettes.selected', 'p4');
-        storage.setItem('kromacut.palettes.lastId', 'sup_bambu-pla-basic');
+        storage.setItem('kromacut.palettes.lastId', 'p8');
 
-        const reserved = new Set(['auto', 'p4', 'g8']);
+        const reserved = new Set(['auto', 'p4', 'p8', 'g8']);
         const loaded = loadCustomPalettes(reserved);
 
-        assert.equal(loaded.length, 3);
+        assert.equal(loaded.length, 4);
         assert.notEqual(loaded[0].id, 'p4');
-        assert.notEqual(loaded[1].id, 'sup_bambu-pla-basic');
+        assert.notEqual(loaded[1].id, 'p8');
         assert.equal(loaded[2].id, 'legit-uuid');
+        assert.equal(loaded[3].id, 'sup_bambu-pla-basic');
         assert.equal(storage.getItem('kromacut.palettes.selected'), loaded[0].id);
         assert.equal(storage.getItem('kromacut.palettes.lastId'), loaded[1].id);
 
@@ -323,11 +377,24 @@ test('import re-assigns ids that collide with reserved built-in ids', () => {
     assert.notEqual(result.imported[0].id, 'sup_bambu-pla-basic');
 });
 
-test('import re-assigns any sup_-prefixed id even without an explicit reserved set', () => {
-    const incoming = [makePalette({ id: 'sup_future-supplier-set' })];
+test('import keeps a supplier palette id and its supplier details', () => {
+    // Supplier palettes are no longer built in: a downloaded one is an ordinary palette that
+    // keeps its catalog id, so projects saved with the former built-in find it again.
+    const incoming = [
+        makePalette({
+            id: 'sup_future-supplier-set',
+            supplier: { brand: 'Brand', line: 'PLA', material: 'PLA' },
+        }),
+        makePalette({
+            id: 'bad-supplier',
+            colors: ['#123456', '#654321'],
+            supplier: { brand: 'Brand', line: 'PLA', material: 'Wood' } as never,
+        }),
+    ];
     const result = importCustomPalettes([], incoming);
-    assert.equal(result.imported.length, 1);
-    assert.notEqual(result.imported[0].id, 'sup_future-supplier-set');
+    assert.equal(result.imported[0].id, 'sup_future-supplier-set');
+    assert.deepEqual(result.imported[0].supplier, { brand: 'Brand', line: 'PLA', material: 'PLA' });
+    assert.equal(result.imported[1].supplier, undefined);
 });
 
 test('import remaps disabled indices and names when invalid color entries are dropped', () => {

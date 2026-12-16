@@ -11,7 +11,7 @@ Auto-paint predicts thin filament layers over one another and chooses printable 
 
 Auto-paint is the first tab in 3D, and new users start on it. Kromacut remembers whether you last used **Auto-paint** or **Manual**. Set [physical size, layer heights, and effective line width](3d-mode#3d-print-settings), add filaments you can actually load, wait for calculation, then **Build 3D model**. Inputs recalculate automatically; displayed geometry updates only when you build.
 
-With no filaments yet, choose one of the [templates](#templates) to fill the list, or add your own spools.
+With no filaments yet, choose **Browse community profiles** to download a [community profile](#community-profiles), or add your own spools.
 
 ## Large palettes and cancellation
 
@@ -44,22 +44,23 @@ Loading a saved profile replaces the working filament set. **Unsaved changes** m
 
 | Action                                     | Result                                                                                                                           |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Save changes to current profile**        | Overwrite the editable profile with the current set. Disabled when unchanged, no profile is selected, or a template is selected. |
-| **Save as new profile**                    | Enter a nonempty name to save separately, including modified templates.                                                          |
-| **Rename selected profile**                | Change its label without changing filaments. Unavailable for templates or without a selected profile.                            |
-| **Import profile from file**               | Read native `.kfil`, legacy `.kapp`, JSON, or supported HueForge spool CSV/TSV.                                                  |
+| **Save changes to current profile**        | Overwrite the selected profile with the current set. Disabled when unchanged or no profile is selected.                          |
+| **Save as new profile**                    | Enter a nonempty name to save the current set as a separate profile.                                                             |
+| **Rename selected profile**                | Change its label without changing filaments. Unavailable without a selected profile.                                             |
+| **Import → From file…**                    | Read native `.kfil`, legacy `.kapp`, JSON, or supported HueForge spool CSV/TSV.                                                  |
+| **Import → Community profiles…**           | Download a profile shared by other users. See [Community profiles](#community-profiles).                                         |
 | **Export current filaments as .kfil file** | Export the current set. Desktop opens Save As; browser uses its download flow. Cancelling does not change calibration.           |
-| **Delete selected profile**                | Remove the saved profile. Export a backup first if needed. Templates cannot be deleted.                                          |
+| **Delete selected profile**                | Remove the saved profile. Export a backup first if needed.                                                                       |
 
 Appearance evidence belongs to an exact filament setup. While a selected profile has unsaved edits, its saved appearance evidence is not passed into Auto-paint. Exporting those edits creates a separately named profile without incompatible appearance evidence from the old set. Active per-filament HD calibration is separate from profile-level matrix and proof evidence. See [profile compatibility and import handling](settings-and-controls#filament-profile-files).
 
-### Templates
+### Community Profiles
 
-Templates are unofficial, read-only starting points. **Save as new profile** makes an editable copy.
+**Import → Community profiles…** lists filament profiles shared through Kromacut's GitHub repository. **Download** saves one as your own profile and selects it; it then works offline and can be edited like any other profile. Each entry shows the printer, nozzle, layer heights, backing and lighting it was measured with.
 
-**Bambu Lab PLA Basic** uses advertised colors and estimated HD values. Remove colors you don't own and calibrate your spools.
+The former built-in templates are there too. **Snapmaker U1 · SnapSpeed PLA** includes four matrices measured on a U1 with white, black, yellow and red PLA, using 0.08 mm layers and a 0.2 mm first layer; set the same layer heights to use them. **Bambu Lab PLA Basic (estimated)** uses advertised colors and estimated HD values: remove colors you don't own and calibrate your spools.
 
-**Snapmaker U1 · SnapSpeed PLA** includes four matrices measured on a U1 with white, black, yellow and red PLA, using 0.08 mm layers and a 0.2 mm first layer. If your layer height differs, choose **Use 0.08 mm** to match the calibration. This changes the layer height and resets manual color thicknesses. Save or export the unchanged template to keep all 4,096 measurements. Check the colors with your own spools.
+See [Community profiles and palettes](community-profiles) for what the details mean and when to calibrate your own.
 
 ## Standard matching
 
