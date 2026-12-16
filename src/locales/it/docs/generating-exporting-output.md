@@ -63,7 +63,7 @@ Il pannello fornisce:
 - **Piano cambi colore** con numeri di strato e altezze approssimative.
 - **Copia** per tutto il piano in testo semplice.
 - Un riquadro **Strato di base** che indica il filamento della base, quando Auto-paint usa uno [strato di base](auto-paint#base-layer).
-- Un riquadro **Filamento nascosto** che indica il filamento nascosto, quando Auto-paint usa un [filamento nascosto](auto-paint#filler-for-hidden-material). In Flat Paint e con le pile per regione il suo oggetto 3MF si chiama Filler, oppure condivide un oggetto con un filamento visibile dello stesso tipo. Con la sequenza di cambi condivisa non c’è nessun riquadro: il filamento nascosto è il primo passo del piano dei cambi.
+- Un riquadro **Filamento nascosto** che indica il filamento nascosto, quando Auto-paint usa un [filamento nascosto](auto-paint#filler-for-hidden-material). In Flat Paint e con le pile per regione il suo oggetto 3MF si chiama Filler, oppure condivide un oggetto con un filamento visibile dello stesso tipo. Con la sequenza di cambi condivisa non c’è nessun riquadro: il piano dei cambi include il filamento nascosto.
 
 Usa il piano accanto all’anteprima dello slicer. I numeri dipendono da **Altezza strato** e **Primo strato**: mantieni coerenza.
 

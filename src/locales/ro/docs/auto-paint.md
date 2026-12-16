@@ -253,7 +253,7 @@ Schimbarea bazei rulează din nou Auto-paint, așa că rezultatele se actualizea
 - În modul cu mai multe capete, filamentul ascuns merge pe un cap liber. Fără cap liber, merge pe un cap al cărui filament nu mai e necesar acelor straturi, iar programul capetelor adaugă un punct de schimbare după acele straturi. Dacă nu rămâne niciun cap liber, acele straturi își păstrează propriul filament, iar rândul de sub alegere spune asta.
 - Rândul de sub alegere arată cât din model printează filamentul ascuns și câte schimbări sau schimbări de unealtă adaugă sau economisește. Spune și când un strat are mai multe filamente decât **Număr maxim de filamente pe strat**.
 
-Schimbarea filamentului ascuns marchează modelul ca neactualizat fără să ruleze din nou Auto-paint, așa că reconstruiește-l ca să-l aplici. Previzualizarea 3D arată acele părți în culoarea lui, iar intervalul de straturi le arată în interiorul modelului. Instrucțiunile de printare adaugă o casetă **Filament ascuns** care spune ce să încarci, cu excepția secvenței comune de schimbări, unde filamentul ascuns este primul pas al planului de schimbări.
+Schimbarea filamentului ascuns marchează modelul ca neactualizat fără să ruleze din nou Auto-paint, așa că reconstruiește-l ca să-l aplici. Previzualizarea 3D arată acele părți în culoarea lui, iar intervalul de straturi le arată în interiorul modelului. Instrucțiunile de printare adaugă o casetă **Filament ascuns** care spune ce să încarci, cu excepția secvenței comune de schimbări, unde planul de schimbări include filamentul ascuns.
 
 ## Imprimarea cu mai multe capete
 

@@ -253,7 +253,7 @@ In profondità nella stampa, gli strati sopra possono nascondere del tutto il ma
 - In modalità multi-testa il filamento nascosto va su una testa libera. Senza teste libere va su una testa il cui filamento non serve più a quegli strati, e il programma delle teste aggiunge un punto di cambio dopo quegli strati. Se non resta alcuna testa libera, quegli strati mantengono il proprio filamento, e la riga sotto la scelta lo indica.
 - La riga sotto la scelta mostra quanta parte del modello stampa il filamento nascosto e quanti cambi o cambi utensile aggiunge o risparmia. Segnala anche quando uno strato contiene più filamenti di **Filamenti max per strato**.
 
-Cambiare il filamento nascosto segna il modello come non aggiornato senza rieseguire Auto-paint: rigeneralo per applicarlo. L’anteprima 3D mostra quelle parti nel suo colore, e l’intervallo di strati le mostra dentro il modello. Le istruzioni di stampa aggiungono un riquadro **Filamento nascosto** che indica cosa caricare, tranne con la sequenza di cambi condivisa, dove il filamento nascosto è il primo passo del piano dei cambi.
+Cambiare il filamento nascosto segna il modello come non aggiornato senza rieseguire Auto-paint: rigeneralo per applicarlo. L’anteprima 3D mostra quelle parti nel suo colore, e l’intervallo di strati le mostra dentro il modello. Le istruzioni di stampa aggiungono un riquadro **Filamento nascosto** che indica cosa caricare, tranne con la sequenza di cambi condivisa, dove il piano dei cambi include il filamento nascosto.
 
 ## Stampa multi-testa
 

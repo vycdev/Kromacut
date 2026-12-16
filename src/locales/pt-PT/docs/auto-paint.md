@@ -253,7 +253,7 @@ No interior de uma impressão, as camadas de cima podem esconder totalmente o ma
 - No modo multicabeças, o filamento oculto vai para uma cabeça livre. Sem cabeça livre, vai para uma cabeça cujo filamento essas camadas já não precisam, e o plano das cabeças acrescenta um ponto de troca depois dessas camadas. Se não sobrar nenhuma cabeça livre, essas camadas mantêm o seu próprio filamento, e a linha sob a opção indica-o.
 - A linha sob a opção mostra que parte do modelo o filamento oculto imprime e quantas trocas ou trocas de ferramenta acrescenta ou poupa. Também avisa quando uma camada tem mais filamentos do que **Máx. de filamentos por camada**.
 
-Mudar o filamento oculto marca o modelo como desatualizado sem voltar a executar o Auto-paint, por isso volte a gerá-lo para o aplicar. A pré-visualização 3D mostra essas partes na cor dele, e o intervalo de camadas mostra-as dentro do modelo. As instruções de impressão acrescentam uma caixa **Filamento oculto** que indica o que carregar, exceto com a sequência de trocas partilhada, em que o filamento oculto é o primeiro passo do plano de trocas.
+Mudar o filamento oculto marca o modelo como desatualizado sem voltar a executar o Auto-paint, por isso volte a gerá-lo para o aplicar. A pré-visualização 3D mostra essas partes na cor dele, e o intervalo de camadas mostra-as dentro do modelo. As instruções de impressão acrescentam uma caixa **Filamento oculto** que indica o que carregar, exceto com a sequência de trocas partilhada, em que o plano de trocas inclui o filamento oculto.
 
 ## Impressão multicabeças
 

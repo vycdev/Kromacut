@@ -253,7 +253,7 @@ En el interior de una impresión, las capas superiores pueden ocultar el materia
 - En el modo multicabezal, el filamento oculto va en un cabezal libre. Si no hay ninguno, va en un cabezal cuyo filamento ya no necesitan esas capas, y el programa de cabezales añade un punto de cambio tras esas capas. Si no queda ningún cabezal libre, esas capas mantienen su propio filamento, y la línea bajo la opción lo indica.
 - La línea bajo la opción muestra qué parte del modelo imprime el filamento oculto y cuántos cambios o cambios de herramienta añade o ahorra. También avisa cuando una capa tiene más filamentos que **Máx. filamentos por capa**.
 
-Cambiar el filamento oculto marca el modelo como desactualizado sin volver a ejecutar Auto-paint, así que vuelve a generarlo para aplicarlo. La vista previa 3D muestra esas partes en su color, y el rango de capas las muestra dentro del modelo. Las instrucciones de impresión añaden un recuadro **Filamento oculto** que indica qué cargar, salvo con la secuencia de cambios compartida, donde el filamento oculto es el primer paso del plan de cambios.
+Cambiar el filamento oculto marca el modelo como desactualizado sin volver a ejecutar Auto-paint, así que vuelve a generarlo para aplicarlo. La vista previa 3D muestra esas partes en su color, y el rango de capas las muestra dentro del modelo. Las instrucciones de impresión añaden un recuadro **Filamento oculto** que indica qué cargar, salvo con la secuencia de cambios compartida, donde el plan de cambios incluye el filamento oculto.
 
 ## Impresión multicabezal
 

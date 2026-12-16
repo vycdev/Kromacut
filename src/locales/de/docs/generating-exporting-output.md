@@ -63,7 +63,7 @@ Der Bereich **Druckanweisungen** enthält:
 - Einen **Farbwechselplan** mit Schichtnummern und ungefähren Höhen.
 - Eine Schaltfläche **Kopieren** für den vollständigen Plan als Klartext.
 - Einen Kasten **Basisschicht**, der das Basisfilament nennt, wenn Auto-paint eine [Basisschicht](auto-paint#base-layer) verwendet.
-- Einen Kasten **Füllung**, der das Füllfilament nennt, wenn Auto-paint eine [Füllung](auto-paint#filler-for-hidden-material) verwendet. Bei Flat Paint und Stapeln pro Region heißt ihr 3MF-Objekt Filler, oder sie teilt sich ein Objekt mit einem sichtbaren Filament derselben Sorte. Bei der gemeinsamen Wechselfolge gibt es keinen Kasten: Die Füllung ist der erste Schritt des Wechselplans.
+- Einen Kasten **Füllung**, der das Füllfilament nennt, wenn Auto-paint eine [Füllung](auto-paint#filler-for-hidden-material) verwendet. Bei Flat Paint und Stapeln pro Region heißt ihr 3MF-Objekt Filler, oder sie teilt sich ein Objekt mit einem sichtbaren Filament derselben Sorte. Bei der gemeinsamen Wechselfolge gibt es keinen Kasten: Der Wechselplan enthält die Füllung.
 
 Nutze den kopierten Plan neben der Slicer-Vorschau. Die Schichtnummern hängen von **Schichthöhe** und **Erste Schicht** ab; halte diese Werte daher konsistent.
 

@@ -63,7 +63,7 @@ Panoul **Instrucțiuni de imprimare** oferă:
 - **Plan de schimbare a culorilor**, cu numere de strat și înălțimi aproximative.
 - Un buton **Copiază** pentru întregul plan în text simplu.
 - O casetă **Strat de bază** care numește filamentul bazei, când Auto-paint folosește un [strat de bază](auto-paint#base-layer).
-- O casetă **Filament ascuns** care numește filamentul ascuns, când Auto-paint folosește un [filament ascuns](auto-paint#filler-for-hidden-material). În Flat Paint și cu stive pe regiune, obiectul său 3MF se numește Filler sau împarte un obiect cu un filament vizibil de același fel. Cu secvența comună de schimbări nu există casetă: filamentul ascuns este primul pas al planului de schimbări.
+- O casetă **Filament ascuns** care numește filamentul ascuns, când Auto-paint folosește un [filament ascuns](auto-paint#filler-for-hidden-material). În Flat Paint și cu stive pe regiune, obiectul său 3MF se numește Filler sau împarte un obiect cu un filament vizibil de același fel. Cu secvența comună de schimbări nu există casetă: planul de schimbări include filamentul ascuns.
 
 Folosește planul copiat lângă previzualizarea slicerului. Numerele straturilor depind de **Înălțimea stratului** și **Primul strat**, așa că păstrează aceste valori consecvente.
 

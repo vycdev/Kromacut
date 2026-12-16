@@ -253,7 +253,7 @@ Au cœur d’une impression, les couches supérieures peuvent cacher complèteme
 - En mode multi-têtes, le filament caché va sur une tête libre. Sans tête libre, il va sur une tête dont ces couches n’utilisent plus le filament, et le planning des têtes ajoute un point de changement après ces couches. S’il ne reste aucune tête libre, ces couches gardent leur propre filament, et la ligne sous le choix l’indique.
 - La ligne sous le choix indique la part du modèle imprimée par le filament caché et combien d’échanges ou de changements d’outil il ajoute ou économise. Elle signale aussi quand une couche contient plus de filaments que **Filaments max. par couche**.
 
-Changer le filament caché marque le modèle comme obsolète sans relancer Auto-paint : reconstruisez-le pour l’appliquer. L’aperçu 3D affiche ces parties dans sa couleur, et la plage de couches les montre à l’intérieur du modèle. Les instructions d’impression ajoutent un encadré **Filament caché** qui indique quoi charger, sauf avec la séquence de changements commune, où le filament caché est la première étape du plan de changements.
+Changer le filament caché marque le modèle comme obsolète sans relancer Auto-paint : reconstruisez-le pour l’appliquer. L’aperçu 3D affiche ces parties dans sa couleur, et la plage de couches les montre à l’intérieur du modèle. Les instructions d’impression ajoutent un encadré **Filament caché** qui indique quoi charger, sauf avec la séquence de changements commune, où le plan de changements inclut le filament caché.
 
 ## Impression multi-têtes
 
