@@ -1423,13 +1423,18 @@ export async function mapImageToPalette(
 
     const progress = monotonic(opts?.onProgress);
     // With WebAssembly: count the colors, map each once, then replace them in one pass. When the
-    // kernels stop counting (more colors than they could recolor), the single JavaScript pass
+    // kernels stop counting (more colors than they hold), the single JavaScript pass
     // below is cheaper than finishing the count.
     const wasm = opts?.wasm;
-    // The kernels recolor more than COLOR_PASS_MAX_COLORS colors only onto at most 256; past that,
-    // stop counting where the single JavaScript pass is cheaper.
-    const maxColors = allowed.size <= 256 ? COLOR_LOOKUP_MAX_COLORS : COLOR_PASS_MAX_COLORS;
-    const histogram = await wasmHistogramAsync(d, (f) => progress(f * 0.4), wasm, maxColors);
+    // Stop at the first color past the kernel's: the single JavaScript pass costs about as much as
+    // finishing the count, and much less than a count that turns out to have more colors than any
+    // lookup takes, which an image whose colors show up late can only tell at the end.
+    const histogram = await wasmHistogramAsync(
+        d,
+        (f) => progress(f * 0.4),
+        wasm,
+        COLOR_PASS_MAX_COLORS
+    );
     if (histogram && wasm) {
         const { keys, counts } = histogram;
         const values = new Uint32Array(keys.length);

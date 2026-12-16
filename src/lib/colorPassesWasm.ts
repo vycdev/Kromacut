@@ -138,9 +138,11 @@ function bytesOf(rgba: Uint8ClampedArray) {
  * Null, so JavaScript counts instead, when the image looks to have more than `maxColors` colors:
  * the steps after the count could not use WebAssembly then, and counting in JavaScript from the
  * start is cheaper than finishing. It stops as soon as the colors seen so far, scaled to the whole
- * image, pass `maxColors`, so always once more than that many have been seen, and usually much
- * sooner, as colors grow more slowly than pixels. At or below `COLOR_PASS_MAX_COLORS` it stops at
- * the first color past the kernel's, where kernels from before the hand-over stop too.
+ * image, pass `maxColors`, usually right after the kernel fills, as colors grow more slowly than
+ * pixels. Once half the image is counted it no longer stops, as finishing is then cheaper than
+ * counting again, and may return more than `maxColors` colors. At or below
+ * `COLOR_PASS_MAX_COLORS` it stops at the first color past the kernel's, where kernels from before
+ * the hand-over stop too.
  */
 export async function wasmColorHistogram(
     wasm: ColorPassWasm,
@@ -187,8 +189,11 @@ export async function wasmColorHistogram(
                     const key = misses[i];
                     more.set(key, (more.get(key) ?? 0) + 1);
                 }
+                // Past half the image, finishing costs less than counting it all again.
                 const seen = start + pixels;
-                if (((held + more.size) / seen) * total > maxColors) return null;
+                if (seen < total - seen && ((held + more.size) / seen) * total > maxColors) {
+                    return null;
+                }
             }
             await tick?.((start + pixels) / total);
         }
@@ -460,7 +465,7 @@ export async function packLargeLookup(
     lookup: Map<number, readonly [number, number, number]>,
     maybeYield: () => Promise<void> | void
 ): Promise<{ keys: Uint32Array; values: Uint32Array } | null> {
-    if (typeof wasm.ColorLookup.compactFor !== 'function') return null;
+    if (typeof wasm.ColorLookup?.compactFor !== 'function') return null;
     let keys = new Uint32Array(lookup.size);
     let values = new Uint32Array(lookup.size);
     const distinct = new Set<number>();

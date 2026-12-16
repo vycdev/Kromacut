@@ -98,6 +98,30 @@ function png(name: string, path: string): Fixture {
     };
 }
 
+/**
+ * A flat top (a plain backdrop) over a bottom with a different color in every pixel: the colors
+ * show up only after a third of the image, and there are more than any WebAssembly step takes.
+ */
+function flatThenDistinct(width: number, height: number): Fixture {
+    const rgba = new Uint8ClampedArray(width * height * 4).fill(255);
+    const flat = Math.floor(height / 3) * width;
+    for (let p = flat; p < width * height; p++) {
+        const key = Math.imul(p - flat, 0x9e3779b1) & 0xffffff;
+        rgba[p * 4] = key >> 16;
+        rgba[p * 4 + 1] = (key >> 8) & 0xff;
+        rgba[p * 4 + 2] = key & 0xff;
+    }
+    return { name: `flat top, distinct bottom ${width}×${height}`, width, height, rgba };
+}
+
+/** `photoFixture` under a flat top third, like a product photo on a plain backdrop. */
+function flatThenPhoto(width: number, height: number): Fixture {
+    const fixture = photoFixture(width, height, 24);
+    fixture.rgba.fill(255, 0, Math.floor(height / 3) * width * 4);
+    fixture.name = `flat top, photo bottom ${width}×${height}`;
+    return fixture;
+}
+
 /** A real 11-megapixel camera photo (JPEG). */
 function cameraPhoto(): Fixture {
     const image = jpeg.decode(readFileSync(largeIssueFixturePath), { useTArray: true });
@@ -124,6 +148,8 @@ const images: { label: string; build: () => Fixture; onRequest?: boolean }[] = [
     { label: 'photo 1719k', build: () => photoFixture(2048, 1536, 24) },
     { label: 'camera', build: cameraPhoto },
     { label: 'huge', build: () => photoFixture(4096, 4096, 24), onRequest: true },
+    { label: 'split distinct', build: () => flatThenDistinct(2048, 1600), onRequest: true },
+    { label: 'split photo', build: () => flatThenPhoto(4096, 4096), onRequest: true },
 ];
 const fixtures: Fixture[] = images
     .filter(({ label, onRequest }) => (IMAGE ? label.includes(IMAGE) : !onRequest))
