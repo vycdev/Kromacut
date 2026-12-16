@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { translateRuntimeMessage } from '../lib/runtimeMessages';
+import { translateMessage } from '../lib/runtimeMessages';
 import React from 'react';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import { NumberInput, Input } from '@/components/ui/input';
@@ -42,6 +42,7 @@ import type {
     AutoPaintTransitionOpacity,
     Filament,
     FillerResult,
+    RuntimeMessage,
 } from '../types';
 import {
     effectiveFillerFilamentId,
@@ -608,7 +609,7 @@ interface AutoPaintTabProps {
     autoPaintResult?: AutoPaintResult;
     isComputing?: boolean;
     progress?: number;
-    error?: string;
+    error?: RuntimeMessage;
     printableFeatureSimulation?: PrintableFeatureSimulation;
     printableFeatureIsComputing?: boolean;
     filteredCount: number;
@@ -834,7 +835,7 @@ export default function AutoPaintTab({
                         {error && !isComputing && (
                             <DirtyDot
                                 title={t('autoPaintTab.errorTitle', {
-                                    error: translateRuntimeMessage(error),
+                                    error: translateMessage(error),
                                 })}
                             />
                         )}
@@ -973,7 +974,7 @@ export default function AutoPaintTab({
 
                     {importFeedback && (
                         <div className="text-[10px] px-2 py-1 rounded bg-primary/10 text-primary border border-primary/20">
-                            {translateRuntimeMessage(importFeedback)}
+                            {translateMessage(importFeedback)}
                         </div>
                     )}
                 </div>
@@ -1161,7 +1162,7 @@ export default function AutoPaintTab({
                                         role="alert"
                                         className="space-y-1 text-[10px] text-destructive"
                                     >
-                                        <p>{translateRuntimeMessage(error)}</p>
+                                        <p>{translateMessage(error)}</p>
                                         <p>
                                             {t(
                                                 'autoPaintTab.noNewAutoPaintModelWasCreatedThePreview'

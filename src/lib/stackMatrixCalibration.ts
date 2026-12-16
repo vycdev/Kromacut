@@ -15,6 +15,7 @@ import { createProjectiveMapper, type MatrixPhotoPoint } from './stackMatrixPhot
 import { planAdaptiveStackMatrix } from './stackMatrixPlanning.ts';
 import { randomUuid } from './uuid.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
+import { MessageError } from './messageError.ts';
 
 export type { MatrixPhotoPoint } from './stackMatrixPhotoAlignment';
 
@@ -262,11 +263,11 @@ export function buildStackMatrixCalibration(
     timestamp = new Date().toISOString()
 ): StackMatrixCalibrationV1 {
     const filaments = inputFilaments.slice(0, MAX_MATRIX_FILAMENTS);
-    if (filaments.length < 2) throw new Error('Select at least two filaments for a Stack Matrix');
+    if (filaments.length < 2) throw new MessageError('messages:matrix.filamentsRequired');
     const backingIndex = filaments.findIndex(
         (filament) => filament.id === options.backingFilamentId
     );
-    if (backingIndex < 0) throw new Error('The Stack Matrix backing filament is not selected');
+    if (backingIndex < 0) throw new MessageError('messages:matrix.backingMissing');
     if (options.maximumRecipeThickness !== undefined) {
         return buildAdaptiveStackMatrixCalibration(
             filaments,
@@ -283,7 +284,7 @@ export function buildStackMatrixCalibration(
     );
     const totalCombinationCount = filaments.length ** stackLayerCount;
     if (totalCombinationCount > 10_000_000) {
-        throw new Error('This Stack Matrix has too many combinations');
+        throw new MessageError('messages:matrix.tooManyCombinations');
     }
 
     const pureIndices = pureCombinationIndices(filaments.length, stackLayerCount);
@@ -391,7 +392,7 @@ function buildAdaptiveStackMatrixCalibration(
         options.firstLayerHeight < 0 ||
         options.firstLayerHeight > 10
     ) {
-        throw new Error('Choose valid regular and first-layer heights for the Stack Matrix.');
+        throw new MessageError('messages:matrix.invalidHeights');
     }
     const layerHeight = roundHeight(options.layerHeight);
     const stackLayerCount = Math.floor((maximumRecipeThickness + 1e-9) / layerHeight);
@@ -401,20 +402,18 @@ function buildAdaptiveStackMatrixCalibration(
         stackLayerCount > MAX_STACK_MATRIX_RECIPE_LAYERS ||
         maximumRecipeThickness > MAX_STACK_MATRIX_RECIPE_LAYERS * layerHeight + 1e-9
     ) {
-        throw new Error(
-            `Choose a maximum recipe thickness between one and ${MAX_STACK_MATRIX_RECIPE_LAYERS} regular print layers.`
-        );
+        throw new MessageError('messages:matrix.invalidThickness', {
+            layers: MAX_STACK_MATRIX_RECIPE_LAYERS,
+        });
     }
     if (!Number.isFinite(options.maximumSamples) || options.maximumSamples < 1) {
-        throw new Error('Choose a positive Stack Matrix patch count.');
+        throw new MessageError('messages:matrix.invalidPatchCount');
     }
     if (
         options.maximumSwapCycles !== undefined &&
         (!Number.isSafeInteger(options.maximumSwapCycles) || options.maximumSwapCycles < 0)
     ) {
-        throw new Error(
-            'Choose a whole-number swap-cycle budget of zero or more, or leave it unlimited.'
-        );
+        throw new MessageError('messages:matrix.invalidBudget');
     }
     const maximumSamples = Math.max(
         filaments.length,
@@ -522,7 +521,7 @@ export function completeStackMatrixCalibration(
     evidence?: StackMatrixCompletionEvidence
 ): StackMatrixCalibrationV1 {
     if (measuredColors.length !== record.samples.length) {
-        throw new Error('The photographed grid does not match this Stack Matrix');
+        throw new MessageError('messages:matrix.photoMismatch');
     }
     return {
         ...record,
@@ -597,7 +596,9 @@ export function sampleStackMatrixPhoto(
     record: StackMatrixCalibrationV1,
     referenceCorrection: boolean
 ): Rgb[] {
-    if (pixels.length !== width * height * 4) throw new Error('Invalid Stack Matrix photo data');
+    if (pixels.length !== width * height * 4) {
+        throw new MessageError('messages:matrix.invalidPhoto');
+    }
     const project = createProjectiveMapper(corners);
     const pitchU = 1 / (record.grid.columns + 1);
     const pitchV = 1 / (record.grid.rows + 1);

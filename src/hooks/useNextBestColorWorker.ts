@@ -1,17 +1,18 @@
 import { useCallback, useState } from 'react';
 import type { NextBestColorResult } from '../lib/nextBestColor';
-import type { Filament } from '../types';
+import type { Filament, RuntimeMessage } from '../types';
 import type { AppearanceEffectiveOpticsModelV1 } from '../types/appearance';
 import type {
     NextBestColorWorkerRequest,
     NextBestColorWorkerResponse,
 } from '../workers/nextBestColor.worker';
+import { messageCode } from '../lib/messageCode.ts';
 import { useWorkerTask } from './useWorkerJob';
 
 export interface UseNextBestColorWorkerResult {
     result: NextBestColorResult | null;
     isComputing: boolean;
-    error?: string;
+    error?: RuntimeMessage;
     requestSuggestion: (
         filaments: Filament[],
         imageSwatches: Array<{ hex: string; count?: number }>,
@@ -22,6 +23,11 @@ export interface UseNextBestColorWorkerResult {
 
 const createNextBestColorWorker = () =>
     new Worker(new URL('../workers/nextBestColor.worker.ts', import.meta.url), { type: 'module' });
+const NEXT_BEST_COLOR_WORKER = {
+    label: 'Next-best-color worker',
+    failedCode: messageCode('messages:workers.nextColorFailed'),
+    unreadableCode: messageCode('messages:workers.nextColorUnreadable'),
+};
 
 export function useNextBestColorWorker(): UseNextBestColorWorkerResult {
     const [result, setResult] = useState<NextBestColorResult | null>(null);
@@ -29,7 +35,7 @@ export function useNextBestColorWorker(): UseNextBestColorWorkerResult {
         NextBestColorWorkerRequest,
         NextBestColorWorkerResponse,
         NextBestColorResult
-    >(createNextBestColorWorker, 'Next-best-color worker');
+    >(createNextBestColorWorker, NEXT_BEST_COLOR_WORKER);
 
     const reset = useCallback(() => {
         cancel();

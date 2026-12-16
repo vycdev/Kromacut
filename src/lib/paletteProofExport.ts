@@ -1,10 +1,11 @@
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
 import { translate } from './i18n.ts';
-import type { MessageTranslator } from './messageCode.ts';
+import { messageList, type MessageTranslator } from './messageCode.ts';
 import { exportObjectTo3MFBlob, type Export3MFOptions } from './export3mf.ts';
 import { buildPaletteProofGeometry, disposePaletteProofGeometry } from './paletteProofGeometry.ts';
 import type { PaletteProofSpec } from './paletteProof';
 import { validatePaletteProofSpec } from './paletteProof.ts';
+import { MessageError } from './messageError.ts';
 import {
     headPauseLayers,
     planSequentialStackHeads,
@@ -28,7 +29,9 @@ interface PaletteProofManifest {
 function assertValidProof(snapshot: FinalPrintableStackSnapshot, spec: PaletteProofSpec): void {
     const errors = validatePaletteProofSpec(snapshot, spec);
     if (errors.length > 0) {
-        throw new Error(`Invalid Palette Proof specification: ${errors.join('; ')}`);
+        throw new MessageError('messages:proof.invalidSpecification', {
+            details: messageList(errors, '; '),
+        });
     }
 }
 

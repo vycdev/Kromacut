@@ -73,6 +73,8 @@ import {
     weightedErrorPercentileFromOrdered,
     evaluateSequenceAgainstImage,
 } from './autoPaintModel.ts';
+import { MessageError } from './messageError.ts';
+import { messageCode } from './messageCode.ts';
 
 // The optical model and sequence scoring live in a leaf module the optimizer can import.
 export {
@@ -1069,9 +1071,7 @@ export function generateAutoLayers(
         optimizerOptions?.preserveSeparation ? optimizerResult?.usedHeight : undefined
     );
     if (!printableStack.layers.some((layer) => layer.surfaceEligible !== false)) {
-        throw new Error(
-            'The printable height limit cannot accommodate an opaque foundation. Increase Max Height or choose a filament with a shorter hiding distance.'
-        );
+        throw new MessageError('messages:model.opaqueFoundation');
     }
     const layers: AutoPaintLayer[] = printableStack.zones.map((zone) => ({
         filamentId: zone.filamentId,
@@ -1136,22 +1136,21 @@ export function generateAutoLayers(
             optimizerOptions.separationMaxDeltaE
         ).report;
         if (colorSeparation.uniquelyPreservedWithinThresholdCount === 0) {
-            throw new Error(
-                `No image colors can be preserved within ΔE ${colorSeparation.maximumAllowedDeltaE}. ` +
-                    'Raise the Unique-match limit, increase Max Height or the total repeat limit, add a suitable filament, or reduce the 2D palette.'
-            );
+            throw new MessageError('messages:model.noPreservedColors', {
+                limit: colorSeparation.maximumAllowedDeltaE,
+            });
         }
         if (!colorSeparation.satisfied && optimizerOptions.failOnSeparationError !== false) {
             const maximumPreservedError = Number.isFinite(colorSeparation.maximumPreservedDeltaE)
                 ? Number(colorSeparation.maximumPreservedDeltaE.toFixed(3)).toString()
-                : 'unavailable';
-            throw new Error(
-                `Could not uniquely preserve all ${colorSeparation.requestedColorCount} image colors within ΔE ${colorSeparation.maximumAllowedDeltaE}. ` +
-                    `${colorSeparation.uniquelyPreservedWithinThresholdCount} can be preserved; ` +
-                    `${colorSeparation.mergedColorCount} would be dropped and merged. ` +
-                    `Worst preserved ΔE ${maximumPreservedError}. ` +
-                    'Raise the Unique-match limit if less accurate matches are acceptable, increase Max Height or the total repeat limit, add a filament, or reduce the 2D palette.'
-            );
+                : messageCode('messages:separation.unavailable');
+            throw new MessageError('messages:model.incompleteSeparation', {
+                requested: colorSeparation.requestedColorCount,
+                limit: colorSeparation.maximumAllowedDeltaE,
+                preserved: colorSeparation.uniquelyPreservedWithinThresholdCount,
+                merged: colorSeparation.mergedColorCount,
+                error: maximumPreservedError,
+            });
         }
     }
 
@@ -1272,7 +1271,7 @@ export function autoPaintToSliceHeights(
 
     const stack = result.finalStack;
     if (!autoPaintResultMatchesSliceGrid(result, layerHeight, firstLayerHeight)) {
-        throw new Error('Auto-paint final stack settings do not match the requested slice grid');
+        throw new MessageError('messages:model.sliceGrid');
     }
     if (stack.truncated) {
         console.warn('autoPaintToSliceHeights: too many layers, stopping at 500');

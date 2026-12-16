@@ -1,3 +1,5 @@
+import { MessageError } from './messageError.ts';
+
 export interface MatrixPhotoPoint {
     x: number;
     y: number;
@@ -35,7 +37,7 @@ export function rotateStackMatrixPhotoPixels(
         height <= 0 ||
         pixels.length !== width * height * 4
     ) {
-        throw new Error('Stack Matrix photo dimensions do not match its pixels');
+        throw new MessageError('messages:matrix.photoDimensions');
     }
     const rotatedWidth = height;
     const rotatedHeight = width;
@@ -59,7 +61,8 @@ function solveLinearSystem(matrix: number[][], values: number[]): number[] {
         for (let row = column + 1; row < rows.length; row++) {
             if (Math.abs(rows[row][column]) > Math.abs(rows[pivot][column])) pivot = row;
         }
-        if (Math.abs(rows[pivot][column]) < 1e-12) throw new Error('Corner points are degenerate');
+        if (Math.abs(rows[pivot][column]) < 1e-12)
+            throw new MessageError('messages:matrix.degenerateCorners');
         [rows[column], rows[pivot]] = [rows[pivot], rows[column]];
         const divisor = rows[column][column];
         for (let index = column; index <= values.length; index++) rows[column][index] /= divisor;
@@ -75,7 +78,7 @@ function solveLinearSystem(matrix: number[][], values: number[]): number[] {
 }
 
 export function createProjectiveMapper(corners: readonly MatrixPhotoPoint[]) {
-    if (corners.length !== 4) throw new Error('Pick all four Stack Matrix corner markers');
+    if (corners.length !== 4) throw new MessageError('messages:matrix.pickCorners');
     const source = [
         [0, 0],
         [1, 0],
@@ -335,7 +338,7 @@ export function estimateStackMatrixMarkerCenters(
     columns: number
 ): MatrixCornerEstimate {
     if (pixels.length !== width * height * 4 || width < 8 || height < 8) {
-        throw new Error('Invalid Stack Matrix photo data');
+        throw new MessageError('messages:matrix.invalidPhoto');
     }
     const scale = Math.min(1, 280 / Math.max(width, height));
     const sampleWidth = Math.max(8, Math.round(width * scale));
@@ -583,7 +586,8 @@ export function rectifyStackMatrixPhoto(
     columns: number,
     maxDimension = 360
 ): RectifiedMatrixPhoto {
-    if (pixels.length !== width * height * 4) throw new Error('Invalid Stack Matrix photo data');
+    if (pixels.length !== width * height * 4)
+        throw new MessageError('messages:matrix.invalidPhoto');
     const physicalColumns = columns + 2;
     const physicalRows = rows + 2;
     const scale = Math.max(1, maxDimension) / Math.max(physicalColumns, physicalRows);

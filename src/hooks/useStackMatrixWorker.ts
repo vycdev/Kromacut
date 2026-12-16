@@ -1,4 +1,6 @@
 import { useCallback, useRef } from 'react';
+import { messageCode } from '../lib/messageCode.ts';
+import { errorFromWorker } from '../lib/messageError.ts';
 import { runWorkerRequest } from '../lib/workerClient';
 import type {
     StackMatrixWorkerCompleteResponse,
@@ -11,6 +13,11 @@ type Phase = Extract<StackMatrixWorkerResponse, { type: 'phase' }>['phase'];
 
 const createStackMatrixWorker = () =>
     new Worker(new URL('../workers/stackMatrix.worker.ts', import.meta.url), { type: 'module' });
+const STACK_MATRIX_WORKER = {
+    label: 'Stack Matrix worker',
+    failedCode: messageCode('calibration:runtime.workerFailed'),
+    unreadableCode: messageCode('calibration:runtime.workerUnreadable'),
+};
 
 /**
  * Builds or exports a Stack Matrix in a fresh worker, one job at a time. `run` resolves with the
@@ -41,7 +48,7 @@ export function useStackMatrixWorker(onPhase: (phase: Phase) => void) {
                 StackMatrixWorkerCompleteResponse
             >(
                 createStackMatrixWorker,
-                'Stack Matrix worker',
+                STACK_MATRIX_WORKER,
                 (id) => ({ id, ...job }) as StackMatrixWorkerRequest,
                 {
                     signal: controller.signal,
@@ -50,7 +57,7 @@ export function useStackMatrixWorker(onPhase: (phase: Phase) => void) {
                             onPhase(response.phase);
                             return;
                         }
-                        if (response.type === 'error') throw new Error(response.error);
+                        if (response.type === 'error') throw errorFromWorker(response);
                         return response;
                     },
                 }

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { runWorkerRequest, type WorkerPort } from '../lib/workerClient';
+import { errorFromWorker, errorMessage, type WorkerErrorFields } from '../lib/messageError.ts';
+import { runWorkerRequest, type WorkerName, type WorkerPort } from '../lib/workerClient';
+import type { RuntimeMessage } from '../types';
 
 /**
  * Runs one worker job at a time. Starting another job, calling `cancel()`, or (unless
@@ -52,18 +54,19 @@ export function useWorkerJob(cancelOnUnmount = true) {
 }
 
 /**
- * A worker that answers one structured-cloned request with `{ id, result }` or `{ id, error }`,
- * run one at a time with `isComputing` and `error` state. Starting a new run, calling `cancel()`,
+ * A worker that answers one structured-cloned request with `{ id, result }` or `{ id, error }`
+ * (with `errorCode` when the error has a catalog code), run one at a time with `isComputing`
+ * and `error` state. Starting a new run, calling `cancel()`,
  * or unmounting terminates the worker in flight and resolves its promise with null; a failure
  * also resolves null and sets `error`.
  */
 export function useWorkerTask<
     Request,
-    Response extends { id: number; error?: string; result?: Result | null },
+    Response extends { id: number; result?: Result | null } & Partial<WorkerErrorFields>,
     Result,
->(createWorker: () => WorkerPort, workerLabel: string) {
+>(createWorker: () => WorkerPort, workerLabel: WorkerName) {
     const [isComputing, setIsComputing] = useState(false);
-    const [error, setError] = useState<string | undefined>(undefined);
+    const [error, setError] = useState<RuntimeMessage | undefined>(undefined);
     const { run: runJob, cancel: cancelJob } = useWorkerJob();
     const generation = useRef(0);
 
@@ -89,7 +92,12 @@ export function useWorkerTask<
                     {
                         signal,
                         handle: (response) => {
-                            if (response.error) throw new Error(response.error);
+                            if (response.error) {
+                                throw errorFromWorker({
+                                    error: response.error,
+                                    errorCode: response.errorCode,
+                                });
+                            }
                             return response.result ?? null;
                         },
                     }
@@ -102,7 +110,7 @@ export function useWorkerTask<
                 (failure: unknown) => {
                     if (isCurrent()) {
                         setIsComputing(false);
-                        setError(failure instanceof Error ? failure.message : String(failure));
+                        setError(errorMessage(failure));
                     }
                     return null;
                 }

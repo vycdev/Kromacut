@@ -8,6 +8,7 @@ import { formatHexRgb } from './colorSpace.ts';
 import { fingerprintJson } from './fingerprint.ts';
 import type { PaletteProofCandidateRole, PaletteProofSpec } from '../types/paletteProof.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
+import { MessageError } from './messageError.ts';
 
 export const APPEARANCE_PROFILE_SCHEMA_VERSION = 1;
 export const APPEARANCE_RENDERER_VERSION = 'kromacut-palette-proof-v1';
@@ -798,7 +799,7 @@ export function buildPaletteProofRecord(
         proof.layout.columnCount !== proof.columns.length ||
         proof.targetPalette.length !== proof.columns.length
     ) {
-        throw new Error('Palette Proof does not match the final printable stack');
+        throw new MessageError('messages:proof.stackMismatch');
     }
 
     const seen = new Set<string>();
@@ -810,9 +811,7 @@ export function buildPaletteProofRecord(
         seen.add(cell.canonicalStackKey);
         const paletteEntry = snapshot.palette[cell.prefixIndex];
         if (!paletteEntry || paletteEntry.canonicalStackKey !== cell.canonicalStackKey) {
-            throw new Error(
-                `Palette Proof cell ${cell.id} does not resolve to its final stack prefix`
-            );
+            throw new MessageError('messages:proof.prefixUnresolved', { id: cell.id });
         }
         prefixes.push({
             canonicalStackKey: cell.canonicalStackKey,
@@ -821,7 +820,7 @@ export function buildPaletteProofRecord(
             predictedColor: paletteEntry.predictedColor,
         });
     }
-    if (prefixes.length === 0) throw new Error('Palette Proof has no physical prefix candidates');
+    if (prefixes.length === 0) throw new MessageError('messages:proof.noCandidates');
     const maximumPrefixIndex = Math.max(...prefixes.map((prefix) => prefix.prefixIndex));
 
     return {
@@ -879,7 +878,7 @@ export function deletePaletteProof(
     proofId: string
 ): AppearanceProfileV1 {
     if (!appearance.proofs.some((proof) => proof.id === proofId)) {
-        throw new Error('Palette Proof is not saved in the active profile');
+        throw new MessageError('messages:proof.unsaved');
     }
 
     return {
@@ -938,13 +937,15 @@ export function setPaletteTargetResponse(
 ): AppearanceProfileV1 {
     const current = appearance ?? createEmptyAppearanceProfile();
     const proof = current.proofs.find((candidate) => candidate.id === proofId);
-    if (!proof) throw new Error('Palette Proof is not saved in the active profile');
+    if (!proof) throw new MessageError('messages:proof.unsaved');
     const column = proof.proof.columns.find((candidate) => candidate.column === columnIndex);
-    if (!column) throw new Error(`Palette Proof column ${columnIndex + 1} does not exist`);
+    if (!column) {
+        throw new MessageError('messages:proof.missingColumn', { column: columnIndex + 1 });
+    }
 
     let session = findEvaluationSession(current, proofId);
     if (session?.status === 'complete') {
-        throw new Error('Reopen the completed evaluation before editing its results');
+        throw new MessageError('messages:proof.reopenFirst');
     }
     if (!session) {
         session = {
@@ -980,7 +981,7 @@ export function setPaletteTargetResponse(
                 ? column.cellIds.filter((cellId) => requestedClosestIds!.has(cellId))
                 : [];
         if (response.response === 'closest' && closestCellIds.length === 0) {
-            throw new Error('Select at least one candidate or choose None');
+            throw new MessageError('messages:proof.selectionRequired');
         }
         const matchQuality =
             response.response === 'closest'
@@ -1033,9 +1034,9 @@ export function completePaletteProofEvaluation(
     timestamp = new Date().toISOString()
 ): AppearanceProfileV1 {
     const state = getPaletteProofEvaluationState(appearance, proofId);
-    if (!state.session) throw new Error('Record proof results before completing the evaluation');
+    if (!state.session) throw new MessageError('messages:proof.recordRequired');
     if (state.answeredColumns !== state.totalColumns || state.totalColumns === 0) {
-        throw new Error('Answer every target column before completing the evaluation');
+        throw new MessageError('messages:proof.allTargetsRequired');
     }
     const completed: AppearanceViewingSession = {
         ...state.session,
@@ -1057,7 +1058,7 @@ export function reopenPaletteProofEvaluation(
     timestamp = new Date().toISOString()
 ): AppearanceProfileV1 {
     const state = getPaletteProofEvaluationState(appearance, proofId);
-    if (!state.session) throw new Error('Palette Proof has no evaluation to reopen');
+    if (!state.session) throw new MessageError('messages:proof.noEvaluation');
     const reopened: AppearanceViewingSession = {
         ...state.session,
         status: 'draft',

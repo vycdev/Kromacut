@@ -44,6 +44,7 @@ import {
     resolveEffectiveFilamentOptics,
 } from './effectiveOptics.ts';
 import type { AutoPaintLayer, ColorSeparationReport, RGB, TransitionZone } from '../types/index.ts';
+import { MessageError } from './messageError.ts';
 
 /** Lab color representation for perceptual color difference */
 export interface Lab {
@@ -1173,7 +1174,7 @@ function minimumCostAssignment(costs: readonly (readonly number[])[]): number[] 
     if (rowCount === 0) return [];
     const columnCount = costs[0]?.length ?? 0;
     if (columnCount < rowCount) {
-        throw new Error('Color assignment requires at least as many columns as rows');
+        throw new MessageError('messages:model.assignmentColumns');
     }
 
     const rowPotential = new Float64Array(rowCount + 1);

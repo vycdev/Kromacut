@@ -6,7 +6,7 @@
  */
 
 import { useCallback } from 'react';
-import type { Filament, MultiHeadDitherContext } from '../types';
+import type { Filament, MultiHeadDitherContext, RuntimeMessage } from '../types';
 import type { AutoPaintResult } from '../lib/autoPaint';
 import type { ColorFirstResult, MultiHeadColorMode } from '../lib/multiHeadAnalysisColorFirst';
 import type { MultiHeadWorkerRequest, MultiHeadWorkerResponse } from '../workers/multiHead.worker';
@@ -27,7 +27,7 @@ interface MultiHeadRunParams {
 
 export interface UseMultiHeadWorkerResult {
     isComputing: boolean;
-    error?: string;
+    error?: RuntimeMessage;
     cancel: () => void;
     run: (params: MultiHeadRunParams) => Promise<ColorFirstResult | null>;
 }

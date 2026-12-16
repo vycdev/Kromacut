@@ -7,6 +7,7 @@ import {
     createPriorEffectiveOpticsModel,
     minimumOpaqueFoundationThickness,
 } from './effectiveOptics.ts';
+import { MessageError } from './messageError.ts';
 
 type SelectionReason = 'coverage' | 'exploration' | 'reference';
 
@@ -465,9 +466,7 @@ export function planAdaptiveStackMatrix(options: AdaptiveMatrixPlanOptions): Ada
     for (const candidate of markerCandidates) select(candidate, 'reference');
     const minimumBudget = maskCycles(masks, backingIndex);
     if (options.maximumSwapCycles !== undefined && minimumBudget > options.maximumSwapCycles) {
-        throw new Error(
-            `The reference patches need a budget of at least ${minimumBudget} planned material changes. Increase the budget, reduce the thickness cap, or select fewer filaments.`
-        );
+        throw new MessageError('messages:matrix.minimumBudget', { budget: minimumBudget });
     }
 
     const repeatLimit = Math.min(4, Math.max(1, Math.floor(maximumSamples * 0.08)));

@@ -2,6 +2,8 @@ import {
     simulatePrintableFeatures,
     type PrintableFeatureSimulation,
 } from '../lib/printableFeatures.ts';
+import { workerErrorFields } from '../lib/messageError.ts';
+import type { MessageCode } from '../types';
 
 export interface PrintableFeatureWorkerRequest {
     id: number;
@@ -17,6 +19,8 @@ export interface PrintableFeatureWorkerResponse {
     id: number;
     result?: PrintableFeatureSimulation;
     error?: string;
+    /** The catalog code of `error`, when it has one. */
+    errorCode?: MessageCode;
 }
 
 self.onmessage = (event: MessageEvent<PrintableFeatureWorkerRequest>) => {
@@ -30,7 +34,7 @@ self.onmessage = (event: MessageEvent<PrintableFeatureWorkerRequest>) => {
     } catch (error) {
         const response: PrintableFeatureWorkerResponse = {
             id: request.id,
-            error: error instanceof Error ? error.message : String(error),
+            ...workerErrorFields(error),
         };
         self.postMessage(response);
     }
