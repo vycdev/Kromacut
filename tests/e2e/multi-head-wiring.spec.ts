@@ -128,7 +128,7 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
         const build = page.getByTestId('build-3d-model');
         await expect(build).toBeEnabled();
         // Before the first build, Copy matches the pending panel, not single-head swaps.
-        const prompt = 'Click Build 3D Model to generate the multi-head model and Head Schedule.';
+        const prompt = 'Click Build 3D model to generate the multi-head model and Head schedule.';
         const copy = page.getByRole('button', { name: 'Copy', exact: true });
         const copied = () => page.evaluate(() => window.__COPIED_INSTRUCTIONS ?? '');
         await expect(page.getByText(prompt, { exact: true })).toBeVisible();
@@ -173,8 +173,8 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
                 (window as unknown as { __KROMACUT_E2E: { lastBuild?: { status: string } } })
                     .__KROMACUT_E2E.lastBuild?.status === 'complete'
         );
-        await expect(page.getByText('Start with Color', { exact: true })).toBeVisible();
-        await expect(page.getByText('Head Schedule', { exact: true })).toHaveCount(0);
+        await expect(page.getByText('Start with color', { exact: true })).toBeVisible();
+        await expect(page.getByText('Head schedule', { exact: true })).toHaveCount(0);
         // The fallback prints single-head, so Copy gives its swap plan.
         await page.evaluate(() => {
             window.__COPIED_INSTRUCTIONS = undefined;
@@ -283,7 +283,7 @@ test('@smoke multi-head builds offer 3MF only, and single-head builds keep STL',
 }) => {
     await loadRoutedMultiHeadImage(page);
     await buildModel(page, 1);
-    await expect(page.getByText('Head Schedule', { exact: true })).toBeVisible();
+    await expect(page.getByText('Head schedule', { exact: true })).toBeVisible();
     expect(await meshStlUnavailable(page)).toBe(true);
     await openDownloads(page);
     await expect(page.getByTestId('download-stl')).toHaveCount(0);
@@ -300,7 +300,7 @@ test('@smoke multi-head builds offer 3MF only, and single-head builds keep STL',
     await page.keyboard.press('Escape');
 
     await buildModel(page, 2);
-    await expect(page.getByText('Head Schedule', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Head schedule', { exact: true })).toHaveCount(0);
     expect(await meshStlUnavailable(page)).toBe(false);
     await openDownloads(page);
     await expect(page.getByTestId('download-stl')).toBeVisible();
@@ -341,7 +341,7 @@ test('@smoke a single-head fallback never offers STL of the previous multi-head 
     });
     await loadRoutedMultiHeadImage(page);
     await buildModel(page, 1);
-    await expect(page.getByText('Head Schedule', { exact: true })).toBeVisible();
+    await expect(page.getByText('Head schedule', { exact: true })).toBeVisible();
 
     // Hold the next analysis, then fail it while the download menu is open.
     await page.evaluate(() => {

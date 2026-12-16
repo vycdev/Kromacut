@@ -328,7 +328,7 @@ async function runFlow(
 
             await page.getByTestId('build-3d-model').click();
             await page
-                .getByRole('button', { name: 'Build Anyway' })
+                .getByRole('button', { name: 'Build anyway' })
                 .click({ timeout: 3000 })
                 .catch(() => {
                     // Small fixtures do not trigger the performance warning.

@@ -45,9 +45,9 @@
         "docs": "Docs",
         "docsDescription": "Learn the workflow and print settings.",
         "reddit": "r/kromacut on Reddit",
-        "patreon": "Support Me on Patreon",
-        "slicer": "Open in Slicer",
-        "slicerDescription": "Choose the slicer that Open in Slicer uses, or forget it so it asks again.",
+        "patreon": "Support me on Patreon",
+        "slicer": "Open in slicer",
+        "slicerDescription": "Choose the slicer that Open in slicer uses, or forget it so it asks again.",
         "slicerAskEveryTime": "Ask every time",
         "slicerChange": "Change…",
         "slicerForget": "Forget",
@@ -56,7 +56,7 @@
         "multiPlateDescription": "Unfinished multi-plate workflow. No effect yet; may change or break.",
         "multiPlateEnable": "Enable experimental multi-plate mode",
         "wasm": "WebAssembly acceleration",
-        "wasmDescription": "Runs Dedither and color reduction (Apply in Quantization Settings) with faster WebAssembly kernels. Results are identical; if they cannot load, the standard version runs.",
+        "wasmDescription": "Runs Dedither and color reduction (Apply in Quantization settings) with faster WebAssembly kernels. Results are identical; if they cannot load, the standard version runs.",
         "wasmEnable": "Enable experimental WebAssembly acceleration"
     },
     "diagnostics": {
@@ -77,7 +77,7 @@
         "startupDescription": "Shows desktop update notices when Kromacut opens.",
         "startupLabel": "Check for updates on startup",
         "available": "Version {{version}} is available",
-        "notice": "Update Available",
+        "notice": "Update available",
         "noticeDescription": "Version <version>{{version}}</version> is now available!",
         "current": "Kromacut is up to date.",
         "download": "Download",
@@ -105,10 +105,10 @@
         "imageTooLargeNoImage": "“{{name}}” is {{width}}×{{height}} pixels, which is too large to open. Resize it to {{maxSize}} pixels or smaller and try again.",
         "dismissImageImportError": "Dismiss image error",
         "preparingControls": "Preparing 3D controls…",
-        "performanceWarning": "Performance Warning",
+        "performanceWarning": "Performance warning",
         "slowBuild": "Building the 3D model may be slow due to:",
         "continue": "Do you want to continue?",
         "cancel": "Cancel",
-        "buildAnyway": "Build Anyway"
+        "buildAnyway": "Build anyway"
     }
 }

@@ -1,17 +1,17 @@
 ---
-title: Image Adjustments
+title: Image adjustments
 slug: image-adjustments
 order: 35
 description: Every tone and color slider, its effect on target colors, and when to bake the preview into the image.
 ---
 
-# Image Adjustments
+# Image adjustments
 
 Adjustments change the target image before color reduction. They do not calibrate filament, change hiding distance, or guarantee that a displayed color is physically printable.
 
 Move a slider to preview its effect; the preview updates when you finish the interaction. All start at zero. Individual reset arrows restore one slider; panel reset restores all sliders.
 
-## Tone And Color Controls
+## Tone and color controls
 
 ![Illustrative negative, neutral, and positive examples for all twelve adjustment controls.](32_adjustment_controls.svg)
 
@@ -30,7 +30,7 @@ _These are schematic directions, not calibrated print predictions. Effects depen
 
 Highlights/Shadows cover broader ranges than Whites/Blacks. Ranges overlap: a very dark pixel can respond to both Blacks and Shadows. Tone ranges are evaluated after Exposure, Contrast, Temperature/Tint, and the HSL adjustments, so controls can interact.
 
-### Color And Local Detail
+### Color and local detail
 
 | Slider      | Range          | Negative values                                          | Positive values                                            | Print-preparation consequence                                                                        |
 | ----------- | -------------- | -------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -43,7 +43,7 @@ Highlights/Shadows cover broader ranges than Whites/Blacks. Ranges overlap: a ve
 
 Except Exposure, which moves in 0.01 steps, sliders use whole-number steps. Alpha remains unchanged. Quantization has different alpha behavior: it makes partially transparent pixels fully opaque.
 
-## Preview Versus Apply
+## Preview versus apply
 
 ![A live preview branches from the source. Apply bakes that appearance and resets sliders; quantization, PNG export, and 3D then use the baked pixels.](33_adjustment_bake.svg)
 
@@ -53,7 +53,7 @@ Adjustment previews and Apply run in the background where supported. While Apply
 
 The distinction matters:
 
-- **Quantization, Resize Image, Download image, and 3D generation use the underlying working image**, not unbaked preview adjustments.
+- **Quantization, Resize image, Download image, and 3D generation use the underlying working image**, not unbaked preview adjustments.
 - **Image colors** describes underlying pixels, so its swatches do not track live adjustments.
 - Touch-up tools edit the underlying image; active adjustments reapply on top.
 - Dedither reads the adjusted image. Bake first to avoid leaving adjustments active over its processed result.
@@ -61,13 +61,13 @@ The distinction matters:
 
 The reliable sequence is **preview adjustments → Apply adjustments → quantize → inspect/clean up → build 3D**. Crop and resize before these steps when possible.
 
-## Reset And Undo Are Different
+## Reset and undo are different
 
 Reset removes a live adjustment, not an already-baked image edit. After Apply, zero-valued sliders are expected because their previous effect is now in the image. Use **Undo** to restore the earlier image.
 
 Repeated Apply operations work on the already-edited image, so clipping and lost tonal detail can accumulate. Undo first when comparing alternatives.
 
-## 2D History Shortcuts
+## 2D history shortcuts
 
 Use **Ctrl+Z** (**Cmd+Z** on macOS) to undo an image edit, and **Ctrl+Shift+Z** (**Cmd+Shift+Z**) to redo it. On Windows and Linux, **Ctrl+Y** also redoes. These shortcuts work in 2D mode, outside text fields, number inputs, dialogs and open menus or lists. They are paused while cropping or processing; they do not change the image from the 3D tab.
 

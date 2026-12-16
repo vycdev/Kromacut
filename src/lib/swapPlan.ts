@@ -181,7 +181,7 @@ export function buildPrintInstructionsText(
         lines.push('Made with Kromacut by vycdev!');
     };
 
-    lines.push('3D Print Instructions');
+    lines.push('3D print instructions');
     lines.push('---------------------');
     lines.push(`Layer height: ${layerHeight.toFixed(3)} mm`);
     lines.push(`First layer height: ${firstLayerHeight.toFixed(3)} mm`);

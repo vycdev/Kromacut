@@ -1,29 +1,29 @@
 ---
-title: Auto-paint Controls
+title: Auto-paint controls
 slug: auto-paint
 order: 62
 description: Filament inputs, printable detail, matching, height constraints, and confidence.
 ---
 
-# Auto-paint Controls
+# Auto-paint controls
 
 Auto-paint predicts thin filament layers over one another and chooses printable heights for the prepared image. Several visible colors can come from different thicknesses of one physical filament. Twenty image colors therefore do not necessarily need twenty spools.
 
-Auto-paint is the first tab in 3D, and new users start on it. Kromacut remembers whether you last used **Auto-paint** or **Manual**. Set [physical size, layer heights, and effective line width](3d-mode#3d-print-settings), add filaments you can actually load, wait for calculation, then **Build 3D Model**. Inputs recalculate automatically; displayed geometry updates only when you build.
+Auto-paint is the first tab in 3D, and new users start on it. Kromacut remembers whether you last used **Auto-paint** or **Manual**. Set [physical size, layer heights, and effective line width](3d-mode#3d-print-settings), add filaments you can actually load, wait for calculation, then **Build 3D model**. Inputs recalculate automatically; displayed geometry updates only when you build.
 
 With no filaments yet, choose one of the [templates](#templates) to fill the list, or add your own spools.
 
 ## Large palettes and cancellation
 
-Search time depends on distinct target colors, not just image dimensions. At 1,024 or more target colors, Enhanced matching waits for **Run Auto-paint** and shows guidance before searching. For photos, try **2D → Quantization Settings → Apply** with 16–32 colors first. Turning **Total repeat limit** off or choosing **Fast** and **Compact** also reduces search work; these choices can change the result. The shortcut sets all three options but still waits for you to run the search. No colors are reduced automatically. The threshold is an advisory based on measured Balanced searches with repeats, not a time limit; smaller palettes can also be slow with deeper search or more filaments.
+Search time depends on distinct target colors, not just image dimensions. At 1,024 or more target colors, Enhanced matching waits for **Run Auto-paint** and shows guidance before searching. For photos, try **2D → Quantization settings → Apply** with 16–32 colors first. Turning **Total repeat limit** off or choosing **Fast** and **Compact** also reduces search work; these choices can change the result. The shortcut sets all three options but still waits for you to run the search. No colors are reduced automatically. The threshold is an advisory based on measured Balanced searches with repeats, not a time limit; smaller palettes can also be slow with deeper search or more filaments.
 
-During the filament search, **Cancel Auto-paint** stops the background worker. A cancelled search stays stopped until you choose **Run Auto-paint** or change settings. Changing settings or switching to 2D also cancels active work. Progress is approximate, not a time estimate. Cancellation creates no new model; a previous built preview can remain visible. After calculation finishes, choose **Build 3D Model**.
+During the filament search, **Cancel Auto-paint** stops the background worker. A cancelled search stays stopped until you choose **Run Auto-paint** or change settings. Changing settings or switching to 2D also cancels active work. Progress is approximate, not a time estimate. Cancellation creates no new model; a previous built preview can remain visible. After calculation finishes, choose **Build 3D model**.
 
-## Filament Inputs
+## Filament inputs
 
 | Control                      | What to enter or do                                                                                                      | Effect                                                                                                             |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Add Filament**             | Create a new neutral-gray row.                                                                                           | Adds an available material, not a physical printer slot.                                                           |
+| **Add filament**             | Create a new neutral-gray row.                                                                                           | Adds an available material, not a physical printer slot.                                                           |
 | **Color swatch / Hex**       | Choose the filament's opaque color or enter hex.                                                                         | Changes blends and exported material color. Enter the actual spool color, not a desired output color.              |
 | **Name**                     | Give the spool a useful label.                                                                                           | Identifies it. A blank name returns to an automatic color-based label.                                             |
 | **HD**                       | Frontlit hiding distance, 0.01 to 2 mm.                                                                                  | Shorter HD hides lower colors faster. Longer HD needs more thickness and transmits more at the same thickness.     |
@@ -32,13 +32,13 @@ During the filament search, **Cancel Auto-paint** stops the background worker. A
 | **Estimate HD from color**   | In the status chip menu, estimate HD from the swatch color.                                                              | A starting guess, not a measurement.                                                                               |
 | **Convert from TD…**         | In the status chip menu, enter conventional lithophane/backlit Transmission Distance and press **Convert**.              | Converts approximately TD × 0.1, rounded to 0.01 mm and bounded to the HD range. Do not convert an HD value again. |
 | **Trash**                    | Remove the row.                                                                                                          | That filament is no longer available. Saved profiles are unchanged until saved.                                    |
-| **Calibrate**                | Open Hiding Distance, Palette Proof, or Stack Matrix.                                                                    | Record physical evidence using [Calibration workflows](calibration-workflows).                                     |
+| **Calibrate**                | Open Hiding distance, Palette Proof, or Stack Matrix.                                                                    | Record physical evidence using [Calibration workflows](calibration-workflows).                                     |
 
 Committing an HD value, converting TD, or using **Estimate HD from color** clears that row's stored HD calibration. Changing a calibrated filament's color makes its calibration inactive and uses a color-derived estimate. Reverting to the measured color can reactivate preserved calibration unless it was cleared or replaced meanwhile. A name change is not a measurement.
 
 Measured channel behavior affects both predicted color and transition thickness. If material or process changes, do not assume the old preview remains verified.
 
-## Filament Profiles
+## Filament profiles
 
 Loading a saved profile replaces the working filament set. **Unsaved changes** means the current set differs from the selected profile.
 
@@ -61,15 +61,15 @@ Templates are unofficial, read-only starting points. **Save as new profile** mak
 
 **Snapmaker U1 · SnapSpeed PLA** includes four matrices measured on a U1 with white, black, yellow and red PLA, using 0.08 mm layers and a 0.2 mm first layer. If your layer height differs, choose **Use 0.08 mm** to match the calibration. This changes the layer height and resets manual color thicknesses. Save or export the unchanged template to keep all 4,096 measurements. Check the colors with your own spools.
 
-## Standard Matching
+## Standard matching
 
 With **Enhanced color matching off**, Kromacut sorts filaments dark to light by luminance and calculates their transitions. It does not follow the row-addition order. The image-to-height mapping also uses luminance: it normalizes brightness between the darkest and lightest nontransparent image pixels, places that range between the foundation surface and the stack's top, then snaps to printable layers. With a **Base layer**, the darkest pixels go to the darkest predicted surface rather than to the bare base, which can be lighter. Two different hues with equal brightness can therefore receive the same height, regardless of their hue. Repeats, separation, height dithering, and optimizer controls are inactive.
 
 Use this simpler baseline for brightness-led relief. Enhanced matching considers image color when choosing both the material sequence and printable color assignments, so it is the appropriate mode when hue distinctions matter.
 
-## Max Height
+## Max height
 
-Clear **Max Height** or press **Auto** for the calculated, layer-aligned stack height. The field accepts 0.5 to 20 mm. A cap is a ceiling, not a target, so the result can be shorter.
+Clear **Max height** or press **Auto** for the calculated, layer-aligned stack height. The field accepts 0.5 to 20 mm. A cap is a ceiling, not a target, so the result can be shorter.
 
 A cap between valid layer boundaries rounds down. If the normal transitions are too tall, Kromacut compresses them and displays the automatic height for comparison.
 
@@ -77,13 +77,13 @@ A cap between valid layer boundaries rounds down. If the normal transitions are 
 
 _Schematic. Colored bands identify material runs, not predicted blended appearance._
 
-Without a **Base layer**, the foundation must still achieve about 95% opacity in every modeled RGB channel. An insufficient cap rejects the stack rather than treating translucent backing as opaque. Increase the cap or use a foundation-capable filament with shorter HD. With a base, the first color can stay thin and let the base show through, and Max Height includes the base.
+Without a **Base layer**, the foundation must still achieve about 95% opacity in every modeled RGB channel. An insufficient cap rejects the stack rather than treating translucent backing as opaque. Increase the cap or use a foundation-capable filament with shorter HD. With a base, the first color can stay thin and let the base show through, and Max height includes the base.
 
-Compression can remove useful intermediate colors. It is not uniform scaling of an otherwise identical image. In **Flat Paint**, the clear carrier is additional geometry and its first-layer layout differs from relief. Check the full **Model** dimensions and slicer thickness; Max Height is not the carrier-inclusive slab thickness.
+Compression can remove useful intermediate colors. It is not uniform scaling of an otherwise identical image. In **Flat Paint**, the clear carrier is additional geometry and its first-layer layout differs from relief. Check the full **Model** dimensions and slicer thickness; Max height is not the carrier-inclusive slab thickness.
 
-## Printable Detail
+## Printable detail
 
-Set [**Line width** in **3D Print Settings**](3d-mode#effective-line-width) to the slicer's intended extrusion width, not nozzle diameter or Pixel size. Auto-paint's width-warning preview and optional isolated-speck cleanup use that same setting; their controls remain here.
+Set [**Line width** in **3D print settings**](3d-mode#effective-line-width) to the slicer's intended extrusion width, not nozzle diameter or Pixel size. Auto-paint's width-warning preview and optional isolated-speck cleanup use that same setting; their controls remain here.
 
 Think of a **two-pixel purple stripe** on a blue background. At **0.10 mm/pixel**, the stripe is **0.20 mm wide**. If your planned extrusion line is **0.40 mm wide**, that stripe is narrower than the line. Kromacut can flag it as **at risk**, but keeps the stripe even with cleanup on. A thin visible image region can be part of a much wider underlying material layer, and slicer toolpaths can preserve detail that this image-only check flags.
 
@@ -106,9 +106,9 @@ Use **Preview** to inspect:
 
 When eligible speck colors are omitted, Auto-paint uses the cleaned image to count target colors and plan the stack. Removing an entire target color can change matching choices elsewhere, so inspect the rebuilt result. A nonzero warning percentage with **0 pixels omitted** means cleanup has kept all source detail.
 
-After changing the toggle, let Auto-paint finish calculating and click **Build 3D Model** again. The analysis measures connected source-color regions, not physical material layers, walls, infill, or variable-width extrusion. Always check the sliced toolpaths. If detail really is lost there, increase the model's XY size, widen it in 2D, or choose a finer extrusion width that your printer and slicer support.
+After changing the toggle, let Auto-paint finish calculating and click **Build 3D model** again. The analysis measures connected source-color regions, not physical material layers, walls, infill, or variable-width extrusion. Always check the sliced toolpaths. If detail really is lost there, increase the model's XY size, widen it in 2D, or choose a finer extrusion width that your printer and slicer support.
 
-## Enhanced Color Matching
+## Enhanced color matching
 
 Enhanced matching searches material sequences for the current 2D palette. It can omit filaments that add no useful coverage. Eight available spools need not produce eight runs.
 
@@ -142,7 +142,7 @@ For strict failure, consider fewer 2D colors, more height or repeats, another su
 
 Separation and **Height dithering** are mutually exclusive. Enabling either turns the other off.
 
-## Height Dithering
+## Height dithering
 
 Height dithering can distribute rounding error across small blocks at neighboring printable heights when its input contains heights between the available layer boundaries. Those height differences can suggest intermediate tones from a viewing distance. It requires enhanced matching and acts on the exported height map, not the 2D source image.
 
@@ -152,11 +152,11 @@ _Schematic mechanism, not a guaranteed before-and-after result. Different top he
 
 With dithering enabled, Auto-paint looks for an intermediate height between the selected layer and an adjacent printable layer when their blend improves the predicted match. Exact color matches and calibrated target matches stay at their selected heights; regions with no useful neighboring blend remain unchanged. Rebuild the model after changing the setting, then compare the preview and slicer output. Turning dithering off restores ordinary discrete matching.
 
-Dot size follows **Line width** in **3D Print Settings** relative to **Pixel size**, rounded to a whole-pixel block size. This is approximate, not an exact minimum-width guarantee. Edge regions avoid the same dithering treatment to reduce boundary artifacts. Check the slicer for tiny islands and extra travel.
+Dot size follows **Line width** in **3D print settings** relative to **Pixel size**, rounded to a whole-pixel block size. This is approximate, not an exact minimum-width guarantee. Edge regions avoid the same dithering treatment to reduce boundary artifacts. Check the slicer for tiny islands and extra travel.
 
 Where fractional-height error is available, redistribution can help broad tones while making tiny graphics noisy or geometry heavier. It cannot add missing gamut or validate unsupported calibration. When it creates many small regions, combining it with Flat Paint can be especially expensive because those regions share each full-footprint layer.
 
-## Optimizer Settings
+## Optimizer settings
 
 ![Uniform, center, and edge priority on the same image, with increasing transition detail shown as more potential height choices.](18_optimizer_choices.svg)
 
@@ -173,36 +173,36 @@ Transition detail affects upper material transitions, not the opaque-foundation 
 
 For the same seed, higher heuristic tiers retain the best result from the lower tier. This is still optimization of predictions. Exact base order checks 109,600 nonempty orders at eight filaments and 986,409 at nine. Repeats use separate refinement, not exhaustive proof of every repeated stack.
 
-## Results View
+## Results view
 
-After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D Model** switches back to **3D model**. Recomputing keeps the view you chose.
+After Auto-paint computes, the right pane shows a **3D model** / **Results** switch. **Results** opens the first time results appear, and each **Build 3D model** switches back to **3D model**. Recomputing keeps the view you chose.
 
 | Section                                       | What it shows                                                                                                                                                          |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Summary**                                   | One line for **Result Confidence** and how sure Kromacut is about the colors, plus average ΔE, certainty, and stack height.                                            |
+| **Summary**                                   | One line for **Result confidence** and how sure Kromacut is about the colors, plus average ΔE, certainty, and stack height.                                            |
 | **Next step**                                 | What to do next: print a Palette Proof for the largest simulated colors, complete a validation proof, or try another filament. **Suggest next filament** is here too.  |
 | **Colors**                                    | Each image color beside its predicted print color, its ΔE, where the prediction comes from, and its share of the image. The worst color is tagged.                     |
 | **Typical** / **95th percentile** / **Worst** | **Typical** is the median ΔE by image area. At most 5% of the image area with a prediction is worse than the **95th percentile**. **Worst** is the single worst color. |
-| **Transition zones** and **Details**          | Collapsed by default. Details holds the color separation breakdown, Result Confidence factors, the appearance model, and optimizer statistics described below.         |
+| **Transition zones** and **Details**          | Collapsed by default. Details holds the color separation breakdown, Result confidence factors, the appearance model, and optimizer statistics described below.         |
 
 ΔE compares a target color with Kromacut's prediction for it. A small ΔE only means the prediction is close; a simulated prediction can still differ from the real print. With **Enhanced color matching** off, a standard build sets heights by brightness instead of by these matches, so the report says the listed colors are only the closest printable matches. With **Multi-head mode** or **Per-region stacks**, the print can use other stacks than the shared sequence, so the report marks the listed colors and ΔE as estimates.
 
-When the built model is older than the current results, the **3D model** tab shows a dot and the viewport shows a small **Outdated** chip. The old model stays visible and you can still rotate, zoom, and export it. Click **Rebuild** in the chip, or **Build 3D Model**, when you want the model to match the results.
+When the built model is older than the current results, the **3D model** tab shows a dot and the viewport shows a small **Outdated** chip. The old model stays visible and you can still rotate, zoom, and export it. Click **Rebuild** in the chip, or **Build 3D model**, when you want the model to match the results.
 
-## Transition Zones And Confidence
+## Transition zones and confidence
 
 These readouts are in the Results view: zones under **Transition zones**, the rest under **Details**.
 
 | Readout                                     | Interpretation                                                                                                                                                                                           |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Transition Zones**                        | Physical material runs with start, end, and thickness. Compressed badges indicate less than ideal thickness.                                                                                             |
+| **Transition zones**                        | Physical material runs with start, end, and thickness. Compressed badges indicate less than ideal thickness.                                                                                             |
 | **Total height / physical layers**          | Calculated stack dimensions, not image-color or spool count.                                                                                                                                             |
 | **Color separation status**                 | Preserved and merged colors, printable capacity, worst preserved ΔE, and repeats. Merged targets are not successful above-limit matches.                                                                 |
 | **Appearance model**                        | Whether simulation, fitted behavior, local comparisons, or Stack Matrix evidence supports prediction. A measurement count does not mean every output was measured.                                       |
 | **Prediction confidence: average / lowest** | Evidence strength of actual mapped colors. The weighted average can hide a weak region revealed by the lowest value. Counts distinguish measurements, interpolation, fitted predictions, and simulation. |
-| **Result Confidence**                       | Combined HD calibration, coverage, and compression indicators. Not a measured accuracy percentage and not identical to prediction confidence.                                                            |
+| **Result confidence**                       | Combined HD calibration, coverage, and compression indicators. Not a measured accuracy percentage and not identical to prediction confidence.                                                            |
 | **Calibration / Coverage / Compression**    | HD evidence quality, filament coverage of source colors, and height-cap impact. High scores do not certify the print.                                                                                    |
-| **Quality Score**                           | Optimizer comparison, not measurement. In incomplete non-strict separation the label becomes **Partial palette**.                                                                                        |
+| **Quality score**                           | Optimizer comparison, not measurement. In incomplete non-strict separation the label becomes **Partial palette**.                                                                                        |
 | **Iterations / Cache hit**                  | Search work and result reuse. More iterations are not proof of better color.                                                                                                                             |
 | **Exact optimum / Best found**              | Exhaustive applicable no-repeat comparison versus heuristic or repeated-stack refinement. Neither proves physical accuracy.                                                                              |
 | **No removable run**                        | No one-run deletion preserves the selected priorities. A different multi-run rearrangement might still be better.                                                                                        |
@@ -211,7 +211,7 @@ Evidence weakens away from measurements, when nearby observations disagree, or w
 
 After changing process or layer height, inspect this evidence summary. A high general calibration score does not mean every new recipe is supported. See [Calibration workflows](calibration-workflows).
 
-## Suggest Next Filament
+## Suggest next filament
 
 **Suggest next filament** is in the **Next step** section of the Results view. It seeks a hypothetical color that could improve this image's coverage. It is not a product listing or a spool already loaded in the printer.
 
@@ -242,9 +242,9 @@ Under **Base**, **Base layer** adds one first layer of a filament from your prof
 - Picking the filament Auto-paint would start with anyway changes nothing, because that filament is already the foundation.
 - The base works with every Auto-paint print method. With the shared swap sequence, the print starts in the base filament. In face-up Flat Paint it is the bottom layer, and in face-down Flat Paint it is the back of the slab, printed last. Per-region stacks and Multi-head keep it as the first layer of every color.
 - The Filler never replaces the base. It only prints hidden layers above it.
-- **Max Height** includes the base.
+- **Max height** includes the base.
 
-Changing the base runs Auto-paint again, so the results update and the model is marked outdated. Print Instructions add a **Base layer** box that names the base filament.
+Changing the base runs Auto-paint again, so the results update and the model is marked outdated. Print instructions add a **Base layer** box that names the base filament.
 
 ## Filler for hidden material
 
@@ -252,10 +252,10 @@ Deep inside a print, the layers above can hide material completely. Under **Fill
 
 - In Flat Paint and with Per-region stacks, the filler prints the hidden bottom layers of each color and the backing under shorter columns. It is one more filament object, named Filler, unless the same filament also prints visible layers.
 - With the shared swap sequence, only layers hidden under every color can change, so usually nothing is hidden. When something is, the print starts with the filler, after the base layer if one is set, and swaps to the foundation.
-- In Multi-head mode, the filler goes on a spare head. Without one, it goes on a head whose filament those layers no longer need, and the Head Schedule adds a swap checkpoint after the filler layers. When no head is free at all, those layers keep their own filament, and the line under the choice says so.
+- In Multi-head mode, the filler goes on a spare head. Without one, it goes on a head whose filament those layers no longer need, and the Head schedule adds a swap checkpoint after the filler layers. When no head is free at all, those layers keep their own filament, and the line under the choice says so.
 - The line under the choice shows how much of the model the filler prints and how many swaps or tool changes it adds or saves. It also says when a layer holds more filaments than **Max filaments per layer**.
 
-Changing the filler marks the model outdated without running Auto-paint again, so rebuild to apply it. The 3D preview shows filler parts in the filler's color, and the layer range shows them inside the model. Print Instructions add a **Filler** box that says what to load, except with the shared swap sequence, where the swap plan includes the filler.
+Changing the filler marks the model outdated without running Auto-paint again, so rebuild to apply it. The 3D preview shows filler parts in the filler's color, and the layer range shows them inside the model. Print instructions add a **Filler** box that says what to load, except with the shared swap sequence, where the swap plan includes the filler.
 
 ## Multi-head printing
 
@@ -263,10 +263,10 @@ Enable Multi-head mode in Auto-paint and choose 2–8 heads and a search depth. 
 
 Turning on **Multi-head mode** turns **Flat Paint** and **Per-region stacks** off, and turning either of those on turns **Multi-head mode** off. A short note next to the switch says which mode was turned off.
 
-After a successful build, follow the Head Schedule in Print Instructions: load the listed filaments before printing, leave EMPTY heads unused, and replace only the flagged heads at each checkpoint. Export as 3MF to preserve physical head assignments, filament colors, and M600 pause markers at those same swap layers. Use a compatible multi-head printer and verify head mapping, layer heights, and pauses in your slicer.
+After a successful build, follow the Head schedule in Print instructions: load the listed filaments before printing, leave EMPTY heads unused, and replace only the flagged heads at each checkpoint. Export as 3MF to preserve physical head assignments, filament colors, and M600 pause markers at those same swap layers. Use a compatible multi-head printer and verify head mapping, layer heights, and pauses in your slicer.
 
 If analysis fails or finds no usable improving layout, the build uses the normal single-head model and shows its start color and color swap instructions with a notice. Changing the image cancels pending analysis; build again for the new image.
 
-Calibration prints use the same head count while Multi-head mode is on; see [Calibration workflows](calibration-workflows). For runs, windows, search depth, and the full workflow, see [Multi-Head Printing](multi-head-printing).
+Calibration prints use the same head count while Multi-head mode is on; see [Calibration workflows](calibration-workflows). For runs, windows, search depth, and the full workflow, see [Multi-head printing](multi-head-printing).
 
 Next: [Flat Paint](flat-paint), [Calibration workflows](calibration-workflows), or [Generating and exporting output](generating-exporting-output).

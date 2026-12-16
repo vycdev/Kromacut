@@ -75,14 +75,14 @@ async function activateDownloadMenuItem(page: Page, itemTestId: string) {
     await page.getByTestId(itemTestId).press('Enter');
 }
 
-test('@smoke the browser download menu does not offer Open in Slicer', async ({ page }) => {
+test('@smoke the browser download menu does not offer Open in slicer', async ({ page }) => {
     await buildModel(page);
     await page.getByTestId('download-3d-model').click();
     await expect(page.getByTestId('download-3mf')).toBeVisible();
     await expect(page.getByTestId('open-3mf-in-slicer')).toHaveCount(0);
 });
 
-test('@smoke desktop Open in Slicer hands the built 3MF to the native app', async ({ page }) => {
+test('@smoke desktop Open in slicer hands the built 3MF to the native app', async ({ page }) => {
     const errors = collectPageErrors(page);
     const dialogs: string[] = [];
     const downloads: string[] = [];
@@ -95,7 +95,7 @@ test('@smoke desktop Open in Slicer hands the built 3MF to the native app', asyn
 
     const openInSlicer = page.getByTestId('open-3mf-in-slicer');
     await page.getByTestId('download-3d-model').click();
-    await expect(openInSlicer).toHaveText('Open in Slicer');
+    await expect(openInSlicer).toHaveText('Open in slicer');
     await expect(page.getByTestId('choose-slicer')).toHaveCount(0);
     await openInSlicer.click();
     // Nothing is saved yet, so the chooser asks first; no slicers are installed here.
@@ -218,7 +218,7 @@ async function setUpChooser(
     };
 }
 
-test('@smoke desktop Open in Slicer remembers, changes and forgets the chosen slicer', async ({
+test('@smoke desktop Open in slicer remembers, changes and forgets the chosen slicer', async ({
     page,
 }) => {
     const errors = collectPageErrors(page);
@@ -265,7 +265,7 @@ test('@smoke desktop Open in Slicer remembers, changes and forgets the chosen sl
     await expect(page.getByTestId('download-3d-model')).toBeEnabled();
     await slicers.openMenu();
     await expect(openInSlicer).toHaveText('Open in Orca Slicer');
-    await expect(chooseSlicer).toHaveText('Choose Slicer…');
+    await expect(chooseSlicer).toHaveText('Choose slicer…');
     await openInSlicer.click();
     await expect.poll(async () => (await slicers.state()).headers.length).toBe(2);
     await expect(chooser).toHaveCount(0);
@@ -304,7 +304,7 @@ test('@smoke desktop Open in Slicer remembers, changes and forgets the chosen sl
     expect(await slicers.savedPreference()).toBeNull();
     await expect(page.getByTestId('download-3d-model')).toBeEnabled();
     await slicers.openMenu();
-    await expect(openInSlicer).toHaveText('Open in Slicer');
+    await expect(openInSlicer).toHaveText('Open in slicer');
     await expect(chooseSlicer).toHaveCount(0);
 
     // Remembering the system default skips the chooser without naming a slicer.
@@ -315,7 +315,7 @@ test('@smoke desktop Open in Slicer remembers, changes and forgets the chosen sl
     expect(await slicers.savedPreference()).toEqual({ kind: 'system' });
     await expect(page.getByTestId('download-3d-model')).toBeEnabled();
     await slicers.openMenu();
-    await expect(openInSlicer).toHaveText('Open in Slicer');
+    await expect(openInSlicer).toHaveText('Open in slicer');
     await expect(chooseSlicer).toBeVisible();
     await openInSlicer.click();
     await expect.poll(async () => (await slicers.state()).headers.length).toBe(5);
@@ -328,7 +328,7 @@ test('@smoke desktop Open in Slicer remembers, changes and forgets the chosen sl
     expect(errors).toEqual([]);
 });
 
-test('@smoke desktop Open in Slicer asks again when the saved slicer is gone', async ({ page }) => {
+test('@smoke desktop Open in slicer asks again when the saved slicer is gone', async ({ page }) => {
     const errors = collectPageErrors(page);
     // Bambu Studio was uninstalled after it was saved.
     const slicers = await setUpChooser(page, [ORCA], { kind: 'app', app: BAMBU });
@@ -353,7 +353,7 @@ test('@smoke desktop Open in Slicer asks again when the saved slicer is gone', a
 
     await chooser.getByRole('button', { name: 'Cancel' }).click();
     await slicers.openMenu();
-    await expect(page.getByTestId('open-3mf-in-slicer')).toHaveText('Open in Slicer');
+    await expect(page.getByTestId('open-3mf-in-slicer')).toHaveText('Open in slicer');
     await expect(page.getByTestId('choose-slicer')).toHaveCount(0);
     expect(await fakeDesktopCalls(page)).not.toContain('open_model_in_slicer');
     expect(errors).toEqual([]);
@@ -580,14 +580,14 @@ test('@smoke desktop Settings changes and forgets the saved slicer without openi
 
     // Nothing is saved yet, so Open in Slicer asks every time and there is nothing to forget.
     await openSettings();
-    await expect(setting).toContainText('Open in Slicer');
+    await expect(setting).toContainText('Open in slicer');
     await expect(current).toHaveText('Ask every time');
     await expect(page.getByTestId('settings-slicer-forget')).toHaveCount(0);
 
     // Change opens the chooser in place of Settings; Cancel saves nothing.
     await page.getByTestId('settings-slicer-change').click();
     await expect(page.getByRole('dialog', { name: 'Settings' })).toHaveCount(0);
-    await expect(chooser).toContainText('Choose the app that Open in Slicer opens models with.');
+    await expect(chooser).toContainText('Choose the app that Open in slicer opens models with.');
     await expect(page.getByTestId('slicer-remember')).toHaveCount(0);
     await expect(page.getByTestId('slicer-open')).toHaveCount(0);
     await expect(page.getByTestId('slicer-save')).toHaveText('Save');
@@ -684,7 +684,7 @@ test('@smoke desktop Settings changes and forgets the saved slicer without openi
     await page.getByTestId('settings-slicer-forget').click();
     await page.getByRole('button', { name: 'Close settings' }).click();
     await slicers.openMenu();
-    await expect(page.getByTestId('open-3mf-in-slicer')).toHaveText('Open in Slicer');
+    await expect(page.getByTestId('open-3mf-in-slicer')).toHaveText('Open in slicer');
     await expect(page.getByTestId('choose-slicer')).toHaveCount(0);
     await page.getByTestId('open-3mf-in-slicer').click();
     await expect(chooser).toContainText('Choose the app that opens the 3MF.');

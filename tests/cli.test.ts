@@ -598,7 +598,7 @@ describe('cli: autopaint', () => {
         }
         assert.ok(r.deltaE00.average >= 0 && r.deltaE00.p95 >= r.deltaE00.median);
         assert.equal(r.swapPlan[0].type, 'start');
-        assert.match(r.instructions, /3D Print Instructions/);
+        assert.match(r.instructions, /3D print instructions/);
         assert.match(r.instructions, /Color swap plan:/);
         const saved = JSON.parse(readFileSync(join(dir, 'plan.json'), 'utf8'));
         assert.deepEqual(saved.stack, r.stack);
@@ -648,7 +648,7 @@ describe('cli: autopaint', () => {
         assert.equal(multi.code, 0);
         assert.equal(multi.json.result.multiHead.heads, 2);
         assert.ok(multi.json.result.multiHead.headSchedule.length > 0);
-        assert.match(multi.json.result.instructions, /Head Schedule/);
+        assert.match(multi.json.result.instructions, /Head schedule/);
     });
 
     test('a project supplies its own filaments and print settings', async () => {

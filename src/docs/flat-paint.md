@@ -15,11 +15,11 @@ Use a multi-material workflow such as AMS, CFS, or a toolchanger with suitable s
 
 _Conceptual cross-sections. Colors identify materials; the labels identify the viewing face._
 
-The build progress counts mesh parts, not printed layers: several colored parts can share one layer. The Model badge shows the physical layer count, including the clear carrier when used. Layer Preview cuts the slab one physical layer at a time; both handles also cut through merged backing and color regions. Export always includes the complete model. Build 3D Model always regenerates the model, even with unchanged settings, and restores the full layer range and initial camera view.
+The build progress counts mesh parts, not printed layers: several colored parts can share one layer. The Model badge shows the physical layer count, including the clear carrier when used. Layer preview cuts the slab one physical layer at a time; both handles also cut through merged backing and color regions. Export always includes the complete model. Build 3D model always regenerates the model, even with unchanged settings, and restores the full layer range and initial camera view.
 
-If a build fails, Kromacut removes the incomplete model and displays the error in the preview. Press Build 3D Model to retry; a successful build restores the model dimensions and Layer Preview.
+If a build fails, Kromacut removes the incomplete model and displays the error in the preview. Press Build 3D model to retry; a successful build restores the model dimensions and Layer preview.
 
-## Default: Face-down With Clear Carrier
+## Default: Face-down with clear carrier
 
 Enable **Flat Paint** and leave **Face-up, no clear layer** off.
 
@@ -30,9 +30,9 @@ Enable **Flat Paint** and leave **Face-up, no clear layer** off.
 
 Text may appear reversed from the back in the slicer. Check the intended viewing side instead. Orbit underneath the Kromacut preview to inspect that face.
 
-The carrier is extra geometry requiring real clear filament. On-screen transparency does not measure filament clarity or build-plate finish. Check complete thickness in the **Model** badge and slicer, not just Auto-paint **Max Height**.
+The carrier is extra geometry requiring real clear filament. On-screen transparency does not measure filament clarity or build-plate finish. Check complete thickness in the **Model** badge and slicer, not just Auto-paint **Max height**.
 
-## Face-up, No Clear Layer
+## Face-up, no clear layer
 
 Enable this toggle to remove the transparent carrier:
 
@@ -41,11 +41,11 @@ Enable this toggle to remove the transparent carrier:
 - There is no carrier object or clear-filament requirement.
 - Print face-up as exported, without mirroring, and view the exposed top without flipping.
 
-These layouts have different geometry. **Build 3D Model** again after changing the toggle. Flipping an old export does not convert it between layouts.
+These layouts have different geometry. **Build 3D model** again after changing the toggle. Flipping an old export does not convert it between layouts.
 
 With a **Base layer**, the base is the bottom layer face-up and the back of the slab face-down, printed last. With a **Filler**, the hidden bottom layers of each color and the backing behind shorter columns can print in the filler filament, as one more object named Filler unless that filament also prints visible layers. See [Base layer](auto-paint#base-layer) and [Filler for hidden material](auto-paint#filler-for-hidden-material).
 
-## Compare The Workflows
+## Compare the workflows
 
 | Workflow            | Viewing face                 | Geometry                                            | Slicer assignment                  |
 | ------------------- | ---------------------------- | --------------------------------------------------- | ---------------------------------- |
@@ -53,9 +53,9 @@ With a **Base layer**, the base is the bottom layer face-up and the back of the 
 | Flat Paint, default | Bottom through clear carrier | Mirrored, reversed columns with foundation behind.  | Per-filament objects plus carrier. |
 | Flat Paint, face-up | Exposed flat top             | Normal order with foundation below shorter columns. | Per-filament objects; no carrier.  |
 
-**Smooth Meshing** works with both Flat Paint orientations. Choose None, Minimal, Medium, or Aggressive and rebuild. Smoothing softens the outer silhouette and shared color boundaries while keeping the slab flat, its layer heights, and its material stacks. Diagonal corner contacts use small shared joins so regions stay closed without overlapping. Print instructions and 3MF record the built strength.
+**Smooth meshing** works with both Flat Paint orientations. Choose None, Minimal, Medium, or Aggressive and rebuild. Smoothing softens the outer silhouette and shared color boundaries while keeping the slab flat, its layer heights, and its material stacks. Diagonal corner contacts use small shared joins so regions stay closed without overlapping. Print instructions and 3MF record the built strength.
 
-## Export And Check
+## Export and check
 
 Only **3MF** is offered. An uncolored STL would lose the meaningful material layout and leave a slab. Objects are grouped by real filament, not by every predicted blended color.
 
@@ -65,12 +65,12 @@ Only **3MF** is offered. An uncolored STL would lose the meaningful material lay
 4. Inspect individual slicer layers for side-by-side regions and a complete slab.
 5. Confirm text direction from the intended viewing side, then check swaps and print time.
 
-**Print Instructions** replaces the manual swap list with layout-specific multi-material guidance. **Layer Preview** has a plain track because each layer can contain multiple materials. Its cutoffs still affect inspection only, never the complete export.
+**Print instructions** replaces the manual swap list with layout-specific multi-material guidance. **Layer preview** has a plain track because each layer can contain multiple materials. Its cutoffs still affect inspection only, never the complete export.
 
-## Cost And Detail Tradeoffs
+## Cost and detail tradeoffs
 
 A flat face is not necessarily a simpler print. Filling the footprint on every layer adds material and heavier geometry compared with relief. Thin layers, tall stacks, and **Height dithering** can produce many small regions, more travel, and slower building, export, or slicing.
 
-Kromacut warns about large Flat Paint jobs before building. **Build Anyway** accepts that workload; it does not certify printer suitability. Test a small piece when the material or finish is unverified. Flat Paint preserves the intended optical column arrangement, but still depends on calibrated materials and a matching print process.
+Kromacut warns about large Flat Paint jobs before building. **Build anyway** accepts that workload; it does not certify printer suitability. Test a small piece when the material or finish is unverified. Flat Paint preserves the intended optical column arrangement, but still depends on calibrated materials and a matching print process.
 
 Next: [Generating and exporting output](generating-exporting-output).
