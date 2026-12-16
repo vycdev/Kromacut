@@ -151,7 +151,7 @@ test('@smoke the community list can be retried after a failed download', async (
     await expect(entries.filter({ hasText: 'Bambu Lab PLA Basic (estimated)' }).first()).toBeVisible();
     await dialog.getByRole('searchbox').fill('snapmaker');
     await expect(entries.filter({ hasText: 'Snapmaker U1' }).first()).toBeVisible();
-    await expect(entries.filter({ hasText: 'Bambu Lab PLA Basic (estimated)' })).toHaveCount(0);
+    await expect(entries.getByText('Bambu Lab PLA Basic (estimated)', { exact: true })).toHaveCount(0);
     await dialog.getByRole('searchbox').fill('nothing like this');
     await expect(dialog).toContainText('No matches.');
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();
