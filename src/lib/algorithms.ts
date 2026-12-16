@@ -16,10 +16,12 @@ import {
 } from './paletteMapping.ts';
 import {
     COLOR_LOOKUP_MAX_COLORS,
+    COLOR_PASS_MAX_COLORS,
     KMEANS_MAX_COLORS,
     MEDIAN_CUT_MAX_COLORS,
     WasmColorPasses,
     WasmPassError,
+    packLargeLookup,
     packLookup,
     packRgb,
     wasmApplyLookup,
@@ -101,12 +103,13 @@ function passTick(onProgress?: (frac: number) => void) {
 async function wasmHistogramAsync(
     d: Uint8ClampedArray,
     onProgress: ((frac: number) => void) | undefined,
-    wasm: WasmColorPasses | undefined
+    wasm: WasmColorPasses | undefined,
+    maxColors?: number
 ): Promise<{ keys: Uint32Array; counts: Uint32Array } | null> {
     const kernels = wasm?.kernels;
     if (!kernels || d.length % 4 !== 0) return null;
     try {
-        const histogram = await wasmColorHistogram(kernels, d, passTick(onProgress));
+        const histogram = await wasmColorHistogram(kernels, d, passTick(onProgress), maxColors);
         if (histogram) onProgress?.(1);
         return histogram;
     } catch (error) {
@@ -218,9 +221,23 @@ async function applyLookupAsync(
     wasm?: WasmColorPasses,
     mode: LookupMode = QUANTIZER_LOOKUP
 ) {
-    if (wasm?.kernels && lookup.size <= COLOR_LOOKUP_MAX_COLORS) {
-        const { keys, values } = packLookup(lookup);
-        const start = await wasmApplyLookupAsync(d, keys, values, onProgress, wasm, mode);
+    const kernels = wasm?.kernels;
+    const packed = !kernels
+        ? null
+        : lookup.size <= COLOR_PASS_MAX_COLORS
+          ? packLookup(lookup)
+          : lookup.size <= COLOR_LOOKUP_MAX_COLORS
+            ? await packLargeLookup(kernels, lookup, createYielder())
+            : null;
+    if (wasm && packed) {
+        const start = await wasmApplyLookupAsync(
+            d,
+            packed.keys,
+            packed.values,
+            onProgress,
+            wasm,
+            mode
+        );
         if (start === null) return;
         await applyLookupJs(d, lookup, mode, start, onProgress);
     } else {
@@ -1406,9 +1423,13 @@ export async function mapImageToPalette(
 
     const progress = monotonic(opts?.onProgress);
     // With WebAssembly: count the colors, map each once, then replace them in one pass. When the
-    // kernels cannot count this image, the single JavaScript pass below is cheaper than a recount.
+    // kernels stop counting (more colors than they could recolor), the single JavaScript pass
+    // below is cheaper than finishing the count.
     const wasm = opts?.wasm;
-    const histogram = await wasmHistogramAsync(d, (f) => progress(f * 0.4), wasm);
+    // The kernels recolor more than COLOR_PASS_MAX_COLORS colors only onto at most 256; past that,
+    // stop counting where the single JavaScript pass is cheaper.
+    const maxColors = allowed.size <= 256 ? COLOR_LOOKUP_MAX_COLORS : COLOR_PASS_MAX_COLORS;
+    const histogram = await wasmHistogramAsync(d, (f) => progress(f * 0.4), wasm, maxColors);
     if (histogram && wasm) {
         const { keys, counts } = histogram;
         const values = new Uint32Array(keys.length);

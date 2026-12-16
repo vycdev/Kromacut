@@ -268,10 +268,9 @@ function counting(real: ColorPassWasm) {
             super(keys, values, maxPixels);
             used.lookups++;
         }
-        static compact(keys: Uint32Array, values: Uint32Array, maxPixels: number) {
-            const lookup = real.ColorLookup.compact!(keys, values, maxPixels);
-            if (lookup) used.lookups++;
-            return lookup;
+        static compactFor(len: number, maxPixels: number) {
+            used.lookups++;
+            return real.ColorLookup.compactFor!(len, maxPixels);
         }
     }
     class KMeans extends real.KMeans {
@@ -363,14 +362,14 @@ test(
         assert.deepEqual(wasmGap, jsGap);
         assert.ok(monotonic(mapProgress), 'mapping progress never goes back');
 
-        // The pixels the kernel counted are recolored in WebAssembly; the JavaScript pass maps
-        // the rest, the last of which (a new color, then transparent pixels) it writes itself.
+        // The kernel hands the one color past its limit over, and the whole image is recolored
+        // through the compact lookup.
         const white = { data: new Uint8ClampedArray(rgba), width, height } as ImageData;
         await mapImageToPalette(white, ['#ffffff'], { wasm: passes });
         const last = COLOR_PASS_MAX_COLORS * 4;
         assert.deepEqual([...white.data.subarray(last, last + 4)], [255, 255, 255, 255]);
-        // The histograms stopped at the limit. That is not a failure: the kernels stay in use,
-        // and their memory stays bounded.
+        // Past the histogram's limit is not a failure: the kernels stay in use, and their memory
+        // stays bounded.
         assert.deepEqual(used, { histograms: 3, lookups: 2, kmeans: 0, medianCuts: 0 });
         assert.deepEqual(fallbacks, []);
         assert.equal(passes.kernels, kernels);
@@ -708,6 +707,9 @@ function capped(real: ColorPassWasm, cap: number) {
         }
         missesPtr() {
             return this.#real.missesPtr!();
+        }
+        get colors() {
+            return this.#counts.size;
         }
         add(pixels: number) {
             const px = new Uint8Array(real.memory.buffer, this.chunkPtr(), pixels * 4);
@@ -1089,7 +1091,7 @@ test(
 
         // Without `compact`, a lookup of more than COLOR_PASS_MAX_COLORS colors is not taken.
         class OldLookup extends real.ColorLookup {}
-        Object.defineProperty(OldLookup, 'compact', { value: undefined });
+        Object.defineProperty(OldLookup, 'compactFor', { value: undefined });
         const keys = Uint32Array.from({ length: COLOR_PASS_MAX_COLORS + 1 }, (_, i) => i);
         const rgba = new Uint8ClampedArray([0, 0, 5, 255]);
         const old = { ...real, ColorLookup: OldLookup };
@@ -1105,5 +1107,106 @@ test(
         const untouched = new Uint8ClampedArray([0, 1, 7, 255]);
         assert.equal(await wasmApplyLookup(real, untouched, keys, keys, KEEP_MODE), false);
         assert.deepEqual([...untouched], [0, 1, 7, 255]);
+    }
+);
+
+test(
+    'the histogram stops for JavaScript once an image has more colors than later steps can use',
+    { skip },
+    async () => {
+        const real = await loadKernels();
+        const fixture = noisyFixture('stop', 120, 90, 0x7a00, 400);
+        const js = await countImageColors(fixture.rgba);
+        assert.ok(js.length > 2000, `${js.length} colors`);
+        // A kernel that holds 50 colors: below the limit it hands the rest over...
+        const full = await wasmColorHistogram(capped(real, 50).kernels, fixture.rgba, undefined);
+        assert.deepEqual(
+            [...full!.keys],
+            js.map((e) => e.key)
+        );
+        assert.deepEqual(
+            [...full!.counts],
+            js.map((e) => e.count)
+        );
+        // ...and it stops when the colors would be too many, or at the first one past its own
+        // when the caller can use no more than it holds.
+        for (const maxColors of [js.length - 1, 1000, 50, 0]) {
+            assert.equal(
+                await wasmColorHistogram(
+                    capped(real, 50).kernels,
+                    fixture.rgba,
+                    undefined,
+                    maxColors
+                ),
+                null,
+                `max ${maxColors}`
+            );
+        }
+        assert.equal(
+            await wasmColorHistogram(
+                real,
+                distinctColors(COLOR_PASS_MAX_COLORS + 1).rgba,
+                undefined,
+                COLOR_PASS_MAX_COLORS
+            ),
+            null
+        );
+    }
+);
+
+test(
+    'an image with more colors than any later step takes runs every step in JavaScript',
+    { skip },
+    async () => {
+        const fixture = distinctColors(COLOR_LOOKUP_MAX_COLORS + 1);
+        const real = await instantiate('too-many');
+        assert.equal(await wasmColorHistogram(real, fixture.rgba), null);
+        for (const [name, run] of [
+            [
+                'median-cut w16',
+                (d: ImageData, o: { wasm?: WasmColorPasses }) => medianCutImageData(d, 16, o),
+            ],
+            [
+                'map p30',
+                (d: ImageData, o: { wasm?: WasmColorPasses }) =>
+                    mapImageToPalette(d, QUANTIZE_PALETTES_P30, o),
+            ],
+        ] as const) {
+            const js = imageOf(fixture);
+            await run(js, {});
+            const { used, kernels } = counting(real);
+            const fallbacks: string[] = [];
+            const fromWasm = imageOf(fixture);
+            await run(fromWasm, { wasm: new WasmColorPasses(kernels, (r) => fallbacks.push(r)) });
+            assert.ok(Buffer.from(fromWasm.data).equals(Buffer.from(js.data)), name);
+            assert.deepEqual(fallbacks, [], name);
+            // Median Cut's recolor of 16 colors after its JavaScript choice takes the compact lookup.
+            assert.equal(used.medianCuts, 0, name);
+            assert.equal(used.kmeans, 0, name);
+        }
+        assert.ok(
+            real.memory.buffer.byteLength <= 40 * 2 ** 20,
+            `${real.memory.buffer.byteLength} bytes of WebAssembly memory`
+        );
+    }
+);
+
+test(
+    'a palette of more than 256 colors maps a many-color image in one JavaScript pass',
+    { skip },
+    async () => {
+        const fixture = distinctColors(COLOR_PASS_MAX_COLORS + 1000);
+        const palette = Array.from(
+            { length: 300 },
+            (_, i) => `#${((i * 0x9e3779) & 0xffffff).toString(16).padStart(6, '0')}`
+        );
+        const js = imageOf(fixture);
+        await mapImageToPalette(js, palette);
+        const real = await instantiate('big-palette');
+        const { used, kernels } = counting(real);
+        const fromWasm = imageOf(fixture);
+        await mapImageToPalette(fromWasm, palette, { wasm: new WasmColorPasses(kernels) });
+        assert.ok(Buffer.from(fromWasm.data).equals(Buffer.from(js.data)));
+        assert.equal(used.lookups, 0);
     }
 );

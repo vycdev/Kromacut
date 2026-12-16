@@ -14,7 +14,8 @@
 /// At most half full, its table then takes 8 MiB.
 pub const MAX_COLORS: usize = 1 << 19;
 /// The most colors a compact lookup holds; must equal `COLOR_LOOKUP_MAX_COLORS` in TypeScript. At
-/// most half full, its table takes 16 MiB, less than a K-means run of as many colors.
+/// most half full, its table takes 16 MiB, less than a K-means run of as many colors; it is filled
+/// a part at a time, so the keys and values never sit beside it whole.
 pub const MAX_COMPACT_COLORS: usize = 1 << 21;
 /// The most distinct replacement colors of a compact lookup.
 const MAX_COMPACT_VALUES: usize = 256;
@@ -238,44 +239,62 @@ struct CompactMap {
     shift: u32,
     palette: Vec<u32>,
     white: Option<u8>,
+    /// Palette index of each value, while the map is filled.
+    indices: ColorMap,
+    /// Keys the table is sized for; it holds no more.
+    capacity: usize,
+    len: usize,
 }
 
 impl CompactMap {
-    /// The map of `keys[i]` to `values[i]`, or None when there are more than 256 distinct values.
-    fn new(keys: &[u32], values: &[u32]) -> Option<Self> {
+    /// An empty map for up to `len` keys.
+    fn with_len(len: usize) -> Self {
         let mut bits = 10;
-        while (keys.len() * 2) > (1 << bits) {
+        while (len * 2) > (1 << bits) {
             bits += 1;
         }
-        let mut map = Self {
+        Self {
             slots: vec![EMPTY; 1 << bits],
             shift: 32 - bits,
             palette: Vec::new(),
             white: None,
-        };
-        let mut indices = ColorMap::new();
+            indices: ColorMap::new(),
+            capacity: len,
+            len: 0,
+        }
+    }
+
+    /// Maps `keys[i]` to `values[i]`, after the keys inserted so far; false, with the map left
+    /// unusable, once there are more than 256 distinct values.
+    fn insert(&mut self, keys: &[u32], values: &[u32]) -> bool {
+        assert_eq!(keys.len(), values.len(), "a value for every key");
+        self.len += keys.len();
+        assert!(
+            self.len <= self.capacity,
+            "no more keys than the map is sized for"
+        );
         let mut last = (EMPTY, 0u8);
         for (&key, &value) in keys.iter().zip(values) {
             assert!(key <= 0xff_ffff, "packed RGB key");
             let value = value & 0xff_ffff;
             if value != last.0 {
-                let index = match indices.get(value) {
+                let index = match self.indices.get(value) {
                     Some(i) => i as u8,
                     None => {
-                        if map.palette.len() == MAX_COMPACT_VALUES {
-                            return None;
+                        if self.palette.len() == MAX_COMPACT_VALUES {
+                            return false;
                         }
-                        let i = map.palette.len();
-                        map.palette.push(value);
-                        indices.set(value, i as u32);
+                        let i = self.palette.len();
+                        self.palette.push(value);
+                        self.indices.set(value, i as u32);
                         i as u8
                     }
                 };
                 last = (value, index);
             }
-            map.set(key, last.1);
+            self.set(key, last.1);
         }
-        Some(map)
+        true
     }
 
     #[inline]
@@ -373,14 +392,25 @@ pub struct CompactLookup {
 }
 
 impl CompactLookup {
-    /// None when `values` has more than 256 distinct colors.
+    /// An empty lookup for up to `len` keys (at most `MAX_COMPACT_COLORS`), filled with `insert`
+    /// a part at a time, so the caller never needs every key and value in memory at once.
+    pub fn with_len(len: usize) -> Self {
+        assert!(len <= MAX_COMPACT_COLORS, "at most MAX_COMPACT_COLORS keys");
+        Self {
+            map: CompactMap::with_len(len),
+        }
+    }
+
+    /// Adds `keys[i]` → `values[i]` after the keys added so far (a later duplicate key wins);
+    /// false, with the lookup left unusable, once `values` has more than 256 distinct colors.
+    pub fn insert(&mut self, keys: &[u32], values: &[u32]) -> bool {
+        self.map.insert(keys, values)
+    }
+
+    /// The whole lookup at once; None when `values` has more than 256 distinct colors.
     pub fn new(keys: &[u32], values: &[u32]) -> Option<Self> {
-        assert_eq!(keys.len(), values.len(), "a value for every key");
-        assert!(
-            keys.len() <= MAX_COMPACT_COLORS,
-            "at most MAX_COMPACT_COLORS keys"
-        );
-        CompactMap::new(keys, values).map(|map| Self { map })
+        let mut lookup = Self::with_len(keys.len());
+        lookup.insert(keys, values).then_some(lookup)
     }
 
     /// As `Lookup::apply`.
@@ -612,5 +642,26 @@ mod tests {
         let mut px = [0, 0, 5, 255, 255, 255, 255, 255];
         lookup.apply(&mut px, KEEP);
         assert_eq!(px, [0, 0, 2, 255, 0, 0, 4, 255]);
+    }
+
+    #[test]
+    fn compact_lookup_filled_in_parts_matches_one_filled_at_once() {
+        let keys: Vec<u32> = (0..5000u32).map(|i| i * 2654 % 0x100_0000).collect();
+        let values: Vec<u32> = (0..5000u32).map(|i| (i % 200) * 0x10101).collect();
+        let whole = CompactLookup::new(&keys, &values).unwrap();
+        let mut parts = CompactLookup::with_len(keys.len());
+        for (k, v) in keys.chunks(777).zip(values.chunks(777)) {
+            assert!(parts.insert(k, v));
+        }
+        let mut a = every_pixel(&keys);
+        let mut b = a.clone();
+        whole.apply(&mut a, KEEP);
+        parts.apply(&mut b, KEEP);
+        assert_eq!(a, b);
+        // The 257th distinct value, in a later part, is refused.
+        let mut over = CompactLookup::with_len(300);
+        let ks: Vec<u32> = (0..300).collect();
+        assert!(over.insert(&ks[..200], &ks[..200]));
+        assert!(!over.insert(&ks[200..], &ks[200..]));
     }
 }

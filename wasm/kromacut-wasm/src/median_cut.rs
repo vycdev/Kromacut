@@ -14,8 +14,9 @@
 //!
 //! Colors are packed as `r << 16 | g << 8 | b`.
 
-/// The most colors a run takes; must equal `MEDIAN_CUT_MAX_COLORS` in TypeScript. A run keeps 16
-/// bytes per color, and WebAssembly memory never shrinks, so this keeps it to 32 MiB.
+/// The most colors a run takes; must equal `MEDIAN_CUT_MAX_COLORS` in TypeScript. A run keeps 12
+/// bytes per color, and WebAssembly memory never shrinks, so this keeps it to 24 MiB, below a
+/// K-means run of as many colors.
 pub const MAX_COLORS: usize = 1 << 21;
 /// The most boxes; must equal the 256-color cap of the TypeScript quantizers.
 pub const MAX_BOXES: usize = 256;
@@ -80,7 +81,6 @@ pub struct MedianCutRun {
     pub counts: Vec<u32>,
     /// After the run, the packed mean of each color of `keys`; before, the sort's scratch space.
     pub values: Vec<u32>,
-    scratch_counts: Vec<u32>,
     boxes: Vec<ColorBox>,
     weight: usize,
     started: bool,
@@ -98,7 +98,6 @@ impl MedianCutRun {
             keys: vec![0; len],
             counts: vec![0; len],
             values: vec![0; len],
-            scratch_counts: vec![0; len],
             boxes: Vec::with_capacity(weight),
             weight,
             started: false,
@@ -113,9 +112,13 @@ impl MedianCutRun {
         if self.done {
             return 1.0;
         }
+        // Sorted colors, against about every color once per round of halving; and boxes made, so
+        // progress keeps moving when a heavy color makes most splits sort nearly every color.
         let len = self.keys.len().max(1) as f64;
         let rounds = (self.weight as f64).log2().ceil().max(1.0);
-        (self.work as f64 / (len * rounds)).min(0.99)
+        let sorted = self.work as f64 / (len * rounds);
+        let boxes = self.boxes.len() as f64 / self.weight as f64;
+        sorted.max(boxes).min(0.99)
     }
 
     /// Splits boxes until about `budget` colors were sorted (at least one box); true once done.
@@ -190,26 +193,33 @@ impl MedianCutRun {
         self.boxes.insert(index + 1, upper);
     }
 
-    /// A stable counting sort of `keys[start..end]` (and their counts) by one channel.
+    /// A stable counting sort of `keys[start..end]` (and their counts) by one channel. It moves
+    /// the counts first and then the keys through one scratch array, so a run needs no second
+    /// one: each pass finds every color's place from the keys, which the first pass leaves alone.
     fn sort(&mut self, start: usize, end: usize, shift: u32) {
-        let mut offsets = [0usize; 257];
+        let mut first = [0usize; 257];
         for &key in &self.keys[start..end] {
-            offsets[channel(key, shift) + 1] += 1;
+            first[channel(key, shift) + 1] += 1;
         }
         for v in 1..257 {
-            offsets[v] += offsets[v - 1];
+            first[v] += first[v - 1];
         }
-        let keys = &mut self.values[..end - start];
-        let counts = &mut self.scratch_counts[..end - start];
+        let scratch = &mut self.values[..end - start];
+        let mut slots = first;
         for i in start..end {
-            let key = self.keys[i];
-            let slot = &mut offsets[channel(key, shift)];
-            keys[*slot] = key;
-            counts[*slot] = self.counts[i];
+            let slot = &mut slots[channel(self.keys[i], shift)];
+            scratch[*slot] = self.counts[i];
             *slot += 1;
         }
-        self.keys[start..end].copy_from_slice(keys);
-        self.counts[start..end].copy_from_slice(counts);
+        self.counts[start..end].copy_from_slice(scratch);
+        let mut slots = first;
+        for i in start..end {
+            let key = self.keys[i];
+            let slot = &mut slots[channel(key, shift)];
+            scratch[*slot] = key;
+            *slot += 1;
+        }
+        self.keys[start..end].copy_from_slice(scratch);
     }
 
     fn finish(&mut self) {
@@ -233,7 +243,6 @@ impl MedianCutRun {
             let value = mean(sums[0]) << 16 | mean(sums[1]) << 8 | mean(sums[2]);
             self.values[b.start..b.end].fill(value);
         }
-        self.scratch_counts = Vec::new();
         self.done = true;
     }
 }
@@ -443,5 +452,23 @@ mod tests {
         assert_eq!(out, reference(&keys, &counts, 2));
         assert!(out.iter().any(|&(_, v)| v == 0x010101));
         assert!(out.iter().any(|&(_, v)| v == 0xffffff));
+    }
+
+    #[test]
+    fn progress_follows_the_boxes_made() {
+        // With one split per step, progress is at least the share of boxes made, so it keeps
+        // moving even when every split sorts nearly every color.
+        let (keys, counts) = histogram(4000, 12, 0xff_ffff);
+        let mut mc = MedianCutRun::new(keys.len(), 64);
+        mc.keys.copy_from_slice(&keys);
+        mc.counts.copy_from_slice(&counts);
+        let mut last = 0.0;
+        while !mc.step(1) {
+            let p = mc.progress();
+            assert!(p >= last && p < 1.0);
+            assert!(p >= mc.boxes.len() as f64 / 64.0 || p == 0.99);
+            last = p;
+        }
+        assert_eq!(mc.progress(), 1.0);
     }
 }

@@ -109,14 +109,25 @@ function cameraPhoto(): Fixture {
     return { name, width: image.width, height: image.height, rgba };
 }
 
-const fixtures: Fixture[] = [
-    png('logo 1024×1024', logoFixturePath),
-    png('rocco 1000×835', resolve(testAssetsRoot, 'rocco__source.png')),
-    photoFixture(1024, 768, 6),
-    photoFixture(1024, 768, 24),
-    photoFixture(2048, 1536, 24),
-    cameraPhoto(),
-].filter((fixture) => !IMAGE || fixture.name.includes(IMAGE));
+/**
+ * Each image with the label `--image` matches, built only when it runs. The 16-megapixel noisy
+ * photo, with more colors than any WebAssembly step takes, runs only when asked for by name.
+ */
+const images: { label: string; build: () => Fixture; onRequest?: boolean }[] = [
+    { label: 'logo', build: () => png('logo 1024×1024', logoFixturePath) },
+    {
+        label: 'rocco',
+        build: () => png('rocco 1000×835', resolve(testAssetsRoot, 'rocco__source.png')),
+    },
+    { label: 'photo 465k', build: () => photoFixture(1024, 768, 6) },
+    { label: 'photo 642k', build: () => photoFixture(1024, 768, 24) },
+    { label: 'photo 1719k', build: () => photoFixture(2048, 1536, 24) },
+    { label: 'camera', build: cameraPhoto },
+    { label: 'huge', build: () => photoFixture(4096, 4096, 24), onRequest: true },
+];
+const fixtures: Fixture[] = images
+    .filter(({ label, onRequest }) => (IMAGE ? label.includes(IMAGE) : !onRequest))
+    .map(({ build }) => build());
 
 type Run = (data: ImageData, opts: AlgoOptions) => Promise<unknown>;
 

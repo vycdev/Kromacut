@@ -117,6 +117,12 @@ impl ColorHistogram {
         self.misses.len() as u32
     }
 
+    /// How many colors it holds so far.
+    #[wasm_bindgen(getter)]
+    pub fn colors(&self) -> u32 {
+        self.histogram.keys.len() as u32
+    }
+
     /// Takes the distinct colors, packed RGB, in order of first appearance.
     pub fn keys(&mut self) -> Vec<u32> {
         std::mem::take(&mut self.histogram.keys)
@@ -152,13 +158,23 @@ impl ColorLookup {
         }
     }
 
-    /// A lookup of at most `MAX_COMPACT_COLORS` keys onto at most 256 distinct colors, in a
-    /// smaller table; undefined when `values` has more distinct colors.
-    pub fn compact(keys: &[u32], values: &[u32], max_pixels: u32) -> Option<ColorLookup> {
-        color_passes::CompactLookup::new(keys, values).map(|lookup| ColorLookup {
-            lookup: LookupTable::Compact(lookup),
+    /// An empty lookup for up to `len` keys (at most `MAX_COMPACT_COLORS`) onto at most 256
+    /// distinct colors, in a smaller table. JavaScript fills it with `insert` a part at a time.
+    #[wasm_bindgen(js_name = compactFor)]
+    pub fn compact_for(len: u32, max_pixels: u32) -> ColorLookup {
+        ColorLookup {
+            lookup: LookupTable::Compact(color_passes::CompactLookup::with_len(len as usize)),
             chunk: Chunk::new(max_pixels),
-        })
+        }
+    }
+
+    /// Adds `values[i]` (packed RGB) for the color `keys[i]` to a lookup from `compactFor`; false,
+    /// with the lookup left unusable, once the values have more than 256 distinct colors.
+    pub fn insert(&mut self, keys: &[u32], values: &[u32]) -> bool {
+        match &mut self.lookup {
+            LookupTable::Compact(lookup) => lookup.insert(keys, values),
+            LookupTable::Wide(_) => panic!("insert is for a lookup from compactFor"),
+        }
     }
 
     /// Byte offset of the chunk in WebAssembly memory. Valid until memory grows.
