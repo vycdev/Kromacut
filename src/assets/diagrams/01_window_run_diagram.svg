@@ -61,7 +61,7 @@
 <text x="364.0" y="277.0" font-size="12" fill="#f5a623" text-anchor="start" font-weight="bold" font-family="Inter,ui-sans-serif,sans-serif" data-i18n="inside">Inside a selected window:</text>
 <text x="376.0" y="293.0" font-size="11" fill="#a1a1aa" text-anchor="start" font-weight="normal" font-family="Inter,ui-sans-serif,sans-serif" data-i18n="match">Orders are compared by predicted color.</text>
 <text x="376.0" y="308.0" font-size="11" fill="#a1a1aa" text-anchor="start" font-weight="normal" font-family="Inter,ui-sans-serif,sans-serif" data-i18n="mapping">Run positions are mapped to physical heads.</text>
-<text x="376.0" y="323.0" font-size="11" fill="#a1a1aa" text-anchor="start" font-weight="normal" font-family="Inter,ui-sans-serif,sans-serif" data-i18n="schedule">The Head Schedule lists required reloads.</text>
+<text x="376.0" y="323.0" font-size="11" fill="#a1a1aa" text-anchor="start" font-weight="normal" font-family="Inter,ui-sans-serif,sans-serif" data-i18n="schedule">The Head schedule lists required reloads.</text>
 <text x="364.0" y="346.0" font-size="12" fill="#a1a1aa" text-anchor="start" font-weight="bold" font-family="Inter,ui-sans-serif,sans-serif" data-i18n="outside">Outside selected windows:</text>
 <text x="376.0" y="362.0" font-size="11" fill="#a1a1aa" text-anchor="start" font-weight="normal" font-family="Inter,ui-sans-serif,sans-serif" data-i18n="keep">Runs keep their planned filament.</text>
 <text x="376.0" y="377.0" font-size="11" fill="#a1a1aa" text-anchor="start" font-weight="normal" font-family="Inter,ui-sans-serif,sans-serif" data-i18n="loads">Their head loads are included in the schedule.</text>

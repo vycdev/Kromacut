@@ -3274,7 +3274,7 @@ export function generateAutoLayers(
     );
     if (!printableStack.layers.some((layer) => layer.surfaceEligible !== false)) {
         throw new Error(
-            'The printable height limit cannot accommodate an opaque foundation. Increase Max Height or choose a filament with a shorter hiding distance.'
+            'The printable height limit cannot accommodate an opaque foundation. Increase Max height or choose a filament with a shorter hiding distance.'
         );
     }
     const layers: AutoPaintLayer[] = printableStack.zones.map((zone) => ({
@@ -3342,7 +3342,7 @@ export function generateAutoLayers(
         if (colorSeparation.uniquelyPreservedWithinThresholdCount === 0) {
             throw new Error(
                 `No image colors can be preserved within ΔE ${colorSeparation.maximumAllowedDeltaE}. ` +
-                    'Raise the Unique-match limit, increase Max Height or the total repeat limit, add a suitable filament, or reduce the 2D palette.'
+                    'Raise the Unique-match limit, increase Max height or the total repeat limit, add a suitable filament, or reduce the 2D palette.'
             );
         }
         if (!colorSeparation.satisfied && optimizerOptions.failOnSeparationError !== false) {
@@ -3354,7 +3354,7 @@ export function generateAutoLayers(
                     `${colorSeparation.uniquelyPreservedWithinThresholdCount} can be preserved; ` +
                     `${colorSeparation.mergedColorCount} would be dropped and merged. ` +
                     `Worst preserved ΔE ${maximumPreservedError}. ` +
-                    'Raise the Unique-match limit if less accurate matches are acceptable, increase Max Height or the total repeat limit, add a filament, or reduce the 2D palette.'
+                    'Raise the Unique-match limit if less accurate matches are acceptable, increase Max height or the total repeat limit, add a filament, or reduce the 2D palette.'
             );
         }
     }

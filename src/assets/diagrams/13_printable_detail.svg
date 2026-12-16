@@ -13,7 +13,7 @@
   </style>
   <rect width="960" height="744" rx="16" fill="#121923"/>
   <text x="28" y="44" class="title" data-i18n="aWidthWarningDoesNotEraseDetail">A width warning does not erase detail</text>
-  <text x="28" y="78" data-i18n="examplePixelSize010MmPixelStripe">Example: Pixel Size = 0.10 mm/pixel. Stripe = 2 pixels = 0.20 mm.</text>
+  <text x="28" y="78" data-i18n="examplePixelSize010MmPixelStripe">Example: Pixel size = 0.10 mm/pixel. Stripe = 2 pixels = 0.20 mm.</text>
 
   <rect x="24" y="104" width="440" height="244" rx="12" class="panel"/>
   <text x="44" y="138" class="heading" data-i18n="label1CompareTheWidths">1. Compare the widths</text>

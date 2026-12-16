@@ -554,7 +554,7 @@ test('translated guides keep stable anchors and self-contained full-size diagram
     await selectLanguage(page, 'en');
     await page.getByRole('button', { name: 'Close settings', exact: true }).click();
     await expect(page).toHaveURL(/\/docs\/image-adjustments#preview-versus-apply$/);
-    await expect(page.getByRole('article', { name: 'Image Adjustments' })).toBeVisible();
+    await expect(page.getByRole('article', { name: 'Image adjustments' })).toBeVisible();
     await expect(page.locator('#preview-versus-apply')).toBeVisible();
     await expect(page.locator('link[rel="alternate"][hreflang="ja"]')).toHaveAttribute(
         'href',

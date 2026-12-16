@@ -1,17 +1,17 @@
 ---
-title: Dedithering And Cleanup
+title: Dedithering and cleanup
 slug: dedithering-cleanup
 order: 50
 description: Dedither, color cleanup, and the nozzle size preview with narrow-region merging, and their effects on speckles, edges, transparency, and printable detail.
 ---
 
-# Dedithering And Cleanup
+# Dedithering and cleanup
 
 **Dedither** replaces locally unsupported pixels with neighboring colors. It is a separate image-cleanup pass, not a quantization algorithm or a simulation of what your nozzle can print.
 
 Use it on repeated-color dither patterns or a reduced image with isolated speckles. It can work before quantization when the source already contains such patterns, or afterward on reduced regions. It is not a photographic noise-reduction filter: neighboring photo pixels often have slightly different exact colors.
 
-## How A Pixel Is Chosen
+## How a pixel is chosen
 
 ![Eight surrounding pixels vote by exact color. Weight sets the matching neighbors needed to keep the center; repeated passes use each preceding result.](36_dedither_neighbors.svg)
 
@@ -37,7 +37,7 @@ Lower values tend to preserve details; higher values make more pixels eligible f
 
 Per-field reset arrows restore Weight 4 or Passes 1. The panel reset restores both. None restores the earlier image; use Undo for that.
 
-## Apply And Inspect
+## Apply and inspect
 
 1. **Apply** any active adjustments first. Dedither reads the adjusted view, and baking first avoids leaving live adjustments active over the cleaned result.
 2. Start with one pass. Weight defaults to 4; try lower values when fine features matter.
@@ -46,9 +46,9 @@ Per-field reset arrows restore Weight 4 or Passes 1. The panel reset restores bo
 
 Repeated Apply clicks continue cleaning the already-cleaned image. They are not independent comparisons with the original.
 
-## Clean Up Colors
+## Clean up colors
 
-The **Image colors** card has a **Clean up colors** row under the swatches. Both actions work on the current reduced image, so use them after **Quantization Settings** → **Apply**. They need 256 colors or fewer, and each one is a single **Undo** step. Unlike Dedither, they run after quantization.
+The **Image colors** card has a **Clean up colors** row under the swatches. Both actions work on the current reduced image, so use them after **Quantization settings** → **Apply**. They need 256 colors or fewer, and each one is a single **Undo** step. Unlike Dedither, they run after quantization.
 
 - **Clean edges** snaps blur and anti-aliasing tones to the region or line they belong to, so an outline becomes one continuous tone instead of a ramp of in-between colors. It only uses colors that are already in the image, and the same image always gives the same result. The note under the buttons shows how many colors are left, split into region colors and line colors.
 - **Merge small colors…** opens a helper that merges every color covering less than the chosen share of the image (default **0.5%**) into its closest remaining color. Before you merge, it shows how many colors are under the threshold and how many will be left. The share counts only opaque pixels; transparent areas don't count.
@@ -57,9 +57,9 @@ With **Keep thin lines** on (the default), colors that form thin lines stay even
 
 Check outlines at high zoom afterward. Clean edges moves each blended pixel to one side of its edge, so thick outlines can get slightly bolder and tiny details between two colors can change. Use Undo to compare.
 
-## Nozzle Size Preview
+## Nozzle size preview
 
-The **Nozzle size preview** card in 2D has a **Compare line widths** button. It shows two previews of the image at its print size, side by side, starting with a **0.42 mm** and a **0.21 mm** line width. The starting size is the visible image width times **Pixel size** from [3D Print Settings](3d-mode). Previewing never changes the image, its Undo history or the print settings; only **Merge narrow regions** (below) edits the image.
+The **Nozzle size preview** card in 2D has a **Compare line widths** button. It shows two previews of the image at its print size, side by side, starting with a **0.42 mm** and a **0.21 mm** line width. The starting size is the visible image width times **Pixel size** from [3D print settings](3d-mode). Previewing never changes the image, its Undo history or the print settings; only **Merge narrow regions** (below) edits the image.
 
 It is a **geometric estimate**, not a sliced toolpath. It only looks at the image's color regions, the print size and the line width. Extrusion, walls, infill and color blending aren't modeled, so check the result in your slicer.
 
@@ -72,7 +72,7 @@ Both previews share one print **Width** and **Height**, one view and one merge r
 
 The size is measured from the visible part of the image. Transparent margins are left out, but faint semi-transparent edge pixels count. Large images are previewed at about one million square pixels so the preview stays responsive; lines thinner than a preview pixel are kept one preview pixel wide, so they still show up as too narrow. When a preview pixel is at least half as wide as the line, a note warns that the finest details may be missing.
 
-### Merging Narrow Regions
+### Merging narrow regions
 
 **Merge narrow regions** edits the image so that regions too narrow for the line take a neighboring color. A region is a connected area of one exact color. It is too narrow when no spot inside it has room for the whole line, the same test as **Too narrow**. Click the preview whose line width you want to use, check its **Merged** view, then click **Merge narrow regions (… mm)** at the bottom of the dialog.
 
@@ -83,15 +83,15 @@ Pick a **Merge rule**:
 
 Only amber regions change. Pink regions touch no wider color and are left alone. Colors never cross a transparent gap, and transparency itself never changes. The merge runs once: a narrow region that only touches other narrow regions stays, even if its neighbor was merged, so running it again can merge a little more. The same image and settings always give the same result.
 
-The merge works on every pixel of the image, with any live adjustments baked in, as **Apply** in the adjustments panel does. It is a single **Undo** step, and it waits until Quantize, Dedither or another image edit has finished. Large images are previewed at a reduced size, so the result can differ slightly from the **Merged** view. Images over 16.8 megapixels (4096 × 4096), transparent margins included, can't be merged: make them smaller with **Resize Image** first, using the **Sharp** method if the colors are already reduced.
+The merge works on every pixel of the image, with any live adjustments baked in, as **Apply** in the adjustments panel does. It is a single **Undo** step, and it waits until Quantize, Dedither or another image edit has finished. Large images are previewed at a reduced size, so the result can differ slightly from the **Merged** view. Images over 16.8 megapixels (4096 × 4096), transparent margins included, can't be merged: make them smaller with **Resize image** first, using the **Sharp** method if the colors are already reduced.
 
-## Effect On The Print
+## Effect on the print
 
 Removing isolated off-color pixels can eliminate tiny color islands, but also remove wanted details. Alpha participates in the vote, so Dedither can expand or shrink the silhouette and open or close holes.
 
 It works in **image pixels**, not millimeters. A three-pixel detail at 0.1 mm/pixel spans 0.3 mm before later meshing or slicer decisions. Dedither has no nozzle-diameter input. Use the [Nozzle size preview](#nozzle-size-preview), the [3D printable-detail controls](3d-mode#printable-detail), and your slicer preview to check physical features.
 
-## Dedither Versus Height Dithering
+## Dedither versus height dithering
 
 | Tool             | Where            | What changes                                                                     |
 | ---------------- | ---------------- | -------------------------------------------------------------------------------- |

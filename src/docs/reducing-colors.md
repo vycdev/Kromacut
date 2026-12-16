@@ -1,28 +1,28 @@
 ---
-title: Reducing Colors
+title: Reducing colors
 slug: reducing-colors
 order: 40
 description: Understand the two-stage reduction pipeline, fixed palettes, and the difference between recoloring and transparency.
 ---
 
-# Reducing Colors
+# Reducing colors
 
 Quantization replaces many source colors with a smaller set, simplifying regions used by Manual and Auto-paint 3D workflows. A 2D palette contains target image colors, not an Auto-paint filament profile or measured print predictions.
 
 Crop and resize first; use the **Smooth** resize method before quantizing, or **Sharp** to keep exact colors after it. If you changed [image adjustments](image-adjustments), click Apply in that panel before quantizing.
 
-## The Two-Stage Pipeline
+## The two-stage pipeline
 
-![The first stage reduces to an intermediate palette sized for the algorithm; Number of Colors or a selected fixed palette controls the second stage.](34_quantization_pipeline.svg)
+![The first stage reduces to an intermediate palette sized for the algorithm; Number of colors or a selected fixed palette controls the second stage.](34_quantization_pipeline.svg)
 
-The **Algorithm** first groups the source into an intermediate palette, and Kromacut chooses its size for you: K-means, Wu and Octree start from four times **Number of Colors** but at least 64, Median-cut from four times the count but at least 128 (all up to 256), Posterize from at least 128, and a fixed palette from 64 (128 with Posterize). Auto then merges that result to at most Number of Colors, or a fixed palette maps it to its colors. Auto first merges the colors that cost least to combine, judging both how similar two colors are and how many pixels they cover: rare in-between tones, such as anti-aliasing along an edge, join a neighbor first, while large areas and clearly different colors stay apart. A merged group keeps the color of its larger part, so Auto adds no new averaged colors.
+The **Algorithm** first groups the source into an intermediate palette, and Kromacut chooses its size for you: K-means, Wu and Octree start from four times **Number of colors** but at least 64, Median-cut from four times the count but at least 128 (all up to 256), Posterize from at least 128, and a fixed palette from 64 (128 with Posterize). Auto then merges that result to at most Number of colors, or a fixed palette maps it to its colors. Auto first merges the colors that cost least to combine, judging both how similar two colors are and how many pixels they cover: rare in-between tones, such as anti-aliasing along an edge, join a neighbor first, while large areas and clearly different colors stay apart. A merged group keeps the color of its larger part, so Auto adds no new averaged colors.
 
 | Field or action                        | Meaning                                                                                                                            |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Palette: Auto                          | Finds image-dependent colors, then limits their count.                                                                             |
 | Palette: built-in, supplier, or custom | Maps the intermediate image to the enabled colors of every checked palette. Not every available color must appear.                 |
 | Keep detail                            | Fixed palettes only; off by default. Keeps neighboring colors apart when the palette allows it, at a small cost in color accuracy. |
-| Number of Colors                       | Auto's final upper limit: 2 to 256, default 16. With fixed palettes it is disabled and shows how many enabled colors they offer.   |
+| Number of colors                       | Auto's final upper limit: 2 to 256, default 16. With fixed palettes it is disabled and shows how many enabled colors they offer.   |
 | Algorithm                              | First-stage reduction method. Default: K-means.                                                                                    |
 | Apply                                  | Processes the underlying image and creates an Undo step. Changing a setting alone does not recolor it.                             |
 | Reset arrow                            | Restores Auto, 16 colors, K-means, and Keep detail off. It does not restore an earlier image.                                      |
@@ -31,7 +31,7 @@ Output can contain fewer colors than requested. Raising the target after reducti
 
 Quantization preserves fully transparent pixels but makes **all partially transparent pixels fully opaque**. A soft alpha edge is not a partially printed edge.
 
-## Choose An Algorithm
+## Choose an algorithm
 
 These methods group colors. None adds a spatial dither pattern or guarantees that a small feature will survive your nozzle's line width.
 
@@ -46,7 +46,7 @@ These methods group colors. None adds a spatial dither pattern or guarantees tha
 
 There is no universally best algorithm. Inspect the subject, small lettering, and important accents at the intended physical size.
 
-## Fixed And Supplier Palettes
+## Fixed and supplier palettes
 
 A fixed palette offers only its chosen colors. After any first-stage reduction, each nontransparent pixel maps to the nearest available color in Lab color space. This is image-color matching, not filament optical simulation.
 
@@ -56,7 +56,7 @@ With **Keep detail** on, Kromacut picks the palette colors for all source colors
 
 After Apply with a fixed palette, a note appears when at least a quarter of the image is more than ΔE 20 from every enabled palette color, for example: “32% of the image has no close color in this palette, mostly dark tones. Consider adding a dark filament.” No mapping can recover tones the palette lacks; adding or enabling a closer color can. The note only informs: it changes nothing, and it disappears after Undo, any other image edit, or a change to the checked palettes or their colors. The percentage counts only visible pixels, as they are after the Algorithm step.
 
-**Supplier Palettes** are unofficial reference sets of filament names and hex colors. The hex values come from the sources named here and can differ from the colors on manufacturers' pages. The palettes do not guarantee current product availability or printed-color accuracy. For example, Bambu reference colors use [Bambu Lab's filament hex chart](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut is not affiliated with or endorsed by manufacturers.
+**Supplier palettes** are unofficial reference sets of filament names and hex colors. The hex values come from the sources named here and can differ from the colors on manufacturers' pages. The palettes do not guarantee current product availability or printed-color accuracy. For example, Bambu reference colors use [Bambu Lab's filament hex chart](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut is not affiliated with or endorsed by manufacturers.
 
 See the manufacturer listings for [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla), [Prusament PLA](https://prusament.com/materials/pla/), [Prusament PETG](https://prusament.com/materials/prusament-petg/), [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament), and [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg).
 
@@ -64,7 +64,7 @@ Color values for the Polymaker, Prusament, and SUNLU palettes come from the [Ope
 
 Built-in and supplier palettes are read-only. Clone one to customize it. Use [filament calibration](calibration-theory) separately for actual spool and layer behavior.
 
-## Custom Palettes
+## Custom palettes
 
 | Control                 | What to do                                                                                                                                     |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -82,7 +82,7 @@ Built-in and supplier palettes are read-only. Clone one to customize it. Use [fi
 
 Edit, Clone, Export and Delete act on one palette, so they are available while exactly one palette is checked. A selector label such as **My Spools (5/8)** means five enabled colors out of eight saved entries. Only enabled colors participate. Palettes and which of them are checked are saved locally; export backups before clearing app/browser storage. They are separate from [filament profiles](settings-and-controls#filament-profile-files).
 
-## Image Colors
+## Image colors
 
 Image colors describes the underlying image, not live unbaked adjustments. Its badge excludes fully transparent pixels. Tooltips show hex, alpha, and pixel count. Different alpha values can create separate entries with the same RGB. Very colorful images have a bounded displayed list rather than every photographic color.
 
@@ -92,7 +92,7 @@ Hovering over, focusing, or opening a swatch dims every other color on the image
 
 Click a swatch to open **Merge into…** for that color, with its share and pixel count. It suggests where the pixels could go: **Touching it in the image** lists the colors that share an edge with it (for a blur tone, the regions it sits between), and **Closest colors** lists the nearest colors by ΔE (CIEDE2000, plus any difference in alpha). You can also click the image to pick any color as the target. While a target is chosen, the image previews the merge, with a small before/after close-up; nothing changes until you click **Merge into #…**, which is one Undo step. Escape or the close button discards it.
 
-**Recolor…** opens **Edit Color** for any new color. Use the RGBA picker or hex field, then Apply. Six-digit hex changes RGB while retaining the picker's current alpha; eight-digit hex explicitly includes alpha. Use the transparency control or an explicit alpha suffix when opacity matters.
+**Recolor…** opens **Edit color** for any new color. Use the RGBA picker or hex field, then Apply. Six-digit hex changes RGB while retaining the picker's current alpha; eight-digit hex explicitly includes alpha. Use the transparency control or an explicit alpha suffix when opacity matters.
 
 ![Opaque replacement recolors every exact match, alpha zero removes those pixels, and a merge moves one color's pixels into another without cutting holes.](35_swatch_operations.svg)
 
@@ -108,7 +108,7 @@ Recolor and merge change every exact match in the whole image. Use [Fill or Eras
 
 Manual swap instructions are disabled above 64 nontransparent colors. A smaller palette can simplify the stack even below that limit, but fewer targets do not automatically mean fewer Auto-paint filament changes.
 
-### Closest Filaments
+### Closest filaments
 
 Click an opaque swatch and choose **Closest filaments…** to list the ten reference filaments nearest to that color by ΔE (CIEDE2000), closest first. Semi-transparent and transparent colors don't offer it. The **Brand** and **Material** menus narrow the list. The reference colors come from the same brand charts as the supplier palettes.
 
@@ -116,7 +116,7 @@ Click a suggestion to choose it for that color, and click it again to clear it. 
 
 Reference colors are approximate sRGB swatches from brand color charts, not calibrated print predictions. The screen, layer thickness and the colors underneath all change how a printed filament looks. Use the suggestions to shortlist spools, then check a printed sample. For colors predicted from your own measured filaments, use [Auto-paint](auto-paint).
 
-## Live Brightness Thresholds
+## Live brightness thresholds
 
 Below **Image colors**, the **Color thresholds** card has **Edit thresholds**, which maps image brightness to 2–64 colors. When the image already has 8 or fewer colors, the editor starts with those colors from darkest to brightest. Images that are not reduced yet start with black, gray and white.
 

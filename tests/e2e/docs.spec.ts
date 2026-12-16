@@ -103,14 +103,14 @@ test('@docs direct anchor and keyboard navigation work', async ({ page }) => {
     await target.focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/docs\/3d-mode$/);
-    await expect(page.getByRole('article', { name: '3D Mode', exact: true })).toBeVisible();
+    await expect(page.getByRole('article', { name: '3D mode', exact: true })).toBeVisible();
 });
 
 test('@docs mobile navigation leaves room to read and closes after selection', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/docs/3d-mode');
     const contents = page.getByRole('button', { name: 'Contents', exact: true });
-    const headings = page.getByRole('button', { name: 'On This Page', exact: true });
+    const headings = page.getByRole('button', { name: 'On this page', exact: true });
     await expect(contents).toHaveAttribute('aria-expanded', 'false');
     await expect(headings).toHaveAttribute('aria-expanded', 'false');
     expect((await page.getByRole('main').boundingBox())!.height).toBeGreaterThan(550);

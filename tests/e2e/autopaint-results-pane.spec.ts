@@ -76,14 +76,14 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
 
     // The sidebar keeps only settings; the readouts moved to the report.
     const sidebar = page.locator('aside');
-    await expect(sidebar.getByText('Result Confidence')).toHaveCount(0);
+    await expect(sidebar.getByText('Result confidence')).toHaveCount(0);
     await expect(sidebar.getByText('Suggest next filament')).toHaveCount(0);
-    await expect(sidebar.getByText('Optimizer Performance')).toHaveCount(0);
+    await expect(sidebar.getByText('Optimizer performance')).toHaveCount(0);
 
     // Every detail is still available on demand.
     const details = results.getByTestId('autopaint-results-details');
     await details.getByRole('button').first().click();
-    await expect(details.getByText('Result Confidence', { exact: true })).toBeVisible();
+    await expect(details.getByText('Result confidence', { exact: true })).toBeVisible();
     await expect(results.getByTestId('autopaint-results-appearance-model')).toBeVisible();
 
     // Results show no outdated banner; the 3D model tab carries the dot.
@@ -154,7 +154,7 @@ test('@smoke the Results next step opens the Palette Proof calibration tab', asy
 
     // The sidebar's Calibrate button still opens on Hiding Distance.
     await page.getByRole('button', { name: 'Calibrate', exact: true }).click();
-    await expect(dialog.getByRole('tab', { name: 'Hiding Distance' })).toHaveAttribute(
+    await expect(dialog.getByRole('tab', { name: 'Hiding distance' })).toHaveAttribute(
         'aria-selected',
         'true'
     );

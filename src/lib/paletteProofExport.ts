@@ -77,7 +77,7 @@ export function buildPaletteProofPrintInstructions(
     const usedLayers = snapshot.layers.slice(0, maxPrefixIndex + 1);
     const reinforcementLayers = spec.layout.reinforcementLayers ?? 0;
     const lines = [
-        'Kromacut Palette Proof Print Instructions',
+        'Kromacut Palette Proof print instructions',
         '------------------------------------------',
         `Proof ID: ${spec.id}`,
         `Final stack: ${snapshot.fingerprint}`,

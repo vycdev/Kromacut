@@ -11,7 +11,7 @@
     <rect x="32" y="104" width="280" height="274" rx="14" fill="#1b2736"/>
     <rect x="340" y="104" width="280" height="274" rx="14" fill="#1b2736"/>
     <rect x="648" y="104" width="280" height="274" rx="14" fill="#1b2736"/>
-    <text x="52" y="138" fill="#38bdf8" font-weight="700" data-i18n="hidingDistance">Hiding Distance</text>
+    <text x="52" y="138" fill="#38bdf8" font-weight="700" data-i18n="hidingDistance">Hiding distance</text>
     <text x="360" y="138" fill="#fbbf24" font-weight="700" data-i18n="paletteProof">Palette Proof</text>
     <text x="668" y="138" fill="#a78bfa" font-weight="700" data-i18n="stackMatrix">Stack Matrix</text>
     <g stroke="#121923" stroke-width="2">
