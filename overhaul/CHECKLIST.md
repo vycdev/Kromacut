@@ -26,3 +26,22 @@ https://github.com/vycdev/Kromacut/tree/pr-screenshots/review-ui/overhaul
 - The FILLER section label sits above a control called "Hidden material". Should the label and the control share one name?
 - The Calibration tab says "Hiding Distance", while filament chips and menus say "HD". Is that the intended split?
 - The Print Instructions **Copy** button is a filled button, unlike other card headers. It was kept on purpose in the December decision.
+
+## Decisions (2026-12-16, from the now/proposed mockups in `mockups/`)
+
+| # | Item | Decision |
+|---|---|---|
+| 1 | Phone layout: canvas on top, controls below | Approved |
+| 2 | Dialogs: one backdrop, one Calibration width | Use the Settings blur backdrop for every dialog; one Calibration width |
+| 3 | Sentence case for labels and docs headings | Approved (feature names keep capitals) |
+| 4 | Numbers follow the app language | Approved |
+| 5 | Primary actions blue (no green buttons) | Approved |
+| 6 | German form of address | "du" everywhere; Privacy and Terms keep "Sie" |
+| 7 | Feature names | Translate them in every language, German included |
+| 8 | Two-line filament rows | Rejected |
+| 9 | Image caption at the bottom-left of the canvas | Approved |
+| 10 | Merge small colors: "grew past the threshold" count + Escape closes | Approved |
+| 11 | "Changes N px" status in Border and Round edges | Approved |
+| 12 | Empty state: dim 2D controls, focus on Choose image | Approved |
+| 13 | Screen-reader names for HD fields and height sliders | Approved |
+| 14 | Readability | Faded groups only; the blue "1 imported" box stays |
