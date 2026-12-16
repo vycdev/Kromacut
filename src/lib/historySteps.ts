@@ -6,6 +6,7 @@
  * unknown (a touch-up, or a step brought back by crash recovery) is saved as the rectangle of
  * pixels that changed, or as the whole image when its size changed.
  */
+import { toHex6 } from './colorUtils.ts';
 import { isResizeMode, type ResizeMode } from './resample.ts';
 import { ROUND_EDGES_MAX_RADIUS, ROUND_EDGES_MIN_RADIUS } from './roundEdges.ts';
 import { sha256 } from './sha256.ts';
@@ -131,6 +132,19 @@ function hexList(value: unknown, min: number, max: number): string[] | null {
         : null;
 }
 
+/**
+ * Palette colors as the quantize used them: `#RRGGBB`, or the `hsl(...)` strings of the built-in
+ * Gray palettes. Kept as written, so the replay maps to exactly the same palette.
+ */
+function paletteColorList(value: unknown, min: number, max: number): string[] | null {
+    if (!Array.isArray(value) || value.length < min || value.length > max) return null;
+    return value.every(
+        (color) => typeof color === 'string' && color.length <= 64 && toHex6(color) !== null
+    )
+        ? (value as string[])
+        : null;
+}
+
 /** Adjustments by known slider; an unknown slider or a value out of range rejects them. */
 function adjustments(value: unknown): Record<string, number> | null {
     const input = record(value ?? {});
@@ -164,7 +178,7 @@ export function readHistoryOp(value: unknown): HistoryOp | null {
             const target = record(op.target);
             if (!algorithm || weight === null || !target) return null;
             if (target.kind === 'palette') {
-                const colors = hexList(target.colors, 1, 4096);
+                const colors = paletteColorList(target.colors, 1, 4096);
                 const keepDetail = bool(target.keepDetail);
                 if (!colors || keepDetail === null) return null;
                 return {
