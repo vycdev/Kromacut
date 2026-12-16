@@ -1,6 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { i18n, translate } from '@/lib/i18n';
-import { translateMessage, translateRuntimeMessage } from '@/lib/runtimeMessages';
+import { translateMessage } from '@/lib/runtimeMessages';
 /**
  * Frontlit Filament Calibration Dialog
  *
@@ -235,7 +235,7 @@ export function FilamentCalibrationDialog({
     const [mergeReads, setMergeReads] = useState<Record<string, string>>({});
     const [isSaving, setIsSaving] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
-    const [downloadError, setDownloadError] = useState<string | null>(null);
+    const [downloadError, setDownloadError] = useState<boolean>(false);
     // filament id -> chosen base filament ids (defaults are auto-picked).
     const [baseChoices, setBaseChoices] = useState<Record<string, string[]>>({});
     const [printedPlan, setPrintedPlan] = useState<CalibrationPrintPlan | null>(null);
@@ -451,7 +451,7 @@ export function FilamentCalibrationDialog({
         setMergeReads({});
         setIsSaving(false);
         setIsDownloading(false);
-        setDownloadError(null);
+        setDownloadError(false);
         setBaseChoices({});
         setPrintedPlan(null);
         setSavedBatchKeys(new Set());
@@ -543,7 +543,7 @@ export function FilamentCalibrationDialog({
 
             setIsDownloading(true);
             setDownloadingKey(batch?.key ?? null);
-            setDownloadError(null);
+            setDownloadError(false);
             try {
                 let blob: Blob;
                 let fileName: string;
@@ -583,9 +583,7 @@ export function FilamentCalibrationDialog({
                 }
             } catch (error) {
                 console.error('HD calibration export failed', error);
-                setDownloadError(
-                    'Could not export the calibration print. Please try saving again.'
-                );
+                setDownloadError(true);
             } finally {
                 setIsDownloading(false);
                 setDownloadingKey(null);
@@ -1258,7 +1256,7 @@ export function FilamentCalibrationDialog({
                     )}
                     {downloadError && (
                         <p role="alert" className="text-sm text-destructive">
-                            {translateRuntimeMessage(downloadError)}
+                            {t('calibration:runtime.hdExportFailed')}
                         </p>
                     )}
                 </Card>

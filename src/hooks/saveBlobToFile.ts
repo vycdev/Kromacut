@@ -2,12 +2,14 @@ import { invoke, isTauri } from '@tauri-apps/api/core';
 import { message, save } from '@tauri-apps/plugin-dialog';
 import { open } from '@tauri-apps/plugin-fs';
 import { translate } from '../lib/i18n';
-import { translateRuntimeMessage } from '../lib/runtimeMessages';
+import { translateMessage } from '../lib/runtimeMessages.ts';
+import type { RuntimeMessage } from '../types';
 
 interface SaveBlobOptions {
     defaultFileName: string;
     extension: string;
-    filterName: string;
+    /** The file type's name in the save dialog: a catalog code, or already translated text. */
+    filterName: RuntimeMessage;
 }
 
 async function streamBlobToTauriFile(filePath: string, blob: Blob) {
@@ -53,12 +55,12 @@ export async function saveBlobToFile(blob: Blob, options: SaveBlobOptions): Prom
     if (isTauri()) {
         const filePath = await save({
             title: translate('messages:files.save', {
-                format: translateRuntimeMessage(options.filterName),
+                format: translateMessage(options.filterName),
             }),
             defaultPath: options.defaultFileName,
             filters: [
                 {
-                    name: translateRuntimeMessage(options.filterName),
+                    name: translateMessage(options.filterName),
                     extensions: [options.extension],
                 },
             ],

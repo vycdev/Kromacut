@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { CustomPalette } from '../types';
+import type { CustomPalette, MessageCode, RuntimeMessage } from '../types';
 import type { MergedPalette } from '../types/workspace';
 import type { Palette } from '../data/palettes';
 import { ALL_BUILTIN_PALETTES } from '../data/palettes';
@@ -21,6 +21,8 @@ import {
     clonePalette,
 } from '../lib/paletteManager';
 import { samePaletteSelection } from '../lib/paletteSelection';
+import { messageCode } from '../lib/messageCode.ts';
+import { importSummaryMessage } from '../lib/importSummary.ts';
 
 /** Defined in src/types so components never import types from hooks. */
 export type { MergedPalette };
@@ -50,8 +52,8 @@ function toPalette(cp: CustomPalette): Palette & { custom: true; totalColors: nu
 /** Built-in palette ids are reserved — imported files can never claim them. */
 const RESERVED_PALETTE_IDS = new Set(ALL_BUILTIN_PALETTES.map((p) => p.id));
 
-const paletteStorageFailure = (action: string) =>
-    `${action} could not be saved. Existing palettes were left unchanged; free browser storage and try again.`;
+const INVALID_PALETTE_MESSAGE = messageCode('messages:palettes.invalid');
+const IMPORT_SAVE_FAILED_MESSAGE = messageCode('messages:palettes.importSaveFailed');
 
 export function usePaletteManager() {
     const [customPalettes, setCustomPalettesState] = useState<CustomPalette[]>(() =>
@@ -64,7 +66,7 @@ export function usePaletteManager() {
         customPalettesRef.current = updated;
         setCustomPalettesState(updated);
     }, []);
-    const [importFeedback, setImportFeedback] = useState<string | null>(null);
+    const [importFeedback, setImportFeedback] = useState<RuntimeMessage | null>(null);
     const importInputRef = useRef<HTMLInputElement>(null);
 
     // The checked palettes from localStorage; [] is Auto.
@@ -92,9 +94,13 @@ export function usePaletteManager() {
     }, [customPalettes]);
 
     const commitPalettes = useCallback(
-        (updated: CustomPalette[], failureSubject: string, feedback: string | null = null) => {
+        (
+            updated: CustomPalette[],
+            failure: MessageCode,
+            feedback: RuntimeMessage | null = null
+        ) => {
             if (!saveCustomPalettes(updated)) {
-                setImportFeedback(paletteStorageFailure(failureSubject));
+                setImportFeedback(failure);
                 return false;
             }
             setCustomPalettes(updated);
@@ -117,7 +123,13 @@ export function usePaletteManager() {
         ): boolean => {
             if (!name.trim() || colors.length === 0) return false;
             const newPal = createCustomPalette(name, colors, disabledColors, colorNames);
-            if (!commitPalettes([...customPalettes, newPal], 'The new palette')) return false;
+            if (
+                !commitPalettes(
+                    [...customPalettes, newPal],
+                    messageCode('messages:palettes.newSaveFailed')
+                )
+            )
+                return false;
             if (select) setSelectedPalette(newPal.id);
             return true;
         },
@@ -134,7 +146,10 @@ export function usePaletteManager() {
                 colorNames?: string[];
             }
         ) => {
-            commitPalettes(updateCustomPalette(customPalettes, id, patch), 'Palette changes');
+            commitPalettes(
+                updateCustomPalette(customPalettes, id, patch),
+                messageCode('messages:palettes.changesSaveFailed')
+            );
         },
         [customPalettes, commitPalettes]
     );
@@ -164,8 +179,8 @@ export function usePaletteManager() {
             if (
                 commitPalettes(
                     [...customPalettes, clone],
-                    'The cloned palette',
-                    `Cloned as "${clone.name}"`
+                    messageCode('messages:palettes.cloneSaveFailed'),
+                    messageCode('messages:palettes.cloned', { name: clone.name })
                 )
             ) {
                 setSelectedPalette(clone.id);
@@ -177,7 +192,10 @@ export function usePaletteManager() {
     const handleDeletePalette = useCallback(
         (id: string) => {
             if (
-                commitPalettes(deleteFromList(customPalettes, id), 'Palette deletion') &&
+                commitPalettes(
+                    deleteFromList(customPalettes, id),
+                    messageCode('messages:palettes.deleteSaveFailed')
+                ) &&
                 selectedPaletteIds.includes(id)
             ) {
                 setSelectedPaletteIds(selectedPaletteIds.filter((selected) => selected !== id));
@@ -196,7 +214,7 @@ export function usePaletteManager() {
             );
             if (result.imported.length > 0) {
                 if (!saveCustomPalettes(result.palettes)) {
-                    setImportFeedback(paletteStorageFailure('The palette import'));
+                    setImportFeedback(IMPORT_SAVE_FAILED_MESSAGE);
                     return false;
                 }
                 setCustomPalettes(result.palettes);
@@ -204,7 +222,7 @@ export function usePaletteManager() {
             const saved = result.resolved[0];
             if (!saved) return false;
             setSelectedPalette(saved.id);
-            setImportFeedback(`Downloaded ${saved.name}.`);
+            setImportFeedback(messageCode('messages:palettes.downloaded', { name: saved.name }));
             return true;
         },
         [setCustomPalettes, setSelectedPalette]
@@ -220,12 +238,12 @@ export function usePaletteManager() {
                 const saved = await saveBlobToFile(exportCustomPaletteBlob(cp), {
                     defaultFileName: customPaletteFileName(cp.name),
                     extension: 'kpal',
-                    filterName: 'Color palette',
+                    filterName: messageCode('messages:files.palette'),
                 });
                 if (saved) setImportFeedback(null);
             } catch (error) {
                 console.error('Palette export failed', error);
-                setImportFeedback('Could not export the palette. Please try saving again.');
+                setImportFeedback(messageCode('messages:palettes.exportFailed'));
             }
         },
         [customPalettes]
@@ -240,7 +258,7 @@ export function usePaletteManager() {
         (content: string, selectExisting = false, startedAt?: number): boolean => {
             const parsed = parseCustomPaletteFile(content.replace(/^\uFEFF/, ''));
             if (!parsed) {
-                setImportFeedback('Invalid palette file');
+                setImportFeedback(INVALID_PALETTE_MESSAGE);
                 return false;
             }
             const stale = startedAt !== undefined && startedAt !== selectionGeneration.current;
@@ -257,20 +275,13 @@ export function usePaletteManager() {
             );
             if (result.imported.length > 0) {
                 if (!saveCustomPalettes(result.palettes)) {
-                    setImportFeedback(paletteStorageFailure('The palette import'));
+                    setImportFeedback(IMPORT_SAVE_FAILED_MESSAGE);
                     return false;
                 }
                 setCustomPalettes(result.palettes);
             }
 
-            const parts: string[] = [];
-            if (result.imported.length > 0) parts.push(`${result.imported.length} imported`);
-            if (result.overwritten.length > 0)
-                parts.push(`${result.overwritten.length} overwritten`);
-            if (result.skipped.length > 0)
-                parts.push(`${result.skipped.length} skipped (duplicates)`);
-            if (result.renamed.length > 0) parts.push(`${result.renamed.length} renamed`);
-            setImportFeedback(parts.join(', ') || 'No palettes found');
+            setImportFeedback(importSummaryMessage(result, messageCode('messages:palettes.none')));
 
             // Auto-select the first imported palette
             const first = (selectExisting ? result.resolved : result.imported)[0];
@@ -289,7 +300,7 @@ export function usePaletteManager() {
             const reader = new FileReader();
             const startedAt = selectionGeneration.current;
             reader.onload = () => importText(reader.result as string, false, startedAt);
-            reader.onerror = () => setImportFeedback('Invalid palette file');
+            reader.onerror = () => setImportFeedback(INVALID_PALETTE_MESSAGE);
             reader.readAsText(file);
             e.target.value = '';
         },

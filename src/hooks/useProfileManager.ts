@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Filament } from '../types';
+import type { Filament, MessageCode, RuntimeMessage } from '../types';
 import type { FinalPrintableStackSnapshot } from '../types/appearance';
 import {
     buildPaletteProofRecord,
@@ -40,17 +40,20 @@ import {
     subscribeToProfileSaveFailures,
     subscribeToStoredProfileChanges,
 } from '../lib/profileStorage';
+import { isMessageCode, messageCode } from '../lib/messageCode.ts';
+import { importSummaryMessage } from '../lib/importSummary.ts';
+import { MessageError } from '../lib/messageError.ts';
 
-const PROFILE_STORAGE_FAILURE_MESSAGE =
-    'Profile changes could not be saved. Existing profiles and selection were left unchanged; free browser storage and try again.';
-const PROFILE_BACKGROUND_SAVE_FAILURE_MESSAGE =
-    'Recent profile changes could not be stored and will be lost when Kromacut closes. Export your profiles to keep them, then free browser storage.';
-const PROFILE_STORAGE_DEGRADED_MESSAGE =
-    'Your saved profiles could not be loaded this time, so the list may look empty. Restart Kromacut to get them back; profiles saved now are kept beside them.';
+const PROFILE_STORAGE_FAILURE_MESSAGE = messageCode('messages:profiles.saveFailed');
+const PROFILE_BACKGROUND_SAVE_FAILURE_MESSAGE = messageCode(
+    'messages:profiles.backgroundSaveFailed'
+);
+const PROFILE_STORAGE_DEGRADED_MESSAGE = messageCode('messages:profiles.storageDegraded');
+const INVALID_PROFILE_MESSAGE = messageCode('common:desktopFiles.invalidProfile');
 // Warnings about stored data stay until something replaces them.
 const PERSISTENT_FEEDBACK = new Set([
-    PROFILE_BACKGROUND_SAVE_FAILURE_MESSAGE,
-    PROFILE_STORAGE_DEGRADED_MESSAGE,
+    PROFILE_BACKGROUND_SAVE_FAILURE_MESSAGE.key,
+    PROFILE_STORAGE_DEGRADED_MESSAGE.key,
 ]);
 
 export interface UseProfileManagerOptions {
@@ -101,7 +104,7 @@ export function useProfileManager({
     );
     const [saveProfileName, setSaveProfileName] = useState('');
     const [renameProfileName, setRenameProfileName] = useState('');
-    const [importFeedback, setImportFeedback] = useState<string | null>(null);
+    const [importFeedback, setImportFeedback] = useState<RuntimeMessage | null>(null);
     const importInputRef = useRef<HTMLInputElement>(null);
     // Dirty state: detect if current filaments differ from the active profile's
     const isDirty = useMemo(() => {
@@ -193,29 +196,28 @@ export function useProfileManager({
             const saved = await saveBlobToFile(exportProfileBlob(profile), {
                 defaultFileName: profileFileName(profile.name),
                 extension: 'kfil',
-                filterName: 'Filament profile',
+                filterName: messageCode('messages:files.profile'),
             });
             if (!saved) return;
             setImportFeedback(null);
             if (active && isDirty) {
-                setImportFeedback(
-                    'Exported unsaved filament edits as a new profile without incompatible calibration evidence.'
-                );
+                setImportFeedback(messageCode('messages:profiles.unsavedExport'));
             }
         } catch (error) {
             console.error('Filament profile export failed', error);
-            setImportFeedback('Could not export the filament profile. Please try saving again.');
+            setImportFeedback(messageCode('messages:profiles.exportFailed'));
         }
     }, [filaments, activeProfile, isDirty]);
 
     const mutateActiveAppearance = useCallback(
         <T,>(
+            /** The errors each failure throws. */
             messages: {
-                missing: string;
-                dirty: string;
-                storage: string;
+                missing: MessageCode;
+                dirty: MessageCode;
+                storage: MessageCode;
                 requireAppearance?: boolean;
-                verifyFilaments?: string;
+                verifyFilaments?: MessageCode;
             },
             transform: (owner: AutoPaintProfile) => {
                 appearance: AutoPaintProfile['appearance'];
@@ -226,11 +228,11 @@ export function useProfileManager({
             // renders the updated list. Never apply evidence to a stale snapshot.
             const owner = profilesRef.current.find((profile) => profile.id === activeProfileId);
             if (!activeProfile || !owner || (messages.requireAppearance && !owner.appearance)) {
-                throw new Error(messages.missing);
+                throw new MessageError(messages.missing);
             }
-            if (isDirty) throw new Error(messages.dirty);
+            if (isDirty) throw new MessageError(messages.dirty);
             if (!profileFilamentsEqual(owner.filaments, activeProfile.filaments)) {
-                throw new Error(messages.verifyFilaments ?? messages.missing);
+                throw new MessageError(messages.verifyFilaments ?? messages.missing);
             }
             const { appearance, result } = transform(owner);
             const updated = profilesRef.current.map((profile) =>
@@ -238,7 +240,7 @@ export function useProfileManager({
                     ? { ...profile, appearance, updatedAt: Date.now() }
                     : profile
             );
-            if (!saveProfilesToStorage(updated)) throw new Error(messages.storage);
+            if (!saveProfilesToStorage(updated)) throw new MessageError(messages.storage);
             setProfiles(updated);
             return result;
         },
@@ -249,10 +251,10 @@ export function useProfileManager({
         (snapshot: FinalPrintableStackSnapshot, proof: PaletteProofSpec): PaletteProofRecord =>
             mutateActiveAppearance(
                 {
-                    missing: 'Save a named filament profile before tracking a Palette Proof',
-                    dirty: 'Save or overwrite the edited filament profile before tracking a Palette Proof',
-                    verifyFilaments: 'Palette Proof does not match the final printable stack',
-                    storage: 'Not enough browser storage to retain this Palette Proof',
+                    missing: messageCode('messages:profiles.proofNeedsProfile'),
+                    dirty: messageCode('messages:profiles.proofNeedsSave'),
+                    verifyFilaments: messageCode('messages:proof.stackMismatch'),
+                    storage: messageCode('messages:profiles.proofStorage'),
                 },
                 (owner) => {
                     const record = buildPaletteProofRecord(owner.filaments, snapshot, proof);
@@ -269,9 +271,9 @@ export function useProfileManager({
         (proofId: string, column: number, response: PaletteTargetResponse | null) =>
             mutateActiveAppearance(
                 {
-                    missing: 'Load the filament profile that owns this Palette Proof',
-                    dirty: 'Save or revert filament edits before recording proof results',
-                    storage: 'Could not persist Palette Proof results',
+                    missing: messageCode('messages:profiles.proofOwner'),
+                    dirty: messageCode('messages:profiles.proofRecordSave'),
+                    storage: messageCode('messages:profiles.proofRecordFailed'),
                 },
                 (owner) => ({
                     appearance: setPaletteTargetResponse(owner.appearance, proofId, column, response),
@@ -285,9 +287,9 @@ export function useProfileManager({
         (proofId: string) =>
             mutateActiveAppearance(
                 {
-                    missing: 'Load the filament profile that owns this Palette Proof',
-                    dirty: 'Save or revert filament edits before completing proof results',
-                    storage: 'Could not persist Palette Proof completion',
+                    missing: messageCode('messages:profiles.proofOwner'),
+                    dirty: messageCode('messages:profiles.proofCompleteSave'),
+                    storage: messageCode('messages:profiles.proofCompleteFailed'),
                     requireAppearance: true,
                 },
                 (owner) => ({
@@ -302,9 +304,9 @@ export function useProfileManager({
         (proofId: string) =>
             mutateActiveAppearance(
                 {
-                    missing: 'Load the filament profile that owns this Palette Proof',
-                    dirty: 'Save or revert filament edits before editing proof results',
-                    storage: 'Could not persist the reopened Palette Proof',
+                    missing: messageCode('messages:profiles.proofOwner'),
+                    dirty: messageCode('messages:profiles.proofEditSave'),
+                    storage: messageCode('messages:profiles.proofReopenFailed'),
                     requireAppearance: true,
                 },
                 (owner) => ({
@@ -319,9 +321,9 @@ export function useProfileManager({
         (proofId: string) =>
             mutateActiveAppearance(
                 {
-                    missing: 'Load the filament profile that owns this Palette Proof',
-                    dirty: 'Save or revert filament edits before deleting this proof',
-                    storage: 'Could not persist Palette Proof deletion',
+                    missing: messageCode('messages:profiles.proofOwner'),
+                    dirty: messageCode('messages:profiles.proofDeleteSave'),
+                    storage: messageCode('messages:profiles.proofDeleteFailed'),
                     requireAppearance: true,
                 },
                 (owner) => ({
@@ -336,10 +338,10 @@ export function useProfileManager({
         (record: StackMatrixCalibrationV1) =>
             mutateActiveAppearance(
                 {
-                    missing: 'Save a named filament profile before creating a Stack Matrix',
-                    dirty: 'Save or overwrite the edited filament profile before creating a Stack Matrix',
-                    verifyFilaments: 'Load the filament profile that owns this Stack Matrix',
-                    storage: 'Not enough browser storage to retain this Stack Matrix',
+                    missing: messageCode('messages:profiles.matrixNeedsProfile'),
+                    dirty: messageCode('messages:profiles.matrixNeedsSave'),
+                    verifyFilaments: messageCode('messages:profiles.matrixOwner'),
+                    storage: messageCode('messages:profiles.matrixStorage'),
                 },
                 (owner) => ({
                     appearance: upsertStackMatrixCalibration(owner.appearance, record),
@@ -353,9 +355,9 @@ export function useProfileManager({
         (matrixId: string) =>
             mutateActiveAppearance(
                 {
-                    missing: 'Load the filament profile that owns this Stack Matrix',
-                    dirty: 'Save or revert filament edits before deleting this Stack Matrix',
-                    storage: 'Could not persist Stack Matrix deletion',
+                    missing: messageCode('messages:profiles.matrixOwner'),
+                    dirty: messageCode('messages:profiles.matrixDeleteSave'),
+                    storage: messageCode('messages:profiles.matrixDeleteFailed'),
                     requireAppearance: true,
                 },
                 (owner) => ({
@@ -373,29 +375,19 @@ export function useProfileManager({
             const profileName = fileName.replace(/\.(csv|tsv)$/i, '') || 'HueForge Import';
             const incoming = isCSV ? parseHueForgeCSV(text, profileName) : parseProfileFile(text);
             if (!incoming) {
-                setImportFeedback('Invalid profile file');
+                setImportFeedback(INVALID_PROFILE_MESSAGE);
                 return false;
             }
             const result = importProfiles(profilesRef.current, incoming);
             if (result.imported.length > 0) {
                 if (!saveProfilesToStorage(result.profiles)) {
-                    setImportFeedback(
-                        'Import could not be saved. Existing profiles were left unchanged; free browser storage and try again.'
-                    );
+                    setImportFeedback(messageCode('messages:profiles.importSaveFailed'));
                     return false;
                 }
                 setProfiles(result.profiles);
             }
 
-            // Build feedback message
-            const parts: string[] = [];
-            if (result.imported.length > 0) parts.push(`${result.imported.length} imported`);
-            if (result.overwritten.length > 0)
-                parts.push(`${result.overwritten.length} overwritten`);
-            if (result.skipped.length > 0)
-                parts.push(`${result.skipped.length} skipped (duplicates)`);
-            if (result.renamed.length > 0) parts.push(`${result.renamed.length} renamed`);
-            setImportFeedback(parts.join(', ') || 'No profiles found');
+            setImportFeedback(importSummaryMessage(result, messageCode('messages:profiles.none')));
 
             // A later entry in a batch may overwrite the first accepted profile.
             // Select its final saved version, not the earlier resolved object.
@@ -419,9 +411,10 @@ export function useProfileManager({
         (profile: AutoPaintProfile, estimated: boolean): boolean => {
             if (!importText(JSON.stringify(profile), `${profile.name}.kfil`, true)) return false;
             setImportFeedback(
-                estimated
-                    ? `Loaded ${profile.name}. Calibrate before printing.`
-                    : `Downloaded ${profile.name}.`
+                messageCode(
+                    estimated ? 'messages:profiles.estimated' : 'messages:profiles.downloaded',
+                    { name: profile.name }
+                )
             );
             return true;
         },
@@ -434,7 +427,7 @@ export function useProfileManager({
             if (!file) return;
             const reader = new FileReader();
             reader.onload = () => importText(reader.result as string, file.name);
-            reader.onerror = () => setImportFeedback('Invalid profile file');
+            reader.onerror = () => setImportFeedback(INVALID_PROFILE_MESSAGE);
             reader.readAsText(file);
             e.target.value = '';
         },
@@ -462,7 +455,12 @@ export function useProfileManager({
 
     // Clear import feedback after a few seconds
     useEffect(() => {
-        if (!importFeedback || PERSISTENT_FEEDBACK.has(importFeedback)) return;
+        if (
+            !importFeedback ||
+            (isMessageCode(importFeedback) && PERSISTENT_FEEDBACK.has(importFeedback.key))
+        ) {
+            return;
+        }
         const timer = setTimeout(() => setImportFeedback(null), 4000);
         return () => clearTimeout(timer);
     }, [importFeedback]);
