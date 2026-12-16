@@ -39,14 +39,13 @@ import {
     effectiveFillerFilamentId,
     resolveFillerChoice,
 } from '../lib/fillerFilament';
-import { baseLayerCount, describeBaseLayer, effectiveBaseFilamentId } from '../lib/baseLayer';
+import { baseLayerCount, effectiveBaseFilamentId } from '../lib/baseLayer';
 import { faceDownBaseExtraThickness } from '../lib/flatPaint';
 import type {
     AutoPaintRepeatLimit,
     AutoPaintTransitionOpacity,
     FillerResult,
     FillerSummary,
-    InstructionFiller,
     RegionStackPlan,
     Swatch,
     SmoothMeshingStrength,
@@ -67,7 +66,7 @@ import {
     shouldApplyInitialProfileFilaments,
 } from '../lib/threeDWorkLifecycle';
 import type { DesktopFileRequest } from '../lib/desktopFileInbox';
-import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
+import { printInstructionSettings } from '../lib/printInstructionSettings';
 import { DesktopProfileImport } from './DesktopProfileImport';
 
 // Re-export types for backward compatibility
@@ -82,8 +81,6 @@ interface ThreeDControlsProps {
     imageDimensions: ImageDimensions | null;
     /** Snapshot of the settings used for the model currently built in the preview/export pane. */
     builtState?: ThreeDControlsStateShape | null;
-    /** Whether the model currently built in the preview/export pane is a Flat Paint slab. */
-    builtFlatPaint?: boolean;
     /** What the built model's filler does, as the preview reported it. */
     builtFillerSummary?: FillerSummary | null;
     onChange?: (state: ThreeDControlsStateShape) => void;
@@ -138,7 +135,6 @@ export default function ThreeDControls({
     imageCanvas,
     imageDimensions,
     builtState = null,
-    builtFlatPaint = false,
     builtFillerSummary = null,
     onChange,
     onSettingsChange,
@@ -661,27 +657,56 @@ export default function ThreeDControls({
         slicerFirstLayerHeight,
     ]);
 
-    const instructionPaintMode = builtState?.paintMode ?? paintMode;
-    const instructionAutoPaintResult = builtState?.autoPaintResult ?? autoPaintResult;
-    const instructionColorOrder = builtState?.colorOrder ?? colorOrder;
-    const instructionColorSliceHeights = builtState?.colorSliceHeights ?? colorSliceHeights;
-    const instructionFiltered = builtState?.filteredSwatches ?? filtered;
-    const instructionLayerHeight = builtState?.layerHeight ?? layerHeight;
-    // The plan and instructions name the first layer the model is built on (#195).
-    const instructionSlicerFirstLayerHeight = printableFirstLayerHeight(
-        instructionLayerHeight,
-        builtState?.slicerFirstLayerHeight ?? slicerFirstLayerHeight
+    // What Print Instructions describe: the built model, or the working settings before a
+    // build. The command line derives them with the same helper.
+    const instructionSettings = useMemo(
+        () =>
+            printInstructionSettings(
+                builtState,
+                {
+                    paintMode,
+                    autoPaintResult,
+                    colorOrder,
+                    colorSliceHeights,
+                    filtered,
+                    filaments,
+                    layerHeight,
+                    slicerFirstLayerHeight,
+                    flatPaint: flatPaintActive,
+                    flatPaintFaceUp,
+                    regionStacks,
+                    multiHeadMode,
+                    smoothMeshingStrength,
+                },
+                builtFillerSummary
+            ),
+        [
+            builtState,
+            builtFillerSummary,
+            paintMode,
+            autoPaintResult,
+            colorOrder,
+            colorSliceHeights,
+            filtered,
+            filaments,
+            layerHeight,
+            slicerFirstLayerHeight,
+            flatPaintActive,
+            flatPaintFaceUp,
+            regionStacks,
+            multiHeadMode,
+            smoothMeshingStrength,
+        ]
     );
-    const instructionFlatPaint = builtState ? builtFlatPaint : flatPaintActive;
-    const instructionMultiHeadMode = builtState
-        ? !!builtState.multiHeadMode && instructionPaintMode === 'autopaint'
-        : multiHeadMode && paintMode === 'autopaint';
-    const instructionRegionStacks = builtState
-        ? !!builtState.regionStackPlan && instructionPaintMode === 'autopaint'
-        : regionStacks && !multiHeadMode && paintMode === 'autopaint';
-    const instructionFlatPaintFaceUp = builtState
-        ? !!builtState.flatPaintFaceUp
-        : flatPaintActive && flatPaintFaceUp;
+    const instructionPaintMode = instructionSettings.paintMode;
+    const instructionAutoPaintResult = instructionSettings.autoPaintResult;
+    const instructionColorOrder = instructionSettings.colorOrder;
+    const instructionLayerHeight = instructionSettings.layerHeight;
+    const instructionSlicerFirstLayerHeight = instructionSettings.slicerFirstLayerHeight;
+    const instructionFlatPaint = !!instructionSettings.flatPaint;
+    const instructionMultiHeadMode = !!instructionSettings.multiHeadMode;
+    const instructionRegionStacks = !!instructionSettings.regionStacks;
+    const instructionFlatPaintFaceUp = !!instructionSettings.flatPaintFaceUp;
     const instructionColorCount =
         instructionPaintMode === 'autopaint'
             ? (instructionAutoPaintResult?.layers.length ?? 0)
@@ -693,27 +718,8 @@ export default function ThreeDControls({
     // reported one: there may be no filaments yet, or it is still waiting to run.
     const autoPaintInstructionsPending = !instructionAvailable && !builtState && !autoPaintError;
 
-    // The built model's filler, with what it does once the preview reports it.
-    const instructionBaseLayer = useMemo(
-        () =>
-            instructionPaintMode === 'autopaint'
-                ? describeBaseLayer(
-                      instructionAutoPaintResult?.finalStack,
-                      builtState?.filaments ?? filaments
-                  )
-                : undefined,
-        [instructionPaintMode, instructionAutoPaintResult, builtState, filaments]
-    );
-    const instructionFiller: InstructionFiller | undefined =
-        builtState?.paintMode === 'autopaint' && builtState.builtFiller
-            ? {
-                  ...builtState.builtFiller,
-                  summary:
-                      builtFillerSummary?.filamentId === builtState.builtFiller.filamentId
-                          ? builtFillerSummary
-                          : undefined,
-              }
-            : undefined;
+    const instructionBaseLayer = instructionSettings.baseLayer;
+    const instructionFiller = instructionSettings.filler;
     // The filler a build would apply: null for Auto, and for the stack's own
     // foundation filament, which prints the same model as Auto.
     const resolvedFillerId =
@@ -731,30 +737,7 @@ export default function ThreeDControls({
             : { status: 'pending' };
 
     // --- Swap Plan ---
-    const { swapPlan, multiHeadPlan, copied, copyToClipboard } = useSwapPlan({
-        colorOrder: instructionColorOrder,
-        colorSliceHeights: instructionColorSliceHeights,
-        filtered: instructionFiltered,
-        layerHeight: instructionLayerHeight,
-        slicerFirstLayerHeight: instructionSlicerFirstLayerHeight,
-        paintMode: instructionPaintMode,
-        autoPaintResult: instructionAutoPaintResult,
-        multiHeadWindows: builtState?.multiHeadMode ? builtState.multiHeadWindows : undefined,
-        patchedTransitionZones: builtState?.multiHeadMode
-            ? builtState.patchedTransitionZones
-            : undefined,
-        nozzleAssignments: builtState?.multiHeadMode ? builtState.nozzleAssignments : undefined,
-        windowRunFilaments: builtState?.multiHeadMode ? builtState.windowRunFilaments : undefined,
-        nonWindowedRanges: builtState?.multiHeadMode ? builtState.nonWindowedRanges : undefined,
-        filaments: builtState?.filaments ?? filaments,
-        multiHeadMode: instructionMultiHeadMode,
-        flatPaint: instructionFlatPaint,
-        flatPaintFaceUp: instructionFlatPaintFaceUp,
-        regionStacks: instructionRegionStacks,
-        smoothMeshingStrength: builtState?.smoothMeshingStrength ?? smoothMeshingStrength,
-        filler: instructionFiller,
-        baseLayer: instructionBaseLayer,
-    });
+    const { swapPlan, multiHeadPlan, copied, copyToClipboard } = useSwapPlan(instructionSettings);
 
     // --- Apply handler ---
     const handleApply = useCallback(async () => {

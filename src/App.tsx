@@ -1463,7 +1463,6 @@ function App(): React.ReactElement | null {
                                             imageCanvas={imageCanvas}
                                             imageDimensions={imageDimensions}
                                             builtState={builtThreeDState}
-                                            builtFlatPaint={builtFlatPaint}
                                             builtFillerSummary={builtFillerSummary}
                                             onChange={handleThreeDStateChange}
                                             onSettingsChange={(partial) => {

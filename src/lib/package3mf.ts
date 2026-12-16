@@ -1,0 +1,227 @@
+/**
+ * The 3MF package every Kromacut export writes: the OPC parts ([Content_Types].xml and the
+ * package relationships), the model, and the Bambu/Orca metadata files, streamed into one ZIP.
+ * The image export, the calibration prints, the Stack Matrix and the Palette Proof all use it,
+ * so slicers see the same package layout, settings and plate setup from each of them.
+ */
+import { MINIMAL_PROJECT_SETTINGS } from './slicerDefaults.ts';
+import { escapeXmlAttribute } from './xml.ts';
+import { StreamingZipWriter, type ZipEntryOptions, type ZipEntryWriter } from './zipWriter.ts';
+
+export const MODEL_PATH = '3D/3dmodel.model';
+export const MODEL_SETTINGS_PATH = 'Metadata/model_settings.config';
+
+const MODEL_RELATIONSHIP = 'http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel';
+
+/**
+ * The `<model>` start tag: millimeters, the Slic3r/Bambu namespaces slicers read metadata
+ * from, and the production extension for p:UUID. `extraNamespaces` adds more attributes.
+ */
+export function modelStartTag(extraNamespaces = ''): string {
+    return (
+        '<model unit="millimeter" xml:lang="en-US"' +
+        ' xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"' +
+        ' xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06"' +
+        ' xmlns:BambuStudio="http://schemas.bambulab.com/package/2021"' +
+        ' xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06"' +
+        (extraNamespaces ? ` ${extraNamespaces}` : '') +
+        ' requiredextensions="p">'
+    );
+}
+
+/** The project settings every package starts from, with the print's layer heights. */
+export function baseProjectSettings(
+    layerHeight?: number,
+    firstLayerHeight?: number
+): Record<string, unknown> {
+    const settings: Record<string, unknown> = { ...MINIMAL_PROJECT_SETTINGS };
+    if (layerHeight) settings.layer_height = layerHeight.toString();
+    if (firstLayerHeight) settings.initial_layer_print_height = firstLayerHeight.toString();
+    return settings;
+}
+
+const expand = (value: string, count: number): string[] => Array(count).fill(value);
+
+/**
+ * Single-nozzle (AMS-style) filament slots, one per `colors` entry (#RRGGBB). Multi-head
+ * files call applyMultiHeadProjectSettings afterwards, which redeclares them per head.
+ */
+export function applySingleHeadFilamentSettings(
+    projectSettings: Record<string, unknown>,
+    colors: readonly string[]
+): void {
+    projectSettings.filament_colour = [...colors];
+    projectSettings.filament_type = expand('PLA', colors.length);
+    projectSettings.filament_settings_id = expand(
+        'Generic PLA @Kromacut 0.4 nozzle',
+        colors.length
+    );
+    projectSettings.filament_vendor = expand('Generic', colors.length);
+    // Keep filament_diameter length in step with the colour slots: Orca derives the filament
+    // count from filament_diameter.length, and a short array crashes the slicer (see
+    // applyMultiHeadProjectSettings).
+    projectSettings.filament_diameter = expand('1.75', colors.length);
+}
+
+export interface ModelSettingsPart {
+    id: number;
+    name: string;
+    /** One-based extruder slot. */
+    extruder: number;
+}
+
+/** One `<part>` of a model_settings.config object. */
+export function modelSettingsPartXml({ id, name, extruder }: ModelSettingsPart): string {
+    return (
+        `  <part id="${id}" subtype="normal_part">\n` +
+        `   <metadata key="name" value="${escapeXmlAttribute(name)}"/>\n` +
+        `   <metadata key="extruder" value="${extruder}"/>\n` +
+        `  </part>\n`
+    );
+}
+
+/** One `<object>` of model_settings.config, with its already rendered parts. */
+export function modelSettingsObjectXml(
+    id: number,
+    name: string,
+    extruder: number | undefined,
+    partsXml: string
+): string {
+    return (
+        ` <object id="${id}">\n` +
+        `  <metadata key="name" value="${escapeXmlAttribute(name)}"/>\n` +
+        (extruder === undefined ? '' : `  <metadata key="extruder" value="${extruder}"/>\n`) +
+        partsXml +
+        ` </object>\n`
+    );
+}
+
+/** Plate 1 with one instance of each object, as Bambu Studio and Orca forks save it. */
+export function plateXml(objectIds: readonly number[], thumbnailPath?: string): string {
+    return (
+        ` <plate>\n` +
+        `  <metadata key="plater_id" value="1"/>\n` +
+        `  <metadata key="plater_name" value=""/>\n` +
+        `  <metadata key="locked" value="false"/>\n` +
+        (thumbnailPath ? `  <metadata key="thumbnail_file" value="${thumbnailPath}"/>\n` : '') +
+        objectIds
+            .map(
+                (id) =>
+                    `  <model_instance>\n` +
+                    `   <metadata key="object_id" value="${id}"/>\n` +
+                    `   <metadata key="instance_id" value="0"/>\n` +
+                    `  </model_instance>\n`
+            )
+            .join('') +
+        ` </plate>\n`
+    );
+}
+
+/**
+ * Metadata/model_settings.config: per-object and per-part names and extruders, which
+ * Bambu Studio, Orca and Creality Print read for colors and part names, then the plate.
+ */
+export function modelSettingsXml(
+    objectsXml: string,
+    plate: string,
+    /** Optional `<assemble>` block after the plate. */
+    assemble = ''
+): string {
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n${objectsXml}${plate}${assemble}</config>`;
+}
+
+export interface Package3mfRelationship {
+    target: string;
+    type: string;
+}
+
+export interface Package3mfOptions {
+    /** Files with their own content type, each declared by an Override. */
+    overrides?: readonly { partName: string; contentType: string }[];
+    /** Package relationships after the model and model_settings.config ones. */
+    relationships?: readonly Package3mfRelationship[];
+}
+
+/**
+ * Writes a 3MF package part by part: the OPC parts first, then the model, then Metadata/.
+ * Each part is compressed as it is written, so the model never has to exist whole in memory,
+ * and Zip64 keeps a model over 4 GB readable.
+ */
+export class Package3mfWriter {
+    private readonly zip = new StreamingZipWriter({ level: 1 });
+    private modelWritten = false;
+    private metadataStarted = false;
+
+    constructor(options: Package3mfOptions = {}) {
+        const overrides = (options.overrides ?? [])
+            .map(
+                ({ partName, contentType }) =>
+                    ` <Override PartName="${partName}" ContentType="${contentType}"/>\n`
+            )
+            .join('');
+        this.zip.addFile(
+            '[Content_Types].xml',
+            `<?xml version="1.0" encoding="UTF-8"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+ <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+ <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
+ <Default Extension="png" ContentType="image/png"/>
+ <Default Extension="config" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
+ <Default Extension="xml" ContentType="application/xml"/>
+${overrides}</Types>`
+        );
+        const relationships = [
+            { target: `/${MODEL_PATH}`, type: MODEL_RELATIONSHIP },
+            { target: `/${MODEL_SETTINGS_PATH}`, type: MODEL_RELATIONSHIP },
+            ...(options.relationships ?? []),
+        ]
+            .map(
+                ({ target, type }, index) =>
+                    ` <Relationship Target="${target}" Id="rel${index}" Type="${type}"/>\n`
+            )
+            .join('');
+        this.zip.addDirectory('_rels/');
+        this.zip.addFile(
+            '_rels/.rels',
+            `<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+${relationships}</Relationships>`
+        );
+    }
+
+    /** Starts 3D/3dmodel.model, to be written in pieces. */
+    beginModel(): ZipEntryWriter {
+        if (this.modelWritten) throw new Error('3MF model already written');
+        if (this.metadataStarted) throw new Error('3MF model must come before Metadata/');
+        this.modelWritten = true;
+        this.zip.addDirectory('3D/');
+        return this.zip.beginFile(MODEL_PATH);
+    }
+
+    addModel(xml: string): void {
+        const entry = this.beginModel();
+        entry.write(new TextEncoder().encode(xml));
+        entry.close();
+    }
+
+    /** Starts Metadata/`name`, to be written in pieces. */
+    beginMetadata(name: string, options?: ZipEntryOptions): ZipEntryWriter {
+        if (!this.metadataStarted) {
+            this.metadataStarted = true;
+            this.zip.addDirectory('Metadata/');
+        }
+        return this.zip.beginFile(`Metadata/${name}`, options);
+    }
+
+    addMetadata(name: string, data: string | Uint8Array, options?: ZipEntryOptions): void {
+        const entry = this.beginMetadata(name, options);
+        entry.write(typeof data === 'string' ? new TextEncoder().encode(data) : data);
+        entry.close();
+    }
+
+    /** Ends the package. The writer can't be used afterwards. */
+    finish(type?: string): Blob {
+        if (!this.modelWritten) throw new Error('3MF package has no model');
+        return this.zip.finish(type);
+    }
+}

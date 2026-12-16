@@ -12,6 +12,7 @@ import { rgbToLab, type Rgb } from './colorDifference.ts';
 import { fingerprintJson } from './fingerprint.ts';
 import { createProjectiveMapper, type MatrixPhotoPoint } from './stackMatrixPhotoAlignment.ts';
 import { planAdaptiveStackMatrix } from './stackMatrixPlanning.ts';
+import { randomUuid } from './uuid.ts';
 
 export type { MatrixPhotoPoint } from './stackMatrixPhotoAlignment';
 
@@ -258,13 +259,6 @@ function candidatePoolCombinationIndices(
     return [...indices].sort((left, right) => left - right);
 }
 
-function uuid(): string {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-        return crypto.randomUUID();
-    }
-    return fingerprintJson('matrix', `${Date.now()}:${Math.random()}`);
-}
-
 export function buildStackMatrixCalibration(
     inputFilaments: readonly Filament[],
     options: StackMatrixBuildOptions,
@@ -353,7 +347,7 @@ export function buildStackMatrixCalibration(
 
     return {
         schemaVersion: 1,
-        id: `stack-matrix-${uuid()}`,
+        id: `stack-matrix-${randomUuid()}`,
         status: 'planned',
         process: {
             filamentProfileFingerprint:
@@ -465,7 +459,7 @@ function buildAdaptiveStackMatrixCalibration(
     }
     return {
         schemaVersion: 2,
-        id: `stack-matrix-${uuid()}`,
+        id: `stack-matrix-${randomUuid()}`,
         status: 'planned',
         process: { filamentProfileFingerprint, layerHeight, firstLayerHeight, unknownFields: [] },
         filaments: filaments.map((filament) => ({

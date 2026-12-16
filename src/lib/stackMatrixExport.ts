@@ -6,9 +6,10 @@ import {
     calibrationPart,
     materialXml,
     meshXml,
-    uuid,
     type IndexedMesh as Mesh,
 } from './calibration3mf.ts';
+import { modelSettingsObjectXml, modelSettingsXml, modelStartTag, plateXml } from './package3mf.ts';
+import { randomUuid } from './uuid.ts';
 
 interface MeshPart {
     filamentIndex: number;
@@ -241,23 +242,15 @@ export async function generateStackMatrix3mf(
     const materials = record.filaments.map((f) => materialXml(f.name, f.color)).join('');
     const model =
         `<?xml version="1.0" encoding="UTF-8"?>\n` +
-        `<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p">` +
+        modelStartTag() +
         `<metadata name="BambuStudio:3mfVersion">1</metadata>` +
         `<resources><basematerials id="1">${materials}</basematerials>${objects.join('')}</resources>` +
-        `<build p:UUID="${uuid()}"><item objectid="${parentId}" p:UUID="${uuid()}"/></build>` +
+        `<build p:UUID="${randomUuid()}"><item objectid="${parentId}" p:UUID="${randomUuid()}"/></build>` +
         `</model>`;
-    const modelSettings =
-        `<?xml version="1.0" encoding="UTF-8"?>\n<config>\n` +
-        ` <object id="${parentId}">\n` +
-        `  <metadata key="name" value="Kromacut Stack Matrix"/>\n` +
-        partSettings.join('') +
-        ` </object>\n` +
-        ` <plate>\n` +
-        `  <metadata key="plater_id" value="1"/>\n` +
-        `  <metadata key="locked" value="false"/>\n` +
-        `  <model_instance><metadata key="object_id" value="${parentId}"/><metadata key="instance_id" value="0"/></model_instance>\n` +
-        ` </plate>\n` +
-        `</config>`;
+    const modelSettings = modelSettingsXml(
+        modelSettingsObjectXml(parentId, 'Kromacut Stack Matrix', undefined, partSettings.join('')),
+        plateXml([parentId])
+    );
     const colors = record.filaments.map((f) => f.color);
     if (stackMatrixFitsHeads(record, options.heads)) {
         const heads = options.heads;
