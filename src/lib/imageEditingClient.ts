@@ -1,3 +1,4 @@
+import { applyAdjustments } from './applyAdjustments.ts';
 import { decodeImage } from './decodeImage.ts';
 import { renderImageEdit } from './renderImageEdit.ts';
 import { computeNozzlePreview, sampleNozzleSource } from './nozzlePreview.ts';
@@ -11,7 +12,7 @@ import type {
     NozzlePreviewResult,
     NozzleSourceImage,
 } from '../types/imageEditing.ts';
-import { createWorkerClient } from './workerClient.ts';
+import { createWorkerClient, WorkerCrashError } from './workerClient.ts';
 
 type RenderOutput = Extract<ImageEditRequest, { kind: 'render' }>['output'];
 type WorkerResult = ImageBitmap | Blob | null;
@@ -334,5 +335,37 @@ export function createImageEditingClient() {
         }
     }
 
-    return { render, nozzleSource, nozzlePreview, narrowMerge, dispose };
+    /**
+     * `applyAdjustments` on a whole frame, in the worker. The pixels are copied, never
+     * transferred. Without workers, or when the worker crashes, it runs here instead.
+     */
+    async function adjustPixels(
+        image: ImageData,
+        adjustments: Record<string, number>,
+        signal: AbortSignal
+    ): Promise<ImageData> {
+        signal.throwIfAborted();
+        if (typeof Worker === 'undefined') return applyAdjustments(image, adjustments);
+        const { width, height } = image;
+        const data = new Uint8ClampedArray(image.data);
+        let response: ImageEditResponse;
+        try {
+            response = await post(
+                (id) => ({ id, kind: 'adjust-pixels', width, height, data, adjustments }),
+                [data.buffer],
+                signal
+            );
+        } catch (error) {
+            if (!(error instanceof WorkerCrashError)) throw error;
+            signal.throwIfAborted();
+            return applyAdjustments(image, adjustments);
+        }
+        if (response.kind !== 'adjust-pixels') {
+            releaseResponse(response);
+            throw new Error('Unexpected image worker response');
+        }
+        return new ImageData(new Uint8ClampedArray(response.data.buffer), width, height);
+    }
+
+    return { render, nozzleSource, nozzlePreview, narrowMerge, adjustPixels, dispose };
 }

@@ -1,3 +1,4 @@
+import { applyAdjustments } from '../lib/applyAdjustments';
 import { renderImageEdit } from '../lib/renderImageEdit';
 import { computeNozzlePreview, sampleNozzleSource } from '../lib/nozzlePreview';
 import { assertNarrowMergeSize, mergeNarrowRegionsForPrint } from '../lib/narrowRegionMerge';
@@ -25,7 +26,9 @@ self.addEventListener('message', ({ data }: MessageEvent<ImageEditRequest>) => {
                 ? narrowMerge(data, controller.signal)
                 : data.kind === 'narrow-merge-pixels'
                   ? narrowMergePixels(data, controller.signal)
-                  : nozzlePreview(data, controller.signal);
+                  : data.kind === 'adjust-pixels'
+                    ? adjustPixels(data, controller.signal)
+                    : nozzlePreview(data, controller.signal);
     void work.finally(() => active.delete(data.id));
 });
 
@@ -176,6 +179,17 @@ async function narrowMergePixels(request: Request<'narrow-merge-pixels'>, signal
         if (!signal.aborted) {
             send({ id, kind: 'narrow-merge-pixels', data, mergedPixelCount }, [data.buffer]);
         }
+    } catch (error) {
+        sendError(id, error, signal);
+    }
+}
+
+/** Live adjustments on a whole frame of pixels the main thread read (the swatch views). */
+async function adjustPixels(request: Request<'adjust-pixels'>, signal: AbortSignal) {
+    const { id, width, height, data, adjustments } = request;
+    try {
+        const adjusted = applyAdjustments(new ImageData(data, width, height), adjustments).data;
+        if (!signal.aborted) send({ id, kind: 'adjust-pixels', data: adjusted }, [adjusted.buffer]);
     } catch (error) {
         sendError(id, error, signal);
     }

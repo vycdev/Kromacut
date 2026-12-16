@@ -103,6 +103,15 @@ export type ImageEditRequest =
           data: Uint8ClampedArray;
           settings: NarrowMergeSettings;
       }
+    | {
+          /** Live adjustments applied to the whole frame at once, as the swatch views show them. */
+          kind: 'adjust-pixels';
+          id: number;
+          width: number;
+          height: number;
+          data: Uint8ClampedArray;
+          adjustments: Record<string, number>;
+      }
     | { kind: 'cancel'; id: number };
 
 export type ImageEditResponse =
@@ -116,5 +125,6 @@ export type ImageEditResponse =
           data: Uint8ClampedArray;
           mergedPixelCount: number;
       }
+    | { id: number; kind: 'adjust-pixels'; data: Uint8ClampedArray }
     | { id: number; kind: 'unsupported' }
     | { id: number; kind: 'error'; message: string };
