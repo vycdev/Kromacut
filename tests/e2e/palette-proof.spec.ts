@@ -42,11 +42,12 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     ).toBeLessThanOrEqual(1);
     await dialog.getByRole('tab', { name: 'Palette Proof' }).click();
     expect(calibrationDialogBounds).not.toBeNull();
-    await expect
-        .poll(async () => (await dialog.boundingBox())?.width ?? 0)
-        .toBeGreaterThan(calibrationDialogBounds!.width + 300);
     const panel = dialog.getByTestId('palette-proof-panel');
     await expect(panel).toBeVisible();
+    // Every calibration tab uses the same dialog width.
+    expect(
+        Math.abs((await dialog.boundingBox())!.width - calibrationDialogBounds!.width)
+    ).toBeLessThanOrEqual(1);
     await expect(page.getByLabel('Target 1', { exact: false })).toBeVisible();
     await expect(page.getByLabel('A1', { exact: true })).toBeVisible();
 
@@ -178,8 +179,8 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await dialog.getByRole('button', { name: 'Delete proof', exact: true }).click();
     await expect(dialog.getByRole('button', { name: 'Delete Palette Proof' })).toHaveCount(0);
     expect(
-        (await storedProfiles<{ appearance?: { proofs?: unknown[] } }>(page))[0]?.appearance
-            ?.proofs?.length
+        (await storedProfiles<{ appearance?: { proofs?: unknown[] } }>(page))[0]?.appearance?.proofs
+            ?.length
     ).toBe(0);
     await expect(panel.getByTestId('palette-proof-size-controls')).toBeVisible();
     await expect(panel.getByTestId('palette-proof-target-summary')).toBeVisible();
