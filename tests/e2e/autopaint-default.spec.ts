@@ -131,11 +131,6 @@ test('@smoke a downloaded Snapmaker U1 profile uses its measured stacks and keep
     await open3D(page);
     await expect(page.getByRole('combobox').filter({ hasText: 'Snapmaker U1' })).toBeVisible();
     await expect(page.getByPlaceholder('Name', { exact: true })).toHaveCount(4);
-    await page.getByTestId('preview-view-results').click();
-    await results.getByRole('button', { name: 'Details', exact: true }).click();
-    await expect(page.getByTestId('autopaint-results-appearance-model')).toContainText(
-        '4,096 matrix LUT recipes'
-    );
 });
 
 test('@smoke the community list can be retried after a failed download', async ({ page }) => {

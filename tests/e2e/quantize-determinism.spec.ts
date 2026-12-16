@@ -11,13 +11,12 @@ import {
 import { downloadedPalette } from './helpers/community';
 
 test.beforeEach(async ({ page }) => {
-    // The Bambu supplier palette, as if downloaded from Community palettes.
-    await page.addInitScript((palette) => {
-        if (localStorage.getItem('kromacut.palettes') === null) {
-            localStorage.setItem('kromacut.palettes', JSON.stringify([palette]));
-        }
-    }, downloadedPalette('palettes/bambu-lab/pla-basic'));
     await installEncodedCanvasDigests(page, 1000, 835);
+    // The Bambu supplier palette, as if downloaded from Community palettes. After the digest
+    // hook, which clears storage on every load.
+    await page.addInitScript((palette) => {
+        localStorage.setItem('kromacut.palettes', JSON.stringify([palette]));
+    }, downloadedPalette('palettes/bambu-lab/pla-basic'));
     await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');

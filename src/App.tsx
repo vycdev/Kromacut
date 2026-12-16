@@ -14,6 +14,7 @@ import {
     type FillerSummary,
     type PreviewColorMode,
     type PreviewRenderMode,
+    type ReferenceFilament,
     type ShapeEdgeTool,
     type ThreeDControlsStateShape,
     type TouchUpTool,
@@ -1060,9 +1061,14 @@ function App(): React.ReactElement | null {
         busy: swatchRemapping || swatchesLoading,
     });
     // Closest reference filaments per image color, previewed on the canvas until applied.
+    // Only the downloaded supplier palettes' colors matter: saving or editing another palette
+    // keeps the same catalog, so the matcher's choices and notes stay as they are.
+    const filamentCatalogKey = JSON.stringify(
+        referenceFilamentsFromPalettes(paletteManager.customPalettes)
+    );
     const filamentCatalog = useMemo(
-        () => referenceFilamentsFromPalettes(paletteManager.customPalettes),
-        [paletteManager.customPalettes]
+        () => JSON.parse(filamentCatalogKey) as ReferenceFilament[],
+        [filamentCatalogKey]
     );
     const filamentMatch = useFilamentMatch({
         catalog: filamentCatalog,
