@@ -3,7 +3,7 @@
  "auto-paint":{"title":"Controlos de pintura automática","description":"Filamentos, detalhes imprimíveis, correspondência de cores, limites de altura e confiança."},
  "calibration-theory":{"title":"Teoria da calibração","description":"A ótica e a matemática da calibração por distância de ocultação, prova de paleta e matriz de empilhamentos."},
  "calibration-workflows":{"title":"Fluxos de calibração","description":"Escolha uma ferramenta de calibração, conheça os controlos e perceba que medições se aplicam à próxima impressão."},
- "dedithering-cleanup":{"title":"Remoção de pontilhamento e limpeza","description":"Limpeza da vizinhança por cores exatas e os seus efeitos em pontos isolados, contornos, transparência e ilhas imprimíveis."},
+ "dedithering-cleanup":{"title":"Remoção de pontilhamento e limpeza","description":"Remoção de pontilhamento, limpeza de cores e a pré-visualização por tamanho do bico com junção de zonas estreitas, e os seus efeitos em pontos isolados, contornos, transparência e detalhe imprimível."},
  "faq":{"title":"Perguntas frequentes","description":"Respostas breves às perguntas comuns sobre o Kromacut."},
  "flat-paint":{"title":"Pintura plana","description":"Relevo escalonado, suportes transparentes com a face para baixo e placas expostas com a face para cima."},
  "generating-exporting-output":{"title":"Geração e exportação","description":"Gere o modelo, verifique-o, exporte ficheiros e copie as instruções de impressão."},

@@ -11,7 +11,7 @@ Ce guide présente un projet courant, du chargement de l’image à l’export.
 
 ## Charger ou importer une image
 
-Sans image chargée, l’aperçu 2D affiche une zone de dépôt. Faites-y glisser une image ou cliquez sur **Choisir une image**. Pour explorer d’abord, cliquez sur **Essayer un exemple** afin de charger le logo de Kromacut. Par la suite, le bouton **Choisir un fichier** de la barre d’outils de l’aperçu remplace l’image actuelle.
+Sans image chargée, l’aperçu 2D affiche une zone de dépôt. Faites-y glisser une image ou cliquez sur **Choisir une image**. Pour explorer d’abord, cliquez sur **Essayer un exemple** afin de charger le logo de Kromacut. Par la suite, le bouton **Choisir un fichier** de la barre d’outils de l’aperçu démarre un nouveau projet avec une autre image. Si l’image actuelle ou son historique d’annulation contient des modifications non enregistrées, Kromacut demande d’abord s’il faut choisir **Enregistrer le projet…**, **Ne pas enregistrer** ou **Annuler**.
 
 Après le chargement, utilisez la molette pour zoomer et faites glisser l’aperçu pour le déplacer. Si l’image contient de la transparence, le bouton de damier permet de mieux distinguer les zones transparentes.
 
@@ -23,7 +23,7 @@ Cliquez sur **Appliquer** dans le panneau Réglages pour incorporer les réglage
 
 ## Redimensionner si nécessaire
 
-Si l’image est bien plus grande que le niveau de détail souhaité à l’impression, utilisez **Redimensionner l’image** pour la réduire en pourcentage avant de réduire les couleurs. Cela diminue ses dimensions réelles en pixels, ce qui peut accélérer la génération du modèle 3D et faciliter le choix de ses dimensions physiques.
+Si l’image est bien plus grande que le niveau de détail souhaité à l’impression, utilisez **Redimensionner l’image** pour la réduire en pourcentage avant de réduire les couleurs. Cela diminue ses dimensions réelles en pixels, ce qui peut accélérer la génération du modèle 3D et faciliter le choix de ses dimensions physiques. Utilisez la méthode **Lisse** par défaut pour les photos avant de réduire les couleurs ; **Net** n’ajoute jamais de couleur et convient donc à une image dont les couleurs sont déjà réduites.
 
 ## Réduire les couleurs
 
@@ -41,6 +41,8 @@ Examinez le résultat dans le panneau **Couleurs de l’image**. Survolez un éc
 Si la réduction des couleurs laisse des points isolés, utilisez **Détramage** comme passe de débruitage. C’est particulièrement utile, car les pixels isolés de l’image 2D peuvent devenir autant de petits éléments géométriques dans le modèle 3D.
 
 Commencez avec les valeurs par défaut de **Poids** et de **Passes**, puis cliquez sur **Appliquer**. N’augmentez le nombre de passes que si une seule passe laisse encore trop de pixels isolés.
+
+Pour vérifier si les traits fins et les petites zones sont assez larges pour être imprimés, ouvrez l’**Aperçu selon la taille de buse**. **Fusionner les zones étroites** y donne une couleur voisine aux zones trop étroites pour la largeur de ligne. Consultez [Aperçu selon la taille de buse](dedithering-cleanup#nozzle-size-preview).
 
 ## Activer le mode 3D
 

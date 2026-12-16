@@ -2,7 +2,7 @@
 title: Rimozione dithering e pulizia
 slug: dedithering-cleanup
 order: 50
-description: Pulizia dei vicini per colore esatto e relativi effetti su puntini, bordi, trasparenza e isole stampabili.
+description: Rimozione dithering, pulizia dei colori e anteprima per dimensione dell’ugello con unione delle zone strette, e i loro effetti su puntini, bordi, trasparenza e dettagli stampabili.
 ---
 
 # Rimozione dithering e pulizia
@@ -83,13 +83,13 @@ Scegli una **Regola di unione**:
 
 Cambiano solo le aree ambra. Le aree rosa non toccano nessun colore più largo e restano invariate. I colori non saltano mai uno spazio trasparente e la trasparenza stessa non cambia mai. L'unione viene eseguita una sola volta: un'area stretta che tocca solo altre aree strette resta, anche se la sua vicina è stata unita, quindi ripeterla può unire un po' di più. La stessa immagine con le stesse impostazioni dà sempre lo stesso risultato.
 
-L'unione lavora su ogni pixel dell'immagine, con le regolazioni attive già incorporate, come fa **Applica** nel pannello Regolazioni. È un solo passo di **Annulla azione** e attende che quantizzazione, rimozione dithering o un'altra modifica dell'immagine siano terminate. Le immagini grandi sono mostrate in anteprima a dimensione ridotta, quindi il risultato può differire leggermente dalla vista **Unito**. Le immagini oltre 16,8 megapixel (4096 × 4096), margini trasparenti inclusi, non possono essere unite: rimpiccioliscile prima con **Ridimensiona immagine**.
+L'unione lavora su ogni pixel dell'immagine, con le regolazioni attive già incorporate, come fa **Applica** nel pannello Regolazioni. È un solo passo di **Annulla azione** e attende che quantizzazione, rimozione dithering o un'altra modifica dell'immagine siano terminate. Le immagini grandi sono mostrate in anteprima a dimensione ridotta, quindi il risultato può differire leggermente dalla vista **Unito**. Le immagini oltre 16,8 megapixel (4096 × 4096), margini trasparenti inclusi, non possono essere unite: rimpiccioliscile prima con **Ridimensiona immagine**, usando il metodo **Nitido** se i colori sono già ridotti.
 
 ## Effetto sulla stampa
 
 Eliminare pixel isolati di altro colore può togliere piccole isole, ma anche dettagli voluti. L’alfa partecipa al voto, quindi la pulizia può allargare o restringere la sagoma e aprire o chiudere fori.
 
-Lavora in **pixel dell’immagine**, non millimetri. Tre pixel a 0,1 mm/pixel occupano 0,3 mm prima di mesh e slicing. Non c’è un campo per il diametro dell’ugello. Usa i [controlli 3D dei dettagli stampabili](3d-mode) e l’anteprima dello slicer per verificare le forme fisiche.
+Lavora in **pixel dell’immagine**, non millimetri. Tre pixel a 0,1 mm/pixel occupano 0,3 mm prima di mesh e slicing. Non c’è un campo per il diametro dell’ugello. Usa l’[Anteprima per dimensione dell'ugello](#nozzle-size-preview), i [controlli 3D dei dettagli stampabili](3d-mode#printable-detail) e l’anteprima del tuo slicer per verificare le forme fisiche.
 
 ## Rimozione dithering e dithering dell’altezza
 

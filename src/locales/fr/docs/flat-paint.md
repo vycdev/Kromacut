@@ -43,6 +43,8 @@ Activez cette option pour supprimer le support transparent :
 
 Ces dispositions ont des géométries différentes. Cliquez de nouveau sur **Générer le modèle 3D** après avoir changé l’option. Retourner un ancien export ne le convertit pas d’une disposition à l’autre.
 
+Avec une **Couche de base**, la base est la couche du bas en face vers le haut, et le dos de la plaque en face vers le bas, imprimé en dernier. Avec un **Filament caché**, les couches inférieures cachées de chaque couleur et le fond derrière les colonnes plus courtes peuvent être imprimés dans le filament caché, comme un objet de plus nommé Filler, sauf si ce filament imprime aussi des couches visibles. Consultez [Couche de base](auto-paint#base-layer) et [Filament pour la matière cachée](auto-paint#filler-for-hidden-material).
+
 ## Comparer les méthodes
 
 | Méthode | Face observée | Géométrie | Affectation dans le logiciel de découpe |

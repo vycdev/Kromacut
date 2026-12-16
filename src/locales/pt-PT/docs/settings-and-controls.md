@@ -80,6 +80,8 @@ As definições preservadas entre sessões incluem:
 - Largura de linha, editada em **Definições de impressão 3D**, para avisos, limpeza de pontos e pontilhamento, mais a preferência **Omitir pontos isolados de cor**. A limpeza não remove todos os avisos nem controla o pontilhamento de altura.
 - Pintura plana e preferência de face para cima sem transparente.
 - Modo multicabeças, número de cabeças, profundidade da pesquisa e agrupamento de cores.
+- Pilhas por região e Máx. de filamentos por camada.
+- Camada de base e filamento oculto. Se o filamento da base for eliminado, a escolha volta a Nenhuma, e se o filamento oculto for eliminado, volta a Auto.
 - Algoritmo e semente do otimizador.
 - Prioridade regional.
 

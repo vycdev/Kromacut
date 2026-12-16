@@ -14,7 +14,7 @@ Modul cu mai multe capete reorganizează stiva imprimabilă aleasă de [Auto-pai
 - Folosește **Auto-paint** cu cel puțin un filament în listă, apoi activează opțiunea **Mod cu mai multe capete**.
 - Alege **2–8 capete** și setează **Profunzimea căutării**, apoi **Construiește modelul 3D**. Analiza are nevoie de cel puțin două filamente disponibile pentru a forma o fereastră utilă.
 
-Modul cu mai multe capete și **Flat Paint** se exclud reciproc. Calibrează filamentele pe care le ai efectiv; consultă [Teoria calibrării](calibration-theory). Modul, numărul de capete și profunzimea căutării sunt memorate între sesiuni. Reconstruiește după modificarea datelor de intrare.
+Modul cu mai multe capete se exclude reciproc cu **Flat Paint** și **Stive pe regiune**: activarea unuia le dezactivează pe celelalte. Calibrează filamentele pe care le ai efectiv; consultă [Teoria calibrării](calibration-theory). Modul, numărul de capete și profunzimea căutării sunt memorate între sesiuni. Reconstruiește după modificarea datelor de intrare.
 
 ## Secvențe și ferestre
 
@@ -58,6 +58,7 @@ După o construire reușită, previzualizarea arată culoarea simulată atribuit
 - Înainte de imprimare, încarcă fiecare filament indicat în capul numerotat corespunzător. Lasă capetele marcate **GOL** neutilizate.
 - La fiecare punct de control indicat pentru un strat, reîncarcă doar capetele marcate. Încărcările neschimbate sunt păstrate; nu fiecare limită de fereastră necesită pauză.
 - Exportă **3MF** pentru a păstra geometria repartizată, culorile fizice ale filamentelor și atribuirile capetelor. Fișierul înregistrează numărul de capete ales ca număr de extrudoare și adaugă marcaje de pauză **M600** la punctele de schimbare din program. Pentru modelele cu mai multe capete, meniul de descărcare oferă doar 3MF, deoarece STL nu poate păstra aceste atribuiri.
+- Cu un **Filament ascuns**, programul capetelor îl încarcă pe un cap liber sau pe un cap al cărui filament nu mai e necesar acelor straturi, cu un punct de schimbare după ele. Dacă niciun cap nu este liber, straturile ascunse își păstrează filamentul. Consultă [Filament pentru materialul ascuns](auto-paint#filler-for-hidden-material).
 
 ![Trei capete păstrează filamentele neschimbate între faze; doar încărcările modificate necesită reîncărcare manuală.](02_nozzle_swap_schedule.svg)
 

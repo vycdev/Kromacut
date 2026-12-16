@@ -28,7 +28,7 @@ Kromacut propose deux méthodes d’impression en mode 3D.
 | Méthode | À utiliser lorsque | Ce que vous contrôlez |
 | ---------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Manuel | Vous souhaitez contrôler directement chaque couleur de l’image. | Ordre des couleurs, épaisseurs par couleur, paramètres d’impression et changements de filament. |
-| Peinture automatique | Vous souhaitez que Kromacut prépare l’empilement physique des filaments. | Couleurs des filaments, distances de masquage, hauteur maximale et options d’optimisation. |
+| Peinture automatique | Vous souhaitez que Kromacut prépare l’empilement physique des filaments. | Couleurs des filaments, distances de masquage, hauteur maximale, couche de base, filament caché et options d’optimisation. |
 
 Le mode Manuel part des couleurs affichées dans le panneau **Couleurs de l’image**. La peinture automatique part de vos filaments réels et de leurs **distances de masquage (HD)**, puis génère des couches imprimables pour l’image.
 
@@ -57,9 +57,10 @@ Commencez par la tâche que vous souhaitez accomplir. Chaque guide explique les 
 
 L’espace de travail comprend trois zones principales :
 
-- L’en-tête contient la documentation, les commandes de thème et les liens communautaires.
+- L’en-tête contient le logo Kromacut et un bouton **Paramètres**. Les paramètres regroupent le thème, la langue, les liens vers la documentation et la communauté, le choix du logiciel de découpe et les options expérimentales. Consultez [Commandes de l’en-tête](settings-and-controls#header-controls).
 - Le panneau de gauche contient les commandes du mode actif.
-    - En **2D**, il présente les réglages, le détramage, la quantification, les palettes personnalisées et les couleurs détectées dans l’image.
+    - La section **Projet**, en haut, enregistre et ouvre les projets `.kproj` dans les deux modes.
+    - En **2D**, il présente les réglages, le redimensionnement, le détramage, la quantification avec les palettes personnalisées, les couleurs de l’image, les seuils de couleur et l’aperçu selon la taille de buse.
     - En **3D**, il présente les paramètres d’impression, les commandes manuelles, celles de peinture automatique et les instructions d’impression.
 - L’aperçu principal affiche le canevas de l’image 2D ou le modèle 3D.
 

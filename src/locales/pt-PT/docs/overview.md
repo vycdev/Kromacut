@@ -28,7 +28,7 @@ O Kromacut tem dois fluxos de impressão no modo 3D.
 | Fluxo | Quando utilizar | O que controla |
 | ---------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Manual | Pretende controlar diretamente cada cor da imagem. | Ordem das cores, espessuras por cor, definições de impressão e trocas. |
-| Pintura automática | Pretende que o Kromacut planeie o empilhamento físico. | Cores dos filamentos, distâncias de ocultação, altura máxima e opções do otimizador. |
+| Pintura automática | Pretende que o Kromacut planeie o empilhamento físico. | Cores dos filamentos, distâncias de ocultação, altura máxima, camada de base, filamento oculto e opções do otimizador. |
 
 O modo Manual parte das cores no painel **Cores da imagem**. A pintura automática parte dos filamentos reais e das suas **distâncias de ocultação (HD)**, gerando depois camadas imprimíveis para a imagem.
 
@@ -57,9 +57,10 @@ Comece pela tarefa que pretende realizar. Cada guia explica os controlos, as int
 
 A área de trabalho tem três zonas principais:
 
-- O cabeçalho contém documentação, controlos de tema e ligações da comunidade.
+- O cabeçalho tem o logótipo do Kromacut e um botão **Definições**. As Definições incluem o tema, o idioma, as ligações para a documentação e a comunidade, a escolha do laminador e as opções experimentais. Consulte [Controlos do cabeçalho](settings-and-controls#header-controls).
 - O painel esquerdo contém os controlos do modo atual.
-    - Em **2D**, mostra ajustes, remoção de pontilhamento, quantização, paletas personalizadas e cores detetadas.
+    - A secção **Projeto** no topo guarda e abre projetos `.kproj` em ambos os modos.
+    - Em **2D**, mostra ajustes, redimensionamento, remoção de pontilhamento, quantização com paletas personalizadas, cores da imagem, limiares de cor e a pré-visualização por tamanho do bico.
     - Em **3D**, mostra definições de impressão, controlos manuais, de pintura automática e instruções de impressão.
 - A pré-visualização principal mostra a imagem 2D ou o modelo 3D.
 

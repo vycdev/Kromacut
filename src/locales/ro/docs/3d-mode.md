@@ -103,7 +103,7 @@ Geometria netezită funcționează și cu [Flat Paint](flat-paint). Ambele orien
 
 Auto-paint primește culori reale de filament și **Distanța de acoperire (HD)**, prezice amestecuri și mapează culorile imaginii la înălțimi imprimabile. Citește [Comenzi Auto-paint](auto-paint) pentru toate comenzile de filament, potrivire, detaliu și încredere.
 
-Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea culorilor**, **Metodă de imprimare** și **Optimizare**. Treci cu mouse-ul peste ⓘ de lângă o setare sau atinge-l pentru o scurtă explicație.
+Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea culorilor**, **Metodă de imprimare**, **Bază**, **Filament ascuns** și **Optimizare**. Treci cu mouse-ul peste ⓘ de lângă o setare sau atinge-l pentru o scurtă explicație.
 
 ## Calibrarea distanței de acoperire a filamentului
 
@@ -115,11 +115,11 @@ Profilurile stochează seturi denumite de filamente și date compatibile. Edită
 
 ### Șabloane
 
-Profiluri de filament neoficiale. Verifică nuanțele cu rolele tale. [Șabloane](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
+Alege **Bambu Lab PLA Basic** pentru culori de referință sau **Snapmaker U1 · SnapSpeed PLA** pentru stive măsurate la 0,08 mm. Consultă [Șabloane](auto-paint#templates) pentru calibrare și copii editabile.
 
 ## Înălțimea maximă
 
-Limita scurtează tranzițiile Auto-paint pe limite valide de strat, dar nu poate elimina fundația opacă. Citește [Înălțimea maximă](auto-paint#max-height), inclusiv observația despre suportul Flat Paint.
+Limita scurtează tranzițiile Auto-paint pe limite valide de strat, dar nu poate elimina fundația opacă decât dacă este setat un **Strat de bază**. Citește [Înălțimea maximă](auto-paint#max-height), inclusiv observația despre suportul Flat Paint.
 
 ## Detalii imprimabile
 

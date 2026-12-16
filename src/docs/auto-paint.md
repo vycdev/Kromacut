@@ -63,7 +63,7 @@ Templates are unofficial, read-only starting points. **Save as new profile** mak
 
 ## Standard Matching
 
-With **Enhanced color matching off**, Kromacut sorts filaments dark to light by luminance and calculates their transitions. It does not follow the row-addition order. The image-to-height mapping also uses luminance: it normalizes brightness between the darkest and lightest nontransparent image pixels, places that range between the foundation surface and the stack's top, then snaps to printable layers. Two different hues with equal brightness can therefore receive the same height, regardless of their hue. Repeats, separation, height dithering, and optimizer controls are inactive.
+With **Enhanced color matching off**, Kromacut sorts filaments dark to light by luminance and calculates their transitions. It does not follow the row-addition order. The image-to-height mapping also uses luminance: it normalizes brightness between the darkest and lightest nontransparent image pixels, places that range between the foundation surface and the stack's top, then snaps to printable layers. With a **Base layer**, the darkest pixels go to the darkest predicted surface rather than to the bare base, which can be lighter. Two different hues with equal brightness can therefore receive the same height, regardless of their hue. Repeats, separation, height dithering, and optimizer controls are inactive.
 
 Use this simpler baseline for brightness-led relief. Enhanced matching considers image color when choosing both the material sequence and printable color assignments, so it is the appropriate mode when hue distinctions matter.
 
@@ -77,7 +77,7 @@ A cap between valid layer boundaries rounds down. If the normal transitions are 
 
 _Schematic. Colored bands identify material runs, not predicted blended appearance._
 
-The foundation must still achieve about 95% opacity in every modeled RGB channel. An insufficient cap rejects the stack rather than treating translucent backing as opaque. Increase the cap or use a foundation-capable filament with shorter HD.
+Without a **Base layer**, the foundation must still achieve about 95% opacity in every modeled RGB channel. An insufficient cap rejects the stack rather than treating translucent backing as opaque. Increase the cap or use a foundation-capable filament with shorter HD. With a base, the first color can stay thin and let the base show through, and Max Height includes the base.
 
 Compression can remove useful intermediate colors. It is not uniform scaling of an otherwise identical image. In **Flat Paint**, the clear carrier is additional geometry and its first-layer layout differs from relief. Check the full **Model** dimensions and slicer thickness; Max Height is not the carrier-inclusive slab thickness.
 
@@ -237,7 +237,7 @@ Turn on **Per-region stacks** to give each image color its own filament stack. N
 
 ## Base layer
 
-Under **Base**, **Base layer** adds one first layer of a filament from your profile under the whole model, such as a solid black or white back. The base is one **First Layer Height** thick. Auto-paint plans its own colors on top of it: its first color no longer has to be an opaque foundation, so thin layers can let the base show through, and the predicted colors include that. **None** adds no base, as before. If you delete the base filament from the profile, the choice goes back to None.
+Under **Base**, **Base layer** adds one first layer of a filament from your profile under the whole model, such as a solid black or white back. The base is one first layer thick, using the **First layer** height the model is built with; face-down Flat Paint rounds it up to whole regular layers. Auto-paint plans its own colors on top of it: its first color no longer has to be an opaque foundation, so thin layers can let the base show through, and the predicted colors include that. **None** adds no base, as before. If you delete the base filament from the profile, the choice goes back to None.
 
 - Picking the filament Auto-paint would start with anyway changes nothing, because that filament is already the foundation.
 - The base works with every Auto-paint print method. With the shared swap sequence, the print starts in the base filament. In face-up Flat Paint it is the bottom layer, and in face-down Flat Paint it is the back of the slab, printed last. Per-region stacks and Multi-head keep it as the first layer of every color.
@@ -251,7 +251,7 @@ Changing the base runs Auto-paint again, so the results update and the model is 
 Deep inside a print, the layers above can hide material completely. Under **Filler**, **Hidden material** prints that material in another filament from your profile, such as a cheap or plentiful one. Kromacut counts material as hidden only when the filler moves no predicted color by more than ΔE 1, so a thin dark foundation over a light filler stays as it is. **Auto** keeps the foundation and backing as before, and so does picking the foundation filament.
 
 - In Flat Paint and with Per-region stacks, the filler prints the hidden bottom layers of each color and the backing under shorter columns. It is one more filament object, named Filler, unless the same filament also prints visible layers.
-- With the shared swap sequence, only layers hidden under every color can change, so usually nothing is hidden. When something is, the print starts with the filler and swaps to the foundation.
+- With the shared swap sequence, only layers hidden under every color can change, so usually nothing is hidden. When something is, the print starts with the filler, after the base layer if one is set, and swaps to the foundation.
 - In Multi-head mode, the filler goes on a spare head. Without one, it goes on a head whose filament those layers no longer need, and the Head Schedule adds a swap checkpoint after the filler layers. When no head is free at all, those layers keep their own filament, and the line under the choice says so.
 - The line under the choice shows how much of the model the filler prints and how many swaps or tool changes it adds or saves. It also says when a layer holds more filaments than **Max filaments per layer**.
 
@@ -267,6 +267,6 @@ After a successful build, follow the Head Schedule in Print Instructions: load t
 
 If analysis fails or finds no usable improving layout, the build uses the normal single-head model and shows its start color and color swap instructions with a notice. Changing the image cancels pending analysis; build again for the new image.
 
-For runs, windows, search depth, and the full workflow, see [Multi-Head Printing](multi-head-printing).
+Calibration prints use the same head count while Multi-head mode is on; see [Calibration workflows](calibration-workflows). For runs, windows, search depth, and the full workflow, see [Multi-Head Printing](multi-head-printing).
 
 Next: [Flat Paint](flat-paint), [Calibration workflows](calibration-workflows), or [Generating and exporting output](generating-exporting-output).

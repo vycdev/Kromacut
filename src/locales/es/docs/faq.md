@@ -13,7 +13,7 @@ La distancia de ocultación, o **HD**, es el parámetro de opacidad con iluminac
 
 Una HD baja indica un filamento más opaco que cubre en menos capas. Una HD alta indica un filamento más translúcido que necesita más grosor.
 
-La HD sustituye a la distancia de transmisión (TD) de versiones anteriores. Puedes introducir una TD convencional de retroiluminación/litofanía mediante el botón de conversión de una fila de filamento. Kromacut la multiplica por 0,1 para obtener una estimación inicial de HD; esta conversión no es una nueva medición física. Consulta [Flujos de calibración](calibration-workflows).
+La HD sustituye a la distancia de transmisión (TD) de versiones anteriores. Puedes introducir una TD convencional de retroiluminación/litofanía haciendo clic en el chip de estado de un filamento y eligiendo **Convertir desde TD…**. Kromacut la multiplica por 0,1 para obtener una estimación inicial de HD; esta conversión no es una nueva medición física. Consulta [Flujos de calibración](calibration-workflows).
 
 ## ¿Debo usar Manual o Pintura automática?
 
@@ -23,7 +23,7 @@ Usa **Pintura automática** si tienes colores reales de filamentos y distancias 
 
 ## ¿Necesito calibrar los filamentos?
 
-Puedes empezar con distancias de ocultación estimadas. Los valores publicados de distancia de transmisión para tu filamento exacto también sirven de punto de partida: introdúcelos con el botón de conversión, no directamente en el campo HD.
+Puedes empezar con distancias de ocultación estimadas. Los valores publicados de distancia de transmisión para tu filamento exacto también sirven de punto de partida: introdúcelos con **Convertir desde TD…** en el menú del chip de estado del filamento, no directamente en el campo HD.
 
 La calibración suele mejorar la pintura automática, sobre todo si no hay valores publicados o el resultado sigue pareciendo incorrecto. Es especialmente útil cuando:
 
@@ -63,11 +63,11 @@ Los números de capa dependen del laminador, especialmente de la altura de prime
 
 ## ¿Puedo compartir mis ajustes?
 
-Sí. Exporta paletas 2D personalizadas como `.kpal` y perfiles de filamentos de pintura automática como `.kfil`. Los perfiles antiguos `.kapp` se pueden seguir importando.
+Sí. Exporta paletas 2D personalizadas como `.kpal` y perfiles de filamentos de pintura automática como `.kfil`. Los perfiles antiguos `.kapp` se pueden seguir importando. Para compartir un diseño completo, usa **Guardar proyecto**: el archivo `.kproj` conserva la imagen, los ajustes, los filamentos de trabajo y los últimos 30 pasos de deshacer y 30 de rehacer.
 
 ## ¿Un tamaño de píxel menor sustituye a una boquilla menor?
 
-No. El tamaño de píxel define las dimensiones físicas de los píxeles. Puede crear un trazo más estrecho que la trayectoria de extrusión que puede producir la boquilla. Ajusta **Ancho de línea** en **Ajustes de impresión 3D**, usa la vista de detalles imprimibles de pintura automática y revisa el resultado laminado. Consulta [Modo 3D](3d-mode).
+No. El tamaño de píxel define las dimensiones físicas de los píxeles. Puede crear un trazo más estrecho que la trayectoria de extrusión que puede producir la boquilla. Ajusta **Ancho de línea** en **Ajustes de impresión 3D**, usa la vista de detalles imprimibles de pintura automática y revisa el resultado laminado. En 2D, la [Vista previa según el tamaño de boquilla](dedithering-cleanup#nozzle-size-preview) compara dos anchos de línea y puede fusionar las zonas demasiado estrechas con un color vecino. Consulta [Modo 3D](3d-mode).
 
 ## ¿Mi calibración sigue siendo válida con otra altura de capa?
 

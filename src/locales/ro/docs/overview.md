@@ -28,7 +28,7 @@ Kromacut oferă două fluxuri de imprimare în modul 3D.
 | Flux | Când îl folosești | Ce controlezi |
 | ---------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Manual | Vrei control direct asupra fiecărei culori din imagine. | Ordinea culorilor, grosimea fiecărei secțiuni de culoare, setările de imprimare și schimbările. |
-| Auto-paint | Vrei ca Kromacut să planifice stiva fizică de filamente. | Culorile filamentelor, distanțele de acoperire, înălțimea maximă și opțiunile optimizatorului. |
+| Auto-paint | Vrei ca Kromacut să planifice stiva fizică de filamente. | Culorile filamentelor, distanțele de acoperire, înălțimea maximă, stratul de bază, filamentul ascuns și opțiunile optimizatorului. |
 
 Modul Manual pornește de la culorile imaginii afișate în panoul **Culorile imaginii**. Auto-paint pornește de la filamentele reale și valorile lor de **distanță de acoperire (HD)**, apoi generează straturi imprimabile pentru imagine.
 
@@ -57,9 +57,10 @@ Folosește 2D pentru a pregăti imaginea și 3D pentru a planifica straturile fi
 
 Spațiul de lucru are trei zone principale:
 
-- Antetul conține documentația, comenzile pentru temă și legăturile comunității.
+- Antetul are sigla Kromacut și un buton **Setări**. Setările conțin tema, limba, legăturile spre documentație și comunitate, alegerea slicerului și opțiunile experimentale. Consultă [Comenzile din antet](settings-and-controls#header-controls).
 - Panoul din stânga conține comenzile modului curent.
-    - În **2D**, afișează ajustările, eliminarea ditheringului, cuantizarea, paletele personalizate și culorile detectate în imagine.
+    - Secțiunea **Proiect** din partea de sus salvează și deschide proiecte `.kproj` în ambele moduri.
+    - În **2D**, afișează ajustările, redimensionarea, eliminarea ditheringului, cuantizarea cu palete personalizate, culorile imaginii, pragurile de culoare și previzualizarea după diametrul duzei.
     - În **3D**, afișează setările de imprimare, comenzile Manual și Auto-paint și instrucțiunile de imprimare.
 - Previzualizarea principală afișează pânza imaginii 2D sau modelul 3D.
 

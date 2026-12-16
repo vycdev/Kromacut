@@ -14,7 +14,7 @@ La modalità multitesta riorganizza la pila stampabile scelta da [Auto-paint](au
 - Usa **Auto-paint** con almeno un filamento nell’elenco, poi attiva la **Modalità multi-testa**.
 - Scegli **2–8 teste** e una **Profondità di ricerca**, poi **Crea modello 3D**. Servono almeno due filamenti disponibili per formare una finestra utile.
 
-La modalità multitesta e **Flat Paint** si escludono a vicenda. Calibra i filamenti che possiedi davvero; vedi [Teoria della calibrazione](calibration-theory). Modalità, numero di teste e profondità di ricerca vengono ricordati tra le sessioni. Ricrea il modello dopo aver modificato i dati.
+La modalità multitesta si esclude a vicenda con **Flat Paint** e **Pile per regione**: attivarne una disattiva le altre. Calibra i filamenti che possiedi davvero; vedi [Teoria della calibrazione](calibration-theory). Modalità, numero di teste e profondità di ricerca vengono ricordati tra le sessioni. Ricrea il modello dopo aver modificato i dati.
 
 ## Sequenze e finestre
 
@@ -58,6 +58,7 @@ Dopo una creazione riuscita, l’anteprima mostra il colore simulato assegnato a
 - Prima di stampare, carica ciascun filamento elencato nella sua testa numerata. Lascia inutilizzate le teste contrassegnate come **VUOTA**.
 - A ogni punto di controllo indicato per strato, ricarica soltanto le teste contrassegnate. I carichi invariati vengono mantenuti; non ogni confine di finestra richiede una pausa.
 - Esporta in **3MF** per conservare la geometria assegnata, i colori fisici dei filamenti e le assegnazioni alle teste. Il file registra il numero di teste scelto come numero di estrusori e aggiunge marcatori di pausa **M600** ai punti di cambio del programma. Per i modelli multi-testa il menu di download offre solo 3MF, perché STL non può conservare queste assegnazioni.
+- Con un **Filamento nascosto**, il Programma delle teste lo carica su una testa libera, o su una testa il cui filamento non serve più a quegli strati, con un punto di cambio dopo di essi. Se nessuna testa è libera, gli strati nascosti mantengono il proprio filamento. Vedi [Filamento per il materiale nascosto](auto-paint#filler-for-hidden-material).
 
 ![Tre teste mantengono i filamenti invariati tra le fasi; solo i carichi modificati richiedono ricariche manuali.](02_nozzle_swap_schedule.svg)
 

@@ -80,6 +80,8 @@ Auto-paint-Einstellungen bleiben sitzungsübergreifend erhalten, darunter:
 - Linienbreite, bearbeitet unter **3D-Druckeinstellungen**, für Breitenwarnungen, die Bereinigung isolierter Punkte und Höhen-Dithering sowie die gespeicherte Auswahl **Isolierte Farbpunkte auslassen**. Diese Bereinigungsoption entfernt nicht jede Breitenwarnung und steuert nicht das Höhen-Dithering.
 - Flat Paint und dessen Auswahl für Bildseite oben ohne transparente Schicht.
 - Mehrkopfmodus, Druckkopfzahl, Suchtiefe und Farbgruppierung.
+- Stapel pro Region und Max. Filamente pro Schicht.
+- Basisschicht und Füllung. Ein gelöschtes Basisfilament fällt auf Keine zurück, eine gelöschte Füllung auf Auto.
 - Optimierungsalgorithmus und Startwert.
 - Bereichspriorität.
 

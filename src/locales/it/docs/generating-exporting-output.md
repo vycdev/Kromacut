@@ -50,6 +50,8 @@ Per **Flat Paint** è disponibile solo 3MF: un oggetto per filamento e, a faccia
 
 Anche i modelli **multi-testa** riusciti offrono solo 3MF, perché STL non può conservare le assegnazioni alle teste. Se viene creato invece un modello normale a testa singola, STL resta disponibile.
 
+Anche i modelli con **Pile per regione** offrono solo 3MF, perché ogni colore ha la propria pila e il modello contiene un oggetto per filamento. Una creazione che ha ripiegato sulla sequenza di filamenti condivisa offre ancora STL.
+
 Ogni 3MF contiene anche l'immagine 2D da cui è stato creato il modello, con le tue modifiche e i colori ridotti, come PNG senza perdita a dimensione piena in `Metadata/kromacut-source.png`. Un 3MF è un archivio ZIP: aprilo con un programma per archivi, oppure copialo e rinomina la copia in modo che finisca con `.zip`, per estrarre l'immagine. Una copia ridotta dell'immagine fa da anteprima del file, così i gestori di file che mostrano le miniature 3MF e gli slicer come Bambu Studio e quelli basati su Orca possono mostrare il disegno invece di un modello vuoto. Uno slicer che salva di nuovo il progetto può sostituire l'anteprima con un proprio rendering e omettere il PNG, quindi conserva il 3MF esportato da Kromacut se vuoi tenere l'immagine.
 
 ## Istruzioni di stampa
@@ -60,6 +62,8 @@ Il pannello fornisce:
 - **Inizia con il colore**.
 - **Piano cambi colore** con numeri di strato e altezze approssimative.
 - **Copia** per tutto il piano in testo semplice.
+- Un riquadro **Strato di base** che indica il filamento della base, quando Auto-paint usa uno [strato di base](auto-paint#base-layer).
+- Un riquadro **Filamento nascosto** che indica il filamento nascosto, quando Auto-paint usa un [filamento nascosto](auto-paint#filler-for-hidden-material). Nel 3MF il suo oggetto si chiama Filler, oppure condivide un oggetto con un filamento visibile dello stesso tipo.
 
 Usa il piano accanto all’anteprima dello slicer. I numeri dipendono da **Altezza strato** e **Primo strato**: mantieni coerenza.
 
@@ -70,6 +74,8 @@ Usa il piano accanto all’anteprima dello slicer. I numeri dipendono da **Altez
 L’altezza approssimativa richiede attenzione: Manuale mostra Z superiore del nuovo strato, Auto-paint il confine del cambio. Usa numero e transizione reale nello slicing, non solo un valore Z simile. Gli slicer possono etichettare diversamente strato selezionato e punto d’inserimento.
 
 Flat Paint non ha piano manuale. Il pannello riassume il flusso multimateriale: assegna oggetti ai filamenti, usa trasparente e capovolgi la stampa predefinita, oppure stampa a faccia in su senza supporto. Nessuna disposizione va specchiata nello slicer.
+
+Anche con **Pile per regione** non c’è un piano dei cambi: esporta in 3MF, assegna ogni oggetto al suo filamento (serve AMS o cambio utensile) e stampalo a faccia in su senza specchiarlo.
 
 Con la **Modalità multi-testa**, una creazione riuscita mostra il **Programma delle teste** al posto del colore iniziale e del piano dei cambi: prima di stampare carica i filamenti elencati nelle rispettive teste numerate, lascia inutilizzate le teste contrassegnate come **VUOTA** e a ogni punto di controllo di strato ricarica solo le teste indicate. Se la creazione ha ripiegato su un modello a testa singola, compaiono invece il normale colore iniziale e il piano dei cambi. Vedi [Stampa multitesta](multi-head-printing#head-schedule-and-export).
 

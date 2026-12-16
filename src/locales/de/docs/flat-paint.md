@@ -43,6 +43,8 @@ Aktiviere diese Option, um den transparenten Träger zu entfernen:
 
 Diese Anordnungen haben unterschiedliche Geometrie. Klicke nach dem Umschalten erneut auf **3D-Modell erstellen**. Das Umdrehen eines alten Exports wandelt ihn nicht in die andere Anordnung um.
 
+Mit einer **Basisschicht** ist die Basis mit der Bildseite nach oben die unterste Schicht und mit der Bildseite nach unten die Rückseite der Platte, die zuletzt gedruckt wird. Mit einer **Füllung** können die verdeckten unteren Schichten jeder Farbe und die Hinterfüllung hinter kürzeren Säulen im Füllfilament gedruckt werden, als weiteres Objekt namens Filler, außer dieses Filament druckt auch sichtbare Schichten. Siehe [Basisschicht](auto-paint#base-layer) und [Füllung für verdecktes Material](auto-paint#filler-for-hidden-material).
+
 ## Vergleich der Abläufe
 
 | Arbeitsablauf | Betrachtungsseite | Geometrie | Zuweisung im Slicer |

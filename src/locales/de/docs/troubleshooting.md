@@ -67,7 +67,7 @@ Prüfe die Zeile **Erscheinungsmodell** gesondert. Ein hoher Gesamtwert garantie
 
 ## Ein Schalter hat einen anderen ausgeschaltet
 
-**Farbtrennung erhalten** und **Höhen-Dithering** schließen sich weiterhin aus, da sie Quellfarben unterschiedlich auf druckbare Höhen abbilden. **Glatte Vernetzung** und **Flat Paint** lassen sich gemeinsam verwenden; baue nach Änderungen neu. Siehe [Flat Paint](flat-paint) und [Auto-paint](auto-paint).
+**Farbtrennung erhalten** und **Höhen-Dithering** schließen sich weiterhin aus, da sie Quellfarben unterschiedlich auf druckbare Höhen abbilden. **Flat Paint** und **Mehrkopfmodus** schalten sich gegenseitig aus, ebenso **Mehrkopfmodus** und **Stapel pro Region**. Das Ausschalten von **Verbesserte Farbabstimmung** schaltet auch **Farbtrennung erhalten** und **Höhen-Dithering** aus. **Glatte Vernetzung** und **Flat Paint** lassen sich gemeinsam verwenden; baue nach Änderungen neu. Siehe [Flat Paint](flat-paint) und [Auto-paint](auto-paint).
 
 ## Die Farbtrennung findet kein Ergebnis
 
@@ -115,7 +115,7 @@ Ein Hinweis, dass ein normales Einkopfmodell erstellt wurde, bedeutet: Die Mehrk
 
 ## Zuschnitt oder Bildbearbeitung gingen zu weit
 
-Nutze **Rückgängig**. Mit Wiederholen kannst du zu weit zurückgenommene Schritte wiederherstellen.
+Nutze **Rückgängig**. Mit Wiederholen kannst du zu weit zurückgenommene Schritte wiederherstellen. Rückgängig geht nicht über das Laden eines neuen Bildes oder des Beispiels hinaus zurück, weil das ein neues Projekt startet; um frühere Arbeit zurückzuholen, öffne das gespeicherte `.kproj`-Projekt.
 
 ## Die App ist abgestürzt oder wurde neu geladen
 

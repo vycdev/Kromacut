@@ -13,7 +13,7 @@ Distanța de acoperire, sau **HD**, este parametrul de opacitate la iluminare fr
 
 Un HD mai mic înseamnă un filament mai opac, care acoperă în mai puține straturi. Un HD mai mare înseamnă un filament mai translucid, care are nevoie de mai multă grosime.
 
-HD înlocuiește Distanța de transmisie (TD) afișată în versiunile anterioare. Poți introduce un TD convențional pentru retroiluminare/litofanie prin butonul de conversie de pe rândul filamentului. Kromacut îl înmulțește cu 0,1 pentru o estimare inițială a HD; conversia nu reprezintă o nouă măsurătoare fizică. Consultă [Fluxuri de calibrare](calibration-workflows).
+HD înlocuiește Distanța de transmisie (TD) afișată în versiunile anterioare. Poți introduce un TD convențional pentru retroiluminare/litofanie dând clic pe cipul de stare al filamentului și alegând **Convertește din TD…**. Kromacut îl înmulțește cu 0,1 pentru o estimare inițială a HD; conversia nu reprezintă o nouă măsurătoare fizică. Consultă [Fluxuri de calibrare](calibration-workflows).
 
 ## Să folosesc Manual sau Auto-paint?
 
@@ -23,7 +23,7 @@ Folosește **Auto-paint** când ai culorile filamentelor reale și valorile dist
 
 ## Trebuie să calibrez filamentele?
 
-Poți începe cu distanțe de acoperire estimate. Valorile publicate ale Distanței de transmisie pentru exact filamentul pe care îl ai pot oferi și ele un punct de pornire: introdu-le prin butonul de conversie, nu direct în câmpul HD.
+Poți începe cu distanțe de acoperire estimate. Valorile publicate ale Distanței de transmisie pentru exact filamentul pe care îl ai pot oferi și ele un punct de pornire: introdu-le cu **Convertește din TD…** din meniul cipului de stare al filamentului, nu direct în câmpul HD.
 
 Calibrarea îmbunătățește de obicei rezultatele Auto-paint, mai ales când nu există valori publicate sau rezultatul arată încă greșit. Calibrarea este deosebit de utilă când:
 
@@ -63,11 +63,11 @@ Numerele straturilor depind de comportamentul slicerului, în special de înăl�
 
 ## Pot partaja setările?
 
-Da. Exportă paletele 2D personalizate ca fișiere `.kpal` și profilurile de filamente Auto-paint ca fișiere `.kfil`. Fișierele mai vechi de profil `.kapp` pot fi importate în continuare.
+Da. Exportă paletele 2D personalizate ca fișiere `.kpal` și profilurile de filamente Auto-paint ca fișiere `.kfil`. Fișierele mai vechi de profil `.kapp` pot fi importate în continuare. Pentru a partaja un design întreg, folosește **Salvează proiectul**: fișierul `.kproj` păstrează imaginea, setările, filamentele de lucru și ultimii 30 de pași de anulare și 30 de pași de refacere.
 
 ## O dimensiune mai mică a pixelului înlocuiește o duză mai mică?
 
-Nu. Dimensiunea pixelului stabilește dimensiunea fizică a pixelilor imaginii. Poate face o linie mai îngustă decât traseul de extrudare pe care îl poate produce duza. Setează **Lățimea liniei** în **Setări de imprimare 3D**, folosește previzualizarea detaliilor imprimabile din Auto-paint și inspectează rezultatul feliat. Consultă [Modul 3D](3d-mode).
+Nu. Dimensiunea pixelului stabilește dimensiunea fizică a pixelilor imaginii. Poate face o linie mai îngustă decât traseul de extrudare pe care îl poate produce duza. Setează **Lățimea liniei** în **Setări de imprimare 3D**, folosește previzualizarea detaliilor imprimabile din Auto-paint și inspectează rezultatul feliat. În 2D, cardul [Previzualizare după diametrul duzei](dedithering-cleanup#nozzle-size-preview) compară două lățimi de linie și poate da zonelor prea înguste o culoare vecină. Consultă [Modul 3D](3d-mode).
 
 ## Calibrarea mea se aplică și la altă înălțime de strat?
 

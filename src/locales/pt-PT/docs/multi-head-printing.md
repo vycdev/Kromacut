@@ -14,7 +14,7 @@ O modo multicabeças reorganiza o empilhamento imprimível escolhido pelo [Auto-
 - Usa **Auto-paint** com pelo menos um filamento na lista e ativa o **Modo multicabeças**.
 - Escolhe **2–8 cabeças** e uma **Profundidade da pesquisa**, depois **Criar modelo 3D**. A análise precisa de pelo menos dois filamentos disponíveis para formar uma janela útil.
 
-O modo multicabeças e **Flat Paint** excluem-se mutuamente. Calibra os filamentos que realmente tens; consulta [Teoria da calibração](calibration-theory). O modo, o número de cabeças e a profundidade da pesquisa são guardados entre sessões. Cria novamente o modelo após alterares os dados.
+O modo multicabeças exclui-se mutuamente com **Pintura plana** e **Pilhas por região**: ativar uma destas opções desativa as outras. Calibra os filamentos que realmente tens; consulta [Teoria da calibração](calibration-theory). O modo, o número de cabeças e a profundidade da pesquisa são guardados entre sessões. Cria novamente o modelo após alterares os dados.
 
 ## Sequências e janelas
 
@@ -58,6 +58,7 @@ Após uma criação bem-sucedida, a pré-visualização mostra a cor simulada at
 - Antes de imprimir, carrega cada filamento indicado na respetiva cabeça numerada. Deixa as cabeças assinaladas como **VAZIA** sem utilização.
 - Em cada ponto de controlo de camada indicado, recarrega apenas as cabeças assinaladas. As cargas inalteradas são mantidas; nem todos os limites de janela exigem uma pausa.
 - Exporta em **3MF** para preservar a geometria distribuída, as cores físicas dos filamentos e as atribuições às cabeças. O ficheiro regista o número de cabeças escolhido como número de extrusores e adiciona marcadores de pausa **M600** nos pontos de mudança do plano. Para modelos multicabeças, o menu de transferência só oferece 3MF, porque o STL não consegue preservar estas atribuições.
+- Com um **Filamento oculto**, o plano das cabeças carrega-o numa cabeça livre, ou numa cabeça de cujo filamento essas camadas já não precisam, com um ponto de troca depois delas. Se nenhuma cabeça estiver livre, as camadas ocultas mantêm o seu filamento. Consulta [Filamento para material oculto](auto-paint#filler-for-hidden-material).
 
 ![Três cabeças mantêm os filamentos inalterados entre fases; apenas as cargas modificadas exigem recargas manuais.](02_nozzle_swap_schedule.svg)
 

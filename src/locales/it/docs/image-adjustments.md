@@ -41,7 +41,7 @@ Luci/Ombre coprono gamme più ampie di Bianchi/Neri. Si sovrappongono: un pixel 
 | Tinta | −100 a +100 | Aggiunge verde. | Aggiunge magenta aumentando rosso/blu e riducendo verde. | Corregge o introduce dominante; non è un profilo fotocamera misurato. |
 | Chiarezza | −100 a +100 | Ammorbidisce contrasto locale. | Accentua contrasto e bordi locali. | Può creare colori di bordo/aloni da quantizzare. Non recupera dettaglio né allarga linee. |
 
-Tranne Esposizione e Tonalità, i passi sono interi. Alfa rimane invariato. La quantizzazione invece rende opachi i pixel parzialmente trasparenti.
+Tranne Esposizione, che si sposta a passi di 0,01, i cursori usano passi interi. Alfa rimane invariato. La quantizzazione invece rende opachi i pixel parzialmente trasparenti.
 
 ## Anteprima e applicazione
 
@@ -57,6 +57,7 @@ La distinzione conta:
 - **Colori dell’immagine** descrive pixel sottostanti: i campioni non seguono l’anteprima live.
 - I ritocchi modificano la sorgente; regolazioni attive si riapplicano sopra.
 - Rimuovi dithering legge l’immagine regolata. Incorpora prima per non lasciare effetti attivi sul risultato elaborato.
+- Anche **Applica soglie** e **Unisci zone strette** leggono l’immagine regolata, poi incorporano le regolazioni e azzerano i cursori, come fa **Applica**.
 
 La sequenza affidabile è **anteprima regolazioni → applica → quantizza → controlla/pulisci → genera 3D**. Ritaglia e ridimensiona prima quando possibile.
 

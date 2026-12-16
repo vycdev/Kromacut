@@ -61,7 +61,7 @@ As evidências de aparência pertencem a uma configuração exata. Enquanto houv
 
 ## Correspondência normal
 
-Com **Correspondência de cor melhorada desligada**, os filamentos ordenam-se do escuro ao claro por luminância e calculam-se transições, não pela ordem de adição. O mapeamento de alturas usa também luminância: normaliza brilho entre píxeis não transparentes mais escuro e mais claro, coloca esse intervalo entre fundação e topo e ajusta a camadas imprimíveis. Matizes diferentes com igual brilho podem receber a mesma altura independentemente da cor. Repetições, separação, pontilhamento e otimizador ficam inativos.
+Com **Correspondência de cor melhorada desligada**, os filamentos ordenam-se do escuro ao claro por luminância e calculam-se transições, não pela ordem de adição. O mapeamento de alturas usa também luminância: normaliza brilho entre píxeis não transparentes mais escuro e mais claro, coloca esse intervalo entre fundação e topo e ajusta a camadas imprimíveis. Com uma **Camada de base**, os píxeis mais escuros vão para a superfície prevista mais escura e não para a base descoberta, que pode ser mais clara. Matizes diferentes com igual brilho podem receber a mesma altura independentemente da cor. Repetições, separação, pontilhamento e otimizador ficam inativos.
 
 Use esta base simples para relevo guiado por brilho. A correspondência melhorada considera cor na sequência e atribuição de alturas, sendo adequada quando importam diferenças de matiz.
 
@@ -75,7 +75,7 @@ Um limite entre fronteiras válidas arredonda para baixo. Se as transições nor
 
 _Esquema. As faixas representam sequências de materiais, não misturas previstas._
 
-A fundação tem de atingir cerca de 95% de opacidade em cada canal RGB modelado. Um limite insuficiente rejeita em vez de tratar suporte translúcido como opaco. Aumente o limite ou use um filamento adequado à fundação com HD menor.
+Sem uma **Camada de base**, a fundação tem de atingir cerca de 95% de opacidade em cada canal RGB modelado. Um limite insuficiente rejeita em vez de tratar suporte translúcido como opaco. Aumente o limite ou use um filamento adequado à fundação com HD menor. Com uma base, a primeira cor pode ficar fina e deixar a base transparecer, e a Altura máxima inclui a base.
 
 A compressão pode eliminar cores intermédias úteis. Não é uma escala uniforme da mesma imagem. Em **Pintura plana**, o suporte é geometria adicional e a primeira camada difere do relevo. Verifique dimensões completas em **Modelo** e no laminador; Altura máxima não inclui a espessura do suporte.
 
@@ -235,7 +235,7 @@ Ative **Pilhas por região** para dar a cada cor da imagem a sua própria pilha 
 
 ## Camada de base
 
-Em **Base**, **Camada de base** adiciona uma primeira camada de um filamento do teu perfil sob todo o modelo, por exemplo um verso preto ou branco uniforme. A base tem a espessura de uma **Primeira camada**. O Auto-paint planeia as suas próprias cores por cima: a primeira cor já não tem de ser uma fundação opaca, por isso a base pode transparecer através das camadas finas, e as cores previstas têm isso em conta. **Nenhuma** não adiciona base, como antes. Se eliminares o filamento da base do perfil, a escolha volta a Nenhuma.
+Em **Base**, **Camada de base** adiciona uma primeira camada de um filamento do teu perfil sob todo o modelo, por exemplo um verso preto ou branco uniforme. A base tem a espessura de uma primeira camada, com a altura de **Primeira camada** com que o modelo é criado; na Pintura plana virada para baixo, é arredondada para cima para camadas normais inteiras. O Auto-paint planeia as suas próprias cores por cima: a primeira cor já não tem de ser uma fundação opaca, por isso a base pode transparecer através das camadas finas, e as cores previstas têm isso em conta. **Nenhuma** não adiciona base, como antes. Se eliminares o filamento da base do perfil, a escolha volta a Nenhuma.
 
 - Escolher o filamento com que o Auto-paint começaria de qualquer forma não muda nada, porque esse filamento já é a fundação.
 - A base funciona com todos os métodos de impressão do Auto-paint. Com a sequência de trocas partilhada, a impressão começa no filamento da base. Na Pintura plana virada para cima é a camada de baixo, e na Pintura plana virada para baixo é o verso da placa, impresso por último. As pilhas por região e o modo multicabeças mantêm-na como primeira camada de cada cor.
@@ -249,7 +249,7 @@ Mudar a base volta a executar o Auto-paint, por isso os resultados são atualiza
 No interior de uma impressão, as camadas de cima podem esconder totalmente o material. Em **Filamento oculto**, **Material oculto** imprime esse material com outro filamento do seu perfil, por exemplo um barato ou abundante. O Kromacut só considera o material oculto se esse filamento não mudar nenhuma cor prevista mais de ΔE 1, por isso uma base escura fina sobre um filamento oculto claro fica como está. **Auto** mantém a base e o fundo como antes, tal como escolher o filamento da base.
 
 - Na Pintura plana e com pilhas por região, o filamento oculto imprime as camadas inferiores ocultas de cada cor e o fundo sob as colunas mais curtas. É mais um objeto de filamento, chamado Filler, a menos que o mesmo filamento imprima também camadas visíveis.
-- Com a sequência de trocas partilhada só podem mudar as camadas ocultas sob todas as cores, por isso normalmente nada fica oculto. Quando fica, a impressão começa com o filamento oculto e troca depois para a base.
+- Com a sequência de trocas partilhada só podem mudar as camadas ocultas sob todas as cores, por isso normalmente nada fica oculto. Quando fica, a impressão começa com o filamento oculto, a seguir à camada de base, se estiver definida, e troca depois para a base.
 - No modo multicabeças, o filamento oculto vai para uma cabeça livre. Sem cabeça livre, vai para uma cabeça cujo filamento essas camadas já não precisam, e o plano das cabeças acrescenta um ponto de troca depois dessas camadas. Se não sobrar nenhuma cabeça livre, essas camadas mantêm o seu próprio filamento, e a linha sob a opção indica-o.
 - A linha sob a opção mostra que parte do modelo o filamento oculto imprime e quantas trocas ou trocas de ferramenta acrescenta ou poupa. Também avisa quando uma camada tem mais filamentos do que **Máx. de filamentos por camada**.
 
@@ -265,6 +265,6 @@ Após criar o modelo com sucesso, segue o plano das cabeças nas instruções de
 
 Se a análise falhar ou não encontrar uma disposição utilizável que melhore o resultado, é criado o modelo normal de uma só cabeça e são apresentadas a cor inicial, as instruções de mudança de cor e uma notificação. Alterar a imagem cancela a análise pendente; cria novamente o modelo para a nova imagem.
 
-Para sequências, janelas, profundidade da pesquisa e o processo completo, consulta [Impressão multicabeças](multi-head-printing).
+As impressões de calibração usam o mesmo número de cabeças enquanto o modo multicabeças estiver ativo; consulta [Fluxos de calibração](calibration-workflows). Para sequências, janelas, profundidade da pesquisa e o processo completo, consulta [Impressão multicabeças](multi-head-printing).
 
 Seguinte: [Pintura plana](flat-paint), [Fluxos de calibração](calibration-workflows) ou [Geração e exportação](generating-exporting-output).

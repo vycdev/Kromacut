@@ -103,7 +103,7 @@ Le maillage lissé fonctionne aussi avec la [Peinture à plat](flat-paint). Les 
 
 La peinture automatique accepte les couleurs réelles de filament et leur **Distance de masquage (HD)**, prédit les mélanges et associe les couleurs de l’image à des hauteurs imprimables. Consultez [Commandes de peinture automatique](auto-paint) pour toutes les commandes de filaments, correspondance, détail et confiance.
 
-La carte regroupe ses réglages sous **Filaments**, **Taille**, **Correspondance des couleurs**, **Méthode d’impression** et **Optimiseur**. Survolez ou touchez le ⓘ à côté d’un réglage pour afficher une courte explication.
+La carte regroupe ses réglages sous **Filaments**, **Taille**, **Correspondance des couleurs**, **Méthode d’impression**, **Base**, **Filament caché** et **Optimiseur**. Survolez ou touchez le ⓘ à côté d’un réglage pour afficher une courte explication.
 
 ## Étalonner la distance de masquage des filaments
 
@@ -115,11 +115,11 @@ Les profils conservent des jeux nommés de filaments et les observations compati
 
 ### Modèles
 
-Profils de filament non officiels. Vérifiez les couleurs avec vos bobines. [Modèles](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
+Choisissez **Bambu Lab PLA Basic** pour des couleurs de référence ou **Snapmaker U1 · SnapSpeed PLA** pour des empilements mesurés à 0,08 mm. Consultez [Modèles](auto-paint#templates) pour l’étalonnage et les copies modifiables.
 
 ## Hauteur maximale
 
-La limite raccourcit les transitions de peinture automatique sur des frontières de couche valides, mais ne peut pas retirer la fondation opaque. Consultez [Hauteur maximale](auto-paint#max-height), notamment la réserve concernant le support de peinture à plat.
+La limite raccourcit les transitions de peinture automatique sur des frontières de couche valides, mais ne peut pas retirer la fondation opaque, sauf si une **Couche de base** est définie. Consultez [Hauteur maximale](auto-paint#max-height), notamment la réserve concernant le support de peinture à plat.
 
 ## Détails imprimables
 

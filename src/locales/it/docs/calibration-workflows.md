@@ -84,7 +84,7 @@ Osserva il cuneo stampato con la faccia rivolta verso l’alto sotto l’illumin
 - **Corrispondenza:** inserisci il numero della prima tacca che appare identica alla striscia. È il numero di strati di filamento aggiunti nella tacca, non il numero assoluto dello strato della stampante.
 - **Fusione (facoltativa):** inserisci l’ultima tacca che appariva ancora diversa da quella precedente. Questo verifica la curva adattata; non è una seconda misura di opacità obbligatoria. Un valore di fusione successivo a Corrispondenza genera un avviso.
 - **Campioni previsti / HD / affidabilità / diagnostica:** mostrano il risultato dedotto dalle tue letture. Sono informazioni di riscontro, non misure aggiuntive da fornire.
-- **Salva calibrazione:** applica le misure complete e utilizzabili dei filamenti. Un filamento vuoto è **Non inserito** e resta invariato. Un filamento Accurata compilato parzialmente è **Non verrà salvato** finché ogni base scelta non ha un valore di Corrispondenza. Puoi salvare gli altri filamenti completi senza terminare tutta la scheda.
+- **Salva calibrazione** (mostrato come **Salva N di M** quando alcuni filamenti vengono saltati): applica le misure complete e utilizzabili dei filamenti. Un filamento vuoto è **Non inserito** e resta invariato. Un filamento Accurata compilato parzialmente è **Non verrà salvato** finché ogni base scelta non ha un valore di Corrispondenza. Puoi salvare gli altri filamenti completi senza terminare tutta la scheda.
 
 Se anche l’ultima tacca differisce dalla striscia, non dichiararla corrispondente solo per finire: crea un cuneo più lungo. Se la prima tacca corrisponde già, un’altezza di strato minore e stampabile o una base più contrastante possono rendere la misura più informativa. Le letture agli estremi dell’intervallo disponibile hanno un’affidabilità minore.
 
@@ -163,7 +163,7 @@ Salva prima un profilo con nome e senza modifiche. Imposta l’**Altezza strato*
 
 | Controllo | Effetto sulla tavola |
 | --- | --- |
-| Campioni dei filamenti | Seleziona 2–8 filamenti nell’ordine del profilo. Solo questi materiali forniscono gli strati delle ricette. |
+| Campioni dei filamenti | Seleziona 2–8 filamenti nell’ordine del profilo, al massimo uno per testa in modalità multi-testa. Solo questi materiali forniscono gli strati delle ricette. |
 | Spessore colore massimo (mm) | Limita la regione colore sopra la base di un solo strato. Viene arrotondato per difetto a strati di stampa regolari interi, da 1 a 64 strati. A 0,04 mm, un limite di 0,40 mm consente ricette fino a 10 strati. |
 | Celle massime | Limita il numero di ricette: 64, 144, 256, 400, 625, 1.024, 1.296, 1.600 o 2.025. Una tavola più grande campiona più ricette ma usa più area del piano e tempo di stampa. |
 | Budget dei cambi di materiale previsti | Limita la stima dei cambi di materiale del pianificatore, compresi i riferimenti agli angoli. Scegli 40–640 cambi o Nessun limite di pianificazione. Non è una stima della durata né una garanzia sul numero finale di cambi dello slicer. |

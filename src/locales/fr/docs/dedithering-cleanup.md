@@ -2,7 +2,7 @@
 title: Détramage et nettoyage
 slug: dedithering-cleanup
 order: 50
-description: Nettoyage du voisinage par couleurs exactes et effets sur les points isolés, les bords, la transparence et les îlots imprimables.
+description: Détramage, nettoyage des couleurs et aperçu selon la taille de buse avec fusion des zones étroites, et leurs effets sur les points isolés, les bords, la transparence et les détails imprimables.
 ---
 
 # Détramage et nettoyage
@@ -83,13 +83,13 @@ Choisissez une **Règle de fusion** :
 
 Seules les zones ambre changent. Les zones roses ne touchent aucune couleur plus large et restent telles quelles. Les couleurs ne franchissent jamais un espace transparent, et la transparence elle-même ne change jamais. La fusion s'exécute une seule fois : une zone étroite qui ne touche que d'autres zones étroites reste en place, même si sa voisine a été fusionnée ; la relancer peut donc fusionner un peu plus. La même image avec les mêmes réglages donne toujours le même résultat.
 
-La fusion agit sur chaque pixel de l'image, avec les réglages en direct intégrés, comme le fait **Appliquer** dans le panneau Réglages. C'est une seule étape **Annuler**, et elle attend la fin de la quantification, du détramage ou de toute autre modification de l'image. Les grandes images sont prévisualisées à taille réduite : le résultat peut donc différer légèrement de la vue **Fusionné**. Les images de plus de 16,8 mégapixels (4096 × 4096), marges transparentes comprises, ne peuvent pas être fusionnées : réduisez-les d'abord avec **Redimensionner l’image**.
+La fusion agit sur chaque pixel de l'image, avec les réglages en direct intégrés, comme le fait **Appliquer** dans le panneau Réglages. C'est une seule étape **Annuler**, et elle attend la fin de la quantification, du détramage ou de toute autre modification de l'image. Les grandes images sont prévisualisées à taille réduite : le résultat peut donc différer légèrement de la vue **Fusionné**. Les images de plus de 16,8 mégapixels (4096 × 4096), marges transparentes comprises, ne peuvent pas être fusionnées : réduisez-les d'abord avec **Redimensionner l’image**, avec la méthode **Net** si les couleurs sont déjà réduites.
 
 ## Effet sur l’impression
 
 Retirer les pixels isolés d’une autre couleur peut supprimer de minuscules îlots, mais aussi des détails voulus. L’alpha participe au vote : le détramage peut donc élargir ou réduire la silhouette et ouvrir ou fermer des trous.
 
-Il travaille en **pixels de l’image**, pas en millimètres. Un détail de trois pixels à 0,1 mm/pixel mesure 0,3 mm avant les décisions ultérieures de maillage ou de découpe. Le détramage n’a pas de paramètre de diamètre de buse. Utilisez les [commandes de détails imprimables en 3D](3d-mode) et l’aperçu du logiciel de découpe pour vérifier les détails physiques.
+Il travaille en **pixels de l’image**, pas en millimètres. Un détail de trois pixels à 0,1 mm/pixel mesure 0,3 mm avant les décisions ultérieures de maillage ou de découpe. Le détramage n’a pas de paramètre de diamètre de buse. Utilisez l’[Aperçu selon la taille de buse](#nozzle-size-preview), les [commandes de détails imprimables en 3D](3d-mode#printable-detail) et l’aperçu de votre logiciel de découpe pour vérifier les détails physiques.
 
 ## Détramage et tramage de hauteur
 

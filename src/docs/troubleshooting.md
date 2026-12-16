@@ -67,7 +67,7 @@ Check the **Appearance model** row separately. A high summary score does not gua
 
 ## A Toggle Turned Another Toggle Off
 
-**Preserve color separation** and **Height dithering** are intentionally exclusive because they assign source colors to printable heights differently. **Smooth Meshing** and **Flat Paint** can be used together; rebuild after changing either setting. See [Flat Paint](flat-paint) and [Auto-paint](auto-paint).
+**Preserve color separation** and **Height dithering** are intentionally exclusive because they assign source colors to printable heights differently. **Flat Paint** and **Multi-head mode** turn each other off, as do **Multi-head mode** and **Per-region stacks**. Turning off **Enhanced color matching** also turns off **Preserve color separation** and **Height dithering**. **Smooth Meshing** and **Flat Paint** can be used together; rebuild after changing either setting. See [Flat Paint](flat-paint) and [Auto-paint](auto-paint).
 
 ## Color Separation Cannot Find A Result
 
@@ -115,7 +115,7 @@ A notice saying that a normal single-head model was built means that multi-head 
 
 ## Crop Or Image Edits Went Too Far
 
-Use **Undo**. Redo is available if you undo too far.
+Use **Undo**. Redo is available if you undo too far. Undo does not go back past loading a new image or the sample, because that starts a new project; to get earlier work back, open the `.kproj` project you saved.
 
 ## The App Crashed Or Reloaded
 

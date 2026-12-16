@@ -14,7 +14,7 @@ Der Mehrkopfmodus ordnet den von [Auto-paint](auto-paint) gewählten druckbaren 
 - Verwende **Auto-paint** mit mindestens einem Filament in der Liste und aktiviere den **Mehrkopfmodus**.
 - Wähle **2–8 Druckköpfe** und eine **Suchtiefe**, dann **3D-Modell erstellen**. Für ein sinnvolles Fenster benötigt die Analyse mindestens zwei verfügbare Filamente.
 
-Mehrkopfmodus und **Flat Paint** schließen sich aus. Kalibriere die tatsächlich vorhandenen Filamente; siehe [Kalibrierungstheorie](calibration-theory). Modus, Druckkopfzahl und Suchtiefe bleiben zwischen Sitzungen gespeichert. Erstelle das Modell nach geänderten Eingaben erneut.
+Der Mehrkopfmodus schließt **Flat Paint** und **Stapel pro Region** aus: Wird einer davon eingeschaltet, werden die anderen ausgeschaltet. Kalibriere die tatsächlich vorhandenen Filamente; siehe [Kalibrierungstheorie](calibration-theory). Modus, Druckkopfzahl und Suchtiefe bleiben zwischen Sitzungen gespeichert. Erstelle das Modell nach geänderten Eingaben erneut.
 
 ## Abschnitte und Fenster
 
@@ -58,6 +58,7 @@ Nach erfolgreicher Erstellung zeigt die Vorschau die zugewiesene simulierte Farb
 - Lade vor dem Druck jedes aufgeführte Filament in seinen nummerierten Druckkopf. Als **LEER** markierte Köpfe bleiben unbenutzt.
 - Lade an jedem aufgeführten Schichtkontrollpunkt nur die markierten Köpfe neu. Unveränderte Belegungen bleiben erhalten; nicht jede Fenstergrenze braucht eine Pause.
 - Exportiere als **3MF**, um zugewiesene Geometrie, physische Filamentfarben und Druckkopfzuweisungen zu erhalten. Die Datei speichert die gewählte Druckkopfzahl als Extruderzahl und fügt **M600**-Pausenmarkierungen an den Wechselpunkten des Plans ein. Für Mehrkopfmodelle bietet das Downloadmenü nur 3MF an, weil STL diese Zuweisungen nicht speichern kann.
+- Mit einer **Füllung** lädt der Druckkopfplan sie auf einen freien Kopf oder auf einen Kopf, dessen Filament diese Schichten nicht mehr brauchen, mit einem Wechselpunkt danach. Ist kein Kopf frei, behalten die verdeckten Schichten ihr Filament. Siehe [Füllung für verdecktes Material](auto-paint#filler-for-hidden-material).
 
 ![Drei Köpfe behalten unveränderte Filamente zwischen Phasen; nur geänderte Belegungen erfordern manuelles Nachladen.](02_nozzle_swap_schedule.svg)
 

@@ -67,7 +67,7 @@ Verifica separatamente **Modello di aspetto**. Un punteggio alto non garantisce 
 
 ## Un interruttore ne ha spento un altro
 
-**Mantieni separazione dei colori** e **Dithering dell’altezza** restano esclusivi perché assegnano i colori sorgente alle altezze stampabili in modi diversi. **Mesh levigata** e **Flat Paint** possono essere usati insieme; ricrea il modello dopo ogni modifica. Vedi [Flat Paint](flat-paint) e [Auto-paint](auto-paint).
+**Mantieni separazione dei colori** e **Dithering dell’altezza** restano esclusivi perché assegnano i colori sorgente alle altezze stampabili in modi diversi. **Flat Paint** e **Modalità multi-testa** si disattivano a vicenda, come **Modalità multi-testa** e **Pile per regione**. Disattivare **Corrispondenza colori avanzata** disattiva anche **Mantieni separazione dei colori** e **Dithering dell’altezza**. **Mesh levigata** e **Flat Paint** possono essere usati insieme; ricrea il modello dopo ogni modifica. Vedi [Flat Paint](flat-paint) e [Auto-paint](auto-paint).
 
 ## La separazione colori non trova risultati
 
@@ -115,7 +115,7 @@ Un avviso che indica la creazione di un normale modello a testa singola signific
 
 ## Ritaglio o modifiche eccessive
 
-Usa **Annulla**. Ripeti è disponibile se annulli troppo.
+Usa **Annulla**. Ripeti è disponibile se annulli troppo. Annulla non torna oltre il caricamento di una nuova immagine o dell’esempio, perché questo avvia un nuovo progetto; per recuperare il lavoro precedente, apri il progetto `.kproj` che hai salvato.
 
 ## L’app si è chiusa per errore o è stata ricaricata
 

@@ -2,7 +2,7 @@
 title: Rasterglättung und Bereinigung
 slug: dedithering-cleanup
 order: 50
-description: Nachbarschaftsbereinigung nach exakter Farbe und ihre Auswirkungen auf Punkte, Kanten, Transparenz und druckbare Inseln.
+description: Rasterglättung, Farbbereinigung und die Düsengrößen-Vorschau mit dem Verschmelzen schmaler Bereiche sowie ihre Auswirkungen auf Punkte, Kanten, Transparenz und druckbare Details.
 ---
 
 # Rasterglättung und Bereinigung
@@ -83,13 +83,13 @@ Wähle eine **Verschmelzungsregel**:
 
 Nur bernsteinfarbene Bereiche ändern sich. Rosa Bereiche berühren keine breitere Farbe und bleiben unverändert. Farben springen nie über eine transparente Lücke, und die Transparenz selbst ändert sich nie. Das Verschmelzen läuft einmal: Ein schmaler Bereich, der nur andere schmale Bereiche berührt, bleibt bestehen, auch wenn sein Nachbar verschmolzen wurde; ein weiterer Durchlauf kann also noch etwas mehr verschmelzen. Dasselbe Bild mit denselben Einstellungen ergibt immer dasselbe Ergebnis.
 
-Das Verschmelzen arbeitet mit jedem Pixel des Bildes und rechnet aktive Anpassungen ein, so wie **Anwenden** in den Bildanpassungen. Es ist ein einzelner Schritt für **Rückgängig** und wartet, bis Quantisierung, Raster glätten oder eine andere Bildbearbeitung abgeschlossen ist. Große Bilder werden in der Vorschau verkleinert dargestellt, daher kann das Ergebnis leicht von der Ansicht **Verschmolzen** abweichen. Bilder über 16,8 Megapixel (4096 × 4096), transparente Ränder eingeschlossen, können nicht verschmolzen werden: Verkleinere sie zuerst mit **Bild skalieren**.
+Das Verschmelzen arbeitet mit jedem Pixel des Bildes und rechnet aktive Anpassungen ein, so wie **Anwenden** in den Bildanpassungen. Es ist ein einzelner Schritt für **Rückgängig** und wartet, bis Quantisierung, Raster glätten oder eine andere Bildbearbeitung abgeschlossen ist. Große Bilder werden in der Vorschau verkleinert dargestellt, daher kann das Ergebnis leicht von der Ansicht **Verschmolzen** abweichen. Bilder über 16,8 Megapixel (4096 × 4096), transparente Ränder eingeschlossen, können nicht verschmolzen werden: Verkleinere sie zuerst mit **Bild skalieren**, mit der Methode **Scharf**, wenn die Farben bereits reduziert sind.
 
 ## Auswirkungen auf den Druck
 
 Das Entfernen vereinzelter andersfarbiger Pixel kann winzige Farbinseln beseitigen, aber auch gewünschte Details entfernen. Alpha nimmt an der Abstimmung teil. Die Rasterglättung kann deshalb die Silhouette vergrößern oder verkleinern und Löcher öffnen oder schließen.
 
-Sie arbeitet in **Bildpixeln**, nicht in Millimetern. Ein drei Pixel breites Detail bei 0,1 mm/Pixel misst 0,3 mm, bevor spätere Entscheidungen bei Vernetzung oder Slicing hinzukommen. Die Rasterglättung kennt keinen Düsendurchmesser. Prüfe physische Details mit den [Steuerelementen für druckbare Details in 3D](3d-mode) und der Slicer-Vorschau.
+Sie arbeitet in **Bildpixeln**, nicht in Millimetern. Ein drei Pixel breites Detail bei 0,1 mm/Pixel misst 0,3 mm, bevor spätere Entscheidungen bei Vernetzung oder Slicing hinzukommen. Die Rasterglättung kennt keinen Düsendurchmesser. Prüfe physische Details mit der [Düsengrößen-Vorschau](#nozzle-size-preview), den [Steuerelementen für druckbare Details in 3D](3d-mode#printable-detail) und deiner Slicer-Vorschau.
 
 ## Rasterglättung und Höhen-Dithering
 

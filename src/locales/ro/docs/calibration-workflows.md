@@ -84,7 +84,7 @@ Privește pana imprimată cu fața în sus, sub iluminarea frontală dorită. Cl
 - **Potrivire:** introdu numărul primei trepte care arată identic cu bara. Este numărul straturilor de filament adăugate ale treptei, nu numărul absolut al stratului imprimantei.
 - **Contopire (opțional):** introdu ultima treaptă care încă părea diferită de cea anterioară. Verifică forma curbei ajustate; nu este o a doua măsurătoare obligatorie de opacitate. O valoare de contopire după Potrivire primește un avertisment.
 - **Mostre prezise / HD / încredere / diagnostice:** arată rezultatul dedus din citirile tale. Sunt feedback, nu măsurători suplimentare pe care trebuie să le furnizezi.
-- **Salvează calibrarea:** aplică măsurători complete și utilizabile ale filamentelor. Un filament gol este **Neintrodus** și rămâne neschimbat. Un filament Precis completat parțial este **Nu se va salva** până când fiecare bază aleasă are o valoare Potrivire. Poți salva alte filamente complete fără să termini întreaga foaie.
+- **Salvează calibrarea** (apare ca **Salvează N din M** când unele filamente sunt omise): aplică măsurători complete și utilizabile ale filamentelor. Un filament gol este **Neintrodus** și rămâne neschimbat. Un filament Precis completat parțial este **Nu se va salva** până când fiecare bază aleasă are o valoare Potrivire. Poți salva alte filamente complete fără să termini întreaga foaie.
 
 Dacă și ultima treaptă diferă de bară, nu o declara potrivită doar ca să termini: creează o pană mai lungă. Dacă prima treaptă se potrivește deja, o înălțime de strat mai fină și imprimabilă sau o bază mai contrastantă poate face măsurătoarea mai informativă. Citirile de la capetele intervalului disponibil au încredere mai mică.
 
@@ -163,7 +163,7 @@ Salvează întâi un profil denumit nemodificat. Setează **Înălțimea stratul
 
 | Comandă | Efect asupra plăcii |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Mostre de filament | Selectează 2–8 filamente în ordinea profilului. Doar aceste materiale furnizează straturile rețetelor. |
+| Mostre de filament | Selectează 2–8 filamente în ordinea profilului, cel mult unul pe cap în modul cu mai multe capete. Doar aceste materiale furnizează straturile rețetelor. |
 | Grosime maximă a culorii (mm) | Limitează regiunea colorată deasupra fundației cu un strat. Se rotunjește în jos la straturi normale întregi, între 1 și 64. La 0,04 mm, o limită de 0,40 mm permite rețete de până la 10 straturi. |
 | Număr maxim de celule | Limitează numărul rețetelor: 64, 144, 256, 400, 625, 1024, 1296, 1600 sau 2025. O placă mai mare eșantionează mai multe rețete, dar ocupă mai mult pat și timp de imprimare. |
 | Buget planificat de schimbări de material | Limitează estimarea planificatorului pentru schimbări, inclusiv referințele din colțuri. Alege 40–640 de schimbări sau Fără limită de planificator. Nu este o estimare de durată sau o garanție a numărului final de schimbări din slicer. |

@@ -67,7 +67,7 @@ Verifică separat rândul **Model de aspect**. Un scor general ridicat nu garant
 
 ## Un comutator l-a dezactivat pe altul
 
-**Păstrează separarea culorilor** și **Dithering de înălțime** se exclud în continuare, deoarece atribuie diferit culorile sursă înălțimilor imprimabile. **Geometrie netezită** și **Flat Paint** pot fi folosite împreună; reconstruiește după schimbarea oricărei setări. Consultă [Flat Paint](flat-paint) și [Auto-paint](auto-paint).
+**Păstrează separarea culorilor** și **Dithering de înălțime** se exclud în continuare, deoarece atribuie diferit culorile sursă înălțimilor imprimabile. **Flat Paint** și **Mod cu mai multe capete** se dezactivează reciproc, la fel ca **Mod cu mai multe capete** și **Stive pe regiune**. Dezactivarea opțiunii **Potrivire îmbunătățită a culorilor** dezactivează și **Păstrează separarea culorilor** și **Dithering de înălțime**. **Geometrie netezită** și **Flat Paint** pot fi folosite împreună; reconstruiește după schimbarea oricărei setări. Consultă [Flat Paint](flat-paint) și [Auto-paint](auto-paint).
 
 ## Separarea culorilor nu găsește un rezultat
 
@@ -115,7 +115,7 @@ Un mesaj care spune că s-a generat un model normal cu un singur cap înseamnă 
 
 ## Decuparea sau editările imaginii au mers prea departe
 
-Folosește **Anulează**. Refacerea este disponibilă dacă anulezi prea mult.
+Folosește **Anulează**. Refacerea este disponibilă dacă anulezi prea mult. Anularea nu trece dincolo de încărcarea unei imagini noi sau a exemplului, deoarece aceasta pornește un proiect nou; ca să recuperezi lucrul anterior, deschide proiectul `.kproj` pe care l-ai salvat.
 
 ## Aplicația s-a blocat sau s-a reîncărcat
 
