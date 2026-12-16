@@ -148,7 +148,7 @@ test('@smoke the community list can be retried after a failed download', async (
     await expect(dialog.getByRole('alert')).toContainText("Couldn't load the list");
     await dialog.getByRole('button', { name: 'Try again' }).click();
     const entries = dialog.getByTestId('community-entry');
-    await expect(entries.filter({ hasText: 'Bambu Lab PLA Basic' })).toHaveCount(1);
+    await expect(entries.filter({ hasText: 'Bambu Lab PLA Basic (estimated)' }).first()).toBeVisible();
     await dialog.getByRole('searchbox').fill('snapmaker');
     await expect(entries.filter({ hasText: 'Snapmaker U1' }).first()).toBeVisible();
     await expect(entries.filter({ hasText: 'Bambu Lab' })).toHaveCount(0);

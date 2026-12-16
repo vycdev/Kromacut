@@ -97,6 +97,7 @@ export function CommunityLibraryDialog(props: Props) {
     React.useEffect(() => {
         if (open) return;
         session.current++;
+        setBusyId(null);
         setQuery('');
         setFailedId(null);
     }, [open]);
@@ -143,7 +144,7 @@ export function CommunityLibraryDialog(props: Props) {
             console.warn('Community download failed', error);
             if (session.current === started) setFailedId(entry.id);
         } finally {
-            setBusyId(null);
+            if (session.current === started) setBusyId(null);
         }
     };
 

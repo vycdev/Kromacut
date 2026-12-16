@@ -88,6 +88,19 @@ test('a supplier download keeps its id beside an ordinary palette with the same 
     assert.equal(copy.palettes[1].colors[2], '#000000');
     assert.notEqual(copy.resolved[0].id, 'sup_bambu-pla-basic');
     assert.deepEqual(copy.resolved[0].supplier, supplier);
+
+    // Once the edited download is deleted, the catalog id is free again and is used.
+    const freed = copy.palettes.filter((p) => p.id !== 'sup_bambu-pla-basic');
+    const restored = importSupplierPalette(freed, download);
+    assert.equal(restored.resolved[0].id, 'sup_bambu-pla-basic');
+    assert.equal(restored.palettes.length, 3);
+
+    // An identical palette of another supplier line never stands in for this one.
+    const other = { ...download, id: 'sup_other', supplier: { ...supplier, line: 'PLA Matte' } };
+    const taken = [other, { ...download, colors: ['#000000'] }];
+    const kept = importSupplierPalette(taken, download);
+    assert.equal(kept.imported.length, 1);
+    assert.deepEqual(kept.resolved[0].supplier, supplier);
 });
 
 test('custom palette exports use kpal filenames', () => {

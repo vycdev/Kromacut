@@ -436,11 +436,11 @@ export function importCustomPalettes(
 }
 
 /**
- * Add a supplier palette downloaded from the community catalog or restored from a project. It
- * keeps its catalog id unless the user already has a palette under that id (an edited earlier
- * download, never overwritten: it is then added as a copy). An identical earlier download is
- * reused, but an ordinary palette with the same colors is not: it lacks the supplier details the
- * filament matcher and older projects rely on.
+ * Add a supplier palette downloaded from the community catalog or restored from a project. While
+ * its catalog id is free it is saved under that id, which older projects and the filament matcher
+ * rely on, even beside an ordinary palette with the same colors. When the id is taken (the user
+ * edited an earlier download, which is never overwritten) an identical copy of the same supplier
+ * line is reused, or else the palette is added as a copy.
  */
 export function importSupplierPalette(
     existing: CustomPalette[],
@@ -448,8 +448,12 @@ export function importSupplierPalette(
     reservedIds?: Set<string>
 ): ImportPaletteResult {
     const taken = existing.some((saved) => saved.id === palette.id);
+    const sameLine = (saved: CustomPalette) =>
+        !!saved.supplier &&
+        saved.supplier.brand === palette.supplier?.brand &&
+        saved.supplier.line === palette.supplier?.line;
     const result = importCustomPalettes(
-        existing.filter((saved) => saved.supplier),
+        taken ? existing.filter(sameLine) : [],
         [taken ? { ...palette, id: '' } : palette],
         reservedIds
     );

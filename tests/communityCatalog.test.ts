@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMMUNITY_DIR, readCommunityFile, readCommunityFolder } from '../cli/communityFolder.ts';
+import { readCommunityFile, readCommunityFolder } from '../cli/communityFolder.ts';
 import {
     formatCommunityProblems,
     serializeCommunityIndex,
@@ -44,7 +44,7 @@ test('community/index.json lists exactly the files in community/', () => {
 });
 
 test('the app reads the committed index without dropping entries', () => {
-    const raw = JSON.parse(readFileSync(`${COMMUNITY_DIR}index.json`, 'utf8'));
+    const raw = JSON.parse(readCommunityFile('index.json'));
     const index = parseCommunityIndex(raw);
     assert.equal(index.profiles.length, raw.profiles.length);
     assert.equal(index.palettes.length, raw.palettes.length);
@@ -296,7 +296,9 @@ test('downloads are checked against the index and saved as ordinary copies', asy
     assert.equal(reimported.id, 'sup_bambu-pla-basic');
     assert.deepEqual(reimported.supplier, palette.supplier);
 
-    const profileEntry = index.profiles.find((entry) => entry.id.startsWith('snapmaker/'))!;
+    const profileEntry = index.profiles.find(
+        (entry) => entry.id === 'snapmaker/snapspeed-pla/u1-four-color'
+    )!;
     const profileText = await verifyCommunityFile(
         profileEntry,
         encoder.encode(readCommunityFile(profileEntry.path))
@@ -313,7 +315,7 @@ test('downloads are checked against the index and saved as ordinary copies', asy
 });
 
 test('entries from a newer app are skipped, not fatal', () => {
-    const raw = JSON.parse(readFileSync(`${COMMUNITY_DIR}index.json`, 'utf8'));
+    const raw = JSON.parse(readCommunityFile('index.json'));
     raw.profiles[0].profileVersion = 99;
     raw.palettes[0].path = '../../etc/passwd';
     const index = parseCommunityIndex(raw);
