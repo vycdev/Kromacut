@@ -1,4 +1,4 @@
-import i18next from 'i18next';
+import { i18n } from '../lib/i18n';
 import { formatFixed } from '../lib/numberFormat';
 import React from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -35,7 +35,7 @@ import type { Filament } from '../types';
 
 /** toFixed in the app language's decimal style, so German shows 12,3 rather than 12.3. */
 const fixed = (value: number, digits: number) =>
-    formatFixed(value, digits, i18next.resolvedLanguage);
+    formatFixed(value, digits, i18n.resolvedLanguage);
 
 interface AutoPaintResultsProps {
     result: AutoPaintResult;

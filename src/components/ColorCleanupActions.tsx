@@ -202,7 +202,7 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                               })
                             : t('colorCleanup.keepThinLinesHint')}
                         {preview && preview.keptGrown > 0
-                            ? ` ${t('colorCleanup.mergeKeptGrown', { count: preview.keptGrown })}`
+                            ? ` ${t('colorCleanup.mergeKeptGrown', { grown: preview.keptGrown })}`
                             : null}
                     </p>
                     <Button
