@@ -50,7 +50,7 @@ Pour les modèles de **Peinture à plat**, le menu ne propose que le 3MF : le mo
 
 Les modèles **multi-têtes** réussis ne proposent eux aussi que le 3MF, car le STL ne peut pas conserver leurs affectations de têtes. Si la construction se rabat sur un modèle normal à une tête, le STL reste disponible.
 
-Les modèles en **Empilements par région** ne proposent eux aussi que le 3MF, car chaque couleur a son propre empilement et le modèle contient un objet par filament. Une construction qui s’est rabattue sur la séquence de filaments commune propose toujours le STL.
+Les modèles en relief en **Empilements par région** ne proposent eux aussi que le 3MF, car chaque couleur a son propre empilement et le modèle contient un objet par filament. Une construction en relief qui s’est rabattue sur la séquence de filaments commune propose toujours le STL.
 
 Chaque 3MF contient aussi l’image 2D à partir de laquelle le modèle a été construit, avec vos retouches et vos couleurs réduites, en PNG sans perte et en taille réelle dans `Metadata/kromacut-source.png`. Un 3MF est une archive ZIP : ouvrez-le avec un outil d’archives, ou copiez-le et renommez la copie pour qu’elle se termine par `.zip`, afin d’en extraire l’image. Une copie réduite de l’image sert d’aperçu au fichier : les explorateurs de fichiers qui affichent les miniatures 3MF et les logiciels de découpe comme Bambu Studio ou ceux basés sur Orca peuvent ainsi montrer l’illustration au lieu d’un modèle vide. Un logiciel de découpe qui réenregistre le projet peut remplacer cet aperçu par son propre rendu et omettre le PNG : gardez donc le 3MF exporté par Kromacut si vous voulez conserver l’image.
 
@@ -63,7 +63,7 @@ Le panneau **Instructions d’impression** fournit :
 - Le **Plan de changements de couleur**, avec numéros de couche et hauteurs approximatives.
 - Un bouton **Copier** pour le plan complet en texte brut.
 - Un encadré **Couche de base** qui nomme le filament de la base, lorsque la peinture automatique utilise une [couche de base](auto-paint#base-layer).
-- Un encadré **Filament caché** qui nomme le filament caché, lorsque la peinture automatique utilise un [filament caché](auto-paint#filler-for-hidden-material). Dans le 3MF, son objet est nommé Filler, ou il partage un objet avec un filament visible du même type.
+- Un encadré **Filament caché** qui nomme le filament caché, lorsque la peinture automatique utilise un [filament caché](auto-paint#filler-for-hidden-material). En peinture à plat et avec les empilements par région, son objet 3MF est nommé Filler, ou il partage un objet avec un filament visible du même type. Avec la séquence de changements commune, il n’y a pas d’encadré : le filament caché est la première étape du plan de changements.
 
 Consultez le plan copié à côté de l’aperçu du logiciel de découpe. Les numéros de couche dépendent de **Hauteur de couche** et de **Première couche** : gardez ces valeurs cohérentes.
 
@@ -75,7 +75,7 @@ La hauteur approximative du plan demande de l’attention : le parcours Manuel a
 
 En peinture à plat, il n’y a pas de plan de changements manuels. Le panneau résume plutôt la méthode multimatériau choisie : affectez chaque objet 3MF à son filament, puis utilisez un filament transparent et retournez l’impression par défaut face vers le bas, ou imprimez la disposition sans support face vers le haut. Aucune disposition ne doit être mise en miroir dans le logiciel de découpe.
 
-Avec les **Empilements par région**, il n’y a pas non plus de plan de changements : exportez en 3MF, affectez chaque objet à son filament (AMS ou changeur d’outils requis) et imprimez face vers le haut, sans miroir.
+Un relief en **Empilements par région** n’a pas non plus de plan de changements : exportez en 3MF, affectez chaque objet à son filament (AMS ou changeur d’outils requis) et imprimez face vers le haut, sans miroir. Les empilements par région en peinture à plat suivent les instructions de peinture à plat ci-dessus.
 
 Avec le **Mode multi-têtes**, une génération réussie affiche un **Planning des têtes** à la place de la couleur de départ et du plan de changements : avant l’impression, chargez les filaments indiqués dans leurs têtes numérotées, laissez inutilisées les têtes marquées **VIDE** et, à chaque point de contrôle de couche, ne rechargez que les têtes marquées. Si la génération s’est repliée sur un modèle à une seule tête, la couleur de départ et le plan de changements habituels s’affichent à la place. Consultez [Impression multi-têtes](multi-head-printing#head-schedule-and-export).
 

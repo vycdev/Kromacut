@@ -63,7 +63,7 @@ Los números de capa dependen del laminador, especialmente de la altura de prime
 
 ## ¿Puedo compartir mis ajustes?
 
-Sí. Exporta paletas 2D personalizadas como `.kpal` y perfiles de filamentos de pintura automática como `.kfil`. Los perfiles antiguos `.kapp` se pueden seguir importando. Para compartir un diseño completo, usa **Guardar proyecto**: el archivo `.kproj` conserva la imagen, los ajustes, los filamentos de trabajo y los últimos 30 pasos de deshacer y 30 de rehacer.
+Sí. Exporta paletas 2D personalizadas como `.kpal` y perfiles de filamentos de pintura automática como `.kfil`. Los perfiles antiguos `.kapp` se pueden seguir importando. Para compartir un diseño completo, usa **Guardar proyecto**: el archivo `.kproj` conserva la imagen, los ajustes, los filamentos de trabajo y hasta 30 pasos de deshacer y 30 de rehacer.
 
 ## ¿Un tamaño de píxel menor sustituye a una boquilla menor?
 

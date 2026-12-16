@@ -14,7 +14,7 @@ Multi-head mode reorganizes the printable stack chosen by [Auto-paint](auto-pain
 - Use **Auto-paint** with at least one filament in its list, then enable **Multi-head mode**.
 - Choose **2–8 heads** and a **Search depth**, then **Build 3D Model**. Analysis needs at least two available filaments to form a useful window.
 
-Multi-head is mutually exclusive with **Flat Paint** and **Per-region stacks**: turning one on turns the others off. Calibrate the filaments you actually own; see [Calibration theory](calibration-theory). Mode, head count, search depth, and color grouping are remembered between sessions. Rebuild after changing inputs.
+Turning on Multi-head turns **Flat Paint** and **Per-region stacks** off, and turning either of them on turns Multi-head off. Calibrate the filaments you actually own; see [Calibration theory](calibration-theory). Mode, head count, search depth, and color grouping are remembered between sessions. Rebuild after changing inputs.
 
 ## Runs and Windows
 

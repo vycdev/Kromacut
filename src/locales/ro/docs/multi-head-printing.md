@@ -14,7 +14,7 @@ Modul cu mai multe capete reorganizează stiva imprimabilă aleasă de [Auto-pai
 - Folosește **Auto-paint** cu cel puțin un filament în listă, apoi activează opțiunea **Mod cu mai multe capete**.
 - Alege **2–8 capete** și setează **Profunzimea căutării**, apoi **Construiește modelul 3D**. Analiza are nevoie de cel puțin două filamente disponibile pentru a forma o fereastră utilă.
 
-Modul cu mai multe capete se exclude reciproc cu **Flat Paint** și **Stive pe regiune**: activarea unuia le dezactivează pe celelalte. Calibrează filamentele pe care le ai efectiv; consultă [Teoria calibrării](calibration-theory). Modul, numărul de capete și profunzimea căutării sunt memorate între sesiuni. Reconstruiește după modificarea datelor de intrare.
+Activarea modului cu mai multe capete dezactivează **Flat Paint** și **Stive pe regiune**, iar activarea oricăreia dintre acestea dezactivează modul cu mai multe capete. Calibrează filamentele pe care le ai efectiv; consultă [Teoria calibrării](calibration-theory). Modul, numărul de capete și profunzimea căutării sunt memorate între sesiuni. Reconstruiește după modificarea datelor de intrare.
 
 ## Secvențe și ferestre
 

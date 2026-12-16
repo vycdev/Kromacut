@@ -50,7 +50,7 @@ Para **Pintura plana** só se oferece 3MF: um objeto por filamento e, na disposi
 
 Os modelos **multicabeças** criados com êxito também só oferecem 3MF, porque o STL não consegue preservar as atribuições às cabeças. Se for criado em alternativa um modelo normal de uma só cabeça, o STL continua disponível.
 
-Os modelos com **Pilhas por região** também só oferecem 3MF, porque cada cor tem a sua própria pilha e o modelo contém um objeto por filamento. Se a criação tiver recorrido à sequência de filamentos partilhada, o STL continua disponível.
+Os modelos em relevo com **Pilhas por região** também só oferecem 3MF, porque cada cor tem a sua própria pilha e o modelo contém um objeto por filamento. Se uma criação em relevo tiver recorrido à sequência de filamentos partilhada, o STL continua disponível.
 
 Cada 3MF guarda também a imagem 2D a partir da qual o modelo foi construído, com as suas edições e cores reduzidas, como PNG sem perdas em tamanho real em `Metadata/kromacut-source.png`. Um 3MF é um arquivo ZIP: abra-o com um programa de arquivos, ou copie-o e mude o nome da cópia para terminar em `.zip`, para retirar a imagem. Uma cópia reduzida da imagem serve de pré-visualização do ficheiro, pelo que os exploradores de ficheiros que mostram miniaturas 3MF e laminadores como o Bambu Studio e os baseados no Orca podem mostrar a imagem em vez de um modelo vazio. Um laminador que volte a guardar o projeto pode substituir essa pré-visualização pela sua própria renderização e deixar o PNG de fora, por isso guarde o 3MF exportado pelo Kromacut se quiser a imagem.
 
@@ -63,7 +63,7 @@ O painel **Instruções de impressão** fornece:
 - **Plano de trocas de cor** com camadas e alturas aproximadas.
 - Um botão **Copiar** para o plano completo em texto simples.
 - Uma caixa **Camada de base** que indica o filamento da base, quando a pintura automática usa uma [camada de base](auto-paint#base-layer).
-- Uma caixa **Filamento oculto** que indica o filamento oculto, quando a pintura automática usa um [filamento oculto](auto-paint#filler-for-hidden-material). No 3MF, o objeto dele chama-se Filler, ou partilha um objeto com um filamento visível do mesmo tipo.
+- Uma caixa **Filamento oculto** que indica o filamento oculto, quando a pintura automática usa um [filamento oculto](auto-paint#filler-for-hidden-material). Na pintura plana e com pilhas por região, o objeto 3MF dele chama-se Filler, ou partilha um objeto com um filamento visível do mesmo tipo. Com a sequência de trocas partilhada não há caixa: o filamento oculto é o primeiro passo do plano de trocas.
 
 Use o plano junto da vista do laminador. Os números dependem de **Altura de camada** e **Primeira camada**; mantenha-os consistentes.
 
@@ -75,7 +75,7 @@ A altura aproximada exige cuidado: Manual mostra o Z do topo da nova camada; Pin
 
 Na pintura plana não há plano manual. O painel resume o fluxo multimaterial: atribua cada objeto ao filamento e use transparente e vire a impressão predefinida de face para baixo, ou imprima sem suporte de face para cima. Nenhuma deve ser espelhada no laminador.
 
-Com **Pilhas por região** também não há plano de trocas: exporte em 3MF, atribua cada objeto ao respetivo filamento (requer AMS ou trocador de ferramentas) e imprima-o com a face para cima, sem espelhar.
+Um relevo com **Pilhas por região** também não tem plano de trocas: exporte em 3MF, atribua cada objeto ao respetivo filamento (requer AMS ou trocador de ferramentas) e imprima-o com a face para cima, sem espelhar. As pilhas por região na pintura plana seguem as instruções de pintura plana acima.
 
 Com o **Modo multicabeças**, uma geração bem-sucedida mostra um **Plano das cabeças** em vez da cor inicial e do plano de trocas: antes de imprimir, carregue os filamentos indicados nas respetivas cabeças numeradas, deixe sem utilização as cabeças marcadas como **VAZIA** e recarregue apenas as cabeças assinaladas em cada ponto de controlo de camada. Se a geração tiver recorrido a um modelo de uma só cabeça, aparecem a cor inicial e o plano de trocas normais. Consulte [Impressão multicabeças](multi-head-printing#head-schedule-and-export).
 

@@ -14,7 +14,7 @@ O modo multicabeças reorganiza o empilhamento imprimível escolhido pelo [Auto-
 - Usa **Auto-paint** com pelo menos um filamento na lista e ativa o **Modo multicabeças**.
 - Escolhe **2–8 cabeças** e uma **Profundidade da pesquisa**, depois **Criar modelo 3D**. A análise precisa de pelo menos dois filamentos disponíveis para formar uma janela útil.
 
-O modo multicabeças exclui-se mutuamente com **Pintura plana** e **Pilhas por região**: ativar uma destas opções desativa as outras. Calibra os filamentos que realmente tens; consulta [Teoria da calibração](calibration-theory). O modo, o número de cabeças e a profundidade da pesquisa são guardados entre sessões. Cria novamente o modelo após alterares os dados.
+Ativar o modo multicabeças desativa a **Pintura plana** e as **Pilhas por região**, e ativar qualquer uma destas opções desativa o modo multicabeças. Calibra os filamentos que realmente tens; consulta [Teoria da calibração](calibration-theory). O modo, o número de cabeças e a profundidade da pesquisa são guardados entre sessões. Cria novamente o modelo após alterares os dados.
 
 ## Sequências e janelas
 

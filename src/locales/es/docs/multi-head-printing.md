@@ -14,7 +14,7 @@ El modo multicabezal reorganiza la pila imprimible elegida por [Auto-paint](auto
 - Usa **Auto-paint** con al menos un filamento en su lista y activa el **Modo multicabezal**.
 - Elige **2–8 cabezales** y una **Profundidad de búsqueda**, y pulsa **Crear modelo 3D**. El análisis necesita al menos dos filamentos disponibles para formar una ventana útil.
 
-El modo multicabezal se excluye mutuamente con **Pintura plana** y **Pilas por región**: al activar uno se desactivan los demás. Calibra los filamentos que realmente tienes; consulta [Teoría de calibración](calibration-theory). El modo, el número de cabezales y la profundidad de búsqueda se recuerdan entre sesiones. Vuelve a crear el modelo tras cambiar los datos.
+Al activar el modo multicabezal se desactivan **Pintura plana** y **Pilas por región**, y al activar cualquiera de las dos se desactiva el modo multicabezal. Calibra los filamentos que realmente tienes; consulta [Teoría de calibración](calibration-theory). El modo, el número de cabezales y la profundidad de búsqueda se recuerdan entre sesiones. Vuelve a crear el modelo tras cambiar los datos.
 
 ## Tramos y ventanas
 

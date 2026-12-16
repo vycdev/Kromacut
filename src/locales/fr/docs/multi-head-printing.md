@@ -14,7 +14,7 @@ Le mode multi-têtes réorganise l’empilement imprimable choisi par [Auto-pain
 - Utilisez **Auto-paint** avec au moins un filament dans sa liste, puis activez le **Mode multi-têtes**.
 - Choisissez **2 à 8 têtes** et une **Profondeur de recherche**, puis **Construire le modèle 3D**. L’analyse nécessite au moins deux filaments disponibles pour former une fenêtre utile.
 
-Le mode multi-têtes est incompatible avec la **Peinture à plat** et les **Empilements par région** : activer l’un désactive les autres. Étalonnez les filaments que vous possédez réellement ; voir [Théorie de l’étalonnage](calibration-theory). Le mode, le nombre de têtes et la profondeur de recherche sont conservés entre les sessions. Reconstruisez après toute modification des paramètres.
+Activer le mode multi-têtes désactive la **Peinture à plat** et les **Empilements par région**, et activer l’une ou l’autre de ces options désactive le mode multi-têtes. Étalonnez les filaments que vous possédez réellement ; voir [Théorie de l’étalonnage](calibration-theory). Le mode, le nombre de têtes et la profondeur de recherche sont conservés entre les sessions. Reconstruisez après toute modification des paramètres.
 
 ## Séquences et fenêtres
 

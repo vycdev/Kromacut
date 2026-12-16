@@ -14,7 +14,7 @@ Der Mehrkopfmodus ordnet den von [Auto-paint](auto-paint) gewählten druckbaren 
 - Verwende **Auto-paint** mit mindestens einem Filament in der Liste und aktiviere den **Mehrkopfmodus**.
 - Wähle **2–8 Druckköpfe** und eine **Suchtiefe**, dann **3D-Modell erstellen**. Für ein sinnvolles Fenster benötigt die Analyse mindestens zwei verfügbare Filamente.
 
-Der Mehrkopfmodus schließt **Flat Paint** und **Stapel pro Region** aus: Wird einer davon eingeschaltet, werden die anderen ausgeschaltet. Kalibriere die tatsächlich vorhandenen Filamente; siehe [Kalibrierungstheorie](calibration-theory). Modus, Druckkopfzahl und Suchtiefe bleiben zwischen Sitzungen gespeichert. Erstelle das Modell nach geänderten Eingaben erneut.
+Das Einschalten des Mehrkopfmodus schaltet **Flat Paint** und **Stapel pro Region** aus, und das Einschalten einer dieser beiden Optionen schaltet den Mehrkopfmodus aus. Kalibriere die tatsächlich vorhandenen Filamente; siehe [Kalibrierungstheorie](calibration-theory). Modus, Druckkopfzahl und Suchtiefe bleiben zwischen Sitzungen gespeichert. Erstelle das Modell nach geänderten Eingaben erneut.
 
 ## Abschnitte und Fenster
 

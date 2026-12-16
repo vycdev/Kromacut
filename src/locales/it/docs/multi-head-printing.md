@@ -14,7 +14,7 @@ La modalità multitesta riorganizza la pila stampabile scelta da [Auto-paint](au
 - Usa **Auto-paint** con almeno un filamento nell’elenco, poi attiva la **Modalità multi-testa**.
 - Scegli **2–8 teste** e una **Profondità di ricerca**, poi **Crea modello 3D**. Servono almeno due filamenti disponibili per formare una finestra utile.
 
-La modalità multitesta si esclude a vicenda con **Flat Paint** e **Pile per regione**: attivarne una disattiva le altre. Calibra i filamenti che possiedi davvero; vedi [Teoria della calibrazione](calibration-theory). Modalità, numero di teste e profondità di ricerca vengono ricordati tra le sessioni. Ricrea il modello dopo aver modificato i dati.
+Attivare la modalità multitesta disattiva **Flat Paint** e **Pile per regione**, e attivare una di queste due disattiva la modalità multitesta. Calibra i filamenti che possiedi davvero; vedi [Teoria della calibrazione](calibration-theory). Modalità, numero di teste e profondità di ricerca vengono ricordati tra le sessioni. Ricrea il modello dopo aver modificato i dati.
 
 ## Sequenze e finestre
 

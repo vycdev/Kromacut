@@ -50,7 +50,7 @@ For **Flat Paint** models the download menu offers only 3MF: the model contains 
 
 Successful **Multi-head** builds also offer only 3MF, because STL can't carry their head assignments. A build that falls back to a normal single-head model still offers STL.
 
-**Per-region stacks** builds also offer only 3MF, because each color has its own stack and the model contains one object per filament. A build that fell back to the shared filament sequence still offers STL.
+**Per-region stacks** relief builds also offer only 3MF, because each color has its own stack and the model contains one object per filament. A relief build that fell back to the shared filament sequence still offers STL.
 
 Every 3MF also stores the 2D image the model was built from, with your edits and reduced colors, as a full-size lossless PNG at `Metadata/kromacut-source.png`. A 3MF is a ZIP archive: open it with an archive tool, or copy it and rename the copy to end in `.zip`, to take the image out. A smaller copy of the image is the file's preview, so file browsers that show 3MF thumbnails and slicers such as Bambu Studio and Orca-based slicers can show the artwork instead of a blank model. A slicer that saves the project again may replace that preview with its own render and leave the PNG out, so keep the 3MF that Kromacut exported if you want the image.
 
@@ -63,7 +63,7 @@ The **Print Instructions** panel gives you:
 - **Color Swap Plan** with layer numbers and approximate heights.
 - A **Copy** button for the full plain-text plan.
 - A **Base layer** box naming the base filament, when Auto-paint uses a [base layer](auto-paint#base-layer).
-- A **Filler** box naming the filler filament, when Auto-paint uses a [filler](auto-paint#filler-for-hidden-material). In the 3MF its object is named Filler, or it shares an object with a visible filament of the same kind.
+- A **Filler** box naming the filler filament, when Auto-paint uses a [filler](auto-paint#filler-for-hidden-material). In Flat Paint and Per-region stacks its 3MF object is named Filler, or it shares an object with a visible filament of the same kind. With the shared swap sequence there is no box: the filler is the first step of the swap plan.
 
 Use the copied plan beside your slicer preview. The layer numbers depend on **Layer height** and **First layer**, so keep those values consistent.
 
@@ -75,7 +75,7 @@ The approximate height in the plan needs care: the Manual path shows the new lay
 
 In Flat Paint mode there is no manual swap plan. The panel instead summarizes the selected multi-material workflow: assign each 3MF object to its filament, then either use clear filament and flip the default face-down print or print the carrier-free layout face-up. Neither layout should be mirrored in the slicer.
 
-With **Per-region stacks** there is no swap plan either: export 3MF, assign each object to its filament (AMS or toolchanger required), and print it face-up without mirroring.
+A **Per-region stacks** relief has no swap plan either: export 3MF, assign each object to its filament (AMS or toolchanger required), and print it face-up without mirroring. Per-region stacks in Flat Paint follow the Flat Paint instructions above.
 
 With **Multi-head mode**, a successful build shows a **Head Schedule** instead of the start color and swap plan: load the listed filaments into their numbered heads before printing, leave **EMPTY** heads unused, and reload only the marked heads at each layer checkpoint. If the build fell back to a single-head model, the normal start color and swap plan appear instead. See [Multi-head printing](multi-head-printing#head-schedule-and-export).
 

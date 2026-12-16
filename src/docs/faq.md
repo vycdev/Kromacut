@@ -63,7 +63,7 @@ Layer numbers depend on slicer behavior, especially first-layer height. Use the 
 
 ## Can I Share My Settings?
 
-Yes. Export custom 2D palettes as `.kpal` files and Auto-paint filament profiles as `.kfil` files. Older `.kapp` filament profile files can still be imported. To share a whole design, use **Save project**: the `.kproj` file keeps the image, settings, working filaments, and the latest 30 Undo and 30 Redo steps.
+Yes. Export custom 2D palettes as `.kpal` files and Auto-paint filament profiles as `.kfil` files. Older `.kapp` filament profile files can still be imported. To share a whole design, use **Save project**: the `.kproj` file keeps the image, settings, working filaments, and up to 30 Undo and 30 Redo steps.
 
 ## Does A Smaller Pixel Size Replace A Smaller Nozzle?
 

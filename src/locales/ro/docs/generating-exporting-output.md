@@ -50,7 +50,7 @@ Pentru modelele **Flat Paint**, meniul de descărcare oferă doar 3MF: modelul c
 
 Modelele **cu mai multe capete** construite cu succes oferă și ele doar 3MF, deoarece STL nu poate păstra atribuirile capetelor. Dacă se construiește în schimb un model normal cu un singur cap, STL rămâne disponibil.
 
-Modelele cu **Stive pe regiune** oferă și ele doar 3MF, deoarece fiecare culoare are propria stivă, iar modelul conține câte un obiect pentru fiecare filament. Dacă construirea a revenit la secvența comună de filamente, STL rămâne disponibil.
+Modelele în relief cu **Stive pe regiune** oferă și ele doar 3MF, deoarece fiecare culoare are propria stivă, iar modelul conține câte un obiect pentru fiecare filament. Dacă o construire în relief a revenit la secvența comună de filamente, STL rămâne disponibil.
 
 Fiecare 3MF conține și imaginea 2D din care a fost construit modelul, cu editările tale și culorile reduse, ca PNG fără pierderi la dimensiune completă în `Metadata/kromacut-source.png`. Un 3MF este o arhivă ZIP: deschide-l cu un program de arhive sau copiază-l și redenumește copia astfel încât să se termine cu `.zip`, ca să scoți imaginea. O copie micșorată a imaginii servește drept previzualizare a fișierului, așa că exploratoarele de fișiere care afișează miniaturi 3MF și slicerele precum Bambu Studio și cele bazate pe Orca pot arăta imaginea în locul unui model gol. Un slicer care salvează din nou proiectul poate înlocui previzualizarea cu propria randare și poate omite PNG-ul, așa că păstrează 3MF-ul exportat de Kromacut dacă vrei imaginea.
 
@@ -63,7 +63,7 @@ Panoul **Instrucțiuni de imprimare** oferă:
 - **Plan de schimbare a culorilor**, cu numere de strat și înălțimi aproximative.
 - Un buton **Copiază** pentru întregul plan în text simplu.
 - O casetă **Strat de bază** care numește filamentul bazei, când Auto-paint folosește un [strat de bază](auto-paint#base-layer).
-- O casetă **Filament ascuns** care numește filamentul ascuns, când Auto-paint folosește un [filament ascuns](auto-paint#filler-for-hidden-material). În 3MF, obiectul său se numește Filler sau împarte un obiect cu un filament vizibil de același fel.
+- O casetă **Filament ascuns** care numește filamentul ascuns, când Auto-paint folosește un [filament ascuns](auto-paint#filler-for-hidden-material). În Flat Paint și cu stive pe regiune, obiectul său 3MF se numește Filler sau împarte un obiect cu un filament vizibil de același fel. Cu secvența comună de schimbări nu există casetă: filamentul ascuns este primul pas al planului de schimbări.
 
 Folosește planul copiat lângă previzualizarea slicerului. Numerele straturilor depind de **Înălțimea stratului** și **Primul strat**, așa că păstrează aceste valori consecvente.
 
@@ -75,7 +75,7 @@ Folosește planul copiat lângă previzualizarea slicerului. Numerele straturilo
 
 În modul Flat Paint nu există plan de schimbări manuale. Panoul rezumă în schimb fluxul multimaterial selectat: atribuie fiecărui obiect 3MF filamentul său, apoi fie folosește filament transparent și întoarce imprimarea implicită cu fața în jos, fie imprimă aranjamentul fără suport cu fața în sus. Niciun aranjament nu trebuie oglindit în slicer.
 
-Nici cu **Stive pe regiune** nu există plan de schimbări: exportă 3MF, atribuie fiecărui obiect filamentul său (este necesar un AMS sau un schimbător de unelte) și imprimă modelul cu fața în sus, fără oglindire.
+Nici un relief cu **Stive pe regiune** nu are plan de schimbări: exportă 3MF, atribuie fiecărui obiect filamentul său (este necesar un AMS sau un schimbător de unelte) și imprimă modelul cu fața în sus, fără oglindire. Stivele pe regiune în Flat Paint urmează instrucțiunile Flat Paint de mai sus.
 
 Cu opțiunea **Mod cu mai multe capete** activată, o generare reușită afișează **Programul capetelor** în locul culorii de început și al planului de schimbări: înainte de imprimare, încarcă filamentele indicate în capetele numerotate corespunzătoare, lasă neutilizate capetele marcate **GOL** și, la fiecare punct de control de strat, reîncarcă doar capetele marcate. Dacă generarea a revenit la un model cu un singur cap, apar în schimb culoarea de început și planul de schimbări obișnuite. Consultă [Imprimare cu mai multe capete](multi-head-printing#head-schedule-and-export).
 

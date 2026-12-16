@@ -63,7 +63,7 @@ I numeri dipendono dallo slicer, soprattutto dal primo strato. Usa le **Istruzio
 
 ## Posso condividere le impostazioni?
 
-Sì. Esporta tavolozze 2D in `.kpal` e profili Auto-paint in `.kfil`. I vecchi `.kapp` restano importabili. Per condividere un intero progetto, usa **Salva progetto**: il file `.kproj` conserva immagine, impostazioni, filamenti di lavoro e gli ultimi 30 passi di Annulla e 30 di Ripeti.
+Sì. Esporta tavolozze 2D in `.kpal` e profili Auto-paint in `.kfil`. I vecchi `.kapp` restano importabili. Per condividere un intero progetto, usa **Salva progetto**: il file `.kproj` conserva immagine, impostazioni, filamenti di lavoro e fino a 30 passi di Annulla e 30 di Ripeti.
 
 ## Pixel più piccoli sostituiscono un ugello più piccolo?
 

@@ -63,7 +63,7 @@ Os números de camada dependem do laminador, sobretudo da primeira camada. Use o
 
 ## Posso partilhar as definições?
 
-Sim. Exporte paletas 2D como `.kpal` e perfis de pintura automática como `.kfil`. Os antigos perfis `.kapp` continuam a poder ser importados. Para partilhar um design completo, use **Guardar projeto**: o ficheiro `.kproj` guarda a imagem, as definições, os filamentos de trabalho e os últimos 30 passos de anular e 30 de refazer.
+Sim. Exporte paletas 2D como `.kpal` e perfis de pintura automática como `.kfil`. Os antigos perfis `.kapp` continuam a poder ser importados. Para partilhar um design completo, use **Guardar projeto**: o ficheiro `.kproj` guarda a imagem, as definições, os filamentos de trabalho e até 30 passos de anular e 30 de refazer.
 
 ## Um píxel menor substitui um bico menor?
 

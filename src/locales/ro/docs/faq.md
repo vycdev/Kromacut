@@ -63,7 +63,7 @@ Numerele straturilor depind de comportamentul slicerului, în special de înăl�
 
 ## Pot partaja setările?
 
-Da. Exportă paletele 2D personalizate ca fișiere `.kpal` și profilurile de filamente Auto-paint ca fișiere `.kfil`. Fișierele mai vechi de profil `.kapp` pot fi importate în continuare. Pentru a partaja un design întreg, folosește **Salvează proiectul**: fișierul `.kproj` păstrează imaginea, setările, filamentele de lucru și ultimii 30 de pași de anulare și 30 de pași de refacere.
+Da. Exportă paletele 2D personalizate ca fișiere `.kpal` și profilurile de filamente Auto-paint ca fișiere `.kfil`. Fișierele mai vechi de profil `.kapp` pot fi importate în continuare. Pentru a partaja un design întreg, folosește **Salvează proiectul**: fișierul `.kproj` păstrează imaginea, setările, filamentele de lucru și până la 30 de pași de anulare și 30 de pași de refacere.
 
 ## O dimensiune mai mică a pixelului înlocuiește o duză mai mică?
 

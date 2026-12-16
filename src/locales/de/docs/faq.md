@@ -63,7 +63,7 @@ Schichtnummern hängen vom Verhalten des Slicers ab, insbesondere von der Höhe 
 
 ## Kann ich meine Einstellungen teilen?
 
-Ja. Exportiere eigene 2D-Paletten als `.kpal` und Auto-paint-Filamentprofile als `.kfil`. Ältere Filamentprofile im Format `.kapp` lassen sich weiterhin importieren. Um ein ganzes Design zu teilen, nutze **Projekt speichern**: Die `.kproj`-Datei enthält Bild, Einstellungen, Arbeitsfilamente sowie die letzten 30 Rückgängig- und 30 Wiederholen-Schritte.
+Ja. Exportiere eigene 2D-Paletten als `.kpal` und Auto-paint-Filamentprofile als `.kfil`. Ältere Filamentprofile im Format `.kapp` lassen sich weiterhin importieren. Um ein ganzes Design zu teilen, nutze **Projekt speichern**: Die `.kproj`-Datei enthält Bild, Einstellungen, Arbeitsfilamente sowie bis zu 30 Rückgängig- und 30 Wiederholen-Schritte.
 
 ## Ersetzt eine kleinere Pixelgröße eine kleinere Düse?
 

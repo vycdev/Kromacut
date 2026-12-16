@@ -253,7 +253,7 @@ Tief im Druck können die Schichten darüber Material vollständig verdecken. Un
 - Im Mehrkopfmodus kommt die Füllung auf einen freien Druckkopf. Ohne freien Kopf kommt sie auf einen Kopf, dessen Filament diese Schichten nicht mehr brauchen, und der Druckkopfplan ergänzt nach den Füllschichten einen Wechselpunkt. Ist gar kein Kopf frei, behalten diese Schichten ihr eigenes Filament, und die Zeile unter der Auswahl sagt das.
 - Die Zeile unter der Auswahl zeigt, wie viel des Modells die Füllung druckt und wie viele Wechsel oder Werkzeugwechsel sie hinzufügt oder spart. Sie meldet auch, wenn eine Schicht mehr Filamente enthält als **Max. Filamente pro Schicht**.
 
-Eine geänderte Füllung markiert das Modell als veraltet, ohne Auto-paint erneut auszuführen. Erstelle das Modell neu, um sie anzuwenden. Die 3D-Vorschau zeigt Füllteile in der Farbe der Füllung, und der Schichtbereich zeigt sie im Inneren des Modells. Die Druckanleitung ergänzt einen Kasten **Füllung**, der angibt, was zu laden ist.
+Eine geänderte Füllung markiert das Modell als veraltet, ohne Auto-paint erneut auszuführen. Erstelle das Modell neu, um sie anzuwenden. Die 3D-Vorschau zeigt Füllteile in der Farbe der Füllung, und der Schichtbereich zeigt sie im Inneren des Modells. Die Druckanleitung ergänzt einen Kasten **Füllung**, der angibt, was zu laden ist, außer bei der gemeinsamen Wechselfolge, bei der die Füllung der erste Schritt des Wechselplans ist.
 
 ## Mehrkopfdruck
 

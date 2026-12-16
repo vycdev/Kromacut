@@ -63,7 +63,7 @@ Les numéros de couche dépendent du logiciel de découpe, notamment de la haute
 
 ## Puis-je partager mes réglages ?
 
-Oui. Exportez les palettes 2D personnalisées au format `.kpal` et les profils de filaments de peinture automatique au format `.kfil`. Les anciens profils `.kapp` restent importables. Pour partager une création entière, utilisez **Enregistrer le projet** : le fichier `.kproj` conserve l’image, les réglages, les filaments de travail ainsi que les 30 dernières étapes d’annulation et les 30 dernières étapes de rétablissement.
+Oui. Exportez les palettes 2D personnalisées au format `.kpal` et les profils de filaments de peinture automatique au format `.kfil`. Les anciens profils `.kapp` restent importables. Pour partager une création entière, utilisez **Enregistrer le projet** : le fichier `.kproj` conserve l’image, les réglages, les filaments de travail ainsi que jusqu’à 30 étapes d’annulation et 30 étapes de rétablissement.
 
 ## Une taille de pixel plus petite remplace-t-elle une buse plus fine ?
 

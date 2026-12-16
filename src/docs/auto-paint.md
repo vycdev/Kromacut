@@ -255,7 +255,7 @@ Deep inside a print, the layers above can hide material completely. Under **Fill
 - In Multi-head mode, the filler goes on a spare head. Without one, it goes on a head whose filament those layers no longer need, and the Head Schedule adds a swap checkpoint after the filler layers. When no head is free at all, those layers keep their own filament, and the line under the choice says so.
 - The line under the choice shows how much of the model the filler prints and how many swaps or tool changes it adds or saves. It also says when a layer holds more filaments than **Max filaments per layer**.
 
-Changing the filler marks the model outdated without running Auto-paint again, so rebuild to apply it. The 3D preview shows filler parts in the filler's color, and the layer range shows them inside the model. Print Instructions add a **Filler** box that says what to load.
+Changing the filler marks the model outdated without running Auto-paint again, so rebuild to apply it. The 3D preview shows filler parts in the filler's color, and the layer range shows them inside the model. Print Instructions add a **Filler** box that says what to load, except with the shared swap sequence, where the filler is the first step of the swap plan.
 
 ## Multi-head printing
 
