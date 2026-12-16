@@ -438,11 +438,13 @@ test('color picker accessibility stays translated through keyboard changes and l
     await other.goto('/app');
     await other.getByRole('button', { name: 'Open settings' }).click();
     await selectLanguage(other, 'ro');
-    const hue = page.getByRole('slider', { name: commonRo.colorPicker.hue, exact: true });
+    // Adjustments has its own Hue slider, so look only inside the color dialog.
+    const picker = page.getByRole('dialog');
+    const hue = picker.getByRole('slider', { name: commonRo.colorPicker.hue, exact: true });
     await expect(hue).toBeVisible();
     await hue.press('ArrowRight');
     await expect(hue).toHaveAttribute('aria-valuenow', '18');
-    const color = page.getByRole('slider', { name: commonRo.colorPicker.color, exact: true });
+    const color = picker.getByRole('slider', { name: commonRo.colorPicker.color, exact: true });
     await expect(color).toHaveAttribute(
         'aria-valuetext',
         commonRo.colorPicker.saturationBrightness
@@ -457,7 +459,7 @@ test('color picker accessibility stays translated through keyboard changes and l
             .replace('{{brightness}}', '50')
     );
     await expect(
-        page.getByRole('slider', { name: commonRo.colorPicker.alpha, exact: true })
+        picker.getByRole('slider', { name: commonRo.colorPicker.alpha, exact: true })
     ).toBeVisible();
 });
 
