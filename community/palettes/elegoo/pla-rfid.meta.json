@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "brand": "ELEGOO",
+  "line": "PLA (RFID)",
+  "material": "PLA",
+  "contributor": "vycdev",
+  "source": {
+    "url": "https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data",
+    "kind": "community",
+    "checkedOn": "2026-11-19",
+    "redistribution": "MIT"
+  },
+  "manufacturerUrl": "https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg"
+}

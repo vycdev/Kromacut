@@ -116,7 +116,8 @@
         "matrixDeleteSave": "删除此叠层校准矩阵前，请先保存或撤销耗材更改",
         "matrixDeleteFailed": "无法保存叠层校准矩阵删除操作",
         "importSaveFailed": "无法保存导入内容。原有配置未变，请释放浏览器存储空间后重试。",
-        "none": "未找到配置"
+        "none": "未找到配置",
+        "downloaded": "已将 {{name}} 下载到您的配置中。"
     },
     "palettes": {
         "newSaveFailed": "无法保存新调色板。原有调色板未变，请释放浏览器存储空间后重试。",
@@ -127,7 +128,8 @@
         "cloned": "已复制为“{{name}}”",
         "invalid": "无效的调色板文件",
         "exportFailed": "无法导出调色板。请重试保存。",
-        "none": "未找到调色板"
+        "none": "未找到调色板",
+        "downloaded": "已将 {{name}} 下载到您的调色板中。"
     },
     "calibration": {
         "readRequired": "请至少输入一项不透明度读数。",

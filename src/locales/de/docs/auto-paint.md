@@ -11,7 +11,7 @@ Auto-paint sagt das Aussehen dünner, übereinanderliegender Filamentschichten v
 
 Auto-paint ist der erste Tab im 3D-Modus, und neue Nutzer starten dort. Kromacut merkt sich, ob du zuletzt **Auto-paint** oder **Manuell** verwendet hast. Lege [physische Größe, Schichthöhen und effektive Linienbreite](3d-mode#3d-print-settings) fest, füge tatsächlich verfügbare Filamente hinzu, warte auf die Berechnung und klicke auf **3D-Modell erstellen**. Eingaben lösen automatisch eine Neuberechnung aus; die angezeigte Geometrie aktualisiert sich erst beim Erstellen.
 
-Solange noch keine Filamente vorhanden sind, bietet die leere Filamentliste die [Vorlagen](#templates) der Hersteller als Ausgangspunkt an. Das Laden einer Vorlage füllt die Liste; entferne Farben, die du nicht besitzt, und kalibriere vor dem Drucken.
+Solange noch keine Filamente vorhanden sind, wähle **Community-Profile durchsuchen**, um ein [Community-Profil](#community-profiles) herunterzuladen, oder füge eigene Spulen hinzu.
 
 ## Große Paletten und Abbrechen
 
@@ -44,20 +44,23 @@ Das Laden eines gespeicherten Profils ersetzt das Arbeits-Filamentset. **Ungespe
 
 | Aktion | Ergebnis |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Änderungen im aktuellen Profil speichern** | Überschreibt das bearbeitbare Profil mit dem aktuellen Set. Deaktiviert ohne Änderungen, ohne ausgewähltes Profil oder bei einer Vorlage. |
-| **Als neues Profil speichern** | Einen nichtleeren Namen eingeben, um separat zu speichern; gilt auch für geänderte Vorlagen. |
-| **Ausgewähltes Profil umbenennen** | Ändert die Bezeichnung, nicht die Filamente. Bei Vorlagen oder ohne ausgewähltes Profil nicht verfügbar. |
-| **Profil aus Datei importieren** | Natives `.kfil`, älteres `.kapp`, JSON oder unterstützte HueForge-Spulen-CSV/TSV einlesen. |
+| **Änderungen im aktuellen Profil speichern** | Überschreibt das ausgewählte Profil mit dem aktuellen Set. Deaktiviert ohne Änderungen oder ohne ausgewähltes Profil. |
+| **Als neues Profil speichern** | Einen nichtleeren Namen eingeben, um das aktuelle Set als separates Profil zu speichern. |
+| **Ausgewähltes Profil umbenennen** | Ändert die Bezeichnung, nicht die Filamente. Ohne ausgewähltes Profil nicht verfügbar. |
+| **Importieren → Aus Datei…** | Natives `.kfil`, älteres `.kapp`, JSON oder unterstützte HueForge-Spulen-CSV/TSV einlesen. |
+| **Importieren → Community-Profile…** | Ein von anderen Nutzern geteiltes Profil herunterladen. Siehe [Community-Profile](#community-profiles). |
 | **Aktuelle Filamente als .kfil-Datei exportieren** | Exportiert das aktuelle Set. Desktop öffnet Speichern unter, Browser nutzt seinen Downloadablauf. Abbrechen ändert keine Kalibrierung. |
-| **Ausgewähltes Profil löschen** | Entfernt das gespeicherte Profil. Bei Bedarf zuerst eine Sicherung exportieren. Vorlagen können nicht gelöscht werden. |
+| **Ausgewähltes Profil löschen** | Entfernt das gespeicherte Profil. Bei Bedarf zuerst eine Sicherung exportieren. |
 
 Erscheinungsdaten gehören zu einer exakten Filamentkonfiguration. Solange ein ausgewähltes Profil ungespeicherte Änderungen hat, werden seine gespeicherten Erscheinungsdaten nicht an Auto-paint übergeben. Der Export dieser Änderungen erstellt ein separat benanntes Profil ohne inkompatible Erscheinungsdaten des alten Sets. Aktive HD-Kalibrierung je Filament ist von Matrix- und Proof-Daten auf Profilebene getrennt. Siehe [Profilkompatibilität und Importverhalten](settings-and-controls#filament-profile-files).
 
-### Vorlagen
+### Community-Profile
 
-**Bambu Lab PLA Basic** — Herstellervorlagen liefern beworbene Farben, Namen, Marken und geschätzte HD-Werte. Sie sind schreibgeschützt. Entferne Farben, die du nicht besitzt, kalibriere und wähle **Als neues Profil speichern**. Hersteller-Referenzfarben garantieren kein bestimmtes Verhalten einer Charge oder unter bestimmten Betrachtungsbedingungen. Vorlagen sind inoffiziell und keine Empfehlung durch den Hersteller.
+**Importieren → Community-Profile…** listet Filamentprofile auf, die über das GitHub-Repository von Kromacut geteilt wurden. **Herunterladen** speichert eines als dein eigenes Profil und wählt es aus; danach funktioniert es offline und lässt sich wie jedes andere Profil bearbeiten. Jeder Eintrag zeigt Drucker, Düse, Schichthöhen, Hintergrund und Beleuchtung, mit denen er gemessen wurde.
 
-**Snapmaker U1 · SnapSpeed PLA** — Die vier Matrizen wurden auf einem U1 mit weißem, schwarzem, gelbem und rotem SnapSpeed PLA bei 0,08 mm Schichthöhe und 0,2 mm für die erste Schicht gemessen. Wähle **0,08 mm verwenden**, um die Kalibrierung zu nutzen. Speichere oder exportiere die unveränderte Vorlage, um alle 4.096 Messwerte zu behalten. Prüfe die Farben mit deinen eigenen Spulen.
+Auch die früheren integrierten Vorlagen sind dort zu finden. **Snapmaker U1 · SnapSpeed PLA** enthält vier Matrizen, die auf einem U1 mit weißem, schwarzem, gelbem und rotem PLA bei 0,08 mm Schichthöhe und 0,2 mm für die erste Schicht gemessen wurden; stelle dieselben Schichthöhen ein, um sie zu nutzen. **Bambu Lab PLA Basic (estimated)** verwendet beworbene Farben und geschätzte HD-Werte: Entferne Farben, die du nicht besitzt, und kalibriere deine Spulen.
+
+Unter [Community-Profile und -Paletten](community-profiles) erfährst du, was die Angaben bedeuten und wann du selbst kalibrieren solltest.
 
 ## Normale Farbabstimmung
 

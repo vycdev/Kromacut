@@ -48,7 +48,7 @@ Run `kromacut --help`, `kromacut <command> --help` or `kromacut schema --json` t
     | 1    | INTERNAL      | Unexpected error (a bug; the stack trace is on stderr)                                                                                                                       |
     | 2    | USAGE         | Unknown command or option, missing argument, value out of range                                                                                                              |
     | 3    | IO            | A file could not be read or written                                                                                                                                          |
-    | 4    | INVALID_INPUT | The file was read but cannot be used: invalid content (`INVALID_INPUT`), unsupported format (`UNSUPPORTED_FORMAT`) or an unknown template, palette or filament (`NOT_FOUND`) |
+    | 4    | INVALID_INPUT | The file was read but cannot be used: invalid content (`INVALID_INPUT`), unsupported format (`UNSUPPORTED_FORMAT`) or an unknown community profile, palette or filament (`NOT_FOUND`) |
     | 5    | FAILED        | Valid inputs that could not produce a result, such as an Auto-paint failure or an export that fails its topology check                                                       |
 
 - **Determinism.** Quantization, dedithering and Auto-paint are deterministic. The Auto-paint optimizer
@@ -106,7 +106,7 @@ the final image.
 
 Plans filament stacks for an image or project, as the 3D panel's Apply does.
 
-- **Filaments:** pass `--profile/-p` with a template id (`kromacut profiles`) or a `.kfil`/`.kapp`/
+- **Filaments:** pass `--profile/-p` with a community profile id (`kromacut profiles`) or a `.kfil`/`.kapp`/
   `.json`/`.csv` file. A `.kproj` saved with filaments needs no `--profile`.
     - `--profile-name` picks one profile in a file that holds several.
     - `--filaments id,name,#hex,...` uses only some of the filaments.
@@ -165,10 +165,13 @@ Builds the model and writes it. The extension picks the format.
 Images with more colors than `--max-colors` are refused. The default is 64 in manual mode and 256 in
 Auto-paint. Reduce them with `process --colors <n>` first.
 
-### `profiles [template-id|file]` and `palettes [id|file]`
+### `profiles [community-id|file]` and `palettes [id|file]`
 
-These list the built-in filament profile templates (`tpl_…`), supplier color sets and reference
-palettes, or show one of them.
+These list the community filament profiles (`brand/line/name`), the community supplier palettes
+(`sup_…`) and the built-in reference palettes, or show one of them. The app downloads the community
+catalog from GitHub; the command line reads the same files from the checkout's `community/`
+folder. The ids of the former built-in templates (`tpl_bambu-pla-basic`,
+`tpl_snapmaker-u1-snapspeed-pla`) still work.
 
 ### `schema [command]`
 
@@ -176,14 +179,14 @@ Prints the machine-readable description of the command line.
 
 ## Example workflows
 
-Reduce a photo and print it with a built-in filament set:
+Reduce a photo and print it with a community filament set:
 
 ```bash
 kromacut inspect photo.jpg --json
 kromacut process photo.jpg --max-size 800 --dedither --colors 8 -o work/reduced.png --json
-kromacut profiles --json                                   # pick a template id
-kromacut autopaint work/reduced.png -p tpl_bambu-pla-basic --json > work/plan.json
-kromacut export work/reduced.png -p tpl_bambu-pla-basic -o work/print.3mf \
+kromacut profiles --json                                   # pick a profile id
+kromacut autopaint work/reduced.png -p bambu-lab/pla-basic/chart-estimated --json > work/plan.json
+kromacut export work/reduced.png -p bambu-lab/pla-basic/chart-estimated -o work/print.3mf \
     --instructions work/print.txt --json
 ```
 

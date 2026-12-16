@@ -116,7 +116,8 @@
         "matrixDeleteSave": "Save or revert filament edits before deleting this Stack Matrix",
         "matrixDeleteFailed": "Could not persist Stack Matrix deletion",
         "importSaveFailed": "Import could not be saved. Existing profiles were left unchanged; free browser storage and try again.",
-        "none": "No profiles found"
+        "none": "No profiles found",
+        "downloaded": "Downloaded {{name}} to your profiles."
     },
     "palettes": {
         "newSaveFailed": "The new palette could not be saved. Existing palettes were left unchanged; free browser storage and try again.",
@@ -127,7 +128,8 @@
         "cloned": "Cloned as \"{{name}}\"",
         "invalid": "Invalid palette file",
         "exportFailed": "Could not export the palette. Please try saving again.",
-        "none": "No palettes found"
+        "none": "No palettes found",
+        "downloaded": "Downloaded {{name}} to your palettes."
     },
     "calibration": {
         "readRequired": "Enter at least one opacity read.",

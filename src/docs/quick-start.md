@@ -61,7 +61,7 @@ Use **Manual** when you want direct control over the reduced image colors. Manua
 
 For a first Auto-paint run:
 
-1. Add the filaments you actually plan to print with. If the list is empty, you can load a supplier template from it instead, then remove the colors you don't own. See [Templates](auto-paint#templates).
+1. Add the filaments you actually plan to print with. If the list is empty, you can download a community profile from it instead, then remove the colors you don't own. See [Community profiles](auto-paint#community-profiles).
 2. Set each filament color as accurately as you can.
 3. Set each filament's **HD**. Click the filament's status chip: **Estimate HD from color** is fine for experimenting, and **Convert from TD…** converts a conventional TD value (≈10× the HD); calibrated hiding distances usually give the best results.
 4. Leave **Max Height** on **Auto** at first.

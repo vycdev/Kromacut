@@ -2,6 +2,25 @@ import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
 import { uploadRectsPng } from './helpers/testImages';
 import { currentSize } from './helpers/workspace';
+import { downloadedPalette } from './helpers/community';
+
+/** Every supplier palette, as if downloaded from Community palettes: the matcher's catalog. */
+const SUPPLIER_PALETTES = [
+    'palettes/bambu-lab/pla-basic',
+    'palettes/elegoo/pla-rfid',
+    'palettes/polymaker/panchroma-basic-pla',
+    'palettes/prusament/petg',
+    'palettes/prusament/pla',
+    'palettes/sunlu/pla-classic',
+].map(downloadedPalette);
+
+async function seedSupplierPalettes(page: Page) {
+    await page.addInitScript((palettes) => {
+        if (localStorage.getItem('kromacut.palettes') === null) {
+            localStorage.setItem('kromacut.palettes', JSON.stringify(palettes));
+        }
+    }, SUPPLIER_PALETTES);
+}
 
 /** Each swatch's tooltip: hex, alpha, and pixel count, in display order. */
 const swatchTitles = (page: Page) =>
@@ -49,6 +68,7 @@ async function chooseFilter(page: Page, testId: string, option: string) {
 test('@smoke Suggest the closest filaments, preview one live, apply it, undo, and save a palette', async ({
     page,
 }) => {
+    await seedSupplierPalettes(page);
     await openWithSample(page);
     // 40×10: a brick red 240 px and an off-white 160 px, neither an exact reference color.
     await uploadRectsPng(page, 'filaments.png', 40, 10, [
@@ -188,6 +208,7 @@ test('@smoke Suggest the closest filaments, preview one live, apply it, undo, an
 test('@smoke Escape closes the filament suggestions and returns focus to the swatch', async ({
     page,
 }) => {
+    await seedSupplierPalettes(page);
     await openWithSample(page);
     await uploadRectsPng(page, 'filaments-escape.png', 40, 10, [
         [0, 0, 24, 10, 'rgb(200, 50, 40)'],
@@ -208,6 +229,7 @@ test('@smoke Escape closes the filament suggestions and returns focus to the swa
 test('@smoke Closest filaments recolors only opaque pixels and leaves semi-transparent ones', async ({
     page,
 }) => {
+    await seedSupplierPalettes(page);
     await openWithSample(page);
     // The same RGB fully opaque and at alpha 153 (0.6), which round-trips exactly.
     await uploadRectsPng(page, 'filaments-alpha.png', 40, 10, [
@@ -250,6 +272,7 @@ test('@smoke Closest filaments recolors only opaque pixels and leaves semi-trans
 test('@smoke A palette save that fails says so and leaves the palettes unchanged', async ({
     page,
 }) => {
+    await seedSupplierPalettes(page);
     await openWithSample(page);
     await uploadRectsPng(page, 'filaments-save.png', 40, 10, [
         [0, 0, 24, 10, 'rgb(200, 50, 40)'],
@@ -287,4 +310,22 @@ test('@smoke A palette save that fails says so and leaves the palettes unchanged
     ).not.toContain('Not saved');
     // The choice is still there to apply or save again.
     await expect(panel.getByTestId('filament-choice')).toHaveCount(1);
+});
+
+test('@smoke Closest filaments says how to get suggestions when no supplier palette is downloaded', async ({
+    page,
+}) => {
+    await openWithSample(page);
+    await uploadRectsPng(page, 'filaments-empty.png', 40, 10, [
+        [0, 0, 24, 10, 'rgb(200, 50, 40)'],
+        [24, 0, 16, 10, 'rgb(240, 240, 240)'],
+    ]);
+    await expect(currentSize(page)).toContainText('40x10');
+    await page.getByTestId('swatch-grid').getByTitle(/^#c83228 /).click();
+    await page.getByTestId('swatch-filaments').click();
+    const panel = page.getByTestId('filament-match');
+    await expect(panel.getByTestId('filament-suggestion')).toHaveCount(0);
+    await expect(panel.getByTestId('filament-match-empty')).toHaveText(
+        'No supplier palettes downloaded yet. Under Palette, choose Import → Community palettes… and download the brands you print with.'
+    );
 });

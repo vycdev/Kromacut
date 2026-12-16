@@ -1,10 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { translateRuntimeMessage } from '../lib/runtimeMessages';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Copy, Download, Eye, EyeOff, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
+import { Copy, Download, Eye, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { CommunityLibraryDialog } from './CommunityLibraryDialog';
+import { ImportMenu } from './ImportMenu';
+import { communityPaletteFromFile, type CommunityPaletteEntry } from '../lib/communityCatalog';
 import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { PaletteManagerState } from '@/hooks/usePaletteManager';
@@ -54,7 +57,15 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
         handleDeletePalette: onDeletePalette,
         handleExportPalette: onExportPalette,
         handleImportFile: onImportFile,
+        importCommunityPalette,
     } = paletteManager;
+    const [communityOpen, setCommunityOpen] = useState(false);
+    const savedIds = useMemo(() => new Set(customPalettes.map((p) => p.id)), [customPalettes]);
+    const handleCommunityDownload = useCallback(
+        (entry: CommunityPaletteEntry, text: string) =>
+            importCommunityPalette(communityPaletteFromFile(text, entry)),
+        [importCommunityPalette]
+    );
     const { t } = useTranslation('workspace');
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editor, setEditor] = useState<{ name: string; colors: EditorColor[] }>({
@@ -153,15 +164,22 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                     data-testid="palette-import-input"
                     onChange={onImportFile}
                 />
-                <Button
-                    variant="ghost"
-                    size="icon"
+                <ImportMenu
+                    title={t('paletteManager.importPalette')}
+                    fileLabel={t('paletteManager.importFromFile')}
+                    communityLabel={t('paletteManager.importFromCommunity')}
+                    onFile={() => importInputRef.current?.click()}
+                    onCommunity={() => setCommunityOpen(true)}
                     className={ICON_BTN}
-                    title={t('paletteManager.importPaletteFromFile')}
-                    onClick={() => importInputRef.current?.click()}
-                >
-                    <Upload className="w-3.5 h-3.5" />
-                </Button>
+                    testId="palette-import"
+                />
+                <CommunityLibraryDialog
+                    kind="palettes"
+                    open={communityOpen}
+                    onOpenChange={setCommunityOpen}
+                    onDownload={handleCommunityDownload}
+                    savedIds={savedIds}
+                />
                 {isCustomSelected && (
                     <>
                         <Button

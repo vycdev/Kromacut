@@ -15,6 +15,10 @@
     "title": "Calibration Workflows",
     "description": "Choose a calibration tool, read its controls, and understand which measurements apply to your next print."
   },
+  "community-profiles": {
+    "title": "Community Profiles And Palettes",
+    "description": "Download filament profiles and supplier palettes shared by other users, and know when to calibrate your own."
+  },
   "dedithering-cleanup": {
     "title": "Dedithering And Cleanup",
     "description": "Exact-color neighborhood cleanup, with its effects on speckles, edges, transparency, and printable islands."

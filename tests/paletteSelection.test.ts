@@ -18,8 +18,11 @@ import {
     roccoImageData as roccoImage,
     sha256Rgba as sha256,
 } from './helpers/imageDataFixtures.ts';
+import { SUPPLIER_PALETTES } from './helpers/communityData.ts';
 
 const BAMBU_ID = 'sup_bambu-pla-basic';
+/** Supplier palettes are downloaded into the user's palettes. */
+const bambu = SUPPLIER_PALETTES.find((palette) => palette.id === BAMBU_ID)!;
 
 const custom: CustomPalette = {
     id: 'custom-1',
@@ -35,11 +38,12 @@ const custom: CustomPalette = {
 const pickerPalettes: SelectablePalette[] = [
     ...ALL_BUILTIN_PALETTES,
     { id: custom.id, colors: enabledColors(custom) },
+    { id: bambu.id, colors: enabledColors(bambu) },
 ];
 
 /** How an Apply resolved its one selected palette before several could be checked. */
 function developPaletteColors(selectedPalette: string): string[] | undefined {
-    const customPalette = [custom].find((p) => p.id === selectedPalette);
+    const customPalette = [custom, bambu].find((p) => p.id === selectedPalette);
     return selectedPalette !== 'auto'
         ? (findBuiltInPalette(selectedPalette)?.colors ??
               (customPalette ? enabledColors(customPalette) : undefined))
@@ -53,10 +57,7 @@ test('one checked palette maps to exactly the colors a single selection used', (
         assert.deepEqual(colors, developPaletteColors(palette.id), palette.id);
     }
     // A built-in is the same list object, so nothing is reordered or deduplicated.
-    assert.equal(
-        selectedPaletteColors([BAMBU_ID], pickerPalettes),
-        findBuiltInPalette(BAMBU_ID)!.colors
-    );
+    assert.equal(selectedPaletteColors(['p8'], pickerPalettes), findBuiltInPalette('p8')!.colors);
     // Auto, and a palette that no longer exists, map to nothing (the Apply uses Auto).
     assert.deepEqual(selectedPaletteColors([], pickerPalettes), []);
     assert.deepEqual(selectedPaletteColors(['deleted'], pickerPalettes), []);

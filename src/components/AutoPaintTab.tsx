@@ -10,7 +10,7 @@ import {
     Trash2,
     Save,
     Download,
-    Upload,
+    Globe,
     FilePlus,
     Pencil,
     Loader2,
@@ -50,7 +50,9 @@ import {
     type CalibrationApplyUpdate,
     type CalibrationSurface,
 } from './FilamentCalibrationDialog';
-import { SNAPMAKER_U1, TEMPLATE_PROFILES, isTemplateProfileId } from '../data/supplierFilaments';
+import { CommunityLibraryDialog } from './CommunityLibraryDialog';
+import { ImportMenu } from './ImportMenu';
+import { communityProfileFromFile } from '../lib/communityCatalog';
 import { getExactBaseOrderCount } from '../lib/optimizer';
 import { MAX_MULTI_HEAD_HEADS } from '../lib/multiHeadAnalysisColorFirst';
 import {
@@ -592,7 +594,6 @@ interface AutoPaintTabProps {
     updateFilament: (id: string, updates: Partial<Omit<Filament, 'id'>>) => void;
     onFilamentEditingChange: (id: string, editing: boolean) => void;
     profileManager: ProfileManagerState;
-    onLayerHeightChange: (height: number) => void;
     autoPaintMaxHeight: number | undefined;
     setAutoPaintMaxHeight: (v: number | undefined) => void;
     autoPaintResult?: AutoPaintResult;
@@ -669,7 +670,6 @@ export default function AutoPaintTab({
     updateFilament,
     onFilamentEditingChange,
     profileManager,
-    onLayerHeightChange,
     autoPaintMaxHeight,
     setAutoPaintMaxHeight,
     autoPaintResult,
@@ -733,8 +733,6 @@ export default function AutoPaintTab({
     const {
         profiles,
         activeProfileId,
-        templateLoading,
-        templateFailed,
         isDirty,
         showSaveNewPopover,
         setShowSaveNewPopover,
@@ -753,6 +751,7 @@ export default function AutoPaintTab({
         handleDeleteProfile,
         handleExportProfile,
         handleImportFile,
+        importCommunityProfile,
     } = profileManager;
     const { t, i18n } = useTranslation('printing');
     const about = (setting: string) => t('autoPaintTab.aboutSetting', { setting });
@@ -824,15 +823,12 @@ export default function AutoPaintTab({
         [filaments.length]
     );
     const exactBaseOrderIsLarge = exactBaseOrderCount >= 1_000_000 || filaments.length >= 9;
-    const isTemplateActive = activeProfileId !== null && isTemplateProfileId(activeProfileId);
-    const isSnapmaker = activeProfileId === SNAPMAKER_U1.id;
     const profileTriggerRef = React.useRef<HTMLButtonElement>(null);
-    const loadTemplateFromEmptyState = React.useCallback(
-        (id: string) => {
-            handleLoadProfile(id);
-            requestAnimationFrame(() => profileTriggerRef.current?.focus());
-        },
-        [handleLoadProfile]
+    const [communityOpen, setCommunityOpen] = React.useState(false);
+    const handleCommunityDownload = React.useCallback(
+        (entry: { meta: { kind: 'measured' | 'estimated' } }, text: string) =>
+            importCommunityProfile(communityProfileFromFile(text), entry.meta.kind === 'estimated'),
+        [importCommunityProfile]
     );
 
     const handleCloseCalibration = React.useCallback(
@@ -907,21 +903,6 @@ export default function AutoPaintTab({
                                 ) : (
                                     profiles.map((p) => <ProfileSelectItem key={p.id} profile={p} />)
                                 )}
-                                {TEMPLATE_PROFILES.length > 0 && (
-                                    <>
-                                        <div className="px-2 py-1.5 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider select-none border-t border-border/50 mt-1 pt-2">
-                                            {t('autoPaintTab.templates')}
-                                        </div>
-                                        <div className="px-2 pb-1.5 text-[9px] leading-snug whitespace-normal text-muted-foreground/70 select-none">
-                                            {t(
-                                                'autoPaintTab.unofficialReferenceFilamentSetsBasedOnSupplierColorCharts'
-                                            )}
-                                        </div>
-                                        {TEMPLATE_PROFILES.map((p) => (
-                                            <ProfileSelectItem key={p.id} profile={p} />
-                                        ))}
-                                    </>
-                                )}
                             </SelectContent>
                         </Select>
 
@@ -929,12 +910,8 @@ export default function AutoPaintTab({
                             variant="ghost"
                             size="icon"
                             className={ICON_BTN}
-                            title={t(
-                                isTemplateActive
-                                    ? 'autoPaintTab.templatesAreReadOnlyUseSaveAsNewProfile'
-                                    : 'autoPaintTab.saveChangesToCurrentProfile'
-                            )}
-                            disabled={!activeProfileId || !isDirty || isTemplateActive}
+                            title={t('autoPaintTab.saveChangesToCurrentProfile')}
+                            disabled={!activeProfileId || !isDirty}
                             onClick={handleOverwriteProfile}
                         >
                             <Save className="w-4 h-4" />
@@ -950,7 +927,6 @@ export default function AutoPaintTab({
                             onChange={setSaveProfileName}
                             onSubmit={() => handleSaveNewProfile(saveProfileName)}
                             submitLabel={t('autoPaintTab.save')}
-                            disabled={templateLoading || templateFailed}
                             icon={<FilePlus className="w-4 h-4" />}
                         />
 
@@ -958,17 +934,13 @@ export default function AutoPaintTab({
                             open={showRenamePopover}
                             onOpenChange={setShowRenamePopover}
                             title={t('autoPaintTab.renameProfile')}
-                            triggerTitle={t(
-                                isTemplateActive
-                                    ? 'autoPaintTab.templatesCannotBeRenamed'
-                                    : 'autoPaintTab.renameSelectedProfile'
-                            )}
+                            triggerTitle={t('autoPaintTab.renameSelectedProfile')}
                             placeholder={t('autoPaintTab.profileName')}
                             value={renameProfileName}
                             onChange={setRenameProfileName}
                             onSubmit={() => handleRenameProfile(renameProfileName)}
                             submitLabel={t('autoPaintTab.rename')}
-                            disabled={!activeProfileId || isTemplateActive}
+                            disabled={!activeProfileId}
                             icon={<Pencil className="w-4 h-4" />}
                         />
 
@@ -982,15 +954,21 @@ export default function AutoPaintTab({
                             className="hidden"
                             onChange={handleImportFile}
                         />
-                        <Button
-                            variant="ghost"
-                            size="icon"
+                        <ImportMenu
+                            title={t('autoPaintTab.importProfile')}
+                            fileLabel={t('autoPaintTab.importFromFile')}
+                            communityLabel={t('autoPaintTab.importFromCommunity')}
+                            onFile={() => importInputRef.current?.click()}
+                            onCommunity={() => setCommunityOpen(true)}
                             className={ICON_BTN}
-                            title={t('autoPaintTab.importProfileFromFile')}
-                            onClick={() => importInputRef.current?.click()}
-                        >
-                            <Upload className="w-4 h-4" />
-                        </Button>
+                            testId="autopaint-profile-import"
+                        />
+                        <CommunityLibraryDialog
+                            kind="profiles"
+                            open={communityOpen}
+                            onOpenChange={setCommunityOpen}
+                            onDownload={handleCommunityDownload}
+                        />
 
                         <Button
                             variant="ghost"
@@ -998,7 +976,7 @@ export default function AutoPaintTab({
                             className={ICON_BTN}
                             title={t('autoPaintTab.exportCurrentFilamentsAsKfilFile')}
                             onClick={handleExportProfile}
-                            disabled={filaments.length === 0 || templateLoading || templateFailed}
+                            disabled={filaments.length === 0}
                         >
                             <Download className="w-4 h-4" />
                         </Button>
@@ -1009,12 +987,8 @@ export default function AutoPaintTab({
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-                            title={t(
-                                isTemplateActive
-                                    ? 'autoPaintTab.templatesCannotBeDeleted'
-                                    : 'autoPaintTab.deleteSelectedProfile'
-                            )}
-                            disabled={!activeProfileId || isTemplateActive}
+                            title={t('autoPaintTab.deleteSelectedProfile')}
+                            disabled={!activeProfileId}
                             onClick={() => activeProfileId && handleDeleteProfile(activeProfileId)}
                         >
                             <Trash2 className="w-4 h-4" />
@@ -1027,49 +1001,6 @@ export default function AutoPaintTab({
                         </div>
                     )}
 
-                    {isSnapmaker && (
-                        <div
-                            className="flex items-center gap-2 rounded-md bg-muted/50 px-2 py-1.5 text-xs"
-                            data-testid="snapmaker-calibration"
-                            role="status"
-                        >
-                            {templateLoading ? (
-                                <Loader2 className="size-4 animate-spin" />
-                            ) : isDirty ? (
-                                t('autoPaintTab.matrixEdited')
-                            ) : templateFailed ? (
-                                <button
-                                    type="button"
-                                    className="text-left text-destructive underline"
-                                    onClick={() => handleLoadProfile(SNAPMAKER_U1.id)}
-                                >
-                                    {t('autoPaintTab.matrixLoadFailed')}
-                                </button>
-                            ) : printLayerHeight === 0.08 ? (
-                                t('autoPaintTab.matrixMeasured')
-                            ) : (
-                                <>
-                                    <span>{t('autoPaintTab.matrixHeight')}</span>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        className="ml-auto h-7 shrink-0 text-xs"
-                                        onClick={() => onLayerHeightChange(0.08)}
-                                    >
-                                        {t('autoPaintTab.useMatrixHeight')}
-                                    </Button>
-                                </>
-                            )}
-                        </div>
-                    )}
-                    {isTemplateActive && !isSnapmaker && (
-                        <div className="text-[10px] px-2 py-1 rounded bg-amber-500/10 text-amber-600 border border-amber-500/20">
-                            {t(
-                                'autoPaintTab.templateHidingDistancesAreEstimatedFromColorCalibrateBefore'
-                            )}
-                        </div>
-                    )}
                 </div>
 
                 <div className="space-y-3">
@@ -1081,31 +1012,19 @@ export default function AutoPaintTab({
                             <p className="font-medium text-foreground">
                                 {t('autoPaintTab.noFilamentsAdded')}
                             </p>
-                            {TEMPLATE_PROFILES.length > 0 && (
-                                <>
-                                    <p className="text-[11px] leading-snug">
-                                        {t('autoPaintTab.emptyStartFromTemplate')}
-                                    </p>
-                                    <div className="flex flex-wrap justify-center gap-2">
-                                        {TEMPLATE_PROFILES.map((p) => (
-                                            <Button
-                                                key={p.id}
-                                                variant="outline"
-                                                size="sm"
-                                                className="h-8 max-w-full text-xs cursor-pointer"
-                                                data-testid="autopaint-empty-template"
-                                                aria-label={t('autoPaintTab.loadTemplateNamed', {
-                                                    name: p.name,
-                                                })}
-                                                onClick={() => loadTemplateFromEmptyState(p.id)}
-                                            >
-                                                <ProfileColorDots filaments={p.filaments} />
-                                                <span className="truncate">{p.name}</span>
-                                            </Button>
-                                        ))}
-                                    </div>
-                                </>
-                            )}
+                            <p className="text-[11px] leading-snug">
+                                {t('autoPaintTab.emptyStartFromCommunity')}
+                            </p>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 max-w-full text-xs cursor-pointer"
+                                data-testid="autopaint-empty-community"
+                                onClick={() => setCommunityOpen(true)}
+                            >
+                                <Globe className="h-3.5 w-3.5" />
+                                {t('autoPaintTab.browseCommunityProfiles')}
+                            </Button>
                         </div>
                     ) : (
                         <div className="space-y-2">

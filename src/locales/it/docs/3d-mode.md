@@ -113,9 +113,9 @@ La scheda raggruppa le impostazioni in **Filamenti**, **Dimensioni**, **Corrispo
 
 I profili salvano set di filamenti con nome e dati compatibili. Le modifiche non salvate non vengono scritte automaticamente nel profilo selezionato. Vedi [Filamenti e profili](auto-paint#filament-profiles) e [file dei profili](settings-and-controls#filament-profile-files).
 
-### Modelli
+### Profili della community
 
-Profili filamento non ufficiali. Verifica i colori con le tue bobine. [Modelli](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
+**Importa → Profili della community…** scarica profili filamento condivisi da altri utenti, come **Snapmaker U1 · SnapSpeed PLA** con pile misurate a 0,08 mm. Vedi [Profili della community](auto-paint#community-profiles).
 
 ## Altezza massima
 

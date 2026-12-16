@@ -61,7 +61,7 @@ Utilisez **Manuel** pour contrôler directement les couleurs de l’image rédui
 
 Pour un premier essai en peinture automatique :
 
-1. Ajoutez les filaments que vous comptez réellement utiliser. Si la liste est vide, vous pouvez plutôt y charger un modèle de fournisseur, puis retirer les couleurs que vous ne possédez pas. Voir [Modèles](auto-paint#templates).
+1. Ajoutez les filaments que vous comptez réellement utiliser. Si la liste est vide, vous pouvez plutôt y télécharger un profil de la communauté, puis retirer les couleurs que vous ne possédez pas. Voir [Profils de la communauté](auto-paint#community-profiles).
 2. Définissez aussi précisément que possible la couleur de chaque filament.
 3. Renseignez sa **HD**. Cliquez sur la pastille d’état du filament : **Estimer la HD à partir de la couleur** convient pour expérimenter, et **Convertir depuis TD…** convertit une valeur TD conventionnelle (≈10 fois la HD). Des distances de masquage étalonnées donnent généralement les meilleurs résultats.
 4. Laissez d’abord **Hauteur maximale** sur **Auto**.

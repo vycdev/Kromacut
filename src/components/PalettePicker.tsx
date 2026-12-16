@@ -82,8 +82,9 @@ export const PalettePicker: React.FC<Props> = ({
     const isAuto = checkedPaletteColors.length === 0;
 
     const generic = allPalettes.filter((p) => !p.custom && p.group !== 'supplier');
-    const supplier = allPalettes.filter((p) => !p.custom && p.group === 'supplier');
-    const custom = allPalettes.filter((p) => p.custom);
+    // Supplier palettes are downloaded from the community catalog into the user's palettes.
+    const supplier = allPalettes.filter((p) => p.group === 'supplier');
+    const custom = allPalettes.filter((p) => p.custom && p.group !== 'supplier');
     const checkedPalettes = allPalettes.filter((p) => p.id !== 'auto' && checked.has(p.id));
 
     const toggle = (paletteId: string) => {

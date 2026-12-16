@@ -3,14 +3,13 @@ import type { CommandSpec } from '../args.ts';
 import type { CommandContext } from '../context.ts';
 import { CliError } from '../errors.ts';
 import {
-    ALL_BUILTIN_PALETTES,
+    allPalettes,
     findBuiltInPaletteById,
-    findTemplateProfile,
+    findCommunityProfile,
     readPaletteFile,
     readProfileFile,
-    SUPPLIER_SETS,
-    TEMPLATE_PROFILES,
 } from '../inputs.ts';
+import { listCommunityProfiles } from '../community.ts';
 import { existsSync } from 'node:fs';
 import type { AutoPaintProfile } from '../../src/lib/profileManager.ts';
 import { appearanceHasEvidence } from '../../src/lib/profileManager.ts';
@@ -18,24 +17,24 @@ import type { CommandResult } from './types.ts';
 
 export const profilesSpec: CommandSpec = {
     name: 'profiles',
-    summary: 'List built-in filament profile templates, or show one profile (template id or file).',
+    summary: 'List community filament profiles, or show one profile (community id or file).',
     positionals: [
         {
             name: 'profile',
             description:
-                'Template id or .kfil/.kapp/.json/.csv path to show; omit to list templates',
+                'Community profile id or .kfil/.kapp/.json/.csv path to show; omit to list them',
         },
     ],
     options: [],
     examples: [
         'kromacut profiles --json',
-        'kromacut profiles bambu-pla-basic',
+        'kromacut profiles snapmaker/snapspeed-pla/u1-four-color',
         'kromacut profiles ./my-filaments.kfil --json',
     ],
-    output: 'list: {templates:[{id,name,filamentCount,calibratedCount}], supplierColorSets:[{paletteId,brand,line,colorCount}]}; show: {profiles:[{id,name,source,filaments:[{id,name,brand,color,hidingDistance,calibrated}],appearanceEvidence}]}',
+    output: 'list: {profiles:[{id,name,kind,filamentCount,calibratedCount}]}; show: {profiles:[{id,name,source,filaments:[{id,name,brand,color,hidingDistance,calibrated}],appearanceEvidence}]}',
 };
 
-function describeProfile(profile: AutoPaintProfile, source: 'template' | 'file') {
+function describeProfile(profile: AutoPaintProfile, source: 'community' | 'file') {
     return {
         id: profile.id,
         name: profile.name,
@@ -59,38 +58,28 @@ export async function runProfiles(
 ): Promise<CommandResult> {
     const [spec] = positionals;
     if (!spec) {
-        const templates = TEMPLATE_PROFILES.map((profile) => ({
-            id: profile.id,
-            name: profile.name,
-            filamentCount: profile.filaments.length,
-            calibratedCount: profile.filaments.filter((f) => f.calibration).length,
-        }));
-        const supplierColorSets = SUPPLIER_SETS.map((set) => ({
-            paletteId: `sup_${set.id}`,
-            brand: set.brand,
-            line: set.line,
-            colorCount: set.filaments.length,
-        }));
+        const profiles = listCommunityProfiles();
         const lines = [
-            'Filament profile templates (pass the id to --profile):',
-            ...templates.map(
-                (t) =>
-                    `  ${t.id.padEnd(40)} ${t.name} (${t.filamentCount} filaments${t.calibratedCount ? `, ${t.calibratedCount} calibrated` : ''})`
+            'Community filament profiles (pass the id to --profile):',
+            ...profiles.map(
+                (p) =>
+                    `  ${p.id.padEnd(44)} ${p.name} (${p.filamentCount} filaments, ${p.kind}${p.calibratedCount ? `, ${p.calibratedCount} calibrated` : ''})`
             ),
             '',
-            'Supplier color sets are palettes only (see `kromacut palettes`).',
+            'Supplier color sets are palettes (see `kromacut palettes`).',
         ];
-        return { result: { templates, supplierColorSets }, text: lines.join('\n') };
+        return { result: { profiles }, text: lines.join('\n') };
     }
     let described;
-    if (!existsSync(context.resolvePath(spec)) && findTemplateProfile(spec)) {
-        described = [describeProfile(findTemplateProfile(spec)!, 'template')];
+    const community = existsSync(context.resolvePath(spec)) ? undefined : findCommunityProfile(spec);
+    if (community) {
+        described = [describeProfile(community, 'community')];
     } else if (existsSync(context.resolvePath(spec))) {
         described = (await readProfileFile(context, spec)).map((p) => describeProfile(p, 'file'));
     } else {
         throw new CliError(
             'NOT_FOUND',
-            `No filament profile file or built-in template "${spec}". Run \`kromacut profiles\` to list template ids.`
+            `No filament profile file or community profile "${spec}". Run \`kromacut profiles\` to list community profile ids.`
         );
     }
     const lines = described.flatMap((profile) => [
@@ -123,7 +112,7 @@ export async function runPalettes(
 ): Promise<CommandResult> {
     const [spec] = positionals;
     if (!spec) {
-        const palettes = ALL_BUILTIN_PALETTES.filter((p) => p.id !== 'auto').map((p) => ({
+        const palettes = allPalettes().filter((p) => p.id !== 'auto').map((p) => ({
             id: p.id,
             label: p.label,
             size: p.size,

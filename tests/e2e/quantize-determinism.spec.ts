@@ -8,8 +8,15 @@ import {
     encodedCanvasDigests,
     installEncodedCanvasDigests,
 } from './helpers/workspace';
+import { downloadedPalette } from './helpers/community';
 
 test.beforeEach(async ({ page }) => {
+    // The Bambu supplier palette, as if downloaded from Community palettes.
+    await page.addInitScript((palette) => {
+        if (localStorage.getItem('kromacut.palettes') === null) {
+            localStorage.setItem('kromacut.palettes', JSON.stringify([palette]));
+        }
+    }, downloadedPalette('palettes/bambu-lab/pla-basic'));
     await installEncodedCanvasDigests(page, 1000, 835);
     await openWithSample(page);
     await expect(currentSize(page)).toContainText('1024x1024');

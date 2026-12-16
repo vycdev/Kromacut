@@ -546,8 +546,7 @@ export default function ThreeDControls({
         active,
         paintMode,
         filaments,
-        filtered:
-            printableFeatureSimulation && !profileManager.templateLoading ? printableSwatches : [],
+        filtered: printableFeatureSimulation ? printableSwatches : [],
         layerHeight,
         slicerFirstLayerHeight,
         autoPaintMaxHeight,
@@ -1239,7 +1238,6 @@ export default function ThreeDControls({
                     removeFilament={removeFilament}
                     updateFilament={updateFilament}
                     profileManager={profileManager}
-                    onLayerHeightChange={setLayerHeight}
                     autoPaintMaxHeight={autoPaintMaxHeight}
                     setAutoPaintMaxHeight={setAutoPaintMaxHeight}
                     autoPaintResult={autoPaintResult}

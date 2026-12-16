@@ -11,7 +11,7 @@ Auto-paint prevede l’effetto di strati sottili di filamento sovrapposti e sceg
 
 Auto-paint è la prima scheda del 3D e i nuovi utenti partono da qui. Kromacut ricorda se hai usato per ultimo **Auto-paint** o **Manuale**. Imposta [dimensioni fisiche, altezze degli strati e larghezza effettiva della linea](3d-mode#3d-print-settings), aggiungi i filamenti che puoi effettivamente caricare, attendi il calcolo, quindi fai clic su **Crea modello 3D**. Le modifiche avviano automaticamente un nuovo calcolo; la geometria visualizzata si aggiorna solo quando generi il modello.
 
-Se non hai ancora filamenti, l’elenco vuoto propone i [modelli](#templates) dei fornitori come punto di partenza. Caricarne uno riempie l’elenco; rimuovi i colori che non possiedi e calibra prima di stampare.
+Se non hai ancora filamenti, scegli **Sfoglia i profili della community** per scaricare un [profilo della community](#community-profiles), oppure aggiungi le tue bobine.
 
 ## Palette grandi e annullamento
 
@@ -44,20 +44,23 @@ Caricare un profilo salvato sostituisce il set di filamenti di lavoro. **Modific
 
 | Azione | Risultato |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Salva le modifiche nel profilo attuale** | Sovrascrive il profilo modificabile con il set attuale. Disabilitato se non ci sono modifiche, non è selezionato un profilo o è selezionato un modello. |
-| **Salva come nuovo profilo** | Inserisci un nome non vuoto per salvare separatamente, anche i modelli modificati. |
-| **Rinomina il profilo selezionato** | Cambia l’etichetta senza modificare i filamenti. Non disponibile per i modelli o senza un profilo selezionato. |
-| **Importa profilo da file** | Legge `.kfil` nativi, `.kapp` precedenti, JSON o CSV/TSV di bobine HueForge supportati. |
+| **Salva le modifiche nel profilo attuale** | Sovrascrive il profilo selezionato con il set attuale. Disabilitato se non ci sono modifiche o non è selezionato un profilo. |
+| **Salva come nuovo profilo** | Inserisci un nome non vuoto per salvare il set attuale come profilo separato. |
+| **Rinomina il profilo selezionato** | Cambia l’etichetta senza modificare i filamenti. Non disponibile senza un profilo selezionato. |
+| **Importa → Da file…** | Legge `.kfil` nativi, `.kapp` precedenti, JSON o CSV/TSV di bobine HueForge supportati. |
+| **Importa → Profili della community…** | Scarica un profilo condiviso da altri utenti. Vedi [Profili della community](#community-profiles). |
 | **Esporta i filamenti attuali come file .kfil** | Esporta il set attuale. La versione desktop apre Salva con nome; il browser usa il proprio flusso di download. Annullare non modifica la calibrazione. |
-| **Elimina il profilo selezionato** | Rimuove il profilo salvato. Esporta prima una copia di sicurezza, se necessaria. I modelli non possono essere eliminati. |
+| **Elimina il profilo selezionato** | Rimuove il profilo salvato. Esporta prima una copia di sicurezza, se necessaria. |
 
 I dati di aspetto appartengono a una configurazione esatta dei filamenti. Finché un profilo selezionato ha modifiche non salvate, i suoi dati di aspetto salvati non vengono passati ad Auto-paint. Esportare queste modifiche crea un profilo con un nome separato, senza i dati di aspetto incompatibili del vecchio set. La calibrazione HD attiva per singolo filamento è distinta dai dati di matrici e prove a livello di profilo. Vedi [compatibilità dei profili e gestione dell’importazione](settings-and-controls#filament-profile-files).
 
-### Modelli
+### Profili della community
 
-**Bambu Lab PLA Basic** — I modelli dei fornitori forniscono colori dichiarati, nomi, marchi e valori HD stimati. Sono in sola lettura. Rimuovi i colori che non possiedi, calibra, quindi usa **Salva come nuovo profilo**. I colori di riferimento del fornitore non garantiscono il risultato per un lotto o una condizione di osservazione. I modelli non sono ufficiali né approvati dai fornitori.
+**Importa → Profili della community…** elenca i profili filamento condivisi tramite il repository GitHub di Kromacut. **Scarica** ne salva uno come tuo profilo e lo seleziona; da quel momento funziona offline e si modifica come qualsiasi altro profilo. Ogni voce indica stampante, ugello, altezze degli strati, sfondo e illuminazione con cui è stata misurata.
 
-**Snapmaker U1 · SnapSpeed PLA** — Le quattro matrici sono state misurate su una U1 con PLA SnapSpeed bianco, nero, giallo e rosso, strati da 0,08 mm e primo strato da 0,2 mm. Seleziona **Usa 0,08 mm** per usare la calibrazione. Salva o esporta il modello senza modificarlo per conservare tutte le 4.096 misure. Verifica i colori con le tue bobine.
+Qui trovi anche i vecchi modelli integrati. **Snapmaker U1 · SnapSpeed PLA** include quattro matrici misurate su una U1 con PLA bianco, nero, giallo e rosso, strati da 0,08 mm e primo strato da 0,2 mm; imposta le stesse altezze degli strati per usarle. **Bambu Lab PLA Basic (estimated)** usa colori dichiarati e valori HD stimati: rimuovi i colori che non possiedi e calibra le tue bobine.
+
+Vedi [Profili e tavolozze della community](community-profiles) per il significato dei dettagli e per sapere quando calibrare i tuoi.
 
 ## Corrispondenza standard
 

@@ -116,7 +116,8 @@
     "matrixDeleteSave": "Filamentänderungen speichern oder zurücknehmen, bevor diese Stack Matrix gelöscht wird",
     "matrixDeleteFailed": "Stack-Matrix-Löschung konnte nicht dauerhaft gespeichert werden",
     "importSaveFailed": "Import konnte nicht gespeichert werden. Vorhandene Profile blieben unverändert; geben Sie Browserspeicher frei und versuchen Sie es erneut.",
-    "none": "Keine Profile gefunden"
+    "none": "Keine Profile gefunden",
+    "downloaded": "{{name}} wurde in deine Profile heruntergeladen."
   },
   "palettes": {
     "newSaveFailed": "Die neue Palette konnte nicht gespeichert werden. Vorhandene Paletten blieben unverändert; geben Sie Browserspeicher frei und versuchen Sie es erneut.",
@@ -127,7 +128,8 @@
     "cloned": "Als „{{name}}“ geklont",
     "invalid": "Ungültige Palettendatei",
     "exportFailed": "Die Palette konnte nicht exportiert werden. Bitte versuchen Sie erneut, sie zu speichern.",
-    "none": "Keine Paletten gefunden"
+    "none": "Keine Paletten gefunden",
+    "downloaded": "{{name}} wurde in deine Paletten heruntergeladen."
   },
   "calibration": {
     "readRequired": "Mindestens eine Deckkraftablesung eingeben.",

@@ -113,9 +113,9 @@ Cardul își grupează setările în **Filamente**, **Dimensiune**, **Potrivirea
 
 Profilurile stochează seturi denumite de filamente și date compatibile. Editările nesalvate nu sunt scrise automat în profilul selectat. Consultă [Filamente și profiluri](auto-paint#filament-profiles) și [fișiere de profil](settings-and-controls#filament-profile-files).
 
-### Șabloane
+### Profiluri ale comunității
 
-Profiluri de filament neoficiale. Verifică nuanțele cu rolele tale. [Șabloane](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
+**Importă profil → Profiluri ale comunității…** descarcă profiluri de filament distribuite de alți utilizatori, de exemplu **Snapmaker U1 · SnapSpeed PLA** cu stive măsurate la 0,08 mm. Consultă [Profiluri ale comunității](auto-paint#community-profiles).
 
 ## Înălțimea maximă
 

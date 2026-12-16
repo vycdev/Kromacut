@@ -6,7 +6,7 @@
 import { existsSync } from 'node:fs';
 import { extname } from 'node:path';
 import { ALL_BUILTIN_PALETTES, type Palette } from '../src/data/palettes.ts';
-import { SUPPLIER_SETS, TEMPLATE_PROFILES } from '../src/data/supplierFilaments.ts';
+import { communityPalettes, findCommunityProfile } from './community.ts';
 import { decodeProject, type ProjectState } from '../src/lib/projectFile.ts';
 import {
     importProfiles,
@@ -20,7 +20,7 @@ import {
     parseCustomPaletteFile,
 } from '../src/lib/paletteManager.ts';
 import { normalizeSeparationMaxDeltaE } from '../src/lib/autoPaint.ts';
-import { SUPPLIER_PALETTE_PREFIX, TEMPLATE_PROFILE_PREFIX } from '../src/lib/reservedIds.ts';
+import { SUPPLIER_PALETTE_PREFIX } from '../src/lib/reservedIds.ts';
 import {
     DEFAULT_HEADLESS_AUTO_PAINT,
     DEFAULT_HEADLESS_PRINT_SETTINGS,
@@ -106,18 +106,11 @@ export function opaqueSwatches(image: RgbaImage): Swatch[] {
 // ------------------------------------------------------------------ filament profiles
 
 export interface LoadedProfile {
-    source: 'template' | 'file';
+    source: 'community' | 'file';
     profile: AutoPaintProfile;
 }
 
-export function findTemplateProfile(id: string): AutoPaintProfile | undefined {
-    const wanted = id.toLowerCase();
-    return TEMPLATE_PROFILES.find(
-        (profile) =>
-            profile.id.toLowerCase() === wanted ||
-            profile.id.toLowerCase() === `${TEMPLATE_PROFILE_PREFIX}${wanted}`
-    );
-}
+export { findCommunityProfile };
 
 /** Profiles in a `.kfil`/`.kapp`/`.json` file, or a HueForge `.csv`/`.tsv` library. */
 export async function readProfileFile(
@@ -142,7 +135,7 @@ export async function readProfileFile(
 }
 
 /**
- * A profile from a file path or a built-in template id. A file with several profiles needs
+ * A profile from a file path or a community catalog id. A file with several profiles needs
  * `name` to pick one (by id or name).
  */
 export async function loadProfile(
@@ -151,12 +144,12 @@ export async function loadProfile(
     name?: string
 ): Promise<LoadedProfile> {
     if (!existsSync(context.resolvePath(spec))) {
-        const template = findTemplateProfile(spec);
-        if (template) return { source: 'template', profile: template };
-        if (!/[\\/.]/.test(spec)) {
+        const community = findCommunityProfile(spec);
+        if (community) return { source: 'community', profile: community };
+        if (!/[\\.]/.test(spec)) {
             throw new CliError(
                 'NOT_FOUND',
-                `No filament profile file or built-in template "${spec}". Run \`kromacut profiles\` to list template ids.`
+                `No filament profile file or community profile "${spec}". Run \`kromacut profiles\` to list community profile ids.`
             );
         }
     }
@@ -237,9 +230,14 @@ export async function readPaletteFile(
     return palettes;
 }
 
+/** Built-in palettes and the community catalog's supplier palettes. */
+export function allPalettes(): Palette[] {
+    return [...ALL_BUILTIN_PALETTES, ...communityPalettes()];
+}
+
 export function findBuiltInPaletteById(id: string): Palette | undefined {
     const wanted = id.toLowerCase();
-    return ALL_BUILTIN_PALETTES.find(
+    return allPalettes().find(
         (palette) =>
             palette.id !== 'auto' &&
             (palette.id.toLowerCase() === wanted ||
@@ -276,7 +274,7 @@ export async function resolvePalettes(
     return resolved;
 }
 
-export { SUPPLIER_SETS, TEMPLATE_PROFILES, ALL_BUILTIN_PALETTES };
+export { ALL_BUILTIN_PALETTES };
 
 // ------------------------------------------------------------------ shared options
 
@@ -319,9 +317,9 @@ export const PROFILE_OPTIONS: OptionSpec[] = [
         name: 'profile',
         alias: 'p',
         type: 'string',
-        value: '<file|template-id>',
+        value: '<file|community-id>',
         description:
-            'Filament profile: a .kfil/.kapp/.json/.csv file or a built-in template id (see `kromacut profiles`)',
+            'Filament profile: a .kfil/.kapp/.json/.csv file or a community profile id (see `kromacut profiles`)',
     },
     {
         name: 'profile-name',

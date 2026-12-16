@@ -36,6 +36,8 @@ function toPalette(cp: CustomPalette): Palette & { custom: true; totalColors: nu
         size: enabled.length,
         custom: true,
         totalColors: cp.colors.length,
+        // Downloaded supplier palettes stay grouped with their non-affiliation note.
+        ...(cp.supplier ? { group: 'supplier' as const } : {}),
         ...(cp.colorNames ? { colorNames: cp.colorNames.filter((_, i) => !disabled.has(i)) } : {}),
     };
 }
@@ -179,6 +181,35 @@ export function usePaletteManager() {
             }
         },
         [customPalettes, selectedPaletteIds, commitPalettes, setSelectedPaletteIds]
+    );
+
+    /**
+     * Save a palette downloaded from the community catalog and check it. It keeps its catalog
+     * id unless the user already has a different palette under that id (an edited earlier
+     * download), which is never overwritten: the download is then saved as a copy.
+     */
+    const importCommunityPalette = useCallback(
+        (palette: CustomPalette): boolean => {
+            const taken = customPalettesRef.current.some((saved) => saved.id === palette.id);
+            const result = importCustomPalettes(
+                customPalettesRef.current,
+                [taken ? { ...palette, id: '' } : palette],
+                RESERVED_PALETTE_IDS
+            );
+            if (result.imported.length > 0) {
+                if (!saveCustomPalettes(result.palettes)) {
+                    setImportFeedback(paletteStorageFailure('The palette import'));
+                    return false;
+                }
+                setCustomPalettes(result.palettes);
+            }
+            const saved = result.resolved[0];
+            if (!saved) return false;
+            setSelectedPalette(saved.id);
+            setImportFeedback(`Downloaded ${saved.name} to your palettes.`);
+            return true;
+        },
+        [setCustomPalettes, setSelectedPalette]
     );
 
     // ---- Import / Export ----
@@ -349,6 +380,7 @@ export function usePaletteManager() {
         handleExportPalette,
         handleImportFile,
         importText,
+        importCommunityPalette,
     };
 }
 

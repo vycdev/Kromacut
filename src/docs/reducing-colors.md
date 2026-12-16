@@ -56,13 +56,13 @@ With **Keep detail** on, Kromacut picks the palette colors for all source colors
 
 After Apply with a fixed palette, a note appears when at least a quarter of the image is more than ΔE 20 from every enabled palette color, for example: “32% of the image has no close color in this palette, mostly dark tones. Consider adding a dark filament.” No mapping can recover tones the palette lacks; adding or enabling a closer color can. The note only informs: it changes nothing, and it disappears after Undo, any other image edit, or a change to the checked palettes or their colors. The percentage counts only visible pixels, as they are after the Algorithm step.
 
-**Supplier Palettes** are unofficial reference sets of filament names and hex colors. The hex values come from the sources named here and can differ from the colors on manufacturers' pages. The palettes do not guarantee current product availability or printed-color accuracy. For example, Bambu reference colors use [Bambu Lab's filament hex chart](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut is not affiliated with or endorsed by manufacturers.
+**Supplier Palettes** are unofficial reference sets of filament names and hex colors. They are not built in: open the **Import** menu in the **Palette** card, choose **Community palettes…** and download the lines you use. See [Community profiles and palettes](community-profiles#downloading-a-supplier-palette). The hex values come from the sources named here and can differ from the colors on manufacturers' pages. The palettes do not guarantee current product availability or printed-color accuracy. For example, Bambu reference colors use [Bambu Lab's filament hex chart](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut is not affiliated with or endorsed by manufacturers.
 
 See the manufacturer listings for [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla), [Prusament PLA](https://prusament.com/materials/pla/), [Prusament PETG](https://prusament.com/materials/prusament-petg/), [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament), and [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg).
 
 Color values for the Polymaker, Prusament, and SUNLU palettes come from the [Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). The ELEGOO PLA (RFID) values are [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Both sources are MIT-licensed.
 
-Built-in and supplier palettes are read-only. Clone one to customize it. Use [filament calibration](calibration-theory) separately for actual spool and layer behavior.
+Built-in palettes are read-only; clone one to customize it. A downloaded supplier palette is yours to edit. Use [filament calibration](calibration-theory) separately for actual spool and layer behavior.
 
 ## Custom Palettes
 
@@ -75,7 +75,7 @@ Built-in and supplier palettes are read-only. Clone one to customize it. Use [fi
 | Eye toggle              | Disables a saved color without deleting it. At least one valid color must remain enabled.                                                      |
 | Remove row              | Deletes the row; you cannot remove the last row.                                                                                               |
 | Clone                   | Copies a non-Auto palette to an editable custom palette, preserving names and disabled flags.                                                  |
-| Import                  | Reads a `.kpal` file and reports imported, overwritten, duplicate, or renamed entries. Checks only the first imported palette when applicable. |
+| Import                  | **From file…** reads a `.kpal` file and reports imported, overwritten, duplicate, or renamed entries. Checks only the first imported palette when applicable. **Community palettes…** downloads a supplier palette. |
 | Export                  | Saves the selected custom palette as `.kpal`, including names and disabled colors. Clone built-ins first to export an editable copy.           |
 | Delete selected palette | Removes the saved palette and unchecks it; with nothing else checked, Palette returns to Auto. Does not erase image pixels.                    |
 | Save / Cancel           | Commits or discards the editor draft.                                                                                                          |
@@ -110,7 +110,7 @@ Manual swap instructions are disabled above 64 nontransparent colors. A smaller 
 
 ### Closest Filaments
 
-Click an opaque swatch and choose **Closest filaments…** to list the ten reference filaments nearest to that color by ΔE (CIEDE2000), closest first. Semi-transparent and transparent colors don't offer it. The **Brand** and **Material** menus narrow the list. The reference colors come from the same brand charts as the supplier palettes.
+Click an opaque swatch and choose **Closest filaments…** to list the ten reference filaments nearest to that color by ΔE (CIEDE2000), closest first. Semi-transparent and transparent colors don't offer it. The **Brand** and **Material** menus narrow the list. The reference colors are the enabled colors of the supplier palettes you downloaded, so download the brands you can buy first.
 
 Click a suggestion to choose it for that color, and click it again to clear it. You can choose filaments for several colors; **Chosen filaments** lists them, and the image previews all of them live. **Apply** replaces every fully opaque pixel of each chosen color with its filament color at full resolution, as one Undo step; semi-transparent pixels of the same RGB stay as they are. While a touch-up or edge tool is open, the preview is hidden and **Apply** waits until you close the tool. **Clear** discards the choices, and so does any other change to the image. **Save as palette** saves the chosen filament colors, with their brand and color names, as a custom palette; filaments with the same hex color are saved once. Your checked palettes and color count stay as they are, so check the new palette in the **Palette** list when you want to use it.
 

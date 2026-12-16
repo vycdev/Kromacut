@@ -13,6 +13,7 @@ import {
     undoButton,
 } from './helpers/workspace';
 import { build3DModel } from './helpers/model3d';
+import { downloadedPalette } from './helpers/community';
 import { chooseManualPaint } from './helpers/paintMode';
 
 /** The swatches and a hash of the 2D preview, which together pin the image a step shows. */
@@ -185,10 +186,10 @@ test('@smoke a corrupt project image leaves the current workspace and history in
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 });
 
-test('@smoke project palette snapshots preserve existing palettes and keep supplier palettes read-only', async ({
+test('@smoke project palette snapshots preserve existing palettes and find downloaded supplier palettes', async ({
     page,
 }) => {
-    await page.addInitScript(() => {
+    await page.addInitScript((bambu) => {
         localStorage.setItem(
             'kromacut.palettes',
             JSON.stringify([
@@ -200,16 +201,23 @@ test('@smoke project palette snapshots preserve existing palettes and keep suppl
                     createdAt: 1,
                     updatedAt: 1,
                 },
+                bambu,
             ])
         );
-    });
+    }, downloadedPalette('palettes/bambu-lab/pla-basic'));
     await page.goto('/app');
     const source = await image(page, 13, 11);
-    const load = async (palette: { id: string; name: string; colors: string[] }) => {
+    const load = async (
+        palette: { id: string; name: string; colors: string[] },
+        snapshot: boolean = true
+    ) => {
         await openProjectArchive(
             page,
             'palette.kproj',
-            { name: 'Palette project', quantize: { paletteId: palette.id, palette } },
+            {
+                name: 'Palette project',
+                quantize: { paletteId: palette.id, ...(snapshot ? { palette } : {}) },
+            },
             source.buffer
         );
         await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
@@ -221,16 +229,25 @@ test('@smoke project palette snapshots preserve existing palettes and keep suppl
     await expect(page.locator('#palette-select')).toContainText('Project palette');
     expect(await storedPalettes()).toMatchObject([
         { id: 'same-id', name: 'Library palette', colors: ['#444444', '#777777'] },
+        { id: 'sup_bambu-pla-basic', name: 'Bambu Lab PLA Basic' },
         { name: 'Project palette', colors: ['#112233', '#445566'] },
     ]);
 
+    // A project saved when supplier palettes were built in has only the id: the downloaded
+    // palette with that id is used.
+    await load({ id: 'sup_bambu-pla-basic', name: 'Unused', colors: [] }, false);
+    await expect(page.locator('#palette-select')).toContainText('Bambu Lab PLA Basic (30)');
+    expect(await storedPalettes()).toHaveLength(3);
+
+    // A saved snapshot never overwrites the downloaded palette: it is added as a copy.
     await load({
         id: 'sup_bambu-pla-basic',
         name: 'Bambu prototype snapshot',
         colors: ['#103010', '#806040'],
     });
-    await expect(page.locator('#palette-select')).toContainText('Bambu Lab PLA Basic');
-    expect(await storedPalettes()).toHaveLength(2);
+    await expect(page.locator('#palette-select')).toContainText('Bambu prototype snapshot');
+    expect(await storedPalettes()).toHaveLength(4);
+    expect((await storedPalettes())[1]).toMatchObject({ id: 'sup_bambu-pla-basic', name: 'Bambu Lab PLA Basic' });
 });
 
 test('@smoke an opened project keeps its adjustments and 3D options, and defaults save again after leaving it', async ({
@@ -243,10 +260,16 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
         pixelSize: 0.1,
         smoothMeshingStrength: 'none',
     });
-    await page.addInitScript(({ key, defaults }) => localStorage.setItem(key, defaults), {
-        key,
-        defaults,
-    });
+    await page.addInitScript(
+        ({ key, defaults, bambu }) => {
+            localStorage.setItem(key, defaults);
+            // The Bambu supplier palette, downloaded from Community palettes.
+            if (localStorage.getItem('kromacut.palettes') === null) {
+                localStorage.setItem('kromacut.palettes', JSON.stringify([bambu]));
+            }
+        },
+        { key, defaults, bambu: downloadedPalette('palettes/bambu-lab/pla-basic') }
+    );
     await page.goto('/app');
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 15, 11));
     await expect(page.getByText('Image: 15×11', { exact: true })).toBeVisible();
@@ -303,6 +326,7 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
     expect(saved.state.quantize.keepDetail).toBe(true);
     expect(saved.state.quantize.paletteIds.slice(0, 2)).toEqual(['sup_bambu-pla-basic', 'g4']);
     expect(saved.state.quantize.palettes).toMatchObject([
+        { id: 'sup_bambu-pla-basic', name: 'Bambu Lab PLA Basic' },
         { name: 'My spools', colors: ['#103050', '#E0C080'] },
     ]);
     expect(saved.state.working3D).toMatchObject({

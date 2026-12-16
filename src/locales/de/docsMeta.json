@@ -15,6 +15,10 @@
     "title": "Kalibrierabläufe",
     "description": "Kalibrierwerkzeug auswählen, Steuerelemente verstehen und erkennen, welche Messungen für den nächsten Druck gelten."
   },
+  "community-profiles": {
+    "title": "Community-Profile und -Paletten",
+    "description": "Von anderen Nutzern geteilte Filamentprofile und Herstellerpaletten herunterladen und erkennen, wann du selbst kalibrieren solltest."
+  },
   "dedithering-cleanup": {
     "title": "Rasterglättung und Bereinigung",
     "description": "Nachbarschaftsbereinigung nach exakter Farbe und ihre Auswirkungen auf Punkte, Kanten, Transparenz und druckbare Inseln."

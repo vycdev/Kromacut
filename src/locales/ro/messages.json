@@ -116,7 +116,8 @@
     "matrixDeleteSave": "Salvează sau anulează modificările filamentelor înainte de a șterge această Stack Matrix",
     "matrixDeleteFailed": "Nu s-a putut stoca ștergerea Stack Matrix",
     "importSaveFailed": "Importul nu a putut fi salvat. Profilurile existente au rămas neschimbate; eliberează spațiu în browser și încearcă din nou.",
-    "none": "Nu s-au găsit profiluri"
+    "none": "Nu s-au găsit profiluri",
+    "downloaded": "{{name}} a fost descărcat în profilurile tale."
   },
   "palettes": {
     "newSaveFailed": "Noua paletă nu a putut fi salvată. Paletele existente au rămas neschimbate; eliberează spațiu în browser și încearcă din nou.",
@@ -127,7 +128,8 @@
     "cloned": "Clonată ca „{{name}}”",
     "invalid": "Fișier de paletă invalid",
     "exportFailed": "Paleta nu a putut fi exportată. Încercați din nou să o salvați.",
-    "none": "Nu s-au găsit palete"
+    "none": "Nu s-au găsit palete",
+    "downloaded": "{{name}} a fost descărcată în paletele tale."
   },
   "calibration": {
     "readRequired": "Introdu cel puțin o citire de opacitate.",

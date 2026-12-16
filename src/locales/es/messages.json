@@ -116,7 +116,8 @@
     "matrixDeleteSave": "Guarda o deshaz los cambios de los filamentos antes de eliminar esta matriz de apilamientos",
     "matrixDeleteFailed": "No se ha podido almacenar la eliminación de la matriz de apilamientos",
     "importSaveFailed": "No se ha podido guardar la importación. Los perfiles existentes no han cambiado; libera espacio de almacenamiento del navegador e inténtalo de nuevo.",
-    "none": "No se han encontrado perfiles"
+    "none": "No se han encontrado perfiles",
+    "downloaded": "Se ha descargado {{name}} en tus perfiles."
   },
   "palettes": {
     "newSaveFailed": "No se ha podido guardar la paleta nueva. Las paletas existentes no han cambiado; libera espacio de almacenamiento del navegador e inténtalo de nuevo.",
@@ -127,7 +128,8 @@
     "cloned": "Duplicada como «{{name}}»",
     "invalid": "Archivo de paleta no válido",
     "exportFailed": "No se pudo exportar la paleta. Intenta guardarla de nuevo.",
-    "none": "No se han encontrado paletas"
+    "none": "No se han encontrado paletas",
+    "downloaded": "Se ha descargado {{name}} en tus paletas."
   },
   "calibration": {
     "readRequired": "Introduce al menos una lectura de opacidad.",

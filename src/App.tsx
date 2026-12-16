@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useTranslation } from 'react-i18next';
+import { referenceFilamentsFromPalettes } from './lib/filamentMatch';
 import { translateRuntimeMessage } from './lib/runtimeMessages';
 import ThreeDControls, { type AutoPaintPaneStatus } from './components/ThreeDControls';
 import ModelOutdatedChip from './components/ModelOutdatedChip';
@@ -1059,7 +1060,12 @@ function App(): React.ReactElement | null {
         busy: swatchRemapping || swatchesLoading,
     });
     // Closest reference filaments per image color, previewed on the canvas until applied.
+    const filamentCatalog = useMemo(
+        () => referenceFilamentsFromPalettes(paletteManager.customPalettes),
+        [paletteManager.customPalettes]
+    );
     const filamentMatch = useFilamentMatch({
+        catalog: filamentCatalog,
         imageCanvas,
         enabled: imageColorToolsAvailable,
         busy: swatchRemapping || swatchesLoading,

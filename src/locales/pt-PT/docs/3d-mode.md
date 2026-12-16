@@ -113,9 +113,9 @@ O cartão agrupa as definições em **Filamentos**, **Tamanho**, **Correspondên
 
 Guardam conjuntos nomeados e evidências compatíveis. Edições por guardar não regressam automaticamente ao perfil selecionado. Consulte [Filamentos e perfis](auto-paint#filament-profiles) e [Ficheiros de perfil](settings-and-controls#filament-profile-files).
 
-### Modelos de perfil
+### Perfis da comunidade
 
-Perfis de filamento não oficiais. Confirme as cores com as suas bobinas. [Modelos de perfil](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
+**Importar perfil → Perfis da comunidade…** transfere perfis de filamento partilhados por outros utilizadores, como **Snapmaker U1 · SnapSpeed PLA** com empilhamentos medidos a 0,08 mm. Consulte [Perfis da comunidade](auto-paint#community-profiles).
 
 ## Altura máxima
 

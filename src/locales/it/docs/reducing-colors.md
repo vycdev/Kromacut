@@ -56,13 +56,13 @@ Con **Mantieni i dettagli** attivo, Kromacut sceglie i colori della tavolozza pe
 
 Dopo Applica con una tavolozza fissa, compare una nota quando almeno un quarto dell’immagine dista più di ΔE 20 da ogni colore attivo della tavolozza, per esempio: «Il 32% dell’immagine non ha un colore vicino in questa tavolozza, soprattutto toni scuri. Valuta di aggiungere un filamento scuro.» Nessuna corrispondenza può recuperare toni che mancano alla tavolozza; aggiungere o attivare un colore più vicino sì. La nota è solo informativa: non cambia nulla e scompare dopo Annulla, qualsiasi altra modifica dell’immagine o una modifica alle tavolozze spuntate o ai loro colori. La percentuale conta solo i pixel visibili, così come sono dopo il passaggio Algoritmo.
 
-Le **Tavolozze dei fornitori** sono riferimenti non ufficiali di nomi e colori esadecimali. I valori esadecimali provengono dalle fonti citate qui e possono differire dai colori sulle pagine dei produttori. Le tavolozze non garantiscono disponibilità attuale né colore stampato. Per esempio Bambu usa la [tabella esadecimale dei filamenti Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut non è affiliato né approvato dai produttori.
+Le **Tavolozze dei fornitori** sono riferimenti non ufficiali di nomi e colori esadecimali. Non sono integrate: apri il menu **Importa** nel riquadro **Tavolozza**, scegli **Tavolozze della community…** e scarica le linee che usi. Vedi [Profili e tavolozze della community](community-profiles#downloading-a-supplier-palette). I valori esadecimali provengono dalle fonti citate qui e possono differire dai colori sulle pagine dei produttori. Le tavolozze non garantiscono disponibilità attuale né colore stampato. Per esempio Bambu usa la [tabella esadecimale dei filamenti Bambu Lab](https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf). Kromacut non è affiliato né approvato dai produttori.
 
 Consulta le schede prodotto dei produttori. [Polymaker Panchroma Basic PLA](https://shop.polymaker.com/products/panchroma-pla) · [Prusament PLA](https://prusament.com/materials/pla/) · [Prusament PETG](https://prusament.com/materials/prusament-petg/) · [SUNLU PLA Classic](https://www.sunlu.com/products/pla-classic-filament) · [ELEGOO PLA (RFID)](https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg)
 
 I valori di colore delle palette Polymaker, Prusament e SUNLU provengono dall'[Open Filament Database](https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9). I valori di ELEGOO PLA (RFID) provengono da [Ganja Panda's community transcription of ELEGOO RFID color codes](https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data). Entrambe le fonti sono sotto licenza MIT.
 
-Le tavolozze integrate e dei fornitori sono di sola lettura. Clonale per personalizzare. Usa separatamente la [calibrazione dei filamenti](calibration-theory) per il comportamento reale di bobine e strati.
+Le tavolozze integrate sono di sola lettura: clonale per personalizzarle. Una tavolozza dei fornitori scaricata è tua e puoi modificarla. Usa separatamente la [calibrazione dei filamenti](calibration-theory) per il comportamento reale di bobine e strati.
 
 ## Tavolozze personalizzate
 
@@ -75,7 +75,7 @@ Le tavolozze integrate e dei fornitori sono di sola lettura. Clonale per persona
 | Occhio | Disabilita senza cancellare. Deve rimanere almeno un colore valido attivo. |
 | Rimuovi riga | Cancella la riga; non puoi rimuovere l’ultima. |
 | Clona | Copia una tavolozza diversa da Automatico in una modificabile, preservando nomi e disabilitazioni. |
-| Importa | Legge `.kpal` e segnala importati, sovrascritti, duplicati o rinominati. Spunta solo la prima importata quando applicabile. |
+| Importa | **Da file…** legge `.kpal` e segnala importati, sovrascritti, duplicati o rinominati. Spunta solo la prima importata quando applicabile. **Tavolozze della community…** scarica una tavolozza dei fornitori. |
 | Esporta | Salva la personalizzata in `.kpal`, con nomi e disabilitati. Clona prima le integrate per una copia modificabile. |
 | Elimina tavolozza selezionata | Rimuove il salvataggio e toglie la spunta; se nient’altro è spuntato, Tavolozza torna ad Automatico. Non cancella pixel. |
 | Salva / Annulla | Conferma o scarta la bozza. |
@@ -110,7 +110,7 @@ Le istruzioni manuali sono disattivate oltre 64 colori non trasparenti. Una tavo
 
 ### Filamenti più vicini
 
-Fai clic su un campione opaco e scegli **Filamenti più vicini…** per elencare i dieci filamenti di riferimento più vicini a quel colore secondo il ΔE (CIEDE2000), dal più vicino. I colori semitrasparenti e trasparenti non lo offrono. I menu **Marca** e **Materiale** restringono l’elenco. I colori di riferimento provengono dalle stesse cartelle colori dei marchi usate per le tavolozze dei produttori.
+Fai clic su un campione opaco e scegli **Filamenti più vicini…** per elencare i dieci filamenti di riferimento più vicini a quel colore secondo il ΔE (CIEDE2000), dal più vicino. I colori semitrasparenti e trasparenti non lo offrono. I menu **Marca** e **Materiale** restringono l’elenco. I colori di riferimento sono i colori attivi delle tavolozze dei fornitori che hai scaricato, quindi scarica prima i marchi che puoi acquistare.
 
 Fai clic su un suggerimento per sceglierlo per quel colore e fai di nuovo clic per annullare la scelta. Puoi scegliere filamenti per più colori; **Filamenti scelti** li elenca e l’immagine li mostra tutti in anteprima dal vivo. **Applica** sostituisce ogni pixel completamente opaco di ciascun colore scelto con il colore del suo filamento a piena risoluzione, in un unico passaggio annullabile; i pixel semitrasparenti con lo stesso RGB restano come sono. Finché è aperto uno strumento di ritocco o dei bordi, l’anteprima è nascosta e **Applica** attende che tu chiuda lo strumento. **Cancella** scarta le scelte, come qualsiasi altra modifica all’immagine. **Salva come tavolozza** salva i colori dei filamenti scelti, con i nomi di marca e colore, come tavolozza personalizzata; i filamenti con lo stesso colore esadecimale vengono salvati una sola volta. Le tavolozze selezionate e il numero di colori restano invariati: seleziona la nuova tavolozza nell’elenco **Tavolozza** quando vuoi usarla.
 

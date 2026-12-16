@@ -1,0 +1,782 @@
+{
+  "schemaVersion": 1,
+  "profiles": [
+    {
+      "id": "bambu-lab/pla-basic/chart-estimated",
+      "path": "profiles/bambu-lab/pla-basic/chart-estimated.kfil",
+      "sha256": "3b5a897cd2383a851ab42229d7a64e98d51b9e90bd4c4782cc1c92627de3e2f4",
+      "bytes": 4700,
+      "name": "Bambu Lab PLA Basic (estimated)",
+      "profileVersion": 3,
+      "filaments": [
+        {
+          "name": "Jade White",
+          "color": "#FFFFFF"
+        },
+        {
+          "name": "Beige",
+          "color": "#F7E6DE"
+        },
+        {
+          "name": "Light Gray",
+          "color": "#D1D3D5"
+        },
+        {
+          "name": "Silver",
+          "color": "#A6A9AA"
+        },
+        {
+          "name": "Gray",
+          "color": "#8E9089"
+        },
+        {
+          "name": "Magenta",
+          "color": "#EC008C"
+        },
+        {
+          "name": "Pink",
+          "color": "#F55A74"
+        },
+        {
+          "name": "Hot Pink",
+          "color": "#F5547C"
+        },
+        {
+          "name": "Orange",
+          "color": "#FF6A13"
+        },
+        {
+          "name": "Pumpkin Orange",
+          "color": "#FF9016"
+        },
+        {
+          "name": "Gold",
+          "color": "#E4BD68"
+        },
+        {
+          "name": "Sunflower Yellow",
+          "color": "#FEC600"
+        },
+        {
+          "name": "Yellow",
+          "color": "#F4EE2A"
+        },
+        {
+          "name": "Bright Green",
+          "color": "#BECF00"
+        },
+        {
+          "name": "Bambu Green",
+          "color": "#00AE42"
+        },
+        {
+          "name": "Mistletoe Green",
+          "color": "#3F8E43"
+        },
+        {
+          "name": "Bronze",
+          "color": "#847D48"
+        },
+        {
+          "name": "Cocoa Brown",
+          "color": "#6F5034"
+        },
+        {
+          "name": "Brown",
+          "color": "#9D432C"
+        },
+        {
+          "name": "Maroon Red",
+          "color": "#9D2235"
+        },
+        {
+          "name": "Red",
+          "color": "#C12E1F"
+        },
+        {
+          "name": "Turquoise",
+          "color": "#00B1B7"
+        },
+        {
+          "name": "Cyan",
+          "color": "#0086D6"
+        },
+        {
+          "name": "Blue",
+          "color": "#0A2989"
+        },
+        {
+          "name": "Cobalt Blue",
+          "color": "#0056B8"
+        },
+        {
+          "name": "Purple",
+          "color": "#5E43B7"
+        },
+        {
+          "name": "Indigo Purple",
+          "color": "#482960"
+        },
+        {
+          "name": "Blue Grey",
+          "color": "#5B6579"
+        },
+        {
+          "name": "Dark Gray",
+          "color": "#545454"
+        },
+        {
+          "name": "Black",
+          "color": "#000000"
+        }
+      ],
+      "evidence": {
+        "calibratedFilaments": 0,
+        "stackMatrices": 0,
+        "paletteProofs": 0
+      },
+      "meta": {
+        "schemaVersion": 1,
+        "kind": "estimated",
+        "brand": "Bambu Lab",
+        "line": "PLA Basic",
+        "material": "PLA",
+        "filaments": [
+          {
+            "id": "bambu-pla-basic/jade-white",
+            "color": "Jade White"
+          },
+          {
+            "id": "bambu-pla-basic/beige",
+            "color": "Beige"
+          },
+          {
+            "id": "bambu-pla-basic/light-gray",
+            "color": "Light Gray"
+          },
+          {
+            "id": "bambu-pla-basic/silver",
+            "color": "Silver"
+          },
+          {
+            "id": "bambu-pla-basic/gray",
+            "color": "Gray"
+          },
+          {
+            "id": "bambu-pla-basic/magenta",
+            "color": "Magenta"
+          },
+          {
+            "id": "bambu-pla-basic/pink",
+            "color": "Pink"
+          },
+          {
+            "id": "bambu-pla-basic/hot-pink",
+            "color": "Hot Pink"
+          },
+          {
+            "id": "bambu-pla-basic/orange",
+            "color": "Orange"
+          },
+          {
+            "id": "bambu-pla-basic/pumpkin-orange",
+            "color": "Pumpkin Orange"
+          },
+          {
+            "id": "bambu-pla-basic/gold",
+            "color": "Gold"
+          },
+          {
+            "id": "bambu-pla-basic/sunflower-yellow",
+            "color": "Sunflower Yellow"
+          },
+          {
+            "id": "bambu-pla-basic/yellow",
+            "color": "Yellow"
+          },
+          {
+            "id": "bambu-pla-basic/bright-green",
+            "color": "Bright Green"
+          },
+          {
+            "id": "bambu-pla-basic/bambu-green",
+            "color": "Bambu Green"
+          },
+          {
+            "id": "bambu-pla-basic/mistletoe-green",
+            "color": "Mistletoe Green"
+          },
+          {
+            "id": "bambu-pla-basic/bronze",
+            "color": "Bronze"
+          },
+          {
+            "id": "bambu-pla-basic/cocoa-brown",
+            "color": "Cocoa Brown"
+          },
+          {
+            "id": "bambu-pla-basic/brown",
+            "color": "Brown"
+          },
+          {
+            "id": "bambu-pla-basic/maroon-red",
+            "color": "Maroon Red"
+          },
+          {
+            "id": "bambu-pla-basic/red",
+            "color": "Red"
+          },
+          {
+            "id": "bambu-pla-basic/turquoise",
+            "color": "Turquoise"
+          },
+          {
+            "id": "bambu-pla-basic/cyan",
+            "color": "Cyan"
+          },
+          {
+            "id": "bambu-pla-basic/blue",
+            "color": "Blue"
+          },
+          {
+            "id": "bambu-pla-basic/cobalt-blue",
+            "color": "Cobalt Blue"
+          },
+          {
+            "id": "bambu-pla-basic/purple",
+            "color": "Purple"
+          },
+          {
+            "id": "bambu-pla-basic/indigo-purple",
+            "color": "Indigo Purple"
+          },
+          {
+            "id": "bambu-pla-basic/blue-grey",
+            "color": "Blue Grey"
+          },
+          {
+            "id": "bambu-pla-basic/dark-gray",
+            "color": "Dark Gray"
+          },
+          {
+            "id": "bambu-pla-basic/black",
+            "color": "Black"
+          }
+        ],
+        "contributor": "vycdev",
+        "source": {
+          "url": "https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf",
+          "kind": "manufacturer",
+          "checkedOn": "2026-11-19",
+          "redistribution": "Existing chart transcription. The manufacturer did not specify a license on the chart."
+        }
+      }
+    },
+    {
+      "id": "snapmaker/snapspeed-pla/u1-four-color",
+      "path": "profiles/snapmaker/snapspeed-pla/u1-four-color.kfil",
+      "sha256": "4e714a8e81c77c39240e04f150cdba9e7ceb8e5005287c5b239100e3a7676139",
+      "bytes": 4306563,
+      "name": "Snapmaker U1 · SnapSpeed PLA",
+      "profileVersion": 3,
+      "filaments": [
+        {
+          "name": "White",
+          "color": "#FFFFFF"
+        },
+        {
+          "name": "Black",
+          "color": "#000000"
+        },
+        {
+          "name": "Yellow",
+          "color": "#F7C100"
+        },
+        {
+          "name": "Red",
+          "color": "#FF0000"
+        }
+      ],
+      "evidence": {
+        "calibratedFilaments": 3,
+        "stackMatrices": 4,
+        "paletteProofs": 0
+      },
+      "meta": {
+        "schemaVersion": 1,
+        "kind": "measured",
+        "brand": "Snapmaker",
+        "line": "SnapSpeed PLA",
+        "material": "PLA",
+        "filaments": [
+          {
+            "id": "p9c63ms",
+            "color": "White"
+          },
+          {
+            "id": "plvjtmc",
+            "color": "Black"
+          },
+          {
+            "id": "w8cncoa",
+            "color": "Yellow"
+          },
+          {
+            "id": "upcjpfe",
+            "color": "Red"
+          }
+        ],
+        "contributor": "vycdev",
+        "printer": "Snapmaker U1",
+        "nozzleMm": 0.4,
+        "layerHeightMm": 0.08,
+        "firstLayerHeightMm": 0.2,
+        "backingColor": "#000000",
+        "lighting": "Not recorded",
+        "camera": "Not recorded",
+        "calibrationPrints": [
+          "hiding-distance",
+          "stack-matrix"
+        ],
+        "notes": "Four Stack Matrix boards plus hiding-distance wedges for White, Yellow and Red. Black has no wedge and is treated as opaque."
+      }
+    }
+  ],
+  "palettes": [
+    {
+      "id": "sup_bambu-pla-basic",
+      "path": "palettes/bambu-lab/pla-basic.kpal",
+      "sha256": "766e4d7f8a38eb1dbc669e8a49f5975ffe2e86f2b872ec39dcf6ea15f954746c",
+      "bytes": 1116,
+      "name": "Bambu Lab PLA Basic",
+      "paletteVersion": 2,
+      "colors": [
+        "#FFFFFF",
+        "#F7E6DE",
+        "#D1D3D5",
+        "#A6A9AA",
+        "#8E9089",
+        "#EC008C",
+        "#F55A74",
+        "#F5547C",
+        "#FF6A13",
+        "#FF9016",
+        "#E4BD68",
+        "#FEC600",
+        "#F4EE2A",
+        "#BECF00",
+        "#00AE42",
+        "#3F8E43",
+        "#847D48",
+        "#6F5034",
+        "#9D432C",
+        "#9D2235",
+        "#C12E1F",
+        "#00B1B7",
+        "#0086D6",
+        "#0A2989",
+        "#0056B8",
+        "#5E43B7",
+        "#482960",
+        "#5B6579",
+        "#545454",
+        "#000000"
+      ],
+      "colorNames": [
+        "Jade White",
+        "Beige",
+        "Light Gray",
+        "Silver",
+        "Gray",
+        "Magenta",
+        "Pink",
+        "Hot Pink",
+        "Orange",
+        "Pumpkin Orange",
+        "Gold",
+        "Sunflower Yellow",
+        "Yellow",
+        "Bright Green",
+        "Bambu Green",
+        "Mistletoe Green",
+        "Bronze",
+        "Cocoa Brown",
+        "Brown",
+        "Maroon Red",
+        "Red",
+        "Turquoise",
+        "Cyan",
+        "Blue",
+        "Cobalt Blue",
+        "Purple",
+        "Indigo Purple",
+        "Blue Grey",
+        "Dark Gray",
+        "Black"
+      ],
+      "meta": {
+        "schemaVersion": 1,
+        "brand": "Bambu Lab",
+        "line": "PLA Basic",
+        "material": "PLA",
+        "contributor": "vycdev",
+        "source": {
+          "url": "https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf",
+          "kind": "manufacturer",
+          "checkedOn": "2026-11-19",
+          "redistribution": "Existing chart transcription. The manufacturer did not specify a license on the chart."
+        },
+        "manufacturerUrl": "https://store.bblcdn.com/s7/default/1084369ef84345bbaa5d704a492954e0/Bambu_PLA_Basic_Hex_Code.pdf"
+      }
+    },
+    {
+      "id": "sup_elegoo-pla-rfid",
+      "path": "palettes/elegoo/pla-rfid.kpal",
+      "sha256": "130a9784f1b4807cf496b8f7c7e89d79d0899a8a5569d77432ba2beefe14fd90",
+      "bytes": 621,
+      "name": "ELEGOO PLA (RFID)",
+      "paletteVersion": 2,
+      "colors": [
+        "#FFEEC5",
+        "#000000",
+        "#9B6A4D",
+        "#2323F7",
+        "#747C7E",
+        "#29D464",
+        "#E97B47",
+        "#FBAFBC",
+        "#9E69E8",
+        "#FF0000",
+        "#09C299",
+        "#24A2CC",
+        "#979797",
+        "#FFFFFF",
+        "#FFC800"
+      ],
+      "colorNames": [
+        "Beige",
+        "Black",
+        "Brown",
+        "Dark Blue",
+        "Grey",
+        "Neon Green",
+        "Orange",
+        "Pink",
+        "Purple",
+        "Red",
+        "Sea Green",
+        "Sky Blue",
+        "Space Grey",
+        "White",
+        "Yellow"
+      ],
+      "meta": {
+        "schemaVersion": 1,
+        "brand": "ELEGOO",
+        "line": "PLA (RFID)",
+        "material": "PLA",
+        "contributor": "vycdev",
+        "source": {
+          "url": "https://github.com/Ganja-Panda/Elegoo-Centauri-Carbon-Series/blob/0290cfda6817c00e55c5f93b6de7d53dea42883f/README.md#-hueforge--elegoo-pla-filament-data",
+          "kind": "community",
+          "checkedOn": "2026-11-19",
+          "redistribution": "MIT"
+        },
+        "manufacturerUrl": "https://www.elegoo.com/products/pla-filament-1-75mm-colored-1kg"
+      }
+    },
+    {
+      "id": "sup_polymaker-panchroma-basic",
+      "path": "palettes/polymaker/panchroma-basic-pla.kpal",
+      "sha256": "e96a9ba00984fa700a8070f725b0e2034b1aba49d1b43944de690e1cf9d2d6fe",
+      "bytes": 1060,
+      "name": "Polymaker Panchroma Basic PLA",
+      "paletteVersion": 2,
+      "colors": [
+        "#5EBDDB",
+        "#0066D9",
+        "#C2AB72",
+        "#080A0D",
+        "#003776",
+        "#55331A",
+        "#D9DFE5",
+        "#EED1A8",
+        "#485259",
+        "#575B54",
+        "#06924D",
+        "#8C9099",
+        "#4E742D",
+        "#EED230",
+        "#D5D701",
+        "#F24574",
+        "#948902",
+        "#F67405",
+        "#F1A1AF",
+        "#4CC0C7",
+        "#6C47B2",
+        "#E72F1D",
+        "#616469",
+        "#487BA2",
+        "#A79E82",
+        "#EBF7FF",
+        "#D60212",
+        "#FFE800"
+      ],
+      "colorNames": [
+        "Aqua Blue",
+        "Azure Blue",
+        "Beige",
+        "Black",
+        "Blue",
+        "Brown",
+        "Cold White",
+        "Cream",
+        "Dark Grey",
+        "Dark Olive Drab",
+        "Green",
+        "Grey",
+        "Jungle Green",
+        "Lemon Yellow",
+        "Lime Green",
+        "Magenta",
+        "Olive Green",
+        "Orange",
+        "Pink",
+        "Polymaker Teal",
+        "Purple",
+        "Red",
+        "Steel Grey",
+        "Stone Blue",
+        "Tan",
+        "White",
+        "Wine Red",
+        "Yellow"
+      ],
+      "meta": {
+        "schemaVersion": 1,
+        "brand": "Polymaker",
+        "line": "Panchroma Basic PLA",
+        "material": "PLA",
+        "contributor": "vycdev",
+        "source": {
+          "url": "https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9/data/panchroma/PLA/basic_pla",
+          "kind": "community",
+          "checkedOn": "2026-11-19",
+          "redistribution": "MIT"
+        },
+        "manufacturerUrl": "https://shop.polymaker.com/products/panchroma-pla"
+      }
+    },
+    {
+      "id": "sup_prusament-petg-solid",
+      "path": "palettes/prusament/petg.kpal",
+      "sha256": "9ab1830b9a001026bd31caf23c2e88ef7549d20e647a5ce7941c3f3cb969d3b9",
+      "bytes": 636,
+      "name": "Prusament PETG",
+      "paletteVersion": 2,
+      "colors": [
+        "#3F4647",
+        "#6F9AAA",
+        "#292B2B",
+        "#007249",
+        "#BB2E33",
+        "#F2B70A",
+        "#194C55",
+        "#93A683",
+        "#EB5405",
+        "#E5E0E3",
+        "#346CE3",
+        "#B87F6A",
+        "#95908D"
+      ],
+      "colorNames": [
+        "Anthracite Grey",
+        "Chalky Blue",
+        "Jet Black",
+        "Jungle Green",
+        "Lipstick Red",
+        "Mango Yellow",
+        "Ocean Blue",
+        "Pistachio Green",
+        "Prusa Orange",
+        "Signal White",
+        "Sky Blue",
+        "Terracotta Light",
+        "Urban Grey"
+      ],
+      "meta": {
+        "schemaVersion": 1,
+        "brand": "Prusament",
+        "line": "PETG",
+        "material": "PETG",
+        "contributor": "vycdev",
+        "source": {
+          "url": "https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9/data/prusament/PETG/petg",
+          "kind": "community",
+          "checkedOn": "2026-11-19",
+          "redistribution": "MIT"
+        },
+        "manufacturerUrl": "https://prusament.com/materials/prusament-petg/",
+        "colorUrls": [
+          "https://www.prusa3d.com/product/prusament-petg-anthracite-grey-1kg/",
+          "https://www.prusa3d.com/product/prusament-petg-chalky-blue-1kg/",
+          "https://www.prusa3d.com/product/prusament-petg-jet-black-1kg/",
+          "https://www.prusa3d.com/product/prusament-petg-jungle-green-1kg/",
+          "https://www.prusa3d.com/product/prusament-petg-lipstick-red-1kg/",
+          "https://www.prusa3d.com/product/prusament-petg-mango-yellow-1kg/",
+          "https://www.prusa3d.com/product/prusament-petg-ocean-blue-1kg/",
+          "https://www.prusa3d.com/product/prusament-petg-pistachio-green-1kg/",
+          "https://www.prusa3d.com/product/prusament-petg-prusa-orange-1kg/",
+          "https://www.prusa3d.com/product/prusament-petg-signal-white-1kg/",
+          "https://www.prusa3d.com/product/prusament-petg-sky-blue-1kg-nfc",
+          "https://www.prusa3d.com/product/prusament-petg-terracotta-light-1kg/",
+          "https://www.prusa3d.com/product/prusament-petg-urban-grey-1kg/"
+        ]
+      }
+    },
+    {
+      "id": "sup_prusament-pla-solid",
+      "path": "palettes/prusament/pla.kpal",
+      "sha256": "c60d8cc2fc0fbcc01ade3429b63c3be45851e1883021ab5dc272658a15217d26",
+      "bytes": 887,
+      "name": "Prusament PLA",
+      "paletteVersion": 2,
+      "colors": [
+        "#3F4647",
+        "#5E6345",
+        "#0082AD",
+        "#990303",
+        "#6F9AAA",
+        "#354047",
+        "#9FA4A8",
+        "#393C3C",
+        "#BF2B2B",
+        "#E7CEB4",
+        "#653525",
+        "#065B4A",
+        "#A49D8E",
+        "#EFD00B",
+        "#93A683",
+        "#E6EAEF",
+        "#FE6E32",
+        "#85E2C3",
+        "#70A641",
+        "#D9D4C6"
+      ],
+      "colorNames": [
+        "Anthracite Grey",
+        "Army Green",
+        "Azure Blue",
+        "Blood Red",
+        "Chalky Blue",
+        "Gentleman's Grey",
+        "Gravity Grey",
+        "Jet Black",
+        "Lipstick Red",
+        "Noctua Beige",
+        "Noctua Brown",
+        "Opal Green",
+        "Pearl Mouse",
+        "Pineapple Yellow",
+        "Pistachio Green",
+        "Pristine White",
+        "Prusa Orange",
+        "Prusa Pro Green",
+        "Simply Green",
+        "Vanilla White"
+      ],
+      "meta": {
+        "schemaVersion": 1,
+        "brand": "Prusament",
+        "line": "PLA",
+        "material": "PLA",
+        "contributor": "vycdev",
+        "source": {
+          "url": "https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9/data/prusament/PLA/pla",
+          "kind": "community",
+          "checkedOn": "2026-11-19",
+          "redistribution": "MIT"
+        },
+        "manufacturerUrl": "https://prusament.com/materials/pla/",
+        "colorUrls": [
+          "https://www.prusa3d.com/product/prusament-pla-anthracite-grey-1kg",
+          "https://www.prusa3d.com/product/prusament-pla-army-green-1kg/",
+          "https://www.prusa3d.com/product/prusament-pla-azure-blue-1kg/",
+          "https://www.prusa3d.com/product/prusament-pla-blood-red-1kg/",
+          "https://www.prusa3d.com/product/prusament-pla-chalky-blue-1kg",
+          "https://www.prusa3d.com/product/prusament-pla-gentleman-s-grey-1kg/",
+          "https://www.prusa3d.com/product/prusament-pla-gravity-grey-1kg/",
+          "https://www.prusa3d.com/product/prusament-pla-jet-black-1kg-refill/",
+          "https://www.prusa3d.com/product/prusament-pla-lipstick-red-1kg/",
+          "https://www.prusa3d.com/product/prusament-pla-noctua-beige-1kg-nfc/",
+          "https://www.prusa3d.com/product/prusament-pla-noctua-brown-1kg-nfc/",
+          "https://www.prusa3d.com/product/prusament-pla-opal-green-1kg/",
+          "https://www.prusa3d.com/product/prusament-pla-pearl-mouse-1kg/",
+          "https://www.prusa3d.com/product/prusament-pla-pineapple-yellow-1kg/",
+          "https://www.prusa3d.com/product/prusament-pla-pistachio-green-1kg",
+          "https://www.prusa3d.com/product/prusament-pla-pristine-white-1kg/",
+          "https://www.prusa3d.com/product/prusament-pla-prusa-orange-1kg/",
+          "https://www.prusa3d.com/product/prusament-pla-prusa-pro-green-1kg/",
+          "https://www.prusa3d.com/product/prusament-pla-simply-green-1kg/",
+          "https://www.prusa3d.com/product/prusament-pla-vanilla-white-1kg/"
+        ]
+      }
+    },
+    {
+      "id": "sup_sunlu-pla-classic",
+      "path": "palettes/sunlu/pla-classic.kpal",
+      "sha256": "459bf2cb978afa9b62bb90269039a003c45420ae165820d9a31544d69c9f6def",
+      "bytes": 663,
+      "name": "SUNLU PLA Classic",
+      "paletteVersion": 2,
+      "colors": [
+        "#000000",
+        "#F4364C",
+        "#7D4016",
+        "#808080",
+        "#F0EC74",
+        "#A8D5BA",
+        "#BAB86C",
+        "#608AFF",
+        "#E364CD",
+        "#EEEDF2",
+        "#F0EA02",
+        "#F2D4D7",
+        "#00B5E2",
+        "#FF8A00",
+        "#FFFFFF"
+      ],
+      "colorNames": [
+        "Black",
+        "Cherry Red",
+        "Chocolate",
+        "Grey",
+        "Lemon Yellow",
+        "Mint Green",
+        "Olive Green",
+        "Pri-Cyan",
+        "Pri-Magenta",
+        "Pri-White",
+        "Pri-Yellow",
+        "Sakura Pink",
+        "Sky Blue",
+        "Sunny Orange",
+        "White"
+      ],
+      "meta": {
+        "schemaVersion": 1,
+        "brand": "SUNLU",
+        "line": "PLA Classic",
+        "material": "PLA",
+        "contributor": "vycdev",
+        "source": {
+          "url": "https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9/data/sunlu/PLA/pla_classic",
+          "kind": "community",
+          "checkedOn": "2026-11-19",
+          "redistribution": "MIT"
+        },
+        "manufacturerUrl": "https://www.sunlu.com/products/pla-classic-filament"
+      }
+    }
+  ]
+}

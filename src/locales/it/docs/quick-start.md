@@ -61,7 +61,7 @@ Usa **Manuale** per controllare direttamente i colori ridotti. Usa i campioni di
 
 Per una prima prova:
 
-1. Aggiungi i filamenti che userai davvero. Se l’elenco è vuoto, puoi invece caricare da lì un modello del fornitore, poi rimuovere i colori che non possiedi. Vedi [Modelli](auto-paint#templates).
+1. Aggiungi i filamenti che userai davvero. Se l’elenco è vuoto, puoi invece scaricare da lì un profilo della community, poi rimuovere i colori che non possiedi. Vedi [Profili della community](auto-paint#community-profiles).
 2. Imposta ogni colore il più accuratamente possibile.
 3. Imposta **HD**. Fai clic sul chip di stato del filamento: **Stima HD dal colore** va bene per sperimentare e **Converti da TD…** converte una TD convenzionale (≈10 volte HD); valori calibrati danno in genere i risultati migliori.
 4. Lascia inizialmente **Altezza massima** su **Automatico**.

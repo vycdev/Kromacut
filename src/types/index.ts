@@ -141,8 +141,20 @@ export interface CustomPalette {
      * empty string = unnamed. Absent = no names.
      */
     colorNames?: string[];
+    /**
+     * Present on a supplier palette downloaded from the community catalog. The filament matcher
+     * searches palettes that have it. Absent on palettes the user made.
+     */
+    supplier?: SupplierPaletteInfo;
     createdAt: number;
     updatedAt: number;
+}
+
+/** Which filament line a supplier palette's colors come from. */
+export interface SupplierPaletteInfo {
+    brand: string;
+    line: string;
+    material: FilamentMaterial;
 }
 
 export interface Filament {

@@ -24,7 +24,7 @@ export const autopaintSpec: CommandSpec = {
         'Runs the same Auto-paint as the 3D panel: printable-detail simulation, the optimizer and the chosen layout ' +
         '(relief, flat-paint, per-region or multi-head). Results are deterministic: the optimizer seed defaults to a ' +
         'hash of the inputs, so the same image, filaments and settings give the same plan. Filaments come from ' +
-        '--profile (a template id from `kromacut profiles` or a profile file) or from a .kproj project.',
+        '--profile (a community profile id from `kromacut profiles` or a profile file) or from a .kproj project.',
     positionals: [
         { name: 'input', description: 'Image (.png/.jpg) or project (.kproj)', required: true },
     ],

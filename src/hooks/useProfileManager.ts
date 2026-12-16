@@ -40,11 +40,6 @@ import {
     subscribeToProfileSaveFailures,
     subscribeToStoredProfileChanges,
 } from '../lib/profileStorage';
-import { SNAPMAKER_U1, TEMPLATE_PROFILES, isTemplateProfileId } from '../data/supplierFilaments';
-import { loadSnapmakerAppearance } from '../data/snapmakerU1';
-
-/** Built-in template profile ids are reserved — imported files can never claim them. */
-const RESERVED_PROFILE_IDS = new Set(TEMPLATE_PROFILES.map((p) => p.id));
 
 const PROFILE_STORAGE_FAILURE_MESSAGE =
     'Profile changes could not be saved. Existing profiles and selection were left unchanged; free browser storage and try again.';
@@ -81,10 +76,9 @@ export function useProfileManager({
     const [initialState] = useState(() => {
         const loadedProfiles = loadProfiles();
         const lastId = loadLastProfileId();
-        // Templates are selectable too, so the selection survives reloads
-        const activeProfile = lastId
-            ? [...loadedProfiles, ...TEMPLATE_PROFILES].find((p) => p.id === lastId)
-            : null;
+        // Built-in templates moved to the community catalog. A selection that pointed at one
+        // finds nothing here, and the working filaments stay as they were.
+        const activeProfile = lastId ? loadedProfiles.find((p) => p.id === lastId) : null;
         return {
             profiles: loadedProfiles,
             activeProfileId: activeProfile ? activeProfile.id : null,
@@ -110,10 +104,9 @@ export function useProfileManager({
     const [importFeedback, setImportFeedback] = useState<string | null>(null);
     const importInputRef = useRef<HTMLInputElement>(null);
     // Dirty state: detect if current filaments differ from the active profile's
-    // (templates included, so the badge nudges toward Save New after tweaking one)
     const isDirty = useMemo(() => {
         if (!activeProfileId) return false;
-        const active = [...profiles, ...TEMPLATE_PROFILES].find((p) => p.id === activeProfileId);
+        const active = profiles.find((p) => p.id === activeProfileId);
         if (!active) return false;
         return !profileFilamentsEqual(active.filaments, filaments);
     }, [activeProfileId, profiles, filaments]);
@@ -121,32 +114,6 @@ export function useProfileManager({
         () => profiles.find((profile) => profile.id === activeProfileId),
         [activeProfileId, profiles]
     );
-    // Only saved profiles own editable calibration records. A selected template
-    // can supply prediction data without becoming a target for proof/matrix edits.
-    const [snapmaker, setSnapmaker] = useState<AutoPaintProfile | null>();
-    const wantsSnapmaker = activeProfileId === SNAPMAKER_U1.id;
-    useEffect(() => {
-        if (!wantsSnapmaker || snapmaker !== undefined) return;
-        let current = true;
-        loadSnapmakerAppearance().then(
-            (appearance) => {
-                if (current) setSnapmaker({ ...SNAPMAKER_U1, appearance });
-            },
-            () => {
-                if (current) setSnapmaker(null);
-            }
-        );
-        return () => {
-            current = false;
-        };
-    }, [wantsSnapmaker, snapmaker]);
-    const template = wantsSnapmaker
-        ? snapmaker
-        : TEMPLATE_PROFILES.find((p) => p.id === activeProfileId);
-    const templateLoading = wantsSnapmaker && !isDirty && snapmaker === undefined;
-    const templateFailed = wantsSnapmaker && !isDirty && snapmaker === null;
-    // An unchanged copy must never silently drop its measurements.
-    const templateUnavailable = templateLoading || templateFailed;
     const persistAndCommit = useCallback(
         (updated: AutoPaintProfile[], onCommitted?: () => void) => {
             if (!saveProfilesToStorage(updated)) {
@@ -163,8 +130,8 @@ export function useProfileManager({
     // Save New: always creates a new profile
     const handleSaveNewProfile = useCallback(
         (name: string) => {
-            if (!name.trim() || templateUnavailable) return;
-            const newProfile = createProfile(name, filaments, template ?? undefined);
+            if (!name.trim()) return;
+            const newProfile = createProfile(name, filaments);
             const updated = [...profilesRef.current, newProfile];
             persistAndCommit(updated, () => {
                 setActiveProfileId(newProfile.id);
@@ -173,19 +140,19 @@ export function useProfileManager({
                 setSaveProfileName('');
             });
         },
-        [filaments, persistAndCommit, setShowSaveNewPopover, template, templateUnavailable]
+        [filaments, persistAndCommit, setShowSaveNewPopover]
     );
 
-    // Save (overwrite): updates existing profile in-place (templates are read-only)
+    // Save (overwrite): updates existing profile in-place
     const handleOverwriteProfile = useCallback(() => {
-        if (!activeProfileId || isTemplateProfileId(activeProfileId)) return;
+        if (!activeProfileId) return;
         const updated = overwriteProfile(profilesRef.current, activeProfileId, filaments);
         persistAndCommit(updated);
     }, [activeProfileId, filaments, persistAndCommit]);
 
     const handleRenameProfile = useCallback(
         (name: string) => {
-            if (!activeProfileId || isTemplateProfileId(activeProfileId) || !name.trim()) return;
+            if (!activeProfileId || !name.trim()) return;
             const updated = renameProfile(profilesRef.current, activeProfileId, name);
             persistAndCommit(updated, () => {
                 setShowRenamePopover(false);
@@ -196,28 +163,17 @@ export function useProfileManager({
 
     const handleLoadProfile = useCallback(
         (id: string) => {
-            const profile = [...profiles, ...TEMPLATE_PROFILES].find((p) => p.id === id);
+            const profile = profiles.find((p) => p.id === id);
             if (!profile) return;
             setActiveProfileId(id);
             saveLastProfileId(id);
             setFilaments(profile.filaments.map((f) => ({ ...f })));
-            if (id === SNAPMAKER_U1.id) {
-                if (snapmaker === null) setSnapmaker(undefined);
-                setImportFeedback((message) =>
-                    message && PERSISTENT_FEEDBACK.has(message) ? message : null
-                );
-            } else if (isTemplateProfileId(id)) {
-                setImportFeedback(
-                    `Loaded ${profile.name} — hiding distances are estimated from color. Calibrate before printing.`
-                );
-            }
         },
-        [profiles, setFilaments, snapmaker]
+        [profiles, setFilaments]
     );
 
     const handleDeleteProfile = useCallback(
         (id: string) => {
-            if (isTemplateProfileId(id)) return;
             const updated = deleteProfileFromList(profilesRef.current, id);
             persistAndCommit(updated, () => {
                 if (activeProfileId === id) {
@@ -230,8 +186,7 @@ export function useProfileManager({
     );
 
     const handleExportProfile = useCallback(async () => {
-        if (templateUnavailable) return;
-        const active = activeProfile ?? template ?? undefined;
+        const active = activeProfile;
         const profile = buildProfileExportSnapshot(active, filaments, isDirty);
 
         try {
@@ -242,7 +197,7 @@ export function useProfileManager({
             });
             if (!saved) return;
             setImportFeedback(null);
-            if (active && !isTemplateProfileId(active.id) && isDirty) {
+            if (active && isDirty) {
                 setImportFeedback(
                     'Exported unsaved filament edits as a new profile without incompatible calibration evidence.'
                 );
@@ -251,7 +206,7 @@ export function useProfileManager({
             console.error('Filament profile export failed', error);
             setImportFeedback('Could not export the filament profile. Please try saving again.');
         }
-    }, [filaments, activeProfile, template, templateUnavailable, isDirty]);
+    }, [filaments, activeProfile, isDirty]);
 
     const mutateActiveAppearance = useCallback(
         <T,>(
@@ -421,7 +376,7 @@ export function useProfileManager({
                 setImportFeedback('Invalid profile file');
                 return false;
             }
-            const result = importProfiles(profilesRef.current, incoming, RESERVED_PROFILE_IDS);
+            const result = importProfiles(profilesRef.current, incoming);
             if (result.imported.length > 0) {
                 if (!saveProfilesToStorage(result.profiles)) {
                     setImportFeedback(
@@ -454,6 +409,23 @@ export function useProfileManager({
             return result.resolved.length > 0;
         },
         [setProfiles, setFilaments]
+    );
+
+    /**
+     * Save a profile downloaded from the community catalog as the user's own copy and select
+     * it. Downloading the same profile again selects the copy already saved.
+     */
+    const importCommunityProfile = useCallback(
+        (profile: AutoPaintProfile, estimated: boolean): boolean => {
+            if (!importText(JSON.stringify(profile), `${profile.name}.kfil`, true)) return false;
+            setImportFeedback(
+                estimated
+                    ? `Loaded ${profile.name} — hiding distances are estimated from color. Calibrate before printing.`
+                    : `Downloaded ${profile.name} to your profiles.`
+            );
+            return true;
+        },
+        [importText]
     );
 
     const handleImportFile = useCallback(
@@ -501,13 +473,10 @@ export function useProfileManager({
         setRenameProfileName(active?.name ?? '');
     }, [activeProfileId, profiles, showRenamePopover]);
 
-    // Prefill Save New with a "(copy)" name forked from the active profile or
-    // template, so saving a tweaked template is a two-click operation.
+    // Prefill Save New with a "(copy)" name forked from the active profile.
     useEffect(() => {
         if (!showSaveNewPopover) return;
-        const active = activeProfileId
-            ? [...profiles, ...TEMPLATE_PROFILES].find((p) => p.id === activeProfileId)
-            : null;
+        const active = activeProfileId ? profiles.find((p) => p.id === activeProfileId) : null;
         setSaveProfileName(
             active
                 ? deduplicateName(
@@ -521,9 +490,7 @@ export function useProfileManager({
     return {
         profiles,
         activeProfileId,
-        appearance: isDirty ? undefined : (activeProfile ?? template)?.appearance,
-        templateLoading,
-        templateFailed,
+        appearance: isDirty ? undefined : activeProfile?.appearance,
         isDirty,
         showSaveNewPopover,
         setShowSaveNewPopover,
@@ -544,6 +511,7 @@ export function useProfileManager({
         handleExportProfile,
         handleImportFile,
         importText,
+        importCommunityProfile,
         handleRegisterPaletteProof,
         handleSetPaletteTargetResponse,
         handleCompletePaletteProofEvaluation,

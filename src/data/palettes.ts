@@ -1,11 +1,9 @@
-import { SUPPLIER_PALETTES } from './supplierFilaments.ts';
-
 export type Palette = {
     id: string;
     label: string;
     colors: string[];
     size: number;
-    /** Dropdown grouping; built-in generic palettes leave this unset. */
+    /** Dropdown grouping: downloaded supplier palettes; generic palettes leave this unset. */
     group?: 'supplier';
     /** Optional display names parallel to `colors` (supplier filament names). */
     colorNames?: string[];
@@ -316,10 +314,13 @@ export const PALETTES: Palette[] = [
     },
 ];
 
-/** All non-custom palettes: generic built-ins plus supplier color sets. */
-export const ALL_BUILTIN_PALETTES: Palette[] = [...PALETTES, ...SUPPLIER_PALETTES];
+/**
+ * All built-in palettes. Supplier color sets are not built in: they come from the community
+ * catalog and are saved as the user's own palettes when downloaded.
+ */
+export const ALL_BUILTIN_PALETTES: Palette[] = PALETTES;
 
-/** Resolve a built-in (generic or supplier) palette by id. */
+/** Resolve a built-in palette by id. */
 export function findBuiltInPalette(id: string): Palette | undefined {
     return ALL_BUILTIN_PALETTES.find((p) => p.id === id);
 }

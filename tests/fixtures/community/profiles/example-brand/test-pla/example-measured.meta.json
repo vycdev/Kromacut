@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "kind": "measured",
+  "brand": "Example Brand",
+  "line": "Test PLA",
+  "material": "PLA",
+  "filaments": [
+    {
+      "id": "example-white",
+      "color": "White",
+      "batch": "TEST-0001"
+    },
+    {
+      "id": "example-yellow",
+      "color": "Yellow"
+    }
+  ],
+  "contributor": "example-contributor",
+  "printer": "Example Printer",
+  "nozzleMm": 0.4,
+  "layerHeightMm": 0.08,
+  "firstLayerHeightMm": 0.2,
+  "backingColor": "#000000",
+  "lighting": "Test fixture: 5000 K LED panel",
+  "camera": "Test fixture: phone camera, fixed white balance",
+  "calibrationPrints": [
+    "hiding-distance"
+  ],
+  "notes": "Test fixture for the community validator. Not real measurements; never shipped."
+}

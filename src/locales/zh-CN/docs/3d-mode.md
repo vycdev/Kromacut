@@ -113,9 +113,9 @@ _轮廓示意比较，不是切片模拟。_
 
 配置保存命名耗材组合及兼容证据。未保存编辑不会自动写回选中配置。参阅[耗材与配置](auto-paint#filament-profiles)及[配置文件](settings-and-controls#filament-profile-files)。
 
-### 模板
+### 社区配置
 
-非官方耗材配置。请用自己的耗材核对颜色。 [模板](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
+**导入 → 社区配置…** 可下载其他用户分享的耗材配置，例如带有 0.08 mm 测量叠层的 **Snapmaker U1 · SnapSpeed PLA**。参阅[社区配置](auto-paint#community-profiles)。
 
 ## 最大高度
 

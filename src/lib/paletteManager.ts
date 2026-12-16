@@ -1,8 +1,7 @@
-import type { CustomPalette } from '../types';
+import type { CustomPalette, SupplierPaletteInfo } from '../types';
 import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
 import { deduplicateName } from './nameUtils.ts';
 import { toHex6 } from './colorUtils.ts';
-import { isSupplierPaletteId } from './reservedIds.ts';
 import { normalizePaletteSelection } from './paletteSelection.ts';
 
 export const CURRENT_PALETTE_VERSION = 2;
@@ -56,15 +55,41 @@ export function normalizeColorNames(colors: string[], names: unknown): string[] 
     return normalized;
 }
 
-/** Apply normalized disabled indices / color names, dropping empty fields. */
+const SUPPLIER_MATERIALS = new Set(['PLA', 'PETG']);
+
+/** Keep a downloaded supplier palette's brand, line and material when they are well formed. */
+export function normalizeSupplierInfo(value: unknown): SupplierPaletteInfo | undefined {
+    if (!value || typeof value !== 'object') return undefined;
+    const { brand, line, material } = value as Record<string, unknown>;
+    if (
+        typeof brand !== 'string' ||
+        !brand.trim() ||
+        typeof line !== 'string' ||
+        !line.trim() ||
+        typeof material !== 'string' ||
+        !SUPPLIER_MATERIALS.has(material)
+    ) {
+        return undefined;
+    }
+    return {
+        brand: brand.trim().slice(0, 60),
+        line: line.trim().slice(0, 60),
+        material: material as SupplierPaletteInfo['material'],
+    };
+}
+
+/** Apply normalized disabled indices / color names / supplier info, dropping empty fields. */
 function normalizeCustomPalette(palette: CustomPalette): CustomPalette {
     const disabled = normalizeDisabledColors(palette.colors, palette.disabledColors);
     const names = normalizeColorNames(palette.colors, palette.colorNames);
+    const supplier = normalizeSupplierInfo(palette.supplier);
     const normalized = { ...palette };
     if (disabled) normalized.disabledColors = disabled;
     else delete normalized.disabledColors;
     if (names) normalized.colorNames = names;
     else delete normalized.colorNames;
+    if (supplier) normalized.supplier = supplier;
+    else delete normalized.supplier;
     return normalized;
 }
 
@@ -91,9 +116,10 @@ export function loadCustomPalettes(reservedIds?: Set<string>): CustomPalette[] {
                     Array.isArray(p.colors)
             )
             // A reserved (built-in) id in storage would shadow the built-in and
-            // be undeletable — re-assign such palettes a fresh user id.
+            // be undeletable — re-assign such palettes a fresh user id. Supplier
+            // (`sup_`) ids are no longer built in: downloaded community palettes keep them.
             .map((p) => {
-                if (isSupplierPaletteId(p.id) || reservedIds?.has(p.id)) {
+                if (reservedIds?.has(p.id)) {
                     migrated = true;
                     const id = crypto.randomUUID();
                     // Preserve the palette that a duplicated id resolved to
@@ -353,7 +379,7 @@ export interface ImportPaletteResult extends ImportSummary<CustomPalette> {
  * - Content match (same colors + disabled set + names): skip
  * - Name match (different content): rename with numeric suffix
  *
- * Ids in `reservedIds` (built-in / supplier palette ids) are never accepted
+ * Ids in `reservedIds` (built-in palette ids) are never accepted
  * from a file; such palettes get a fresh UUID instead.
  */
 export function importCustomPalettes(
@@ -393,10 +419,7 @@ export function importCustomPalettes(
 
         const now = Date.now();
         const incomingId =
-            raw.id &&
-            typeof raw.id === 'string' &&
-            !reservedIds?.has(raw.id) &&
-            !isSupplierPaletteId(raw.id)
+            raw.id && typeof raw.id === 'string' && !reservedIds?.has(raw.id)
                 ? raw.id
                 : crypto.randomUUID();
         const palette: CustomPalette = normalizeCustomPalette({
@@ -406,6 +429,7 @@ export function importCustomPalettes(
             colors: validEntries.map((e) => e.color),
             disabledColors: validEntries.flatMap((e, i) => (e.wasDisabled ? [i] : [])),
             colorNames: validEntries.map((e) => e.name),
+            supplier: raw.supplier,
             createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : now,
             updatedAt: now,
         });

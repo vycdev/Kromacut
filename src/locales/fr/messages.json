@@ -116,7 +116,8 @@
     "matrixDeleteSave": "Enregistrez ou annulez les modifications des filaments avant de supprimer cette matrice d’empilements",
     "matrixDeleteFailed": "Impossible de conserver la suppression de la matrice d’empilements",
     "importSaveFailed": "Impossible d’enregistrer l’importation. Les profils existants restent inchangés ; libérez de l’espace de stockage du navigateur puis réessayez.",
-    "none": "Aucun profil trouvé"
+    "none": "Aucun profil trouvé",
+    "downloaded": "{{name}} a été téléchargé dans vos profils."
   },
   "palettes": {
     "newSaveFailed": "Impossible d’enregistrer la nouvelle palette. Les palettes existantes restent inchangées ; libérez de l’espace de stockage du navigateur puis réessayez.",
@@ -127,7 +128,8 @@
     "cloned": "Copiée sous le nom « {{name}} »",
     "invalid": "Fichier de palette non valide",
     "exportFailed": "Impossible d’exporter la palette. Veuillez réessayer de l’enregistrer.",
-    "none": "Aucune palette trouvée"
+    "none": "Aucune palette trouvée",
+    "downloaded": "{{name}} a été téléchargée dans vos palettes."
   },
   "calibration": {
     "readRequired": "Saisissez au moins une lecture d’opacité.",

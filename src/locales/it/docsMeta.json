@@ -15,6 +15,10 @@
     "title": "Flussi di calibrazione",
     "description": "Scegli uno strumento di calibrazione, impara i controlli e scopri quali misure valgono per la prossima stampa."
   },
+  "community-profiles": {
+    "title": "Profili e tavolozze della community",
+    "description": "Scarica profili filamento e tavolozze dei produttori condivisi da altri utenti e scopri quando calibrare i tuoi."
+  },
   "dedithering-cleanup": {
     "title": "Rimozione dithering e pulizia",
     "description": "Pulizia dei vicini per colore esatto e relativi effetti su puntini, bordi, trasparenza e isole stampabili."

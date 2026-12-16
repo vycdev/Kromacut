@@ -97,7 +97,7 @@ Usa paletas personalizadas para hacer coincidir la imagen reducida con filamento
 
 Los perfiles de pintura automática son conjuntos nombrados que puedes guardar, cargar, importar y exportar. Usan `.kfil` y almacenan colores, nombres, HD, calibración, registros y valoraciones de pruebas de paleta y, cuando existen, planes limitados de matrices y colores medidos. Los antiguos `.kapp` siguen siendo importables. Los perfiles de versiones anteriores guardaban valores no calibrados en escala TD convencional; se convierten automáticamente (×0,1) al cargar o importar.
 
-Usa el **icono de carga** en la barra de perfiles para importar. Un archivo antiguo con el mismo ID y sin apariencia se importa como copia renombrada separada en vez de borrar evidencia reciente; un error de almacenamiento deja intacta la lista existente y muestra un mensaje. Usa el **icono de descarga** para exportar el conjunto actual. Los archivos usan `.kfil` por defecto. Si el perfil cargado tiene ediciones sin guardar, la exportación crea un perfil nuevo de «ediciones sin guardar» sin evidencia de apariencia vinculada a las identidades anteriores.
+Usa el **icono de carga** en la barra de perfiles y elige **Desde archivo…** para importar un archivo o **Perfiles de la comunidad…** para [descargar un perfil compartido](community-profiles). Un archivo antiguo con el mismo ID y sin apariencia se importa como copia renombrada separada en vez de borrar evidencia reciente; un error de almacenamiento deja intacta la lista existente y muestra un mensaje. Usa el **icono de descarga** para exportar el conjunto actual. Los archivos usan `.kfil` por defecto. Si el perfil cargado tiene ediciones sin guardar, la exportación crea un perfil nuevo de «ediciones sin guardar» sin evidencia de apariencia vinculada a las identidades anteriores.
 
 ### Formatos de importación compatibles
 
@@ -120,7 +120,7 @@ Después de cada importación aparece un resumen de perfiles importados, sobresc
 
 ### Importar desde HueForge
 
-Las bibliotecas de bobinas HueForge (`.csv` o `.tsv`) se importan directamente. Usa **Export Spools** en HueForge para guardar un CSV y después el icono de carga de la barra de perfiles para elegirlo. El separador (coma o tabulación) se detecta en la cabecera. Cada bobina se convierte en una entrada llamada `<Brand>-<Color Name>-<Hex>`, por ejemplo `Inland Basic-Light Brown-#BF9C81`. Los UUID de HueForge se conservan como ID de filamentos para que reimportar no duplique entradas. Las TD de HueForge se tratan como entradas convencionales de retroiluminación/litofanía y se convierten a HD frontal durante la importación.
+Las bibliotecas de bobinas HueForge (`.csv` o `.tsv`) se importan directamente. Usa **Export Spools** en HueForge para guardar un CSV y después el icono de carga de la barra de perfiles y **Desde archivo…** para elegirlo. El separador (coma o tabulación) se detecta en la cabecera. Cada bobina se convierte en una entrada llamada `<Brand>-<Color Name>-<Hex>`, por ejemplo `Inland Basic-Light Brown-#BF9C81`. Los UUID de HueForge se conservan como ID de filamentos para que reimportar no duplique entradas. Las TD de HueForge se tratan como entradas convencionales de retroiluminación/litofanía y se convierten a HD frontal durante la importación.
 
 ## Avisos de actualización en escritorio
 

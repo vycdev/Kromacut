@@ -116,7 +116,8 @@
     "matrixDeleteSave": "Salva o annulla le modifiche ai filamenti prima di eliminare questa Stack Matrix",
     "matrixDeleteFailed": "Impossibile conservare l’eliminazione di Stack Matrix",
     "importSaveFailed": "Impossibile salvare l’importazione. I profili esistenti non sono stati modificati; libera spazio nel browser e riprova.",
-    "none": "Nessun profilo trovato"
+    "none": "Nessun profilo trovato",
+    "downloaded": "{{name}} è stato scaricato tra i tuoi profili."
   },
   "palettes": {
     "newSaveFailed": "Impossibile salvare la nuova tavolozza. Le tavolozze esistenti non sono state modificate; libera spazio nel browser e riprova.",
@@ -127,7 +128,8 @@
     "cloned": "Clonata come «{{name}}»",
     "invalid": "File tavolozza non valido",
     "exportFailed": "Impossibile esportare la tavolozza. Riprova a salvarla.",
-    "none": "Nessuna tavolozza trovata"
+    "none": "Nessuna tavolozza trovata",
+    "downloaded": "{{name}} è stata scaricata tra le tue tavolozze."
   },
   "calibration": {
     "readRequired": "Inserisci almeno una lettura di opacità.",

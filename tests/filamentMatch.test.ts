@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { REFERENCE_FILAMENTS, SUPPLIER_SETS } from '../src/data/supplierFilaments.ts';
+import { REFERENCE_FILAMENTS, SUPPLIER_PALETTES } from './helpers/communityData.ts';
 import { deltaE2000 } from '../src/lib/colorDifference.ts';
 import { replaceImageColors } from '../src/lib/replaceImageColors.ts';
 import {
@@ -13,6 +13,7 @@ import {
     filamentReplacements,
     findFilament,
     rankFilaments,
+    referenceFilamentsFromPalettes,
     resolveFilamentChoices,
     setFilamentChoice,
     updateFilamentMatchState,
@@ -24,12 +25,12 @@ const rgb = (hex: string): [number, number, number] => {
     return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 };
 
-test('the reference catalog keeps every supplier color under its stable catalog ID', () => {
-    const expected = SUPPLIER_SETS.flatMap((set) =>
-        set.filaments.map((f) => [f.id, f.hex, set.brand, set.line, set.material])
+test('downloaded supplier palettes become the catalog, each color under a stable ID', () => {
+    const expected = SUPPLIER_PALETTES.flatMap((palette) =>
+        palette.colors.map((hex) => [hex, palette.supplier!.brand, palette.supplier!.material])
     );
     assert.deepEqual(
-        REFERENCE_FILAMENTS.map((f) => [f.id, f.hex, f.brand, f.line, f.material]),
+        REFERENCE_FILAMENTS.map((f) => [f.hex, f.brand, f.material]),
         expected
     );
     assert.equal(new Set(REFERENCE_FILAMENTS.map((f) => f.id)).size, REFERENCE_FILAMENTS.length);
@@ -39,13 +40,23 @@ test('the reference catalog keeps every supplier color under its stable catalog 
         assert.ok(['PLA', 'PETG'].includes(f.material), f.id);
     }
     assert.deepEqual(filamentMaterials(REFERENCE_FILAMENTS), ['PLA', 'PETG']);
-    assert.deepEqual(filamentBrands(REFERENCE_FILAMENTS), [
+    assert.deepEqual([...filamentBrands(REFERENCE_FILAMENTS)].sort(), [
         'Bambu Lab',
+        'ELEGOO',
         'Polymaker',
         'Prusament',
         'SUNLU',
-        'ELEGOO',
     ]);
+});
+
+test('only downloaded supplier palettes, and only their enabled colors, are searched', () => {
+    const [bambu] = SUPPLIER_PALETTES;
+    const mine = { ...bambu, id: 'mine', supplier: undefined };
+    assert.deepEqual(referenceFilamentsFromPalettes([mine]), []);
+    const trimmed = referenceFilamentsFromPalettes([{ ...bambu, disabledColors: [0] }]);
+    assert.equal(trimmed.length, bambu.colors.length - 1);
+    assert.ok(!trimmed.some((f) => f.id === 'bambu-pla-basic/jade-white'));
+    assert.ok(trimmed.some((f) => f.id === 'bambu-pla-basic/red'));
 });
 
 test('suggestions are the ten closest reference colors by CIEDE2000, closest first', () => {

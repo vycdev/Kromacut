@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "brand": "Prusament",
+  "line": "PETG",
+  "material": "PETG",
+  "contributor": "vycdev",
+  "source": {
+    "url": "https://github.com/OpenFilamentCollective/open-filament-database/tree/1c19d5088fbc19a434c426aae2006f7a3a4348d9/data/prusament/PETG/petg",
+    "kind": "community",
+    "checkedOn": "2026-11-19",
+    "redistribution": "MIT"
+  },
+  "manufacturerUrl": "https://prusament.com/materials/prusament-petg/",
+  "colorUrls": [
+    "https://www.prusa3d.com/product/prusament-petg-anthracite-grey-1kg/",
+    "https://www.prusa3d.com/product/prusament-petg-chalky-blue-1kg/",
+    "https://www.prusa3d.com/product/prusament-petg-jet-black-1kg/",
+    "https://www.prusa3d.com/product/prusament-petg-jungle-green-1kg/",
+    "https://www.prusa3d.com/product/prusament-petg-lipstick-red-1kg/",
+    "https://www.prusa3d.com/product/prusament-petg-mango-yellow-1kg/",
+    "https://www.prusa3d.com/product/prusament-petg-ocean-blue-1kg/",
+    "https://www.prusa3d.com/product/prusament-petg-pistachio-green-1kg/",
+    "https://www.prusa3d.com/product/prusament-petg-prusa-orange-1kg/",
+    "https://www.prusa3d.com/product/prusament-petg-signal-white-1kg/",
+    "https://www.prusa3d.com/product/prusament-petg-sky-blue-1kg-nfc",
+    "https://www.prusa3d.com/product/prusament-petg-terracotta-light-1kg/",
+    "https://www.prusa3d.com/product/prusament-petg-urban-grey-1kg/"
+  ]
+}
