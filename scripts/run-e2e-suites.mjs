@@ -29,8 +29,8 @@ const ON_DEMAND_SUITES = ['test:e2e:firefox', 'test:e2e:webview2'];
 // on CI. Those numbers only balance the jobs: a spec file or suite missing from them still runs,
 // counted as a typical one.
 const SMOKE_SCRIPT = 'test:e2e';
-const SMOKE_SHARDS = 5;
-const AREA_JOBS = 3;
+const SMOKE_SHARDS = 6;
+const AREA_JOBS = 2;
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const scripts = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).scripts;
