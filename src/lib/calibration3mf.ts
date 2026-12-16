@@ -116,6 +116,9 @@ export function calibrationArchive(
         filament_type: expand('PLA'),
         filament_settings_id: expand('Generic PLA @Kromacut 0.4 nozzle'),
         filament_vendor: expand('Generic'),
+        // One entry per slot, as the main export writes it: Orca derives the
+        // filament count from this array's length, and a short one crashes it.
+        filament_diameter: expand('1.75'),
     };
     let customGcodeXml: string | null = null;
     if (multiHead) {
