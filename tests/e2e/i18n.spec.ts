@@ -74,7 +74,9 @@ test('language changes live, persists, and leaves workspace print settings untou
     await expect(page.getByText(commonRo.language.title, { exact: true })).toBeVisible();
     await expect(language).toBeEnabled();
     await page.getByRole('button', { name: commonRo.settings.close, exact: true }).click();
-    await expect(width).toHaveValue('0.27');
+    // The same value, written with the Romanian decimal comma.
+    await expect(width).toHaveValue('0,27');
+    await expect(width).toHaveAttribute('aria-valuenow', '0.27');
     expect(await page.evaluate(() => localStorage.getItem('kromacut.autopaint.v1'))).toBe(stored);
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ro');
