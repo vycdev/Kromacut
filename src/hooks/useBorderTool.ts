@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatHexRgb, parseHexRgb } from '../lib/colorSpace';
 import { hexLuminance } from '../lib/colorUtils';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { recordHistoryOp } from '../lib/historySteps';
@@ -54,12 +55,10 @@ interface PreviewResult {
 export const BORDER_CHIP_COUNT = 8;
 
 function hexToRgb(hex: string): [number, number, number] {
-    const n = Number.parseInt(hex.slice(1, 7), 16) || 0;
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    return parseHexRgb(hex) ?? [0, 0, 0];
 }
 
-const toHex = (r: number, g: number, b: number) =>
-    `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+const toHex = formatHexRgb;
 
 /** Normalizes typed or picked colors to lowercase #rrggbb; null when unreadable. */
 export function normalizeBorderHex(value: string): string | null {

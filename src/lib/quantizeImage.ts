@@ -13,6 +13,7 @@ import {
     wuImageData,
 } from './algorithms.ts';
 import { rgbToHsl } from './color.ts';
+import { formatHexRgb } from './colorSpace.ts';
 import type { WasmColorPasses } from './colorPassesWasm.ts';
 import type { HistoryOp, QuantizeTarget } from './historySteps.ts';
 import type { PaletteGap } from './paletteMapping.ts';
@@ -116,7 +117,7 @@ export function quantizedSwatches(
             const r = (key >> 16) & 0xff;
             const g = (key >> 8) & 0xff;
             const b = key & 0xff;
-            const hex = '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+            const hex = formatHexRgb(r, g, b);
             return { hex, hsl: rgbToHsl(r, g, b), count };
         });
     topLocal.sort((a, b) => {

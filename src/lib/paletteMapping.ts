@@ -1,27 +1,14 @@
 // Fixed-palette mapping helpers: palette color parsing, sRGB to Lab, the "Keep detail" assignment
 // and the palette gap measurement. React-free; `mapImageToPalette` in algorithms.ts uses these.
 
-import { paletteColorLab as srgbToLab } from './colorSpace.ts';
+import { paletteColorLab as srgbToLab, parseHexRgb } from './colorSpace.ts';
 
 export type Lab = [number, number, number];
 export type Rgb = [number, number, number];
 
 const clamp = (v: number, a = 0, b = 255) => (v < a ? a : v > b ? b : v);
 
-const parseHex = (s: string): Rgb => {
-    const raw = s.replace(/^#/, '').trim();
-    if (raw.length === 3) {
-        const r = parseInt(raw[0] + raw[0], 16);
-        const g = parseInt(raw[1] + raw[1], 16);
-        const b = parseInt(raw[2] + raw[2], 16);
-        return [r, g, b];
-    }
-    return [
-        parseInt(raw.slice(0, 2), 16) || 0,
-        parseInt(raw.slice(2, 4), 16) || 0,
-        parseInt(raw.slice(4, 6), 16) || 0,
-    ];
-};
+const parseHex = (s: string): Rgb => parseHexRgb(s) ?? [0, 0, 0];
 
 const hslToRgb = (h: number, s: number, l: number): Rgb => {
     const c = (1 - Math.abs(2 * l - 1)) * s;

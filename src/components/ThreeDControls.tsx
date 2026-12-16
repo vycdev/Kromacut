@@ -41,6 +41,7 @@ import {
 } from '../lib/fillerFilament';
 import { baseLayerCount, effectiveBaseFilamentId } from '../lib/baseLayer';
 import { faceDownBaseExtraThickness } from '../lib/flatPaint';
+import { printableFirstLayerHeight } from '../lib/colorSliceHeight';
 import type {
     AutoPaintRepeatLimit,
     AutoPaintTransitionOpacity,
@@ -1339,7 +1340,10 @@ export default function ThreeDControls({
                                             const val = colorSliceHeights[fi] ?? layerHeight;
                                             const isFirst = idx === 0;
                                             const minForRow = isFirst
-                                                ? Math.max(layerHeight, slicerFirstLayerHeight)
+                                                ? printableFirstLayerHeight(
+                                                      layerHeight,
+                                                      slicerFirstLayerHeight
+                                                  )
                                                 : layerHeight;
                                             return (
                                                 <ThreeDColorRow

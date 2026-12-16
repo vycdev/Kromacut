@@ -19,6 +19,7 @@ import {
     resolveEffectiveTransitionOptics,
 } from './effectiveOptics.ts';
 import { deltaE2000Lab, labToRgb, rgbToLab, type Lab } from './colorDifference.ts';
+import { formatHexRgb } from './colorSpace.ts';
 import { fingerprintJson } from './fingerprint.ts';
 import type { AppearanceAnchorLayer } from '../types/appearance';
 
@@ -321,7 +322,7 @@ export function appearanceValidationTrainingProfile(
                         predictedColor: {
                             ...sample.predictedColor,
                             rgb,
-                            hex: `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`,
+                            hex: formatHexRgb(...rgb),
                         },
                     };
                 });

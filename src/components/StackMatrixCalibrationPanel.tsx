@@ -72,6 +72,7 @@ import {
 } from '@/lib/stackMatrixPhotoAlignment';
 import type { StackMatrixWorkerJob } from '@/workers/stackMatrix.worker';
 import { useStackMatrixWorker } from '@/hooks/useStackMatrixWorker';
+import { printableFirstLayerHeight } from '@/lib/colorSliceHeight';
 
 interface StackMatrixCalibrationPanelProps {
     filaments: Filament[];
@@ -473,7 +474,10 @@ export default function StackMatrixCalibrationPanel({
     const backingFilament = selectedFilaments.find((filament) => filament.id === backingId);
     const maximumRecipeThickness = Number(maximumRecipeThicknessDraft);
     const stackLayerCount = Math.floor(maximumRecipeThickness / layerHeight + 1e-7);
-    const plannedFoundationHeight = Math.max(0.001, layerHeight, firstLayerHeight);
+    const plannedFoundationHeight = Math.max(
+        0.001,
+        printableFirstLayerHeight(layerHeight, firstLayerHeight)
+    );
     const plannedColorRegionHeight = stackLayerCount * layerHeight;
     const thicknessValid =
         maximumRecipeThicknessDraft.trim() !== '' &&

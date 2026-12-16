@@ -13,6 +13,7 @@ import { fitAppearanceRankModel } from './appearanceModel.ts';
 import { fingerprintAppearanceFilaments, type AppearanceProfileV1 } from './appearanceProfile.ts';
 import type { OptimizerOptions } from './optimizer.ts';
 import type { PrintableFeatureSimulation } from './printableFeatures.ts';
+import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 
 export type RegionWeightingMode = 'uniform' | 'center' | 'edge';
 
@@ -110,7 +111,7 @@ export function fitAutoPaintAppearanceModel(
     return fitAppearanceRankModel(request.appearance, {
         filamentProfileFingerprint: fingerprintAppearanceFilaments(request.filaments),
         layerHeight: request.layerHeight,
-        firstLayerHeight: Math.max(request.layerHeight, request.firstLayerHeight),
+        firstLayerHeight: printableFirstLayerHeight(request.layerHeight, request.firstLayerHeight),
         transitionOpacity:
             request.optimizerOptions?.transitionOpacity ?? DEFAULT_TRANSITION_OPACITY,
         filaments: request.filaments,

@@ -24,6 +24,62 @@ export function printLayerStartingAt(
     return 2 + Math.round(Math.max(0, height - first) / layerHeight);
 }
 
+export interface PrintableGridSnapOptions {
+    /** Lowest result. A result below it is raised to it; it wins if it crosses `max`. */
+    min?: number;
+    /** Highest result. */
+    max?: number;
+    /**
+     * Round the result to 8 decimals, dropping float noise such as 0.44000000000000006, as color
+     * heights do. On by default. Height maps turn it off: their values become Float32 vertices
+     * directly, and for a layer height with more than 8 decimals the rounding could move a value
+     * across a Float32 step and change exported geometry.
+     */
+    roundTo8Decimals?: boolean;
+    /** Read the height as Float32 and return Float32, as the height-map quantizer stores them. */
+    float32?: boolean;
+}
+
+/**
+ * Snap `height` to the nearest boundary of the printable grid `origin + n × layerHeight`
+ * (n ≥ 0); heights below `origin` snap to it. `origin` is the grid's first boundary, normally
+ * `printableFirstLayerHeight(...)`, and `layerHeight` must be positive. The result is clamped to
+ * `min`/`max` and then rounded per the options.
+ */
+export function snapToPrintableGrid(
+    height: number,
+    layerHeight: number,
+    origin: number,
+    options: PrintableGridSnapOptions = {}
+): number {
+    const input = options.float32 ? Math.fround(height) : height;
+    const snapped = snapToPrintableGridRaw(
+        input,
+        layerHeight,
+        origin,
+        options.min ?? -Infinity,
+        options.max ?? Infinity
+    );
+    const rounded = options.roundTo8Decimals === false ? snapped : Number(snapped.toFixed(8));
+    return options.float32 ? Math.fround(rounded) : rounded;
+}
+
+/**
+ * `snapToPrintableGrid` with `roundTo8Decimals: false`, taking plain arguments so per-pixel
+ * height-map loops run as fast as the inline arithmetic they replace. Pass `-Infinity` or
+ * `Infinity` for an unused bound.
+ */
+export function snapToPrintableGridRaw(
+    height: number,
+    layerHeight: number,
+    origin: number,
+    min: number,
+    max: number
+): number {
+    const steps = Math.round(Math.max(0, height - origin) / layerHeight);
+    return Math.max(min, Math.min(max, origin + steps * layerHeight));
+}
+
 /**
  * Snap a color height onto its layer grid. Later colors use whole layers; the first color uses
  * the first-layer height plus whole layers. The result stays between the grid's minimum and its
@@ -46,11 +102,10 @@ export function snapColorSliceHeight(
         minSteps,
         Math.floor((MAX_COLOR_SLICE_HEIGHT - origin) / layerHeight + 1e-9)
     );
-    const steps = Math.min(
-        maxSteps,
-        Math.max(minSteps, Math.round((height - origin) / layerHeight))
-    );
-    return Number((origin + steps * layerHeight).toFixed(8));
+    return snapToPrintableGrid(height, layerHeight, origin, {
+        min: origin + minSteps * layerHeight,
+        max: origin + maxSteps * layerHeight,
+    });
 }
 
 /** Preserve the first color's first-layer offset when reconciling image swatches. */

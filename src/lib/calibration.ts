@@ -14,7 +14,7 @@
  * form with a principled, color-aware constant instead of a hand-picked number.
  */
 
-import { blendSrgbChannel } from './colorSpace.ts';
+import { blendSrgbChannel, parseHexRgb } from './colorSpace.ts';
 import { deltaE2000 } from './colorDifference.ts';
 import { messageCode } from './messageCode.ts';
 import type { MessageCode } from '../types/index.ts';
@@ -191,11 +191,12 @@ const CONFIDENCE_THRESHOLD_GOOD = 0.7;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+/**
+ * Calibration data stores six-digit colors. Validation stays that strict so imported profiles are
+ * accepted or rejected exactly as before; parsing itself is the shared `parseHexRgb`.
+ */
 function hexToRgb(hex: string): CalibrationRgb | null {
-    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-    return result
-        ? [parseInt(result[1], 16), parseInt(result[2], 16), parseInt(result[3], 16)]
-        : null;
+    return /^#?[0-9a-f]{6}$/i.test(hex) ? parseHexRgb(hex) : null;
 }
 
 const isFinitePositive = (value: unknown): value is number =>

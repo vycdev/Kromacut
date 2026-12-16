@@ -4,8 +4,10 @@ import type {
     FinalPrintableStackSnapshot,
     TargetSampleContext,
 } from '../types/appearance';
+import { formatHexRgb } from './colorSpace.ts';
 import { fingerprintJson } from './fingerprint.ts';
 import type { PaletteProofCandidateRole, PaletteProofSpec } from './paletteProof';
+import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 
 export const APPEARANCE_PROFILE_SCHEMA_VERSION = 1;
 export const APPEARANCE_RENDERER_VERSION = 'kromacut-palette-proof-v1';
@@ -279,7 +281,7 @@ function sanitizeCanonicalColor(value: unknown): CanonicalSrgbColor | null {
     const rgb = value.rgb.map((channel) => integer(channel, 0, 255));
     if (rgb.some((channel) => channel === null)) return null;
     const tuple = rgb as [number, number, number];
-    const hex = `#${tuple.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+    const hex = formatHexRgb(...tuple);
     if (
         value.space !== 'srgb' ||
         value.encoding !== 'uint8' ||
@@ -1504,7 +1506,7 @@ function sanitizeStackMatrixCalibration(value: unknown): StackMatrixCalibrationV
         process: {
             filamentProfileFingerprint,
             layerHeight,
-            firstLayerHeight: Math.max(layerHeight, firstLayerHeight),
+            firstLayerHeight: printableFirstLayerHeight(layerHeight, firstLayerHeight),
             unknownFields,
         },
         filaments,

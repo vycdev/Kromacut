@@ -29,7 +29,10 @@ import type { MessageTranslator } from '../lib/messageCode';
 import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
 import { scrollToTopWithin } from '../lib/scrollWithin';
 import { useNextBestColorWorker } from '../hooks/useNextBestColorWorker';
-import type { AppearancePredictionMethod } from '../types/appearance';
+import type {
+    AppearanceEffectiveOpticsModelV1,
+    AppearancePredictionMethod,
+} from '../types/appearance';
 import type { Filament } from '../types';
 
 interface AutoPaintResultsProps {
@@ -560,7 +563,11 @@ function NextFilamentSuggestion({
     filaments,
     imageSwatches,
     addFilamentWithProps,
-}: Pick<AutoPaintResultsProps, 'filaments' | 'imageSwatches' | 'addFilamentWithProps'>) {
+    effectiveOptics,
+}: Pick<AutoPaintResultsProps, 'filaments' | 'imageSwatches' | 'addFilamentWithProps'> & {
+    /** The fitted optics this Auto-paint result used, so suggestions blend the same way. */
+    effectiveOptics?: AppearanceEffectiveOpticsModelV1;
+}) {
     const { t } = useTranslation('printing');
     const {
         result: nextBestResult,
@@ -582,7 +589,7 @@ function NextFilamentSuggestion({
                 size="sm"
                 variant="outline"
                 disabled={isNextBestComputing}
-                onClick={() => requestNextBestSuggestion(filaments, imageSwatches)}
+                onClick={() => requestNextBestSuggestion(filaments, imageSwatches, effectiveOptics)}
             >
                 {isNextBestComputing ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1000,6 +1007,7 @@ export default function AutoPaintResults({
                             filaments={filaments}
                             imageSwatches={imageSwatches}
                             addFilamentWithProps={addFilamentWithProps}
+                            effectiveOptics={result.finalStack.appearanceModel.effectiveOptics}
                         />
                     </section>
 

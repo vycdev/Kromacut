@@ -7,11 +7,14 @@
 
 import { nextBestColor, type NextBestColorResult } from '../lib/nextBestColor';
 import type { Filament } from '../types';
+import type { AppearanceEffectiveOpticsModelV1 } from '../types/appearance';
 
 export interface NextBestColorWorkerRequest {
     id: number;
     filaments: Filament[];
     imageSwatches: Array<{ hex: string; count?: number }>;
+    /** The fitted optics of the Auto-paint result the suggestion extends. */
+    effectiveOptics?: AppearanceEffectiveOpticsModelV1;
 }
 
 export interface NextBestColorWorkerResponse {
@@ -24,7 +27,7 @@ self.onmessage = (e: MessageEvent<NextBestColorWorkerRequest>) => {
     const req = e.data;
 
     try {
-        const result = nextBestColor(req.filaments, req.imageSwatches);
+        const result = nextBestColor(req.filaments, req.imageSwatches, req.effectiveOptics);
         const response: NextBestColorWorkerResponse = { id: req.id, result };
         self.postMessage(response);
     } catch (err) {

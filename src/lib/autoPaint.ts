@@ -50,7 +50,7 @@ import {
     deltaE2000LabWithChroma,
     srgbChannelsToLab,
 } from './colorDifference.ts';
-import { blendSrgbChannel } from './colorSpace.ts';
+import { blendSrgbChannel, deltaE76, formatHexRgb, parseHexRgb, srgbLuma } from './colorSpace.ts';
 import {
     createPriorEffectiveOpticsModel,
     blendEffectiveTransition,
@@ -185,26 +185,18 @@ export interface AutoPaintResult {
 // =============================================================================
 
 /**
- * Convert hex color to RGB
+ * Convert hex color to RGB. Unreadable colors read as black.
  */
 export function hexToRgb(hex: string): RGB {
-    const h = hex.replace(/^#/, '');
-    return {
-        r: parseInt(h.slice(0, 2), 16) || 0,
-        g: parseInt(h.slice(2, 4), 16) || 0,
-        b: parseInt(h.slice(4, 6), 16) || 0,
-    };
+    const [r, g, b] = parseHexRgb(hex) ?? [0, 0, 0];
+    return { r, g, b };
 }
 
 /**
  * Convert RGB to hex
  */
 export function rgbToHex(rgb: RGB): string {
-    const toHex = (n: number) =>
-        Math.round(Math.max(0, Math.min(255, n)))
-            .toString(16)
-            .padStart(2, '0');
-    return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
+    return formatHexRgb(rgb.r, rgb.g, rgb.b);
 }
 
 /**
@@ -230,10 +222,7 @@ export function deltaE(color1: RGB, color2: RGB): number {
  * Calculate Delta E (CIE76) directly from Lab values
  */
 export function deltaELab(lab1: Lab, lab2: Lab): number {
-    const dL = lab1.L - lab2.L;
-    const da = lab1.a - lab2.a;
-    const db = lab1.b - lab2.b;
-    return Math.sqrt(dL * dL + da * da + db * db);
+    return deltaE76(lab1, lab2);
 }
 
 /**
@@ -244,7 +233,7 @@ export function deltaELab(lab1: Lab, lab2: Lab): number {
  * @returns Luminance value (0-255 range)
  */
 export function getLuminance(color: RGB): number {
-    return 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+    return srgbLuma(color.r, color.g, color.b);
 }
 
 // =============================================================================

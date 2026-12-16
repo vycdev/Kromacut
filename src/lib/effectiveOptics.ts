@@ -6,7 +6,7 @@ import type {
 } from '../types/appearance';
 import { channelHds, channelHdsForSubstrate, quickFrontlitChannelHds } from './calibration.ts';
 import { deltaE2000 } from './colorDifference.ts';
-import { linearChannelToSrgb, srgbChannelToLinear } from './colorSpace.ts';
+import { linearChannelToSrgb, parseHexRgb, srgbChannelToLinear } from './colorSpace.ts';
 import { fingerprintJson } from './fingerprint.ts';
 
 export interface EffectiveOpticsFitSample {
@@ -199,12 +199,7 @@ function roundModelValue(value: number): number {
 }
 
 function parseHexColor(hex: string): [number, number, number] {
-    const normalized = hex.replace(/^#/, '').padEnd(6, '0').slice(0, 6);
-    return [
-        Number.parseInt(normalized.slice(0, 2), 16) || 0,
-        Number.parseInt(normalized.slice(2, 4), 16) || 0,
-        Number.parseInt(normalized.slice(4, 6), 16) || 0,
-    ];
+    return parseHexRgb(hex) ?? [0, 0, 0];
 }
 
 function toLinear(rgb: readonly [number, number, number]): [number, number, number] {

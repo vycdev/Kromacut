@@ -40,6 +40,7 @@ import {
     Grid3X3,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { parseHexRgb } from '@/lib/colorSpace';
 import { hexLuminance } from '@/lib/colorUtils';
 import { openDocsAt } from '@/lib/docs/navigation';
 import { saveBlobToFile } from '@/hooks/saveBlobToFile';
@@ -72,6 +73,7 @@ import {
     type CalibrationTile,
 } from '@/lib/generateCalibrationPrint';
 import { batchCalibrationTiles } from '@/lib/calibrationHeadPlan';
+import { printableFirstLayerHeight } from '@/lib/colorSliceHeight';
 
 type Step = 'select' | 'base' | 'print' | 'measure';
 type PrintFormat = 'stl' | '3mf';
@@ -141,12 +143,7 @@ function rgbCss(rgb: [number, number, number]): string {
 }
 
 function hexToRgbTuple(hex: string): [number, number, number] {
-    const h = hex.replace(/^#/, '');
-    return [
-        parseInt(h.slice(0, 2), 16) || 0,
-        parseInt(h.slice(2, 4), 16) || 0,
-        parseInt(h.slice(4, 6), 16) || 0,
-    ];
+    return parseHexRgb(hex) ?? [0, 0, 0];
 }
 
 function readKey(filamentId: string, baseId: string): string {
@@ -438,7 +435,7 @@ export function FilamentCalibrationDialog({
         [calibrationTargets, printOptions, calibrationLayerHeight, firstLayerHeight, maxLayers]
     );
     const activeMeasurePlan = printedPlan ?? currentPrintPlan;
-    const firstLayerPrintHeight = Math.max(calibrationLayerHeight, firstLayerHeight);
+    const firstLayerPrintHeight = printableFirstLayerHeight(calibrationLayerHeight, firstLayerHeight);
     const swapZ = calibrationBaseHeight(printOptions);
 
     const reset = useCallback(() => {
