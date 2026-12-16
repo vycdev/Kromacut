@@ -25,15 +25,11 @@ import {
 import type {
     CanvasToolPreview,
     ColorReplacementPreview,
-    NarrowMergeRule,
-    NarrowMergeSettings,
-    NozzlePreviewResult,
-    NozzleSourceImage,
     SwatchCanvasPick,
     SwatchCanvasView,
-    ThresholdBands,
     TouchUpTool,
 } from '../types';
+import type { CanvasPreviewHandle } from '../types/workspace';
 import {
     densestWindow,
     dimOtherColors,
@@ -45,70 +41,8 @@ import { SwatchCanvasOverlay } from './SwatchCanvasOverlay';
 import { canvasToPngBlob, useEscapeKey } from '../hooks/canvasTools';
 import type { TextTouchUp } from '../lib/historySteps';
 
-export interface CanvasPreviewHandle {
-    redraw: () => void;
-    // promise-based helpers so callers can await the next draw cycle
-    redrawAsync?: () => Promise<void>;
-    waitForNextDraw?: () => Promise<void>;
-    /** The selection as whole image pixels, and those pixels as a PNG. */
-    exportCroppedImage: () => Promise<{
-        blob: Blob;
-        rect: { x: number; y: number; width: number; height: number };
-    } | null>;
-    exportImageBlob: () => Promise<Blob | null>;
-    /** The current full-size pixels (touch-ups included), or null while no image is shown. */
-    readImageData: () => ImageData | null;
-    /** True while a touch-up edit is still being saved to history. */
-    hasPendingTouchUps?: () => boolean;
-    /** Resolves once the touch-up saves queued so far have landed or been dropped. */
-    settleTouchUps?: () => Promise<void>;
-    hasValidCropSelection: () => boolean;
-    onCropSelectionChange?: (hasValid: boolean) => void;
-    /**
-     * Full-resolution PNG rendered by the image worker: the given (or live) adjustments, plus
-     * optional exact-color replacements. Resolves null if the image changed meanwhile.
-     */
-    exportAdjustedImageBlob?: (
-        adjustmentsOverride?: Record<string, number>,
-        replacements?: Record<string, string>
-    ) => Promise<Blob | null>;
-    /**
-     * The current image with its adjustments. Without adjustments this is a canvas copy, which
-     * skips a full-resolution PNG encode; otherwise the adjusted PNG.
-     */
-    captureEditedImage: (signal: AbortSignal) => Promise<HTMLCanvasElement | Blob | null>;
-    renderThresholdImage: (
-        source: HTMLCanvasElement | Blob,
-        bands: ThresholdBands,
-        output: 'preview' | 'png',
-        signal: AbortSignal
-    ) => Promise<HTMLCanvasElement | ImageBitmap | Blob>;
-    /**
-     * The adjusted image cropped to its visible pixels and sampled for the read-only nozzle
-     * preview, or null while no image is shown. Never changes the image.
-     */
-    prepareNozzleSource?: (
-        maxSide: number,
-        signal: AbortSignal
-    ) => Promise<NozzleSourceImage | null>;
-    /** Estimates one nozzle preview in the shared image worker. */
-    renderNozzlePreview?: (
-        source: NozzleSourceImage,
-        printWidthMm: number,
-        lineWidthMm: number,
-        mergeRule: NarrowMergeRule,
-        signal: AbortSignal
-    ) => Promise<NozzlePreviewResult>;
-    /**
-     * Merges narrow regions of the adjusted image at full resolution. `image` is the merged PNG
-     * (adjustments baked in), or null when nothing changed; null overall while no image is shown.
-     * Never commits anything itself.
-     */
-    mergeNarrowRegions?: (
-        settings: NarrowMergeSettings,
-        signal: AbortSignal
-    ) => Promise<{ image: Blob | null; mergedPixelCount: number } | null>;
-}
+/** Defined in src/types so hooks never import from components. */
+export type { CanvasPreviewHandle };
 
 interface Props {
     imageSrc: string | null;

@@ -694,3 +694,36 @@ export interface ColorSeparationReport {
     maximumAllowedDeltaE: number;
     satisfied: boolean;
 }
+
+// ============================================================================
+// Image swatches and filament matching (re-exported by src/lib/imageSwatches.ts and
+// src/lib/filamentMatch.ts)
+// ============================================================================
+
+export interface ImageSwatchEntry {
+    hex: string;
+    a: number;
+    count: number;
+    centerWeight?: number;
+    edgeWeight?: number;
+    isTransparent?: boolean;
+}
+
+export interface FilamentFilters {
+    /** Only this brand; null or undefined for every brand. */
+    brand?: string | null;
+    /** Only this material; null or undefined for every material. */
+    material?: FilamentMaterial | null;
+}
+
+export interface FilamentSuggestion {
+    filament: ReferenceFilament;
+    /** CIEDE2000 between the image color and the reference swatch. */
+    deltaE: number;
+}
+
+export interface ResolvedFilamentChoice {
+    /** Image color, `#rrggbb` lowercase. */
+    from: string;
+    filament: ReferenceFilament;
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ThresholdBands } from '../types';
-import type { CanvasPreviewHandle } from '../components/CanvasPreview';
+import type { CanvasPreviewHandle } from '../types/workspace';
 import { createLatestRenderQueue } from '../lib/latestRenderQueue';
 
 export type ThresholdRenderer = CanvasPreviewHandle['renderThresholdImage'];

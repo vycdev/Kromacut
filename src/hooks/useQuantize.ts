@@ -17,7 +17,7 @@ import {
     quantizePostProgress,
     quantizeSwatchProgress,
 } from '../lib/progress';
-import type { CanvasPreviewHandle } from '../components/CanvasPreview';
+import type { CanvasPreviewHandle } from '../types/workspace';
 import { canvasToPngBlob } from './canvasTools';
 import { createHistoryImageUrl } from '../lib/historyImageBlobs';
 import { autoAlgorithmWeight } from '../lib/algorithmWeight';

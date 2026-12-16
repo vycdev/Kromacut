@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { translate } from '../lib/i18n';
 import type { RefObject } from 'react';
-import type { CanvasPreviewHandle } from '../components/CanvasPreview';
+import type { CanvasPreviewHandle } from '../types/workspace';
 import type { SwatchEntry } from './useSwatches';
 import { clampProgress } from '../lib/progress';
 import { saveBlobToFile } from './saveBlobToFile';

@@ -63,7 +63,7 @@ import {
 } from './lib/printSettingsStorage';
 import { useSwatches } from './hooks/useSwatches';
 import { useSwatchInspector } from './hooks/useSwatchInspector';
-import type { SwatchEntry } from './hooks/useSwatches';
+import type { SwatchEntry } from './types/workspace';
 import { useImageHistory } from './hooks/useImageHistory';
 import {
     settleTouchUpsBeforeCapture,

@@ -1,6 +1,7 @@
 import { Trans, useTranslation } from 'react-i18next';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
-import type { SwapEntry, MultiHeadScheduleEvent } from '../hooks/useSwapPlan';
+import type { SwapEntry } from '../lib/swapPlan';
+import type { MultiHeadScheduleEvent } from '../lib/multiHeadSchedule';
 import type { InstructionBaseLayer, InstructionFiller, SmoothMeshingStrength } from '../types';
 import { fillerEmptyKey, fillerLoadKey, fillerSharePercent } from '../lib/fillerFilament';
 import { baseLayerInstructionKey } from '../lib/baseLayer';

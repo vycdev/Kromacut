@@ -6,7 +6,7 @@ import { PopoverContent } from '@/components/ui/popover';
 import { formatShare, swatchKey } from '@/lib/swatchView';
 import { rgbaToHex, swatchRgba } from '@/lib/colorMerge';
 import { SwatchChip, type PanelSwatch } from '@/components/ImageColorsView';
-import type { MergeSuggestion } from '@/hooks/useSwatchInspector';
+import type { MergeSuggestion } from '@/types/workspace';
 
 interface Props {
     swatch: PanelSwatch;

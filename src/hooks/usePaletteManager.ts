@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CustomPalette } from '../types';
+import type { MergedPalette } from '../types/workspace';
 import type { Palette } from '../data/palettes';
 import { ALL_BUILTIN_PALETTES } from '../data/palettes';
 import { saveBlobToFile } from './saveBlobToFile';
@@ -20,6 +21,9 @@ import {
     clonePalette,
 } from '../lib/paletteManager';
 import { samePaletteSelection } from '../lib/paletteSelection';
+
+/** Defined in src/types so components never import types from hooks. */
+export type { MergedPalette };
 
 /**
  * Convert a CustomPalette to the built-in Palette shape for the dropdown.
@@ -42,8 +46,6 @@ function toPalette(cp: CustomPalette): Palette & { custom: true; totalColors: nu
         ...(cp.colorNames ? { colorNames: cp.colorNames.filter((_, i) => !disabled.has(i)) } : {}),
     };
 }
-
-export type MergedPalette = Palette & { custom?: boolean; totalColors?: number };
 
 /** Built-in palette ids are reserved — imported files can never claim them. */
 const RESERVED_PALETTE_IDS = new Set(ALL_BUILTIN_PALETTES.map((p) => p.id));
