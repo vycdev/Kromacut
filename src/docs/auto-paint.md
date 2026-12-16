@@ -54,7 +54,7 @@ Loading a saved profile replaces the working filament set. **Unsaved changes** m
 
 Appearance evidence belongs to an exact filament setup. While a selected profile has unsaved edits, its saved appearance evidence is not passed into Auto-paint. Exporting those edits creates a separately named profile without incompatible appearance evidence from the old set. Active per-filament HD calibration is separate from profile-level matrix and proof evidence. See [profile compatibility and import handling](settings-and-controls#filament-profile-files).
 
-### Community Profiles
+### Community profiles
 
 **Import → Community profiles…** lists filament profiles shared through Kromacut's GitHub repository. **Download** saves one as your own profile and selects it; it then works offline and can be edited like any other profile. Each entry shows the printer, nozzle, layer heights, backing and lighting it was measured with.
 

@@ -111,7 +111,7 @@ The card groups its settings under **Filaments**, **Size**, **Color matching**, 
 
 Profiles store named filament sets and compatible evidence. Unsaved edits are not automatically written back to the selected profile. See [Filaments and profiles](auto-paint#filament-profiles) and [profile files](settings-and-controls#filament-profile-files).
 
-### Community Profiles
+### Community profiles
 
 **Import → Community profiles…** downloads filament profiles shared by other users, such as **Snapmaker U1 · SnapSpeed PLA** with measured stacks at 0.08 mm. See [Community profiles](auto-paint#community-profiles).
 

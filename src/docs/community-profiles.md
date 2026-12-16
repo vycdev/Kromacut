@@ -1,5 +1,5 @@
 ---
-title: Community Profiles And Palettes
+title: Community profiles and palettes
 slug: community-profiles
 order: 66
 description: Download filament profiles and supplier palettes shared by other users, and know when to calibrate your own.
