@@ -143,12 +143,29 @@ test('fallback instructions show the original start color and swaps in every lan
         const { useSwapPlan } = (await server.ssrLoadModule(
             '/src/hooks/useSwapPlan.ts'
         )) as typeof import('../src/hooks/useSwapPlan.ts');
+        const { BuildSettingsContext, useBuildSettingsStore } = (await server.ssrLoadModule(
+            '/src/hooks/useBuildSettings.ts'
+        )) as typeof import('../src/hooks/useBuildSettings.ts');
+        const { createBuildSettings } = (await server.ssrLoadModule(
+            '/src/lib/buildSettings.ts'
+        )) as typeof import('../src/lib/buildSettings.ts');
         const { i18n } = (await server.ssrLoadModule(
             '/src/lib/i18n.ts'
         )) as typeof import('../src/lib/i18n.ts');
         const render = (node: ReactNode) =>
             renderToStaticMarkup(createElement(I18nextProvider, { i18n }, node));
         const { built, state: requested } = fallbackSnapshot();
+        // The 3D controls read the requested settings from the store App provides.
+        function WithSettings({ children }: { children: ReactNode }) {
+            const store = useBuildSettingsStore({
+                persistAutoPaint: false,
+                persistPrintSettings: false,
+                initialSettings: createBuildSettings(requested),
+            });
+            return createElement(BuildSettingsContext.Provider, { value: store }, children);
+        }
+        const renderControls = (props: Record<string, unknown>) =>
+            render(createElement(WithSettings, null, createElement(ThreeDControls, props)));
         const options = {
             colorOrder: built.colorOrder,
             colorSliceHeights: built.colorSliceHeights,
@@ -237,7 +254,7 @@ test('fallback instructions show the original start color and swaps in every lan
                         onProfileRenameOpenChange: () => {},
                         onFilamentEditingChange: () => {},
                     };
-                    const controlsHtml = render(createElement(ThreeDControls, controlsProps));
+                    const controlsHtml = renderControls(controlsProps);
                     assert.ok(
                         controlsHtml.includes(catalog.printInstructions.startWithColor),
                         language
@@ -249,12 +266,10 @@ test('fallback instructions show the original start color and swaps in every lan
                     assert.ok(!controlsHtml.includes(catalog.multiHead.schedule), language);
                     const fixture = multiHeadFixture();
                     const routed = multiHeadBuildSnapshot(fixture.state, fixture.result);
-                    const routedHtml = render(
-                        createElement(ThreeDControls, {
-                            ...controlsProps,
-                            builtState: routed,
-                        })
-                    );
+                    const routedHtml = renderControls({
+                        ...controlsProps,
+                        builtState: routed,
+                    });
                     assert.ok(routedHtml.includes(catalog.multiHead.schedule), language);
                     assert.ok(routedHtml.includes(catalog.multiHead.empty), language);
                     assert.ok(

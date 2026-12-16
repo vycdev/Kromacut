@@ -42,6 +42,9 @@ geometry, slicer behavior, and print instructions at the same time.
 
 - `App.tsx` owns the main workflow state and passes it down. Components should stay presentational
   or orchestration-focused; reusable behavior belongs in hooks.
+- The build and Auto-paint settings live in one store, `useBuildSettings` (defaults, reducer and
+  validation in `src/lib/buildSettings.ts`). Components read and change them through its context
+  instead of props.
 - `src/lib/*` is intended to stay React-free. Put algorithmic work there and keep browser/UI
   concerns in hooks/components. A few `src/lib` modules wrap browser APIs such as storage.
 - The headless CLI in `cli/` (`npm run cli`, `bin/kromacut.mjs`, documented in `docs/CLI.md`) runs
@@ -60,7 +63,8 @@ geometry, slicer behavior, and print instructions at the same time.
 
 ## Persistence And User Data
 
-- Auto-paint UI state is stored under `kromacut.autopaint.v1` with legacy migration support.
+- Auto-paint UI state is stored under `kromacut.autopaint.v1` with legacy migration support
+  (`src/lib/autoPaintStorage.ts`). Every storage key is listed in `src/lib/storageKeys.ts`.
 - Print settings have their own storage helper; do not silently change units, defaults, or key
   names without a migration.
 - Palette and filament profile import/export are user-facing data formats. Be conservative when

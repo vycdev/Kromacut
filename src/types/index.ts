@@ -317,6 +317,50 @@ export interface InstructionFiller extends BuiltFiller {
 /** The Filler result line: waiting for a build, or what the built filler does. */
 export type FillerResult = { status: 'pending' } | { status: 'built'; summary: FillerSummary };
 
+/**
+ * The settings a user picks in the 3D panel for the next build: print settings, the paint mode,
+ * the Auto-paint filaments and every Auto-paint, Flat Paint, multi-head, filler and base option.
+ * One store owns them (`useBuildSettings`); defaults and the reducer live in
+ * `src/lib/buildSettings.ts`. A build snapshot (`ThreeDControlsStateShape`) copies them.
+ */
+export interface BuildSettings {
+    layerHeight: number;
+    slicerFirstLayerHeight: number;
+    pixelSize: number;
+    smoothMeshingStrength: SmoothMeshingStrength;
+    paintMode: 'manual' | 'autopaint';
+    filaments: Filament[];
+    /** Max height cap for the Auto-paint stack; unset is Auto. */
+    autoPaintMaxHeight: number | undefined;
+    /** Layer height the hiding-distance calibration prints were made at. */
+    calibrationLayerHeight: number;
+    enhancedColorMatch: boolean;
+    preserveSeparation: boolean;
+    separationMaxDeltaE: number;
+    failOnSeparationError: boolean;
+    maxRepeatedSwaps: AutoPaintRepeatLimit;
+    transitionOpacity: AutoPaintTransitionOpacity;
+    heightDithering: boolean;
+    ditherLineWidth: number;
+    omitAtRiskPixels: boolean;
+    flatPaint: boolean;
+    flatPaintFaceUp: boolean;
+    regionStacks: boolean;
+    regionStacksMaxFilaments: number;
+    optimizerAlgorithm: 'fast' | 'balanced' | 'thorough' | 'deep' | 'exact';
+    /** Unset picks a fresh seed for each run. */
+    optimizerSeed: number | undefined;
+    regionWeightingMode: 'uniform' | 'center' | 'edge';
+    multiHeadMode: boolean;
+    multiHeadCount: number;
+    multiHeadSearchDepth: 'fast' | 'balanced' | 'thorough';
+    multiHeadColorMode: 'luminance' | 'color';
+    /** Filler for hidden material (#275); null is Auto. */
+    fillerFilamentId: string | null;
+    /** Fixed base layer under the Auto-paint stack (#95); null is None. */
+    baseFilamentId: string | null;
+}
+
 export interface ThreeDControlsStateShape {
     layerHeight: number;
     slicerFirstLayerHeight: number;

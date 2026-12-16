@@ -1,0 +1,160 @@
+import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import type { BuildSettings, Filament } from '../types';
+import {
+    BUILD_SETTING_KEYS,
+    buildSettingsReducer,
+    createBuildSettings,
+} from '../lib/buildSettings';
+import {
+    loadAutoPaintPersisted,
+    pickAutoPaintPersisted,
+    sameAutoPaintPersisted,
+    saveAutoPaintPersisted,
+    type AutoPaintPersisted,
+} from '../lib/autoPaintStorage';
+import {
+    loadPrintSettingsFromStorage,
+    savePrintSettingsToStorage,
+} from '../lib/printSettingsStorage';
+import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
+
+type Setters = {
+    [K in keyof BuildSettings as `set${Capitalize<K>}`]: (value: BuildSettings[K]) => void;
+};
+
+/** Stable functions that change the build settings. */
+export interface BuildSettingsActions extends Setters {
+    /** Sets several fields, with the panel's exclusions (`applyBuildSettingsChange`). */
+    change: (changes: Partial<BuildSettings>) => void;
+    addFilament: () => void;
+    addFilamentWithProps: (props: Omit<Filament, 'id'>) => void;
+    updateFilament: (id: string, updates: Partial<Omit<Filament, 'id'>>) => void;
+    /** Removing the filler or base filament sets it back to Auto or None. */
+    removeFilament: (id: string) => void;
+    resetPrintSettings: () => void;
+    /** Every setting at once, from an opened project. */
+    replace: (settings: BuildSettings) => void;
+}
+
+export interface BuildSettingsStore {
+    settings: BuildSettings;
+    actions: BuildSettingsActions;
+    /**
+     * Whether the working filaments belong to a saved or in-session workspace, so the last
+     * profile must not replace them (`shouldApplyInitialProfileFilaments`). Set by saved
+     * settings, an opened project, and the 3D controls once they mount.
+     */
+    hasWorkingStateRef: { current: boolean };
+}
+
+export interface UseBuildSettingsStoreOptions {
+    /** Save Auto-paint settings to local storage; off while a project is open. */
+    persistAutoPaint: boolean;
+    /** Save print settings to local storage; off until the 3D controls mount and while a project is open. */
+    persistPrintSettings: boolean;
+    /** Start from these settings instead of the saved ones (tests and previews). */
+    initialSettings?: BuildSettings;
+}
+
+const newFilamentId = () => Math.random().toString(36).substring(2, 9);
+
+const capitalize = (key: string) => key.charAt(0).toUpperCase() + key.slice(1);
+
+/**
+ * The one owner of the build settings, for `App`. Loads saved settings before the first render, so
+ * saving never runs with defaults first, and saves them back as they change. Components read and
+ * change them through `useBuildSettings`.
+ */
+export function useBuildSettingsStore({
+    persistAutoPaint,
+    persistPrintSettings,
+    initialSettings,
+}: UseBuildSettingsStoreOptions): BuildSettingsStore {
+    const [initial] = useState(() => {
+        if (initialSettings) return { saved: initialSettings, settings: initialSettings };
+        const saved = loadAutoPaintPersisted();
+        return {
+            saved,
+            settings: createBuildSettings(saved, loadPrintSettingsFromStorage()),
+        };
+    });
+    const [settings, dispatch] = useReducer(buildSettingsReducer, initial.settings);
+    const hasWorkingStateRef = useRef(initial.saved !== null);
+
+    const actions = useMemo<BuildSettingsActions>(() => {
+        const change = (changes: Partial<BuildSettings>) => dispatch({ type: 'change', changes });
+        const setters = Object.fromEntries(
+            BUILD_SETTING_KEYS.map((key) => [
+                `set${capitalize(key)}`,
+                (value: unknown) => change({ [key]: value }),
+            ])
+        ) as unknown as Setters;
+        return {
+            ...setters,
+            change,
+            setFilaments: (filaments) => dispatch({ type: 'setFilaments', filaments }),
+            addFilament: () => {
+                const color = '#808080';
+                dispatch({
+                    type: 'addFilament',
+                    filament: {
+                        id: newFilamentId(),
+                        color,
+                        td: estimateHidingDistanceFromColor(color),
+                    },
+                });
+            },
+            addFilamentWithProps: (props) =>
+                dispatch({ type: 'addFilament', filament: { id: newFilamentId(), ...props } }),
+            updateFilament: (id, updates) => dispatch({ type: 'updateFilament', id, updates }),
+            removeFilament: (id) => dispatch({ type: 'removeFilament', id }),
+            resetPrintSettings: () => dispatch({ type: 'resetPrintSettings' }),
+            replace: (next) => {
+                hasWorkingStateRef.current = true;
+                dispatch({ type: 'replace', settings: next });
+            },
+        };
+    }, []);
+
+    // Avoid serializing filament profiles when nothing saved has changed.
+    const lastSavedAutoPaintRef = useRef<AutoPaintPersisted | null>(null);
+    useEffect(() => {
+        if (!persistAutoPaint) {
+            lastSavedAutoPaintRef.current = null;
+            return;
+        }
+        const previous = lastSavedAutoPaintRef.current;
+        if (previous && sameAutoPaintPersisted(previous, settings)) return;
+        const saved = pickAutoPaintPersisted(settings);
+        lastSavedAutoPaintRef.current = saved;
+        saveAutoPaintPersisted(saved);
+    }, [persistAutoPaint, settings]);
+
+    const { layerHeight, slicerFirstLayerHeight, pixelSize, smoothMeshingStrength } = settings;
+    useEffect(() => {
+        if (!persistPrintSettings) return;
+        savePrintSettingsToStorage({
+            layerHeight,
+            slicerFirstLayerHeight,
+            pixelSize,
+            smoothMeshingStrength,
+        });
+    }, [
+        persistPrintSettings,
+        layerHeight,
+        slicerFirstLayerHeight,
+        pixelSize,
+        smoothMeshingStrength,
+    ]);
+
+    return useMemo(() => ({ settings, actions, hasWorkingStateRef }), [settings, actions]);
+}
+
+export const BuildSettingsContext = createContext<BuildSettingsStore | null>(null);
+
+/** The build settings store `App` provides. */
+export function useBuildSettings(): BuildSettingsStore {
+    const store = useContext(BuildSettingsContext);
+    if (!store) throw new Error('useBuildSettings needs a BuildSettingsContext provider');
+    return store;
+}

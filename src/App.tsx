@@ -41,12 +41,7 @@ import { useUnsavedProject } from './hooks/useUnsavedProject';
 import { recordHistoryOp, type HistoryOp } from './lib/historySteps';
 import { fitsProjectImage } from './lib/projectFile';
 import { UnsavedProjectDialog } from './components/UnsavedProjectDialog';
-import {
-    DEFAULT_PRINT_SETTINGS,
-    loadPrintSettingsFromStorage,
-    savePrintSettingsToStorage,
-    type PrintSettings,
-} from './lib/printSettingsStorage';
+import { savePrintSettingsToStorage, type PrintSettings } from './lib/printSettingsStorage';
 import { useSwatches } from './hooks/useSwatches';
 import { useSwatchInspector } from './hooks/useSwatchInspector';
 import type { SwatchEntry } from './hooks/useSwatches';
@@ -71,7 +66,7 @@ import { exportObjectTo3MFBlob } from './lib/export3mf';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
 import { useAppHandlers, type ExportProgressStep } from './hooks/useAppHandlers';
 import { useProcessingState } from './hooks/useProcessingState';
-import { useBuildWarning } from './hooks/useBuildWarning';
+import { createInitialThreeDState, useBuildWarning } from './hooks/useBuildWarning';
 import { clampProgress } from './lib/progress';
 import {
     scheduleAfterTwoAnimationFrames,
@@ -120,13 +115,8 @@ import {
 } from './components/ui/alert-dialog';
 import { Button } from './components/ui/button';
 import { Loader, X } from 'lucide-react';
-import {
-    loadAutoPaintPersisted,
-    pickAutoPaintPersisted,
-    sameAutoPaintPersisted,
-    saveAutoPaintPersisted,
-    type AutoPaintPersisted,
-} from './lib/autoPaintStorage';
+import { BuildSettingsContext, useBuildSettingsStore } from './hooks/useBuildSettings';
+import { createBuildSettings } from './lib/buildSettings';
 
 function progressStepName(label: string) {
     const stepName = label.replace(/\.+$/, '').trim();
@@ -477,17 +467,18 @@ function App(): React.ReactElement | null {
         stepIndex: 1,
         stepCount: 1,
     });
-    // Hydrate before the shared 3D state is created. Hydrating in an effect lets
-    // the persistence effect from the same initial commit overwrite saved values
-    // with defaults before React applies the hydrated state (especially on HMR).
-    const [autopaintHydrated] = useState(loadAutoPaintPersisted);
-    const autoPaintWorkingStateInitializedRef = useRef(autopaintHydrated !== null);
+    // The build settings the 3D controls edit. While a project is open its settings are not saved
+    // as defaults; print settings are saved once the 3D controls have mounted.
+    const buildSettingsStore = useBuildSettingsStore({
+        persistAutoPaint: !projectPrintSettings,
+        persistPrintSettings: hasMountedThreeDControls && !projectPrintSettings,
+    });
+    const buildSettings = buildSettingsStore.settings;
 
     // 3D printing shared state
     const {
-        threeDState,
-        handleThreeDSettingsChange,
-        restoreThreeDSettings,
+        lastBuildRequest,
+        resetBuild,
         threeDBuildSignal,
         builtThreeDState,
         builtFlatPaint,
@@ -497,7 +488,13 @@ function App(): React.ReactElement | null {
         confirmBuild,
         cancelBuild,
         markBuildStarted,
-    } = useBuildWarning({ imageSrc, imageCanvas, initialState: autopaintHydrated });
+    } = useBuildWarning({ imageSrc, imageCanvas });
+    // The current settings over the last build request, whose manual color heights restore the
+    // 3D controls when they remount.
+    const threeDState = useMemo(
+        () => ({ ...createInitialThreeDState(lastBuildRequest), ...buildSettings }),
+        [lastBuildRequest, buildSettings]
+    );
 
     // Open Results the first time they appear for an image in Auto-paint, and the model after
     // each build. Recomputing, or a cancelled or failed run, keeps the current view, so
@@ -551,20 +548,6 @@ function App(): React.ReactElement | null {
     // These models are built from parts that only 3MF keeps apart.
     const builtModelStlUnavailable =
         builtFlatPaint || builtMultiHeadPlan !== undefined || builtRegionStackPlan !== undefined;
-
-    const lastSavedAutoPaintRef = useRef<AutoPaintPersisted | null>(null);
-    useEffect(() => {
-        if (projectPrintSettings) {
-            lastSavedAutoPaintRef.current = null;
-            return;
-        }
-        // Avoid serializing filament profiles on unrelated preview state changes.
-        const previous = lastSavedAutoPaintRef.current;
-        if (previous && sameAutoPaintPersisted(previous, threeDState)) return;
-        const settings = pickAutoPaintPersisted(threeDState);
-        lastSavedAutoPaintRef.current = settings;
-        saveAutoPaintPersisted({ ...settings, paintMode: settings.paintMode ?? 'autopaint' });
-    }, [projectPrintSettings, threeDState]);
 
     // redraw when image changes
     useEffect(() => {
@@ -651,8 +634,8 @@ function App(): React.ReactElement | null {
         processing,
         setProcessingStep,
         quantize,
-        // Leaving an opened project lets the settings in use save as defaults again. The 3D
-        // controls save their own print settings; if they never mounted, save the project's.
+        // Leaving an opened project lets the settings in use save as defaults again. The settings
+        // store saves print settings once the 3D controls have mounted; before, save the project's.
         onWorkspaceReplaced: () => {
             if (!projectPrintSettings) return;
             if (!hasMountedThreeDControls) savePrintSettingsToStorage(projectPrintSettings);
@@ -702,13 +685,9 @@ function App(): React.ReactElement | null {
         if (await settleTouchUps()) settledRef.current?.requestNewImage(next);
         else decideNewImage(next);
     };
-    // The pixel size a 3D build would use now: the live 3D setting once its controls have
-    // mounted, otherwise the opened project's or the saved print settings.
-    const getPrintPixelSizeMm = () =>
-        hasMountedThreeDControls
-            ? threeDState.pixelSize
-            : (projectPrintSettings ?? loadPrintSettingsFromStorage() ?? DEFAULT_PRINT_SETTINGS)
-                  .pixelSize;
+    // The pixel size a 3D build would use now. The settings store holds the opened project's or
+    // the saved print settings before the 3D controls first mount.
+    const getPrintPixelSizeMm = () => buildSettings.pixelSize;
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
     const imageToolDisabled = !imageSrc || isCropMode || imageEditBusy || imageCanvasLoading;
@@ -735,21 +714,13 @@ function App(): React.ReactElement | null {
                     selectedPaletteIds.includes(palette.id)
                 ),
             },
-            print: hasMountedThreeDControls
-                ? {
-                      layerHeight: threeDState.layerHeight,
-                      slicerFirstLayerHeight:
-                          threeDState.slicerFirstLayerHeight ??
-                          DEFAULT_PRINT_SETTINGS.slicerFirstLayerHeight,
-                      pixelSize: threeDState.pixelSize,
-                      smoothMeshingStrength:
-                          threeDState.smoothMeshingStrength ??
-                          DEFAULT_PRINT_SETTINGS.smoothMeshingStrength,
-                  }
-                : (projectPrintSettings ??
-                  loadPrintSettingsFromStorage() ??
-                  DEFAULT_PRINT_SETTINGS),
-            working3D: threeDState,
+            print: {
+                layerHeight: buildSettings.layerHeight,
+                slicerFirstLayerHeight: buildSettings.slicerFirstLayerHeight,
+                pixelSize: buildSettings.pixelSize,
+                smoothMeshingStrength: buildSettings.smoothMeshingStrength,
+            },
+            working3D: buildSettings,
         }),
         captureHistory: projectHistory.captureHistory,
         onSaveStart: unsavedProject.snapshot,
@@ -775,8 +746,10 @@ function App(): React.ReactElement | null {
                 handleModeChange('2d');
                 setHasMountedThreeDControls(false);
                 setProjectPrintSettings(settings.print);
-                autoPaintWorkingStateInitializedRef.current = true;
-                restoreThreeDSettings({ ...settings.working3D, ...settings.print });
+                buildSettingsStore.actions.replace(
+                    createBuildSettings(settings.working3D, settings.print)
+                );
+                resetBuild();
                 prepareImageCanvas(src, canvas, file);
                 invalidate();
             } catch (error) {
@@ -1094,7 +1067,7 @@ function App(): React.ReactElement | null {
     );
 
     return (
-        <>
+        <BuildSettingsContext.Provider value={buildSettingsStore}>
             <div className="box-border text-inherit font-sans flex flex-col flex-1 min-w-0 max-w-full min-h-0 h-screen w-full">
                 <Header
                     notifications={notifications}
@@ -1316,15 +1289,7 @@ function App(): React.ReactElement | null {
                                             builtFlatPaint={builtFlatPaint}
                                             builtFillerSummary={builtFillerSummary}
                                             onChange={handleThreeDStateChange}
-                                            onSettingsChange={(partial) => {
-                                                autoPaintWorkingStateInitializedRef.current = true;
-                                                handleThreeDSettingsChange(partial);
-                                            }}
                                             persisted={threeDState}
-                                            projectPrintSettings={projectPrintSettings}
-                                            hasAutoPaintWorkingState={
-                                                autoPaintWorkingStateInitializedRef.current
-                                            }
                                             desktopProfileFile={
                                                 desktopFile?.kind === 'profile' &&
                                                 desktopFile.content !== null
@@ -1706,7 +1671,7 @@ function App(): React.ReactElement | null {
                     )}
             </div>
             {printing && <PrintUnlockEffect onDone={handleEffectDone} />}
-        </>
+        </BuildSettingsContext.Provider>
     );
 }
 
