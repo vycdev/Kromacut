@@ -62,26 +62,21 @@ test('Bambu PLA Basic matches the official hex chart exactly', () => {
 });
 
 test('supplier palettes moved out of the app with their ids, colors and provenance', () => {
-    // Saved projects refer to these ids: they must never change.
-    assert.deepEqual(SUPPLIER_PALETTES.map((p) => p.id).sort(), [
-        'sup_bambu-pla-basic',
-        'sup_elegoo-pla-rfid',
-        'sup_polymaker-panchroma-basic',
-        'sup_prusament-petg-solid',
-        'sup_prusament-pla-solid',
-        'sup_sunlu-pla-classic',
-    ]);
-    assert.deepEqual(Object.fromEntries(SUPPLIER_PALETTES.map((p) => [p.id, p.colors.length])), {
+    // Saved projects refer to these ids: they must never change. New palettes may join them.
+    const former: Record<string, number> = {
         'sup_bambu-pla-basic': 30,
         'sup_elegoo-pla-rfid': 15,
         'sup_polymaker-panchroma-basic': 28,
         'sup_prusament-petg-solid': 13,
         'sup_prusament-pla-solid': 20,
         'sup_sunlu-pla-classic': 15,
-    });
-    for (const entry of COMMUNITY_INDEX.palettes) {
-        assert.equal(new URL(entry.meta.source.url).protocol, 'https:', entry.id);
-        assert.ok(entry.meta.manufacturerUrl, entry.id);
+    };
+    for (const [id, count] of Object.entries(former)) {
+        const palette = SUPPLIER_PALETTES.find((p) => p.id === id);
+        assert.equal(palette?.colors.length, count, id);
+        const entry = COMMUNITY_INDEX.palettes.find((p) => p.id === id)!;
+        assert.equal(new URL(entry.meta.source.url).protocol, 'https:', id);
+        assert.ok(entry.meta.manufacturerUrl, id);
     }
 });
 

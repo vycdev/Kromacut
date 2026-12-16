@@ -20,16 +20,11 @@ const SELECTED_PALETTE_IDS_KEY = 'kromacut.palettes.selectedIds';
  * in-range integer indices, sorted ascending. Returns undefined (all enabled)
  * when the value is missing/invalid, empty, or would disable every color.
  */
-export function normalizeDisabledColors(
-    colors: string[],
-    disabled: unknown
-): number[] | undefined {
+export function normalizeDisabledColors(colors: string[], disabled: unknown): number[] | undefined {
     if (!Array.isArray(disabled)) return undefined;
     const indices = [
         ...new Set(
-            disabled.filter(
-                (i): i is number => Number.isInteger(i) && i >= 0 && i < colors.length
-            )
+            disabled.filter((i): i is number => Number.isInteger(i) && i >= 0 && i < colors.length)
         ),
     ].sort((a, b) => a - b);
     if (indices.length === 0 || indices.length >= colors.length) return undefined;
@@ -438,6 +433,27 @@ export function importCustomPalettes(
     }
 
     return result;
+}
+
+/**
+ * Add a supplier palette downloaded from the community catalog or restored from a project. It
+ * keeps its catalog id unless the user already has a palette under that id (an edited earlier
+ * download, never overwritten: it is then added as a copy). An identical earlier download is
+ * reused, but an ordinary palette with the same colors is not: it lacks the supplier details the
+ * filament matcher and older projects rely on.
+ */
+export function importSupplierPalette(
+    existing: CustomPalette[],
+    palette: CustomPalette,
+    reservedIds?: Set<string>
+): ImportPaletteResult {
+    const taken = existing.some((saved) => saved.id === palette.id);
+    const result = importCustomPalettes(
+        existing.filter((saved) => saved.supplier),
+        [taken ? { ...palette, id: '' } : palette],
+        reservedIds
+    );
+    return { ...result, palettes: [...existing, ...result.imported] };
 }
 
 /**

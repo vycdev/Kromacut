@@ -91,11 +91,21 @@ export function CommunityLibraryDialog(props: Props) {
         };
     }, [open, attempt]);
 
+    // Closing the dialog abandons its downloads: a late file must not replace filaments or the
+    // selection after the user moved on.
+    const session = React.useRef(0);
     React.useEffect(() => {
         if (open) return;
+        session.current++;
         setQuery('');
         setFailedId(null);
     }, [open]);
+    React.useEffect(
+        () => () => {
+            session.current++;
+        },
+        []
+    );
 
     const printName = (print: CalibrationPrint) =>
         print === 'hiding-distance'
@@ -121,15 +131,17 @@ export function CommunityLibraryDialog(props: Props) {
         entry: CommunityProfileEntry | CommunityPaletteEntry,
         save: (text: string) => boolean
     ) => {
+        const started = session.current;
         setBusyId(entry.id);
         setFailedId(null);
         try {
             const text = await downloadCommunityFile(entry);
+            if (session.current !== started) return;
             if (save(text)) onOpenChange(false);
             else setFailedId(entry.id);
         } catch (error) {
             console.warn('Community download failed', error);
-            setFailedId(entry.id);
+            if (session.current === started) setFailedId(entry.id);
         } finally {
             setBusyId(null);
         }

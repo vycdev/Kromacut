@@ -2,8 +2,6 @@
  * The community catalog for the command line. The app downloads it from GitHub; the CLI runs
  * from a checkout, so it reads the same files from `community/` on disk.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Palette } from '../src/data/palettes.ts';
 import type { AutoPaintProfile } from '../src/lib/profileManager.ts';
 import {
@@ -13,7 +11,7 @@ import {
     type CommunityIndex,
     type CommunityProfileEntry,
 } from '../src/lib/communityCatalog.ts';
-import { COMMUNITY_DIR } from './communityFolder.ts';
+import { readCommunityFile } from './communityFolder.ts';
 
 /** Ids the built-in templates had before they moved to the catalog, so old scripts still run. */
 const LEGACY_PROFILE_IDS: Record<string, string> = {
@@ -25,13 +23,9 @@ const LEGACY_PROFILE_IDS: Record<string, string> = {
 
 let index: CommunityIndex | undefined;
 function communityIndex(): CommunityIndex {
-    index ??= parseCommunityIndex(
-        JSON.parse(readFileSync(join(COMMUNITY_DIR, 'index.json'), 'utf8'))
-    );
+    index ??= parseCommunityIndex(JSON.parse(readCommunityFile('index.json')));
     return index;
 }
-
-const read = (path: string) => readFileSync(join(COMMUNITY_DIR, path), 'utf8');
 
 export interface CommunityProfileSummary {
     id: string;
@@ -57,13 +51,13 @@ export function findCommunityProfile(id: string): AutoPaintProfile | undefined {
     const resolved = LEGACY_PROFILE_IDS[wanted] ?? wanted;
     const entry = communityIndex().profiles.find((profile) => profile.id === resolved);
     if (!entry) return undefined;
-    return { ...communityProfileFromFile(read(entry.path)), id: entry.id };
+    return { ...communityProfileFromFile(readCommunityFile(entry.path)), id: entry.id };
 }
 
 /** The supplier palettes, shaped like built-in palettes. */
 export function communityPalettes(): Palette[] {
     return communityIndex().palettes.map((entry) => {
-        const palette = communityPaletteFromFile(read(entry.path), entry);
+        const palette = communityPaletteFromFile(readCommunityFile(entry.path), entry);
         return {
             id: palette.id,
             label: palette.name,

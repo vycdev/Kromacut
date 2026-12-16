@@ -1,9 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
+import { readCommunityFile } from '../../../cli/communityFolder';
 import { COMMUNITY_BASE_URL } from '../../../src/lib/communityCatalog';
-
-const COMMUNITY_DIR = fileURLToPath(new URL('../../../community/', import.meta.url));
 
 /**
  * Serve the community catalog from this checkout's `community/` folder instead of GitHub, so
@@ -28,7 +25,7 @@ export async function routeCommunityCatalog(page: Page, { failIndex = 0 } = {}) 
         try {
             await route.fulfill({
                 status: 200,
-                body: readFileSync(`${COMMUNITY_DIR}${path}`),
+                body: readCommunityFile(path),
                 headers: {
                     'content-type': 'application/json',
                     'access-control-allow-origin': '*',
@@ -43,8 +40,8 @@ export async function routeCommunityCatalog(page: Page, { failIndex = 0 } = {}) 
 
 /** A supplier palette as the app saves it after downloading it, for seeding localStorage. */
 export function downloadedPalette(path: string) {
-    const palette = JSON.parse(readFileSync(`${COMMUNITY_DIR}${path}.kpal`, 'utf8'));
-    const meta = JSON.parse(readFileSync(`${COMMUNITY_DIR}${path}.meta.json`, 'utf8'));
+    const palette = JSON.parse(readCommunityFile(`${path}.kpal`));
+    const meta = JSON.parse(readCommunityFile(`${path}.meta.json`));
     return {
         id: palette.id,
         name: palette.name,

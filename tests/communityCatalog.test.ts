@@ -4,7 +4,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync }
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMMUNITY_DIR, readCommunityFolder } from '../cli/communityFolder.ts';
+import { COMMUNITY_DIR, readCommunityFile, readCommunityFolder } from '../cli/communityFolder.ts';
 import {
     formatCommunityProblems,
     serializeCommunityIndex,
@@ -36,7 +36,7 @@ test('every file in community/ is valid', () => {
 
 test('community/index.json lists exactly the files in community/', () => {
     const { index } = validateCommunityFolder(readCommunityFolder());
-    const committed = readFileSync(`${COMMUNITY_DIR}index.json`, 'utf8');
+    const committed = readCommunityFile('index.json');
     assert.ok(
         committed === serializeCommunityIndex(index),
         'community/index.json is out of date. Run `npm run community:index` and commit the result. (A maintainer can do this for you if you cannot run npm.)'
@@ -210,6 +210,13 @@ test('symbolic links are reported and never followed', () => {
             ]
         );
         assert.equal(index.profiles.length, 1);
+        for (const path of links) {
+            assert.throws(() => readCommunityFile(path, dir), /symbolic links are not allowed/);
+        }
+        assert.throws(
+            () => readCommunityFile('profiles/example-brand/linked-folder/outside.kfil', dir),
+            /symbolic links are not allowed/
+        );
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
@@ -269,7 +276,7 @@ test('palettes are validated like profiles', () => {
 test('downloads are checked against the index and saved as ordinary copies', async () => {
     const { index } = validateCommunityFolder(readCommunityFolder());
     const paletteEntry = index.palettes.find((entry) => entry.id === 'sup_bambu-pla-basic')!;
-    const bytes = new Uint8Array(readFileSync(`${COMMUNITY_DIR}${paletteEntry.path}`));
+    const bytes = encoder.encode(readCommunityFile(paletteEntry.path));
     assert.equal(
         communityFileUrl(paletteEntry),
         `${COMMUNITY_BASE_URL}palettes/bambu-lab/pla-basic.kpal`
@@ -292,7 +299,7 @@ test('downloads are checked against the index and saved as ordinary copies', asy
     const profileEntry = index.profiles.find((entry) => entry.id.startsWith('snapmaker/'))!;
     const profileText = await verifyCommunityFile(
         profileEntry,
-        new Uint8Array(readFileSync(`${COMMUNITY_DIR}${profileEntry.path}`))
+        encoder.encode(readCommunityFile(profileEntry.path))
     );
     const first = communityProfileFromFile(profileText);
     const second = communityProfileFromFile(profileText);

@@ -8,6 +8,7 @@ import {
     customPaletteFileName,
     enabledColors,
     importCustomPalettes,
+    importSupplierPalette,
     loadCustomPalettes,
     loadSelectedPaletteIds,
     normalizeColorNames,
@@ -51,6 +52,43 @@ function makePalette(overrides: Partial<CustomPalette> = {}): CustomPalette {
         ...overrides,
     };
 }
+
+test('a supplier download keeps its id beside an ordinary palette with the same colors', () => {
+    const supplier = { brand: 'Bambu Lab', line: 'PLA Basic', material: 'PLA' as const };
+    const download = makePalette({
+        id: 'sup_bambu-pla-basic',
+        name: 'Bambu Lab PLA Basic',
+        colorNames: ['Red', 'Green', 'Blue'],
+        supplier,
+    });
+    // A clone of the former built-in: same colors and names, no supplier details.
+    const clone = { ...download, id: 'clone', name: 'My Bambu', supplier: undefined };
+    const added = importSupplierPalette([clone], download);
+    assert.deepEqual(
+        added.palettes.map((p) => [p.id, p.supplier?.brand]),
+        [
+            ['clone', undefined],
+            ['sup_bambu-pla-basic', 'Bambu Lab'],
+        ]
+    );
+    assert.equal(added.resolved[0].id, 'sup_bambu-pla-basic');
+
+    // Downloading it again reuses the saved copy.
+    const again = importSupplierPalette(added.palettes, download);
+    assert.equal(again.imported.length, 0);
+    assert.equal(again.palettes.length, 2);
+    assert.equal(again.resolved[0].id, 'sup_bambu-pla-basic');
+
+    // An edited download is never overwritten: the new one is a copy with the supplier details.
+    const edited = added.palettes.map((p) =>
+        p.id === 'sup_bambu-pla-basic' ? { ...p, colors: ['#FF0000', '#00FF00', '#000000'] } : p
+    );
+    const copy = importSupplierPalette(edited, download);
+    assert.equal(copy.palettes.length, 3);
+    assert.equal(copy.palettes[1].colors[2], '#000000');
+    assert.notEqual(copy.resolved[0].id, 'sup_bambu-pla-basic');
+    assert.deepEqual(copy.resolved[0].supplier, supplier);
+});
 
 test('custom palette exports use kpal filenames', () => {
     assert.equal(customPaletteFileName('My Palette!'), 'My_Palette_.kpal');
