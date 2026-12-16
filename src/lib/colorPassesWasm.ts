@@ -374,8 +374,9 @@ export async function wasmKMeans(
 
 /**
  * The most colors a WebAssembly Median Cut run takes; must equal `MAX_COLORS` in
- * `wasm/kromacut-wasm/src/median_cut.rs`. A run keeps 16 bytes per color, so this caps it at
- * 32 MiB of instance memory. Above it, Median Cut runs in JavaScript.
+ * `wasm/kromacut-wasm/src/median_cut.rs`. A run keeps 16 bytes per color up to about 1.5 million
+ * colors and 12 above, so it never needs more instance memory than a K-means run of as many
+ * colors. Above it, Median Cut runs in JavaScript.
  */
 export const MEDIAN_CUT_MAX_COLORS = 1 << 21;
 

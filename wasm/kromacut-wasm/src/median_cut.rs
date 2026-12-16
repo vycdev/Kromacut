@@ -14,10 +14,16 @@
 //!
 //! Colors are packed as `r << 16 | g << 8 | b`.
 
-/// The most colors a run takes; must equal `MEDIAN_CUT_MAX_COLORS` in TypeScript. A run keeps 12
-/// bytes per color, and WebAssembly memory never shrinks, so this keeps it to 24 MiB, below a
-/// K-means run of as many colors.
+/// The most colors a run takes; must equal `MEDIAN_CUT_MAX_COLORS` in TypeScript. WebAssembly
+/// memory never shrinks, so a run never needs more than a K-means run of `MAX_COLORS` colors: 16
+/// bytes per color up to `FAST_SORT_MAX_COLORS`, 12 above (24 MiB at this limit).
 pub const MAX_COLORS: usize = 1 << 21;
+/// The most colors a run sorts with a second scratch array (16 bytes per color), which moves keys
+/// and counts in one pass, about a fifth faster. Measured after a full quantize step, WebAssembly
+/// memory then stays at most 26.5 MiB, below the 28.2 MiB a K-means run near `MAX_COLORS` colors
+/// reaches; larger runs sort through one scratch array, at 12 bytes per color, and stay below it
+/// too.
+pub const FAST_SORT_MAX_COLORS: usize = 3 << 19;
 /// The most boxes; must equal the 256-color cap of the TypeScript quantizers.
 pub const MAX_BOXES: usize = 256;
 
@@ -81,6 +87,8 @@ pub struct MedianCutRun {
     pub counts: Vec<u32>,
     /// After the run, the packed mean of each color of `keys`; before, the sort's scratch space.
     pub values: Vec<u32>,
+    /// The counts' scratch space when the run sorts keys and counts in one pass; else empty.
+    scratch_counts: Vec<u32>,
     boxes: Vec<ColorBox>,
     weight: usize,
     started: bool,
@@ -92,12 +100,18 @@ pub struct MedianCutRun {
 impl MedianCutRun {
     /// At most `MAX_COLORS` colors and 1 to 256 boxes.
     pub fn new(len: usize, weight: usize) -> Self {
+        Self::with_sort(len, weight, len <= FAST_SORT_MAX_COLORS)
+    }
+
+    /// `new`, choosing whether to sort in one pass; both sorts give the same order.
+    fn with_sort(len: usize, weight: usize, one_pass: bool) -> Self {
         assert!(len <= MAX_COLORS, "at most MAX_COLORS colors");
         assert!((1..=MAX_BOXES).contains(&weight), "1 to 256 boxes");
         MedianCutRun {
             keys: vec![0; len],
             counts: vec![0; len],
             values: vec![0; len],
+            scratch_counts: if one_pass { vec![0; len] } else { Vec::new() },
             boxes: Vec::with_capacity(weight),
             weight,
             started: false,
@@ -193,9 +207,7 @@ impl MedianCutRun {
         self.boxes.insert(index + 1, upper);
     }
 
-    /// A stable counting sort of `keys[start..end]` (and their counts) by one channel. It moves
-    /// the counts first and then the keys through one scratch array, so a run needs no second
-    /// one: each pass finds every color's place from the keys, which the first pass leaves alone.
+    /// A stable counting sort of `keys[start..end]` (and their counts) by one channel.
     fn sort(&mut self, start: usize, end: usize, shift: u32) {
         let mut first = [0usize; 257];
         for &key in &self.keys[start..end] {
@@ -204,6 +216,32 @@ impl MedianCutRun {
         for v in 1..257 {
             first[v] += first[v - 1];
         }
+        if self.scratch_counts.is_empty() {
+            self.sort_through_one(start, end, shift, first);
+        } else {
+            self.sort_in_one_pass(start, end, shift, first);
+        }
+    }
+
+    /// Moves keys and counts together, through two scratch arrays.
+    fn sort_in_one_pass(&mut self, start: usize, end: usize, shift: u32, first: [usize; 257]) {
+        let keys = &mut self.values[..end - start];
+        let counts = &mut self.scratch_counts[..end - start];
+        let mut slots = first;
+        for i in start..end {
+            let key = self.keys[i];
+            let slot = &mut slots[channel(key, shift)];
+            keys[*slot] = key;
+            counts[*slot] = self.counts[i];
+            *slot += 1;
+        }
+        self.keys[start..end].copy_from_slice(keys);
+        self.counts[start..end].copy_from_slice(counts);
+    }
+
+    /// Moves the counts first and then the keys through one scratch array: each pass finds every
+    /// color's place from the keys, which the first pass leaves alone.
+    fn sort_through_one(&mut self, start: usize, end: usize, shift: u32, first: [usize; 257]) {
         let scratch = &mut self.values[..end - start];
         let mut slots = first;
         for i in start..end {
@@ -243,6 +281,7 @@ impl MedianCutRun {
             let value = mean(sums[0]) << 16 | mean(sums[1]) << 8 | mean(sums[2]);
             self.values[b.start..b.end].fill(value);
         }
+        self.scratch_counts = Vec::new();
         self.done = true;
     }
 }
@@ -342,7 +381,23 @@ mod tests {
     }
 
     fn run(keys: &[u32], counts: &[u32], weight: usize, budget: u64) -> Vec<(u32, u32)> {
-        let mut mc = MedianCutRun::new(keys.len(), weight);
+        let one_pass = run_with(keys, counts, weight, budget, true);
+        assert_eq!(
+            run_with(keys, counts, weight, budget, false),
+            one_pass,
+            "both sorts give the same result"
+        );
+        one_pass
+    }
+
+    fn run_with(
+        keys: &[u32],
+        counts: &[u32],
+        weight: usize,
+        budget: u64,
+        one_pass: bool,
+    ) -> Vec<(u32, u32)> {
+        let mut mc = MedianCutRun::with_sort(keys.len(), weight, one_pass);
         mc.keys.copy_from_slice(keys);
         mc.counts.copy_from_slice(counts);
         let mut last = 0.0;
