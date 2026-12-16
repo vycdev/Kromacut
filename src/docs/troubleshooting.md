@@ -13,6 +13,10 @@ Start here when a result looks wrong or a control is disabled.
 
 A small unquantized photo can contain thousands of distinct colors, each scored for many candidate stacks. Reduce colors in **2D → Quantization Settings → Apply** (start with 16–32), turn repeats off, or choose **Fast / Compact**. At 1,024 or more target colors, Enhanced matching shows guidance and waits for **Run Auto-paint**. Use **Cancel Auto-paint** during the search to stop it; restart with **Run Auto-paint** or change settings. The percentage is not a time estimate. See [Auto-paint](auto-paint).
 
+## An Image Will Not Open
+
+**Couldn't open image** means the file could not be read in full, usually because it is damaged or only partly downloaded. Your current image is kept. Kromacut refuses a damaged PNG in every browser and in the desktop app, even if another viewer shows part of it or a blank image. Download or export the file again, then import the new copy. See [Loading images](loading-images).
+
 ## An Image Is Too Large To Open
 
 Resize the file in an image editor before importing it again. The error shows the image dimensions and a conservative resize target for your device. Your current image and undo history are kept. A long, thin image can fit when the browser supports its dimensions; total pixel count matters too. See [Loading images](loading-images).

@@ -6,7 +6,8 @@ import { testAssetPath } from './workspace';
 // platforms and desktop WebViews report. Each fixture is a 64x40 image with a red top-left, green
 // top-right, blue bottom-left and yellow bottom-right quarter, so the preview shows whether it
 // arrived upright. The quadrants-exif-N files are the same JPEG tagged with EXIF orientation N.
-// Shared by the browser check (Chromium and Firefox) and the Windows desktop check (WebView2).
+// Shared by the browser check (Chromium, Firefox and WebKit) and the Windows desktop check
+// (WebView2). WebKit, which the macOS and Linux desktop apps use, decodes a few more formats.
 export type Expected =
     | { accepted: string; corners: string }
     | { rejected: 'notImage' | 'undecodable' };
@@ -16,17 +17,45 @@ const opened = (corners = UPRIGHT, size = '64×40'): Expected => ({ accepted: si
 const undecodable: Expected = { rejected: 'undecodable' };
 const notImage: Expected = { rejected: 'notImage' };
 
-const FORMATS: { file: string; type: string; typed: Expected; untyped: Expected }[] = [
+type Format = {
+    file: string;
+    type: string;
+    typed: Expected;
+    untyped: Expected;
+    /** Where WebKit's result differs. */
+    webkit?: { typed?: Expected; untyped?: Expected };
+};
+
+const FORMATS: Format[] = [
     { file: 'quadrants.jpg', type: 'image/jpeg', typed: opened(), untyped: opened() },
     { file: 'quadrants.png', type: 'image/png', typed: opened(), untyped: opened() },
+    // Bytes flipped inside IDAT (#289). Current Firefox and WebKit decode it to a blank image.
+    {
+        file: 'quadrants-damaged.png',
+        type: 'image/png',
+        typed: undecodable,
+        untyped: undecodable,
+    },
     { file: 'quadrants.bmp', type: 'image/bmp', typed: opened(), untyped: opened() },
     { file: 'quadrants.gif', type: 'image/gif', typed: opened(), untyped: opened() },
     { file: 'quadrants.webp', type: 'image/webp', typed: opened(), untyped: opened() },
     { file: 'quadrants.avif', type: 'image/avif', typed: opened(), untyped: opened() },
     // Chromium and Firefox cannot decode HEIC; the extension still counts as an image.
-    { file: 'quadrants.heic', type: 'image/heic', typed: undecodable, untyped: undecodable },
+    {
+        file: 'quadrants.heic',
+        type: 'image/heic',
+        typed: undecodable,
+        untyped: undecodable,
+        webkit: { typed: opened(), untyped: opened() },
+    },
     // Without a type, only the extensions in isImageFile count as images.
-    { file: 'quadrants.tiff', type: 'image/tiff', typed: undecodable, untyped: notImage },
+    {
+        file: 'quadrants.tiff',
+        type: 'image/tiff',
+        typed: undecodable,
+        untyped: notImage,
+        webkit: { typed: opened() },
+    },
     { file: 'quadrants.jp2', type: 'image/jp2', typed: undecodable, untyped: notImage },
     {
         file: 'quadrants.psd',
@@ -64,25 +93,30 @@ export interface ImportCase {
     file: string;
     mimeType: string;
     expected: Expected;
+    /** WebKit's result, where it differs from expected. */
+    webkitExpected?: Expected;
 }
 
+const outcome = (expected: Expected) =>
+    'accepted' in expected ? `opens at ${expected.accepted}` : `is refused as ${expected.rejected}`;
+
 /** Every format, once with its MIME type and once with an empty one. */
-export const IMPORT_CASES: ImportCase[] = FORMATS.flatMap(({ file, type, typed, untyped }) =>
-    (
-        [
-            ['with its type', type, typed],
-            ['without a type', '', untyped],
-        ] as const
-    ).map(([label, mimeType, expected]) => ({
-        title: `${file} ${label}: ${
-            'accepted' in expected
-                ? `opens at ${expected.accepted}`
-                : `is refused as ${expected.rejected}`
-        }`,
-        file,
-        mimeType,
-        expected,
-    }))
+export const IMPORT_CASES: ImportCase[] = FORMATS.flatMap(
+    ({ file, type, typed, untyped, webkit }) =>
+        (
+            [
+                ['with its type', type, typed, webkit?.typed],
+                ['without a type', '', untyped, webkit?.untyped],
+            ] as const
+        ).map(([label, mimeType, expected, webkitExpected]) => ({
+            title: `${file} ${label}: ${outcome(expected)}${
+                webkitExpected ? ` (WebKit: ${outcome(webkitExpected)})` : ''
+            }`,
+            file,
+            mimeType,
+            expected,
+            webkitExpected,
+        }))
 );
 
 /** Where each quarter's color sits in the preview, relative to the middle of all four. */
@@ -127,7 +161,12 @@ export async function previewCorners(page: Page): Promise<string> {
  * Imports the case's fixture over the loaded sample and checks the outcome. The File is built in
  * the page, because setInputFiles fills in a type from the file name.
  */
-export async function importAndCheck(page: Page, { file, mimeType, expected }: ImportCase) {
+export async function importAndCheck(
+    page: Page,
+    { file, mimeType, expected: defaultExpected, webkitExpected }: ImportCase,
+    browserName?: string
+) {
+    const expected = (browserName === 'webkit' && webkitExpected) || defaultExpected;
     const bytes = [...readFileSync(testAssetPath(`image-formats/${file}`))];
     await page.getByTestId('image-file-input').evaluate(
         (input: HTMLInputElement, { bytes, file, mimeType }) => {

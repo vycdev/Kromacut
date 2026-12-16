@@ -13,6 +13,10 @@ Comece aqui quando um resultado parecer errado ou um controlo estiver desativado
 
 Uma fotografia pequena sem quantização pode conter milhares de cores distintas, avaliadas para muitas pilhas candidatas. Reduza as cores em **2D → Definições de quantização → Aplicar** (comece por 16–32), desative as repetições ou escolha **Rápido / Compacto**. A partir de 1024 cores de destino, a correspondência melhorada apresenta orientações e aguarda **Iniciar Auto-paint**. Use **Cancelar Auto-paint** para parar a pesquisa; reinicie ou altere as definições. A percentagem não estima o tempo restante. Consulte [Auto-paint](auto-paint).
 
+## Uma Imagem Não Abre
+
+**Não foi possível abrir a imagem** significa que o ficheiro não pôde ser lido por completo, normalmente porque está danificado ou só foi transferido em parte. A imagem atual é mantida. O Kromacut recusa um PNG danificado em todos os navegadores e na aplicação de ambiente de trabalho, mesmo que outro visualizador mostre parte dele ou uma imagem em branco. Transfira ou exporte o ficheiro novamente e depois importe a nova cópia. Consulte [Carregar imagens](loading-images).
+
 ## Uma Imagem É Demasiado Grande Para Abrir
 
 Reduza o ficheiro num editor de imagem antes de o voltar a importar. O erro mostra as dimensões e um tamanho conservador para o seu dispositivo. A imagem atual e o histórico de anulação são mantidos. Uma imagem longa e estreita pode caber se o navegador suportar as suas dimensões; o número total de píxeis também conta. Consulte [Carregar imagens](loading-images).

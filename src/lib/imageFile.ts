@@ -1,5 +1,6 @@
 import { decodeImage } from './decodeImage.ts';
 import { isTruncatedImageData } from './imageTruncation.ts';
+import { findPngDamage } from './pngIntegrity.ts';
 
 /**
  * Whether a chosen or dropped file should be treated as an image. Some platforms
@@ -33,7 +34,9 @@ type BitmapDecodeOptions = Pick<ImageBitmapOptions, 'premultiplyAlpha'>;
  * An `<img>` still loads a truncated or partly damaged raster file and shows only
  * the rows it could decode. WebKit, which the macOS and Linux desktop apps use,
  * also accepts truncated files in `createImageBitmap`, so first check PNG, JPEG,
- * and WebP for their end marker in validateImageFile on every engine. Raster
+ * and WebP for their end marker in validateImageFile on every engine. Current
+ * Firefox and WebKit also decode a PNG with damaged image data to a blank image,
+ * so validateImageFile checks PNG chunk checksums and image data too. Raster
  * files decode with `createImageBitmap` alone: in Chromium and WebKit it accepts the same formats as
  * `<img>`, applies the same EXIF orientation, and also catches other damage in
  * Chrome. Chrome rejects SVG blobs there, so SVGs, and engines without
@@ -112,9 +115,16 @@ export async function validateImageFile(
     if (!isImageFile(file)) return { ok: false, reason: 'notImage' };
     const url = URL.createObjectURL(file);
     try {
-        if (!isTruncatedImageData(new Uint8Array(await file.arrayBuffer()))) {
-            const image = await decodeImageBlob(file, url, bitmapOptions);
-            if (image) return { ok: true, image, url, sourceFile: file };
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (!isTruncatedImageData(bytes)) {
+            // Firefox and WebKit decode a PNG with damaged image data to a blank image
+            // (#289). Check it while the browser decodes, so the check adds little time.
+            const [damage, image] = await Promise.all([
+                findPngDamage(bytes).catch(() => null),
+                decodeImageBlob(file, url, bitmapOptions),
+            ]);
+            if (image && !damage) return { ok: true, image, url, sourceFile: file };
+            image?.close();
         }
     } catch {
         // Reading the chosen file can fail before its bytes reach a decoder.
