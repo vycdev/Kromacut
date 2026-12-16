@@ -7,10 +7,14 @@
 
 /** The parts of the wasm-bindgen `ColorHistogram` class this module uses. */
 export interface WasmColorHistogram {
-    /** After `add` returned false, how many pixels of its chunk were counted. */
-    readonly overflowAt?: number;
     chunkPtr(): number;
-    add(pixels: number): boolean;
+    /** Where `add` put the colors it handed over. Absent before #68's round 2. */
+    missesPtr?(): number;
+    /**
+     * How many pixels of the chunk had a color past the `COLOR_PASS_MAX_COLORS` it holds. A
+     * package built before #68's round 2 returns false instead once it is past them.
+     */
+    add(pixels: number): number | boolean;
     keys(): Uint32Array;
     counts(): Uint32Array;
     free(): void;
@@ -67,8 +71,8 @@ export const COLOR_PASS_CHUNK_PIXELS = 1 << 18;
 /**
  * The most colors a WebAssembly pass handles; must equal `MAX_COLORS` in the kernel. WebAssembly
  * memory never shrinks, so on an image with more colors (an unquantized photo, or noise) the
- * kernel counts until it has seen this many and JavaScript counts the rest, and the kernels'
- * memory stays at a few tens of MB.
+ * histogram kernel counts the first this many and hands the pixels of the others to JavaScript,
+ * and the kernels' memory stays at a few tens of MB.
  */
 export const COLOR_PASS_MAX_COLORS = 1 << 19;
 
@@ -122,32 +126,23 @@ function bytesOf(rgba: Uint8ClampedArray) {
     return new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength);
 }
 
-/** Colors counted in WebAssembly, in order of first appearance, with their pixel counts. */
-export interface WasmHistogram {
-    keys: Uint32Array;
-    counts: Uint32Array;
-    /**
-     * The pixels counted: all of them, or, when the image has more than `COLOR_PASS_MAX_COLORS`
-     * colors, those before the first pixel of the color past that limit. JavaScript counts the
-     * pixels from here on, continuing the same first-appearance order.
-     */
-    pixels: number;
-}
-
 /**
  * The distinct colors of the pixels that are not fully transparent, in order of first appearance,
- * with their pixel counts. On an image with more than `COLOR_PASS_MAX_COLORS` colors it stops
- * there, and `pixels` says how far it counted; it is null only when the kernels cannot say that (a
- * package built before #68's round 2). Reads `rgba` only; it must hold whole RGBA pixels.
+ * with their pixel counts. The kernel holds the first `COLOR_PASS_MAX_COLORS` colors and hands
+ * every pixel of any other color back; those are counted here, after its colors, which keeps the
+ * order of first appearance. Null when the kernels are a package built before that hand-over and
+ * the image has more colors than they hold. Reads `rgba` only; it must hold whole RGBA pixels.
  */
 export async function wasmColorHistogram(
     wasm: ColorPassWasm,
     rgba: Uint8ClampedArray,
     tick?: PassTick
-): Promise<WasmHistogram | null> {
+): Promise<{ keys: Uint32Array; counts: Uint32Array } | null> {
     if (rgba.length % 4 !== 0) throw new RangeError('Expected whole RGBA pixels');
     const bytes = bytesOf(rgba);
     const total = bytes.length >> 2;
+    // Colors past the kernel's limit, counted here in order of first appearance.
+    const more = new Map<number, number>();
     let histogram: WasmColorHistogram | undefined;
     try {
         try {
@@ -157,41 +152,55 @@ export async function wasmColorHistogram(
         }
         for (let start = 0; start < total; start += COLOR_PASS_CHUNK_PIXELS) {
             const pixels = Math.min(COLOR_PASS_CHUNK_PIXELS, total - start);
-            let counted: boolean;
-            let overflowAt: number | undefined;
+            let misses: Uint32Array | undefined;
             try {
                 new Uint8Array(wasm.memory.buffer, histogram.chunkPtr(), pixels * 4).set(
                     bytes.subarray(start * 4, (start + pixels) * 4)
                 );
-                counted = histogram.add(pixels);
-                if (!counted) overflowAt = histogram.overflowAt;
+                const handed = histogram.add(pixels);
+                if (typeof handed === 'boolean') {
+                    if (!handed) return null;
+                } else if (handed > 0) {
+                    if (!Number.isInteger(handed) || handed > pixels || !histogram.missesPtr) {
+                        throw new Error('Histogram handed over more pixels than its chunk');
+                    }
+                    misses = new Uint32Array(wasm.memory.buffer, histogram.missesPtr(), handed);
+                }
             } catch (error) {
                 throw new WasmPassError(0, error);
             }
-            if (!counted) {
-                if (typeof overflowAt !== 'number') return null;
-                if (!Number.isInteger(overflowAt) || overflowAt < 0 || overflowAt >= pixels) {
-                    throw new WasmPassError(0, new Error('Histogram stopped outside its chunk'));
+            if (misses) {
+                for (let i = 0; i < misses.length; i++) {
+                    const key = misses[i];
+                    more.set(key, (more.get(key) ?? 0) + 1);
                 }
-                return takeHistogram(histogram, start + overflowAt);
             }
             await tick?.((start + pixels) / total);
         }
-        return takeHistogram(histogram, total);
+        let keys: Uint32Array;
+        let counts: Uint32Array;
+        try {
+            keys = histogram.keys();
+            counts = histogram.counts();
+            if (counts.length !== keys.length) {
+                throw new Error('Histogram counts do not match its keys');
+            }
+        } catch (error) {
+            throw new WasmPassError(0, error);
+        }
+        if (more.size === 0) return { keys, counts };
+        const allKeys = new Uint32Array(keys.length + more.size);
+        const allCounts = new Uint32Array(allKeys.length);
+        allKeys.set(keys);
+        allCounts.set(counts);
+        let i = keys.length;
+        for (const [key, count] of more) {
+            allKeys[i] = key;
+            allCounts[i++] = count;
+        }
+        return { keys: allKeys, counts: allCounts };
     } finally {
         if (histogram) release(histogram);
-    }
-}
-
-function takeHistogram(histogram: WasmColorHistogram, pixels: number): WasmHistogram {
-    try {
-        const keys = histogram.keys();
-        const counts = histogram.counts();
-        if (counts.length !== keys.length)
-            throw new Error('Histogram counts do not match its keys');
-        return { keys, counts, pixels };
-    } catch (error) {
-        throw new WasmPassError(0, error);
     }
 }
 

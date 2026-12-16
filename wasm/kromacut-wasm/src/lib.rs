@@ -76,14 +76,14 @@ impl Chunk {
 
 /// Counts the distinct colors of an image: JavaScript writes up to `maxPixels` RGBA pixels at
 /// `chunkPtr()`, calls `add(pixels)`, repeats for the rest of the image, then takes `keys()` and
-/// `counts()` (first appearance order) once each and calls `free()`. `add` returns false once the
-/// image has more than `MAX_COLORS` colors; `keys()` and `counts()` then hold the pixels before
-/// the one with the extra color, `overflowAt` of the last chunk, and the caller counts on in
-/// JavaScript.
+/// `counts()` (first appearance order) once each and calls `free()`. It holds `MAX_COLORS`
+/// colors; `add` returns how many pixels of the chunk had any other color, and their packed RGB
+/// is at `missesPtr()` until the next `add`, for JavaScript to count after these colors.
 #[wasm_bindgen]
 pub struct ColorHistogram {
     histogram: color_passes::Histogram,
     chunk: Chunk,
+    misses: Vec<u32>,
 }
 
 #[wasm_bindgen]
@@ -93,6 +93,7 @@ impl ColorHistogram {
         ColorHistogram {
             histogram: color_passes::Histogram::new(),
             chunk: Chunk::new(max_pixels),
+            misses: Vec::new(),
         }
     }
 
@@ -102,16 +103,18 @@ impl ColorHistogram {
         self.chunk.0.as_mut_ptr()
     }
 
-    /// Counts the first `pixels` pixels of the chunk; false once there are too many colors.
-    pub fn add(&mut self, pixels: u32) -> bool {
-        let rgba = self.chunk.pixels(pixels);
-        self.histogram.add(rgba)
+    /// Byte offset of the packed colors `add` handed over. Valid until memory grows.
+    #[wasm_bindgen(js_name = missesPtr)]
+    pub fn misses_ptr(&mut self) -> *mut u32 {
+        self.misses.as_mut_ptr()
     }
 
-    /// After `add` returned false: how many pixels of its chunk were counted.
-    #[wasm_bindgen(getter, js_name = overflowAt)]
-    pub fn overflow_at(&self) -> Option<u32> {
-        self.histogram.overflow_at.map(|p| p as u32)
+    /// Counts the first `pixels` pixels of the chunk; returns how many it handed over.
+    pub fn add(&mut self, pixels: u32) -> u32 {
+        self.misses.clear();
+        let rgba = self.chunk.pixels(pixels);
+        self.histogram.add(rgba, &mut self.misses);
+        self.misses.len() as u32
     }
 
     /// Takes the distinct colors, packed RGB, in order of first appearance.
@@ -129,8 +132,13 @@ impl ColorHistogram {
 /// `chunkPtr()`, calls `apply(pixels, …)`, and reads them back from the same place.
 #[wasm_bindgen]
 pub struct ColorLookup {
-    lookup: color_passes::Lookup,
+    lookup: LookupTable,
     chunk: Chunk,
+}
+
+enum LookupTable {
+    Wide(color_passes::Lookup),
+    Compact(color_passes::CompactLookup),
 }
 
 #[wasm_bindgen]
@@ -139,7 +147,7 @@ impl ColorLookup {
     #[wasm_bindgen(constructor)]
     pub fn new(keys: &[u32], values: &[u32], max_pixels: u32) -> ColorLookup {
         ColorLookup {
-            lookup: color_passes::Lookup::new(keys, values),
+            lookup: LookupTable::Wide(color_passes::Lookup::new(keys, values)),
             chunk: Chunk::new(max_pixels),
         }
     }
@@ -147,8 +155,8 @@ impl ColorLookup {
     /// A lookup of at most `MAX_COMPACT_COLORS` keys onto at most 256 distinct colors, in a
     /// smaller table; undefined when `values` has more distinct colors.
     pub fn compact(keys: &[u32], values: &[u32], max_pixels: u32) -> Option<ColorLookup> {
-        color_passes::Lookup::compact(keys, values).map(|lookup| ColorLookup {
-            lookup,
+        color_passes::CompactLookup::new(keys, values).map(|lookup| ColorLookup {
+            lookup: LookupTable::Compact(lookup),
             chunk: Chunk::new(max_pixels),
         })
     }
@@ -168,7 +176,10 @@ impl ColorLookup {
             opaque_partial,
         };
         let rgba = self.chunk.pixels(pixels);
-        self.lookup.apply(rgba, mode);
+        match &self.lookup {
+            LookupTable::Wide(lookup) => lookup.apply(rgba, mode),
+            LookupTable::Compact(lookup) => lookup.apply(rgba, mode),
+        }
     }
 }
 

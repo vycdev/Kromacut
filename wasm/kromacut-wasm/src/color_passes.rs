@@ -116,16 +116,21 @@ impl ColorMap {
 
 /// Pixel counts of the distinct colors of every pixel that is not fully transparent, in order of
 /// first appearance: the order of a JavaScript `Map` filled while scanning the image.
+///
+/// It holds the first `MAX_COLORS` colors. Once it is full, it goes on counting those, and hands
+/// every pixel of any other color to the caller instead, in pixel order. Every such color appears
+/// for the first time after all the colors held here, so a JavaScript `Map` that counts the
+/// handed-over pixels continues the same first-appearance order.
 pub struct Histogram {
     index: ColorMap,
     pub keys: Vec<u32>,
     pub counts: Vec<u32>,
     last_key: u32,
+    /// The index of `last_key`, or `MISS` for a color past the first `MAX_COLORS`.
     last_index: usize,
-    /// Once the image has more than `MAX_COLORS` colors: how many pixels of the `add` that found
-    /// the extra color were counted. `keys` and `counts` then cover every pixel before it.
-    pub overflow_at: Option<usize>,
 }
+
+const MISS: usize = usize::MAX;
 
 impl Default for Histogram {
     fn default() -> Self {
@@ -141,18 +146,29 @@ impl Histogram {
             counts: Vec::new(),
             last_key: EMPTY,
             last_index: 0,
-            overflow_at: None,
         }
     }
 
-    /// Counts the pixels of `rgba`, which continues the pixels added so far. Returns false, and
-    /// counts nothing more, once the image has more than `MAX_COLORS` colors: `overflow_at` then
-    /// says how many pixels of `rgba` were counted, so the caller can count on from there.
-    pub fn add(&mut self, rgba: &[u8]) -> bool {
-        if self.overflow_at.is_some() {
-            return false;
-        }
-        for (p, px) in rgba.as_chunks::<4>().0.iter().enumerate() {
+    /// Counts the pixels of `rgba`, which continues the pixels added so far. A pixel whose color
+    /// is not among the first `MAX_COLORS` colors is not counted but pushed to `misses` (packed
+    /// RGB), for the caller to count.
+    pub fn add(&mut self, rgba: &[u8], misses: &mut Vec<u32>) {
+        let pixels = rgba.as_chunks::<4>().0;
+        let rest = if self.last_index == MISS || self.keys.len() == MAX_COLORS {
+            pixels
+        } else {
+            match self.add_until_full(pixels) {
+                Some(p) => &pixels[p..],
+                None => return,
+            }
+        };
+        self.add_when_full(rest, misses);
+    }
+
+    /// Counts pixels until one has a color past the first `MAX_COLORS`; returns its position.
+    /// The common case, so it has no hand-over check per pixel.
+    fn add_until_full(&mut self, pixels: &[[u8; 4]]) -> Option<usize> {
+        for px in pixels {
             if px[3] == 0 {
                 continue;
             }
@@ -164,10 +180,9 @@ impl Histogram {
                     None => {
                         let i = self.keys.len();
                         if i == MAX_COLORS {
-                            self.overflow_at = Some(p);
-                            // Only the counts are handed over; free the index now.
-                            self.index = ColorMap::new();
-                            return false;
+                            // Its position, without counting positions in the loop.
+                            let offset = px.as_ptr() as usize - pixels.as_ptr() as usize;
+                            return Some(offset / 4);
                         }
                         self.keys.push(key);
                         self.counts.push(0);
@@ -179,7 +194,29 @@ impl Histogram {
             }
             self.counts[self.last_index] += 1;
         }
-        true
+        None
+    }
+
+    /// Counts pixels of the colors held, and hands over the others.
+    fn add_when_full(&mut self, pixels: &[[u8; 4]], misses: &mut Vec<u32>) {
+        for px in pixels {
+            if px[3] == 0 {
+                continue;
+            }
+            let key = pack(px);
+            if key != self.last_key {
+                self.last_index = match self.index.get(key) {
+                    Some(i) => i as usize,
+                    None => MISS,
+                };
+                self.last_key = key;
+            }
+            if self.last_index == MISS {
+                misses.push(key);
+            } else {
+                self.counts[self.last_index] += 1;
+            }
+        }
     }
 }
 
@@ -264,7 +301,7 @@ impl CompactMap {
         }
     }
 
-    #[inline]
+    #[inline(always)]
     fn get(&self, key: u32) -> Option<u32> {
         if key == 0xff_ffff {
             return self.white.map(|i| self.palette[usize::from(i)]);
@@ -284,15 +321,10 @@ impl CompactMap {
     }
 }
 
-enum LookupMap {
-    Wide(ColorMap),
-    Compact(CompactMap),
-}
-
 /// Replaces each color in `keys` with the packed RGB at the same position in `values`; a later
 /// duplicate key wins, as with `Map.set`.
 pub struct Lookup {
-    map: LookupMap,
+    map: ColorMap,
 }
 
 impl Lookup {
@@ -305,30 +337,7 @@ impl Lookup {
             assert!(k <= 0xff_ffff, "packed RGB key");
             map.set(k, v & 0xff_ffff);
         }
-        Self {
-            map: LookupMap::Wide(map),
-        }
-    }
-
-    /// A lookup of at most `MAX_COMPACT_COLORS` keys onto at most 256 distinct colors, or None
-    /// when `values` has more distinct colors than that.
-    pub fn compact(keys: &[u32], values: &[u32]) -> Option<Self> {
-        assert_eq!(keys.len(), values.len(), "a value for every key");
-        assert!(
-            keys.len() <= MAX_COMPACT_COLORS,
-            "at most MAX_COMPACT_COLORS keys"
-        );
-        CompactMap::new(keys, values).map(|map| Self {
-            map: LookupMap::Compact(map),
-        })
-    }
-
-    #[inline]
-    fn get(&self, key: u32) -> Option<u32> {
-        match &self.map {
-            LookupMap::Wide(map) => map.get(key),
-            LookupMap::Compact(map) => map.get(key),
-        }
+        Self { map }
     }
 
     /// Applies the lookup to `rgba` in place. Alpha is never changed except by `opaque_partial`.
@@ -343,7 +352,50 @@ impl Lookup {
             let key = pack(px);
             if key != last_key {
                 last_key = key;
-                last_value = self.get(key);
+                last_value = self.map.get(key);
+            }
+            if let Some(v) = last_value {
+                px[0] = (v >> 16) as u8;
+                px[1] = (v >> 8) as u8;
+                px[2] = v as u8;
+            }
+            if mode.opaque_partial && a > 0 && a < 255 {
+                px[3] = 255;
+            }
+        }
+    }
+}
+
+/// `Lookup` for larger lookups onto at most 256 distinct colors: up to `MAX_COMPACT_COLORS` keys
+/// in a table of 4-byte slots. A separate type, so the `Lookup` loop stays exactly as fast.
+pub struct CompactLookup {
+    map: CompactMap,
+}
+
+impl CompactLookup {
+    /// None when `values` has more than 256 distinct colors.
+    pub fn new(keys: &[u32], values: &[u32]) -> Option<Self> {
+        assert_eq!(keys.len(), values.len(), "a value for every key");
+        assert!(
+            keys.len() <= MAX_COMPACT_COLORS,
+            "at most MAX_COMPACT_COLORS keys"
+        );
+        CompactMap::new(keys, values).map(|map| Self { map })
+    }
+
+    /// As `Lookup::apply`.
+    pub fn apply(&self, rgba: &mut [u8], mode: ApplyMode) {
+        let mut last_key = EMPTY;
+        let mut last_value = None;
+        for px in rgba.as_chunks_mut::<4>().0 {
+            let a = px[3];
+            if a == 0 && !mode.include_transparent {
+                continue;
+            }
+            let key = pack(px);
+            if key != last_key {
+                last_key = key;
+                last_value = self.map.get(key);
             }
             if let Some(v) = last_value {
                 px[0] = (v >> 16) as u8;
@@ -369,8 +421,10 @@ mod tests {
     #[test]
     fn histogram_counts_in_first_appearance_order_and_skips_transparent() {
         let mut h = Histogram::new();
-        h.add(&[1, 2, 3, 255, 9, 9, 9, 0, 4, 5, 6, 10]);
-        h.add(&[1, 2, 3, 1, 4, 5, 6, 255, 1, 2, 3, 255]);
+        let mut misses = Vec::new();
+        h.add(&[1, 2, 3, 255, 9, 9, 9, 0, 4, 5, 6, 10], &mut misses);
+        h.add(&[1, 2, 3, 1, 4, 5, 6, 255, 1, 2, 3, 255], &mut misses);
+        assert!(misses.is_empty());
         assert_eq!(h.keys, vec![0x010203, 0x040506]);
         assert_eq!(h.counts, vec![3, 2]);
     }
@@ -384,7 +438,7 @@ mod tests {
                 let k = i * 3301 % 0x100_0000;
                 rgba.extend_from_slice(&[(k >> 16) as u8, (k >> 8) as u8, k as u8, 255]);
             }
-            h.add(&rgba);
+            h.add(&rgba, &mut Vec::new());
             rgba.clear();
             assert_eq!(h.keys.len(), 5000);
             assert!(h.counts.iter().all(|&c| c == round + 1));
@@ -393,27 +447,30 @@ mod tests {
     }
 
     #[test]
-    fn histogram_stops_past_max_colors() {
+    fn histogram_hands_over_colors_past_max_colors() {
         let mut h = Histogram::new();
+        let mut misses = Vec::new();
         let mut rgba = Vec::with_capacity(MAX_COLORS * 4);
         for k in 0..MAX_COLORS as u32 {
             rgba.extend_from_slice(&[(k >> 16) as u8, (k >> 8) as u8, k as u8, 255]);
         }
-        assert!(h.add(&rgba));
+        h.add(&rgba, &mut misses);
         assert_eq!(h.keys.len(), MAX_COLORS);
-        // Seen colors still count; one more color overflows. The pixels before it stay counted,
-        // and `overflow_at` says where JavaScript goes on.
-        assert!(h.add(&[0, 0, 0, 255]));
-        assert_eq!(h.overflow_at, None);
-        assert!(!h.add(&[1, 0, 0, 255, 0, 0, 0, 0, 0xff, 0xff, 0xff, 255, 0, 0, 0, 255]));
-        assert_eq!(h.overflow_at, Some(2));
+        assert!(misses.is_empty());
+        // Held colors still count; every pixel of another color is handed over, transparent
+        // pixels are skipped, and a repeated color is handed over each time.
+        h.add(
+            &[
+                1, 0, 0, 255, 0, 0, 0, 0, 0xff, 0xff, 0xff, 255, 0xff, 0xff, 0xff, 9, 0, 0, 0, 255,
+                0xfe, 0xff, 0xff, 255, 0xff, 0xff, 0xff, 255,
+            ],
+            &mut misses,
+        );
+        assert_eq!(misses, vec![0xff_ffff, 0xff_ffff, 0xfe_ffff, 0xff_ffff]);
         assert_eq!(h.keys.len(), MAX_COLORS);
         assert_eq!(h.counts[0], 2);
         assert_eq!(h.counts[0x010000], 2);
         assert_eq!(h.counts[1], 1);
-        assert!(!h.add(&[0, 0, 0, 255]));
-        assert_eq!(h.counts[0], 2);
-        assert_eq!(h.overflow_at, Some(2));
     }
 
     #[test]
@@ -488,7 +545,7 @@ mod tests {
                 .map(|i| palette[(next() as usize + i) % palette.len()] | 0xab00_0000)
                 .collect();
             let wide = Lookup::new(&keys, &values);
-            let compact = Lookup::compact(&keys, &values).expect("at most 256 values");
+            let compact = CompactLookup::new(&keys, &values).expect("at most 256 values");
             let mut misses: Vec<u32> = (0..1000).map(|_| next() & 0xff_ffff).collect();
             misses.push(0xff_ffff);
             for mode in [
@@ -515,7 +572,7 @@ mod tests {
             .map(|i| if i == 255 { 0xff_ffff } else { i * 7 })
             .collect();
         let values: Vec<u32> = (0..256).map(|i| i * 0x10101 % 0x100_0000 + 1).collect();
-        let lookup = Lookup::compact(&keys, &values).unwrap();
+        let lookup = CompactLookup::new(&keys, &values).unwrap();
         let mut px = [0xff, 0xff, 0xff, 255, 0, 0, 7, 255, 0xfe, 0xff, 0xff, 255];
         lookup.apply(&mut px, KEEP);
         let white = values[255];
@@ -542,16 +599,16 @@ mod tests {
     #[test]
     fn compact_lookup_takes_at_most_256_values() {
         let keys: Vec<u32> = (0..257).collect();
-        assert!(Lookup::compact(&keys[..256], &keys[..256]).is_some());
-        assert!(Lookup::compact(&keys, &keys).is_none());
+        assert!(CompactLookup::new(&keys[..256], &keys[..256]).is_some());
+        assert!(CompactLookup::new(&keys, &keys).is_none());
         // Values are compared as packed RGB, as the wide lookup stores them.
         let values: Vec<u32> = (0..257).map(|i| (i % 256) | (i << 24)).collect();
-        assert!(Lookup::compact(&keys, &values).is_some());
+        assert!(CompactLookup::new(&keys, &values).is_some());
     }
 
     #[test]
     fn compact_lookup_later_duplicate_wins() {
-        let lookup = Lookup::compact(&[5, 5, 0xff_ffff, 0xff_ffff], &[1, 2, 3, 4]).unwrap();
+        let lookup = CompactLookup::new(&[5, 5, 0xff_ffff, 0xff_ffff], &[1, 2, 3, 4]).unwrap();
         let mut px = [0, 0, 5, 255, 255, 255, 255, 255];
         lookup.apply(&mut px, KEEP);
         assert_eq!(px, [0, 0, 2, 255, 0, 0, 4, 255]);

@@ -303,12 +303,15 @@ test('the kernels take exactly COLOR_PASS_MAX_COLORS colors', { skip }, async ()
     const atLimit = distinctColors(COLOR_PASS_MAX_COLORS);
     const counted = await wasmColorHistogram(real, atLimit.rgba);
     assert.equal(counted?.keys.length, COLOR_PASS_MAX_COLORS);
-    assert.equal(counted?.pixels, atLimit.rgba.length / 4);
-    // One more color: the kernel counts every pixel before the first of that color, the
-    // COLOR_PASS_MAX_COLORS + 1st pixel, and hands the rest to JavaScript.
-    const over = await wasmColorHistogram(real, distinctColors(COLOR_PASS_MAX_COLORS + 1).rgba);
-    assert.equal(over?.keys.length, COLOR_PASS_MAX_COLORS);
-    assert.equal(over?.pixels, COLOR_PASS_MAX_COLORS);
+    // One more color: the kernel hands its pixels to JavaScript, which counts them after the
+    // kernel's colors, as one JavaScript count of the whole image orders them.
+    const overImage = distinctColors(COLOR_PASS_MAX_COLORS + 1).rgba;
+    const over = await wasmColorHistogram(real, overImage);
+    const jsCount = await countImageColors(overImage);
+    assert.equal(over?.keys.length, COLOR_PASS_MAX_COLORS + 1);
+    assert.ok(
+        over!.keys.every((key, i) => key === jsCount[i].key && over!.counts[i] === jsCount[i].count)
+    );
 
     // A lookup of exactly the limit runs in WebAssembly, as K-means' lookup on such an image
     // would, and matches JavaScript. (Weight 2: its Ward step then has nothing to merge.)
@@ -686,41 +689,42 @@ test('a K-means weight the kernel does not take is chosen in JavaScript', { skip
 });
 
 /**
- * Kernels whose histogram stops after `cap` colors, as the real one stops after
- * `COLOR_PASS_MAX_COLORS`, so the hand-over to JavaScript can be tested at any point of any image.
- * It counts in JavaScript from the real kernel's chunk in WebAssembly memory, and records where
- * each stop was (the pixel, from the image's start).
+ * Kernels whose histogram holds `cap` colors, as the real one holds `COLOR_PASS_MAX_COLORS`, and
+ * hands the pixels of every other color over, so the hand-over can be tested at any point of any
+ * image. It counts in JavaScript from the real kernel's chunk, writes what it hands over where the
+ * real kernel would, and records how many pixels it handed over.
  */
 function capped(real: ColorPassWasm, cap: number) {
-    const stops: number[] = [];
+    const handed = { pixels: 0 };
     class Capped implements WasmColorHistogram {
-        readonly #chunk: WasmColorHistogram;
+        readonly #real: WasmColorHistogram;
         readonly #counts = new Map<number, number>();
-        #seen = 0;
-        overflowAt: number | undefined;
 
         constructor(maxPixels: number) {
-            this.#chunk = new real.ColorHistogram(maxPixels);
+            this.#real = new real.ColorHistogram(maxPixels);
         }
         chunkPtr() {
-            return this.#chunk.chunkPtr();
+            return this.#real.chunkPtr();
+        }
+        missesPtr() {
+            return this.#real.missesPtr!();
         }
         add(pixels: number) {
-            if (this.overflowAt !== undefined) return false;
             const px = new Uint8Array(real.memory.buffer, this.chunkPtr(), pixels * 4);
+            const out = new Uint32Array(real.memory.buffer, this.missesPtr(), pixels);
+            let misses = 0;
             for (let p = 0; p < pixels; p++) {
                 if (px[p * 4 + 3] === 0) continue;
                 const key = (px[p * 4] << 16) | (px[p * 4 + 1] << 8) | px[p * 4 + 2];
                 const count = this.#counts.get(key);
                 if (count === undefined && this.#counts.size === cap) {
-                    this.overflowAt = p;
-                    stops.push(this.#seen + p);
-                    return false;
+                    out[misses++] = key;
+                    continue;
                 }
                 this.#counts.set(key, (count ?? 0) + 1);
             }
-            this.#seen += pixels;
-            return true;
+            handed.pixels += misses;
+            return misses;
         }
         keys() {
             return Uint32Array.from(this.#counts.keys());
@@ -729,14 +733,14 @@ function capped(real: ColorPassWasm, cap: number) {
             return Uint32Array.from(this.#counts.values());
         }
         free() {
-            this.#chunk.free();
+            this.#real.free();
         }
     }
-    return { stops, kernels: { ...real, ColorHistogram: Capped } };
+    return { handed, kernels: { ...real, ColorHistogram: Capped } };
 }
 
 test(
-    'a histogram handed to JavaScript at any pixel gives every quantize step the same result',
+    'a histogram that hands colors past any limit to JavaScript gives every step the same result',
     { skip },
     async () => {
         const real = await loadKernels();
@@ -750,8 +754,8 @@ test(
             const colors = (await countImageColors(fixture.rgba)).length;
             for (const c of quantizeCases([fixture])) {
                 const js = await runQuantizeCase(c);
-                for (const cap of [1, 2, 5, Math.floor(colors / 2), colors - 1]) {
-                    const { stops, kernels } = capped(real, cap);
+                for (const cap of [0, 1, 2, 5, Math.floor(colors / 2), colors - 1]) {
+                    const { handed, kernels } = capped(real, cap);
                     const fallbacks: string[] = [];
                     const passes = new WasmColorPasses(kernels, (r) => fallbacks.push(r));
                     const progress: number[] = [];
@@ -763,18 +767,18 @@ test(
                     assert.equal(fromWasm.digest, js.digest, label);
                     assert.deepEqual(fromWasm.gap, js.gap, `${label} gap`);
                     assert.deepEqual(fallbacks, [], label);
-                    handovers += stops.length;
+                    handovers += handed.pixels > 0 ? 1 : 0;
                 }
             }
         }
         assert.ok(handovers > 500, `${handovers} hand-overs`);
 
-        // An image of four chunks: stop in each of them, and at the first pixel of the second.
+        // An image of four chunks: fill the histogram in each of them, and right at the end of the
+        // first.
         const photo = photoFixture('chunks', 1024, 1000, 0x5eed, 6);
         const colorsBy = async (chunks: number) =>
             (await countImageColors(photo.rgba.subarray(0, chunks * COLOR_PASS_CHUNK_PIXELS * 4)))
                 .length;
-        const stopsAt = new Set<number>();
         const photoCases = quantizeCases([photo]).filter((c) =>
             ['median-cut w64', 'median-cut auto 8', 'kmeans auto 8', 'map p30'].some(
                 (k) => c.key === `chunks ${k}`
@@ -792,17 +796,16 @@ test(
             (await countImageColors(photo.rgba)).length - 1,
         ]) {
             for (const c of photoCases) {
-                const { stops, kernels } = capped(real, cap);
+                const { handed, kernels } = capped(real, cap);
                 const { digest, gap } = await runQuantizeCase(c, {
                     wasm: new WasmColorPasses(kernels, (r) => assert.fail(r)),
                 });
                 const js = jsDigests.get(c.key) as Awaited<ReturnType<typeof runQuantizeCase>>;
                 assert.equal(digest, js.digest, `${c.key} cap ${cap}`);
                 assert.deepEqual(gap, js.gap, `${c.key} cap ${cap} gap`);
-                for (const stop of stops) stopsAt.add(Math.floor(stop / COLOR_PASS_CHUNK_PIXELS));
+                assert.ok(handed.pixels > 0, `${c.key} cap ${cap} handed pixels over`);
             }
         }
-        assert.deepEqual([...stopsAt].sort(), [0, 1, 2, 3]);
     }
 );
 
