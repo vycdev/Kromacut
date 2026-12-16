@@ -50,7 +50,11 @@ import type { ModelBuildSettings } from './modelBuild.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import { simulatePrintableFeatures, type PrintableFeatureSimulation } from './printableFeatures.ts';
 import { DEFAULT_EFFECTIVE_LINE_WIDTH, DEFAULT_PRINT_SETTINGS } from './printSettingsStorage.ts';
-import { DEFAULT_MAX_FILAMENTS_PER_LAYER, planRegionStacks } from './regionStacks.ts';
+import {
+    DEFAULT_MAX_FILAMENTS_PER_LAYER,
+    planRegionStacks,
+    type RegionStackPlanOptions,
+} from './regionStacks.ts';
 import {
     instructionHeadSchedule,
     instructionSwapPlan,
@@ -190,6 +194,21 @@ export interface AutoPaintPlanRequest {
     onOptimizerProgress?: (iteration: number, total: number, bestScore: number) => void;
 }
 
+/**
+ * Per-region stacks, or null when they can't be planned: the build then uses the shared stack.
+ * A planner error counts as can't, as in the app, whose worker run resolves to null on error.
+ */
+export function planRegionStacksOrShared(
+    options: RegionStackPlanOptions,
+    planner: (options: RegionStackPlanOptions) => RegionStackPlan | null = planRegionStacks
+): RegionStackPlan | null {
+    try {
+        return planner(options);
+    } catch {
+        return null;
+    }
+}
+
 /** Run Auto-paint and plan its build as the 3D panel's Apply does. */
 export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan {
     const { image, filtered, filaments, appearance, print, autoPaint } = request;
@@ -270,7 +289,7 @@ export function planAutoPaintBuild(request: AutoPaintPlanRequest): AutoPaintPlan
 
     let regionStackPlan: RegionStackPlan | null = null;
     if (autoPaint.regionStacks && !multiHeadRequested) {
-        regionStackPlan = planRegionStacks({
+        regionStackPlan = planRegionStacksOrShared({
             result: { finalStack: result.finalStack },
             filaments,
             alignment: autoPaint.flatPaint ? 'top' : 'bottom',
@@ -359,14 +378,16 @@ export function manualBuildState(
     print: HeadlessPrintSettings,
     stack: { colorOrder: number[]; colorSliceHeights: number[] }
 ): ThreeDControlsStateShape {
-    return singleHeadBuildSnapshot({
-        ...print,
-        paintMode: 'manual',
-        filaments: [],
-        colorOrder: stack.colorOrder,
-        colorSliceHeights: stack.colorSliceHeights,
-        filteredSwatches: filtered,
-    });
+    return applyFillerToBuild(
+        singleHeadBuildSnapshot({
+            ...print,
+            paintMode: 'manual',
+            filaments: [],
+            colorOrder: stack.colorOrder,
+            colorSliceHeights: stack.colorSliceHeights,
+            filteredSwatches: filtered,
+        })
+    );
 }
 
 /** The 3D view's props for a built state, as the app passes them. */
