@@ -11,23 +11,15 @@ import {
     SelectItem,
 } from '@/components/ui/select';
 import type { SmoothMeshingStrength } from '../types';
+import { useBuildSettings } from '../hooks/useBuildSettings';
+import { arePrintSettingsDefault, DEFAULT_EFFECTIVE_LINE_WIDTH } from '../lib/printSettingsStorage';
 import { InfoTip } from '@/components/ui/info-tip';
 import { cn } from '@/lib/utils';
 
 interface PrintSettingsCardProps {
-    layerHeight: number;
-    slicerFirstLayerHeight: number;
-    pixelSize: number;
-    effectiveLineWidth: number;
     modelSizeEstimate?: { width: number; height: number; depth: number } | null;
-    smoothMeshingStrength: SmoothMeshingStrength;
-    onLayerHeightChange: (v: number) => void;
-    onSlicerFirstLayerHeightChange: (v: number) => void;
-    onPixelSizeChange: (v: number) => void;
-    onEffectiveLineWidthChange: (v: number) => void;
-    onSmoothMeshingStrengthChange: (v: SmoothMeshingStrength) => void;
+    /** Print settings and the line width back to their defaults, with the color heights. */
     onReset: () => void;
-    allDefault?: boolean;
 }
 
 interface DraftNumberInput {
@@ -186,22 +178,31 @@ function DraftSettingField({
     );
 }
 
-export default function PrintSettingsCard({
-    layerHeight,
-    slicerFirstLayerHeight,
-    pixelSize,
-    effectiveLineWidth,
-    modelSizeEstimate,
-    smoothMeshingStrength,
-    onLayerHeightChange,
-    onSlicerFirstLayerHeightChange,
-    onPixelSizeChange,
-    onEffectiveLineWidthChange,
-    onSmoothMeshingStrengthChange,
-    onReset,
-    allDefault = false,
-}: PrintSettingsCardProps) {
+export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintSettingsCardProps) {
     const { t } = useTranslation('printing');
+    const { settings, actions } = useBuildSettings();
+    const {
+        layerHeight,
+        slicerFirstLayerHeight,
+        pixelSize,
+        ditherLineWidth: effectiveLineWidth,
+        smoothMeshingStrength,
+    } = settings;
+    const {
+        setLayerHeight: onLayerHeightChange,
+        setSlicerFirstLayerHeight: onSlicerFirstLayerHeightChange,
+        setPixelSize: onPixelSizeChange,
+        setDitherLineWidth: onEffectiveLineWidthChange,
+        setSmoothMeshingStrength: onSmoothMeshingStrengthChange,
+    } = actions;
+    const allDefault =
+        effectiveLineWidth === DEFAULT_EFFECTIVE_LINE_WIDTH &&
+        arePrintSettingsDefault({
+            layerHeight,
+            slicerFirstLayerHeight,
+            pixelSize,
+            smoothMeshingStrength,
+        });
     const idPrefix = useId();
     const [lineWidthDraft, setLineWidthDraft] = useState(() => effectiveLineWidth.toString());
     useEffect(() => {
@@ -306,7 +307,9 @@ export default function PrintSettingsCard({
                         testId="print-first-layer-height"
                         label={t('printSettingsCard.firstLayer')}
                         unit="mm"
-                        extraDescribedBy={firstLayerRaised ? `${idPrefix}-first-layer-raised` : undefined}
+                        extraDescribedBy={
+                            firstLayerRaised ? `${idPrefix}-first-layer-raised` : undefined
+                        }
                         input={firstLayerHeightInput}
                     />
                 </div>

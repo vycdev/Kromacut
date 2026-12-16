@@ -809,3 +809,50 @@ test('profile imports preserve profiles that differ only by filament brand', () 
         ['Brand A', 'Brand B']
     );
 });
+
+testWithStorage(
+    'profiles written by a newer build are saved back unchanged unless edited here',
+    (storage) => {
+        const newer = {
+            ...makeProfile({
+                id: 'from-newer-build',
+                name: 'Newer',
+                filaments: [{ id: 'n1', color: '#ffffff', td: 0.4 }],
+            }),
+            version: CURRENT_PROFILE_VERSION + 1,
+            futureField: { kept: true },
+        };
+        const newerAppearance = makeProfile({
+            id: 'newer-appearance',
+            name: 'Newer appearance',
+            filaments: [{ id: 'a1', color: '#000000', td: 0.1 }],
+            appearance: { ...makeAppearance('proof'), schemaVersion: 2 } as never,
+        });
+        const current = makeProfile({
+            id: 'current',
+            name: 'Current',
+            filaments: [{ id: 'c1', color: '#ff0000', td: 0.3 }],
+        });
+        storage.setItem(PROFILES_KEY, JSON.stringify([newer, newerAppearance, current]));
+
+        const loaded = loadProfiles();
+        assert.equal(loaded.length, 3);
+        // Renaming another profile saves the whole list; the newer records stay as stored.
+        assert.equal(saveProfilesToStorage(renameProfile(loaded, 'current', 'Renamed')), true);
+        const saved = JSON.parse(storage.getItem(PROFILES_KEY)!);
+        assert.deepEqual(saved[0], newer);
+        assert.deepEqual(saved[1], newerAppearance);
+        assert.equal(saved[2].name, 'Renamed');
+
+        // A profile edited in this build is saved in this build's format.
+        const reloaded = loadProfiles();
+        assert.equal(
+            saveProfilesToStorage(renameProfile(reloaded, 'from-newer-build', 'Edited')),
+            true
+        );
+        const edited = JSON.parse(storage.getItem(PROFILES_KEY)!)[0];
+        assert.equal(edited.name, 'Edited');
+        assert.equal(edited.version, CURRENT_PROFILE_VERSION);
+        assert.equal(edited.futureField, undefined);
+    }
+);

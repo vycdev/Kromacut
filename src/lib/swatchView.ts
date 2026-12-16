@@ -7,6 +7,8 @@
  * came from a quantize, an import, or a reload.
  */
 import { rgbToHsl } from './color.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
+import { readJsonStorage, writeJsonStorage } from './storedPreference.ts';
 
 export type SwatchSort = 'share' | 'hue';
 export type SwatchLayout = 'grid' | 'list';
@@ -16,7 +18,7 @@ export interface SwatchViewPrefs {
     layout: SwatchLayout;
 }
 
-export const SWATCH_VIEW_STORAGE_KEY = 'kromacut.ui.imageColors.v1';
+export const SWATCH_VIEW_STORAGE_KEY = STORAGE_KEYS.imageColorsView;
 export const DEFAULT_SWATCH_VIEW: SwatchViewPrefs = { sort: 'share', layout: 'grid' };
 
 export interface ViewSwatch {
@@ -133,28 +135,16 @@ export function formatShare(share: number, locale?: string): string {
 }
 
 export function loadSwatchViewPrefs(): SwatchViewPrefs {
-    try {
-        const raw = localStorage.getItem(SWATCH_VIEW_STORAGE_KEY);
-        if (!raw) return { ...DEFAULT_SWATCH_VIEW };
-        const parsed: unknown = JSON.parse(raw);
-        if (typeof parsed !== 'object' || parsed === null) return { ...DEFAULT_SWATCH_VIEW };
-        const { sort, layout } = parsed as Record<string, unknown>;
-        return {
-            sort: sort === 'share' || sort === 'hue' ? sort : DEFAULT_SWATCH_VIEW.sort,
-            layout: layout === 'grid' || layout === 'list' ? layout : DEFAULT_SWATCH_VIEW.layout,
-        };
-    } catch {
-        return { ...DEFAULT_SWATCH_VIEW };
-    }
+    const parsed = readJsonStorage(SWATCH_VIEW_STORAGE_KEY);
+    if (typeof parsed !== 'object' || parsed === null) return { ...DEFAULT_SWATCH_VIEW };
+    const { sort, layout } = parsed as Record<string, unknown>;
+    return {
+        sort: sort === 'share' || sort === 'hue' ? sort : DEFAULT_SWATCH_VIEW.sort,
+        layout: layout === 'grid' || layout === 'list' ? layout : DEFAULT_SWATCH_VIEW.layout,
+    };
 }
 
 export function saveSwatchViewPrefs(prefs: SwatchViewPrefs): void {
-    try {
-        localStorage.setItem(
-            SWATCH_VIEW_STORAGE_KEY,
-            JSON.stringify({ sort: prefs.sort, layout: prefs.layout })
-        );
-    } catch {
-        // Storage unavailable; the panel keeps the choice for this session.
-    }
+    // Storage unavailable: the panel keeps the choice for this session.
+    writeJsonStorage(SWATCH_VIEW_STORAGE_KEY, { sort: prefs.sort, layout: prefs.layout });
 }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { uploadStripesPng } from './helpers/testImages';
+import { STORAGE_KEYS, storedAutoPaint } from './helpers/appStorage';
 import { initAppStorage, openAutoPaintTab } from './helpers/workspace';
 
 declare global {
@@ -32,10 +33,10 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
     test(`@smoke multi-head ${outcome} preserves requested settings across reload`, async ({
         page,
     }) => {
-        await page.addInitScript((outcome) => {
-            if (!localStorage.getItem('kromacut.autopaint.v1')) {
+        await page.addInitScript(({ outcome, key }) => {
+            if (!localStorage.getItem(key)) {
                 localStorage.setItem(
-                    'kromacut.autopaint.v1',
+                    key,
                     JSON.stringify({
                         schemaVersion: 2,
                         paintMode: 'autopaint',
@@ -105,7 +106,7 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
                     };
                 }
             };
-        }, outcome);
+        }, { outcome, key: STORAGE_KEYS.autoPaint });
         await page.goto('/app');
         await uploadStripesPng(
             page,
@@ -121,9 +122,7 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
         await page.locator('#multi-head-color-mode').click();
         await page.getByRole('option', { name: 'Color-based (per-hue)', exact: true }).click();
         await expect
-            .poll(() =>
-                page.evaluate(() => JSON.parse(localStorage.getItem('kromacut.autopaint.v1')!))
-            )
+            .poll(() => storedAutoPaint(page))
             .toMatchObject({ multiHeadColorMode: 'color' });
         const build = page.getByTestId('build-3d-model');
         await expect(build).toBeEnabled();
@@ -188,9 +187,7 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
         await expect(page.getByTestId('download-stl')).toBeVisible();
         await page.keyboard.press('Escape');
         await expect
-            .poll(() =>
-                page.evaluate(() => JSON.parse(localStorage.getItem('kromacut.autopaint.v1')!))
-            )
+            .poll(() => storedAutoPaint(page))
             .toMatchObject({
                 multiHeadMode: true,
                 multiHeadCount: 5,
@@ -215,7 +212,7 @@ async function loadRoutedMultiHeadImage(page: Page) {
     await initAppStorage(page, {
         clearStorage: false,
         storage: {
-            'kromacut.autopaint.v1': {
+            [STORAGE_KEYS.autoPaint]: {
                 schemaVersion: 2,
                 paintMode: 'autopaint',
                 filaments: [

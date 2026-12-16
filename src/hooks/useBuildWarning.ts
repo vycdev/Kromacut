@@ -13,7 +13,6 @@ export interface BuildWarning {
 export interface UseBuildWarningOptions {
     imageSrc?: string | null;
     imageCanvas?: HTMLCanvasElement | null;
-    initialState?: Partial<ThreeDControlsStateShape> | null;
 }
 
 const INITIAL_THREE_D_STATE: ThreeDControlsStateShape = {
@@ -41,21 +40,15 @@ function clearLastBuiltMeshRef() {
     (window as unknown as { __KROMACUT_LAST_MESH?: unknown }).__KROMACUT_LAST_MESH = undefined;
 }
 
-export function useBuildWarning({ imageSrc, imageCanvas, initialState }: UseBuildWarningOptions) {
+export function useBuildWarning({ imageSrc, imageCanvas }: UseBuildWarningOptions) {
     const [buildWarning, setBuildWarning] = useState<BuildWarning | null>(null);
     const [isBuildStarting, setIsBuildStarting] = useState(false);
     const pendingBuildFrameRef = useRef<number | null>(null);
-    const [threeDState, setThreeDState] = useState<ThreeDControlsStateShape>(() =>
-        createInitialThreeDState(initialState)
-    );
-    const workingSettingsRef = useRef<Partial<ThreeDControlsStateShape>>({});
-    const handleThreeDSettingsChange = useCallback(
-        (settings: Partial<ThreeDControlsStateShape>) => {
-            workingSettingsRef.current = { ...workingSettingsRef.current, ...settings };
-            setThreeDState((current) => ({ ...current, ...settings }));
-        },
-        []
-    );
+    /**
+     * The last build request applied, kept after the built model is cleared: the manual color
+     * heights it carries restore the 3D controls when they remount.
+     */
+    const [lastBuildRequest, setLastBuildRequest] = useState<ThreeDControlsStateShape | null>(null);
     const [threeDBuildSignal, setThreeDBuildSignal] = useState(0);
     const [builtThreeDState, setBuiltThreeDState] = useState<ThreeDControlsStateShape | null>(null);
     const builtFlatPaint =
@@ -76,8 +69,8 @@ export function useBuildWarning({ imageSrc, imageCanvas, initialState }: UseBuil
     // Apply state without warning (used after user confirms, or when no warning needed)
     const applyThreeDState = useCallback((s: ThreeDControlsStateShape) => {
         // A built snapshot can describe an older request or disable routing after
-        // fallback. Persist the current controls, while preview/export retain s.
-        setThreeDState({ ...s, ...workingSettingsRef.current });
+        // fallback. The current settings stay in the settings store, while preview/export retain s.
+        setLastBuildRequest(s);
         // The previous mesh stays in the scene until ThreeDView starts the new build.
         // Export must not pair it with the settings published here.
         clearLastBuiltMeshRef();
@@ -194,13 +187,13 @@ export function useBuildWarning({ imageSrc, imageCanvas, initialState }: UseBuil
         setIsBuildStarting(false);
     }, []);
 
-    const restoreThreeDSettings = useCallback((settings: Partial<ThreeDControlsStateShape>) => {
+    /** Forgets the built model and the last build request, as an opened project starts fresh. */
+    const resetBuild = useCallback(() => {
         if (pendingBuildFrameRef.current !== null) {
             window.cancelAnimationFrame(pendingBuildFrameRef.current);
             pendingBuildFrameRef.current = null;
         }
-        workingSettingsRef.current = settings;
-        setThreeDState(createInitialThreeDState(settings));
+        setLastBuildRequest(null);
         setBuildWarning(null);
         setIsBuildStarting(false);
         setBuiltThreeDState(null);
@@ -208,9 +201,8 @@ export function useBuildWarning({ imageSrc, imageCanvas, initialState }: UseBuil
     }, []);
 
     return {
-        threeDState,
-        handleThreeDSettingsChange,
-        restoreThreeDSettings,
+        lastBuildRequest,
+        resetBuild,
         threeDBuildSignal,
         builtThreeDState,
         builtFlatPaint,

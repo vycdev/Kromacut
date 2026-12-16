@@ -1,6 +1,8 @@
 import type { PreviewColorMode, PreviewRenderMode } from '../types';
+import { STORAGE_KEYS } from './storageKeys.ts';
+import { createEnumPreference } from './storedPreference.ts';
 
-export const PREVIEW_RENDER_MODE_STORAGE_KEY = 'kromacut:3d-preview-mode';
+export const PREVIEW_RENDER_MODE_STORAGE_KEY = STORAGE_KEYS.previewRenderMode;
 
 export function isPreviewRenderMode(value: unknown): value is PreviewRenderMode {
     return (
@@ -11,42 +13,25 @@ export function isPreviewRenderMode(value: unknown): value is PreviewRenderMode 
     );
 }
 
-export function loadPreviewRenderMode(): PreviewRenderMode {
-    try {
-        const stored = localStorage.getItem(PREVIEW_RENDER_MODE_STORAGE_KEY);
-        return isPreviewRenderMode(stored) ? stored : 'shaded';
-    } catch {
-        return 'shaded';
-    }
-}
+// The in-memory preview state remains usable when storage is unavailable.
+const renderMode = createEnumPreference(
+    PREVIEW_RENDER_MODE_STORAGE_KEY,
+    isPreviewRenderMode,
+    'shaded'
+);
+export const loadPreviewRenderMode = (): PreviewRenderMode => renderMode.load();
+export const savePreviewRenderMode = (mode: PreviewRenderMode): void => renderMode.save(mode);
 
-export function savePreviewRenderMode(mode: PreviewRenderMode): void {
-    try {
-        localStorage.setItem(PREVIEW_RENDER_MODE_STORAGE_KEY, mode);
-    } catch {
-        // The in-memory preview state remains usable when storage is unavailable.
-    }
-}
-
-export const PREVIEW_COLOR_MODE_STORAGE_KEY = 'kromacut:3d-preview-color-mode';
+export const PREVIEW_COLOR_MODE_STORAGE_KEY = STORAGE_KEYS.previewColorMode;
 
 export function isPreviewColorMode(value: unknown): value is PreviewColorMode {
     return value === 'simulated' || value === 'physical';
 }
 
-export function loadPreviewColorMode(): PreviewColorMode {
-    try {
-        const stored = localStorage.getItem(PREVIEW_COLOR_MODE_STORAGE_KEY);
-        return isPreviewColorMode(stored) ? stored : 'simulated';
-    } catch {
-        return 'simulated';
-    }
-}
-
-export function savePreviewColorMode(mode: PreviewColorMode): void {
-    try {
-        localStorage.setItem(PREVIEW_COLOR_MODE_STORAGE_KEY, mode);
-    } catch {
-        // The in-memory preview state remains usable when storage is unavailable.
-    }
-}
+const colorMode = createEnumPreference(
+    PREVIEW_COLOR_MODE_STORAGE_KEY,
+    isPreviewColorMode,
+    'simulated'
+);
+export const loadPreviewColorMode = (): PreviewColorMode => colorMode.load();
+export const savePreviewColorMode = (mode: PreviewColorMode): void => colorMode.save(mode);

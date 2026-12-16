@@ -9,6 +9,7 @@ import {
     parse3mfMeshXml,
     read3mfModelXml,
 } from './helpers/model3d';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 import { currentSize, testAssetPath, TWO_COLOR_PROFILE_PATH } from './helpers/workspace';
 
 type Reads = { bitmaps: number; closes: number; images: number };
@@ -20,10 +21,10 @@ type Build = {
 type Diagnostics = { lastBuild?: Build; buildHistory: Build[] };
 
 async function prepare(page: Page, fallback = false) {
-    await page.addInitScript((fallback) => {
+    await page.addInitScript(({ fallback, key }) => {
         localStorage.clear();
         localStorage.setItem(
-            'kromacut.autopaint.v1',
+            key,
             JSON.stringify({ schemaVersion: 2, filaments: [], paintMode: 'manual' })
         );
         localStorage.setItem(
@@ -65,7 +66,7 @@ async function prepare(page: Page, fallback = false) {
                 return image;
             }) as typeof createImageBitmap;
         }
-    }, fallback);
+    }, { fallback, key: STORAGE_KEYS.autoPaint });
     await page.goto('/app');
 }
 

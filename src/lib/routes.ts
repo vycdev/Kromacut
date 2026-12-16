@@ -1,3 +1,6 @@
+import { STORAGE_KEYS } from './storageKeys.ts';
+import { readStorage, writeStorage } from './storedPreference.ts';
+
 export const LANDING_PATH = '/';
 export const APP_PATH = '/app';
 export const DOCS_PATH = '/docs';
@@ -5,7 +8,7 @@ export const PRIVACY_PATH = '/privacy';
 export const TERMS_PATH = '/terms';
 export const AWARDS_PATH = '/awards';
 
-export const HAS_LAUNCHED_STORAGE_KEY = 'kromacut.has-launched.v1';
+export const HAS_LAUNCHED_STORAGE_KEY = STORAGE_KEYS.hasLaunched;
 
 export type AppRoute = 'landing' | 'app' | 'docs' | 'privacy' | 'terms' | 'awards' | 'not-found';
 
@@ -66,19 +69,12 @@ export function isCrawlerUserAgent(userAgent: string): boolean {
 }
 
 export function hasLaunched(): boolean {
-    try {
-        return window.localStorage.getItem(HAS_LAUNCHED_STORAGE_KEY) === 'v1';
-    } catch {
-        return false;
-    }
+    return readStorage(HAS_LAUNCHED_STORAGE_KEY) === 'v1';
 }
 
 export function markLaunched(): void {
-    try {
-        window.localStorage.setItem(HAS_LAUNCHED_STORAGE_KEY, 'v1');
-    } catch {
-        // A blocked storage area should not prevent the app from opening.
-    }
+    // A blocked storage area does not prevent the app from opening.
+    writeStorage(HAS_LAUNCHED_STORAGE_KEY, 'v1');
 }
 
 export function shouldRedirectHomeToApp(

@@ -7,6 +7,8 @@ import {
     loadPrintSettingsFromStorage,
     savePrintSettingsToStorage,
     PRINT_SETTINGS_STORAGE_KEY,
+    PRINT_SETTINGS_VERSION,
+    printSettingsRecord,
 } from '../src/lib/printSettingsStorage.ts';
 
 test('print settings are default only when Smooth Meshing is also at its default', () => {
@@ -76,4 +78,67 @@ test('saved smoothing strengths round-trip and the old toggle migrates without c
         if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
         else Reflect.deleteProperty(globalThis, 'window');
     }
+});
+
+function withWindowStorage(run: (data: Map<string, string>) => void) {
+    const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+    const data = new Map<string, string>();
+    Object.defineProperty(globalThis, 'window', {
+        configurable: true,
+        value: {
+            localStorage: {
+                getItem: (key: string) => data.get(key) ?? null,
+                setItem: (key: string, value: string) => data.set(key, value),
+            },
+        },
+    });
+    try {
+        run(data);
+    } finally {
+        if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+        else Reflect.deleteProperty(globalThis, 'window');
+    }
+}
+
+test('print settings are saved with a version, and unversioned records read unchanged', () => {
+    withWindowStorage((data) => {
+        const unversioned = {
+            layerHeight: 0.08,
+            slicerFirstLayerHeight: 0.24,
+            pixelSize: 0.3,
+            smoothMeshingStrength: 'minimal',
+        } as const;
+        data.set(PRINT_SETTINGS_STORAGE_KEY, JSON.stringify(unversioned));
+        assert.deepEqual(loadPrintSettingsFromStorage(), unversioned);
+
+        savePrintSettingsToStorage(unversioned);
+        const saved = JSON.parse(data.get(PRINT_SETTINGS_STORAGE_KEY)!);
+        assert.deepEqual(saved, { version: PRINT_SETTINGS_VERSION, ...unversioned });
+        assert.deepEqual(loadPrintSettingsFromStorage(), unversioned);
+    });
+});
+
+test("a newer build's print settings keep their version and unknown fields when saved", () => {
+    withWindowStorage((data) => {
+        const newer = {
+            version: PRINT_SETTINGS_VERSION + 1,
+            layerHeight: 0.16,
+            slicerFirstLayerHeight: 0.2,
+            pixelSize: 0.1,
+            smoothMeshingStrength: 'none',
+            nozzleDiameter: 0.6,
+        };
+        data.set(PRINT_SETTINGS_STORAGE_KEY, JSON.stringify(newer));
+        const loaded = loadPrintSettingsFromStorage();
+        assert.equal(loaded?.layerHeight, 0.16);
+        savePrintSettingsToStorage({ ...loaded!, layerHeight: 0.2 });
+        assert.deepEqual(JSON.parse(data.get(PRINT_SETTINGS_STORAGE_KEY)!), {
+            ...newer,
+            layerHeight: 0.2,
+        });
+    });
+    // An older or unreadable record is replaced by the current one.
+    const current = printSettingsRecord({ ...DEFAULT_PRINT_SETTINGS }, '{"version":0,"old":1}');
+    assert.deepEqual(current, { version: PRINT_SETTINGS_VERSION, ...DEFAULT_PRINT_SETTINGS });
+    assert.deepEqual(printSettingsRecord({ ...DEFAULT_PRINT_SETTINGS }, '{bad'), current);
 });

@@ -3,7 +3,12 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import JSZip from 'jszip';
 import type { StackMatrixCalibrationV1 } from '../../src/lib/appearanceProfile';
-import { storedProfiles, writeStoredProfilesText } from './helpers/appStorage';
+import {
+    STORAGE_KEYS,
+    storedAutoPaint,
+    storedProfiles,
+    writeStoredProfilesText,
+} from './helpers/appStorage';
 import {
     importFilamentProfile,
     initAppStorage,
@@ -141,7 +146,7 @@ test('@smoke @matrix New Stack Matrices use live print heights while saved matri
     await initAppStorage(page, {
         onceKey: 'stack-matrix-settings-seeded',
         storage: {
-            'kromacut.autopaint.v1': {
+            [STORAGE_KEYS.autoPaint]: {
                 schemaVersion: 2,
                 filaments: [],
                 calibrationLayerHeight: 0.12,
@@ -199,13 +204,7 @@ test('@smoke @matrix New Stack Matrices use live print heights while saved matri
     await dialog.getByRole('button', { name: 'New matrix', exact: true }).click();
     await expectNewMatrixHeights(dialog, 0.1, 0.2);
     // Retaining the old HD-wedge preference must not leak it back into Matrix.
-    expect(
-        await page.evaluate(
-            () =>
-                JSON.parse(localStorage.getItem('kromacut.autopaint.v1') ?? '{}')
-                    .calibrationLayerHeight
-        )
-    ).toBe(0.12);
+    expect((await storedAutoPaint(page)).calibrationLayerHeight).toBe(0.12);
 });
 
 test('@smoke @matrix adaptive thickness, swap budget, and completed history survive the worker and saved-profile round trip', async ({

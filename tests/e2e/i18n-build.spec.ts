@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { SUPPORTED_LANGUAGES } from '../../src/lib/languagePreferences';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 import { requirePlaywrightConfig } from './helpers/playwrightConfig';
 
 requirePlaywrightConfig('playwright.i18n-build.config.ts', 'test:e2e:i18n:build');
@@ -130,17 +131,17 @@ test('the static 404 recovers a stored language without booting the workspace', 
     page.on('request', (request) => {
         if (request.resourceType() === 'script') scripts.push(request.url());
     });
-    await page.addInitScript(() => {
-        localStorage.setItem('kromacut.language.v1', 'pt-PT');
-        localStorage.setItem('kromacut.autopaint.v1', 'preserve-this-profile');
-    });
+    await page.addInitScript((keys) => {
+        localStorage.setItem(keys.language, 'pt-PT');
+        localStorage.setItem(keys.autoPaint, 'preserve-this-profile');
+    }, STORAGE_KEYS);
     const messages = await catalog('pt-PT', 'public');
     const response = await page.goto('/this-missing-localized-page');
     expect(response?.status()).toBe(404);
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-PT');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(messages.notFound.heading);
     expect(scripts).toEqual([]);
-    expect(await page.evaluate(() => localStorage.getItem('kromacut.autopaint.v1'))).toBe(
+    expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.autoPaint)).toBe(
         'preserve-this-profile'
     );
     await expect(page).toHaveURL(/\/this-missing-localized-page$/);

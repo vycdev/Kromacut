@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import JSZip from 'jszip';
 import { collectPageErrors, initAppStorage, openAutoPaintTab } from './helpers/workspace';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
 const AUTO_PAINT_STATE = {
     schemaVersion: 2,
@@ -23,7 +24,7 @@ test('@smoke multi-head calibration batches HD wedges and caps the Stack Matrix 
     page,
 }) => {
     const errors = collectPageErrors(page);
-    await initAppStorage(page, { storage: { 'kromacut.autopaint.v1': AUTO_PAINT_STATE } });
+    await initAppStorage(page, { storage: { [STORAGE_KEYS.autoPaint]: AUTO_PAINT_STATE } });
     await page.goto('/app');
     await expect(page.getByTestId('image-file-input')).toBeAttached();
     await openAutoPaintTab(page);
