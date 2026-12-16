@@ -1210,3 +1210,43 @@ test(
         assert.equal(used.lookups, 0);
     }
 );
+
+test(
+    'Median Cut above its one-pass sort limit gives the same image as JavaScript',
+    { skip },
+    async () => {
+        // More colors than the kernel's one-pass sort takes (3 << 19), so it sorts through one
+        // scratch array; at most MEDIAN_CUT_MAX_COLORS, so it still runs in WebAssembly.
+        const fixture = distinctColors((3 << 19) + 50_000);
+        assert.ok((3 << 19) + 50_000 <= MEDIAN_CUT_MAX_COLORS);
+        const real = await instantiate('median-cut-large');
+        for (const weight of [2, 16, 128, 256]) {
+            const js = imageOf(fixture);
+            await medianCutImageData(js, weight);
+            const { used, kernels } = counting(real);
+            const fallbacks: string[] = [];
+            const fromWasm = imageOf(fixture);
+            await medianCutImageData(fromWasm, weight, {
+                wasm: new WasmColorPasses(kernels, (r) => fallbacks.push(r)),
+            });
+            assert.ok(Buffer.from(fromWasm.data).equals(Buffer.from(js.data)), `w${weight}`);
+            assert.equal(used.medianCuts, 1, `w${weight}`);
+            assert.deepEqual(fallbacks, [], `w${weight}`);
+        }
+        // A photo in that range, with uneven pixel counts and transparency.
+        const photo = photoFixture('large photo', 2048, 1536, 0x51ee, 24);
+        const colors = (await countImageColors(photo.rgba)).length;
+        assert.ok(colors > 3 << 19 && colors <= MEDIAN_CUT_MAX_COLORS, `${colors} colors`);
+        const js = imageOf(photo);
+        await medianCutImageData(js, 128);
+        const { used, kernels } = counting(real);
+        const fromWasm = imageOf(photo);
+        await medianCutImageData(fromWasm, 128, { wasm: new WasmColorPasses(kernels) });
+        assert.ok(Buffer.from(fromWasm.data).equals(Buffer.from(js.data)), 'photo');
+        assert.equal(used.medianCuts, 1);
+        assert.ok(
+            real.memory.buffer.byteLength <= 40 * 2 ** 20,
+            `${real.memory.buffer.byteLength} bytes of WebAssembly memory`
+        );
+    }
+);
