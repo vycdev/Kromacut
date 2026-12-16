@@ -125,9 +125,12 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await expect(page.getByTestId('model-outdated-dot')).toHaveCount(0);
     await expect(page.getByTestId('preview-view-model')).toHaveAttribute('data-state', 'active');
 
-    // A new Auto-paint result does not pull the user away from the model.
+    // A new Auto-paint result does not pull the user away from the model. Typed key by key,
+    // the decimal point survives the "0." step.
     const maxHeight = page.getByTestId('autopaint-max-height');
-    await maxHeight.fill('0.6');
+    await maxHeight.fill('');
+    await maxHeight.pressSequentially('0.6');
+    await expect(maxHeight).toHaveValue('0.6');
     await maxHeight.blur();
     await expect(page.getByTestId('model-outdated-chip')).toBeVisible({ timeout: 90_000 });
     await expect(page.getByTestId('preview-view-model')).toHaveAttribute('data-state', 'active');

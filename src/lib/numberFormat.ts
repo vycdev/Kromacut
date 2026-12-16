@@ -26,15 +26,20 @@ export function formatFixed(value: number, digits: number, language?: string): s
     return format.format(value);
 }
 
+/** The decimal separator of `language`: "." in English, "," in German. */
+export function decimalSeparator(language?: string): string {
+    try {
+        return (
+            new Intl.NumberFormat(language).formatToParts(1.5).find((p) => p.type === 'decimal')
+                ?.value ?? '.'
+        );
+    } catch {
+        return '.';
+    }
+}
+
 /** Rewrites a canonical "0.42" in the decimal style of `language` ("0,42" in German). */
 export function localizeDecimal(text: string, language?: string): string {
-    let separator = '.';
-    try {
-        separator =
-            new Intl.NumberFormat(language).formatToParts(1.5).find((p) => p.type === 'decimal')
-                ?.value ?? '.';
-    } catch {
-        // Unknown language: keep the period.
-    }
+    const separator = decimalSeparator(language);
     return separator === '.' ? text : text.replace('.', separator);
 }

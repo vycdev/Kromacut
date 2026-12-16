@@ -1106,8 +1106,9 @@ export default function ThreeDControls({
                     onFinished={onDesktopFileFinished}
                 />
             )}
-            {/* Apply button */}
-            <div className="sticky -top-4 z-20 -mx-4 -mt-4 px-4 pt-4 pb-2 bg-card border-b border-border flex flex-col gap-2">
+            {/* Apply button. It stays in view while the settings scroll, except on a short screen,
+            where it would cover most of the room left for them. */}
+            <div className="sticky [@media(max-height:560px)]:static -top-4 z-20 -mx-4 -mt-4 px-4 pt-4 pb-2 bg-card border-b border-border flex flex-col gap-2">
                 <Button
                     onClick={
                         paintMode === 'autopaint' && isAwaitingStart ? startAutoPaint : handleApply

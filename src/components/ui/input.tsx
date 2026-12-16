@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
+import { decimalSeparator } from '@/lib/numberFormat';
 
 const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
     ({ className, type, ...props }, ref) => {
@@ -20,20 +21,15 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
 );
 Input.displayName = 'Input';
 
-/** The app language's decimal separator, such as "." in English and "," in German. */
-function decimalSeparator(language: string | undefined): string {
-    try {
-        return (
-            new Intl.NumberFormat(language).formatToParts(1.5).find((p) => p.type === 'decimal')
-                ?.value ?? '.'
-        );
-    } catch {
-        return '.';
-    }
-}
-
 /** Both "." and "," are read as the decimal point, so either keyboard habit works. */
 const toCanonical = (text: string) => text.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');
+
+/** A whole number or a decimal, possibly still being typed ("0." or ".5"); "" clears the field. */
+const isNumberText = (text: string) => text === '' || /^[-+]?(\d+\.?\d*|\.\d+)$/.test(text);
+
+/** Compares field texts by the number they mean, so "0.50" and "0.5" match. */
+const sameNumber = (a: string, b: string) =>
+    a.trim() === '' || b.trim() === '' ? a.trim() === b.trim() : Number(a) === Number(b);
 
 /** Gives a handler the same event, with the field's value in canonical "0.42" form. */
 function withValue<E extends React.SyntheticEvent<HTMLInputElement>>(event: E, value: string): E {
@@ -56,6 +52,10 @@ function withValue<E extends React.SyntheticEvent<HTMLInputElement>>(event: E, v
  * 0,42 in German) instead of following the operating system region, as a browser number field
  * does. Its handlers still read `event.target.value` in canonical "0.42" form, and `value` takes
  * that form too. Arrow keys step by `step` within `min` and `max`, like a number field.
+ *
+ * While someone types, the field keeps their text ("0," on the way to "0,6") and passes on only
+ * text that reads as a number. A new `value` from the parent replaces the text unless it means
+ * the same number. On blur the field shows `value` again.
  */
 const NumberInput = React.forwardRef<HTMLInputElement, React.ComponentProps<'input'>>(
     ({ className, value, onChange, onBlur, onKeyDown, min, max, step, ...props }, ref) => {
@@ -63,6 +63,12 @@ const NumberInput = React.forwardRef<HTMLInputElement, React.ComponentProps<'inp
         const separator = decimalSeparator(i18n.resolvedLanguage);
         const canonical = value === undefined || value === null ? '' : String(value);
         const shown = separator === '.' ? canonical : canonical.replace('.', separator);
+        const [draft, setDraft] = React.useState<string | null>(null);
+        const [seen, setSeen] = React.useState(canonical);
+        if (seen !== canonical) {
+            setSeen(canonical);
+            if (draft !== null && !sameNumber(toCanonical(draft), canonical)) setDraft(null);
+        }
         const numeric = Number(canonical);
         const stepBy = (direction: 1 | -1, event: React.KeyboardEvent<HTMLInputElement>) => {
             const size = Number(step) > 0 ? Number(step) : 1;
@@ -71,6 +77,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, React.ComponentProps<'inp
             let next = Math.round((start + direction * size) / size) * size;
             if (min !== undefined && min !== '') next = Math.max(Number(min), next);
             if (max !== undefined && max !== '') next = Math.min(Number(max), next);
+            setDraft(null);
             onChange?.(
                 withValue(
                     event as unknown as React.ChangeEvent<HTMLInputElement>,
@@ -94,13 +101,18 @@ const NumberInput = React.forwardRef<HTMLInputElement, React.ComponentProps<'inp
                     className
                 )}
                 ref={ref}
-                value={shown}
-                onChange={(event) =>
-                    onChange?.(withValue(event, toCanonical(event.currentTarget.value)))
-                }
-                onBlur={(event) =>
-                    onBlur?.(withValue(event, toCanonical(event.currentTarget.value)))
-                }
+                value={draft ?? shown}
+                onChange={(event) => {
+                    const text = event.currentTarget.value;
+                    setDraft(text);
+                    const typed = toCanonical(text);
+                    if (isNumberText(typed)) onChange?.(withValue(event, typed));
+                }}
+                onBlur={(event) => {
+                    const typed = toCanonical(event.currentTarget.value);
+                    setDraft(null);
+                    onBlur?.(withValue(event, isNumberText(typed) ? typed : canonical));
+                }}
                 onKeyDown={(event) => {
                     if (
                         (event.key === 'ArrowUp' || event.key === 'ArrowDown') &&
@@ -110,7 +122,8 @@ const NumberInput = React.forwardRef<HTMLInputElement, React.ComponentProps<'inp
                         event.preventDefault();
                         stepBy(event.key === 'ArrowUp' ? 1 : -1, event);
                     }
-                    onKeyDown?.(withValue(event, toCanonical(event.currentTarget.value)));
+                    const typed = toCanonical(event.currentTarget.value);
+                    onKeyDown?.(withValue(event, isNumberText(typed) ? typed : canonical));
                 }}
                 {...props}
             />

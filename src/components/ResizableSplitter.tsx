@@ -69,7 +69,8 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
         <div
             ref={containerRef}
             // On phones the panes stack: the second (the canvas) on top, the first scrolling below.
-            className={`flex h-full w-full overflow-hidden max-sm:flex-col-reverse ${className}`}
+            // On a short screen the first pane keeps a usable height and the whole stack scrolls.
+            className={`flex h-full w-full overflow-hidden max-sm:flex-col max-sm:overflow-y-auto ${className}`}
             style={
                 {
                     height: '100%',
@@ -77,7 +78,7 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
                 } as React.CSSProperties
             }
         >
-            <div className="flex flex-col min-h-0 flex-shrink-0 overflow-hidden basis-(--left-width) max-sm:flex-1 max-sm:shrink max-sm:basis-auto">
+            <div className="flex flex-col min-h-0 flex-shrink-0 overflow-hidden basis-(--left-width) max-sm:flex-1 max-sm:shrink max-sm:basis-auto max-sm:min-h-80">
                 {children[0]}
             </div>
             <Separator
@@ -86,7 +87,7 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
                 className="bg-border hover:bg-primary cursor-col-resize transition-colors flex-shrink-0 w-2 max-sm:hidden"
                 onMouseDown={handleMouseDown}
             />
-            <div className="overflow-hidden min-w-0 h-full flex-1 max-sm:h-[45dvh] max-sm:flex-none max-sm:border-b max-sm:border-border">
+            <div className="overflow-hidden min-w-0 h-full flex-1 max-sm:order-first max-sm:h-[45dvh] max-sm:flex-none max-sm:border-b max-sm:border-border">
                 {children[1]}
             </div>
         </div>
