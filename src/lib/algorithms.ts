@@ -104,12 +104,12 @@ async function wasmHistogramAsync(
     d: Uint8ClampedArray,
     onProgress: ((frac: number) => void) | undefined,
     wasm: WasmColorPasses | undefined,
-    maxColors?: number
+    handOver?: boolean
 ): Promise<{ keys: Uint32Array; counts: Uint32Array } | null> {
     const kernels = wasm?.kernels;
     if (!kernels || d.length % 4 !== 0) return null;
     try {
-        const histogram = await wasmColorHistogram(kernels, d, passTick(onProgress), maxColors);
+        const histogram = await wasmColorHistogram(kernels, d, passTick(onProgress), handOver);
         if (histogram) onProgress?.(1);
         return histogram;
     } catch (error) {
@@ -1429,12 +1429,7 @@ export async function mapImageToPalette(
     // Stop at the first color past the kernel's: the single JavaScript pass costs about as much as
     // finishing the count, and much less than a count that turns out to have more colors than any
     // lookup takes, which an image whose colors show up late can only tell at the end.
-    const histogram = await wasmHistogramAsync(
-        d,
-        (f) => progress(f * 0.4),
-        wasm,
-        COLOR_PASS_MAX_COLORS
-    );
+    const histogram = await wasmHistogramAsync(d, (f) => progress(f * 0.4), wasm, false);
     if (histogram && wasm) {
         const { keys, counts } = histogram;
         const values = new Uint32Array(keys.length);

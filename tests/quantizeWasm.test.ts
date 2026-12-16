@@ -708,9 +708,6 @@ function capped(real: ColorPassWasm, cap: number) {
         missesPtr() {
             return this.#real.missesPtr!();
         }
-        get colors() {
-            return this.#counts.size;
-        }
         add(pixels: number) {
             const px = new Uint8Array(real.memory.buffer, this.chunkPtr(), pixels * 4);
             const out = new Uint32Array(real.memory.buffer, this.missesPtr(), pixels);
@@ -1116,14 +1113,14 @@ test(
 );
 
 test(
-    'the histogram stops for JavaScript once an image has more colors than later steps can use',
+    'the histogram hands every color past its own over, or stops there when asked',
     { skip },
     async () => {
         const real = await loadKernels();
         const fixture = noisyFixture('stop', 120, 90, 0x7a00, 400);
         const js = await countImageColors(fixture.rgba);
         assert.ok(js.length > 2000, `${js.length} colors`);
-        // A kernel that holds 50 colors: below the limit it hands the rest over...
+        // A kernel that holds 50 colors hands the rest over...
         const full = await wasmColorHistogram(capped(real, 50).kernels, fixture.rgba, undefined);
         assert.deepEqual(
             [...full!.keys],
@@ -1133,61 +1130,17 @@ test(
             [...full!.counts],
             js.map((e) => e.count)
         );
-        // ...and it stops at the first color past its own when the caller can use no more than
-        // it holds...
-        for (const maxColors of [50, 0]) {
-            assert.equal(
-                await wasmColorHistogram(
-                    capped(real, 50).kernels,
-                    fixture.rgba,
-                    undefined,
-                    maxColors
-                ),
-                null,
-                `max ${maxColors}`
-            );
-        }
-        // ...or when the colors would be too many, while less than half the image is counted.
-        const many = distinctColors(4 * COLOR_PASS_CHUNK_PIXELS);
-        for (const maxColors of [4 * COLOR_PASS_CHUNK_PIXELS - 1, COLOR_PASS_MAX_COLORS + 1]) {
-            assert.equal(
-                await wasmColorHistogram(capped(real, 50).kernels, many.rgba, undefined, maxColors),
-                null,
-                `max ${maxColors}`
-            );
-        }
-        // Colors that show up only after half the image are counted to the end, past the limit
-        // too: finishing is cheaper than counting again.
-        const lateColors = COLOR_PASS_MAX_COLORS + 2;
-        const late = new Uint8ClampedArray((3 * COLOR_PASS_CHUNK_PIXELS + lateColors) * 4).fill(
-            255
-        );
-        late.set(
-            distinctColors(lateColors).rgba.subarray(0, lateColors * 4),
-            3 * COLOR_PASS_CHUNK_PIXELS * 4
-        );
-        const lateJs = await countImageColors(late);
-        assert.ok(lateJs.length > COLOR_PASS_MAX_COLORS + 1, `${lateJs.length} colors`);
-        const counted = await wasmColorHistogram(
-            capped(real, 50).kernels,
-            late,
-            undefined,
-            COLOR_PASS_MAX_COLORS + 1
-        );
-        assert.deepEqual(
-            [...counted!.keys],
-            lateJs.map((e) => e.key)
-        );
-        assert.deepEqual(
-            [...counted!.counts],
-            lateJs.map((e) => e.count)
+        // ...or stops at the first color past its own when the caller has a cheaper way on.
+        assert.equal(
+            await wasmColorHistogram(capped(real, 50).kernels, fixture.rgba, undefined, false),
+            null
         );
         assert.equal(
             await wasmColorHistogram(
                 real,
                 distinctColors(COLOR_PASS_MAX_COLORS + 1).rgba,
                 undefined,
-                COLOR_PASS_MAX_COLORS
+                false
             ),
             null
         );
@@ -1195,12 +1148,13 @@ test(
 );
 
 test(
-    'an image with more colors than any later step takes runs every step in JavaScript',
+    'an image with more colors than any later step takes chooses its colors in JavaScript',
     { skip },
     async () => {
         const fixture = distinctColors(COLOR_LOOKUP_MAX_COLORS + 1);
         const real = await instantiate('too-many');
-        assert.equal(await wasmColorHistogram(real, fixture.rgba), null);
+        const counted = await wasmColorHistogram(real, fixture.rgba);
+        assert.equal(counted!.keys.length, COLOR_LOOKUP_MAX_COLORS + 1);
         for (const [name, run] of [
             [
                 'median-cut w16',

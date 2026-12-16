@@ -117,12 +117,6 @@ impl ColorHistogram {
         self.misses.len() as u32
     }
 
-    /// How many colors it holds so far.
-    #[wasm_bindgen(getter)]
-    pub fn colors(&self) -> u32 {
-        self.histogram.keys.len() as u32
-    }
-
     /// Takes the distinct colors, packed RGB, in order of first appearance.
     pub fn keys(&mut self) -> Vec<u32> {
         std::mem::take(&mut self.histogram.keys)

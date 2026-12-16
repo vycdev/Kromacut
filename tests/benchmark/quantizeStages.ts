@@ -122,6 +122,30 @@ function flatThenPhoto(width: number, height: number): Fixture {
     return fixture;
 }
 
+/**
+ * Colors between long transparent runs: a quarter of transparency, then a million colors, then
+ * transparency to the end, so the colors seen so far say little about the rest.
+ */
+function colorsBetweenTransparency(): Fixture {
+    const width = 4096;
+    const height = 4096;
+    const chunk = 1 << 18;
+    const rgba = new Uint8ClampedArray(width * height * 4);
+    const put = (p: number, key: number) => {
+        rgba[p * 4] = key >> 16;
+        rgba[p * 4 + 1] = (key >> 8) & 0xff;
+        rgba[p * 4 + 2] = key & 0xff;
+        rgba[p * 4 + 3] = 255;
+    };
+    let p = 15 * chunk;
+    let next = 0;
+    for (const end = p + 2 * chunk; p < end; p++) put(p, next++);
+    for (let i = 0, end = p + 12 * chunk; p < end; p++, i++) put(p, next + (i % 30_000));
+    next += 30_000;
+    for (const end = p + 2 * chunk; p < end; p++) put(p, next++);
+    return { name: `colors between transparency ${width}×${height}`, width, height, rgba };
+}
+
 /** A real 11-megapixel camera photo (JPEG). */
 function cameraPhoto(): Fixture {
     const image = jpeg.decode(readFileSync(largeIssueFixturePath), { useTArray: true });
@@ -150,6 +174,7 @@ const images: { label: string; build: () => Fixture; onRequest?: boolean }[] = [
     { label: 'huge', build: () => photoFixture(4096, 4096, 24), onRequest: true },
     { label: 'split distinct', build: () => flatThenDistinct(2048, 1600), onRequest: true },
     { label: 'split photo', build: () => flatThenPhoto(4096, 4096), onRequest: true },
+    { label: 'split transparent', build: colorsBetweenTransparency, onRequest: true },
 ];
 const fixtures: Fixture[] = images
     .filter(({ label, onRequest }) => (IMAGE ? label.includes(IMAGE) : !onRequest))

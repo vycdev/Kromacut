@@ -7,8 +7,6 @@
 
 /** The parts of the wasm-bindgen `ColorHistogram` class this module uses. */
 export interface WasmColorHistogram {
-    /** How many colors it holds so far. Absent before #68's round 2. */
-    readonly colors?: number;
     chunkPtr(): number;
     /** Where `add` put the colors it handed over. Absent before #68's round 2. */
     missesPtr?(): number;
@@ -135,20 +133,14 @@ function bytesOf(rgba: Uint8ClampedArray) {
  * every pixel of any other color back; those are counted here, after its colors, which keeps the
  * order of first appearance. Reads `rgba` only; it must hold whole RGBA pixels.
  *
- * Null, so JavaScript counts instead, when the image looks to have more than `maxColors` colors:
- * the steps after the count could not use WebAssembly then, and counting in JavaScript from the
- * start is cheaper than finishing. It stops as soon as the colors seen so far, scaled to the whole
- * image, pass `maxColors`, usually right after the kernel fills, as colors grow more slowly than
- * pixels. Once half the image is counted it no longer stops, as finishing is then cheaper than
- * counting again, and may return more than `maxColors` colors. At or below
- * `COLOR_PASS_MAX_COLORS` it stops at the first color past the kernel's, where kernels from before
- * the hand-over stop too.
+ * With `handOver` false it returns null at the first color past the kernel's instead, as kernels
+ * from before the hand-over do, for a caller with a cheaper way past that.
  */
 export async function wasmColorHistogram(
     wasm: ColorPassWasm,
     rgba: Uint8ClampedArray,
     tick?: PassTick,
-    maxColors = COLOR_LOOKUP_MAX_COLORS
+    handOver = true
 ): Promise<{ keys: Uint32Array; counts: Uint32Array } | null> {
     if (rgba.length % 4 !== 0) throw new RangeError('Expected whole RGBA pixels');
     const bytes = bytesOf(rgba);
@@ -165,7 +157,6 @@ export async function wasmColorHistogram(
         for (let start = 0; start < total; start += COLOR_PASS_CHUNK_PIXELS) {
             const pixels = Math.min(COLOR_PASS_CHUNK_PIXELS, total - start);
             let misses: Uint32Array | undefined;
-            let held = COLOR_PASS_MAX_COLORS;
             try {
                 new Uint8Array(wasm.memory.buffer, histogram.chunkPtr(), pixels * 4).set(
                     bytes.subarray(start * 4, (start + pixels) * 4)
@@ -177,9 +168,8 @@ export async function wasmColorHistogram(
                     if (!Number.isInteger(handed) || handed > pixels || !histogram.missesPtr) {
                         throw new Error('Histogram handed over more pixels than its chunk');
                     }
-                    if (maxColors <= COLOR_PASS_MAX_COLORS) return null;
+                    if (!handOver) return null;
                     misses = new Uint32Array(wasm.memory.buffer, histogram.missesPtr(), handed);
-                    held = histogram.colors ?? COLOR_PASS_MAX_COLORS;
                 }
             } catch (error) {
                 throw new WasmPassError(0, error);
@@ -188,11 +178,6 @@ export async function wasmColorHistogram(
                 for (let i = 0; i < misses.length; i++) {
                     const key = misses[i];
                     more.set(key, (more.get(key) ?? 0) + 1);
-                }
-                // Past half the image, finishing costs less than counting it all again.
-                const seen = start + pixels;
-                if (seen < total - seen && ((held + more.size) / seen) * total > maxColors) {
-                    return null;
                 }
             }
             await tick?.((start + pixels) / total);
