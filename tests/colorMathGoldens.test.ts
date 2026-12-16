@@ -53,11 +53,28 @@ const LAB_GOLDENS: Array<[LabTuple, LabTuple, LabTuple]> = [
     ],
 ];
 
-test('Auto-paint and palette-mapping Lab conversions keep their exact values', () => {
+/**
+ * `Math.pow` and `Math.cbrt` may differ in the last bits between platforms, so values match to
+ * 1e-9: far tighter than the 1e-5 that separates the two conversions' constants.
+ */
+function assertLabClose(actual: LabTuple, expected: LabTuple, message: string) {
+    for (let i = 0; i < 3; i++) {
+        assert.ok(
+            Math.abs(actual[i] - expected[i]) <= 1e-9,
+            `${message}: [${actual}] differs from [${expected}]`
+        );
+    }
+}
+
+test('Auto-paint and palette-mapping Lab conversions keep their values', () => {
     for (const [[r, g, b], autoPaint, palette] of LAB_GOLDENS) {
         const lab = srgbChannelsToLab(r, g, b);
-        assert.deepEqual([lab.L, lab.a, lab.b], autoPaint, `Auto-paint Lab of ${[r, g, b]}`);
-        assert.deepEqual(paletteColorLab(r, g, b), palette, `palette Lab of ${[r, g, b]}`);
+        assertLabClose([lab.L, lab.a, lab.b], autoPaint, `Auto-paint Lab of ${[r, g, b]}`);
+        assertLabClose(
+            paletteColorLab(r, g, b) as LabTuple,
+            palette,
+            `palette Lab of ${[r, g, b]}`
+        );
     }
 });
 
