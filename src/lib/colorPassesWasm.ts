@@ -60,10 +60,15 @@ export interface WasmKMeans {
 export interface ColorPassWasm {
     memory: WebAssembly.Memory;
     /**
-     * `seed` picks the hashing of the colors it hands over; any seed counts the same, and
-     * packages built before #68's round 2 ignore it.
+     * `seed` picks the hashing of the colors it hands over; any seed counts the same. With
+     * `stopWhenFull`, `add` stops at the first color past its own and hands over just that one.
+     * Packages built before #68's round 2 ignore both, and always stop there.
      */
-    ColorHistogram: new (maxPixels: number, seed?: number) => WasmColorHistogram;
+    ColorHistogram: new (
+        maxPixels: number,
+        seed?: number,
+        stopWhenFull?: boolean
+    ) => WasmColorHistogram;
     ColorLookup: {
         new (keys: Uint32Array, values: Uint32Array, maxPixels: number): WasmColorLookup;
         /**
@@ -171,7 +176,8 @@ export async function wasmColorHistogram(
         try {
             histogram = new wasm.ColorHistogram(
                 Math.min(total, COLOR_PASS_CHUNK_PIXELS),
-                hashSeed()
+                hashSeed(),
+                !handOver
             );
         } catch (error) {
             throw new WasmPassError(0, error);

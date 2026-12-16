@@ -90,11 +90,14 @@ pub struct ColorHistogram {
 
 #[wasm_bindgen]
 impl ColorHistogram {
-    /// `seed` picks the hashing of the colors it hands over; any value counts the same.
+    /// `seed` picks the hashing of the colors it hands over; any value counts the same. With
+    /// `stop_when_full`, `add` stops at the first color past its own and hands over just that.
     #[wasm_bindgen(constructor)]
-    pub fn new(max_pixels: u32, seed: u32) -> ColorHistogram {
+    pub fn new(max_pixels: u32, seed: u32, stop_when_full: bool) -> ColorHistogram {
+        let mut histogram = color_passes::Histogram::new();
+        histogram.stop_when_full = stop_when_full;
         ColorHistogram {
-            histogram: color_passes::Histogram::new(),
+            histogram,
             chunk: Chunk::new(max_pixels),
             handed: color_passes::Handed::with_seed(seed),
         }

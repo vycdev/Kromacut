@@ -128,16 +128,18 @@ async function wasmEntriesAsync(
     const histogram = await wasmHistogramAsync(d, onProgress, wasm);
     if (!histogram) return null;
     const { keys, counts } = histogram;
-    const entries: HistogramEntry[] = new Array(keys.length);
+    // Pushed, as `histogramToEntries` builds them: an array of the same kind keeps the
+    // quantizers that read either one fast.
+    const entries: HistogramEntry[] = [];
     for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
-        entries[i] = {
+        entries.push({
             key,
             r: (key >> 16) & 0xff,
             g: (key >> 8) & 0xff,
             b: key & 0xff,
             count: counts[i],
-        };
+        });
     }
     return entries;
 }

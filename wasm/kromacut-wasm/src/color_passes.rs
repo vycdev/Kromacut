@@ -248,6 +248,9 @@ pub struct Histogram {
     last_key: u32,
     /// The index in `counts` of `last_key`, or `MISS` for a color past the first `MAX_COLORS`.
     last_index: usize,
+    /// Stop at the first color past the first `MAX_COLORS` instead of going on: `add` hands over
+    /// that one pixel and counts nothing more, for a caller that has no use for the rest.
+    pub stop_when_full: bool,
 }
 
 const MISS: usize = usize::MAX;
@@ -268,6 +271,7 @@ impl Histogram {
             counts: Vec::new(),
             last_key: EMPTY,
             last_index: 0,
+            stop_when_full: false,
         }
     }
 
@@ -281,6 +285,10 @@ impl Histogram {
             pixels
         } else {
             match self.add_until_full(pixels) {
+                Some(p) if self.stop_when_full => {
+                    handed.keys.push(pack(&pixels[p]));
+                    return;
+                }
                 Some(p) => &pixels[p..],
                 None => return,
             }
@@ -799,6 +807,20 @@ mod tests {
         h.add(&[0x80, 0, 0, 255], &mut handed);
         assert!(!h.held.is_empty());
         assert_eq!(handed.keys, vec![0x80_0000]);
+    }
+
+    #[test]
+    fn a_histogram_told_to_stop_when_full_hands_over_one_pixel() {
+        let mut h = full_histogram();
+        h.stop_when_full = true;
+        let mut handed = Handed::new();
+        h.add(
+            &[0, 0, 0, 255, 0x80, 0, 0, 255, 0x80, 0, 1, 255],
+            &mut handed,
+        );
+        assert_eq!(handed.keys, vec![0x80_0000]);
+        assert!(handed.counts.is_empty());
+        assert!(h.held.is_empty());
     }
 
     #[test]
