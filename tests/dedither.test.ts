@@ -17,6 +17,7 @@ import {
     rgbaDigest,
 } from './helpers/deditherFixtures.ts';
 import { legacyDedither, type LegacyDeditherTie } from './helpers/legacyDedither.ts';
+import { slowTest } from './helpers/slowTest.ts';
 
 const fixtures = deditherFixtures();
 const cases = deditherCases(fixtures);
@@ -34,22 +35,26 @@ test('dedither output matches the pinned goldens', () => {
     }
 });
 
-test('dedither matches the old inline loop byte for byte given the same tie-break', () => {
-    for (const { key, fixture, weight, passes } of cases) {
-        const legacy = legacyDedither(
-            fixture.rgba,
-            fixture.width,
-            fixture.height,
-            weight,
-            passes,
-            deditherTieIndex
-        );
-        const output = run(fixture.rgba, fixture.width, fixture.height, weight, passes);
-        assert.equal(rgbaDigest(output), rgbaDigest(legacy), key);
+test(
+    'dedither matches the old inline loop byte for byte given the same tie-break',
+    slowTest,
+    () => {
+        for (const { key, fixture, weight, passes } of cases) {
+            const legacy = legacyDedither(
+                fixture.rgba,
+                fixture.width,
+                fixture.height,
+                weight,
+                passes,
+                deditherTieIndex
+            );
+            const output = run(fixture.rgba, fixture.width, fixture.height, weight, passes);
+            assert.equal(rgbaDigest(output), rgbaDigest(legacy), key);
+        }
     }
-});
+);
 
-test('dedither agrees with the old random loop on every pixel that is not a tie', () => {
+test('dedither agrees with the old random loop on every pixel that is not a tie', slowTest, () => {
     let ties = 0;
     for (const fixture of fixtures) {
         const { width, height, rgba } = fixture;

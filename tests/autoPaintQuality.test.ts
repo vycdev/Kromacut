@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { autoPaintGoldenScenarios } from './autoPaintGoldenFixtures.ts';
 import * as autoPaint from '../src/lib/autoPaint.ts';
+import { slowTest } from './helpers/slowTest.ts';
 
 type AutoPaintResult = ReturnType<typeof autoPaint.generateAutoLayers>;
 type Sample = { value: number; weight: number };
@@ -88,7 +89,7 @@ function realizedQuality(
     return { mean, p95, coverage6 };
 }
 
-test('printable auto-paint stacks meet realized ΔE00 quality budgets', async (t) => {
+test('printable auto-paint stacks meet realized ΔE00 quality budgets', slowTest, async (t) => {
     const scenarios = autoPaintGoldenScenarios();
 
     for (const [name, budget] of Object.entries(QUALITY_BUDGETS)) {

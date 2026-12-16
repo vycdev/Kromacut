@@ -3,6 +3,7 @@ import test from 'node:test';
 import * as current from '../src/lib/autoPaint.ts';
 import { autoPaintGoldenScenarios } from './autoPaintGoldenFixtures.ts';
 import { loadAutoPaintScoringReference } from './helpers/autoPaintScoringReference.ts';
+import { slowTest } from './helpers/slowTest.ts';
 
 type AutoPaintModule = typeof import('../src/lib/autoPaint.ts');
 let reference: Promise<AutoPaintModule> | undefined;
@@ -54,82 +55,92 @@ test('reusing rerank errors preserves exact scores through palette, anchor, and 
     }
 });
 
-test('seed 12345 retains pre-optimization final stacks with and without repeats', async () => {
-    const baseline = await (reference ??= loadAutoPaintScoringReference());
-    const filaments = [
-        { id: 'white', color: '#ffffff', td: 0.677 },
-        { id: 'black', color: '#000000', td: 0.05 },
-        { id: 'green', color: '#00ff00', td: 0.885 },
-        { id: 'yellow', color: '#ffff00', td: 0.556 },
-    ];
-    for (const [count, repeats] of [
-        [16, 0],
-        [16, 12],
-        [1024, 0],
-        [1024, 12],
-    ] as const) {
-        const swatches = Array.from({ length: count }, (_, index) => ({
-            hex: `#${((((index + 12345) * 2654435761) >>> 0) & 0xffffff).toString(16).padStart(6, '0')}`,
-            count: 1 + (index % 5),
-        }));
-        const options = {
-            algorithm: 'fast',
-            seed: 12345,
-            maxExtraRepeats: repeats,
-            transitionOpacity: 0.8,
-            cachingEnabled: false,
-        } as const;
-        const expected = baseline.generateAutoLayers(
-            filaments,
-            swatches,
-            0.12,
-            0.2,
-            5,
-            true,
-            repeats > 0,
-            options
-        );
-        const result = current.generateAutoLayers(
-            filaments,
-            swatches,
-            0.12,
-            0.2,
-            5,
-            true,
-            repeats > 0,
-            options
-        );
-        assert.deepEqual(result.finalStack, expected.finalStack);
-        assert.equal(result.optimizerMetadata?.score, expected.optimizerMetadata?.score);
-    }
-});
-
-test('existing image/profile fixtures retain baseline final stacks and scores with seed 12345', async () => {
-    const baseline = await (reference ??= loadAutoPaintScoringReference());
-    const scenarios = autoPaintGoldenScenarios().filter((scenario) => scenario.enhancedColorMatch);
-    for (const scenario of scenarios) {
-        const generate = (module: AutoPaintModule) =>
-            module.generateAutoLayers(
-                scenario.filaments,
-                scenario.imageSwatches,
-                0.08,
-                0.16,
-                undefined,
+test(
+    'seed 12345 retains pre-optimization final stacks with and without repeats',
+    slowTest,
+    async () => {
+        const baseline = await (reference ??= loadAutoPaintScoringReference());
+        const filaments = [
+            { id: 'white', color: '#ffffff', td: 0.677 },
+            { id: 'black', color: '#000000', td: 0.05 },
+            { id: 'green', color: '#00ff00', td: 0.885 },
+            { id: 'yellow', color: '#ffff00', td: 0.556 },
+        ];
+        for (const [count, repeats] of [
+            [16, 0],
+            [16, 12],
+            [1024, 0],
+            [1024, 12],
+        ] as const) {
+            const swatches = Array.from({ length: count }, (_, index) => ({
+                hex: `#${((((index + 12345) * 2654435761) >>> 0) & 0xffffff).toString(16).padStart(6, '0')}`,
+                count: 1 + (index % 5),
+            }));
+            const options = {
+                algorithm: 'fast',
+                seed: 12345,
+                maxExtraRepeats: repeats,
+                transitionOpacity: 0.8,
+                cachingEnabled: false,
+            } as const;
+            const expected = baseline.generateAutoLayers(
+                filaments,
+                swatches,
+                0.12,
+                0.2,
+                5,
                 true,
-                scenario.allowRepeatedSwaps,
-                {
-                    algorithm: 'balanced',
-                    seed: 12345,
-                    cachingEnabled: false,
-                }
+                repeats > 0,
+                options
             );
-        const expected = generate(baseline);
-        const result = generate(current);
-        assert.deepEqual(result.finalStack, expected.finalStack, scenario.name);
-        assert.equal(
-            result.optimizerMetadata?.score,
-            expected.optimizerMetadata?.score,
-            scenario.name
-        );
+            const result = current.generateAutoLayers(
+                filaments,
+                swatches,
+                0.12,
+                0.2,
+                5,
+                true,
+                repeats > 0,
+                options
+            );
+            assert.deepEqual(result.finalStack, expected.finalStack);
+            assert.equal(result.optimizerMetadata?.score, expected.optimizerMetadata?.score);
+        }
     }
-});
+);
+
+test(
+    'existing image/profile fixtures retain baseline final stacks and scores with seed 12345',
+    slowTest,
+    async () => {
+        const baseline = await (reference ??= loadAutoPaintScoringReference());
+        const scenarios = autoPaintGoldenScenarios().filter(
+            (scenario) => scenario.enhancedColorMatch
+        );
+        for (const scenario of scenarios) {
+            const generate = (module: AutoPaintModule) =>
+                module.generateAutoLayers(
+                    scenario.filaments,
+                    scenario.imageSwatches,
+                    0.08,
+                    0.16,
+                    undefined,
+                    true,
+                    scenario.allowRepeatedSwaps,
+                    {
+                        algorithm: 'balanced',
+                        seed: 12345,
+                        cachingEnabled: false,
+                    }
+                );
+            const expected = generate(baseline);
+            const result = generate(current);
+            assert.deepEqual(result.finalStack, expected.finalStack, scenario.name);
+            assert.equal(
+                result.optimizerMetadata?.score,
+                expected.optimizerMetadata?.score,
+                scenario.name
+            );
+        }
+    }
+);

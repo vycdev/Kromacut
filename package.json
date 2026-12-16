@@ -17,6 +17,8 @@
         "build:social-preview": "node scripts/render-social-preview.mjs",
         "build:winner-badges": "node scripts/build-winner-badges.mjs",
         "test": "node --no-warnings --experimental-strip-types tests/run-tests.ts",
+        "test:quick": "node --no-warnings --experimental-strip-types tests/run-tests.ts --quick --parallel",
+        "test:parallel": "node --no-warnings --experimental-strip-types tests/run-tests.ts --parallel",
         "community:index": "node --no-warnings --experimental-strip-types scripts/community-index.ts",
         "cli": "node --no-warnings --experimental-strip-types cli/run.ts",
         "test:autopaint:update": "node --no-warnings --experimental-strip-types scripts/generate-auto-paint-goldens.ts",

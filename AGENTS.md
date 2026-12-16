@@ -77,6 +77,9 @@ The project uses a lightweight Node test runner with `node:test`. `npm test` run
 `tests/**/*.test.ts`, covering meshing and 3MF topology, auto-paint, projects and history, the CLI,
 i18n and the guides. Auto-paint, dedither and quantize golden files are refreshed with
 `npm run test:autopaint:update`, `npm run test:dedither:update` and `npm run test:quantize:update`.
+For a fast local loop, `npm run test:quick` runs the test files in parallel and skips the slow
+golden and parity tests marked with `slowTest` (`tests/helpers/slowTest.ts`); `npm run test:parallel`
+runs everything in parallel. `npm test` stays serial and runs everything; run it before a change lands.
 
 Run the focused tests when touching:
 
