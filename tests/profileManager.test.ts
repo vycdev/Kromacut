@@ -858,6 +858,45 @@ testWithStorage(
 );
 
 testWithStorage(
+    "a newer build's imported profile is saved and exported as the file had it until edited",
+    (storage) => {
+        const newerFile = {
+            ...makeProfile({
+                id: 'from-newer-file',
+                name: 'Shared',
+                filaments: [{ id: 'n1', color: '#000000', td: 0.1 }],
+                appearance: { ...makeAppearance('proof'), schemaVersion: 2 } as never,
+            }),
+            version: CURRENT_PROFILE_VERSION + 1,
+            futureField: { kept: true },
+        };
+        const existing = makeProfile({
+            id: 'existing',
+            name: 'Shared',
+            filaments: [{ id: 'e1', color: '#ffffff', td: 0.3 }],
+        });
+        const result = importProfiles([existing], parseProfileFile(JSON.stringify(newerFile))!);
+        const [imported] = result.imported;
+        assert.equal(imported.name, 'Shared (2)', 'the name clash renames the import');
+
+        // Saving and exporting it unchanged keep the newer file, under its imported name.
+        assert.equal(saveProfilesToStorage(result.profiles), true);
+        const expected = { ...newerFile, name: imported.name };
+        assert.deepEqual(JSON.parse(storage.getItem(PROFILES_KEY)!)[1], expected);
+        const exported = buildProfileExportSnapshot(imported, imported.filaments, false);
+        assert.deepEqual(JSON.parse(JSON.stringify(exported)), expected);
+
+        // Editing it here saves this build's format.
+        const edited = renameProfile(result.profiles, imported.id, 'Edited');
+        assert.equal(saveProfilesToStorage(edited), true);
+        assert.equal(
+            JSON.parse(storage.getItem(PROFILES_KEY)!)[1].version,
+            CURRENT_PROFILE_VERSION
+        );
+    }
+);
+
+testWithStorage(
     "a newer build's unchanged profile exports as stored and is not overwritten by a same-id import",
     (storage) => {
         const newerAppearance = makeProfile({

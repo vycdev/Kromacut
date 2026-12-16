@@ -531,6 +531,16 @@ export function importProfiles(
                 profileFilamentsEqual(saved.filaments, incomingProfile.filaments) &&
                 appearanceEqual(saved.appearance, incomingProfile.appearance)
         );
+        // A file a newer build exported keeps what this build cannot read, under the id and
+        // name it was imported as, until the profile is edited here (see newerProfileRecords).
+        const rawRecord = raw as unknown as Record<string, unknown>;
+        if (result.imported.includes(profile) && isNewerProfileRecord(rawRecord)) {
+            newerProfileRecords.set(profile, {
+                ...structuredClone(rawRecord),
+                id: profile.id,
+                name: profile.name,
+            });
+        }
     }
 
     return result;
