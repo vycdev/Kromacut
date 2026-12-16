@@ -112,6 +112,44 @@ test('writePng streams the same bytes as encodePng over many IDAT chunks, with p
     assert.deepEqual(decodePng(streamed).rgba, new Uint8Array(image.data));
 });
 
+/** Mostly transparent pixel art: long runs of zero bytes between a few opaque pixels. */
+function sparseSprite(width: number, height: number, random: () => number): RgbaImage {
+    const palette = [
+        [20, 20, 20],
+        [230, 230, 230],
+        [200, 40, 40],
+        [40, 60, 200],
+    ];
+    const data = new Uint8Array(width * height * 4);
+    for (let p = 0; p < width * height; p++) {
+        if (random() < 0.5) continue;
+        data.set(palette[Math.floor(random() * palette.length)], p * 4);
+        data[p * 4 + 3] = 255;
+    }
+    return { width, height, data };
+}
+
+test('sparse sprites stay decodable through the streaming compressor', async () => {
+    // fflate 0.8.3's streaming deflater could refer back to bytes before the start of the
+    // stream on runs of zeros, so zlib rejected the PNG ("invalid distance too far back").
+    const random = seeded(5);
+    for (let n = 0; n < 120; n++) {
+        const image = sparseSprite(
+            1 + Math.floor(random() * 60),
+            1 + Math.floor(random() * 60),
+            random
+        );
+        const expected = new Uint8Array(image.data);
+        assert.deepEqual(decodePng(encodePng(image)).rgba, expected, `sprite ${n}`);
+        for (const level of [5, 9] as const) {
+            assert.deepEqual(decodePng(encodePng(image, { level })).rgba, expected);
+        }
+        const parts: Uint8Array[] = [];
+        await writePng(image, (bytes) => parts.push(bytes.slice()));
+        assert.deepEqual(decodePng(Buffer.concat(parts)).rgba, expected, `streamed sprite ${n}`);
+    }
+});
+
 test('PNG encoding rejects images that are not whole RGBA pixels', () => {
     assert.equal(isRgbaImage({ width: 2, height: 2, data: new Uint8Array(15) }), false);
     assert.equal(isRgbaImage({ width: 0, height: 2, data: new Uint8Array(0) }), false);

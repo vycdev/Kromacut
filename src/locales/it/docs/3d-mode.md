@@ -103,7 +103,7 @@ Mesh levigata funziona anche con [Flat Paint](flat-paint). Entrambi gli orientam
 
 Auto-paint accetta colori reali dei filamenti e **Distanza di copertura (HD)**, prevede le miscele e associa i colori dell’immagine ad altezze stampabili. Leggi [Controlli Auto-paint](auto-paint) per tutti i controlli di filamenti, corrispondenza, dettagli e affidabilità.
 
-La scheda raggruppa le impostazioni in **Filamenti**, **Dimensioni**, **Corrispondenza colori**, **Metodo di stampa** e **Ottimizzatore**. Passa il puntatore sull’ⓘ accanto a un’impostazione o toccalo per una breve spiegazione.
+La scheda raggruppa le impostazioni in **Filamenti**, **Dimensioni**, **Corrispondenza colori**, **Metodo di stampa**, **Base**, **Filamento nascosto** e **Ottimizzatore**. Passa il puntatore sull’ⓘ accanto a un’impostazione o toccalo per una breve spiegazione.
 
 ## Calibrare la distanza di copertura del filamento
 
@@ -115,11 +115,11 @@ I profili salvano set di filamenti con nome e dati compatibili. Le modifiche non
 
 ### Modelli
 
-Profili filamento non ufficiali. Verifica i colori con le tue bobine. [Modelli](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
+Scegli **Bambu Lab PLA Basic** per i colori di riferimento o **Snapmaker U1 · SnapSpeed PLA** per pile misurate a 0,08 mm. Vedi [Modelli](auto-paint#templates) per la calibrazione e le copie modificabili.
 
 ## Altezza massima
 
-Il limite accorcia le transizioni di Auto-paint su confini validi degli strati, ma non può rimuovere la base opaca. Leggi [Altezza massima](auto-paint#max-height), compresa l’avvertenza sul supporto trasparente di Flat Paint.
+Il limite accorcia le transizioni di Auto-paint su confini validi degli strati, ma non può rimuovere la base opaca, a meno che non sia impostato uno **Strato di base**. Leggi [Altezza massima](auto-paint#max-height), compresa l’avvertenza sul supporto trasparente di Flat Paint.
 
 ## Dettagli stampabili
 

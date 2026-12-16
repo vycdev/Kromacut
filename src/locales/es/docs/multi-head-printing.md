@@ -14,7 +14,7 @@ El modo multicabezal reorganiza la pila imprimible elegida por [Auto-paint](auto
 - Usa **Auto-paint** con al menos un filamento en su lista y activa el **Modo multicabezal**.
 - Elige **2–8 cabezales** y una **Profundidad de búsqueda**, y pulsa **Crear modelo 3D**. El análisis necesita al menos dos filamentos disponibles para formar una ventana útil.
 
-El modo multicabezal y **Flat Paint** se excluyen mutuamente. Calibra los filamentos que realmente tienes; consulta [Teoría de calibración](calibration-theory). El modo, el número de cabezales y la profundidad de búsqueda se recuerdan entre sesiones. Vuelve a crear el modelo tras cambiar los datos.
+Al activar el modo multicabezal se desactivan **Pintura plana** y **Pilas por región**, y al activar cualquiera de las dos se desactiva el modo multicabezal. Calibra los filamentos que realmente tienes; consulta [Teoría de calibración](calibration-theory). El modo, el número de cabezales y la profundidad de búsqueda se recuerdan entre sesiones. Vuelve a crear el modelo tras cambiar los datos.
 
 ## Tramos y ventanas
 
@@ -58,6 +58,7 @@ Tras crear el modelo correctamente, la vista previa muestra el color simulado as
 - Antes de imprimir, carga cada filamento indicado en su cabezal numerado. Deja sin usar los cabezales marcados como **VACÍO**.
 - En cada punto de control de capa indicado, recarga solo los cabezales marcados. Las cargas sin cambios se mantienen; no todos los límites de ventana requieren una pausa.
 - Exporta como **3MF** para conservar la geometría distribuida, los colores físicos de los filamentos y las asignaciones de cabezales. El archivo registra el número elegido de cabezales como extrusores y añade marcadores de pausa **M600** en los puntos de cambio del programa. Para modelos multicabezal, el menú de descarga solo ofrece 3MF, porque STL no puede conservar estas asignaciones.
+- Con un **Filamento oculto**, el programa de cabezales lo carga en un cabezal libre, o en un cabezal cuyo filamento ya no necesitan esas capas, con un punto de cambio tras ellas. Si no hay ningún cabezal libre, las capas ocultas conservan su filamento. Consulta [Filamento para el material oculto](auto-paint#filler-for-hidden-material).
 
 ![Tres cabezales mantienen los filamentos sin cambios entre fases; solo las cargas modificadas requieren recargas manuales.](02_nozzle_swap_schedule.svg)
 

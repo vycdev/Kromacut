@@ -80,6 +80,8 @@ Se conservan entre sesiones los siguientes ajustes:
 - Ancho de línea, editado en **Ajustes de impresión 3D**, para avisos, limpieza de motas y tramado de altura, junto con la preferencia **Omitir motas de color aisladas**. La limpieza no quita todos los avisos ni controla el tramado de altura.
 - Pintura plana y la preferencia boca arriba sin capa transparente.
 - Modo multicabezal, número de cabezales, profundidad de búsqueda y agrupación de colores.
+- Pilas por región y Máx. filamentos por capa.
+- Capa base y filamento oculto. Si se elimina el filamento de la base, la elección vuelve a Ninguna, y si se elimina el filamento oculto, vuelve a Auto.
 - Algoritmo y semilla del optimizador.
 - Prioridad regional.
 

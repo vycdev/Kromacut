@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { decodeProject } from '../../src/lib/projectFile';
 import { openWithSample, SAMPLE_IMAGE_PATH } from './helpers/sampleImage';
 import { dropFile, makeRectsPngFile } from './helpers/testImages';
 import { currentSize, resizeApply, undoButton } from './helpers/workspace';
@@ -626,4 +628,29 @@ test('@smoke a slider value React has not rendered yet still commits on blur', a
     await failProcessingEncodes(page, false);
     expect(await processingInputs(page)).toEqual([false]);
     await expect.poll(() => previewPixels(page)).not.toBe(before);
+});
+
+test('@smoke a resize clicked while a stroke is still saving is saved as a resize step', async ({
+    page,
+}) => {
+    await page.getByTestId('touchup-tool-brush').click();
+    const box = (await previewCanvas(page).boundingBox())!;
+    await holdNextEncoding(page);
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5, { steps: 8 });
+    await page.mouse.up();
+    await waitForEncoding(page);
+
+    // Resize waits for the stroke to land, then records its step from the stroke's image.
+    await resizeApply(page).click();
+    await releaseEncoding(page);
+    await expect(currentSize(page)).toContainText('32x32');
+
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Save project', exact: true }).click();
+    const bytes = await readFile((await (await download).path())!);
+    const history = (await decodeProject(new Blob([new Uint8Array(bytes)]))).history!;
+    expect(history.past.map((step) => step.kind)).toEqual(['image', 'patch']);
+    expect(history.current).toMatchObject({ kind: 'op', op: { type: 'resize' } });
 });

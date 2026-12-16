@@ -61,7 +61,7 @@ La evidencia de apariencia pertenece a una configuración exacta. Mientras el pe
 
 ## Correspondencia estándar
 
-Con **Correspondencia de color mejorada desactivada**, Kromacut ordena los filamentos de oscuro a claro por luminancia y calcula transiciones. No sigue el orden de adición. El mapeo imagen-altura también usa luminancia: normaliza el brillo entre los píxeles no transparentes más oscuro y más claro, coloca ese intervalo entre la superficie de fundación y el tope y lo ajusta a capas imprimibles. Dos matices distintos de igual brillo pueden recibir la misma altura, independientemente de su matiz. Repeticiones, separación, tramado de altura y optimizador están inactivos.
+Con **Correspondencia de color mejorada desactivada**, Kromacut ordena los filamentos de oscuro a claro por luminancia y calcula transiciones. No sigue el orden de adición. El mapeo imagen-altura también usa luminancia: normaliza el brillo entre los píxeles no transparentes más oscuro y más claro, coloca ese intervalo entre la superficie de fundación y el tope y lo ajusta a capas imprimibles. Con una **Capa base**, los píxeles más oscuros van a la superficie prevista más oscura y no a la base al descubierto, que puede ser más clara. Dos matices distintos de igual brillo pueden recibir la misma altura, independientemente de su matiz. Repeticiones, separación, tramado de altura y optimizador están inactivos.
 
 Usa esta base sencilla para relieves guiados por brillo. La correspondencia mejorada considera el color al elegir secuencia de materiales y asignaciones imprimibles, por lo que es adecuada cuando importan las diferencias de matiz.
 
@@ -75,7 +75,7 @@ Un límite entre fronteras válidas se redondea hacia abajo. Si las transiciones
 
 _Esquema. Las bandas identifican secuencias de material, no apariencia mezclada prevista._
 
-La fundación debe alcanzar aproximadamente un 95 % de opacidad en cada canal RGB modelado. Un límite insuficiente rechaza el apilamiento en vez de tratar un respaldo translúcido como opaco. Aumenta el límite o usa un filamento apto para fundación con HD menor.
+Sin una **Capa base**, la fundación debe alcanzar aproximadamente un 95 % de opacidad en cada canal RGB modelado. Un límite insuficiente rechaza el apilamiento en vez de tratar un respaldo translúcido como opaco. Aumenta el límite o usa un filamento apto para fundación con HD menor. Con una base, el primer color puede quedarse fino y dejar que la base se transparente, y Altura máxima incluye la base.
 
 Comprimir puede quitar colores intermedios útiles. No es escalar uniformemente una imagen idéntica. En **Pintura plana**, el soporte transparente es geometría adicional y su primera capa difiere del relieve. Comprueba dimensiones completas de **Modelo** y grosor del laminador; Altura máxima no incluye el soporte de la placa.
 
@@ -235,7 +235,7 @@ Activa **Pilas por región** para que cada color de la imagen tenga su propia pi
 
 ## Capa base
 
-En **Base**, **Capa base** añade una primera capa de un filamento de tu perfil bajo todo el modelo, por ejemplo un reverso negro o blanco uniforme. La base tiene el grosor de una **Primera capa**. Auto-paint planifica sus propios colores encima: su primer color ya no tiene que ser una base opaca, así que la base puede transparentarse a través de capas finas, y los colores previstos lo tienen en cuenta. **Ninguna** no añade base, como antes. Si eliminas el filamento de la base del perfil, la elección vuelve a Ninguna.
+En **Base**, **Capa base** añade una primera capa de un filamento de tu perfil bajo todo el modelo, por ejemplo un reverso negro o blanco uniforme. La base tiene el grosor de una primera capa, con la altura de **Primera capa** con la que se crea el modelo; en Pintura plana boca abajo se redondea hacia arriba a capas normales completas. Auto-paint planifica sus propios colores encima: su primer color ya no tiene que ser una base opaca, así que la base puede transparentarse a través de capas finas, y los colores previstos lo tienen en cuenta. **Ninguna** no añade base, como antes. Si eliminas el filamento de la base del perfil, la elección vuelve a Ninguna.
 
 - Elegir el filamento con el que Auto-paint empezaría de todos modos no cambia nada, porque ese filamento ya es la base opaca.
 - La base funciona con todos los métodos de impresión de Auto-paint. Con la secuencia de cambios compartida, la impresión empieza con el filamento de la base. En Pintura plana boca arriba es la capa inferior, y en Pintura plana boca abajo es el reverso de la placa, que se imprime al final. Las pilas por región y el modo multicabezal la mantienen como primera capa de cada color.
@@ -249,11 +249,11 @@ Cambiar la base vuelve a ejecutar Auto-paint, así que los resultados se actuali
 En el interior de una impresión, las capas superiores pueden ocultar el material por completo. En **Filamento oculto**, **Material oculto** imprime ese material con otro filamento de tu perfil, por ejemplo uno barato o abundante. Kromacut solo considera oculto el material si ese filamento no mueve ningún color previsto más de ΔE 1, así que una base oscura fina sobre un filamento oculto claro se queda como está. **Auto** mantiene la base y el fondo como antes, igual que elegir el filamento de la base.
 
 - En Pintura plana y con pilas por región, el filamento oculto imprime las capas inferiores ocultas de cada color y el fondo bajo las columnas más cortas. Es un objeto de filamento más, llamado Filler, salvo que el mismo filamento imprima también capas visibles.
-- Con la secuencia de cambios compartida solo pueden cambiar las capas ocultas bajo todos los colores, así que normalmente no hay nada oculto. Si lo hay, la impresión empieza con el filamento oculto y cambia después a la base.
+- Con la secuencia de cambios compartida solo pueden cambiar las capas ocultas bajo todos los colores, así que normalmente no hay nada oculto. Si lo hay, la impresión empieza con el filamento oculto, tras la capa base si se ha establecido una, y cambia después a la base.
 - En el modo multicabezal, el filamento oculto va en un cabezal libre. Si no hay ninguno, va en un cabezal cuyo filamento ya no necesitan esas capas, y el programa de cabezales añade un punto de cambio tras esas capas. Si no queda ningún cabezal libre, esas capas mantienen su propio filamento, y la línea bajo la opción lo indica.
 - La línea bajo la opción muestra qué parte del modelo imprime el filamento oculto y cuántos cambios o cambios de herramienta añade o ahorra. También avisa cuando una capa tiene más filamentos que **Máx. filamentos por capa**.
 
-Cambiar el filamento oculto marca el modelo como desactualizado sin volver a ejecutar Auto-paint, así que vuelve a generarlo para aplicarlo. La vista previa 3D muestra esas partes en su color, y el rango de capas las muestra dentro del modelo. Las instrucciones de impresión añaden un recuadro **Filamento oculto** que indica qué cargar.
+Cambiar el filamento oculto marca el modelo como desactualizado sin volver a ejecutar Auto-paint, así que vuelve a generarlo para aplicarlo. La vista previa 3D muestra esas partes en su color, y el rango de capas las muestra dentro del modelo. Las instrucciones de impresión añaden un recuadro **Filamento oculto** que indica qué cargar, salvo con la secuencia de cambios compartida, donde el plan de cambios incluye el filamento oculto.
 
 ## Impresión multicabezal
 
@@ -265,6 +265,6 @@ Tras crear el modelo correctamente, sigue el programa de cabezales en las instru
 
 Si el análisis falla o no encuentra una disposición utilizable que mejore el resultado, se crea el modelo normal de un solo cabezal y se muestran su color inicial, sus instrucciones de cambio de color y un aviso. Cambiar la imagen cancela el análisis pendiente; vuelve a crear el modelo para la nueva imagen.
 
-Para conocer los tramos, las ventanas, la profundidad de búsqueda y el flujo completo, consulta [Impresión multicabezal](multi-head-printing).
+Las impresiones de calibración usan el mismo número de cabezales mientras el modo multicabezal está activado; consulta [Flujos de calibración](calibration-workflows). Para conocer los tramos, las ventanas, la profundidad de búsqueda y el flujo completo, consulta [Impresión multicabezal](multi-head-printing).
 
 Siguiente: [Pintura plana](flat-paint), [Flujos de calibración](calibration-workflows) o [Generación y exportación](generating-exporting-output).

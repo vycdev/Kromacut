@@ -108,3 +108,23 @@ test('print instructions: the app translator and the command line give the same 
     assert.match(multi, /Head 2: White ← swap/);
     assert.match(multi, /Head 2: EMPTY/);
 });
+
+test('print instructions: a pending multi-head build still lists the base layer and filler', () => {
+    // The panel shows the Base layer and Filler boxes in every mode, including while the
+    // multi-head schedule waits for a build; the copied text has to match.
+    const text = buildPrintInstructionsText(
+        {
+            swapPlan: [],
+            multiHeadMode: true,
+            multiHeadPlan: null,
+            layerHeight: 0.08,
+            firstLayerHeight: 0.16,
+            baseLayer: { filamentId: 'white', hex: '#F5F5F5', name: 'White', thickness: 0.16 },
+            filler: { filamentId: 'gray', hex: '#808080', name: 'Gray', startLayer: 2 },
+        },
+        ENGLISH_PRINTING
+    );
+    assert.match(text, /Build 3D Model/);
+    assert.match(text, /\nBase layer:\n- .*White/);
+    assert.match(text, /\nFiller:\n- .*Gray/);
+});

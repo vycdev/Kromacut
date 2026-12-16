@@ -84,7 +84,7 @@ Regardez l’éprouvette imprimée face vers le haut sous l’éclairage frontal
 - **Correspondance :** saisissez le premier numéro de case visuellement identique à la bande. C’est le nombre de couches de filament ajoutées dans la case, pas le numéro absolu de couche de l’imprimante.
 - **Fusion (facultative) :** saisissez la dernière case qui semblait encore différente de la précédente. Cela vérifie la courbe ajustée ; ce n’est pas une deuxième mesure d’opacité obligatoire. Une fusion après la correspondance déclenche un avertissement.
 - **Échantillons prédits / HD / confiance / diagnostics :** montrent le résultat déduit de vos lectures. Ce sont des retours, pas des mesures supplémentaires à fournir.
-- **Enregistrer l’étalonnage :** applique les mesures complètes et utilisables. Un filament vide est **Non renseigné** et reste inchangé. Un filament Précis partiellement renseigné est **Ne sera pas enregistré** tant que chaque support choisi n’a pas de correspondance. Vous pouvez enregistrer les autres filaments complets sans terminer toute la planche.
+- **Enregistrer l’étalonnage** (affiché comme **Enregistrer N sur M** lorsque certains filaments sont ignorés) : applique les mesures complètes et utilisables. Un filament vide est **Non renseigné** et reste inchangé. Un filament Précis partiellement renseigné est **Ne sera pas enregistré** tant que chaque support choisi n’a pas de correspondance. Vous pouvez enregistrer les autres filaments complets sans terminer toute la planche.
 
 Si même la dernière case diffère de la bande, ne la déclarez pas correspondante pour finir : faites une éprouvette plus longue. Si la première correspond déjà, une hauteur de couche plus fine mais imprimable ou un support plus contrasté peut rendre la mesure plus informative. Les lectures aux extrémités de la plage ont une confiance moindre.
 
@@ -163,7 +163,7 @@ Enregistrez d’abord un profil nommé inchangé. Réglez **Hauteur de couche** 
 
 | Commande | Effet sur la planche |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Échantillons de filaments | Sélectionnez 2 à 8 filaments dans l’ordre du profil. Seuls ces matériaux fournissent les couches de recette. |
+| Échantillons de filaments | Sélectionnez 2 à 8 filaments dans l’ordre du profil, au plus un par tête en mode multi-têtes. Seuls ces matériaux fournissent les couches de recette. |
 | Épaisseur colorée maximale (mm) | Limite la zone colorée au-dessus de la fondation à une couche. Arrondie vers le bas à des couches normales entières, de 1 à 64. À 0,04 mm, une limite de 0,40 mm autorise jusqu’à 10 couches. |
 | Nombre maximal de cases | Limite les recettes : 64, 144, 256, 400, 625, 1 024, 1 296, 1 600 ou 2 025. Une planche plus grande échantillonne plus de recettes mais occupe davantage le plateau et prend plus de temps. |
 | Budget prévu de changements de matériau | Limite l’estimation du planificateur, références de coin comprises. Choisissez 40 à 640 changements ou Aucune limite du planificateur. Ce n’est ni une durée estimée ni une garantie du nombre final de changements. |

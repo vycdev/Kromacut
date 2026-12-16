@@ -11,7 +11,7 @@ This guide walks through a typical project from image loading to export.
 
 ## Load Or Import An Image
 
-When no image is loaded, the 2D preview shows a drop zone. Drag an image onto it or click **Choose image**. To explore first, click **Try a sample** to load the Kromacut logo. Later, the **Choose file** button in the preview toolbar replaces the current image.
+When no image is loaded, the 2D preview shows a drop zone. Drag an image onto it or click **Choose image**. To explore first, click **Try a sample** to load the Kromacut logo. Later, the **Choose file** button in the preview toolbar starts a new project with another image. If the current image or its undo history has unsaved changes, Kromacut first asks whether to **Save project…**, **Don't save**, or **Cancel**.
 
 After loading, use the mouse wheel to zoom and drag the preview to pan. If the image has transparency, the checkerboard button can make transparent areas easier to see.
 
@@ -23,7 +23,7 @@ Click **Apply** in the Adjustments panel to bake the current adjustments into th
 
 ## Resize If Needed
 
-If the image is much larger than the detail you want to print, use **Resize Image** to downscale it by percentage before reducing colors. This reduces the actual pixel dimensions, which can make the later 3D model faster to build and easier to size physically.
+If the image is much larger than the detail you want to print, use **Resize Image** to downscale it by percentage before reducing colors. This reduces the actual pixel dimensions, which can make the later 3D model faster to build and easier to size physically. Use the default **Smooth** method for photos before reducing colors; **Sharp** never adds a color, so it suits an image whose colors are already reduced.
 
 ## Reduce Colors
 
@@ -41,6 +41,8 @@ Use the **Image colors** panel to inspect the result. Hover over a swatch to see
 If color reduction leaves isolated speckles, use **Dedither** as a denoising pass. It is especially useful because individual stray pixels in the 2D image can become individual bits of geometry in the 3D model.
 
 Start with the default **Weight** and **Passes**, then click **Apply**. Increase passes only when the image still has too many isolated pixels after one pass.
+
+To check whether thin lines and small regions are wide enough to print, open the **Nozzle size preview**. **Merge narrow regions** there gives regions too narrow for the line width a neighboring color. See [Nozzle size preview](dedithering-cleanup#nozzle-size-preview).
 
 ## Enable 3D Mode
 

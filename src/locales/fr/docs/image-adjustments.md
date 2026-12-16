@@ -41,7 +41,7 @@ Hautes lumières/Ombres couvrent des plages plus larges que Blancs/Noirs. Les pl
 | Nuance | −100 à +100 | Ajoute du vert. | Ajoute du magenta en augmentant rouge/bleu et en réduisant le vert. | Corrige ou introduit une dominante ; ce n’est pas un profil d’appareil photo mesuré. |
 | Clarté | −100 à +100 | Adoucit le contraste local. | Accentue le contraste local et les contours. | Peut créer des couleurs de bord ou des halos nécessitant une quantification. Ne récupère pas de détails et n’élargit pas les lignes fines. |
 
-À l’exception d’Exposition et de Teinte, les curseurs avancent par pas entiers. L’alpha reste inchangé. La quantification traite l’alpha différemment : elle rend les pixels partiellement transparents entièrement opaques.
+À l’exception d’Exposition, qui avance par pas de 0,01, les curseurs avancent par pas entiers. L’alpha reste inchangé. La quantification traite l’alpha différemment : elle rend les pixels partiellement transparents entièrement opaques.
 
 ## Aperçu et application
 
@@ -57,6 +57,7 @@ La distinction est importante :
 - **Couleurs de l’image** décrit les pixels sous-jacents : ses échantillons ne suivent donc pas les réglages en direct.
 - Les outils de retouche modifient l’image sous-jacente ; les réglages actifs se réappliquent par-dessus.
 - Le détramage lit l’image ajustée. Appliquez d’abord les réglages pour éviter qu’ils restent actifs sur son résultat traité.
+- **Appliquer les seuils** et **Fusionner les zones étroites** lisent aussi l’image ajustée, puis intègrent les réglages et réinitialisent les curseurs, comme le fait **Appliquer**.
 
 La séquence fiable est **prévisualiser les réglages → appliquer les réglages → quantifier → examiner/nettoyer → générer la 3D**. Si possible, recadrez et redimensionnez avant ces étapes.
 

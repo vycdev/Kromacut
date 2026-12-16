@@ -41,7 +41,7 @@ Highlights/Shadows cover broader ranges than Whites/Blacks. Ranges overlap: a ve
 | Tint        | −100 to +100   | Add green.                                               | Add magenta, increasing red/blue and reducing green.       | Corrects or introduces a cast; not a measured camera profile.                                        |
 | Clarity     | −100 to +100   | Soften local contrast.                                   | Emphasize local contrast and edges.                        | Can create edge colors/halos needing quantization. Does not recover detail or make thin lines wider. |
 
-Other than Exposure and Hue, sliders use integer steps. Alpha remains unchanged. Quantization has different alpha behavior: it makes partially transparent pixels fully opaque.
+Except Exposure, which moves in 0.01 steps, sliders use whole-number steps. Alpha remains unchanged. Quantization has different alpha behavior: it makes partially transparent pixels fully opaque.
 
 ## Preview Versus Apply
 
@@ -57,6 +57,7 @@ The distinction matters:
 - **Image colors** describes underlying pixels, so its swatches do not track live adjustments.
 - Touch-up tools edit the underlying image; active adjustments reapply on top.
 - Dedither reads the adjusted image. Bake first to avoid leaving adjustments active over its processed result.
+- **Apply thresholds** and **Merge narrow regions** also read the adjusted image, then bake the adjustments in and reset the sliders, as **Apply** does.
 
 The reliable sequence is **preview adjustments → Apply adjustments → quantize → inspect/clean up → build 3D**. Crop and resize before these steps when possible.
 

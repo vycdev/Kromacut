@@ -41,7 +41,7 @@ Altas luces/Sombras abarcan intervalos mayores que Blancos/Negros. Se solapan: u
 | Tinte | −100 a +100 | Añade verde. | Añade magenta aumentando rojo/azul y reduciendo verde. | Corrige o introduce una dominante; no es un perfil medido de cámara. |
 | Claridad | −100 a +100 | Suaviza el contraste local. | Resalta contraste local y bordes. | Puede crear colores de borde o halos que requieren cuantización. No recupera detalle ni ensancha líneas finas. |
 
-Excepto Exposición y Matiz, los deslizadores usan pasos enteros. El alfa no cambia. La cuantización tiene otro comportamiento: vuelve totalmente opacos los píxeles parcialmente transparentes.
+Excepto Exposición, que se mueve en pasos de 0,01, los deslizadores usan pasos enteros. El alfa no cambia. La cuantización tiene otro comportamiento: vuelve totalmente opacos los píxeles parcialmente transparentes.
 
 ## Vista previa frente a Aplicar
 
@@ -57,6 +57,7 @@ La distinción importa:
 - **Colores de la imagen** describe los píxeles subyacentes, así que sus muestras no siguen los ajustes en directo.
 - Los retoques editan la imagen subyacente; los ajustes activos se reaplican encima.
 - Eliminar tramado lee la imagen ajustada. Aplica primero para evitar dejar ajustes activos sobre el resultado procesado.
+- **Aplicar umbrales** y **Fusionar zonas estrechas** también leen la imagen ajustada, y después incorporan los ajustes y restablecen los deslizadores, como hace **Aplicar**.
 
 La secuencia fiable es **previsualizar ajustes → aplicar ajustes → cuantizar → inspeccionar/limpiar → generar 3D**. Recorta y redimensiona antes cuando sea posible.
 

@@ -1,0 +1,49 @@
+name: Run the desktop app's Rust tests
+description: >-
+    Builds the WebAssembly kernels and runs cargo test for src-tauri on the current runner. The
+    repository must already be checked out.
+runs:
+    using: composite
+    steps:
+        # Release builds the WebAssembly kernels on every one of these platforms; build them
+        # here too. Before Rust stable, so stable stays the default for the cargo tests below.
+        - name: Set up the WebAssembly build
+          uses: ./.github/actions/setup-wasm
+          with:
+              cache: 'false'
+
+        - name: Setup Node.js
+          uses: actions/setup-node@v4
+          with:
+              node-version: '22'
+
+        - name: Build the WebAssembly kernels
+          shell: bash
+          run: node scripts/build-wasm.mjs
+
+        - name: Install Rust stable
+          uses: dtolnay/rust-toolchain@stable
+
+        # The same packages release.yml installs to build the Linux app.
+        - name: Install Linux dependencies
+          if: runner.os == 'Linux'
+          shell: bash
+          run: |
+              sudo apt-get update
+              sudo apt-get install -y libwebkit2gtk-4.0-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf zsync
+
+        # Caches the cargo registry and src-tauri/target. Pull request runs only restore, so
+        # they do not each fill the repository's cache quota. The key names the old rust_tests
+        # matrix job rather than each job, so every macOS attempt restores the same cache that
+        # develop saved; the key still differs per OS and architecture.
+        - name: Cache cargo
+          uses: Swatinem/rust-cache@v2
+          with:
+              workspaces: src-tauri -> target
+              shared-key: rust_tests
+              save-if: ${{ github.event_name != 'pull_request' }}
+
+        - name: cargo test
+          shell: bash
+          working-directory: src-tauri
+          run: cargo test --locked

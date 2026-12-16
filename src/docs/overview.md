@@ -25,10 +25,10 @@ Most projects follow the same path:
 
 Kromacut has two printing workflows in 3D mode.
 
-| Workflow   | Use it when                                            | What you control                                                            |
-| ---------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
-| Manual     | You want direct control over each image color.         | Color order, per-color slice heights, print settings, and swaps.            |
-| Auto-paint | You want Kromacut to plan the physical filament stack. | Filament colors, hiding distance values, max height, and optimizer options. |
+| Workflow   | Use it when                                            | What you control                                                                                |
+| ---------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Manual     | You want direct control over each image color.         | Color order, per-color slice heights, print settings, and swaps.                                |
+| Auto-paint | You want Kromacut to plan the physical filament stack. | Filament colors, hiding distance values, max height, base layer, filler, and optimizer options. |
 
 Manual mode starts from the image colors shown in the **Image colors** panel. Auto-paint starts from your real filaments and their **hiding distance (HD)** values, then generates printable layers for the image.
 
@@ -57,9 +57,10 @@ Start with the task you want to do. Each guide explains the controls, their inte
 
 The workspace has three main areas:
 
-- The header contains docs, theme controls, and community links.
+- The header has the Kromacut logo and a **Settings** button. Settings holds the theme, language, docs and community links, the slicer choice, and experimental options. See [Header controls](settings-and-controls#header-controls).
 - The left panel contains the current mode controls.
-    - In **2D**, it shows adjustments, dedither, quantization, custom palettes, and detected image colors.
+    - The **Project** section at the top saves and opens `.kproj` projects in both modes.
+    - In **2D**, it shows adjustments, resize, dedither, quantization with custom palettes, image colors, color thresholds, and the nozzle size preview.
     - In **3D**, it shows print settings, Manual controls, Auto-paint controls, and print instructions.
 - The main preview shows the 2D image canvas or the 3D model.
 

@@ -80,6 +80,8 @@ Setările Auto-paint sunt păstrate între sesiuni, inclusiv:
 - Lățimea liniei (editată în **Setări de imprimare 3D**) pentru avertismente de lățime, curățarea punctelor izolate și dithering de înălțime, plus preferința salvată **Omite punctele de culoare izolate**. Preferința de curățare nu elimină toate avertismentele de lățime și nu controlează ditheringul de înălțime.
 - Flat Paint și preferința sa pentru fața în sus, fără strat transparent.
 - Modul cu mai multe capete, numărul de capete, profunzimea căutării și gruparea culorilor.
+- Stivele pe regiune și numărul maxim de filamente pe strat.
+- Stratul de bază și filamentul ascuns. Dacă filamentul bazei este șters, alegerea revine la Niciuna, iar dacă filamentul ascuns este șters, revine la Auto.
 - Algoritmul optimizatorului și sămânța aleatorie.
 - Prioritatea regiunii.
 

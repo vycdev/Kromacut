@@ -125,6 +125,32 @@ test('@smoke unreadable image files report an error and keep the current image',
     await expect(current).toContainText('1000x835');
 });
 
+test('@smoke a PNG with damaged image data is refused and keeps the current image', async ({
+    page,
+}) => {
+    await openSampleClean(page);
+    const input = page.getByTestId('image-file-input');
+    const current = currentSize(page);
+    const error = page.getByTestId('image-import-error');
+    await input.setInputFiles(source);
+    await expect(current).toContainText('1000x835');
+
+    // Bytes flipped inside IDAT with the end marker intact (#289). Current Firefox and
+    // WebKit decode this to a blank image instead of failing.
+    await input.setInputFiles(testAssetPath('image-formats/quadrants-damaged.png'));
+    await expect(error).toBeVisible();
+    await expect(error).toContainText("Couldn't open image");
+    await expect(error).toContainText(
+        '“quadrants-damaged.png” could not be read as an image. Your current image was kept.'
+    );
+    await expect(current).toContainText('1000x835');
+
+    // The undamaged original still opens.
+    await input.setInputFiles(testAssetPath('image-formats/quadrants.png'));
+    await expect(error).toHaveCount(0);
+    await expect(current).toContainText('64x40');
+});
+
 test('@smoke images over the canvas size limit report their size and keep the current image', async ({
     page,
 }) => {
