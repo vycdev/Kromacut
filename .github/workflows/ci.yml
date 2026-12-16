@@ -125,9 +125,10 @@ jobs:
             - name: Build
               run: npm run build
 
-            # The same test files as npm test, each in its own process, several at a time.
+            # The same test files as npm test, each in its own process, one per CPU. Node's default
+            # leaves one CPU free, which this runner does not need.
             - name: Unit tests
-              run: npm run test:parallel
+              run: npm run test:parallel -- --test-concurrency="$(nproc)"
 
             - name: Check that test:e2e:all runs every e2e test
               run: npm run check:e2e
@@ -148,10 +149,21 @@ jobs:
               with:
                   persist-credentials: false
 
+            # Installing the browser's system packages takes about 30 s, mostly apt. It runs in the
+            # background while the next steps install npm dependencies and the WebAssembly build.
+            - name: Start installing Playwright system dependencies
+              run: |
+                  version=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
+                  (
+                      status=0
+                      npx --yes "playwright@$version" install-deps chromium > "$RUNNER_TEMP/playwright-deps.log" 2>&1 || status=$?
+                      echo "$status" > "$RUNNER_TEMP/playwright-deps.status"
+                  ) > /dev/null 2>&1 < /dev/null &
+
             - name: Install npm dependencies
               uses: ./.github/actions/npm-install
 
-            # The suite's web server runs npm run build, which builds the WebAssembly kernels.
+            # The suite's web server builds the app, including the WebAssembly kernels.
             - name: Set up the WebAssembly build
               uses: ./.github/actions/setup-wasm
 
@@ -172,15 +184,20 @@ jobs:
 
             - name: Install Playwright Chromium
               if: steps.browsers.outputs.cache-hit != 'true'
-              run: npx playwright install --with-deps chromium
+              run: npx playwright install chromium
 
-            - name: Install Playwright system dependencies
-              if: steps.browsers.outputs.cache-hit == 'true'
-              run: npx playwright install-deps chromium
+            - name: Wait for Playwright system dependencies
+              timeout-minutes: 10
+              run: |
+                  while [ ! -f "$RUNNER_TEMP/playwright-deps.status" ]; do sleep 1; done
+                  cat "$RUNNER_TEMP/playwright-deps.log"
+                  exit "$(cat "$RUNNER_TEMP/playwright-deps.status")"
 
+            # The checks job runs the full npm run build, with its type and translation checks.
             - name: Run ${{ matrix.job.name }}
               env:
                   JOB_ID: ${{ matrix.job.id }}
+                  KROMACUT_E2E_BUNDLE_ONLY: '1'
               run: node scripts/run-e2e-suites.mjs --ci-job "$JOB_ID"
 
             - name: Upload Playwright results
