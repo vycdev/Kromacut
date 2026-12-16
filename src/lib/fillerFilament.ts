@@ -74,7 +74,8 @@ export interface FillerLayer {
  * Whether the ID is still in the profile is checked where it is used.
  */
 export function normalizeFillerFilamentId(value: unknown): string | null {
-    return typeof value === 'string' && value ? value.slice(0, 256) : null;
+    // Kept whole, as filament IDs are, so a long ID never matches another filament.
+    return typeof value === 'string' && value ? value : null;
 }
 
 /** The stored filler ID when the profile still has it; Auto (null) otherwise. */
