@@ -35,7 +35,7 @@ _Die schematischen Abmessungen zeigen den Zusammenhang, keine empfohlene Druckgr
 
 ### Zuschneiden
 
-Klicke auf **Zuschneiden**, ziehe die Auswahl oder ihre Eck- und Kantengriffe und wähle **Zuschnitt speichern**. **Zuschnitt abbrechen** lässt das Bild unverändert. Beim Speichern bleibt das ausgewählte Rechteck in Bildpixelauflösung erhalten.
+Klicke auf **Zuschneiden**, ziehe die Auswahl oder ihre Eck- und Kantengriffe und wähle **Zuschnitt speichern**. **Zuschnitt abbrechen** oder **Escape** lässt das Bild unverändert. Beim Speichern bleibt das ausgewählte Rechteck in Bildpixelauflösung erhalten.
 
 Schneide unerwünschte Ränder vor der Farbreduktion weg, damit sie nicht mit dem Motiv um Palettenfarben konkurrieren. Der Zuschnitt ist rechteckig; verwende Transparenz für einen unregelmäßigen Hintergrund.
 

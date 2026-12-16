@@ -11,7 +11,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { NumberInput } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CollapsibleCard } from '@/components/CollapsibleCard';
 import type { CanvasPreviewHandle } from './CanvasPreview';
@@ -178,9 +178,8 @@ function MmField({
             <Label htmlFor={id} className="text-xs">
                 {label}
             </Label>
-            <Input
+            <NumberInput
                 id={id}
-                type="number"
                 inputMode="decimal"
                 min={min}
                 max={max}

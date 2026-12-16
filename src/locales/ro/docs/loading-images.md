@@ -35,7 +35,7 @@ _Dimensiunile schematice ilustrează relația, nu o dimensiune recomandată de i
 
 ### Decupare
 
-Apasă **Decupează**, trage selecția sau mânerele colțurilor și marginilor, apoi alege **Salvează decupajul**. **Anulează decuparea** lasă imaginea neschimbată. Salvarea păstrează dreptunghiul selectat la rezoluția pixelilor imaginii.
+Apasă **Decupează**, trage selecția sau mânerele colțurilor și marginilor, apoi alege **Salvează decupajul**. **Anulează decuparea** sau **Escape** lasă imaginea neschimbată. Salvarea păstrează dreptunghiul selectat la rezoluția pixelilor imaginii.
 
 Decupează marginile nedorite înainte de reducerea culorilor, ca să nu concureze cu subiectul pentru paletă. Decuparea este dreptunghiulară; pentru un fundal neregulat folosește transparența.
 

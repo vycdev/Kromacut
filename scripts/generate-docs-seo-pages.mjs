@@ -338,7 +338,7 @@ function updateMeta(html, attribute, key, content) {
 }
 
 function updateDocHead(template, doc) {
-    const title = `${doc.title} | Kromacut Docs`;
+    const title = `${doc.title} | Kromacut docs`;
     const url = `${siteUrl}/docs/${doc.slug}`;
     let html = template.replace(/<title>.*?<\/title>/, `<title>${escapeHtml(title)}</title>`);
 
@@ -361,7 +361,7 @@ function updateDocHead(template, doc) {
 }
 
 function updateAppHead(template) {
-    const title = 'Kromacut App - Image to 3D Print Tool';
+    const title = 'Kromacut app - Image to 3D print tool';
     const description =
         'Create color-layered 3D prints from images with Kromacut. The browser tool runs locally and exports STL or 3MF models.';
     const url = `${siteUrl}/app`;

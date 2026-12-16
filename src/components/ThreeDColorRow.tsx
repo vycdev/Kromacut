@@ -58,6 +58,7 @@ function ThreeDColorRowInner({ fi, hex, value, layerHeight, minHeight, onChange 
                 {/* Height slider - interactive area */}
                 <div className="flex-1">
                     <Slider
+                        aria-label={t('threeDColorRow.heightSlider', { hex })}
                         min={typeof minHeight === 'number' ? minHeight : layerHeight}
                         max={10}
                         step={layerHeight}

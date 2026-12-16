@@ -51,7 +51,7 @@ Wiederholtes Klicken auf Anwenden bereinigt das bereits bereinigte Bild weiter. 
 Die Karte **Bildfarben** hat unter den Farbfeldern eine Zeile **Farben bereinigen**. Beide Aktionen arbeiten mit dem aktuellen reduzierten Bild, also nach **Farbquantisierung** → **Anwenden**. Sie brauchen höchstens 256 Farben, und jede ist ein einzelner Schritt für **Rückgängig**. Anders als Raster glätten laufen sie nach der Quantisierung.
 
 - **Kanten bereinigen** ordnet Unschärfe- und Kantenglättungstöne der Fläche oder Linie zu, zu der sie gehören. Eine Kontur wird so zu einem durchgehenden Ton statt zu einem Verlauf aus Zwischenfarben. Es verwendet nur Farben, die schon im Bild sind, und dasselbe Bild ergibt immer dasselbe Ergebnis. Der Hinweis unter den Schaltflächen zeigt, wie viele Farben übrig bleiben, aufgeteilt in Flächen- und Linienfarben.
-- **Kleine Farben zusammenführen…** öffnet eine Hilfe, die jede Farbe mit weniger als dem gewählten Bildanteil (Standard **0,5 %**) mit der ähnlichsten verbleibenden Farbe zusammenführt. Vor dem Zusammenführen zeigt sie, wie viele Farben unter dem Schwellenwert liegen und wie viele übrig bleiben. Der Anteil zählt nur deckende Pixel; transparente Bereiche zählen nicht.
+- **Kleine Farben zusammenführen…** öffnet eine Hilfe, die jede Farbe mit weniger als dem gewählten Bildanteil (Standard **0,5 %**) mit der ähnlichsten verbleibenden Farbe zusammenführt. Vor dem Zusammenführen zeigt sie, wie viele Farben unter dem Schwellenwert liegen und wie viele übrig bleiben. Außerdem zeigt sie, warum eine kleine Farbe bleibt: Es gibt nichts Ähnliches, sie ist eine dünne Linie, oder sie hat kleinere Farben aufgenommen und ist über den Schwellenwert gewachsen. Escape schließt die Hilfe. Der Anteil zählt nur deckende Pixel; transparente Bereiche zählen nicht.
 
 Mit **Dünne Linien behalten** (standardmäßig an) bleiben Farben, die dünne Linien bilden, auch dann erhalten, wenn sie klein sind, sodass Konturen und Strähnen bestehen bleiben. Eine kleine Farbe ohne ähnliche Farbe im Bild, etwa ein kleines Auge oder ein Glanzlicht, bleibt ebenfalls. Schalte Dünne Linien behalten aus, um auch Linientöne zusammenzuführen.
 
@@ -96,7 +96,7 @@ Sie arbeitet in **Bildpixeln**, nicht in Millimetern. Ein drei Pixel breites Det
 | Werkzeug | Bereich | Was sich ändert |
 | ---------------- | ---------------- | -------------------------------------------------------------------------------- |
 | Raster glätten | 2D | Bereiche exakter Farben und möglicherweise die transparente Kontur des Quellbilds. |
-| Höhen-Dithering | Auto-paint in 3D | Das erzeugte Oberflächenhöhenmuster zur Annäherung an Zielfarben. |
+| Höhen-Dithering | Autofärbung in 3D | Das erzeugte Oberflächenhöhenmuster zur Annäherung an Zielfarben. |
 
 Die Verwendung des einen aktiviert das andere nicht. Wende die Rasterglättung nicht an, wenn absichtliche Pixelkunst oder Punktmuster erhalten bleiben sollen.
 

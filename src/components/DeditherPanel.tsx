@@ -243,7 +243,7 @@ export const DeditherPanel: React.FC<Props> = ({
                     onClick={handleApply}
                     data-testid="dedither-apply"
                     disabled={working}
-                    className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold disabled:bg-green-600/50 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5"
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold disabled:bg-primary/50 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5"
                 >
                     {working ? (
                         <Loader className="w-4 h-4 animate-spin" />

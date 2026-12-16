@@ -75,7 +75,9 @@ test('language changes live, persists, and leaves workspace print settings untou
     await expect(page.getByText(commonRo.language.title, { exact: true })).toBeVisible();
     await expect(language).toBeEnabled();
     await page.getByRole('button', { name: commonRo.settings.close, exact: true }).click();
-    await expect(width).toHaveValue('0.27');
+    // The same value, written with the Romanian decimal comma.
+    await expect(width).toHaveValue('0,27');
+    await expect(width).toHaveAttribute('aria-valuenow', '0.27');
     expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.autoPaint)).toBe(
         stored
     );
@@ -441,11 +443,13 @@ test('color picker accessibility stays translated through keyboard changes and l
     await other.goto('/app');
     await other.getByRole('button', { name: 'Open settings' }).click();
     await selectLanguage(other, 'ro');
-    const hue = page.getByRole('slider', { name: commonRo.colorPicker.hue, exact: true });
+    // Adjustments has its own Hue slider, so look only inside the color dialog.
+    const picker = page.getByRole('dialog');
+    const hue = picker.getByRole('slider', { name: commonRo.colorPicker.hue, exact: true });
     await expect(hue).toBeVisible();
     await hue.press('ArrowRight');
     await expect(hue).toHaveAttribute('aria-valuenow', '18');
-    const color = page.getByRole('slider', { name: commonRo.colorPicker.color, exact: true });
+    const color = picker.getByRole('slider', { name: commonRo.colorPicker.color, exact: true });
     await expect(color).toHaveAttribute(
         'aria-valuetext',
         commonRo.colorPicker.saturationBrightness
@@ -460,7 +464,7 @@ test('color picker accessibility stays translated through keyboard changes and l
             .replace('{{brightness}}', '50')
     );
     await expect(
-        page.getByRole('slider', { name: commonRo.colorPicker.alpha, exact: true })
+        picker.getByRole('slider', { name: commonRo.colorPicker.alpha, exact: true })
     ).toBeVisible();
 });
 
@@ -555,7 +559,7 @@ test('translated guides keep stable anchors and self-contained full-size diagram
     await selectLanguage(page, 'en');
     await page.getByRole('button', { name: 'Close settings', exact: true }).click();
     await expect(page).toHaveURL(/\/docs\/image-adjustments#preview-versus-apply$/);
-    await expect(page.getByRole('article', { name: 'Image Adjustments' })).toBeVisible();
+    await expect(page.getByRole('article', { name: 'Image adjustments' })).toBeVisible();
     await expect(page.locator('#preview-versus-apply')).toBeVisible();
     await expect(page.locator('link[rel="alternate"][hreflang="ja"]')).toHaveAttribute(
         'href',

@@ -11,7 +11,7 @@ Kromacut-Nutzer teilen gemessene Filamentprofile und Filament-Farbkarten über d
 
 ## Ein Profil herunterladen
 
-1. Öffne in Auto-paint das Menü **Importieren** in der Filamentwerkzeugleiste und wähle **Community-Profile…**. Bei leerer Filamentliste öffnet **Community-Profile durchsuchen** dieselbe Liste.
+1. Öffne in der Autofärbung das Menü **Importieren** in der Filamentwerkzeugleiste und wähle **Community-Profile…**. Bei leerer Filamentliste öffnet **Community-Profile durchsuchen** dieselbe Liste.
 2. Suche ein Profil nach Marke, Produktlinie, Farbe oder Drucker.
 3. Wähle **Herunterladen**. Kromacut speichert es in deinen Profilen und wählt es aus.
 
@@ -21,7 +21,7 @@ Jeder Eintrag zeigt sein Abzeichen und den Drucker; der Rest steht unter **Detai
 
 | Angabe          | Bedeutung                                                                                                                       |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Gemessen**    | Die Daten stammen aus Kromacut-Kalibrierdrucken: Deckdistanz-Keile, Stack Matrix oder Palette Proof.                            |
+| **Gemessen**    | Die Daten stammen aus Kromacut-Kalibrierdrucken: Deckdistanz-Keile, Stapelmatrix oder Palettenprobe.                            |
 | **Geschätzt**   | Die Farben stammen aus der Farbkarte einer Marke, die Deckdistanzen sind aus der Farbe geschätzt. Vor dem Drucken kalibrieren. |
 | Drucker, Düse   | Die Maschine und der Düsendurchmesser, auf denen die Kalibrierdrucke entstanden sind.                                           |
 | Schichten       | Schichthöhe und Höhe der ersten Schicht der Kalibrierdrucke.                                                                    |

@@ -283,7 +283,7 @@ test('@smoke face-up finishes precision-sensitive caps and recovers cleanly from
     const build = async () => {
         await page.getByTestId('build-3d-model').click();
         await expect(async () => {
-            const warning = page.getByRole('button', { name: 'Build Anyway', exact: true });
+            const warning = page.getByRole('button', { name: 'Build anyway', exact: true });
             if (await warning.isVisible()) await warning.click();
             expect((await lastBuildRecord(page))?.status).toBeDefined();
         }).toPass();

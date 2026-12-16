@@ -26,7 +26,7 @@ test('@smoke Round edges previews on the canvas and applies in one Undo step', a
     for (const id of ['round-edges-inner', 'round-edges-holes', 'round-edges-thin']) {
         await expect(options(page).getByTestId(id)).toHaveAttribute('aria-checked', 'true');
     }
-    await expect(status(page)).toHaveText(/^Removes [\d,]+ px, fills [\d,]+ px\.$/);
+    await expect(status(page)).toHaveText(/^Changes [\d,]+ px: removes [\d,]+, fills [\d,]+\.$/);
     await expect(page.getByTestId('swatch-canvas-caption')).toHaveText(
         'Round edges preview — Apply to keep'
     );
@@ -47,10 +47,10 @@ test('@smoke Round edges previews on the canvas and applies in one Undo step', a
 
 test('@smoke Round edges settings persist and Escape cancels', async ({ page }) => {
     await roundButton(page).click();
-    await expect(status(page)).toHaveText(/^Removes /);
+    await expect(status(page)).toHaveText(/^Changes /);
     const removedCount = async () =>
         Number(
-            (await status(page).textContent())?.match(/^Removes ([\d,]+)/)?.[1].replace(/,/g, '')
+            (await status(page).textContent())?.match(/removes ([\d,]+)/)?.[1].replace(/,/g, '')
         );
     const first = await removedCount();
     // A bigger radius removes more pixels.
@@ -129,13 +129,13 @@ test('@smoke Round edges rounds the corners of an image without transparency', a
 
     await roundButton(page).click();
     // Radius 4 takes 8 pixels from each corner, so there is something to change.
-    await expect(status(page)).toHaveText('Removes 32 px, fills 0 px.');
+    await expect(status(page)).toHaveText('Changes 32 px: removes 32, fills 0.');
     // At radius 42, as the maintainer tried: 425 pixels per corner.
     const slider = options(page).getByRole('slider');
     await slider.focus();
     for (let i = 0; i < 38; i++) await page.keyboard.press('ArrowRight');
     await expect(options(page).getByText('42 px', { exact: true })).toBeVisible();
-    await expect(status(page)).toHaveText('Removes 1,700 px, fills 0 px.');
+    await expect(status(page)).toHaveText('Changes 1,700 px: removes 1,700, fills 0.');
 
     await options(page).getByTestId('round-edges-apply').click();
     await expect(options(page)).toHaveCount(0);

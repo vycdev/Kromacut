@@ -35,7 +35,7 @@ test('@smoke effective line width lives in shared print settings and preserves s
     page,
 }, testInfo) => {
     const lineWidth = await openPrintSettings(page, 0.21);
-    const settingsToggle = page.getByRole('button', { name: /^3D Print Settings/ });
+    const settingsToggle = page.getByRole('button', { name: /^3D print settings/ });
 
     await expect(page.getByRole('tab', { name: 'Manual', exact: true })).toHaveAttribute(
         'aria-selected',
@@ -63,7 +63,7 @@ test('@smoke effective line width lives in shared print settings and preserves s
     await expect(page.getByText('No filaments added', { exact: true })).toBeVisible();
     await expect(lineWidth).toBeVisible();
     await expect(lineWidth).toHaveValue('0.21');
-    await page.getByRole('button', { name: 'Add Filament', exact: true }).click();
+    await page.getByRole('button', { name: 'Add filament', exact: true }).click();
     // The old control was conditional on having filaments, so check after adding one too.
     await expect(page.getByTestId('autopaint-effective-line-width')).toHaveCount(0);
     await expect(page.locator('#effective-line-width')).toHaveCount(1);
@@ -87,7 +87,7 @@ test('@smoke effective line width clamps, restores invalid drafts, and participa
 }) => {
     const lineWidth = await openPrintSettings(page, 0.42);
     const resetSettings = page.getByRole('button', { name: 'Reset print settings', exact: true });
-    const settingsToggle = page.getByRole('button', { name: /^3D Print Settings/ });
+    const settingsToggle = page.getByRole('button', { name: /^3D print settings/ });
     await expect(resetSettings).toBeDisabled();
 
     await lineWidth.fill('2.5');

@@ -9,9 +9,9 @@ description: Probleme frecvente și ce să încerci mai întâi.
 
 Începe aici când un rezultat arată greșit sau o comandă este dezactivată.
 
-## Auto-paint este lent pentru o fotografie mică
+## Colorarea automată este lentă pentru o fotografie mică
 
-O fotografie mică necuantizată poate conține mii de culori distincte, evaluate pentru multe stive candidate. Redu culorile în **2D → Setări de cuantizare → Aplică** (începe cu 16–32), dezactivează repetările sau alege **Rapid / Compactă**. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește Auto-paint**. Folosește **Anulează Auto-paint** pentru a opri căutarea; repornește-o sau schimbă setările. Procentul nu estimează timpul rămas. Vezi [Auto-paint](auto-paint).
+O fotografie mică necuantizată poate conține mii de culori distincte, evaluate pentru multe stive candidate. Redu culorile în **2D → Setări de cuantizare → Aplică** (începe cu 16–32), dezactivează repetările sau alege **Rapid / Compactă**. De la 1.024 de culori țintă, potrivirea avansată afișează îndrumări și așteaptă **Pornește colorarea automată**. Folosește **Anulează colorarea automată** pentru a opri căutarea; repornește-o sau schimbă setările. Procentul nu estimează timpul rămas. Vezi [Colorare automată](auto-paint).
 
 ## O Imagine Nu Se Deschide
 
@@ -31,13 +31,13 @@ Setările 3D nu se aplică până când nu apeși **Generează modelul 3D**. Mod
 
 ## Instrucțiunile de schimbare sunt dezactivate
 
-În modul Manual, imaginile cu peste 64 de culori dezactivează instrucțiunile de schimbare. Revino la **2D**, folosește **Setări de cuantizare** și redu imaginea la cel mult 64 de culori. Flat Paint nu are intenționat o secvență de schimbări manuale, deoarece fiecare strat imprimat poate conține mai multe filamente.
+În modul Manual, imaginile cu peste 64 de culori dezactivează instrucțiunile de schimbare. Revino la **2D**, folosește **Setări de cuantizare** și redu imaginea la cel mult 64 de culori. Colorarea plană nu are intenționat o secvență de schimbări manuale, deoarece fiecare strat imprimat poate conține mai multe filamente.
 
 ## Modelul este prea înalt
 
 Încearcă în această ordine:
 
-1. În Auto-paint, micșorează **Înălțimea maximă** și urmărește zonele de tranziție comprimate.
+1. În colorarea automată, micșorează **Înălțimea maximă** și urmărește zonele de tranziție comprimate.
 2. În modul Manual, verifică numărul culorilor imaginii. Multe culori creează multe secțiuni suprapuse, astfel că modelul devine în mod natural mai înalt.
 3. Redu culorile în **2D** dacă nu ai nevoie de fiecare culoare ca strat imprimat separat.
 4. În modul Manual, micșorează grosimea uneia sau mai multor secțiuni de culoare.
@@ -51,7 +51,7 @@ Micșorează **Dimensiunea pixelului** pentru a micșora modelul. Decupează în
 
 Folosește **Eliminare dithering** după reducerea culorilor. Dacă imaginea are încă prea mulți pixeli izolați, încearcă mai puține culori sau alt algoritm de cuantizare.
 
-## Auto-paint pare inexact
+## Colorarea automată pare inexactă
 
 Cauze frecvente:
 
@@ -67,7 +67,7 @@ Verifică separat rândul **Model de aspect**. Un scor general ridicat nu garant
 
 ## Un comutator l-a dezactivat pe altul
 
-**Păstrează separarea culorilor** și **Dithering de înălțime** se exclud în continuare, deoarece atribuie diferit culorile sursă înălțimilor imprimabile. **Flat Paint** și **Mod cu mai multe capete** se dezactivează reciproc, la fel ca **Mod cu mai multe capete** și **Stive pe regiune**. Dezactivarea opțiunii **Potrivire îmbunătățită a culorilor** dezactivează și **Păstrează separarea culorilor** și **Dithering de înălțime**. **Geometrie netezită** și **Flat Paint** pot fi folosite împreună; reconstruiește după schimbarea oricărei setări. Consultă [Flat Paint](flat-paint) și [Auto-paint](auto-paint).
+**Păstrează separarea culorilor** și **Dithering de înălțime** se exclud în continuare, deoarece atribuie diferit culorile sursă înălțimilor imprimabile. **Colorare plană** și **Mod cu mai multe capete** se dezactivează reciproc, la fel ca **Mod cu mai multe capete** și **Stive pe regiune**. Dezactivarea opțiunii **Potrivire îmbunătățită a culorilor** dezactivează și **Păstrează separarea culorilor** și **Dithering de înălțime**. **Geometrie netezită** și **Colorare plană** pot fi folosite împreună; reconstruiește după schimbarea oricărei setări. Consultă [Colorare plană](flat-paint) și [Colorare automată](auto-paint).
 
 ## Separarea culorilor nu găsește un rezultat
 
@@ -81,9 +81,9 @@ Apasă **Aplică** în Ajustări pentru a integra aspectul live în imaginea sur
 
 **Îmbină cu…** mută pixelii unei culori la altă culoare. Nu este o radieră decât dacă ținta este mostra transparentă. Pentru un decupaj, îmbină cu mostra transparentă, setează transparența culorii la zero cu **Recolorează…** sau folosește instrumentul Radieră. Cuantizarea poate face opaci pixelii parțial transparenți, așa că inspectează din nou silueta după aceea.
 
-## Colectează o înregistrare de diagnostic Auto-paint
+## Colectează o înregistrare de diagnostic de colorare automată
 
-Pentru un rezultat care necesită investigații mai amănunțite în aplicația desktop, activează **Înregistrează diagnostice Auto-paint** în **Setări**, rulează un calcul Auto-paint nou și folosește **Deschide dosarul** pentru a găsi înregistrarea `.jsonl` rezultată. Activează înregistrarea înainte să înceapă calculul. Generarea geometriei dintr-un rezultat deja calculat nu înregistrează acel calcul anterior. Consultă [Diagnostice Auto-paint pe desktop](settings-and-controls#desktop-auto-paint-diagnostics) înainte de a partaja o înregistrare.
+Pentru un rezultat care necesită investigații mai amănunțite în aplicația desktop, activează **Înregistrează datele de diagnosticare pentru colorarea automată** în **Setări**, rulează un calcul nou de colorare automată și folosește **Deschide dosarul** pentru a găsi înregistrarea `.jsonl` rezultată. Activează înregistrarea înainte să înceapă calculul. Generarea geometriei dintr-un rezultat deja calculat nu înregistrează acel calcul anterior. Consultă [Diagnostice de colorare automată pe desktop](settings-and-controls#desktop-auto-paint-diagnostics) înainte de a partaja o înregistrare.
 
 ## Generarea 3D este lentă
 
@@ -93,7 +93,7 @@ Imaginile mari, multe culori, multe straturi și geometria netezită măresc tim
 - Reducerea numărului de culori.
 - Dezactivarea **Geometriei netezite**.
 - Reducerea rezoluției cu **Redimensionează imaginea**. Simpla micșorare a dimensiunii pixelului face aceeași geometrie mai mică, nu mai simplă.
-- Simplificarea opțiunilor Auto-paint.
+- Simplificarea opțiunilor colorării automate.
 
 ## Fișierul exportat se deschide cu culori neașteptate
 
@@ -101,7 +101,7 @@ Pentru 3MF, verifică atribuirile materialelor sau filamentelor în slicer. Krom
 
 Pentru STL, fișierul nu conține atribuiri de culori ale filamentelor. Folosește **Instrucțiunile de imprimare** pentru schimbările de filament.
 
-Vederea Simulate din Auto-paint arată amestecuri estimate; slicerele afișează de obicei culorile fizice ale filamentelor. Comută Kromacut pe **Fizice** pentru verificarea atribuirilor, apoi inspectează maparea reală a rolelor. Niciuna dintre vederi nu dovedește culoarea imprimată finală.
+Vederea Simulate din colorarea automată arată amestecuri estimate; slicerele afișează de obicei culorile fizice ale filamentelor. Comută Kromacut pe **Fizice** pentru verificarea atribuirilor, apoi inspectează maparea reală a rolelor. Niciuna dintre vederi nu dovedește culoarea imprimată finală.
 
 ## Slicerul nu se deschide
 

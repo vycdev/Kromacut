@@ -279,7 +279,7 @@ test.describe('landing page smoke @smoke', () => {
         await expect(dialog.getByRole('link', { name: /Discord/ })).toBeVisible();
         await expect(dialog.getByRole('link', { name: 'r/kromacut on Reddit' })).toBeVisible();
         await expect(dialog.getByRole('link', { name: /GitHub/ })).toBeVisible();
-        await expect(dialog.getByRole('link', { name: /Support Me/ })).toBeVisible();
+        await expect(dialog.getByRole('link', { name: /Support me/ })).toBeVisible();
 
         // Shift+Tab from Close wraps to the last control, the experimental WebAssembly switch.
         await page.keyboard.press('Shift+Tab');

@@ -1,21 +1,21 @@
 ---
-title: Loading Images
+title: Loading images
 slug: loading-images
 order: 30
 description: Import, crop, resize, and touch up image pixels before they become printed regions.
 ---
 
-# Loading Images
+# Loading images
 
 In **2D** mode, you prepare the image that the 3D model will use. Color changes affect the target colors; pixel edits affect the shapes and details in the print.
 
-## Choose A Source
+## Choose a source
 
 With no image loaded, the 2D preview shows a drop zone: drag an image onto it, or click **Choose image**. Once an image is loaded, click **Choose file** in the preview toolbar or drag another image into the 2D preview. Only the first file in a drop is loaded. Use an image format your browser or desktop webview can decode; PNG is useful when transparency matters. Develop camera RAW files and export an ordinary image format first. If a file cannot be read as an image, for example because it is damaged or only partly downloaded, Kromacut shows an error and keeps the current image. Kromacut uses a conservative import budget of 268 million pixels (16384×16384) and 65535 pixels per side. On iPhone and iPad, including desktop browsing mode, the pixel budget is 16 million (4096×4096) for compatibility with older Safari versions. The browser may impose a lower dimension limit. If an image is refused, the current image is kept; resize the file in an image editor using the size suggested in the error, then try again.
 
 Kromacut starts without an image, and image tools appear once one is loaded. **Try a sample** loads the Kromacut logo to experiment with. The sample itself is never saved, so a reload with the unedited sample shows the drop zone again; once you edit it, the edited image is saved like any other. After a crash or reload, Kromacut reopens your previous image when its saved copy can still be read, and otherwise shows the drop zone. Loading another image, or the sample, starts a new project: it replaces the working image and starts a fresh undo history. If the image or its undo history changed since you last saved or opened a project, Kromacut first asks whether to **Save project…**, **Don't save**, or **Cancel**. Loading an image does not publish it or download a source from a pasted web link.
 
-## Inspect Without Changing The Image
+## Inspect without changing the image
 
 | Control             | Effect                                                                                    |
 | ------------------- | ----------------------------------------------------------------------------------------- |
@@ -27,19 +27,19 @@ Kromacut starts without an image, and image tools appear once one is loaded. **T
 
 The preview uses sharp pixel edges rather than smoothing them. Zoom in to find isolated pixels and narrow details.
 
-## Crop, Resize, Or Change Print Size?
+## Crop, resize, or change print size?
 
-![Crop removes part of the image, resize reduces pixel resolution, and Pixel Size changes the physical scale of each pixel.](30_crop_resize_scale.svg)
+![Crop removes part of the image, resize reduces pixel resolution, and Pixel size changes the physical scale of each pixel.](30_crop_resize_scale.svg)
 
 _Schematic dimensions illustrate the relationship, not a recommended print size._
 
 ### Crop
 
-Click **Crop**, drag the selection or its corner and edge handles, then choose **Save crop**. **Cancel crop** leaves the image unchanged. Saving keeps the selected rectangle at image-pixel resolution.
+Click **Crop**, drag the selection or its corner and edge handles, then choose **Save crop**. **Cancel crop** or **Escape** leaves the image unchanged. Saving keeps the selected rectangle at image-pixel resolution.
 
 Crop out unwanted margins before reducing colors so they do not compete with the subject for the palette. Crop is rectangular; use transparency for an irregular background.
 
-### Resize Image
+### Resize image
 
 **Scale** runs from **1% to 100%**, default **50%**. **Current** and **After resize** show dimensions before you commit. Click **Apply** to downscale. 100%, or a value that rounds to the same dimensions, does nothing. The reset arrow resets the percentage, not the image.
 
@@ -49,9 +49,9 @@ Choose how pixels are combined. **Smooth**, the default, blends neighboring pixe
 
 **Pixel size** is millimeters per image pixel, not image resolution. A fully opaque 1000-pixel-wide image at 0.1 mm/pixel is 100 mm wide. Resizing to 500 pixels at the same setting gives 50 mm. Changing to 0.2 mm/pixel restores the 100 mm width, but not the discarded detail. Fully transparent outer margins are excluded from the model footprint.
 
-Reducing pixel dimensions reduces processing and geometry workload. Changing Pixel Size alone does not remove pixels. See [3D mode](3d-mode) for physical-scale controls.
+Reducing pixel dimensions reduces processing and geometry workload. Changing Pixel size alone does not remove pixels. See [3D mode](3d-mode) for physical-scale controls.
 
-## Touch Up Pixels
+## Touch up pixels
 
 **Brush**, **Eraser**, **Fill**, **Text**, and **Pick color from image** use hard-edged pixels without antialiasing. A custom color can still add a palette color; hard edges prevent unintended blended edge colors.
 
@@ -74,7 +74,7 @@ Click the check button or press **Ctrl+Enter** (**Command+Enter** on macOS) to a
 
 Each changed stroke, fill, or text placement is one image-history step. A 1-pixel stroke at 0.1 mm/pixel is only 0.1 mm wide, however large it looks when zoomed in. Inspect narrow lettering in the slicer.
 
-## Add A Border
+## Add a border
 
 **Border**, next to **Crop** in the preview toolbar, draws a one-color border along the edge of the shape: wherever a colored pixel meets a fully transparent one. It follows irregular outlines and the outlines of holes. Everything beyond the image counts as transparent, so an image without transparency gets a frame.
 
@@ -92,7 +92,7 @@ When an Outside or Centered border reaches the image edge, the canvas grows on t
 
 Border works on the underlying image, not on unbaked adjustments, and treats partly transparent pixels as part of the shape. Apply adjustments first if they should affect the pixels under the border.
 
-## Round The Edges
+## Round the edges
 
 **Round edges**, in the preview toolbar after **Border**, rounds the corners and jagged steps along the edge of the shape: wherever a colored pixel meets a fully transparent one. Everything beyond the image counts as transparent, so an image without transparency gets its four corners rounded, and a shape that touches the image edge rounds where it meets it. The canvas never grows.
 
@@ -107,13 +107,13 @@ While Round edges is open, the image previews the result and nothing changes yet
 
 Removed pixels become fully transparent, and filled pixels copy a nearby pixel of the shape, so no blended colors appear. The radius and switches are remembered on this device. Round edges works on the underlying image, not on unbaked adjustments, and treats partly transparent pixels as part of the shape.
 
-## Remove A Background
+## Remove a background
 
 There is no automatic subject-selection or AI background-removal control. For a flat background, click its swatch in Image colors, choose **Recolor…**, make it fully transparent, and Apply. This removes every exact match, including matching subject pixels. Use Eraser for local removal and checkerboard to inspect the outline.
 
 **Merge into…** moves the pixels to another color instead of making them transparent, unless you merge into transparent pixels already in the image. See [Image colors](reducing-colors#image-colors).
 
-## Undo, Download, And Clear
+## Undo, download, and clear
 
 **Undo** and **Redo** step through committed image changes such as cropping, resizing, baking adjustments, quantization, dedithering, swatch edits, and touch-ups. They are not a history of every setting or slider movement. A new image edit clears the redo path, and a new image starts a fresh history. Kromacut also keeps a recovery copy of the working image and up to its latest 30 Undo and 30 Redo steps on this device, so they come back after a crash or reload. Very large images keep fewer steps, and private windows keep only the current image. The copy is not a backup and is lost when app or browser data is cleared; download the image if you need to keep it.
 
@@ -121,7 +121,7 @@ There is no automatic subject-selection or AI background-removal control. For a 
 
 **Remove image** clears the workspace, not the settings, and shows the drop zone again. Do not rely on it as a reversible edit: it does not add the cleared image as a new Undo step. Download a copy first if you need to preserve it. Removing the image also deletes the recovery copy, so it does not reappear when Kromacut opens again.
 
-## Save and Open Projects
+## Save and open projects
 
 Use **Save project** to pack the current image, adjustments, quantization settings, checked palettes, print settings, and working filaments into a `.kproj` file. Choose **Open project** and confirm to replace the current workspace. If a required custom palette is missing, the app adds a copy to your library. Built-in palettes are referenced by ID, and existing palettes and saved print defaults keep their values.
 

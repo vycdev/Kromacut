@@ -30,7 +30,7 @@ Dacă imaginea este mult mai mare decât detaliile pe care vrei să le imprimi, 
 În **Setări de cuantizare**:
 
 1. Lasă **Paletă** pe **Auto**, dacă nu ai deja în vedere o anumită paletă.
-2. Începe cu **Număr de culori** la **16**. Micșorează-l pentru mai puține regiuni de culoare sursă sau mărește-l dacă previzualizarea are nevoie de mai multe detalii. În Auto-paint, acest număr nu reprezintă numărul de role sau de schimbări.
+2. Începe cu **Număr de culori** la **16**. Micșorează-l pentru mai puține regiuni de culoare sursă sau mărește-l dacă previzualizarea are nevoie de mai multe detalii. În colorarea automată, acest număr nu reprezintă numărul de role sau de schimbări.
 3. Lasă **Algoritm** pe opțiunea implicită **K-means**. Este algoritmul recomandat pentru început la majoritatea imaginilor.
 4. Apasă **Aplică**.
 
@@ -53,15 +53,15 @@ Apasă **3D**. Stabilește întâi parametrii de bază ai imprimării:
 - **Primul strat** trebuie să coincidă cu setarea primului strat din slicer.
 - **Geometrie netezită** poate netezi limitele de culoare conectate pentru o geometrie mai lină.
 
-## Alege Auto-paint sau Manual
+## Alege Colorare automată sau Manual
 
-La o pornire de la zero, 3D se deschide pe **Auto-paint**. Kromacut reține dacă ai folosit ultima dată **Auto-paint** sau **Manual**. Versiunile anterioare salvau **Manual** imediat ce se deschideau, așa că, dacă ai mai folosit Kromacut, 3D se poate deschide pe **Manual** până alegi o dată **Auto-paint**.
+La o pornire de la zero, 3D se deschide pe **Colorare automată**. Kromacut reține dacă ai folosit ultima dată **Colorare automată** sau **Manual**. Versiunile anterioare salvau **Manual** imediat ce se deschideau, așa că, dacă ai mai folosit Kromacut, 3D se poate deschide pe **Manual** până alegi o dată **Colorare automată**.
 
-Folosește **Auto-paint** când vrei ca Kromacut să planifice stiva fizică de filamente. Auto-paint pornește de la filamentele tale reale, nu de la mostrele imaginii reduse, apoi folosește culoarea și **Distanța de acoperire (HD)** a fiecărui filament — adâncimea la care acoperă ce se află dedesubt — pentru a estima aspectul straturilor suprapuse.
+Folosește **Colorare automată** când vrei ca Kromacut să planifice stiva fizică de filamente. Colorarea automată pornește de la filamentele tale reale, nu de la mostrele imaginii reduse, apoi folosește culoarea și **Distanța de acoperire (HD)** a fiecărui filament — adâncimea la care acoperă ce se află dedesubt — pentru a estima aspectul straturilor suprapuse.
 
 Folosește **Manual** când vrei control direct asupra culorilor imaginii reduse. Modul Manual folosește mostrele din **Culorile imaginii**: trage culorile în ordinea de imprimare dorită, apoi folosește glisorul fiecărui rând pentru a stabili contribuția acelei culori la înălțime. Este o alegere bună dacă știi deja ordinea straturilor sau lucrezi cu o paletă mică și simplă.
 
-Pentru prima utilizare Auto-paint:
+Pentru prima utilizare de colorare automată:
 
 1. Adaugă filamentele cu care intenționezi efectiv să imprimi. Dacă lista este goală, poți descărca în schimb din ea un profil al comunității, apoi să elimini culorile pe care nu le ai. Vezi [Profiluri ale comunității](auto-paint#community-profiles).
 2. Setează cât mai precis culoarea fiecărui filament.
@@ -69,7 +69,7 @@ Pentru prima utilizare Auto-paint:
 4. Lasă inițial **Înălțime maximă** pe **Auto**.
 5. Activează **Potrivire îmbunătățită a culorilor** dacă primul rezultat ratează culori importante sau dacă vrei ca optimizatorul să caute o ordine mai bună a filamentelor.
 
-După ce Auto-paint calculează o stivă, verifică zonele de tranziție și detaliile de încredere înainte de export. Încrederea redusă înseamnă de obicei că setului de filamente îi lipsește o culoare utilă, distanțele de acoperire necesită calibrare sau înălțimea maximă este prea restrictivă.
+După ce colorarea automată calculează o stivă, verifică zonele de tranziție și detaliile de încredere înainte de export. Încrederea redusă înseamnă de obicei că setului de filamente îi lipsește o culoare utilă, distanțele de acoperire necesită calibrare sau înălțimea maximă este prea restrictivă.
 
 ## Generează și exportă
 
@@ -79,4 +79,4 @@ Deschide meniul de descărcare și alege **Descarcă STL** sau **Descarcă 3MF**
 
 În aplicația desktop, **Deschide în slicer** din același meniu exportă fișierul 3MF și îl deschide direct în slicer. Dacă salvezi un anumit slicer în loc de **Implicit în sistem**, elementul din meniu îi afișează numele, de exemplu **Deschide în Bambu Studio**. Consultă [Salvare și anulare](generating-exporting-output#saving-and-cancelling).
 
-În continuare: [Modul 3D](3d-mode), [Auto-paint](auto-paint) sau [Generarea și exportul rezultatului](generating-exporting-output#before-you-export).
+În continuare: [Modul 3D](3d-mode), [Colorare automată](auto-paint) sau [Generarea și exportul rezultatului](generating-exporting-output#before-you-export).

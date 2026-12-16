@@ -66,9 +66,9 @@ Setările memorate sunt locale browserului/site-ului sau aplicației desktop cur
 
 Profilurile de filament, cu datele lor de calibrare și de aspect, sunt păstrate în spațiul IndexedDB al browserului, mult mai mare decât cei câțiva megaocteți ai spațiului obișnuit al site-ului. Profilurile salvate de versiunile anterioare sunt mutate acolo automat, nemodificate, la prima deschidere a acestei versiuni. Dacă IndexedDB nu este disponibil, ca în unele ferestre private, profilurile rămân în spațiul obișnuit al site-ului, unde seturile de calibrare foarte mari pot să nu se salveze. Copia de recuperare a imaginii de lucru este păstrată tot în IndexedDB; vezi [Anulare, descărcare și golire](loading-images#undo-download-and-clear).
 
-## Starea Auto-paint salvată
+## Starea salvată a colorării automate
 
-Setările Auto-paint sunt păstrate între sesiuni, inclusiv:
+Setările colorării automate sunt păstrate între sesiuni, inclusiv:
 
 - Filamentele.
 - Modul de colorare.
@@ -78,7 +78,7 @@ Setările Auto-paint sunt păstrate între sesiuni, inclusiv:
 - Limita totală de repetări (apariții suplimentare ale filamentelor, împărțite în întreaga stivă).
 - Detalierea tranzițiilor și ditheringul de înălțime.
 - Lățimea liniei (editată în **Setări de imprimare 3D**) pentru avertismente de lățime, curățarea punctelor izolate și dithering de înălțime, plus preferința salvată **Omite punctele de culoare izolate**. Preferința de curățare nu elimină toate avertismentele de lățime și nu controlează ditheringul de înălțime.
-- Flat Paint și preferința sa pentru fața în sus, fără strat transparent.
+- Colorare plană și preferința sa pentru fața în sus, fără strat transparent.
 - Modul cu mai multe capete, numărul de capete, profunzimea căutării și gruparea culorilor.
 - Stivele pe regiune și numărul maxim de filamente pe strat.
 - Stratul de bază și filamentul ascuns. Dacă filamentul bazei este șters, alegerea revine la Niciuna, iar dacă filamentul ascuns este șters, revine la Auto.
@@ -97,9 +97,9 @@ Folosește palete personalizate când vrei ca imaginea redusă să corespundă u
 
 ## Fișiere de profil de filamente
 
-Profilurile de filamente Auto-paint sunt seturi denumite de filamente care pot fi salvate, încărcate, importate și exportate. Folosesc `.kfil` și stochează culorile, numele, distanțele de acoperire, datele de calibrare, înregistrările și evaluările Palette Proof salvate și, când sunt disponibile, planurile limitate Stack Matrix și culorile măsurate. Fișierele mai vechi `.kapp` pot fi importate în continuare. Profilurile salvate de versiuni vechi stocau valorile necalibrate pe scara TD convențională; acestea sunt convertite automat (×0,1) la încărcare sau import.
+Profilurile de filamente pentru colorarea automată sunt seturi denumite de filamente care pot fi salvate, încărcate, importate și exportate. Folosesc `.kfil` și stochează culorile, numele, distanțele de acoperire, datele de calibrare, înregistrările și evaluările probei de paletă salvate și, când sunt disponibile, planurile limitate din matricea de stive și culorile măsurate. Fișierele mai vechi `.kapp` pot fi importate în continuare. Profilurile salvate de versiuni vechi stocau valorile necalibrate pe scara TD convențională; acestea sunt convertite automat (×0,1) la încărcare sau import.
 
-Folosește **pictograma de încărcare** din bara profilului Auto-paint și alege **Din fișier…** pentru a importa un fișier sau **Profiluri ale comunității…** pentru a [descărca un profil distribuit](community-profiles). Un fișier mai vechi cu același ID, fără date de aspect, este importat ca o copie separată redenumită în loc să șteargă date de calibrare mai noi, iar o eroare de stocare lasă lista existentă de profiluri neschimbată și afișează un mesaj de eroare. Folosește **pictograma de descărcare** pentru a exporta setul curent de filamente. Fișierele exportate au implicit extensia `.kfil`. Când profilul încărcat are editări de filament nesalvate, exportul este un profil nou de „editări nesalvate”, fără date de aspect legate de identitățile vechi ale filamentelor.
+Folosește **pictograma de încărcare** din bara profilului de colorare automată și alege **Din fișier…** pentru a importa un fișier sau **Profiluri ale comunității…** pentru a [descărca un profil distribuit](community-profiles). Un fișier mai vechi cu același ID, fără date de aspect, este importat ca o copie separată redenumită în loc să șteargă date de calibrare mai noi, iar o eroare de stocare lasă lista existentă de profiluri neschimbată și afișează un mesaj de eroare. Folosește **pictograma de descărcare** pentru a exporta setul curent de filamente. Fișierele exportate au implicit extensia `.kfil`. Când profilul încărcat are editări de filament nesalvate, exportul este un profil nou de „editări nesalvate”, fără date de aspect legate de identitățile vechi ale filamentelor.
 
 ### Formate de import acceptate
 
@@ -122,7 +122,7 @@ După fiecare import apare un scurt rezumat al numărului de profiluri importate
 
 ### Importul din HueForge
 
-Exporturile bibliotecii de role HueForge (`.csv` sau `.tsv`) pot fi importate direct. Folosește **Export Spools** în HueForge pentru a salva un CSV, apoi apasă pictograma de încărcare din bara profilului de filamente Auto-paint, alege **Din fișier…** și selectează fișierul. Separatorul (virgulă sau tabulator) este detectat automat din rândul de antet. Fiecare rolă devine o intrare de filament denumită `<Brand>-<Color Name>-<Hex>`, de exemplu `Inland Basic-Light Brown-#BF9C81`. UUID-urile HueForge sunt păstrate ca ID-uri de filament, astfel că reimportarea aceleiași biblioteci nu creează duplicate. Valorile TD HueForge sunt tratate ca intrări TD convenționale pentru retroiluminare/litofanie și convertite în distanțe de acoperire la iluminare frontală în timpul importului.
+Exporturile bibliotecii de role HueForge (`.csv` sau `.tsv`) pot fi importate direct. Folosește **Export Spools** în HueForge pentru a salva un CSV, apoi apasă pictograma de încărcare din bara profilului de filamente pentru colorarea automată, alege **Din fișier…** și selectează fișierul. Separatorul (virgulă sau tabulator) este detectat automat din rândul de antet. Fiecare rolă devine o intrare de filament denumită `<Brand>-<Color Name>-<Hex>`, de exemplu `Inland Basic-Light Brown-#BF9C81`. UUID-urile HueForge sunt păstrate ca ID-uri de filament, astfel că reimportarea aceleiași biblioteci nu creează duplicate. Valorile TD HueForge sunt tratate ca intrări TD convenționale pentru retroiluminare/litofanie și convertite în distanțe de acoperire la iluminare frontală în timpul importului.
 
 ## Notificări de actualizare pe desktop
 
@@ -132,11 +132,11 @@ Deschide **Setări** pentru a verifica manual actualizările. Setările desktop 
 
 Pe Linux, fișierele AppImage cu informații de actualizare încorporate pot fi actualizate cu instrumente compatibile precum AppImageUpdate. Acestea folosesc fișierul `.AppImage.zsync` al versiunii pentru a descărca părțile modificate. Fișierele AppImage mai vechi, fără informații de actualizare, necesită o primă descărcare manuală a unei versiuni compatibile. Fișierul `.zsync` nu este un program de instalare, iar notificarea Kromacut nu instalează automat actualizările.
 
-## Diagnostice Auto-paint pe desktop
+## Diagnostice de colorare automată pe desktop
 
-Aplicația desktop poate înregistra informații structurate despre calcule Auto-paint noi. Deschide **Setări** și activează **Înregistrează diagnostice Auto-paint** înainte de a porni un calcul. Setarea nu repornește și nu înregistrează un rezultat deja calculat.
+Aplicația desktop poate înregistra informații structurate despre calcule noi de colorare automată. Deschide **Setări** și activează **Înregistrează datele de diagnosticare pentru colorarea automată** înainte de a porni un calcul. Setarea nu repornește și nu înregistrează un rezultat deja calculat.
 
-Fiecare calcul creează un fișier `.jsonl` separat în dosarul de diagnostice Auto-paint al Kromacut. Folosește **Deschide dosarul** de lângă setare pentru a găsi fișierele. Fiecare rând este un eveniment JSON complet, astfel că progresul, erorile și anulările rămân lizibile chiar dacă un calcul nu se încheie.
+Fiecare calcul creează un fișier `.jsonl` separat în dosarul de diagnostice de colorare automată al Kromacut. Folosește **Deschide dosarul** de lângă setare pentru a găsi fișierele. Fiecare rând este un eveniment JSON complet, astfel că progresul, erorile și anulările rămân lizibile chiar dacă un calcul nu se încheie.
 
 O înregistrare completă include informații de bază despre rulare, instantaneul filamentelor și calibrării active, setările de generare și optimizare, mostre limitate de progres, starea ajustării aspectului, deciziile progresive privind nivelurile de repetare, straturile fizice finale, fiecare candidat final de culoare imprimabilă, comparațiile Delta E dintre ținte și candidați, încrederea predicției și măsurătorile care au contribuit la culorile interpolate sau ajustate local. Înregistrează culorile și ponderile paletei procesate, nu imaginea sursă încărcată. Datele de calibrare și profil pot fi totuși sensibile, deci verifică înregistrarea înainte de a o partaja public.
 

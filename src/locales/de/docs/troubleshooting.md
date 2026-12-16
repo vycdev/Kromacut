@@ -9,9 +9,9 @@ description: Häufige Probleme und erste Lösungsversuche.
 
 Beginne hier, wenn ein Ergebnis falsch aussieht oder eine Funktion deaktiviert ist.
 
-## Auto-paint ist bei einem kleinen Foto langsam
+## Die Autofärbung ist bei einem kleinen Foto langsam
 
-Ein kleines, nicht quantisiertes Foto kann Tausende verschiedene Farben enthalten, die für viele Stapel bewertet werden. Farben unter **2D → Farbquantisierung → Anwenden** reduzieren (mit 16–32 beginnen), Wiederholungen ausschalten oder **Schnell / Kompakt** wählen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Auto-paint starten**. **Auto-paint abbrechen** stoppt die laufende Suche; zum Fortsetzen neu starten oder Einstellungen ändern. Die Prozentzahl ist keine Zeitschätzung. Siehe [Auto-paint](auto-paint).
+Ein kleines, nicht quantisiertes Foto kann Tausende verschiedene Farben enthalten, die für viele Stapel bewertet werden. Farben unter **2D → Farbquantisierung → Anwenden** reduzieren (mit 16–32 beginnen), Wiederholungen ausschalten oder **Schnell / Kompakt** wählen. Ab 1.024 Zielfarben zeigt der erweiterte Farbabgleich Hinweise und wartet auf **Autofärbung starten**. **Autofärbung abbrechen** stoppt die laufende Suche; zum Fortsetzen neu starten oder Einstellungen ändern. Die Prozentzahl ist keine Zeitschätzung. Siehe [Autofärbung](auto-paint).
 
 ## Ein Bild Lässt Sich Nicht Öffnen
 
@@ -31,13 +31,13 @@ Die Adresse kann einen Tippfehler enthalten oder auf eine nicht mehr vorhandene 
 
 ## Wechselanweisungen sind deaktiviert
 
-Im manuellen Modus deaktivieren Bilder mit mehr als 64 Farben die Wechselanweisungen. Kehre zu **2D** zurück und reduziere das Bild unter **Farbquantisierung** auf höchstens 64 Farben. Flat Paint hat absichtlich keine manuelle Wechselfolge, weil jede Druckschicht mehrere Filamente enthalten kann.
+Im manuellen Modus deaktivieren Bilder mit mehr als 64 Farben die Wechselanweisungen. Kehre zu **2D** zurück und reduziere das Bild unter **Farbquantisierung** auf höchstens 64 Farben. Der Flachdruck hat absichtlich keine manuelle Wechselfolge, weil jede Druckschicht mehrere Filamente enthalten kann.
 
 ## Das Modell ist zu hoch
 
 Probiere in dieser Reihenfolge:
 
-1. Setze in Auto-paint **Maximale Höhe** niedriger und achte auf gestauchte Übergangszonen.
+1. Setze in der Autofärbung **Maximale Höhe** niedriger und achte auf gestauchte Übergangszonen.
 2. Prüfe im manuellen Modus die Anzahl der Bildfarben. Viele Farben erzeugen viele gestapelte Farbbereiche, wodurch das Modell von selbst höher wird.
 3. Reduziere Farben in **2D**, wenn nicht jede Farbe als eigener gedruckter Bereich benötigt wird.
 4. Verringere im manuellen Modus eine oder mehrere Farbhöhen.
@@ -51,7 +51,7 @@ Verringere **Pixelgröße**, um das Modell zu verkleinern. Schneide das Bild zue
 
 Nutze nach der Farbreduktion **Raster glätten**. Bleiben zu viele einzelne Pixel übrig, versuche weniger Farben oder einen anderen Quantisierungsalgorithmus.
 
-## Auto-paint wirkt ungenau
+## Die Autofärbung wirkt ungenau
 
 Häufige Ursachen:
 
@@ -67,7 +67,7 @@ Prüfe die Zeile **Erscheinungsmodell** gesondert. Ein hoher Gesamtwert garantie
 
 ## Ein Schalter hat einen anderen ausgeschaltet
 
-**Farbtrennung erhalten** und **Höhen-Dithering** schließen sich weiterhin aus, da sie Quellfarben unterschiedlich auf druckbare Höhen abbilden. **Flat Paint** und **Mehrkopfmodus** schalten sich gegenseitig aus, ebenso **Mehrkopfmodus** und **Stapel pro Region**. Das Ausschalten von **Verbesserte Farbabstimmung** schaltet auch **Farbtrennung erhalten** und **Höhen-Dithering** aus. **Glatte Vernetzung** und **Flat Paint** lassen sich gemeinsam verwenden; baue nach Änderungen neu. Siehe [Flat Paint](flat-paint) und [Auto-paint](auto-paint).
+**Farbtrennung erhalten** und **Höhen-Dithering** schließen sich weiterhin aus, da sie Quellfarben unterschiedlich auf druckbare Höhen abbilden. **Flachdruck** und **Mehrkopfmodus** schalten sich gegenseitig aus, ebenso **Mehrkopfmodus** und **Stapel pro Region**. Das Ausschalten von **Verbesserte Farbabstimmung** schaltet auch **Farbtrennung erhalten** und **Höhen-Dithering** aus. **Glatte Vernetzung** und **Flachdruck** lassen sich gemeinsam verwenden; baue nach Änderungen neu. Siehe [Flachdruck](flat-paint) und [Autofärbung](auto-paint).
 
 ## Die Farbtrennung findet kein Ergebnis
 
@@ -81,9 +81,9 @@ Klicke bei den Bildanpassungen auf **Anwenden**, um das aktuelle Aussehen vor Qu
 
 **Zusammenführen mit…** verschiebt die Pixel einer Farbe in eine andere Farbe. Es ist kein Radierer, außer das Ziel ist das transparente Farbfeld. Führe für eine Aussparung mit dem transparenten Farbfeld zusammen, setze den Alphawert der Farbe mit **Umfärben…** auf null oder verwende den Radierer. Quantisierung kann teiltransparente Pixel undurchsichtig machen; prüfe die Silhouette danach erneut.
 
-## Eine Auto-paint-Diagnoseaufzeichnung erstellen
+## Eine Diagnoseaufzeichnung der Autofärbung erstellen
 
-Aktiviere für eine genauere Untersuchung in der Desktop-App unter **Einstellungen** die Option **Auto-paint-Diagnosedaten aufzeichnen**, führe eine neue Auto-paint-Berechnung aus und suche mit **Ordner öffnen** die entstandene `.jsonl`-Aufzeichnung. Aktiviere die Aufzeichnung vor Beginn der Berechnung. Das Erstellen eines Netzes aus einem bereits berechneten Ergebnis zeichnet die frühere Berechnung nicht nachträglich auf. Lies vor dem Teilen einer Aufzeichnung [Auto-paint-Diagnose auf dem Desktop](settings-and-controls#desktop-auto-paint-diagnostics).
+Aktiviere für eine genauere Untersuchung in der Desktop-App unter **Einstellungen** die Option **Diagnosedaten der Autofärbung aufzeichnen**, führe eine neue Berechnung der Autofärbung aus und suche mit **Ordner öffnen** die entstandene `.jsonl`-Aufzeichnung. Aktiviere die Aufzeichnung vor Beginn der Berechnung. Das Erstellen eines Netzes aus einem bereits berechneten Ergebnis zeichnet die frühere Berechnung nicht nachträglich auf. Lies vor dem Teilen einer Aufzeichnung [Diagnose der Autofärbung auf dem Desktop](settings-and-controls#desktop-auto-paint-diagnostics).
 
 ## Die 3D-Erstellung ist langsam
 
@@ -93,7 +93,7 @@ Große Bilder, viele Farben, viele Schichten und glatte Vernetzung verlängern d
 - Die Anzahl der Farben zu verringern.
 - **Glatte Vernetzung** auszuschalten.
 - Die Bildauflösung mit **Bild skalieren** zu verringern. Eine kleinere Pixelgröße macht dasselbe Netz nur kleiner, nicht einfacher.
-- Die Auto-paint-Optionen zu vereinfachen.
+- Die Optionen der Autofärbung zu vereinfachen.
 
 ## Die exportierte Datei öffnet sich mit unerwarteten Farben
 
@@ -101,7 +101,7 @@ Prüfe bei 3MF die Material- oder Filamentzuweisungen im Slicer. Kromacut erhäl
 
 STL enthält keine Filamentfarbzuweisungen. Verwende die **Druckanweisungen** für Filamentwechsel.
 
-Die Auto-paint-Ansicht Simuliert zeigt geschätzte Mischfarben; Slicer zeigen normalerweise physische Filamentfarben. Schalte Kromacut zur Zuweisungsprüfung auf **Physisch** und kontrolliere dann die tatsächliche Spulenzuordnung. Keine der Ansichten beweist die endgültige gedruckte Farbe.
+Die Ansicht Simuliert der Autofärbung zeigt geschätzte Mischfarben; Slicer zeigen normalerweise physische Filamentfarben. Schalte Kromacut zur Zuweisungsprüfung auf **Physisch** und kontrolliere dann die tatsächliche Spulenzuordnung. Keine der Ansichten beweist die endgültige gedruckte Farbe.
 
 ## Der Slicer öffnet sich nicht
 

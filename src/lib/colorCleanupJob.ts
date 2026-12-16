@@ -91,6 +91,7 @@ export function runColorCleanupJob(
                 colorsAfter: plan.colorsAfter,
                 keptDistinct: plan.keptDistinct,
                 keptLines: plan.keptLines,
+                keptGrown: plan.keptGrown,
             };
             post({ id, type: 'mergeSmallColors', pixels, summary }, [pixels]);
         }

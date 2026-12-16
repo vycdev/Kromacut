@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { formatFixed, localizeDecimal } from '../lib/numberFormat';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
 import { Input, NumberInput } from '@/components/ui/input';
@@ -29,9 +30,9 @@ interface DraftNumberInput {
     onBlur: () => void;
 }
 
-function formatDraftNumber(value: number) {
+function formatDraftNumber(value: number, language?: string) {
     if (!Number.isFinite(value)) return '';
-    return Number(value.toFixed(4)).toString();
+    return localizeDecimal(Number(value.toFixed(4)).toString(), language);
 }
 
 function parseDraftNumber(value: string) {
@@ -44,9 +45,8 @@ function parseDraftNumber(value: string) {
     return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function formatModelDimension(value: number) {
-    if (!Number.isFinite(value)) return '0.0';
-    return value.toFixed(1);
+function formatModelDimension(value: number, language?: string) {
+    return formatFixed(Number.isFinite(value) ? value : 0, 1, language);
 }
 
 function fieldInputClass(error: string | undefined, paddingRight: string) {
@@ -96,15 +96,16 @@ function useDraftNumberInput(
     onCommit: (value: number) => void,
     options: { min: number; max: number }
 ): DraftNumberInput {
-    const { t } = useTranslation('printing');
-    const [draft, setDraft] = useState(() => formatDraftNumber(value));
+    const { t, i18n } = useTranslation('printing');
+    const language = i18n.resolvedLanguage;
+    const [draft, setDraft] = useState(() => formatDraftNumber(value, language));
     const [focused, setFocused] = useState(false);
 
     useEffect(() => {
         if (!focused) {
-            setDraft(formatDraftNumber(value));
+            setDraft(formatDraftNumber(value, language));
         }
-    }, [focused, value]);
+    }, [focused, value, language]);
 
     const parsedDraft = parseDraftNumber(draft);
     const error =
@@ -137,7 +138,7 @@ function useDraftNumberInput(
                     : Math.max(options.min, Math.min(options.max, parsed));
 
             onCommit(committed);
-            setDraft(formatDraftNumber(committed));
+            setDraft(formatDraftNumber(committed, language));
         },
     };
 }
@@ -179,7 +180,7 @@ function DraftSettingField({
 }
 
 export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintSettingsCardProps) {
-    const { t } = useTranslation('printing');
+    const { t, i18n } = useTranslation('printing');
     const { settings, actions } = useBuildSettings();
     const {
         layerHeight,
@@ -321,7 +322,7 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
                         data-testid="print-first-layer-raised"
                     >
                         {t('printSettingsCard.firstLayerRaised', {
-                            height: formatDraftNumber(layerHeight),
+                            height: formatDraftNumber(layerHeight, i18n.resolvedLanguage),
                         })}
                     </p>
                 )}
@@ -333,15 +334,24 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
                         title={t('printSettingsCard.estimatedModelSizeBeforeBuilding')}
                     >
                         {t('printSettingsCard.modelSize', {
-                            width: formatModelDimension(modelSizeEstimate.width),
-                            height: formatModelDimension(modelSizeEstimate.height),
-                            depth: formatModelDimension(modelSizeEstimate.depth),
+                            width: formatModelDimension(
+                                modelSizeEstimate.width,
+                                i18n.resolvedLanguage
+                            ),
+                            height: formatModelDimension(
+                                modelSizeEstimate.height,
+                                i18n.resolvedLanguage
+                            ),
+                            depth: formatModelDimension(
+                                modelSizeEstimate.depth,
+                                i18n.resolvedLanguage
+                            ),
                         })}
                     </p>
                 )}
 
                 {/* Smooth Meshing */}
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-1.5">
                         <label
                             htmlFor="smooth-meshing"
@@ -363,7 +373,7 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
                             id="smooth-meshing"
                             data-testid="print-smooth-meshing"
                             aria-label={t('printSettingsCard.smoothMeshing')}
-                            className="w-36 shrink-0"
+                            className="ml-auto w-36 shrink-0"
                         >
                             <SelectValue />
                         </SelectTrigger>

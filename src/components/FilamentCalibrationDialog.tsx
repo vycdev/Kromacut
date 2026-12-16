@@ -21,7 +21,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Input, NumberInput } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -1129,8 +1129,7 @@ export function FilamentCalibrationDialog({
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-1.5">
                             <Label className="text-xs">{t('hd.layerHeightMm')}</Label>
-                            <Input
-                                type="number"
+                            <NumberInput
                                 step="0.01"
                                 min="0.04"
                                 max="0.4"
@@ -1404,8 +1403,7 @@ export function FilamentCalibrationDialog({
                                                     </span>
                                                 </div>
                                                 <div className="flex items-center gap-1.5">
-                                                    <Input
-                                                        type="number"
+                                                    <NumberInput
                                                         min={1}
                                                         max={activeMeasurePlan.maxLayers}
                                                         value={reads[target.key] ?? ''}
@@ -1423,8 +1421,7 @@ export function FilamentCalibrationDialog({
                                                     </span>
                                                 </div>
                                                 <div className="flex items-center gap-1.5">
-                                                    <Input
-                                                        type="number"
+                                                    <NumberInput
                                                         min={1}
                                                         max={activeMeasurePlan.maxLayers}
                                                         value={mergeReads[target.key] ?? ''}
@@ -1603,10 +1600,8 @@ export function FilamentCalibrationDialog({
         >
             <AlertDialogContent
                 className={cn(
-                    'fixed left-2 right-2 top-1/2 z-50 mx-auto box-border flex max-h-[90vh] w-auto translate-x-0 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-background p-6 shadow-lg',
-                    calibrationSurface === 'palette-proof' || calibrationSurface === 'stack-matrix'
-                        ? 'max-w-[72rem]'
-                        : 'max-w-[42rem]'
+                    // One width for every tab, so switching tabs doesn't resize the dialog.
+                    'fixed left-2 right-2 top-1/2 z-50 mx-auto box-border flex max-h-[90vh] w-auto max-w-[72rem] translate-x-0 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-background p-6 shadow-lg'
                 )}
             >
                 <AlertDialogDescription className="sr-only">

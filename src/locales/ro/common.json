@@ -61,9 +61,9 @@
   },
   "diagnostics": {
     "title": "Diagnosticare",
-    "description": "Înregistrează deciziile reproductibile ale Auto-paint pentru analiză.",
-    "record": "Înregistrează datele de diagnosticare Auto-paint",
-    "recordDescription": "Scrie integral pe disc câte un fișier JSONL pentru fiecare calcul Auto-paint nou. Fișierele includ profilul activ de filamente, datele de calibrare, candidații și rezultatul final și pot fi mari.",
+    "description": "Înregistrează deciziile reproductibile ale colorării automate pentru analiză.",
+    "record": "Înregistrează datele de diagnosticare pentru colorarea automată",
+    "recordDescription": "Scrie integral pe disc câte un fișier JSONL pentru fiecare calcul nou de colorare automată. Fișierele includ profilul activ de filamente, datele de calibrare, candidații și rezultatul final și pot fi mari.",
     "newCalculations": "Se aplică numai calculelor noi.",
     "openFolder": "Deschide folderul",
     "folderFailed": "Folderul de diagnosticare nu a putut fi deschis."

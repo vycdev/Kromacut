@@ -28,7 +28,7 @@
     "fillerPending": "Genera el modelo para ver qué imprime el filamento oculto.",
     "sectionBase": "Base",
     "baseLayer": "Capa base",
-    "baseLayerTip": "Imprime una primera capa de este filamento bajo todo el modelo, por ejemplo un reverso negro o blanco uniforme. Auto-paint planifica sus colores sobre la base, así que sus predicciones incluyen la base que se transparenta a través de capas finas. El filamento oculto nunca sustituye a la base. Ninguna no añade base, como antes.",
+    "baseLayerTip": "Imprime una primera capa de este filamento bajo todo el modelo, por ejemplo un reverso negro o blanco uniforme. La pintura automática planifica sus colores sobre la base, así que sus predicciones incluyen la base que se transparenta a través de capas finas. El filamento oculto nunca sustituye a la base. Ninguna no añade base, como antes.",
     "baseNone": "Ninguna",
     "aboutSetting": "Acerca de {{setting}}",
     "unsavedChanges": "Cambios sin guardar",
@@ -246,12 +246,12 @@
     "physicalLayers_many": "({{count, number}} capas físicas)"
   },
   "threeDControls": {
-    "runAutoPaint": "Iniciar Auto-paint",
-    "cancelAutoPaint": "Cancelar Auto-paint",
+    "runAutoPaint": "Iniciar pintura automática",
+    "cancelAutoPaint": "Cancelar pintura automática",
     "highTargetCount": "Esta imagen tiene {{colors, number}} colores de destino distintos. La búsqueda mejorada puede tardar minutos, sobre todo con repeticiones.",
-    "highTargetGuidance": "Para empezar más rápido, ve a 2D → Ajustes de cuantización → Aplicar con 16–32 colores, desactiva las repeticiones o usa Rápido / Compacto. Inicia Auto-paint para continuar con los ajustes actuales.",
+    "highTargetGuidance": "Para empezar más rápido, ve a 2D → Ajustes de cuantización → Aplicar con 16–32 colores, desactiva las repeticiones o usa Rápido / Compacto. Inicia la pintura automática para continuar con los ajustes actuales.",
     "useFastCompact": "Usar Rápido / Compacto sin repeticiones",
-    "autoPaintCancelled": "Auto-paint cancelado. Reinicia Auto-paint o cambia los ajustes.",
+    "autoPaintCancelled": "Pintura automática cancelada. Reinicia la pintura automática o cambia los ajustes.",
     "build3DModel": "Generar modelo 3D",
     "manual": "Manual",
     "autoPaint": "Pintura automática",
@@ -405,6 +405,7 @@
     "estimate": "Estimación",
     "hdStatusMenu": "Estado de HD: {{status}}",
     "hdActions": "Acciones de distancia de ocultación",
+    "hdInputLabel": "Distancia de ocultación de {{name}}",
     "calibrateThisFilament": "Calibrar este filamento…",
     "estimateHdFromColor": "Estimar HD a partir del color",
     "convertFromTdMenu": "Convertir desde TD…",
@@ -419,7 +420,8 @@
   "threeDColorRow": {
     "reorderColorDragHandle": "Reordenar color: asa de arrastre",
     "dragToReorder": "Arrastra para reordenar",
-    "colorSwatch": "Muestra de color: {{hex}}"
+    "colorSwatch": "Muestra de color: {{hex}}",
+    "heightSlider": "Altura de {{hex}}"
   },
   "runtime": {
     "preparingMeshInputs": "Preparando los datos de la malla",

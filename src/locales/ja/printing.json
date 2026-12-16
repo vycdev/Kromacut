@@ -24,7 +24,7 @@
         "fillerPending": "モデルを作成すると、フィラーが隠す量を表示します。",
         "sectionBase": "ベース",
         "baseLayer": "ベース層",
-        "baseLayerTip": "モデル全体の下に、このフィラメントで初層を1層印刷します。黒一色や白一色の裏面などに使えます。Auto-paint はベースの上で色を計画するため、薄い層からベースが透ける分も予測に含まれます。フィラーがベースを置き換えることはありません。「なし」は従来どおりベースを追加しません。",
+        "baseLayerTip": "モデル全体の下に、このフィラメントで初層を1層印刷します。黒一色や白一色の裏面などに使えます。自動ペイントはベースの上で色を計画するため、薄い層からベースが透ける分も予測に含まれます。フィラーがベースを置き換えることはありません。「なし」は従来どおりベースを追加しません。",
         "baseNone": "なし",
         "aboutSetting": "{{setting}}について",
         "unsavedChanges": "未保存の変更",
@@ -222,12 +222,12 @@
         "isolationValue": "独立性：<value>{{value}}</value>"
     },
     "threeDControls": {
-        "runAutoPaint": "Auto-paintを実行",
-        "cancelAutoPaint": "Auto-paintをキャンセル",
+        "runAutoPaint": "自動ペイントを実行",
+        "cancelAutoPaint": "自動ペイントをキャンセル",
         "highTargetCount": "この画像には{{colors, number}}種類のターゲット色があります。拡張検索は、特に繰り返しを有効にすると数分かかることがあります。",
-        "highTargetGuidance": "速く始めるには、2D → 減色設定 → 適用で16～32色に減色するか、繰り返しをオフにするか、高速 / コンパクトを使用してください。現在の設定で続けるにはAuto-paintを実行してください。",
+        "highTargetGuidance": "速く始めるには、2D → 減色設定 → 適用で16～32色に減色するか、繰り返しをオフにするか、高速 / コンパクトを使用してください。現在の設定で続けるには自動ペイントを実行してください。",
         "useFastCompact": "高速 / コンパクト、繰り返しオフに設定",
-        "autoPaintCancelled": "Auto-paintをキャンセルしました。再実行するか設定を変更してください。",
+        "autoPaintCancelled": "自動ペイントをキャンセルしました。再実行するか設定を変更してください。",
         "build3DModel": "3Dモデルを作成",
         "manual": "手動",
         "autoPaint": "自動ペイント",
@@ -371,6 +371,7 @@
         "estimate": "推定",
         "hdStatusMenu": "HDの状態：{{status}}",
         "hdActions": "遮蔽距離の操作",
+        "hdInputLabel": "{{name}} の遮蔽距離",
         "calibrateThisFilament": "このフィラメントを校正…",
         "estimateHdFromColor": "色からHDを推定",
         "convertFromTdMenu": "TDから変換…",
@@ -385,7 +386,8 @@
     "threeDColorRow": {
         "reorderColorDragHandle": "色の並べ替え用ドラッグハンドル",
         "dragToReorder": "ドラッグで並べ替え",
-        "colorSwatch": "色見本：{{hex}}"
+        "colorSwatch": "色見本：{{hex}}",
+        "heightSlider": "{{hex}} の高さ"
     },
     "runtime": {
         "preparingMeshInputs": "メッシュの入力を準備中",

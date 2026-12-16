@@ -100,7 +100,16 @@ build. Pages such as docs, landing, privacy, terms, 404, and i18n each have thei
 an area spec only through its own script; under another config it fails with a message naming the
 right one. Before a change lands, run `npm run test:e2e:all`. It runs `@smoke` and then every area
 suite, always on fresh servers, and fails if any suite fails or if any test is outside every suite.
-The pull request workflow (`.github/workflows/ci.yml`) runs the same suites. The `@full` export
+The pull request workflow (`.github/workflows/ci.yml`) runs the same suites, spread over parallel
+jobs by `scripts/run-e2e-suites.mjs --list`: `@smoke` is split by spec file into shards, and the
+area suites share a few jobs, balanced by the CI seconds in `scripts/e2e-durations.json` (those
+only balance the jobs; a missing file still runs). On pull requests CI skips the Rust tests unless
+`src-tauri`, `wasm`, `.github`, `scripts/build-wasm.mjs` or `public/version.json` changed (keep that
+list in `ci.yml` in step with files the Rust code reads), and skips the e2e suites when only root
+Markdown files, `docs/` or `LICENSE` changed. CI runs unit tests with `npm run test:parallel`: the
+same files as `npm test`, each in its own process. Its e2e jobs set `KROMACUT_E2E_BUNDLE_ONLY`, so
+the web servers run `npm run build:bundle` instead of `npm run build`, skipping the type and
+translation checks that the checks job already runs. The `@full` export
 matrix in `kromacut-flow.spec.ts` is too slow for every change (its large-image cases allow 90
 minutes each), so it is excluded; run it with `test:e2e:matrix`, `test:e2e:stress`, or
 `test:e2e:full` when changing the main export flow. A new e2e test must be tagged `@smoke` or

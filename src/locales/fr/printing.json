@@ -28,7 +28,7 @@
     "fillerPending": "Construisez le modèle pour voir ce qu’imprime le filament caché.",
     "sectionBase": "Base",
     "baseLayer": "Couche de base",
-    "baseLayerTip": "Imprime une première couche de ce filament sous tout le modèle, par exemple un dos uni noir ou blanc. Auto-paint planifie ses couleurs au-dessus de la base, donc ses prédictions tiennent compte de la base visible à travers les couches fines. Le filament caché ne remplace jamais la base. Aucune n’ajoute pas de base, comme avant.",
+    "baseLayerTip": "Imprime une première couche de ce filament sous tout le modèle, par exemple un dos uni noir ou blanc. La peinture automatique planifie ses couleurs au-dessus de la base, donc ses prédictions tiennent compte de la base visible à travers les couches fines. Le filament caché ne remplace jamais la base. Aucune n’ajoute pas de base, comme avant.",
     "baseNone": "Aucune",
     "aboutSetting": "Aide : {{setting}}",
     "unsavedChanges": "Modifications non enregistrées",
@@ -246,12 +246,12 @@
     "physicalLayers_many": "({{count, number}} couches physiques)"
   },
   "threeDControls": {
-    "runAutoPaint": "Lancer Auto-paint",
-    "cancelAutoPaint": "Annuler Auto-paint",
+    "runAutoPaint": "Lancer la peinture automatique",
+    "cancelAutoPaint": "Annuler la peinture automatique",
     "highTargetCount": "Cette image contient {{colors, number}} couleurs cibles distinctes. La recherche améliorée peut prendre plusieurs minutes, surtout avec les répétitions.",
-    "highTargetGuidance": "Pour démarrer plus vite, passez à 2D → Paramètres de quantification → Appliquer avec 16–32 couleurs, désactivez les répétitions ou utilisez Rapide / Compact. Lancez Auto-paint pour conserver les réglages actuels.",
+    "highTargetGuidance": "Pour démarrer plus vite, passez à 2D → Paramètres de quantification → Appliquer avec 16–32 couleurs, désactivez les répétitions ou utilisez Rapide / Compact. Lancez la peinture automatique pour conserver les réglages actuels.",
     "useFastCompact": "Utiliser Rapide / Compact, sans répétitions",
-    "autoPaintCancelled": "Auto-paint annulé. Relancez Auto-paint ou modifiez les réglages.",
+    "autoPaintCancelled": "Peinture automatique annulée. Relancez la peinture automatique ou modifiez les réglages.",
     "build3DModel": "Générer le modèle 3D",
     "manual": "Manuel",
     "autoPaint": "Peinture automatique",
@@ -405,6 +405,7 @@
     "estimate": "Estimation",
     "hdStatusMenu": "État HD : {{status}}",
     "hdActions": "Actions sur la distance de masquage",
+    "hdInputLabel": "Distance de masquage de {{name}}",
     "calibrateThisFilament": "Étalonner ce filament…",
     "estimateHdFromColor": "Estimer la HD à partir de la couleur",
     "convertFromTdMenu": "Convertir depuis TD…",
@@ -419,7 +420,8 @@
   "threeDColorRow": {
     "reorderColorDragHandle": "Réordonner la couleur — poignée de déplacement",
     "dragToReorder": "Faire glisser pour réordonner",
-    "colorSwatch": "Échantillon de couleur : {{hex}}"
+    "colorSwatch": "Échantillon de couleur : {{hex}}",
+    "heightSlider": "Hauteur de {{hex}}"
   },
   "runtime": {
     "preparingMeshInputs": "Préparation des données du maillage",

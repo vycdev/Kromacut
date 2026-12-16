@@ -35,7 +35,7 @@ _Dimensioni schematiche per illustrare la relazione, non consigli di dimensione.
 
 ### Ritagliare
 
-Fai clic su **Ritaglia**, trascina selezione o maniglie di angoli e bordi, poi **Salva ritaglio**. **Annulla ritaglio** lascia tutto invariato. Salvare mantiene il rettangolo selezionato alla risoluzione dell’immagine.
+Fai clic su **Ritaglia**, trascina selezione o maniglie di angoli e bordi, poi **Salva ritaglio**. **Annulla ritaglio** o **Esc** lascia tutto invariato. Salvare mantiene il rettangolo selezionato alla risoluzione dell’immagine.
 
 Elimina margini inutili prima di ridurre colori, affinché non competano col soggetto. Il ritaglio è rettangolare; usa trasparenza per uno sfondo irregolare.
 

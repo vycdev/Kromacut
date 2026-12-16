@@ -508,7 +508,7 @@ test('@smoke desktop imports wait for an open filament color picker before prote
     await expect.poll(async () => (await workingFilaments(page))[0].color).toBe('#123456');
     await openFiles(page, [replacement]);
     await expectPendingFiles(page, 0);
-    await expect(picker).toContainText('Pick Color');
+    await expect(picker).toContainText('Pick color');
     await expect(hex).toHaveValue('#123456');
     await expect(page.getByRole('alertdialog')).not.toBeVisible();
     expect(await profiles(page)).toEqual([original]);
@@ -584,10 +584,10 @@ test('@smoke desktop imports wait for calibration and protect the resulting unsa
     await dialog.getByRole('button', { name: /White spool/ }).click();
     await dialog.getByRole('button', { name: 'Next: Base' }).click();
     await dialog.getByRole('button', { name: 'Next: Print' }).click();
-    await dialog.getByRole('button', { name: 'Next: Enter Results' }).click();
+    await dialog.getByRole('button', { name: 'Next: Enter results' }).click();
     await dialog.getByPlaceholder('match', { exact: true }).fill('5');
     await expect(
-        dialog.getByRole('button', { name: 'Save Calibration', exact: true })
+        dialog.getByRole('button', { name: 'Save calibration', exact: true })
     ).toBeEnabled();
 
     await openFiles(page, [replacement, paletteFile('After calibration')]);
@@ -599,7 +599,7 @@ test('@smoke desktop imports wait for calibration and protect the resulting unsa
     await expect(dialog.getByPlaceholder('match', { exact: true })).toHaveValue('5');
     expect((await workingFilaments(page))[0].td).toBe(0.6);
 
-    await dialog.getByRole('button', { name: 'Save Calibration', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Save calibration', exact: true }).click();
     await expect(dialog).toContainText('Unsaved filament edits');
     expect(await lastProfileId(page)).toBe(original.id);
     const calibratedWhite = (await workingFilaments(page))[0];
@@ -635,15 +635,15 @@ test('@smoke a queued same-ID palette import runs after the editor saves its dra
     };
     await mockDesktop(page, [{ ...paletteFile(original.id), content: JSON.stringify(original) }]);
     await page.getByRole('button', { name: 'Edit selected palette' }).click();
-    await page.getByLabel('Palette Name', { exact: true }).fill('Saved draft');
+    await page.getByLabel('Palette name', { exact: true }).fill('Saved draft');
     const before = await savedPalettes(page);
     const incoming = { ...original, name: 'Imported palette', colors: ['#00ff00', '#0000ff'] };
     await openFiles(page, [{ ...paletteFile(original.id), content: JSON.stringify(incoming) }]);
     await expectPendingFiles(page, 0);
     expect(await savedPalettes(page)).toEqual(before);
-    await expect(page.getByLabel('Palette Name', { exact: true })).toHaveValue('Saved draft');
+    await expect(page.getByLabel('Palette name', { exact: true })).toHaveValue('Saved draft');
 
-    await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
     await expect(page.getByRole('alertdialog')).not.toBeVisible();
     await expect(page.locator('#palette-select')).toContainText('Imported palette');
     const after = await savedPalettes(page);
@@ -682,13 +682,13 @@ test('@smoke cancelling a palette editor resumes a mixed profile/palette queue w
 }) => {
     await mockDesktop(page, [paletteFile('Original palette')]);
     await page.getByRole('button', { name: 'Edit selected palette' }).click();
-    await page.getByLabel('Palette Name', { exact: true }).fill('Discarded draft');
+    await page.getByLabel('Palette name', { exact: true }).fill('Discarded draft');
     const before = await savedPalettes(page);
     await openFiles(page, [currentFile, paletteFile('Second palette')]);
     await expectPendingFiles(page, 1);
     expect(await profiles(page)).toEqual([]);
     expect(await savedPalettes(page)).toEqual(before);
-    await expect(page.getByLabel('Palette Name', { exact: true })).toHaveValue('Discarded draft');
+    await expect(page.getByLabel('Palette name', { exact: true })).toHaveValue('Discarded draft');
 
     await page
         .getByRole('alertdialog')

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useRef, useState } from 'react';
-import { Input } from '@/components/ui/input';
+import { Input, NumberInput } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Trash2, Wand2, ArrowRightLeft, ChevronDown, FlaskConical } from 'lucide-react';
 import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
@@ -331,12 +331,14 @@ const FilamentRow = React.memo(function FilamentRow({
                         { channels: channelText }
                     )}
                 >
-                    <Input
-                        type="number"
+                    <NumberInput
                         min={HD_MIN}
                         max={HD_MAX}
                         step={0.01}
                         data-testid="filament-hd-input"
+                        aria-label={t('filamentRow.hdInputLabel', {
+                            name: filament.name?.trim() || filament.color,
+                        })}
                         value={localTd}
                         onChange={(e) => setLocalTd(e.target.value)}
                         onBlur={handleBlur}
@@ -506,8 +508,7 @@ const FilamentRow = React.memo(function FilamentRow({
                                 )}
                             </p>
                             <div className="flex gap-2">
-                                <Input
-                                    type="number"
+                                <NumberInput
                                     min={0.1}
                                     max={20}
                                     step={0.1}

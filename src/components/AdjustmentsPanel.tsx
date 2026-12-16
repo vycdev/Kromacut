@@ -191,6 +191,7 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                     </div>
                                 </div>
                                 <Slider
+                                    aria-label={t(s.labelKey)}
                                     disabled={disabled}
                                     min={s.min}
                                     max={s.max}
@@ -216,7 +217,7 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                 <Button
                     type="button"
                     onClick={handleBake}
-                    className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5"
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5"
                     title={t('adjustmentsPanel.applyBakeAdjustmentsToTheImage')}
                     aria-label={t('adjustmentsPanel.applyAdjustments')}
                 >

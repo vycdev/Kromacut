@@ -3,6 +3,12 @@ import { defineConfig, devices } from '@playwright/test';
 const port = Number(process.env.KROMACUT_E2E_PORT ?? 5173);
 const baseURL = `http://127.0.0.1:${port}`;
 
+// CI's checks job runs the full npm run build, so the e2e jobs there skip its type and translation
+// checks and build only what the web servers serve.
+export const buildCommand = process.env.KROMACUT_E2E_BUNDLE_ONLY
+    ? 'npm run build:bundle'
+    : 'npm run build';
+
 export default defineConfig({
     testDir: './tests/e2e',
     fullyParallel: false,
@@ -22,7 +28,7 @@ export default defineConfig({
         video: 'off',
     },
     webServer: {
-        command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
+        command: `${buildCommand} && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
         url: baseURL,
         // test:e2e:all never reuses a server, which may be serving another checkout.
         reuseExistingServer: !process.env.CI && !process.env.KROMACUT_E2E_FRESH_SERVERS,

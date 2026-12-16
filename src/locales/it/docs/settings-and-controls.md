@@ -66,7 +66,7 @@ Le impostazioni sono locali al browser/sito o all’app. Non sono backup dell’
 
 I profili filamento, con i dati di calibrazione e di aspetto, sono conservati nello spazio IndexedDB del browser, molto più ampio dei pochi megabyte dello spazio ordinario del sito. I profili salvati da versioni precedenti vi vengono spostati automaticamente, senza modifiche, alla prima apertura di questa versione. Se IndexedDB non è disponibile, come in alcune finestre private, i profili restano nello spazio ordinario del sito, dove set di calibrazione molto grandi potrebbero non essere salvati. Anche la copia di recupero dell’immagine di lavoro è in IndexedDB; vedi [Annullare, scaricare e svuotare](loading-images#undo-download-and-clear).
 
-## Stato Auto-paint salvato
+## Stato salvato della pittura automatica
 
 Tra le impostazioni conservate:
 
@@ -78,7 +78,7 @@ Tra le impostazioni conservate:
 - Limite totale di ripetizioni condiviso per apparizioni extra.
 - Dettaglio transizioni e dithering dell’altezza.
 - Larghezza linea dalle **Impostazioni stampa 3D**, per avvisi, pulizia e dithering, più **Escludi puntini di colore isolati**. La pulizia non rimuove tutti gli avvisi né controlla dithering.
-- Flat Paint e preferenza a faccia in su senza trasparente.
+- Pittura piatta e preferenza a faccia in su senza trasparente.
 - Modalità multi-testa, numero di teste, profondità di ricerca e raggruppamento dei colori.
 - Pile per regione e Filamenti max per strato.
 - Strato di base e Filamento nascosto. Un filamento della base eliminato torna a Nessuna, un filamento nascosto eliminato torna ad Auto.
@@ -97,7 +97,7 @@ Usale per adattare l’immagine a filamenti noti o a un insieme fisso.
 
 ## File di profili filamenti
 
-I profili Auto-paint sono insiemi nominati salvabili, caricabili, importabili ed esportabili. Usano `.kfil` e conservano colori, nomi, HD, calibrazione, Palette Proof e giudizi, nonché piani limitati Stack Matrix e misure se disponibili. I vecchi `.kapp` restano importabili. I profili antichi salvavano valori non calibrati in scala TD: vengono convertiti automaticamente (×0,1) al caricamento/importazione.
+I profili della pittura automatica sono insiemi nominati salvabili, caricabili, importabili ed esportabili. Usano `.kfil` e conservano colori, nomi, HD, calibrazione, prove di tavolozza e giudizi, nonché piani limitati della matrice di pile e misure se disponibili. I vecchi `.kapp` restano importabili. I profili antichi salvavano valori non calibrati in scala TD: vengono convertiti automaticamente (×0,1) al caricamento/importazione.
 
 Usa l’**icona di caricamento** nella barra profili e scegli **Da file…** per importare un file, oppure **Profili della community…** per [scaricare un profilo condiviso](community-profiles). Un vecchio file con stesso ID senza aspetto viene importato come copia rinominata, senza cancellare evidenze più recenti; un errore di memoria mantiene la lista e mostra un messaggio. L’**icona di download** esporta l’insieme corrente in `.kfil` predefinito. Se ci sono modifiche non salvate, crea un nuovo profilo «modifiche non salvate» senza evidenze legate alle vecchie identità.
 
@@ -122,7 +122,7 @@ Alla fine appare un riepilogo di importati, sovrascritti, saltati e rinominati.
 
 ### Importazione da HueForge
 
-Le librerie bobine `.csv` o `.tsv` si importano direttamente. Usa **Export Spools** in HueForge, poi l’icona di caricamento Auto-paint e **Da file…**. Il separatore, virgola o tabulazione, è rilevato dall’intestazione. Ogni bobina diventa `<Brand>-<Color Name>-<Hex>`, per esempio `Inland Basic-Light Brown-#BF9C81`. Gli UUID sono mantenuti come ID per evitare duplicati reimportando. TD HueForge viene trattata come convenzionale retroilluminata/da litofania e convertita in HD frontale.
+Le librerie bobine `.csv` o `.tsv` si importano direttamente. Usa **Export Spools** in HueForge, poi l’icona di caricamento della pittura automatica e **Da file…**. Il separatore, virgola o tabulazione, è rilevato dall’intestazione. Ogni bobina diventa `<Brand>-<Color Name>-<Hex>`, per esempio `Inland Basic-Light Brown-#BF9C81`. Gli UUID sono mantenuti come ID per evitare duplicati reimportando. TD HueForge viene trattata come convenzionale retroilluminata/da litofania e convertita in HD frontale.
 
 ## Avvisi di aggiornamento desktop
 
@@ -132,9 +132,9 @@ Apri **Impostazioni** per verifiche manuali. **Controlla all’avvio** decide se
 
 Su Linux, le AppImage con informazioni di aggiornamento incorporate possono essere aggiornate con strumenti compatibili come AppImageUpdate. Questi strumenti usano il file `.AppImage.zsync` della versione per scaricare le parti modificate. Le vecchie AppImage prive di queste informazioni richiedono un primo download manuale di una versione compatibile. Il file `.zsync` non è un programma di installazione e l’avviso di aggiornamento di Kromacut non installa automaticamente gli aggiornamenti.
 
-## Diagnostica Auto-paint desktop
+## Diagnostica desktop della pittura automatica
 
-L’app può registrare dati strutturati sui nuovi calcoli. Attiva **Registra diagnostica Auto-paint** nelle **Impostazioni** prima di iniziare. Non riavvia né registra un risultato già calcolato.
+L’app può registrare dati strutturati sui nuovi calcoli. Attiva **Registra la diagnostica della pittura automatica** nelle **Impostazioni** prima di iniziare. Non riavvia né registra un risultato già calcolato.
 
 Ogni calcolo crea un `.jsonl` nella cartella diagnostica. Usa **Apri cartella** accanto all’opzione. Ogni riga è un evento JSON completo, quindi progressi, errori e annullamenti restano leggibili anche senza completamento.
 
