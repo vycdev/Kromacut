@@ -131,7 +131,9 @@ function bytesOf(rgba: Uint8ClampedArray) {
  * The distinct colors of the pixels that are not fully transparent, in order of first appearance,
  * with their pixel counts. The kernel holds the first `COLOR_PASS_MAX_COLORS` colors and hands
  * every pixel of any other color back; those are counted here, after its colors, which keeps the
- * order of first appearance. Reads `rgba` only; it must hold whole RGBA pixels.
+ * order of first appearance. When nearly every pixel is handed back with few new colors among
+ * them, JavaScript takes the kernel's counts and counts the rest of the image itself, as it would
+ * have from the start. Reads `rgba` only; it must hold whole RGBA pixels.
  *
  * With `handOver` false it returns null at the first color past the kernel's instead, as kernels
  * from before the hand-over do, for a caller with a cheaper way past that.
@@ -154,8 +156,15 @@ export async function wasmColorHistogram(
         } catch (error) {
             throw new WasmPassError(0, error);
         }
+        // Every color so far, the kernel's first, once JavaScript counts the rest of the image.
+        let counted: Map<number, number> | undefined;
         for (let start = 0; start < total; start += COLOR_PASS_CHUNK_PIXELS) {
             const pixels = Math.min(COLOR_PASS_CHUNK_PIXELS, total - start);
+            if (counted) {
+                countColors(bytes, start, start + pixels, counted);
+                await tick?.((start + pixels) / total);
+                continue;
+            }
             let misses: Uint32Array | undefined;
             try {
                 new Uint8Array(wasm.memory.buffer, histogram.chunkPtr(), pixels * 4).set(
@@ -175,23 +184,39 @@ export async function wasmColorHistogram(
                 throw new WasmPassError(0, error);
             }
             if (misses) {
+                const before = more.size;
                 for (let i = 0; i < misses.length; i++) {
                     const key = misses[i];
                     more.set(key, (more.get(key) ?? 0) + 1);
+                }
+                // Nearly every pixel past the kernel's colors, and few new colors among them, with
+                // enough of the image left to repay putting every color into one map: counting the
+                // rest in JavaScript alone, into that map as JavaScript would have, costs less than
+                // scanning in the kernel first.
+                if (
+                    misses.length * 8 >= pixels * 7 &&
+                    (more.size - before) * 64 < misses.length &&
+                    total - start - pixels > 8 * (COLOR_PASS_MAX_COLORS + more.size)
+                ) {
+                    const { keys, counts } = histogramArrays(histogram);
+                    counted = new Map();
+                    for (let i = 0; i < keys.length; i++) {
+                        counted.set(keys[i], counts[i]);
+                        if ((i & 0x3fff) === 0x3fff) await tick?.((start + pixels) / total);
+                    }
+                    for (const [key, count] of more) counted.set(key, count);
+                    more.clear();
                 }
             }
             await tick?.((start + pixels) / total);
         }
         let keys: Uint32Array;
         let counts: Uint32Array;
-        try {
-            keys = histogram.keys();
-            counts = histogram.counts();
-            if (counts.length !== keys.length) {
-                throw new Error('Histogram counts do not match its keys');
-            }
-        } catch (error) {
-            throw new WasmPassError(0, error);
+        if (counted) {
+            keys = Uint32Array.from(counted.keys());
+            counts = Uint32Array.from(counted.values());
+        } else {
+            ({ keys, counts } = histogramArrays(histogram));
         }
         if (more.size === 0) return { keys, counts };
         const allKeys = new Uint32Array(keys.length + more.size);
@@ -207,6 +232,29 @@ export async function wasmColorHistogram(
         return { keys: allKeys, counts: allCounts };
     } finally {
         if (histogram) release(histogram);
+    }
+}
+
+/** Counts the colors of the pixels from `start` to `end` that are not fully transparent. */
+function countColors(bytes: Uint8Array, start: number, end: number, map: Map<number, number>) {
+    for (let p = start * 4; p < end * 4; p += 4) {
+        if (bytes[p + 3] === 0) continue;
+        const key = (bytes[p] << 16) | (bytes[p + 1] << 8) | bytes[p + 2];
+        map.set(key, (map.get(key) || 0) + 1);
+    }
+}
+
+/** The kernel's colors and their counts, in order of first appearance. */
+function histogramArrays(histogram: WasmColorHistogram) {
+    try {
+        const keys = histogram.keys();
+        const counts = histogram.counts();
+        if (counts.length !== keys.length) {
+            throw new Error('Histogram counts do not match its keys');
+        }
+        return { keys, counts };
+    } catch (error) {
+        throw new WasmPassError(0, error);
     }
 }
 

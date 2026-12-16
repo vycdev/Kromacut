@@ -1130,6 +1130,40 @@ test(
             [...full!.counts],
             js.map((e) => e.count)
         );
+        // With nearly every later pixel past its colors, and few colors among them, JavaScript
+        // takes its counts over and counts the rest, in the same order.
+        const width = 2048;
+        const height = Math.ceil(
+            (8 * (COLOR_PASS_MAX_COLORS + 1000) + 2 * COLOR_PASS_CHUNK_PIXELS) / width
+        );
+        const repeats = new Uint8ClampedArray(width * height * 4);
+        for (let p = 0; p < width * height; p++) {
+            // 60 colors, then 1,000 others in a scrambled order, with every 31st pixel transparent
+            // and some held colors coming back.
+            const key =
+                p < 60 ? p * 997 : p % 37 === 0 ? (p % 60) * 997 : 0x400000 + ((p * 7919) % 1000);
+            repeats.set([key >> 16, (key >> 8) & 255, key & 255, p % 31 === 3 ? 0 : 255], p * 4);
+        }
+        const repeatsJs = await countImageColors(repeats);
+        let progress = 0;
+        const switched = capped(real, 50);
+        const fromKernel = await wasmColorHistogram(switched.kernels, repeats, (f) => {
+            progress = f;
+        });
+        assert.deepEqual(
+            [...fromKernel!.keys],
+            repeatsJs.map((e) => e.key)
+        );
+        assert.deepEqual(
+            [...fromKernel!.counts],
+            repeatsJs.map((e) => e.count)
+        );
+        // It switched after the first chunks: most pixels never reached the kernel.
+        assert.ok(
+            switched.handed.pixels < 4 * COLOR_PASS_CHUNK_PIXELS,
+            `${switched.handed.pixels}`
+        );
+        assert.equal(progress, 1);
         // ...or stops at the first color past its own when the caller has a cheaper way on.
         assert.equal(
             await wasmColorHistogram(capped(real, 50).kernels, fixture.rgba, undefined, false),
