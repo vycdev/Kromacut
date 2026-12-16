@@ -1,5 +1,6 @@
 import type { FinalPrintableStackSnapshot } from '../types/appearance.ts';
 import type { MultiHeadDitherContext } from '../types/index.ts';
+import { snapToPrintableGrid } from './colorSliceHeight.ts';
 import { quantizeHeightMap } from './heightDithering.ts';
 import { LAYER_ACTIVATION_EPSILON } from './layerActivation.ts';
 import {
@@ -137,17 +138,12 @@ export function multiHeadColorPrintedLayers(
             // Match the quantizer's Float32 input, grid snap, and exact-match
             // protection. An exact pixel prevents its whole block from dithering.
             const input = Math.fround(height);
-            const snapped = Math.fround(
-                Math.max(
-                    minimumHeight,
-                    Math.min(
-                        layerTops[layerTops.length - 1],
-                        layerTops[0] +
-                            Math.round(Math.max(0, input - layerTops[0]) / ditheringLayerHeight) *
-                                ditheringLayerHeight
-                    )
-                )
-            );
+            const snapped = snapToPrintableGrid(height, ditheringLayerHeight, layerTops[0], {
+                min: minimumHeight,
+                max: layerTops[layerTops.length - 1],
+                roundTo8Decimals: false,
+                float32: true,
+            });
             if (Math.abs(input - snapped) <= 1e-6) continue;
             fractionalColors.push(hex);
             highestFractionalLayer = Math.max(highestFractionalLayer, topLayers.get(hex)!);

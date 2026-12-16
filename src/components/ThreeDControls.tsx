@@ -1356,7 +1356,10 @@ export default function ThreeDControls({
                                             const val = colorSliceHeights[fi] ?? layerHeight;
                                             const isFirst = idx === 0;
                                             const minForRow = isFirst
-                                                ? Math.max(layerHeight, slicerFirstLayerHeight)
+                                                ? printableFirstLayerHeight(
+                                                      layerHeight,
+                                                      slicerFirstLayerHeight
+                                                  )
                                                 : layerHeight;
                                             return (
                                                 <ThreeDColorRow

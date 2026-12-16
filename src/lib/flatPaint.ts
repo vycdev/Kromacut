@@ -33,6 +33,7 @@
 
 import { normalizeHexColor } from './colorUtils.ts';
 import { LAYER_ACTIVATION_EPSILON } from './layerActivation.ts';
+import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 
 /** A solid axis-aligned slab of a single color in the flat stack */
 export interface FlatPaintPart {
@@ -429,7 +430,10 @@ export function buildStackLayout(options: StackLayoutOptions): FlatPaintLayout {
     const parts: FlatPaintPart[] = [];
     const effectiveCarrierThickness =
         orientation === 'face-down' ? Math.max(0, carrierThickness) : 0;
-    const effectiveFirstLayerThickness = Math.max(layerHeight, firstLayerThickness);
+    const effectiveFirstLayerThickness = printableFirstLayerHeight(
+        layerHeight,
+        firstLayerThickness
+    );
     const present = classes.filter(
         (entry) => entry.activeCount > 0 && entry.layerFilamentHexes.length > 0
     );

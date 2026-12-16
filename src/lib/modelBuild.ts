@@ -47,7 +47,7 @@ import {
     type WeightedLab,
 } from './autoPaint.ts';
 import { clampProgress, layeredBuildScanProgress, progressInSpan } from './progress.ts';
-import { printableFirstLayerHeight } from './colorSliceHeight.ts';
+import { printableFirstLayerHeight, snapToPrintableGridRaw } from './colorSliceHeight.ts';
 import { normalizeHexColor } from './colorUtils.ts';
 import { summarizeLayoutFiller, type FillerModel } from './fillerFilament.ts';
 import { baseLayerCount, standardMappingCeiling, standardMappingFloor } from './baseLayer.ts';
@@ -701,12 +701,16 @@ export async function buildModelMeshes(
                     let pixelHeight =
                         firstLayerH + normalizedLum * (luminanceCeiling - firstLayerH);
 
-                    // Snap to layer height grid
+                    // Snap to layer height grid. This path has always clamped only the minimum
+                    // and never rounded to 8 decimals; both are kept so geometry is unchanged.
                     if (layerHeight > 0) {
-                        const delta = Math.max(0, pixelHeight - slicerFirstLayerHeight);
-                        pixelHeight =
-                            slicerFirstLayerHeight + Math.round(delta / layerHeight) * layerHeight;
-                        pixelHeight = Math.max(minimumSurfaceHeight, pixelHeight);
+                        pixelHeight = snapToPrintableGridRaw(
+                            pixelHeight,
+                            layerHeight,
+                            slicerFirstLayerHeight,
+                            minimumSurfaceHeight,
+                            Infinity
+                        );
                     }
 
                     pixelHeightMap[mapIdx] = pixelHeight;
@@ -729,7 +733,7 @@ export async function buildModelMeshes(
             const flatPaintOrientation = flatPaintFaceUp ? 'face-up' : 'face-down';
             // A base layer (#95) stays the outer face of the slab.
             const baseLayer = baseLayerCount(autoPaintFinalStack) > 0;
-            const carrierThickness = Math.max(slicerFirstLayerHeight, layerHeight);
+            const carrierThickness = printableFirstLayerHeight(layerHeight, slicerFirstLayerHeight);
             let labelGrid: Uint16Array;
             let layout: ReturnType<typeof buildFlatPaintLayout>;
             if (regionStackPlan) {

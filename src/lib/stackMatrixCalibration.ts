@@ -13,6 +13,7 @@ import { deltaE76Squared, srgbLuma } from './colorSpace.ts';
 import { fingerprintJson } from './fingerprint.ts';
 import { createProjectiveMapper, type MatrixPhotoPoint } from './stackMatrixPhotoAlignment.ts';
 import { planAdaptiveStackMatrix } from './stackMatrixPlanning.ts';
+import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 
 export type { MatrixPhotoPoint } from './stackMatrixPhotoAlignment';
 
@@ -88,7 +89,7 @@ export function matrixFoundationLayerThicknesses(
     // A new board starts with exactly one printable first layer. Do not add
     // structural or HD-derived layers: stored boards retain their own frozen
     // foundation schedule, while opacity is handled when applying evidence.
-    return [roundHeight(Math.max(0.001, layerHeight, firstLayerHeight))];
+    return [roundHeight(Math.max(0.001, printableFirstLayerHeight(layerHeight, firstLayerHeight)))];
 }
 
 function decodeCombination(value: number, base: number, length: number): number[] {
@@ -323,7 +324,7 @@ export function buildStackMatrixCalibration(
         options.layerHeight,
         options.firstLayerHeight
     );
-    const printableFirstLayerHeight = Math.max(options.layerHeight, options.firstLayerHeight);
+    const printableFirst = printableFirstLayerHeight(options.layerHeight, options.firstLayerHeight);
     const samples = selected.map((candidate, index) => {
         const layers = stackLayers(
             filaments,
@@ -358,7 +359,7 @@ export function buildStackMatrixCalibration(
             filamentProfileFingerprint:
                 options.ownerProfileFingerprint ?? fingerprintAppearanceFilaments(inputFilaments),
             layerHeight: roundHeight(options.layerHeight),
-            firstLayerHeight: roundHeight(printableFirstLayerHeight),
+            firstLayerHeight: roundHeight(printableFirst),
             unknownFields: [],
         },
         filaments: filaments.map((filament) => ({
@@ -428,7 +429,9 @@ function buildAdaptiveStackMatrixCalibration(
         filaments.length,
         Math.min(MAX_STACK_MATRIX_SAMPLES, Math.round(options.maximumSamples))
     );
-    const firstLayerHeight = roundHeight(Math.max(layerHeight, options.firstLayerHeight));
+    const firstLayerHeight = roundHeight(
+        printableFirstLayerHeight(layerHeight, options.firstLayerHeight)
+    );
     const foundationLayerThicknesses = matrixFoundationLayerThicknesses(
         layerHeight,
         firstLayerHeight

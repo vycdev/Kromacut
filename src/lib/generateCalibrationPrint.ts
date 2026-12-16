@@ -45,6 +45,7 @@ import {
     roundedRectOutline,
 } from './calibrationGeometry.ts';
 import type { CalibrationPrintOptions } from '../types/index.ts';
+import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 
 /** Defined in src/types so data and lib modules share it without an import cycle. */
 export type { CalibrationPrintOptions };
@@ -101,7 +102,7 @@ export function calibrationBaseHeight(
     options: Pick<CalibrationPrintOptions, 'baseLayers' | 'layerHeight' | 'firstLayerHeight'>
 ): number {
     if (!Number.isFinite(options.baseLayers) || options.baseLayers <= 0) return 0;
-    const firstLayer = Math.max(options.layerHeight, options.firstLayerHeight);
+    const firstLayer = printableFirstLayerHeight(options.layerHeight, options.firstLayerHeight);
     return firstLayer + Math.max(0, options.baseLayers - 1) * options.layerHeight;
 }
 
@@ -458,7 +459,10 @@ export async function generateCalibration3mf(
         ` </plate>\n` +
         `</config>`;
 
-    const firstLayerHeight = Math.max(options.layerHeight, options.firstLayerHeight);
+    const firstLayerHeight = printableFirstLayerHeight(
+        options.layerHeight,
+        options.firstLayerHeight
+    );
     if (headPlan) {
         // One extruder slot per head, showing the filament it starts with.
         const headColors = headPlan.events[0].loads.map((id) => colorById.get(id) ?? '#FFFFFF');

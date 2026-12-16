@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { printableFirstLayerHeight } from './colorSliceHeight.ts';
+import { printableFirstLayerHeight, snapToPrintableGrid } from './colorSliceHeight.ts';
 
 const HEIGHT_EPSILON = 1e-6;
 interface ClippedGeometry {
@@ -23,6 +23,32 @@ export function previewLayerHeights(total: number, layerHeight: number, firstLay
     }
     heights.push(total);
     return heights;
+}
+
+/**
+ * Snap a layer-range slider value to a layer boundary of the preview: 0, the first layer
+ * `firstLayerHeight` (already the printable first layer) or a regular layer above it, within
+ * `[0, total]`. Values are not rounded to 8 decimals so they compare equal to the raw grid.
+ */
+export function snapPreviewRangeHeight(
+    value: number,
+    total: number,
+    layerHeight: number,
+    firstLayerHeight: number
+): number {
+    const bounded = Math.max(0, Math.min(total, value));
+    if (layerHeight <= 0) return bounded;
+
+    const first = Math.max(0, firstLayerHeight || 0);
+    if (first > 0) {
+        if (bounded <= first / 2) return 0;
+        if (bounded <= first + layerHeight / 2) return first;
+    }
+    return snapToPrintableGrid(bounded, layerHeight, first, {
+        min: 0,
+        max: total,
+        roundTo8Decimals: false,
+    });
 }
 
 /** Wireframe edges must be built from the full slab, even while it is cut. */

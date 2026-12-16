@@ -73,6 +73,7 @@ import {
     type CalibrationTile,
 } from '@/lib/generateCalibrationPrint';
 import { batchCalibrationTiles } from '@/lib/calibrationHeadPlan';
+import { printableFirstLayerHeight } from '@/lib/colorSliceHeight';
 
 type Step = 'select' | 'base' | 'print' | 'measure';
 type PrintFormat = 'stl' | '3mf';
@@ -432,7 +433,7 @@ export function FilamentCalibrationDialog({
         [calibrationTargets, printOptions, calibrationLayerHeight, firstLayerHeight, maxLayers]
     );
     const activeMeasurePlan = printedPlan ?? currentPrintPlan;
-    const firstLayerPrintHeight = Math.max(calibrationLayerHeight, firstLayerHeight);
+    const firstLayerPrintHeight = printableFirstLayerHeight(calibrationLayerHeight, firstLayerHeight);
     const swapZ = calibrationBaseHeight(printOptions);
 
     const reset = useCallback(() => {

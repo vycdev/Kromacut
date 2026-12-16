@@ -7,6 +7,7 @@ import type {
 import { formatHexRgb } from './colorSpace.ts';
 import { fingerprintJson } from './fingerprint.ts';
 import type { PaletteProofCandidateRole, PaletteProofSpec } from './paletteProof';
+import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 
 export const APPEARANCE_PROFILE_SCHEMA_VERSION = 1;
 export const APPEARANCE_RENDERER_VERSION = 'kromacut-palette-proof-v1';
@@ -1505,7 +1506,7 @@ function sanitizeStackMatrixCalibration(value: unknown): StackMatrixCalibrationV
         process: {
             filamentProfileFingerprint,
             layerHeight,
-            firstLayerHeight: Math.max(layerHeight, firstLayerHeight),
+            firstLayerHeight: printableFirstLayerHeight(layerHeight, firstLayerHeight),
             unknownFields,
         },
         filaments,

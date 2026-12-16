@@ -23,7 +23,11 @@ import {
     disposePreviewModel,
 } from '../lib/previewRenderMode';
 import { applyPreviewColorMode } from '../lib/previewColorMode';
-import { applyPreviewLayerRange, previewLayerHeights } from '../lib/previewLayerRange';
+import {
+    applyPreviewLayerRange,
+    previewLayerHeights,
+    snapPreviewRangeHeight,
+} from '../lib/previewLayerRange';
 import {
     clearPreviewWireframeOverlay,
     rebuildPreviewWireframeOverlay as buildPreviewWireframeOverlay,
@@ -577,25 +581,8 @@ export default function ThreeDView({
         return index < 0 ? flatPreviewHeights.length - 1 : index;
     };
 
-    const snapPreviewHeight = (value: number): number => {
-        const bounded = Math.max(0, Math.min(maxModelHeight, value));
-        if (layerHeight <= 0) return bounded;
-
-        const first = Math.max(0, slicerFirstLayerHeight || 0);
-        if (first <= 0) {
-            return Math.max(
-                0,
-                Math.min(maxModelHeight, Math.round(bounded / layerHeight) * layerHeight)
-            );
-        }
-
-        if (bounded <= first / 2) return 0;
-        if (bounded <= first + layerHeight / 2) return first;
-
-        const delta = Math.max(0, bounded - first);
-        const snapped = first + Math.round(delta / layerHeight) * layerHeight;
-        return Math.max(0, Math.min(maxModelHeight, snapped));
-    };
+    const snapPreviewHeight = (value: number): number =>
+        snapPreviewRangeHeight(value, maxModelHeight, layerHeight, slicerFirstLayerHeight);
 
     const layerPreviewSegments = useMemo<LayerPreviewSegment[]>(() => {
         if (maxModelHeight <= 0 || colorOrder.length === 0) return [];
