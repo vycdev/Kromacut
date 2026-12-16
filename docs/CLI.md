@@ -86,7 +86,8 @@ A swatch `index` is the color's position in the Swatches panel order. Pass it to
 Runs the 2D steps and writes a PNG. Steps run in this order, each one only when its flags are given:
 
 1. **Resize:** `--resize <percent>` (1–100, as in the Resize dialog) or `--max-size <px>` for the longer
-   side. Only shrinks.
+   side. Only shrinks. `--resize-mode smooth|sharp` picks the Resize dialog's method (default
+   `smooth`); both give the same pixels as the app.
 2. **Dedither:** `--dedither`, with `--dedither-weight <1-9>` (default 4) and
    `--dedither-passes <1-10>` (default 1).
 3. **Quantize:**
@@ -221,8 +222,6 @@ for p in projects/*.kproj; do kromacut export "$p" -o "out/$(basename "$p" .kpro
   chroma, for identical pixels. PNGs are checked strictly: a chunk with a bad checksum, an illegal bit
   depth for its color type, or image data that inflates past the size its header declares is rejected
   as `INVALID_INPUT`. WebP, GIF and BMP are not supported; convert them to PNG first.
-- **Resize** uses area averaging. The browser's high-quality canvas scaling can differ by a few levels
-  per channel.
 - **Projects.** The CLI uses the saved project image. Unbaked image adjustments are ignored, with a
   warning; bake them in the app first. Projects do not store per-color slice edits, so manual exports
   stack colors darkest first, as the app does for a new image, with one-layer bands unless you pass

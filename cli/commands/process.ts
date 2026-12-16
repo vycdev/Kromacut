@@ -18,6 +18,7 @@ import {
 } from '../../src/lib/edgeClean.ts';
 import { calculateImageResizeDimensions } from '../../src/lib/imageResize.ts';
 import { mergeSmallColors } from '../../src/lib/mergeSmallColors.ts';
+import { DEFAULT_RESIZE_MODE, RESIZE_MODES, resampleImage } from '../../src/lib/resample.ts';
 import { selectedPaletteColors } from '../../src/lib/paletteSelection.ts';
 import type { PaletteGap } from '../../src/lib/paletteMapping.ts';
 import type { CommandSpec, ParsedOptions } from '../args.ts';
@@ -70,6 +71,15 @@ export const processSpec: CommandSpec = {
             min: 1,
             max: 65535,
             description: 'Downscale so the longer side is at most this many pixels',
+        },
+        {
+            name: 'resize-mode',
+            type: 'choice',
+            value: '<smooth|sharp>',
+            choices: RESIZE_MODES,
+            default: DEFAULT_RESIZE_MODE,
+            description:
+                "Resize method, as in the Resize dialog: smooth blends, sharp keeps each area's most common color",
         },
         { name: 'dedither', type: 'boolean', description: 'Replace isolated dithered pixels' },
         {
@@ -156,52 +166,6 @@ export const processSpec: CommandSpec = {
     ],
     output: '{input, output, steps:[{step, ...details}], image:{width,height,colorCount,swatches,...}}',
 };
-
-/** Area-average downscale on premultiplied alpha, so transparent pixels don't bleed color. */
-export function downscaleImage(image: RgbaImage, width: number, height: number): RgbaImage {
-    if (width === image.width && height === image.height) return image;
-    const out = new Uint8ClampedArray(width * height * 4);
-    const sx = image.width / width;
-    const sy = image.height / height;
-    const src = image.data;
-    for (let y = 0; y < height; y++) {
-        const y0 = y * sy;
-        const y1 = y0 + sy;
-        for (let x = 0; x < width; x++) {
-            const x0 = x * sx;
-            const x1 = x0 + sx;
-            let r = 0;
-            let g = 0;
-            let b = 0;
-            let a = 0;
-            let area = 0;
-            for (let py = Math.floor(y0); py < Math.min(image.height, Math.ceil(y1)); py++) {
-                const wy = Math.min(py + 1, y1) - Math.max(py, y0);
-                if (wy <= 0) continue;
-                for (let px = Math.floor(x0); px < Math.min(image.width, Math.ceil(x1)); px++) {
-                    const wx = Math.min(px + 1, x1) - Math.max(px, x0);
-                    if (wx <= 0) continue;
-                    const w = wx * wy;
-                    const i = (py * image.width + px) * 4;
-                    const alpha = src[i + 3];
-                    r += src[i] * alpha * w;
-                    g += src[i + 1] * alpha * w;
-                    b += src[i + 2] * alpha * w;
-                    a += alpha * w;
-                    area += w;
-                }
-            }
-            const o = (y * width + x) * 4;
-            if (a > 0) {
-                out[o] = Math.round(r / a);
-                out[o + 1] = Math.round(g / a);
-                out[o + 2] = Math.round(b / a);
-            }
-            out[o + 3] = area > 0 ? Math.round(a / area) : 0;
-        }
-    }
-    return { width, height, data: out };
-}
 
 const QUANTIZERS = {
     'median-cut': medianCutImageData,
@@ -309,8 +273,11 @@ export async function runProcess(
             }
         }
         const from = { width: image.width, height: image.height };
-        image = downscaleImage(image, width, height);
-        steps.push({ step: 'resize', from, to: { width, height }, percent });
+        const mode = options['resize-mode'] as (typeof RESIZE_MODES)[number];
+        if (width !== image.width || height !== image.height) {
+            image = { width, height, data: await resampleImage(image, width, height, mode) };
+        }
+        steps.push({ step: 'resize', from, to: { width, height }, percent, mode });
         context.log(`Resized ${from.width}×${from.height} → ${width}×${height}`);
     }
 

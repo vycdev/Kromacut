@@ -16,6 +16,7 @@ import { inspect3mf, inspectStl, inspectTopology } from '../cli/meshReport.ts';
 import { encodeProject, readProjectState } from '../src/lib/projectFile.ts';
 import { exportCustomPaletteBlob } from '../src/lib/paletteManager.ts';
 import { hexLuminance } from '../src/lib/colorUtils.ts';
+import { resampleImage } from '../src/lib/resample.ts';
 import {
     PLATE_SMALL_THUMBNAIL_PATH,
     PLATE_THUMBNAIL_PATH,
@@ -503,6 +504,27 @@ describe('cli: process', () => {
         );
         for (const swatch of json.result.image.swatches)
             assert.ok(allowed.has(swatch.color), swatch.color);
+    });
+
+    test('resize gives the same pixels as the app Resize, Smooth by default or Sharp', async () => {
+        const source = gradient();
+        for (const mode of ['smooth', 'sharp'] as const) {
+            const args = mode === 'smooth' ? [] : ['--resize-mode', 'sharp'];
+            const { code, json } = await cliJson(
+                'process',
+                'gradient.png',
+                '--resize',
+                '50',
+                ...args,
+                '-o',
+                `resized-${mode}.png`
+            );
+            assert.equal(code, 0, JSON.stringify(json.error));
+            const written = decodeImageBytes(readFileSync(join(dir, `resized-${mode}.png`)));
+            const app = await resampleImage(source, 32, 24, mode);
+            assert.deepEqual(written.data, app, mode);
+            assert.equal(json.result.steps[0].mode, mode);
+        }
     });
 
     test('max-size keeps the aspect ratio; cleanups need a reduced image', async () => {
