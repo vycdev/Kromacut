@@ -16,8 +16,8 @@ Fluxul de export începe după ce imaginea 2D și comenzile 3D sunt pregătite.
 Verifică următoarele:
 
 1. În modul 2D, redu imaginea la un număr practic de culori.
-2. În **Setări de imprimare 3D**, alege dimensiunile fizice cu **Dimensiunea pixelului**. Potrivește **Înălțimea stratului** și **Primul strat** cu slicerul, iar **Lățimea liniei** cu lățimea de extrudare planificată pentru verificările detaliilor imprimabile și ditheringul de înălțime din Auto-paint.
-3. Alege **Manual** sau **Auto-paint**.
+2. În **Setări de imprimare 3D**, alege dimensiunile fizice cu **Dimensiunea pixelului**. Potrivește **Înălțimea stratului** și **Primul strat** cu slicerul, iar **Lățimea liniei** cu lățimea de extrudare planificată pentru verificările detaliilor imprimabile și ditheringul de înălțime din colorarea automată.
+3. Alege **Manual** sau **Colorare automată**.
 4. Apasă **Generează modelul 3D**.
 5. Inspectează modelul și **Previzualizarea straturilor**.
 
@@ -29,7 +29,7 @@ Apasă **Generează modelul 3D** ori de câte ori vrei ca previzualizarea și ge
 
 În timpul generării, Kromacut afișează progresul: citirea straturilor de culoare ale imaginii, maparea culorilor imaginii sau construirea straturilor colorate. Comenzile de export redevin utilizabile după dispariția suprapunerii de progres și când modelul actualizat este gata de inspecție.
 
-Calcularea unei stive noi în Auto-paint nu este același lucru cu generarea unei geometrii noi. Exportul folosește ultimul model generat, iar Instrucțiunile de imprimare rămân legate de acea generare. După editarea imaginii, schimbarea unui profil, salvarea calibrării sau modificarea setărilor de imprimare, așteaptă calculul curent și generează din nou înainte de export. O previzualizare anterioară poate rămâne vizibilă cât timp noile setări sunt calculate sau respinse; prezența ei nu dovedește că noile setări au reușit.
+Calcularea unei stive noi în colorarea automată nu este același lucru cu generarea unei geometrii noi. Exportul folosește ultimul model generat, iar Instrucțiunile de imprimare rămân legate de acea generare. După editarea imaginii, schimbarea unui profil, salvarea calibrării sau modificarea setărilor de imprimare, așteaptă calculul curent și generează din nou înainte de export. O previzualizare anterioară poate rămâne vizibilă cât timp noile setări sunt calculate sau respinse; prezența ei nu dovedește că noile setări au reușit.
 
 ## Alege STL sau 3MF
 
@@ -40,13 +40,13 @@ Deschide meniul de descărcare 3D și alege:
 | STL | Vrei un model cu geometrie unică, acceptat pe scară largă, și vei gestiona manual schimbările de filament. |
 | 3MF | Vrei un rezultat cu informații de culoare pentru slicere care pot păstra mai multe obiecte colorate. |
 
-Exportul 3MF păstrează, când este posibil, culorile filamentelor fizice din Auto-paint. Verifică totuși atribuirile din slicer înainte de imprimare.
+Exportul 3MF păstrează, când este posibil, culorile filamentelor fizice din colorarea automată. Verifică totuși atribuirile din slicer înainte de imprimare.
 
-O previzualizare Auto-paint poate arăta zeci de culori amestecate produse din doar câteva role reale. 3MF atribuie aceste filamente reale straturilor fizice, nu câte un material pentru fiecare amestec prezis. Vederea obișnuită a culorilor filamentelor din slicer poate deci arăta diferit de vederea **Simulate** din Kromacut, fără ca atribuirile materialelor să fie greșite. Compară cu culorile **Fizice** când verifici atribuirile.
+O previzualizare de colorare automată poate arăta zeci de culori amestecate produse din doar câteva role reale. 3MF atribuie aceste filamente reale straturilor fizice, nu câte un material pentru fiecare amestec prezis. Vederea obișnuită a culorilor filamentelor din slicer poate deci arăta diferit de vederea **Simulate** din Kromacut, fără ca atribuirile materialelor să fie greșite. Compară cu culorile **Fizice** când verifici atribuirile.
 
 STL nu conține culori de filament sau atribuiri automate de role. Folosește planul de schimbări copiat cu comenzile de schimbare a culorii din slicer. Un 3MF este tot un model, nu G-code gata de rulare: alege imprimanta, duza, profilurile de filament, temperaturile și vitezele proprii, apoi feliază-l.
 
-Pentru modelele **Flat Paint**, meniul de descărcare oferă doar 3MF: modelul conține câte un obiect pentru fiecare filament fizic și, în aranjamentul implicit cu fața în jos, un obiect de suport transparent. Aranjamentul opțional cu fața în sus omite suportul. Un STL necolorat cu geometrie unică al oricăreia dintre aceste plăci ar fi inutil. Ambele orientări acceptă toate intensitățile pentru **Geometrie netezită**. Reconstruiește modelul după schimbarea intensității pentru a o aplica previzualizării și geometriei exportate.
+Pentru modelele **Colorare plană**, meniul de descărcare oferă doar 3MF: modelul conține câte un obiect pentru fiecare filament fizic și, în aranjamentul implicit cu fața în jos, un obiect de suport transparent. Aranjamentul opțional cu fața în sus omite suportul. Un STL necolorat cu geometrie unică al oricăreia dintre aceste plăci ar fi inutil. Ambele orientări acceptă toate intensitățile pentru **Geometrie netezită**. Reconstruiește modelul după schimbarea intensității pentru a o aplica previzualizării și geometriei exportate.
 
 Modelele **cu mai multe capete** construite cu succes oferă și ele doar 3MF, deoarece STL nu poate păstra atribuirile capetelor. Dacă se construiește în schimb un model normal cu un singur cap, STL rămâne disponibil.
 
@@ -62,8 +62,8 @@ Panoul **Instrucțiuni de imprimare** oferă:
 - **Începe cu culoarea**.
 - **Plan de schimbare a culorilor**, cu numere de strat și înălțimi aproximative.
 - Un buton **Copiază** pentru întregul plan în text simplu.
-- O casetă **Strat de bază** care numește filamentul bazei, când Auto-paint folosește un [strat de bază](auto-paint#base-layer).
-- O casetă **Filament ascuns** care numește filamentul ascuns, când Auto-paint folosește un [filament ascuns](auto-paint#filler-for-hidden-material). În Flat Paint și cu stive pe regiune, obiectul său 3MF se numește Filler sau împarte un obiect cu un filament vizibil de același fel. Cu secvența comună de schimbări nu există casetă: planul de schimbări include filamentul ascuns.
+- O casetă **Strat de bază** care numește filamentul bazei, când colorarea automată folosește un [strat de bază](auto-paint#base-layer).
+- O casetă **Filament ascuns** care numește filamentul ascuns, când colorarea automată folosește un [filament ascuns](auto-paint#filler-for-hidden-material). În colorarea plană și cu stive pe regiune, obiectul său 3MF se numește Filler sau împarte un obiect cu un filament vizibil de același fel. Cu secvența comună de schimbări nu există casetă: planul de schimbări include filamentul ascuns.
 
 Folosește planul copiat lângă previzualizarea slicerului. Numerele straturilor depind de **Înălțimea stratului** și **Primul strat**, așa că păstrează aceste valori consecvente.
 
@@ -71,11 +71,11 @@ Folosește planul copiat lângă previzualizarea slicerului. Numerele straturilo
 
 **Schimbă la stratul N** înseamnă că noul filament imprimă stratul N. De exemplu, cu primul strat de 0,10 mm și straturi normale de 0,04 mm, straturile 1, 2 și 3 se termină la 0,10, 0,14 și 0,18 mm. Pentru a începe filamentul următor la stratul 4, schimbă-l după stratul 3, înainte de extrudarea stratului 4. Stratul nou se termină la 0,22 mm.
 
-Înălțimea aproximativă din plan necesită atenție: modul Manual afișează Z-ul superior al stratului nou, iar Auto-paint afișează limita schimbării materialului. Folosește numărul stratului și inspectează tranziția reală a materialelor din feliere, nu doar un număr Z care pare să coincidă. Slicerele pot eticheta diferit stratul selectat și punctul de inserare.
+Înălțimea aproximativă din plan necesită atenție: modul Manual afișează Z-ul superior al stratului nou, iar colorarea automată afișează limita schimbării materialului. Folosește numărul stratului și inspectează tranziția reală a materialelor din feliere, nu doar un număr Z care pare să coincidă. Slicerele pot eticheta diferit stratul selectat și punctul de inserare.
 
-În modul Flat Paint nu există plan de schimbări manuale. Panoul rezumă în schimb fluxul multimaterial selectat: atribuie fiecărui obiect 3MF filamentul său, apoi fie folosește filament transparent și întoarce imprimarea implicită cu fața în jos, fie imprimă aranjamentul fără suport cu fața în sus. Niciun aranjament nu trebuie oglindit în slicer.
+În modul de colorare plană nu există plan de schimbări manuale. Panoul rezumă în schimb fluxul multimaterial selectat: atribuie fiecărui obiect 3MF filamentul său, apoi fie folosește filament transparent și întoarce imprimarea implicită cu fața în jos, fie imprimă aranjamentul fără suport cu fața în sus. Niciun aranjament nu trebuie oglindit în slicer.
 
-Nici un relief cu **Stive pe regiune** nu are plan de schimbări: exportă 3MF, atribuie fiecărui obiect filamentul său (este necesar un AMS sau un schimbător de unelte) și imprimă modelul cu fața în sus, fără oglindire. Stivele pe regiune în Flat Paint urmează instrucțiunile Flat Paint de mai sus.
+Nici un relief cu **Stive pe regiune** nu are plan de schimbări: exportă 3MF, atribuie fiecărui obiect filamentul său (este necesar un AMS sau un schimbător de unelte) și imprimă modelul cu fața în sus, fără oglindire. Stivele pe regiune în colorarea plană urmează instrucțiunile colorării plane de mai sus.
 
 Cu opțiunea **Mod cu mai multe capete** activată, o generare reușită afișează **Programul capetelor** în locul culorii de început și al planului de schimbări: înainte de imprimare, încarcă filamentele indicate în capetele numerotate corespunzătoare, lasă neutilizate capetele marcate **GOL** și, la fiecare punct de control de strat, reîncarcă doar capetele marcate. Dacă generarea a revenit la un model cu un singur cap, apar în schimb culoarea de început și planul de schimbări obișnuite. Consultă [Imprimare cu mai multe capete](multi-head-printing#head-schedule-and-export).
 

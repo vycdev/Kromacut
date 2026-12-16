@@ -55,7 +55,7 @@
     "schematicCurveAndExampleReadNotMeasurementData": "Curbă schematică și citire exemplificativă, nu date măsurate"
   },
   "09_palette_proof": {
-    "title": "Candidații Palette Proof sunt înălțimi de oprire pe aceeași stivă",
+    "title": "Candidații probei de paletă sunt înălțimi de oprire pe aceeași stivă",
     "description": "Harta ilustrativă a probei are două rânduri țintă și trei candidați, de la A la C. Un candidat marcat F este marginea fundației comune, nu o culoare imprimată suplimentară. Vederea laterală a candidaților unei ținte arată aceeași ordine a materialelor, fiecare candidat oprindu-se la alt prefix de straturi. Straturile orizontale folosesc același filament oriunde continuă. Culorile și înălțimile sunt schematice.",
     "candidatesStopAtDifferentHeightsOfTheSame": "Candidații se opresc la înălțimi diferite ale aceleiași stive",
     "aPrefixIncludesTheFoundationAndEveryPreceding": "Un prefix include fundația și toate straturile anterioare, în ordinea fizică de imprimare.",
@@ -139,7 +139,7 @@
     "slicedToolpaths": "reale din slicer.",
     "aSourceColorCheckNotALayerSimulation": "O verificare a culorilor sursă, nu o simulare a straturilor.",
     "label3OptionalCleanupOmitIsolatedColorSpecks": "3. Curățare opțională: „Omite punctele de culoare izolate”",
-    "belowInputToAutoPaintNotAPrediction": "Mai jos: intrarea pentru Auto-paint, nu o predicție a imprimării finale.",
+    "belowInputToAutoPaintNotAPrediction": "Mai jos: intrarea pentru colorarea automată, nu o predicție a imprimării finale.",
     "oFFKeepAllSourceDetail": "OPRIT: păstrează toate detaliile sursă",
     "thePurpleStripeAnd": "Atât dunga violet, cât și",
     "pinkSpeckBothStay": "punctul roz rămân.",
@@ -204,7 +204,7 @@
     "columnsStopAtTheirColor": "Coloanele se opresc la culoarea lor.",
     "viewThroughClearBottom": "Vedere prin partea inferioară transparentă.",
     "foundationFillsUnderneath": "Fundația umple spațiul de dedesubt.",
-    "schematicCrossSectionsFlatPaintNeedsMultiMaterial": "Secțiuni schematice. Flat Paint necesită 3MF multimaterial; nu oglindi din nou."
+    "schematicCrossSectionsFlatPaintNeedsMultiMaterial": "Secțiuni schematice. Colorarea plană necesită 3MF multimaterial; nu oglindi din nou."
   },
   "18_optimizer_choices": {
     "title": "Alege unde își concentrează efortul optimizatorul",
@@ -235,12 +235,12 @@
   },
   "20_calibration_choices": {
     "title": "Alege datele de calibrare de care ai nevoie",
-    "description": "O pană măsoară opacitatea unui filament. Palette Proof compară țintele imaginii cu mostre imprimate. Stack Matrix fotografiază multe rețete cunoscute. Toate contribuie la culorile prezise și alegerea stivelor, nu la setările de extrudare ale imprimantei. Desenele sunt schematice, nu predicții de culoare măsurate.",
+    "description": "O pană măsoară opacitatea unui filament. Proba de paletă compară țintele imaginii cu mostre imprimate. Matricea de stive fotografiază multe rețete cunoscute. Toate contribuie la culorile prezise și alegerea stivelor, nu la setările de extrudare ale imprimantei. Desenele sunt schematice, nu predicții de culoare măsurate.",
     "threeToolsThreeDifferentQuestions": "Trei instrumente, trei întrebări diferite",
     "combineEvidenceWhereItHelpsNoneOfThese": "Combină datele când este util. Niciunul nu reglează imprimanta.",
     "hidingDistance": "Distanță de acoperire",
-    "paletteProof": "Palette Proof",
-    "stackMatrix": "Stack Matrix",
+    "paletteProof": "Probă de paletă",
+    "stackMatrix": "Matrice de stive",
     "whenDoesTheBaseHide": "Când nu se mai vede baza?",
     "readAPatchBesideItsRail": "Citește treapta lângă bara sa.",
     "outputMeasuredHD": "Rezultat: HD măsurat.",
@@ -257,7 +257,7 @@
     "bestAvailableEffect": "<label>Cea mai bună disponibilă:</label> doar preferință",
     "closeEffect": "<label>Apropiată:</label> corecție locală ușoară a culorii",
     "deadOnEffect": "<label>Exactă:</label> cea mai puternică ancoră locală",
-    "title": "Cum ghidează evaluările Palette Proof o nouă rundă",
+    "title": "Cum ghidează evaluările probei de paletă o nouă rundă",
     "description": "„Cea mai bună disponibilă” susține un câștigător fără a afirma că există o potrivire de culoare. „Apropiată” adaugă o corecție ușoară, iar „Exactă” adaugă o ancoră puternică. „Continuă țintele” păstrează câștigătorii și explorează concurenți. „Niciuna” nu oferă un câștigător și conduce la alternative netestate. „Ținte noi” adună date despre altă parte a imaginii. Culorile din exemplu sunt schematice.",
     "aProofIsAComparisonNotAPass": "O probă este o comparație, nu un test admis/respins",
     "judgeThePhysicalPatchesFirstThenChooseWhat": "Evaluează întâi mostrele fizice. Apoi alege ce testezi în continuare.",
@@ -277,7 +277,7 @@
     "schematicComparisonNotAPredictedPrintResult": "Comparație schematică, nu o predicție a imprimării"
   },
   "22_matrix_alignment": {
-    "title": "Plasează reperele Stack Matrix în centrele marcajelor",
+    "title": "Plasează reperele matricei de stive în centrele marcajelor",
     "description": "O placă schematică de șase pe șase are o grilă de rețete de patru pe patru, înconjurată de o margine lată de o celulă. Marcajele 1, 2, 3 și 4 sunt în celulele de colț ale marginii. Reperele se plasează în centrele acestor celule, la o jumătate de celulă de marginea fizică exterioară. Colțul mărit evidențiază colțul exterior incorect și centrul corect al marcajului. Verifică fiecare linie proiectată înainte de confirmarea alinierii.",
     "theHandleIsACellCenterNotThe": "Reperul este centrul celulei, nu colțul plăcii",
     "useThisRecordSPrintedCornerKeyMarker": "Folosește legenda colțurilor imprimată pentru această înregistrare. Culorile marcajelor diferă între plăci.",
@@ -454,7 +454,7 @@
     "label1Prepare": "1. Pregătește",
     "imagePrintSettings": "Imagine + setări de imprimare",
     "filamentsCalibration": "Filamente + calibrare",
-    "manualOrAutoPaint": "Manual sau Auto-paint",
+    "manualOrAutoPaint": "Manual sau Colorare automată",
     "build3DModel": "Generează modelul 3D",
     "label2InspectTheBuild": "2. Inspectează modelul",
     "trimTheViewToInspect": "Limitează vederea pentru inspecție",
@@ -496,7 +496,7 @@
     "how": "Cum funcționează",
     "run": "Secvență:",
     "runDefinition": "Straturi consecutive cu un singur filament.",
-    "runHeight": "Grosimea urmează rezultatul imprimabil Auto-paint.",
+    "runHeight": "Grosimea urmează rezultatul imprimabil al colorării automate.",
     "window": "Fereastră (N = 3 secvențe):",
     "windowSelection": "Ferestrele selectate nu se suprapun.",
     "windowPauses": "Pauză doar când un cap necesită reîncărcare.",

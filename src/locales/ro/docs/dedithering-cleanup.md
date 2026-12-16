@@ -96,7 +96,7 @@ Operația lucrează în **pixelii imaginii**, nu în milimetri. Un detaliu de tr
 | Instrument | Unde | Ce se schimbă |
 | ---------------- | ---------------- | -------------------------------------------------------------------------------- |
 | Eliminare dithering | 2D | Regiunile cu culoare exactă și, posibil, conturul transparent al imaginii sursă. |
-| Dithering de înălțime | Auto-paint în 3D | Modelul generat al înălțimii suprafeței, folosit pentru a aproxima culorile țintă. |
+| Dithering de înălțime | Colorare automată în 3D | Modelul generat al înălțimii suprafeței, folosit pentru a aproxima culorile țintă. |
 
 Folosirea unuia nu îl activează pe celălalt. Nu aplica eliminarea ditheringului dacă vrei să păstrezi pixel art-ul intenționat sau punctarea artistică.
 

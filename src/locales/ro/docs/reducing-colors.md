@@ -7,7 +7,7 @@ description: Înțelege reducerea în două etape, paletele fixe și diferența 
 
 # Reducerea culorilor
 
-Cuantizarea înlocuiește multe culori sursă cu un set mai mic, simplificând regiunile folosite de fluxurile 3D Manual și Auto-paint. O paletă 2D conține culori țintă ale imaginii, nu un profil de filamente Auto-paint sau predicții măsurate de imprimare.
+Cuantizarea înlocuiește multe culori sursă cu un set mai mic, simplificând regiunile folosite de fluxurile 3D Manual și Colorare automată. O paletă 2D conține culori țintă ale imaginii, nu un profil de filamente pentru colorarea automată sau predicții măsurate de imprimare.
 
 Decupează și redimensionează întâi; folosește metoda de redimensionare **Fin** înainte de cuantizare sau **Clar** ca să păstrezi culorile exacte după ea. Dacă ai schimbat [ajustările imaginii](image-adjustments), apasă Aplică în acel panou înainte de cuantizare.
 
@@ -106,7 +106,7 @@ Apasă o mostră pentru a deschide **Îmbină cu…** pentru acea culoare, cu po
 
 Recolorarea și îmbinarea schimbă fiecare potrivire exactă din întreaga imagine. Folosește [Umplere sau Radieră](loading-images#touch-up-pixels) pentru o schimbare locală.
 
-Instrucțiunile de schimbare manuală sunt dezactivate peste 64 de culori netransparente. O paletă mai mică poate simplifica stiva chiar sub această limită, dar mai puține ținte nu înseamnă automat mai puține schimbări de filament în Auto-paint.
+Instrucțiunile de schimbare manuală sunt dezactivate peste 64 de culori netransparente. O paletă mai mică poate simplifica stiva chiar sub această limită, dar mai puține ținte nu înseamnă automat mai puține schimbări de filament în colorarea automată.
 
 ### Cele mai apropiate filamente
 
@@ -114,7 +114,7 @@ Dă clic pe o mostră opacă și alege **Cele mai apropiate filamente…** pentr
 
 Dă clic pe o sugestie pentru a o alege pentru acea culoare și dă clic din nou pentru a renunța la ea. Poți alege filamente pentru mai multe culori; **Filamente alese** le enumeră, iar imaginea le previzualizează pe toate în timp real. **Aplică** înlocuiește fiecare pixel complet opac al fiecărei culori alese cu culoarea filamentului ei, la rezoluție completă, într-un singur pas de anulare; pixelii semitransparenți cu același RGB rămân neschimbați. Cât timp o unealtă de retușare sau de margini e deschisă, previzualizarea e ascunsă, iar **Aplică** așteaptă până închizi unealta. **Golește** renunță la alegeri, la fel ca orice altă modificare a imaginii. **Salvează ca paletă** salvează culorile filamentelor alese, cu numele mărcii și al culorii, ca paletă personalizată; filamentele cu aceeași culoare hex sunt salvate o singură dată. Paletele bifate și numărul de culori rămân neschimbate, așa că bifează noua paletă în lista **Paletă** când vrei s-o folosești.
 
-Culorile de referință sunt mostre sRGB aproximative din paletarele producătorilor, nu predicții de imprimare calibrate. Ecranul, grosimea straturilor și culorile de dedesubt schimbă felul în care arată un filament imprimat. Folosește sugestiile pentru a restrânge lista de bobine, apoi verifică o mostră imprimată. Pentru culori prezise din propriile filamente măsurate, folosește [Auto-paint](auto-paint).
+Culorile de referință sunt mostre sRGB aproximative din paletarele producătorilor, nu predicții de imprimare calibrate. Ecranul, grosimea straturilor și culorile de dedesubt schimbă felul în care arată un filament imprimat. Folosește sugestiile pentru a restrânge lista de bobine, apoi verifică o mostră imprimată. Pentru culori prezise din propriile filamente măsurate, folosește [Colorare automată](auto-paint).
 
 ## Praguri de luminozitate în timp real
 

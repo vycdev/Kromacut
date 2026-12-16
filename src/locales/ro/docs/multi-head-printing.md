@@ -7,18 +7,18 @@ description: Planifică atribuirile de filamente, reîncărcările capetelor și
 
 # Imprimare cu mai multe capete
 
-Modul cu mai multe capete reorganizează stiva imprimabilă aleasă de [Auto-paint](auto-paint). Fiecare regiune a imaginii poate folosi un filament diferit pe același strat. Mai multe capete păstrează filamentele disponibile între reîncărcările manuale; analiza caută potriviri cromatice estimate mai bune și planifică reîncărcările necesare. Pot rezulta mai puține pauze, dar acest lucru nu este garantat.
+Modul cu mai multe capete reorganizează stiva imprimabilă aleasă de [Colorare automată](auto-paint). Fiecare regiune a imaginii poate folosi un filament diferit pe același strat. Mai multe capete păstrează filamentele disponibile între reîncărcările manuale; analiza caută potriviri cromatice estimate mai bune și planifică reîncărcările necesare. Pot rezulta mai puține pauze, dar acest lucru nu este garantat.
 
 ## Cerințe
 
-- Folosește **Auto-paint** cu cel puțin un filament în listă, apoi activează opțiunea **Mod cu mai multe capete**.
+- Folosește **Colorare automată** cu cel puțin un filament în listă, apoi activează opțiunea **Mod cu mai multe capete**.
 - Alege **2–8 capete** și setează **Profunzimea căutării**, apoi **Construiește modelul 3D**. Analiza are nevoie de cel puțin două filamente disponibile pentru a forma o fereastră utilă.
 
-Activarea modului cu mai multe capete dezactivează **Flat Paint** și **Stive pe regiune**, iar activarea oricăreia dintre acestea dezactivează modul cu mai multe capete. Calibrează filamentele pe care le ai efectiv; consultă [Teoria calibrării](calibration-theory). Modul, numărul de capete și profunzimea căutării sunt memorate între sesiuni. Reconstruiește după modificarea datelor de intrare.
+Activarea modului cu mai multe capete dezactivează **Colorare plană** și **Stive pe regiune**, iar activarea oricăreia dintre acestea dezactivează modul cu mai multe capete. Calibrează filamentele pe care le ai efectiv; consultă [Teoria calibrării](calibration-theory). Modul, numărul de capete și profunzimea căutării sunt memorate între sesiuni. Reconstruiește după modificarea datelor de intrare.
 
 ## Secvențe și ferestre
 
-O **secvență** este un bloc continuu de straturi care folosesc un singur filament în stiva Auto-paint. Grosimea sa provine din rezultatul imprimabil Auto-paint, inclusiv calibrarea și limitele de înălțime, nu doar din luminozitatea imaginii sursă.
+O **secvență** este un bloc continuu de straturi care folosesc un singur filament în stiva colorării automate. Grosimea sa provine din rezultatul imprimabil al colorării automate, inclusiv calibrarea și limitele de înălțime, nu doar din luminozitatea imaginii sursă.
 
 O **fereastră** cuprinde N secvențe consecutive. N este limitat de numărul de capete ales, de filamentele disponibile și de secvențele de deasupra primei secvențe, care își păstrează mereu filamentul; capetele care nu sunt necesare rămân marcate **GOL** în programul capetelor. Analiza selectează ferestre utile, fără suprapuneri; nu grupează automat toate secvențele. Secvențele din afara ferestrelor selectate își păstrează filamentul planificat și sunt incluse în programul capetelor.
 
@@ -44,7 +44,7 @@ Cu K filamente distincte într-o fereastră și N poziții de secvență, exist�
 
 Înaintea căutării, Kromacut grupează paleta în culori țintă pe care va încerca să le reproducă. Setarea **Gruparea culorilor** stabilește cum:
 
-- **După strat (actual)** — culorile asociate aceluiași strat de imprimare în rezultatul Auto-paint sunt reunite într-o singură țintă. Nuanțe diferite pot astfel împărți aceeași țintă. Există cel mult un grup țintă pentru fiecare strat ocupat.
+- **După strat (actual)** — culorile asociate aceluiași strat de imprimare în rezultatul colorării automate sunt reunite într-o singură țintă. Nuanțe diferite pot astfel împărți aceeași țintă. Există cel mult un grup țintă pentru fiecare strat ocupat.
 - **După culoare (nuanță)** — nuanțele distincte pot rămâne ținte separate pe straturile lor originale de imprimare. Paletele mari sunt reduse în limita unui buget de grupuri, păstrând cel puțin un grup pe strat ocupat; culorile de pe straturi diferite nu sunt niciodată unite.
 
 Gruparea după culoare nu garantează o eroare de culoare mai mică sau mai multe culori imprimate. Rezultatele depind de imagine, calibrarea filamentelor, numărul de capete și ferestrele selectate. Estimările rapide ale amestecurilor propun o listă restrânsă de variante. Ordinea variantelor și traseele finale ale regiunilor sunt evaluate cu modelul complet de aspect calibrat și CIEDE2000 ponderat după utilizare, folosind culorile originale din fiecare grup. Construirea poate dura mai mult. Culorile pe care le poți imprima rămân limitate de filamente și de stivele lor fizice.
@@ -64,7 +64,7 @@ După o construire reușită, previzualizarea arată culoarea simulată atribuit
 
 Folosește o imprimantă compatibilă cu mai multe capete. Verifică în slicer asocierea capetelor, înălțimea primului strat și a straturilor normale, precum și gestionarea pauzelor înainte de imprimare. Un punct de control poate necesita reîncărcarea mai multor capete.
 
-Imprimările de calibrare folosesc același număr de capete. Vezi [Fluxuri de calibrare](calibration-workflows) pentru loturile de distanță de acoperire, programul capetelor din Palette Proof și limita de filamente din Stack Matrix.
+Imprimările de calibrare folosesc același număr de capete. Vezi [Fluxuri de calibrare](calibration-workflows) pentru loturile de distanță de acoperire, programul capetelor din proba de paletă și limita de filamente din matricea de stive.
 
 ## Revenire și reconstruire
 
