@@ -15,6 +15,7 @@ import { decodeImageBytes, encodePng, type RgbaImage } from '../cli/image.ts';
 import { inspect3mf, inspectStl, inspectTopology } from '../cli/meshReport.ts';
 import { encodeProject, readProjectState } from '../src/lib/projectFile.ts';
 import { exportCustomPaletteBlob } from '../src/lib/paletteManager.ts';
+import { hexLuminance } from '../src/lib/colorUtils.ts';
 import {
     PLATE_SMALL_THUMBNAIL_PATH,
     PLATE_THUMBNAIL_PATH,
@@ -695,6 +696,18 @@ describe('cli: export', () => {
                 `${layer.endHeight} is on the grid`
             );
         }
+    });
+
+    test('manual default order stacks colors darkest first, as the app does', async () => {
+        const { code, json } = await cliJson('export', 'stripes.png', '-o', 'default-order.3mf');
+        assert.equal(code, 0, JSON.stringify(json.error));
+        const colors = json.result.build.layers.map((layer: { color: string }) => layer.color);
+        const luminance = colors.map(hexLuminance);
+        assert.deepEqual(
+            luminance,
+            [...luminance].sort((a, b) => a - b),
+            `${colors.join(', ')} runs dark to light`
+        );
     });
 
     test('manual STL is one closed body', async () => {

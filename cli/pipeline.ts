@@ -54,7 +54,7 @@ export const MANUAL_OPTIONS: OptionSpec[] = [
         type: 'list',
         value: '<i|#hex,...>',
         description:
-            'Manual: bottom-to-top color order as swatch indices or hex colors (default: Swatches order, darkest first)',
+            'Manual: bottom-to-top color order as swatch indices or hex colors (default: darkest first, as the app orders a new image)',
     },
     {
         name: 'heights',

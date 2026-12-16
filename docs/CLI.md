@@ -150,7 +150,8 @@ instructions.
 Builds the model and writes it. The extension picks the format.
 
 - **Manual mode** (the default without filaments) prints one band per image color.
-    - `--order 2,0,#FF0000` sets the bottom-to-top order using swatch indices or hex colors.
+    - `--order 2,0,#FF0000` sets the bottom-to-top order using swatch indices or hex colors. Without
+      it, colors stack darkest first, as the app orders a new image.
     - `--heights 0.44,0.24` or `--heights 1=0.36,#FF0000=0.6` sets band heights. Heights snap to the
       layer grid as they do in the app.
 - **Auto-paint mode** (`--profile`, `--paint autopaint`, or a project saved in Auto-paint) takes every
@@ -224,7 +225,8 @@ for p in projects/*.kproj; do kromacut export "$p" -o "out/$(basename "$p" .kpro
   per channel.
 - **Projects.** The CLI uses the saved project image. Unbaked image adjustments are ignored, with a
   warning; bake them in the app first. Projects do not store per-color slice edits, so manual exports
-  use the Swatches order and one-layer bands unless you pass `--order`/`--heights`.
+  stack colors darkest first, as the app does for a new image, with one-layer bands unless you pass
+  `--order`/`--heights`.
 - **Instructions** are always in English.
 - The experimental WebAssembly kernels are not used. They give the same pixels as JavaScript.
 
