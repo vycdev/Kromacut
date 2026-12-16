@@ -19,7 +19,6 @@ import type {
 import {
     autoPaintResultMatchesSliceGrid,
     autoPaintToSliceHeights,
-    SEPARATION_MAX_DELTA_E,
     type AutoPaintImageSwatch,
     type AutoPaintResult,
 } from './autoPaint.ts';
@@ -49,12 +48,8 @@ import type { MultiHeadScheduleEvent } from './multiHeadSchedule.ts';
 import type { ModelBuildSettings } from './modelBuild.ts';
 import { printableFirstLayerHeight } from './colorSliceHeight.ts';
 import { simulatePrintableFeatures, type PrintableFeatureSimulation } from './printableFeatures.ts';
-import { DEFAULT_EFFECTIVE_LINE_WIDTH, DEFAULT_PRINT_SETTINGS } from './printSettingsStorage.ts';
-import {
-    DEFAULT_MAX_FILAMENTS_PER_LAYER,
-    planRegionStacks,
-    type RegionStackPlanOptions,
-} from './regionStacks.ts';
+import { DEFAULT_PRINT_SETTINGS } from './printSettingsStorage.ts';
+import { planRegionStacks, type RegionStackPlanOptions } from './regionStacks.ts';
 import {
     instructionHeadSchedule,
     instructionSwapPlan,
@@ -63,6 +58,7 @@ import {
     stateInstructionFiller,
 } from './printInstructionSettings.ts';
 import type { PrintInstructionsTranslator, SwapEntry } from './swapPlan.ts';
+import { DEFAULT_BUILD_SETTINGS } from './buildSettings.ts';
 
 export interface HeadlessPrintSettings {
     layerHeight: number;
@@ -108,28 +104,29 @@ export interface HeadlessAutoPaintSettings {
     baseFilamentId: string | null;
 }
 
+/** The app's build defaults (`DEFAULT_BUILD_SETTINGS`), so the CLI starts where the panel does. */
 export const DEFAULT_HEADLESS_AUTO_PAINT: HeadlessAutoPaintSettings = {
-    enhancedColorMatch: false,
-    preserveSeparation: false,
-    separationMaxDeltaE: SEPARATION_MAX_DELTA_E,
-    failOnSeparationError: true,
-    maxRepeatedSwaps: 0,
-    transitionOpacity: 0.9,
-    heightDithering: false,
-    ditherLineWidth: DEFAULT_EFFECTIVE_LINE_WIDTH,
-    omitAtRiskPixels: false,
-    flatPaint: false,
-    flatPaintFaceUp: false,
-    regionStacks: false,
-    regionStacksMaxFilaments: DEFAULT_MAX_FILAMENTS_PER_LAYER,
-    optimizerAlgorithm: 'balanced',
-    regionWeightingMode: 'uniform',
-    multiHeadMode: false,
-    multiHeadCount: 4,
-    multiHeadSearchDepth: 'balanced',
-    multiHeadColorMode: 'luminance',
-    fillerFilamentId: null,
-    baseFilamentId: null,
+    enhancedColorMatch: DEFAULT_BUILD_SETTINGS.enhancedColorMatch,
+    preserveSeparation: DEFAULT_BUILD_SETTINGS.preserveSeparation,
+    separationMaxDeltaE: DEFAULT_BUILD_SETTINGS.separationMaxDeltaE,
+    failOnSeparationError: DEFAULT_BUILD_SETTINGS.failOnSeparationError,
+    maxRepeatedSwaps: DEFAULT_BUILD_SETTINGS.maxRepeatedSwaps,
+    transitionOpacity: DEFAULT_BUILD_SETTINGS.transitionOpacity,
+    heightDithering: DEFAULT_BUILD_SETTINGS.heightDithering,
+    ditherLineWidth: DEFAULT_BUILD_SETTINGS.ditherLineWidth,
+    omitAtRiskPixels: DEFAULT_BUILD_SETTINGS.omitAtRiskPixels,
+    flatPaint: DEFAULT_BUILD_SETTINGS.flatPaint,
+    flatPaintFaceUp: DEFAULT_BUILD_SETTINGS.flatPaintFaceUp,
+    regionStacks: DEFAULT_BUILD_SETTINGS.regionStacks,
+    regionStacksMaxFilaments: DEFAULT_BUILD_SETTINGS.regionStacksMaxFilaments,
+    optimizerAlgorithm: DEFAULT_BUILD_SETTINGS.optimizerAlgorithm,
+    regionWeightingMode: DEFAULT_BUILD_SETTINGS.regionWeightingMode,
+    multiHeadMode: DEFAULT_BUILD_SETTINGS.multiHeadMode,
+    multiHeadCount: DEFAULT_BUILD_SETTINGS.multiHeadCount,
+    multiHeadSearchDepth: DEFAULT_BUILD_SETTINGS.multiHeadSearchDepth,
+    multiHeadColorMode: DEFAULT_BUILD_SETTINGS.multiHeadColorMode,
+    fillerFilamentId: DEFAULT_BUILD_SETTINGS.fillerFilamentId,
+    baseFilamentId: DEFAULT_BUILD_SETTINGS.baseFilamentId,
 };
 
 export interface HeadlessImage {
