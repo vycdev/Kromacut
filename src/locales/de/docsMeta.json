@@ -4,12 +4,12 @@
     "description": "Physische Abmessungen, manuelle Farbstapel, Netzerzeugung und Vorschausteuerung."
   },
   "auto-paint": {
-    "title": "Auto-paint-Steuerung",
+    "title": "Steuerung der Autofärbung",
     "description": "Filamentdaten, druckbare Details, Farbabstimmung, Höhenbegrenzungen und Zuverlässigkeit."
   },
   "calibration-theory": {
     "title": "Kalibrierungstheorie",
-    "description": "Optik und Mathematik hinter Deckdistanz-, Palette-Proof- und Stack-Matrix-Kalibrierung."
+    "description": "Optik und Mathematik hinter der Kalibrierung von Deckdistanz, Palettenprobe und Stapelmatrix."
   },
   "calibration-workflows": {
     "title": "Kalibrierabläufe",
@@ -24,7 +24,7 @@
     "description": "Kurze Antworten auf häufige Fragen zu Kromacut."
   },
   "flat-paint": {
-    "title": "Flat Paint",
+    "title": "Flachdruck",
     "description": "Stufenrelief, transparente Träger mit Bildseite unten und offene Platten mit Bildseite oben."
   },
   "generating-exporting-output": {

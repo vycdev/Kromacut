@@ -18,7 +18,7 @@ Die meisten Projekte folgen demselben Ablauf:
 1. [Ein Bild laden oder importieren](loading-images).
 2. [Farben reduzieren](reducing-colors), bis die Vorschau eine druckbare Palette hat.
 3. [Raster glätten oder bereinigen](dedithering-cleanup), wenn einzelne Pixel das Bild unruhig wirken lassen.
-4. Zum [3D-Modus](3d-mode) wechseln und Manuell oder Auto-paint wählen.
+4. Zum [3D-Modus](3d-mode) wechseln und Manuell oder Autofärbung wählen.
 5. [Eine STL- oder 3MF-Datei erstellen und exportieren](generating-exporting-output) und die Druckanweisungen befolgen.
 
 ## Zwei Möglichkeiten der Farbzuweisung
@@ -28,9 +28,9 @@ Im 3D-Modus bietet Kromacut zwei Druckabläufe.
 | Arbeitsablauf | Geeignet, wenn | Was du steuerst |
 | ---------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Manuell | Du jede Bildfarbe direkt steuern möchtest. | Farbreihenfolge, Höhen je Farbe, Druckeinstellungen und Wechsel. |
-| Auto-paint | Kromacut den physischen Filamentstapel planen soll. | Filamentfarben, Deckdistanzen, maximale Höhe, Basisschicht, Füllung und Optimierungsoptionen. |
+| Autofärbung | Kromacut den physischen Filamentstapel planen soll. | Filamentfarben, Deckdistanzen, maximale Höhe, Basisschicht, Füllung und Optimierungsoptionen. |
 
-Der manuelle Modus geht von den Farben im Bereich **Bildfarben** aus. Auto-paint geht von deinen tatsächlichen Filamenten und ihren **Deckdistanzen (HD)** aus und erzeugt daraus druckbare Schichten für das Bild.
+Der manuelle Modus geht von den Farben im Bereich **Bildfarben** aus. Die Autofärbung geht von deinen tatsächlichen Filamenten und ihren **Deckdistanzen (HD)** aus und erzeugt daraus druckbare Schichten für das Bild.
 
 ## Was die App zeigt
 
@@ -43,10 +43,10 @@ Beginne mit der gewünschten Aufgabe. Jede Anleitung erklärt die Steuerelemente
 | Aufgabe | Anleitung |
 | ------------------------------------------------------------------ | -------------------------------------------------------------- |
 | Abmessungen, Schichthöhen und manuelle Farbreihenfolge festlegen | [3D-Modus](3d-mode) |
-| Filamente wählen, Mischfarben optimieren und druckbare Details prüfen | [Auto-paint](auto-paint) |
-| Eine flache Mehrmaterialplatte mit Bildseite oben oder unten erstellen | [Flat Paint](flat-paint) |
+| Filamente wählen, Mischfarben optimieren und druckbare Details prüfen | [Autofärbung](auto-paint) |
+| Eine flache Mehrmaterialplatte mit Bildseite oben oder unten erstellen | [Flachdruck](flat-paint) |
 | Mit mehreren Druckköpfen drucken und einem Druckkopfplan folgen | [Mehrkopfdruck](multi-head-printing) |
-| HD messen, Palette Proofs vergleichen oder eine Stack Matrix fotografieren | [Kalibrierabläufe](calibration-workflows) |
+| HD messen, Palettenproben vergleichen oder eine Stapelmatrix fotografieren | [Kalibrierabläufe](calibration-workflows) |
 | Die Silhouette vorbereiten und Pixel retuschieren | [Bilder laden](loading-images) |
 | Tonwerte und Farben abstimmen und das Ergebnis übernehmen | [Bildanpassungen](image-adjustments) |
 | Farben reduzieren und Paletten verwalten | [Farben reduzieren](reducing-colors) |
@@ -61,14 +61,14 @@ Der Arbeitsbereich besteht aus drei Hauptbereichen:
 - Links befinden sich die Steuerelemente des aktuellen Modus.
     - Der Bereich **Projekt** ganz oben speichert und öffnet `.kproj`-Projekte in beiden Modi.
     - In **2D** sind das Bildanpassungen, Skalieren, Rasterglättung, Farbquantisierung mit eigenen Paletten, Bildfarben, Farbschwellen und die Düsengrößen-Vorschau.
-    - In **3D** sind das Druckeinstellungen, manuelle Steuerung, Auto-paint-Steuerung und Druckanweisungen.
+    - In **3D** sind das Druckeinstellungen, manuelle Steuerung, Steuerung der Autofärbung und Druckanweisungen.
 - Die Hauptvorschau zeigt die 2D-Bildfläche oder das 3D-Modell.
 
-> Tipp: Änderungen an 3D-Einstellungen erstellen das Modell nicht automatisch neu. Klicke nach Änderungen an Druckeinstellungen, manuellen Farbhöhen oder Auto-paint-Optionen auf **3D-Modell erstellen**.
+> Tipp: Änderungen an 3D-Einstellungen erstellen das Modell nicht automatisch neu. Klicke nach Änderungen an Druckeinstellungen, manuellen Farbhöhen oder Optionen der Autofärbung auf **3D-Modell erstellen**.
 
 ## Ein gutes erstes Projekt
 
-Beginne mit einem kontrastreichen Bild, einem klar erkennbaren Motiv und wenigen Hintergrunddetails. Reduziere es auf 4 bis 16 Farben. Nutze anschließend den manuellen Modus, wenn du die Schichtreihenfolge bereits kennst, oder Auto-paint, wenn die Deckdistanzen deiner Filamente kalibriert sind.
+Beginne mit einem kontrastreichen Bild, einem klar erkennbaren Motiv und wenigen Hintergrunddetails. Reduziere es auf 4 bis 16 Farben. Nutze anschließend den manuellen Modus, wenn du die Schichtreihenfolge bereits kennst, oder die Autofärbung, wenn die Deckdistanzen deiner Filamente kalibriert sind.
 
 ---
 

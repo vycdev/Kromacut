@@ -9,7 +9,7 @@ description: Physische Abmessungen, manuelle Farbstapel, Netzerzeugung und Vorsc
 
 Der 3D-Modus macht Bildfarben zu physischen Schichten. Bereite das Bild in 2D vor, wähle Abmessungen und Druckmethode und klicke auf **3D-Modell erstellen**. Das Ändern einer Einstellung erstellt das angezeigte Modell nicht automatisch neu.
 
-**Auto-paint** sagt Mischfarben deiner tatsächlichen Filamente voraus und sucht einen passenden Stapel für das Bild. Mit **Manuell** bestimmst du Farbreihenfolge und Dicke selbst. Bei einem frischen Start öffnet sich 3D mit **Auto-paint**; danach merkt sich Kromacut, was du zuletzt verwendet hast. Keine der Methoden steuert den Drucker: Exportiere das Modell und prüfe es im Slicer.
+**Autofärbung** sagt Mischfarben deiner tatsächlichen Filamente voraus und sucht einen passenden Stapel für das Bild. Mit **Manuell** bestimmst du Farbreihenfolge und Dicke selbst. Bei einem frischen Start öffnet sich 3D mit **Autofärbung**; danach merkt sich Kromacut, was du zuletzt verwendet hast. Keine der Methoden steuert den Drucker: Exportiere das Modell und prüfe es im Slicer.
 
 ## 3D-Druckeinstellungen
 
@@ -20,7 +20,7 @@ Die Karte zeigt **Pixelgröße** und **Linienbreite**, darunter **Schichthöhe**
 | **Pixelgröße** | Millimeter je Bildpixel in beiden horizontalen Richtungen. | Die Zeile **Modell** unter den Feldern schätzt physische Breite, Höhe und Tiefe vor dem Erstellen. |
 | **Schichthöhe** | Der reguläre vertikale Schritt für Höhen und Wechsel. | Mit dem Slicer abgleichen. Kleinere Schichten ermöglichen feinere Höhenabstufungen, keine schmaleren Extrusionslinien. |
 | **Erste Schicht** | Der erste Schritt über der Druckplatte. | Getrennt abgleichen. Die erste Farbe muss mindestens so dick sein wie der größere Wert aus regulärer und erster Schichthöhe. |
-| **Linienbreite** | Extrusionsbreite für Auto-paints Prüfung druckbarer Details und Höhen-Dithering. | Die geplante Slicer-Linienbreite verwenden, nicht Düsendurchmesser oder Pixelgröße. Ändert das Druckerprofil nicht. |
+| **Linienbreite** | Extrusionsbreite für die Prüfung druckbarer Details der Autofärbung und Höhen-Dithering. | Die geplante Slicer-Linienbreite verwenden, nicht Düsendurchmesser oder Pixelgröße. Ändert das Druckerprofil nicht. |
 | **Glatte Vernetzung** | Ersetzt pixelgestufte Grenzen durch geglättete, verbundene Konturen. | Ändert die Exportgeometrie, nicht nur die Beleuchtung. Fügt keine Bilddetails hinzu und bügelt die Oberfläche nicht. |
 | **Zurücksetzen** | Stellt 0,1 mm/Pixel, 0,12 mm reguläre Schichthöhe, 0,2 mm erste Schichthöhe und 0,42 mm Linienbreite wieder her und deaktiviert die Glättung. | Setzt auch manuelle Dicken auf Mindestwerte zurück, erhält aber die aktuelle Farbreihenfolge. |
 
@@ -32,7 +32,7 @@ Ein 1000 Pixel breites Bild erzeugt bei **0,1 mm/Pixel** ein etwa **100 mm** bre
 
 _Schematische Darstellung. XY-Größe, Bildauflösung und Extrusionsbreite sind getrennte Einstellungen._
 
-Um mit 2000 Bildpixeln eine Breite von 100 mm beizubehalten, verwende **0,05 mm/Pixel**. Mehr Pixel können feinere Kanten beschreiben, der Drucker hat aber weiterhin eine Grenze durch die Extrusionsbreite. Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein und untersuche diese Begrenzung mit Auto-paints [Vorschau druckbarer Details](auto-paint#printable-detail).
+Um mit 2000 Bildpixeln eine Breite von 100 mm beizubehalten, verwende **0,05 mm/Pixel**. Mehr Pixel können feinere Kanten beschreiben, der Drucker hat aber weiterhin eine Grenze durch die Extrusionsbreite. Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein und untersuche diese Begrenzung mit der [Vorschau druckbarer Details](auto-paint#printable-detail).
 
 Eine größere Pixelgröße reduziert nicht die Pixelanzahl und macht die Netzerzeugung nicht grundsätzlich günstiger. Für weniger Aufwand skaliere oder beschneide das Bild im [2D-Modus](loading-images) oder vereinfache seine Palette.
 
@@ -40,7 +40,7 @@ Eine größere Pixelgröße reduziert nicht die Pixelanzahl und macht die Netzer
 
 Übertrage die geplante Extrusionsbreite des Slicers in **Linienbreite**. Erlaubt sind 0,1 bis 2 mm. Beim Zurücksetzen der **3D-Druckeinstellungen** wird sie zusammen mit den übrigen Standardwerten auf 0,42 mm gesetzt. Dieses Feld verändert das Druckerprofil nicht.
 
-Auto-paint verwendet die Breite für die Vorschau der Breitenwarnungen, die optionale Bereinigung isolierter Farbpunkte und die Blockgröße des Höhen-Ditherings. Die Funktionen zur Warnungsprüfung oder zum Auslassen isolierter Punkte bleiben in [Auto-paint](auto-paint#printable-detail). Eine Warnung bedeutet nicht, dass ein Detail entfernt wird oder nicht druckbar ist.
+Die Autofärbung verwendet die Breite für die Vorschau der Breitenwarnungen, die optionale Bereinigung isolierter Farbpunkte und die Blockgröße des Höhen-Ditherings. Die Funktionen zur Warnungsprüfung oder zum Auslassen isolierter Punkte bleiben in der [Autofärbung](auto-paint#printable-detail). Eine Warnung bedeutet nicht, dass ein Detail entfernt wird oder nicht druckbar ist.
 
 ### Schichthöhen und gültige Grenzen
 
@@ -50,7 +50,7 @@ Ist **Erste Schicht** dünner als die **Schichthöhe**, verwendet Kromacut statt
 
 Eine Änderung der **Schichthöhe** setzt manuelle Dicken auf den neuen regulären Schritt zurück und wendet dann den Mindestwert der ersten Farbe an. Eine Änderung von **Erste Schicht** setzt die erste Farbe auf ihren neuen Mindestwert. Lege diese Werte vor der Feinabstimmung der Regler fest und prüfe den Plan bei späteren Änderungen erneut.
 
-Die Felder erlauben breite Anwendungsbereiche: 0,01–10 mm/Pixel für die Pixelgröße, 0,01–10 mm für die Schichthöhe und 0–10 mm für die erste Schicht. Das sind Eingabegrenzen, keine Druckempfehlungen. Die erste Farbe wird weiterhin an ihren physischen Mindestwert angepasst. Nutze Werte, die Düse, Material und Slicer unterstützen. Eine feinere Schichthöhe verändert die verfügbaren Auto-paint-Rezepte, macht eine vorhandene Kalibrierung aber nicht automatisch kompatibel.
+Die Felder erlauben breite Anwendungsbereiche: 0,01–10 mm/Pixel für die Pixelgröße, 0,01–10 mm für die Schichthöhe und 0–10 mm für die erste Schicht. Das sind Eingabegrenzen, keine Druckempfehlungen. Die erste Farbe wird weiterhin an ihren physischen Mindestwert angepasst. Nutze Werte, die Düse, Material und Slicer unterstützen. Eine feinere Schichthöhe verändert die verfügbaren Rezepte der Autofärbung, macht eine vorhandene Kalibrierung aber nicht automatisch kompatibel.
 
 ## Manueller Modus
 
@@ -66,7 +66,7 @@ Setze beispielsweise Schwarz auf **0,20 mm**, Rot auf **0,16 mm** und Weiß auf 
 
 Ziehe die Zeilen von oben nach unten in Druckreihenfolge. Die oberste Zeile beginnt auf der Druckplatte. Spätere Zeilen werden nur dort auf frühere gedruckt, wo das Bild sie benötigt; so entsteht das Stufenrelief. Eine verschobene Farbe erhält einen anderen Materialuntergrund, eine andere Oberflächenhöhe und eine andere Wechselfolge. Eine an die erste Stelle verschobene Zeile wird bei Bedarf auf das Minimum der ersten Schicht angehoben.
 
-Manuelle Vorschau und Export verwenden Bildfarben, nicht das HD-Modell von Auto-paint. Dünnes Rot über Schwarz kann dunkler gedruckt werden als sein Farbfeld, auch wenn die manuelle Vorschau rot aussieht. Wähle Materialien und Dicken entsprechend.
+Manuelle Vorschau und Export verwenden Bildfarben, nicht das HD-Modell der Autofärbung. Dünnes Rot über Schwarz kann dunkler gedruckt werden als sein Farbfeld, auch wenn die manuelle Vorschau rot aussieht. Wähle Materialien und Dicken entsprechend.
 
 ### Dicken anpassen und zurücksetzen
 
@@ -97,17 +97,17 @@ _Schematischer Konturvergleich, keine Slicer-Simulation._
 
 Nutze die Funktion für gekrümmte oder diagonale Konturen, die zu treppenförmig wirken. Lass sie bei absichtlicher Pixelkunst oder exakten Rasterkanten ausgeschaltet. Keine der beiden Optionen repariert unbedruckbar kleine Details oder erfindet fehlende Quellauflösung.
 
-Glatte Vernetzung funktioniert auch mit [Flat Paint](flat-paint). Beide Ausrichtungen behalten eine flache Platte und gemeinsame Farbgrenzen; wähle eine Stärke und baue das Modell neu.
+Glatte Vernetzung funktioniert auch mit [Flachdruck](flat-paint). Beide Ausrichtungen behalten eine flache Platte und gemeinsame Farbgrenzen; wähle eine Stärke und baue das Modell neu.
 
-## Auto-paint
+## Autofärbung
 
-Auto-paint nimmt echte Filamentfarben und **Deckdistanzen (HD)** entgegen, sagt Mischfarben voraus und ordnet Bildfarben druckbaren Höhen zu. [Auto-paint-Steuerung](auto-paint) erklärt sämtliche Einstellungen für Filamente, Abstimmung, Details und Zuverlässigkeit.
+Die Autofärbung nimmt echte Filamentfarben und **Deckdistanzen (HD)** entgegen, sagt Mischfarben voraus und ordnet Bildfarben druckbaren Höhen zu. [Steuerung der Autofärbung](auto-paint) erklärt sämtliche Einstellungen für Filamente, Abstimmung, Details und Zuverlässigkeit.
 
 Die Karte gliedert ihre Einstellungen in **Filamente**, **Größe**, **Farbabstimmung**, **Druckmethode**, **Basis**, **Füllung** und **Optimierung**. Fahre mit der Maus über das ⓘ neben einer Einstellung oder tippe darauf, um eine kurze Erklärung zu sehen.
 
 ## Filament-Deckdistanz kalibrieren
 
-**Kalibrieren** unter der Filamentliste öffnet **Deckdistanz**, **Palette Proof** und **Stack Matrix**. Die [Kalibrierabläufe](calibration-workflows) erklären Druck und Ergebniserfassung, die [Kalibrierungstheorie](calibration-theory) das optische Modell.
+**Kalibrieren** unter der Filamentliste öffnet **Deckdistanz**, **Palettenprobe** und **Stapelmatrix**. Die [Kalibrierabläufe](calibration-workflows) erklären Druck und Ergebniserfassung, die [Kalibrierungstheorie](calibration-theory) das optische Modell.
 
 ## Filamentprofile
 
@@ -119,19 +119,19 @@ Wähle **Bambu Lab PLA Basic** für Referenzfarben oder **Snapmaker U1 · SnapSp
 
 ## Maximale Höhe
 
-Die Grenze verkürzt Auto-paint-Übergänge entlang gültiger Schichtgrenzen, kann aber die deckende Grundlage nicht entfernen, solange keine **Basisschicht** gesetzt ist. Lies [Maximale Höhe](auto-paint#max-height), einschließlich des Hinweises zum Flat-Paint-Träger.
+Die Grenze verkürzt Übergänge der Autofärbung entlang gültiger Schichtgrenzen, kann aber die deckende Grundlage nicht entfernen, solange keine **Basisschicht** gesetzt ist. Lies [Maximale Höhe](auto-paint#max-height), einschließlich des Hinweises zum Flachdruckträger.
 
 ## Druckbare Details
 
-Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein und nutze anschließend **Vorschau** in Auto-paint, um schmale Quellfarbbereiche zu prüfen. **Isolierte Farbpunkte auslassen** ersetzt optional Farben, die nur in winzigen eingeschlossenen Punkten vorkommen, erhält dabei aber dünne Linien und verbundene Details. Warnungen und tatsächlich ausgelassene Pixel werden getrennt gezählt. Siehe [Druckbare Details](auto-paint#printable-detail).
+Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein und nutze anschließend **Vorschau** in der Autofärbung, um schmale Quellfarbbereiche zu prüfen. **Isolierte Farbpunkte auslassen** ersetzt optional Farben, die nur in winzigen eingeschlossenen Punkten vorkommen, erhält dabei aber dünne Linien und verbundene Details. Warnungen und tatsächlich ausgelassene Pixel werden getrennt gezählt. Siehe [Druckbare Details](auto-paint#printable-detail).
 
 ## Verbesserte Farbabstimmung
 
 Suche Materialreihenfolgen mit Wiederholungen, Anforderungen an eigenständige Farben oder räumlichem Höhen-Dithering. Dabei stehen Farbabdeckung, Dicke, Wechsel und Rechenaufwand im Wettbewerb. Siehe [Verbesserte Farbabstimmung](auto-paint#enhanced-color-matching).
 
-## Flat Paint
+## Flachdruck
 
-Erzeuge eine Mehrmaterialplatte statt eines Stufenreliefs, entweder mit Bildseite unten und transparentem Träger oder trägerlos mit Bildseite oben. Lies vor dem Export [Flat Paint](flat-paint), da Betrachtungsrichtung und Objektzuweisungen wichtig sind.
+Erzeuge eine Mehrmaterialplatte statt eines Stufenreliefs, entweder mit Bildseite unten und transparentem Träger oder trägerlos mit Bildseite oben. Lies vor dem Export [Flachdruck](flat-paint), da Betrachtungsrichtung und Objektzuweisungen wichtig sind.
 
 ## Optimierungseinstellungen
 
@@ -139,13 +139,13 @@ Erzeuge eine Mehrmaterialplatte statt eines Stufenreliefs, entweder mit Bildseit
 
 ## Übergangszonen und Zuverlässigkeit
 
-Nach der Auto-paint-Berechnung schaltest du den rechten Bereich zwischen **3D-Modell** und **Ergebnisse** um. Ein kleiner **Veraltet**-Hinweis markiert ein Modell, das vor dem neuesten Ergebnis erstellt wurde; er blockiert das Modell nie. Zonen beschreiben physische Abschnitte. Zuverlässigkeit beschreibt Datenlage und Modellgrenzen, nicht gemessene Druckgenauigkeit. Siehe [Ergebnisansicht](auto-paint#results-view) und [Das Ergebnis lesen](auto-paint#transition-zones-and-confidence).
+Nach der Berechnung der Autofärbung schaltest du den rechten Bereich zwischen **3D-Modell** und **Ergebnisse** um. Ein kleiner **Veraltet**-Hinweis markiert ein Modell, das vor dem neuesten Ergebnis erstellt wurde; er blockiert das Modell nie. Zonen beschreiben physische Abschnitte. Zuverlässigkeit beschreibt Datenlage und Modellgrenzen, nicht gemessene Druckgenauigkeit. Siehe [Ergebnisansicht](auto-paint#results-view) und [Das Ergebnis lesen](auto-paint#transition-zones-and-confidence).
 
-## Palette Proof
+## Palettenprobe
 
 Vergleiche eine gedruckte Probe mit ausgewählten Bildfarben und erfasse, welche Kandidaten passen. Siehe [Kalibrierabläufe](calibration-workflows#palette-proof-compare-artwork-colors).
 
-## Stack Matrix
+## Stapelmatrix
 
 Fotografiere eine gespeicherte Rezepttafel, prüfe ihre Ausrichtung und speichere gemessene Farben für kompatible Stapel. Siehe [Kalibrierabläufe](calibration-workflows#stack-matrix-photograph-known-recipes).
 
@@ -161,12 +161,12 @@ Die Kamera bleibt in beiden Projektionen knapp außerhalb des Modells. Der ortho
 | **Schattiert** | Beleuchtetes Relief und Form prüfen. | Nur Vorschau; Beleuchtung verändert den Farbeindruck. |
 | **Transparent** | Überlappende Schichten sehen. | Nur Vorschau; macht kein Filament transparent. |
 | **Drahtmodell** | Nach Schichten gefärbte Detailkanten prüfen. | Nur Vorschau, keine Extrusionsbahnen. |
-| **Vorschaufarben** | Zwischen simulierten Auto-paint-Mischungen und physischen Filamentfarben wechseln. | Nur Vorschau. Exporte behalten echte Materialzuweisungen. |
+| **Vorschaufarben** | Zwischen simulierten Mischungen der Autofärbung und physischen Filamentfarben wechseln. | Nur Vorschau. Exporte behalten echte Materialzuweisungen. |
 | **Kamera umschalten** | Perspektivische Tiefe oder orthografische Ausrichtung ohne perspektivische Verkürzung. | Nur Vorschau. Blickwinkel und Zoom bleiben beim Wechsel erhalten. |
 | **Rückgängig / Wiederholen** | Den gemeinsamen Bildbearbeitungsverlauf durchlaufen. | Kein Rückgängig-Verlauf für 3D-Felder oder Filamentänderungen. Nach Bildänderungen neu erstellen. |
 | **Herunterladen** | Die erstellte STL oder 3MF exportieren. | Verwendet das zuletzt erstellte Modell, nicht noch nicht übernommene Seitenleisteneinstellungen. |
 
-Ansichtsmodus und Auswahl simuliert/physisch werden gespeichert. **Vorschaufarben** erscheint nur für ein erstelltes Auto-paint-Modell.
+Ansichtsmodus und Auswahl simuliert/physisch werden gespeichert. **Vorschaufarben** erscheint nur für ein erstelltes Autofärbungsmodell.
 
 ## Schichtvorschau
 
@@ -178,8 +178,8 @@ Fokussiere einen Griff und bewege ihn mit den Pfeiltasten um jeweils eine gedruc
 
 _Schematische Darstellung. Das Ausblenden einer Schicht am Bildschirm löscht sie niemals aus dem Export._
 
-Flat Paint hat eine einfarbige Reglerbahn, weil mehrere Materialien in derselben Druckschicht liegen können. Drehe die Standardanordnung mit Bildseite unten von unten in die Ansicht, um ihr Motiv zu sehen.
+Der Flachdruck hat eine einfarbige Reglerbahn, weil mehrere Materialien in derselben Druckschicht liegen können. Drehe die Standardanordnung mit Bildseite unten von unten in die Ansicht, um ihr Motiv zu sehen.
 
-Eine fehlgeschlagene Auto-paint-Berechnung kann das vorherige erfolgreich erstellte Modell sichtbar lassen. Betrachte es nicht als Beleg, dass die neuen Einstellungen funktioniert haben. Falls ein erstellter Modellstand existiert, verwenden die Druckanweisungen diesen. Behebe den Fehler, erstelle das Modell erneut, prüfe es und exportiere anschließend.
+Eine fehlgeschlagene Berechnung der Autofärbung kann das vorherige erfolgreich erstellte Modell sichtbar lassen. Betrachte es nicht als Beleg, dass die neuen Einstellungen funktioniert haben. Falls ein erstellter Modellstand existiert, verwenden die Druckanweisungen diesen. Behebe den Fehler, erstelle das Modell erneut, prüfe es und exportiere anschließend.
 
-Weiter: [Auto-paint-Steuerung](auto-paint), [Flat Paint](flat-paint) oder [Ergebnisse erzeugen und exportieren](generating-exporting-output).
+Weiter: [Steuerung der Autofärbung](auto-paint), [Flachdruck](flat-paint) oder [Ergebnisse erzeugen und exportieren](generating-exporting-output).

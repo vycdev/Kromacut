@@ -7,17 +7,17 @@ description: Kalibrierwerkzeug auswählen, Steuerelemente verstehen und erkennen
 
 # Kalibrierabläufe
 
-Kalibrierung hilft Auto-paint, das Aussehen gestapelter Filamente vorherzusagen. Es ist keine Druckerkalibrierung: Diese Werkzeuge stimmen weder Extrusion, Temperaturen, Bettnivellierung noch Düseneinstellungen ab. Sorge zuerst für verlässliche Slicer-Einstellungen. Miss anschließend dieselben Materialien unter den Betrachtungsbedingungen, die du für dein Motiv verwenden möchtest.
+Kalibrierung hilft der Autofärbung, das Aussehen gestapelter Filamente vorherzusagen. Es ist keine Druckerkalibrierung: Diese Werkzeuge stimmen weder Extrusion, Temperaturen, Bettnivellierung noch Düseneinstellungen ab. Sorge zuerst für verlässliche Slicer-Einstellungen. Miss anschließend dieselben Materialien unter den Betrachtungsbedingungen, die du für dein Motiv verwenden möchtest.
 
-Öffne **3D → Auto-paint → Kalibrieren**. Der Dialog enthält **Deckdistanz**, **Palette Proof** und **Stack Matrix**. Sie messen unterschiedliche Dinge und lassen sich gemeinsam nutzen.
+Öffne **3D → Autofärbung → Kalibrieren**. Der Dialog enthält **Deckdistanz**, **Palettenprobe** und **Stapelmatrix**. Sie messen unterschiedliche Dinge und lassen sich gemeinsam nutzen.
 
-![Drei Kalibrierwege: Ein Keil misst Filamentdeckkraft, ein Palette Proof vergleicht wenige Motivfarben und eine fotografierte Stack Matrix misst viele Rezepte. Alle beeinflussen vorhergesagte Farben und den druckbaren Stapel.](20_calibration_choices.svg)
+![Drei Kalibrierwege: Ein Keil misst Filamentdeckkraft, eine Palettenprobe vergleicht wenige Motivfarben und eine fotografierte Stapelmatrix misst viele Rezepte. Alle beeinflussen vorhergesagte Farben und den druckbaren Stapel.](20_calibration_choices.svg)
 
 | Werkzeug | Geeignet, wenn | Deine Eingabe | Was sich danach ändern kann |
 | --------------- | ------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Deckdistanz | Die Deckkraft eines Filaments unbekannt oder nur geschätzt ist | Das erste Keilfeld, das seiner Referenzleiste entspricht | HD, Kanalschätzungen, Übergangsdicke, Gesamthöhe und Wechselplan |
-| Palette Proof | Einige Farben eines Motivs besonders wichtig sind | Die ähnlichsten gedruckten Kandidaten und die Übereinstimmungsqualität | Lokale Farbvorhersagen und Stapelpräferenzen; möglicherweise Reihenfolge, Höhen und Geometrie |
-| Stack Matrix | Du gemessene Farben vieler kurzer Rezepte möchtest | Ein korrekt ausgerichtetes Foto unter Auflicht | Gemessene Rezeptvorhersagen, lokale Interpolation und eine validierte physische Anpassung |
+| Palettenprobe | Einige Farben eines Motivs besonders wichtig sind | Die ähnlichsten gedruckten Kandidaten und die Übereinstimmungsqualität | Lokale Farbvorhersagen und Stapelpräferenzen; möglicherweise Reihenfolge, Höhen und Geometrie |
+| Stapelmatrix | Du gemessene Farben vieler kurzer Rezepte möchtest | Ein korrekt ausgerichtetes Foto unter Auflicht | Gemessene Rezeptvorhersagen, lokale Interpolation und eine validierte physische Anpassung |
 
 Keines dieser Werkzeuge erhöht die XY-Auflösung deines Druckers oder macht jede Zielfarbe erreichbar. Auch ein gut kalibriertes Profil kann einen begrenzten Farbumfang haben. Das zugrunde liegende Modell erklärt [Kalibrierungstheorie](calibration-theory).
 
@@ -28,7 +28,7 @@ Eine Filamentzeile beschreibt eine echte Spule, keine gewünschte Bildfarbe.
 | Steuerelement | Funktion | Wichtige Folge |
 | -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Farbfeld / Hex | Legt die nominelle deckende Filamentfarbe fest | Eine Änderung deaktiviert eine für die alte Farbe gemessene Keilkalibrierung. Sie verändert auch die Kompatibilität mit gespeicherten Erscheinungsdaten. |
-| Name | Gibt der Spule eine lesbare Bezeichnung | Eine Bezeichnungsänderung verändert die Optik nicht. Speichere sie vor dem Erfassen von Proofs oder Matrizen. |
+| Name | Gibt der Spule eine lesbare Bezeichnung | Eine Bezeichnungsänderung verändert die Optik nicht. Speichere sie vor dem Erfassen von Proben oder Matrizen. |
 | HD-Feld | Gibt die Deckdistanz unter Auflicht in mm von 0,01 bis 2 an | Größere HD benötigt im Allgemeinen mehr Dicke zum Verdecken des Untergrunds. Ein übernommener manueller Wert löscht die Keilkalibrierung. |
 | Status-Chip | Zeigt Schätzung oder die Qualitätsbezeichnung einer gemessenen Kalibrierung. Ein Klick öffnet das HD-Menü der Zeile | Mit dem Mauszeiger die Kanal-HD-Werte prüfen. Die Bezeichnung garantiert nicht, dass ein fertiger Druck der Quelle entspricht. |
 | Dieses Filament kalibrieren… | Öffnet im Menü des Status-Chips die Kalibrierung mit diesem Filament bereits ausgewählt | Derselbe Ablauf wie **Kalibrieren**, beginnend mit dieser Spule. |
@@ -39,13 +39,13 @@ Eine Filamentzeile beschreibt eine echte Spule, keine gewünschte Bildfarbe.
 Halte mit der Profil-Werkzeugleiste unter **Filamente** ein benanntes, unverändertes Set bereit, bevor du Erscheinungsdaten erfasst:
 
 - **Profilauswahl:** Lädt ein gespeichertes Set in die Arbeitsfilamente. Ein anderes Set ersetzt die aktuelle Arbeitsliste; speichere gewünschte Änderungen deshalb vorher.
-- **Ausgewähltes Profil speichern:** Überschreibt dessen Filamentliste mit den Arbeitswerten. Vorhandene Proof- und Matrixaufzeichnungen bleiben erhalten, inkompatible Aufzeichnungen gelten aber nicht mehr für das geänderte Set.
-- **Als neues Profil speichern:** Erstellt ein separates benanntes Filamentset. Kopiert werden die Filamentzeilen und deren Keilmessungen, nicht der Proof- und Matrixverlauf des alten Profils.
+- **Ausgewähltes Profil speichern:** Überschreibt dessen Filamentliste mit den Arbeitswerten. Vorhandene Proben- und Matrixaufzeichnungen bleiben erhalten, inkompatible Aufzeichnungen gelten aber nicht mehr für das geänderte Set.
+- **Als neues Profil speichern:** Erstellt ein separates benanntes Filamentset. Kopiert werden die Filamentzeilen und deren Keilmessungen, nicht der Proben- und Matrixverlauf des alten Profils.
 - **Umbenennen:** Ändert die Profilbezeichnung, nicht dessen Messungen.
-- **Importieren:** Lädt Filamentdateien. **Exportieren** sichert ein unverändertes benanntes Profil einschließlich Proof-Bewertungen und Matrixmessungen als `.kfil`. Desktop öffnet Speichern unter; im Web gilt das Downloadverhalten des Browsers.
+- **Importieren:** Lädt Filamentdateien. **Exportieren** sichert ein unverändertes benanntes Profil einschließlich Probenbewertungen und Matrixmessungen als `.kfil`. Desktop öffnet Speichern unter; im Web gilt das Downloadverhalten des Browsers.
 - **Ausgewähltes Profil löschen:** Entfernt das gespeicherte Profil und seine Daten. Exportiere vorher eine Sicherung, wenn du es später benötigen könntest.
 
-**Ungespeicherte Änderungen** zeigt an, dass das Arbeitsset vom ausgewählten Profil abweicht. Speichere oder überschreibe es, bevor du eine Matrix erstellst oder Proof-Ergebnisse erfasst. Ein Export bei ungespeicherten Änderungen erzeugt ein Profil „ungespeicherte Änderungen“ ohne den alten Erscheinungsverlauf; er ist keine vollständige Sicherung dieses Verlaufs. Vorlagen sind schreibgeschützte Ausgangssets. Speichere daher vor dem Kalibrieren eine eigene Kopie. Siehe [Profildateiformate und Importverhalten](settings-and-controls#filament-profile-files).
+**Ungespeicherte Änderungen** zeigt an, dass das Arbeitsset vom ausgewählten Profil abweicht. Speichere oder überschreibe es, bevor du eine Matrix erstellst oder Probenergebnisse erfasst. Ein Export bei ungespeicherten Änderungen erzeugt ein Profil „ungespeicherte Änderungen“ ohne den alten Erscheinungsverlauf; er ist keine vollständige Sicherung dieses Verlaufs. Vorlagen sind schreibgeschützte Ausgangssets. Speichere daher vor dem Kalibrieren eine eigene Kopie. Siehe [Profildateiformate und Importverhalten](settings-and-controls#filament-profile-files).
 
 ## Deckdistanz: Einen Keil ablesen
 
@@ -75,7 +75,7 @@ Verwende die angezeigte **reguläre Schichthöhe**, **Höhe der ersten Schicht**
 
 Auf dem Desktop öffnen beide Keilformate **Speichern unter**; im Browser verwenden sie das normale Downloadverhalten. Warte mit Einstellungsänderungen oder Ergebniseingaben, bis der Export abgeschlossen ist. Ein abgebrochener Speicherdialog oder fehlgeschlagener Export lässt den zuletzt erfolgreich heruntergeladenen Keilplan unverändert. Bei einem Speicherfehler erscheint eine Fehlermeldung, damit du es erneut versuchen kannst.
 
-**Mehrkopfdrucker:** Ist der **Mehrkopfmodus** in Auto-paint aktiv, teilt **3MF** die gewählten Ablesungen in Chargen auf, die auf deine Druckköpfe passen, mit einer Schaltfläche **3MF herunterladen** pro Charge. Lade vor dem Druck das angegebene Filament in jeden nummerierten Kopf. Passen Basen und Keilfarben nicht alle gleichzeitig darauf, pausiert die Charge einmal (M600) bei der ersten Keilschicht: Lade nur die markierten Köpfe nach und setze den Druck fort. Wähle im Slicer ein Druckerprofil mit derselben Kopfanzahl; jeder Kopf zeigt das Filament, mit dem er beginnt. **STL** funktioniert wie auf jedem Drucker.
+**Mehrkopfdrucker:** Ist der **Mehrkopfmodus** in der Autofärbung aktiv, teilt **3MF** die gewählten Ablesungen in Chargen auf, die auf deine Druckköpfe passen, mit einer Schaltfläche **3MF herunterladen** pro Charge. Lade vor dem Druck das angegebene Filament in jeden nummerierten Kopf. Passen Basen und Keilfarben nicht alle gleichzeitig darauf, pausiert die Charge einmal (M600) bei der ersten Keilschicht: Lade nur die markierten Köpfe nach und setze den Druck fort. Wähle im Slicer ein Druckerprofil mit derselben Kopfanzahl; jeder Kopf zeigt das Filament, mit dem er beginnt. **STL** funktioniert wie auf jedem Drucker.
 
 ### 3. Vergleichen und speichern
 
@@ -88,7 +88,7 @@ Betrachte den gedruckten Keil mit der Oberfläche nach oben unter dem vorgesehen
 
 Weicht selbst das letzte Feld von der Leiste ab, gib es nicht nur zum Abschließen als passend an: Drucke einen längeren Keil. Passt bereits das erste Feld, kann eine feinere druckbare Schichthöhe oder eine kontrastreichere Grundlage die Messung aussagekräftiger machen. Ablesungen an den Grenzen des verfügbaren Bereichs haben eine geringere Zuverlässigkeit.
 
-Eine erneute Filamentkalibrierung ersetzt das frühere Keilergebnis. Um mehrere Grundlagen zu kombinieren, lies sie gemeinsam in einer Sitzung des genauen Modus ab. Speichere oder überschreibe anschließend das benannte Profil und exportiere eine Sicherung. Gemessene HD verändert sowohl die vorhergesagte Farbe als auch die von Auto-paint für nötig gehaltene Materialmenge. Erstelle das Modell neu und prüfe neue Höhen und Wechselanweisungen.
+Eine erneute Filamentkalibrierung ersetzt das frühere Keilergebnis. Um mehrere Grundlagen zu kombinieren, lies sie gemeinsam in einer Sitzung des genauen Modus ab. Speichere oder überschreibe anschließend das benannte Profil und exportiere eine Sicherung. Gemessene HD verändert sowohl die vorhergesagte Farbe als auch die von der Autofärbung für nötig gehaltene Materialmenge. Erstelle das Modell neu und prüfe neue Höhen und Wechselanweisungen.
 
 Mit **Zurück** kannst du vorherige Assistentenschritte erneut aufrufen. Das Schließen des Dialogs setzt ungespeicherte Keilauswahlen und Ablesungen zurück; speichere nutzbare Ergebnisse vor dem Verlassen. Lösen mehrere vollständige Mehrgrundlagen-Ablesungen eine Sitzungsanpassung aus, warte vor dem Speichern auf deren Abschluss. Die laufende Berechnung ist keine weitere einzugebende Messung.
 
@@ -100,13 +100,13 @@ Dieser tatsächliche Kalibrierdruck wurde am 13. September 2026 abgeschlossen. D
 
 Nutze das Foto zum Erkennen des Aufbaus aus Feldern und Leiste sowie des Verlaufs zur Deckkraft, nicht zum Kopieren von Feldnummern oder zum Abtasten kalibrierter Farben. Kamerabelichtung, Weißabgleich, Licht und Bildschirm können die scheinbare Übereinstimmung verändern. Lies deinen eigenen physischen Druck neben seiner Leiste unter gleichbleibendem Auflicht ab.
 
-## Palette Proof: Motivfarben vergleichen
+## Palettenprobe: Motivfarben vergleichen
 
-Ein Proof druckt mehrere Kandidaten aus dem aktuellen Auto-paint-Stapel. Ein **Präfix** umfasst die Grundlage und jede Schicht darüber bis zu einer gewählten Stopphöhe. Proofs vergleichen druckbare Stopphöhen, keine beliebigen unabhängigen Spulenmischungen.
+Eine Probe druckt mehrere Kandidaten aus dem aktuellen Stapel der Autofärbung. Ein **Präfix** umfasst die Grundlage und jede Schicht darüber bis zu einer gewählten Stopphöhe. Proben vergleichen druckbare Stopphöhen, keine beliebigen unabhängigen Spulenmischungen.
 
 ### Ziele und Kandidaten wählen
 
-Lass Auto-paint zuerst ein Ergebnis mit mindestens zwei geeigneten druckbaren Präfixen fertig berechnen. Das 3D-Netz des Motivs muss noch nicht erstellt werden. Speichere sein benanntes Filamentprofil und öffne danach **Palette Proof**.
+Lass die Autofärbung zuerst ein Ergebnis mit mindestens zwei geeigneten druckbaren Präfixen fertig berechnen. Das 3D-Netz des Motivs muss noch nicht erstellt werden. Speichere sein benanntes Filamentprofil und öffne danach **Palettenprobe**.
 
 | Steuerelement | Bedeutung |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -114,10 +114,10 @@ Lass Auto-paint zuerst ein Ergebnis mit mindestens zwei geeigneten druckbaren Pr
 | Kandidaten | Gewünschte Alternativen je Ziel, normalerweise 2–5, begrenzt durch verfügbare nützliche Präfixe. Mehr Kandidaten verbreitern die Probe. |
 | Aus Bild auswählen | Öffnet eine separate Zielauswahl. Klicke auf wichtige Bildbereiche oder ihre Farbschalter. |
 | Originalbild | Zielt auf verarbeitete Bildfarben vor der Erscheinungsanpassung, nicht auf das unveränderte hochgeladene Foto. |
-| Angepasst / erreichbar | Zielt auf die exakten vorhergesagten Farben des aktuellen Auto-paint-Ergebnisses. Damit prüfst du, ob der Druck der Vorschau entspricht; „erreichbar“ bestätigt keine physische Genauigkeit. |
+| Angepasst / erreichbar | Zielt auf die exakten vorhergesagten Farben des aktuellen Autofärbungsergebnisses. Damit prüfst du, ob der Druck der Vorschau entspricht; „erreichbar“ bestätigt keine physische Genauigkeit. |
 | Gesamte Probeziele | Legt bei der Bildauswahl dieselbe Zielanzahl fest. |
 | Auswahl löschen | Entfernt manuelle Prioritäten und gibt offene Plätze an die intelligente Auswahl zurück. |
-| Intelligente Ziele verwenden / Gewählte + intelligente verwenden | Kehrt mit deinen Prioritäten zum Proof zurück und füllt verbleibende Plätze automatisch. |
+| Intelligente Ziele verwenden / Gewählte + intelligente verwenden | Kehrt mit deinen Prioritäten zur Probe zurück und füllt verbleibende Plätze automatisch. |
 
 Ausgewählte Farben bleiben überall im Bild hell, nichtgewählte Bereiche werden abgedunkelt. Das Wählen eines Ziels färbt weder die Quelle um noch zwingt es diese Farbe in den Farbumfang des Druckers. Eine kleinere Zielanzahl kann Prioritäten oberhalb dieser Anzahl entfernen.
 
@@ -129,7 +129,7 @@ Die Ansichten **Probenübersicht** und **Ergebnisse** verwenden eine Zielzeile p
 
 **3MF herunterladen** exportiert die Probe und speichert bei einem unveränderten benannten Profil ihre Identität und Rezeptzuordnung. Danach sind Zielauswahl und Anzahlen gesperrt, damit Ergebnisse nicht unbemerkt auf einen anderen Druck verweisen. Behalte Bildseite oben und 100 % Maßstab bei, verwende die eingebetteten regulären und ersten Schichthöhen, prüfe Filamentzuweisungen und orientiere die Probe anhand der fehlenden oberen linken Ecke. Die Standardprobe mit 8 Zielen × 5 Kandidaten misst 44 × 68 mm. Sie hat aneinanderliegende 8-mm-Felder auf einer durchgehenden Grundlage; Grenzen können deshalb weniger deutlich sein als im Bildschirmraster.
 
-Bei aktivem **Mehrkopfmodus** zeigt der Proof einen **Druckkopfplan**: das Filament für jeden Kopf und alle Nachladepausen. Das 3MF druckt jede Schicht mit dem geplanten Kopf und fügt bei jedem Nachladen eine M600-Pause ein.
+Bei aktivem **Mehrkopfmodus** zeigt die Probe einen **Druckkopfplan**: das Filament für jeden Kopf und alle Nachladepausen. Das 3MF druckt jede Schicht mit dem geplanten Kopf und fügt bei jedem Nachladen eine M600-Pause ein.
 
 ### Erfassen, was du tatsächlich siehst
 
@@ -142,20 +142,20 @@ Bei aktivem **Mehrkopfmodus** zeigt der Proof einen **Druckkopfplan**: das Filam
 | Exakt | Das gewählte Rezept entspricht diesem Ziel genau. Den stärksten lokalen Anker mit den zur Reproduktion nötigen unteren Schichten erhalten. |
 | Keine | Jeder Kandidat ist deutlich schlecht. Diese Optionen lokal ablehnen, ohne eine richtige Farbe zu erfinden oder einen Gewinner auszuwählen. |
 
-![Nach dem Proof-Vergleich führt ein gewählter Gewinner zu benachbarten Herausforderern in der nächsten Runde. Keine führt zu Erkundung ohne bisherigen Bestanker. Neue Ziele prüft ein anderes Set von Motivfarben.](21_proof_rounds.svg)
+![Nach dem Probenvergleich führt ein gewählter Gewinner zu benachbarten Herausforderern in der nächsten Runde. Keine führt zu Erkundung ohne bisherigen Bestanker. Neue Ziele prüft ein anderes Set von Motivfarben.](21_proof_rounds.svg)
 
-Antworten werden bei der Eingabe gespeichert. **Ergebnisse vervollständigen** wird verfügbar, sobald jede Zeile beantwortet ist, einschließlich Keine-Antworten. **Ergebnisse bearbeiten** öffnet einen abgeschlossenen Proof für Korrekturen. Die Auswahl gespeicherter Proofs gruppiert gleiche Zielsets und ihre Fortsetzungsrunden.
+Antworten werden bei der Eingabe gespeichert. **Ergebnisse vervollständigen** wird verfügbar, sobald jede Zeile beantwortet ist, einschließlich Keine-Antworten. **Ergebnisse bearbeiten** öffnet eine abgeschlossene Probe für Korrekturen. Die Auswahl gespeicherter Proben gruppiert gleiche Zielsets und ihre Fortsetzungsrunden.
 
 - **Ziele fortsetzen:** Druckt mit dem aktuellen kompatiblen Stapel eine weitere Runde für dieselben Ziele. Gewählte bisherige Bestwerte bleiben erhalten, benachbarte ungetestete Herausforderer werden geprüft, und ein Erkundungsstapel kann hinzukommen. Eine Keine-Antwort hat keinen bisherigen Bestanker; die nächste Runde erkundet deshalb Alternativen.
-- **Neue Ziele:** Öffnet die Bildauswahl für ein anderes Zielset. Die intelligente Auswahl bevorzugt Farben außerhalb des abgeschlossenen Proofs, danach seltener geprüfte Farben.
+- **Neue Ziele:** Öffnet die Bildauswahl für ein anderes Zielset. Die intelligente Auswahl bevorzugt Farben außerhalb der abgeschlossenen Probe, danach seltener geprüfte Farben.
 - **Weniger Kandidaten / ausgeschöpfte Ziele:** Die Suche füllt die Tafel nicht bloß zum Erreichen der gewünschten Größe mit unpassenden Wiederholungen. Lies die Warnung; weniger nützliche Optionen bedeuten nicht, dass Kalibrierung verloren ging.
-- **Proof löschen:** Entfernt nach Bestätigung diese gespeicherte Probe und alle ihre Bewertungen aus den Erscheinungsdaten.
+- **Palettenprobe löschen:** Entfernt nach Bestätigung diese gespeicherte Probe und alle ihre Bewertungen aus den Erscheinungsdaten.
 
-Gespeicherte Ergebnisse bleiben ohne Originalbild lesbar. Ein erneuter Download eines gespeicherten Proofs benötigt dessen exakten Auto-paint-Ausgangsstand. Das Fortsetzen von Zielen benötigt ein kompatibles aktuelles Motiv und Verfahren. Behalte die ursprüngliche 3MF-Datei, wenn du später erneut drucken möchtest.
+Gespeicherte Ergebnisse bleiben ohne Originalbild lesbar. Ein erneuter Download einer gespeicherten Probe benötigt deren exakten Ausgangsstand der Autofärbung. Das Fortsetzen von Zielen benötigt ein kompatibles aktuelles Motiv und Verfahren. Behalte die ursprüngliche 3MF-Datei, wenn du später erneut drucken möchtest.
 
-Proof-Bewertungen können benachbarte Farbvorhersagen, Stapelrangfolgen und schließlich Druckhöhen verändern. Sie ändern weder das tatsächliche Material exportierter Schichten noch überschreiben sie die HD-Kalibrierung der Spule. Ein einzelnes Ergebnis belegt keine global genaue Palette. Die allgemeinere Anpassung hat Daten- und Validierungsschranken mit zurückgehaltenen Messungen; lokale Bewertungen können auch nützlich sein, wenn diese Anpassung nicht aktiv ist.
+Probenbewertungen können benachbarte Farbvorhersagen, Stapelrangfolgen und schließlich Druckhöhen verändern. Sie ändern weder das tatsächliche Material exportierter Schichten noch überschreiben sie die HD-Kalibrierung der Spule. Ein einzelnes Ergebnis belegt keine global genaue Palette. Die allgemeinere Anpassung hat Daten- und Validierungsschranken mit zurückgehaltenen Messungen; lokale Bewertungen können auch nützlich sein, wenn diese Anpassung nicht aktiv ist.
 
-## Stack Matrix: Bekannte Rezepte fotografieren
+## Stapelmatrix: Bekannte Rezepte fotografieren
 
 ### Die Tafel planen
 
@@ -225,7 +225,7 @@ Die **Vorschau der extrahierten LUT** zeigt die zu speichernden Farben, ein Farb
 
 **Kalibrierung speichern** wird verfügbar, sobald Proben und Ausrichtungsprüfung bereit sind. Bei einer abgeschlossenen Aufzeichnung heißt die Schaltfläche **Kalibrierung ersetzen** und ersetzt deren fotografierte Messungen. Lade oder exportiere vorher eine Sicherung, wenn du beide Versionen behalten möchtest. Das gespeicherte Profil enthält Farben und Rezeptdaten sowie Fotometadaten, nicht das Originalfoto selbst. Bewahre das Quellfoto separat auf, falls du es später erneut abtasten möchtest.
 
-**Neue Matrix** beginnt eine weitere Tafel; **Zurück zu gespeicherten Matrizen** kehrt zu vorhandenen Aufzeichnungen zurück. **Stack Matrix löschen** entfernt die gewählte Tafel und ihre Daten. Abgeschlossene kompatible Tafeln können gemeinsam beitragen. Du musst eine ältere Tafel daher nicht löschen, nur weil eine neue gemessen wurde.
+**Neue Matrix** beginnt eine weitere Tafel; **Zurück zu gespeicherten Matrizen** kehrt zu vorhandenen Aufzeichnungen zurück. **Stapelmatrix löschen** entfernt die gewählte Tafel und ihre Daten. Abgeschlossene kompatible Tafeln können gemeinsam beitragen. Du musst eine ältere Tafel daher nicht löschen, nur weil eine neue gemessen wurde.
 
 ## Welche Daten gelten für meinen nächsten Druck?
 
@@ -234,9 +234,9 @@ Die **Vorschau der extrahierten LUT** zeigt die zu speichernden Farben, ein Farb
 | Daten | Zu prüfende Kompatibilität |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Keil-HD | Gehört zur gemessenen Filamentfarbe. HD ist ein Dickenmodell, keine Tabelle einer bestimmten Schichtzahl; neue Druckeinstellungen verdienen trotzdem eine physische Prüfung. |
-| Palette-Proof-Präferenzen und allgemeinere Anpassung | Benötigen dieselben geordneten Filamentidentitäten, Farben, HD-/Kalibrierdaten, reguläre Schichthöhe, erste Schichthöhe und Übergangsdeckkraft-Einstellung. |
-| Exakt-Anker aus Proofs | Benötigen passende Filament-/Profildaten und Schichthöhen. Können bei geändertem Übergangsdetail geeignet bleiben, sofern das erforderliche physische Suffix realisierbar ist. |
-| Stack Matrix | Benötigt eine abgeschlossene, bestätigte Ausrichtung, kompatible Filament-/Profildaten und dieselbe reguläre Schichthöhe. Die exakte Rezeptnutzung hängt zusätzlich vom gemessenen Untergrund oder gestützter optischer Gleichwertigkeit ab. |
+| Präferenzen aus Palettenproben und allgemeinere Anpassung | Benötigen dieselben geordneten Filamentidentitäten, Farben, HD-/Kalibrierdaten, reguläre Schichthöhe, erste Schichthöhe und Übergangsdeckkraft-Einstellung. |
+| Exakt-Anker aus Proben | Benötigen passende Filament-/Profildaten und Schichthöhen. Können bei geändertem Übergangsdetail geeignet bleiben, sofern das erforderliche physische Suffix realisierbar ist. |
+| Stapelmatrix | Benötigt eine abgeschlossene, bestätigte Ausrichtung, kompatible Filament-/Profildaten und dieselbe reguläre Schichthöhe. Die exakte Rezeptnutzung hängt zusätzlich vom gemessenen Untergrund oder gestützter optischer Gleichwertigkeit ab. |
 
 Der Wechsel von 0,08 auf 0,04 mm interpretiert ein fotografiertes Dreischichtrezept nicht als sechs Schichten neu. Diese Matrix liegt außerhalb des neuen regulären Schichthöhenkontexts. Das gewählte Profil kann weiterhin Keil-HD-Schätzungen liefern, aber **Erscheinungsmodell** kann korrekt **Nur geschätzt** und null Matrix-LUT-Rezepte anzeigen.
 
@@ -251,4 +251,4 @@ Der Status-Chip des Filaments, **Ergebniszuverlässigkeit** und **Erscheinungsmo
 - **Erscheinungsmodell** benennt verfügbare empirische Daten und Anpassungsstatus. Anzahlen verglichener Stapel, Anker, lokaler Nachbarschaften und Matrix-LUT-Rezepte zeigen, was tatsächlich in den Durchlauf eingeflossen ist.
 - **Vorhersagezuverlässigkeit** beschreibt die Stützung der diesem Bild zugeordneten Farben, einschließlich gemessener, interpolierter, angepasster oder simulierter Vorhersagen. Ein gemessenes Rezept ist weiterhin eine Kamera- oder menschliche Beobachtung unter bestimmten Bedingungen, keine Laborgarantie.
 
-Verwende **Beste verfügbare** statt Exakt, wenn du das am wenigsten schlechte Proof-Feld wählst. Bearbeite ein Matrixfoto nicht so lange, bis die Vorschau attraktiv aussieht. Der nützliche nächste Schritt ist ein kleiner physischer Test, der genau die tatsächlich geänderten Farben und Druckeinstellungen prüft.
+Verwende **Beste verfügbare** statt Exakt, wenn du das am wenigsten schlechte Probenfeld wählst. Bearbeite ein Matrixfoto nicht so lange, bis die Vorschau attraktiv aussieht. Der nützliche nächste Schritt ist ein kleiner physischer Test, der genau die tatsächlich geänderten Farben und Druckeinstellungen prüft.
