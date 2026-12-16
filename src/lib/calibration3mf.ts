@@ -1,13 +1,19 @@
-import JSZip from 'jszip';
 import type { StackMatrixCalibrationV1 } from './appearanceProfile';
 import { normalizeHexColor } from './colorUtils.ts';
-import { MINIMAL_PROJECT_SETTINGS, KROMACUT_CONFIG } from './slicerDefaults.ts';
+import { KROMACUT_CONFIG } from './slicerDefaults.ts';
 import { escapeXmlAttribute } from './xml.ts';
 import {
     applyMultiHeadProjectSettings,
     customGcodePerLayerXml,
     type HeadSwapLayer,
 } from './multiHeadSlicerSettings.ts';
+import {
+    applySingleHeadFilamentSettings,
+    baseProjectSettings,
+    modelSettingsPartXml,
+    Package3mfWriter,
+} from './package3mf.ts';
+import { randomUuid } from './uuid.ts';
 
 export interface IndexedMesh {
     vertices: number[];
@@ -16,16 +22,6 @@ export interface IndexedMesh {
 
 function materialColor(hex: string): string {
     return `${normalizeHexColor(hex, '#808080').toUpperCase()}FF`;
-}
-
-export function uuid(): string {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-        return crypto.randomUUID();
-    }
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
-        const random = (Math.random() * 16) | 0;
-        return (character === 'x' ? random : (random & 0x3) | 0x8).toString(16);
-    });
 }
 
 export async function meshXml(
@@ -68,22 +64,21 @@ export function calibrationPart(
 ) {
     const escaped = escapeXmlAttribute(name);
     return {
-        object: `<object id="${id}" p:UUID="${uuid()}" type="model" pid="1" pindex="${materialIndex}" name="${escaped}">${geometryXml}</object>`,
-        settings:
-            `  <part id="${id}" subtype="normal_part">\n` +
-            `   <metadata key="name" value="${escaped}"/>\n` +
-            `   <metadata key="extruder" value="${slot}"/>\n` +
-            `  </part>\n`,
+        object: `<object id="${id}" p:UUID="${randomUuid()}" type="model" pid="1" pindex="${materialIndex}" name="${escaped}">${geometryXml}</object>`,
+        settings: modelSettingsPartXml({ id, name, extruder: slot }),
     };
 }
 
 export function calibrationAssembly(id: number, name: string, partIds: number[]) {
     return (
-        `<object id="${id}" p:UUID="${uuid()}" type="model" name="${escapeXmlAttribute(name)}"><components>` +
-        partIds.map((part) => `<component objectid="${part}" p:UUID="${uuid()}"/>`).join('') +
+        `<object id="${id}" p:UUID="${randomUuid()}" type="model" name="${escapeXmlAttribute(name)}"><components>` +
+        partIds.map((part) => `<component objectid="${part}" p:UUID="${randomUuid()}"/>`).join('') +
         `</components></object>`
     );
 }
+
+/** The Stack Matrix record a matrix archive carries, in Metadata/. */
+const STACK_MATRIX_PATH = 'kromacut-stack-matrix.json';
 
 /** Multi-head (toolchanger) setup for a calibration archive. */
 export interface CalibrationArchiveHeads {
@@ -98,7 +93,7 @@ export interface CalibrationArchiveHeads {
  * `multiHead`, there is one slot per head (its starting filament) and the
  * project declares that many heads, plus an M600 pause marker per reload.
  */
-export function calibrationArchive(
+export async function calibrationArchive(
     model: string,
     modelSettings: string,
     colors: string[],
@@ -107,19 +102,8 @@ export function calibrationArchive(
     matrix?: StackMatrixCalibrationV1,
     multiHead?: CalibrationArchiveHeads
 ): Promise<Blob> {
-    const expand = <T>(value: T): T[] => Array(colors.length).fill(value);
-    const projectSettings: Record<string, unknown> = {
-        ...MINIMAL_PROJECT_SETTINGS,
-        layer_height: String(layerHeight),
-        initial_layer_print_height: String(firstLayerHeight),
-        filament_colour: colors,
-        filament_type: expand('PLA'),
-        filament_settings_id: expand('Generic PLA @Kromacut 0.4 nozzle'),
-        filament_vendor: expand('Generic'),
-        // One entry per slot, as the main export writes it: Orca derives the
-        // filament count from this array's length, and a short one crashes it.
-        filament_diameter: expand('1.75'),
-    };
+    const projectSettings = baseProjectSettings(layerHeight, firstLayerHeight);
+    applySingleHeadFilamentSettings(projectSettings, colors);
     let customGcodeXml: string | null = null;
     if (multiHead) {
         if (colors.length !== multiHead.heads) {
@@ -139,31 +123,16 @@ export function calibrationArchive(
         );
     }
 
-    const zip = new JSZip();
-    zip.file(
-        '[Content_Types].xml',
-        `<?xml version="1.0" encoding="UTF-8"?>\n` +
-            `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
-            `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
-            `<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>` +
-            `<Default Extension="config" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>` +
-            (customGcodeXml ? `<Default Extension="xml" ContentType="application/xml"/>` : '') +
-            (matrix ? `<Default Extension="json" ContentType="application/json"/>` : '') +
-            `</Types>`
-    );
-    zip.file(
-        '_rels/.rels',
-        `<?xml version="1.0" encoding="UTF-8"?>\n` +
-            `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-            `<Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>` +
-            `<Relationship Target="/Metadata/model_settings.config" Id="rel1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>` +
-            `</Relationships>`
-    );
-    zip.file('3D/3dmodel.model', model);
-    zip.file('Metadata/model_settings.config', modelSettings);
-    zip.file('Metadata/project_settings.config', JSON.stringify(projectSettings, null, 4));
-    if (customGcodeXml) zip.file('Metadata/custom_gcode_per_layer.xml', customGcodeXml);
-    if (matrix) zip.file('Metadata/kromacut-stack-matrix.json', JSON.stringify(matrix, null, 2));
-    zip.file('Metadata/kromacut.config', KROMACUT_CONFIG);
-    return zip.generateAsync({ type: 'blob', mimeType: 'model/3mf' });
+    const pkg = new Package3mfWriter({
+        overrides: matrix
+            ? [{ partName: `/Metadata/${STACK_MATRIX_PATH}`, contentType: 'application/json' }]
+            : [],
+    });
+    pkg.addModel(model);
+    pkg.addMetadata('model_settings.config', modelSettings);
+    pkg.addMetadata('kromacut.config', KROMACUT_CONFIG);
+    pkg.addMetadata('project_settings.config', JSON.stringify(projectSettings, null, 4));
+    if (matrix) pkg.addMetadata(STACK_MATRIX_PATH, JSON.stringify(matrix, null, 2));
+    if (customGcodeXml) pkg.addMetadata('custom_gcode_per_layer.xml', customGcodeXml);
+    return pkg.finish('model/3mf');
 }

@@ -1,6 +1,9 @@
 import * as THREE from 'three';
-import { MINIMAL_PROJECT_SETTINGS, KROMACUT_CONFIG } from './slicerDefaults.ts';
-import { applyMultiHeadProjectSettings, customGcodePerLayerXml } from './multiHeadSlicerSettings.ts';
+import { KROMACUT_CONFIG } from './slicerDefaults.ts';
+import {
+    applyMultiHeadProjectSettings,
+    customGcodePerLayerXml,
+} from './multiHeadSlicerSettings.ts';
 import {
     clampProgress,
     exportBuildProgress,
@@ -11,7 +14,17 @@ import {
 } from './progress.ts';
 import { normalizeHexColor } from './colorUtils.ts';
 import { escapeXmlAttribute } from './xml.ts';
-import { StreamingZipWriter } from './zipWriter.ts';
+import {
+    applySingleHeadFilamentSettings,
+    baseProjectSettings,
+    modelSettingsObjectXml,
+    modelSettingsPartXml,
+    modelSettingsXml,
+    modelStartTag,
+    Package3mfWriter,
+    plateXml,
+} from './package3mf.ts';
+import { randomUuid } from './uuid.ts';
 import {
     encodePng,
     fitImageToSquare,
@@ -94,6 +107,11 @@ export const PLATE_SMALL_THUMBNAIL_PATH = 'Metadata/plate_1_small.png';
 export const THUMBNAIL_SIZE = 512;
 export const SMALL_THUMBNAIL_SIZE = 128;
 
+/** The name of a Metadata/ path inside that folder. */
+function metadataName(path: string): string {
+    return path.slice('Metadata/'.length);
+}
+
 /**
  * Metadata/ files the exporter writes itself, so `metadataFiles` can't use
  * their names (compared case-insensitively, as archive tools on Windows and
@@ -110,7 +128,7 @@ const RESERVED_METADATA_NAMES = new Set(
             THUMBNAIL_PATH,
             PLATE_THUMBNAIL_PATH,
             PLATE_SMALL_THUMBNAIL_PATH,
-        ].map((path) => path.slice('Metadata/'.length)),
+        ].map(metadataName),
     ].map((name) => name.toLowerCase())
 );
 
@@ -222,14 +240,6 @@ function readMeshUserDataString(mesh: THREE.Mesh, key: string): string | undefin
     return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
-function generateUUID() {
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-        const r = (Math.random() * 16) | 0,
-            v = c == 'x' ? r : (r & 0x3) | 0x8;
-        return v.toString(16);
-    });
-}
-
 export async function exportObjectTo3MFBlob(
     root: THREE.Object3D,
     options?: Export3MFOptions
@@ -262,42 +272,24 @@ export async function exportObjectTo3MFBlob(
     const imageRows = sourceImageRows(root, options?.sourceImage);
     const thumbnails = await makeThumbnails(imageRows);
 
-    // [Content_Types].xml
-    const metadataContentTypes = metadataFiles
-        .map(
-            (file) =>
-                ` <Override PartName="/Metadata/${file.name}" ContentType="${file.contentType}"/>`
-        )
-        .join('\n');
-    const contentTypes = `<?xml version="1.0" encoding="UTF-8"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
- <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
- <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
- <Default Extension="png" ContentType="image/png"/>
- <Default Extension="config" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
- <Default Extension="xml" ContentType="application/xml"/>
-${metadataContentTypes}${metadataContentTypes ? '\n' : ''}</Types>`;
-    // Each part is compressed as it is written, so the model XML never has to
-    // exist whole in memory, and Zip64 keeps a model over 4 GB readable.
-    const zip = new StreamingZipWriter({ level: 1 });
-    zip.addFile('[Content_Types].xml', contentTypes);
-
-    // _rels/.rels
     // The package thumbnail comes from the OPC spec; Bambu Studio and Orca
     // forks read the cover relationships, as in the projects they save.
-    const thumbnailRels = thumbnails
-        ? ` <Relationship Target="/${THUMBNAIL_PATH}" Id="rel2" Type="${OPC_THUMBNAIL_RELATIONSHIP}"/>
- <Relationship Target="/${PLATE_THUMBNAIL_PATH}" Id="rel3" Type="${BAMBU_COVER_MIDDLE_RELATIONSHIP}"/>
- <Relationship Target="/${PLATE_SMALL_THUMBNAIL_PATH}" Id="rel4" Type="${BAMBU_COVER_SMALL_RELATIONSHIP}"/>
-`
-        : '';
-    const rels = `<?xml version="1.0" encoding="UTF-8"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
- <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
- <Relationship Target="/Metadata/model_settings.config" Id="rel1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
-${thumbnailRels}</Relationships>`;
-    zip.addDirectory('_rels/');
-    zip.addFile('_rels/.rels', rels);
+    const pkg = new Package3mfWriter({
+        overrides: metadataFiles.map((file) => ({
+            partName: `/Metadata/${file.name}`,
+            contentType: file.contentType,
+        })),
+        relationships: thumbnails
+            ? [
+                  { target: `/${THUMBNAIL_PATH}`, type: OPC_THUMBNAIL_RELATIONSHIP },
+                  { target: `/${PLATE_THUMBNAIL_PATH}`, type: BAMBU_COVER_MIDDLE_RELATIONSHIP },
+                  {
+                      target: `/${PLATE_SMALL_THUMBNAIL_PATH}`,
+                      type: BAMBU_COVER_SMALL_RELATIONSHIP,
+                  },
+              ]
+            : [],
+    });
 
     const onProgress = options?.onProgress;
     const reportProgress = (value: number) => {
@@ -429,50 +421,31 @@ ${thumbnailRels}</Relationships>`;
         }
     }
 
-    // Prepare Project Settings (Minimal)
-    const projectSettings = { ...MINIMAL_PROJECT_SETTINGS };
-
-    // Apply user options
-    if (options?.layerHeight) {
-        projectSettings.layer_height = options.layerHeight.toString();
-    }
-    if (options?.firstLayerHeight) {
-        projectSettings.initial_layer_print_height = options.firstLayerHeight.toString();
-    }
+    // Prepare Project Settings (Minimal), with the user's layer heights
+    const projectSettings = baseProjectSettings(options?.layerHeight, options?.firstLayerHeight);
 
     // Apply Colors/Filaments
     // Ensure we have at least one color if none found (fallback to white)
     const exportColors = colors.length > 0 ? colors : ['FFFFFF'];
 
-    // Helper to expand arrays to match color count
-    const expand = (val: string, count: number) => Array(count).fill(val);
-
     const N = options?.extruderCount ?? 0;
     if (N >= 2) {
         applyMultiHeadProjectSettings(
-            projectSettings as Record<string, unknown>,
+            projectSettings,
             N,
             Array.from({ length: N }, (_, k) => nozzleRepColor.get(k + 1))
         );
     } else {
         // Single-head / AMS-style fallback: one nozzle_diameter, K colour slots.
-        projectSettings.filament_colour = exportColors.map((c) => '#' + c);
-        projectSettings.filament_type = expand('PLA', exportColors.length);
-        projectSettings.filament_settings_id = expand('Generic PLA @Kromacut 0.4 nozzle', exportColors.length);
-        projectSettings.filament_vendor = expand('Generic', exportColors.length);
-        // Keep filament_diameter length in step with the colour slots so Orca's
-        // filament-count derivation (filament_diameter.length) matches; see the
-        // multi-head branch above for why a short array crashes the slicer.
-        (projectSettings as Record<string, unknown>).filament_diameter = expand(
-            '1.75',
-            exportColors.length
+        applySingleHeadFilamentSettings(
+            projectSettings,
+            exportColors.map((c) => '#' + c)
         );
     }
 
     // Build object resources in chunks: each chunk is encoded and compressed
     // into the package as soon as it fills, then dropped.
-    zip.addDirectory('3D/');
-    const modelXml = zip.beginFile('3D/3dmodel.model');
+    const modelXml = pkg.beginModel();
     const xmlEncoder = new TextEncoder();
     let currentChunkParts: string[] = [];
     let currentChunkLength = 0;
@@ -511,7 +484,7 @@ ${thumbnailRels}</Relationships>`;
 
     // Header and BaseMaterials
     let header = `<?xml version="1.0" encoding="UTF-8"?>
-<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" xmlns:Kromacut="https://github.com/vycdev/Kromacut" requiredextensions="p">
+${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
  <metadata name="BambuStudio:3mfVersion">1</metadata>
  <metadata name="Application">Kromacut_Print</metadata>
 `;
@@ -592,7 +565,7 @@ ${thumbnailRels}</Relationships>`;
             progressStart: number,
             progressSpan: number
         ) => {
-            write(`<object id="${meshObjectId}" p:UUID="${generateUUID()}" pid="${baseMatId}" pindex="${matIdx}" type="model" name="${escapeXmlAttribute(meshName)}">
+            write(`<object id="${meshObjectId}" p:UUID="${randomUuid()}" pid="${baseMatId}" pindex="${matIdx}" type="model" name="${escapeXmlAttribute(meshName)}">
 `);
             write(` <mesh>
 `);
@@ -937,13 +910,13 @@ ${thumbnailRels}</Relationships>`;
 
     // Assembly Object
     const assemblyId = nextId++;
-    const assemblyUuid = generateUUID();
+    const assemblyUuid = randomUuid();
     write(`<object id="${assemblyId}" p:UUID="${assemblyUuid}" type="model" name="Kromacut Model">
 `);
     write(` <components>
 `);
     for (const id of componentIds) {
-        const compUuid = generateUUID();
+        const compUuid = randomUuid();
         write(`  <component objectid="${id}" p:UUID="${compUuid}" />
 `);
     }
@@ -954,9 +927,9 @@ ${thumbnailRels}</Relationships>`;
 
     write(` </resources>
 `);
-    write(` <build p:UUID="${generateUUID()}">
+    write(` <build p:UUID="${randomUuid()}">
 `);
-    write(`<item objectid="${assemblyId}" p:UUID="${generateUUID()}" />
+    write(`<item objectid="${assemblyId}" p:UUID="${randomUuid()}" />
 `);
     write(` </build>
 `);
@@ -971,43 +944,31 @@ ${thumbnailRels}</Relationships>`;
     // This is required for Bambu Studio / Orca Slicer / Creality Print to correctly identify
     // the multipart object structure and assign names/settings, avoiding the "profile selection" prompt
     // and enabling correct color assignment visualization.
-    let modelSettings = `<?xml version="1.0" encoding="UTF-8"?>
-<config>
- <object id="${assemblyId}">
-  <metadata key="name" value="Kromacut Model"/>
-  <metadata key="extruder" value="1"/>
-`;
-    for (const comp of componentMeta) {
-        const safeName = escapeXmlAttribute(comp.name);
-        modelSettings += `  <part id="${comp.id}" subtype="normal_part">
-   <metadata key="name" value="${safeName}"/>
-   <metadata key="extruder" value="${comp.colorIdx}"/>
-  </part>
-`;
-    }
-    modelSettings += ` </object>
- <plate>
-  <metadata key="plater_id" value="1"/>
-  <metadata key="plater_name" value=""/>
-  <metadata key="locked" value="false"/>
-${thumbnails ? `  <metadata key="thumbnail_file" value="${PLATE_THUMBNAIL_PATH}"/>\n` : ''}  <model_instance>
-   <metadata key="object_id" value="${assemblyId}"/>
-   <metadata key="instance_id" value="0"/>
-  </model_instance>
- </plate>
- <assemble>
+    const modelSettings = modelSettingsXml(
+        modelSettingsObjectXml(
+            assemblyId,
+            'Kromacut Model',
+            1,
+            componentMeta
+                .map((comp) =>
+                    modelSettingsPartXml({ id: comp.id, name: comp.name, extruder: comp.colorIdx })
+                )
+                .join('')
+        ),
+        plateXml([assemblyId], thumbnails ? PLATE_THUMBNAIL_PATH : undefined),
+        ` <assemble>
   <assemble_item object_id="${assemblyId}" instance_id="0" transform="1 0 0 0 1 0 0 0 1 110 110 0" offset="0 0 0" />
  </assemble>
-</config>`;
+`
+    );
 
-    zip.addDirectory('Metadata/');
-    zip.addFile('Metadata/model_settings.config', modelSettings);
+    pkg.addMetadata('model_settings.config', modelSettings);
 
-    zip.addFile('Metadata/kromacut.config', KROMACUT_CONFIG);
-    zip.addFile('Metadata/project_settings.config', JSON.stringify(projectSettings, null, 4));
+    pkg.addMetadata('kromacut.config', KROMACUT_CONFIG);
+    pkg.addMetadata('project_settings.config', JSON.stringify(projectSettings, null, 4));
 
     for (const file of metadataFiles) {
-        zip.addFile(`Metadata/${file.name}`, file.content);
+        pkg.addMetadata(file.name, file.content);
     }
 
     // Manual head-swap pauses (multi-head Head Schedule), one PausePrint marker
@@ -1015,20 +976,22 @@ ${thumbnails ? `  <metadata key="thumbnail_file" value="${PLATE_THUMBNAIL_PATH}"
     const lhVal = Number(projectSettings.layer_height) || 0.2;
     const flVal = Number(projectSettings.initial_layer_print_height) || lhVal;
     const customGcodeXml = customGcodePerLayerXml(options?.swapLayers ?? [], lhVal, flVal);
-    if (customGcodeXml) zip.addFile('Metadata/custom_gcode_per_layer.xml', customGcodeXml);
+    if (customGcodeXml) pkg.addMetadata('custom_gcode_per_layer.xml', customGcodeXml);
 
     if (thumbnails && imageRows) {
         // PNG data is already deflated, so it is stored as is.
-        zip.addFile(THUMBNAIL_PATH, thumbnails.large, { store: true });
-        zip.addFile(PLATE_THUMBNAIL_PATH, thumbnails.large, { store: true });
-        zip.addFile(PLATE_SMALL_THUMBNAIL_PATH, thumbnails.small, { store: true });
-        await writeSourceImage(zip, imageRows, thumbnails.opaque, (fraction) => {
+        pkg.addMetadata(metadataName(THUMBNAIL_PATH), thumbnails.large, { store: true });
+        pkg.addMetadata(metadataName(PLATE_THUMBNAIL_PATH), thumbnails.large, { store: true });
+        pkg.addMetadata(metadataName(PLATE_SMALL_THUMBNAIL_PATH), thumbnails.small, {
+            store: true,
+        });
+        await writeSourceImage(pkg, imageRows, thumbnails.opaque, (fraction) => {
             reportProgress(exportZipProgress(0.95 * fraction));
             options?.onZipProgress?.({ percent: 95 * fraction, currentFile: SOURCE_IMAGE_PATH });
         });
     }
 
-    const blob = zip.finish();
+    const blob = pkg.finish();
     options?.onZipProgress?.({ percent: 100, currentFile: null });
     reportProgress(exportZipProgress(1));
     return blob;
@@ -1041,12 +1004,12 @@ ${thumbnails ? `  <metadata key="thumbnail_file" value="${PLATE_THUMBNAIL_PATH}"
  * rest of the 3MF is kept as it is.
  */
 async function writeSourceImage(
-    zip: StreamingZipWriter,
+    pkg: Package3mfWriter,
     source: RgbaRowSource,
     opaque: boolean,
     onProgress: (fraction: number) => void
 ) {
-    const entry = zip.beginFile(SOURCE_IMAGE_PATH, { store: true });
+    const entry = pkg.beginMetadata(metadataName(SOURCE_IMAGE_PATH), { store: true });
     try {
         await writePng(source, (bytes) => entry.write(bytes), { opaque, onProgress });
         entry.close();
