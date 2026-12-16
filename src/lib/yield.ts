@@ -31,6 +31,17 @@ export function delay(ms: number): Promise<void> {
     return new Promise<void>((resolve) => setTimeout(resolve, ms));
 }
 
+let timeSlicing = true;
+
+/**
+ * Turns `createYielder`'s yields off (or back on) in this context. Off suits a worker that runs one
+ * job at a time: nothing else there needs a turn, and once timers nest each setTimeout yield costs
+ * at least 4 ms.
+ */
+export function setTimeSlicing(enabled: boolean): void {
+    timeSlicing = enabled;
+}
+
 /**
  * A time-sliced yield for loops: each call yields with `yieldNow` only once `intervalMs` of work
  * has passed since the last yield, and otherwise returns at once.
@@ -41,6 +52,7 @@ export function createYielder(
 ): () => Promise<void> {
     let last = performance.now();
     return async () => {
+        if (!timeSlicing) return;
         const now = performance.now();
         if (now - last >= intervalMs) {
             await yieldNow();

@@ -6,6 +6,7 @@ import {
     createYielder,
     delay,
     nextAnimationFrame,
+    setTimeSlicing,
     yieldToEventLoop,
 } from '../src/lib/yield.ts';
 
@@ -74,4 +75,21 @@ test('createYielder defaults to a setTimeout yield', async () => {
     const done = maybeYield().then(() => order.push('yielded'));
     await done;
     assert.deepEqual(order, ['timer', 'yielded']);
+});
+
+test('setTimeSlicing(false) makes createYielder loops run without yielding', async () => {
+    let yields = 0;
+    const maybeYield = createYielder(0, async () => {
+        yields += 1;
+    });
+    setTimeSlicing(false);
+    try {
+        await maybeYield();
+        await maybeYield();
+        assert.equal(yields, 0);
+    } finally {
+        setTimeSlicing(true);
+    }
+    await maybeYield();
+    assert.equal(yields, 1);
 });
