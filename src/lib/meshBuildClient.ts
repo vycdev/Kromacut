@@ -18,6 +18,7 @@ import {
     type MeshWorkerRequest,
     type MeshWorkerResponse,
 } from './meshWorkerProtocol.ts';
+import { errorFromWorker } from './messageError.ts';
 import type { RgbaImage } from './png.ts';
 import { createWorkerClient } from './workerClient.ts';
 
@@ -143,7 +144,7 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                                 case 'cancelled':
                                     return null;
                                 case 'error':
-                                    throw jobError(new Error(message.message));
+                                    throw jobError(errorFromWorker(message));
                                 default:
                                     return undefined;
                             }
@@ -193,7 +194,7 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                                     if (message.stlStats) publishStlStats(message.stlStats);
                                     return message.blob;
                                 case 'error':
-                                    throw jobError(new Error(message.message));
+                                    throw jobError(errorFromWorker(message));
                                 default:
                                     return undefined;
                             }

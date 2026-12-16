@@ -35,7 +35,11 @@ import {
     type MeshWorkerResponse,
 } from '../src/lib/meshWorkerProtocol.ts';
 import { modelPartMesh } from '../src/lib/modelPartMesh.ts';
+import { isMessageCode } from '../src/lib/messageCode.ts';
+import { MessageError } from '../src/lib/messageError.ts';
+import { formatEnglishMessage } from '../src/lib/i18n.ts';
 import type { ModelMeshPart } from '../src/types/modelMesh.ts';
+import type { ModelBuildStep } from '../src/lib/modelBuild.ts';
 
 let dir = '';
 
@@ -225,7 +229,7 @@ async function workerExport(
         (message) =>
             message.id === request.id && (message.type === 'exported' || message.type === 'error')
     );
-    if (done?.type === 'error') assert.fail(done.message);
+    if (done?.type === 'error') assert.fail(done.error);
     assert.equal(done?.type, 'exported');
     return done.type === 'exported' ? done : assert.fail();
 }
@@ -363,7 +367,7 @@ describe('mesh worker builds', () => {
         await worker.handle({ type: 'export', id: 2, buildId: 1, format: '3mf', parts: [] });
         const done = worker.received.find((m) => m.id === 2);
         assert.equal(done?.type, 'error');
-        assert.match(done?.type === 'error' ? done.message : '', /no longer available/);
+        assert.match(done?.type === 'error' ? done.error : '', /no longer available/);
     });
 
     test('build errors come back as errors', async () => {
@@ -384,6 +388,17 @@ describe('mesh worker builds', () => {
             settings: meshWorkerSettings(settings)!,
         });
         assert.equal(worker.received.at(-1)?.type, 'error');
+    });
+
+    test('an error with a message code keeps its code', async () => {
+        const worker = workerHost();
+        await worker.handle({ type: 'export', id: 1, buildId: 0, format: 'stl', parts: [] });
+        assert.deepEqual(worker.received.at(-1), {
+            type: 'error',
+            id: 1,
+            error: 'No meshes found to export',
+            errorCode: { key: 'messages:files.noStlMeshes' },
+        });
     });
 });
 
@@ -434,6 +449,49 @@ describe('mesh build client', () => {
         );
         // The preview keeps its buffers after the export copied them.
         assert.ok(parts.every((part) => part.positions.length > 0));
+        client.dispose();
+    });
+
+    test('build steps arrive as message codes', async () => {
+        const build = await prepare('blocks.png');
+        const client = createMeshBuildClient(() => new FakeWorker() as unknown as Worker);
+        const steps: ModelBuildStep[] = [];
+        const result = await client.build(
+            {
+                data: build.buildPixels,
+                width: build.source.image.width,
+                height: build.source.image.height,
+            },
+            build.bounds,
+            modelBuildSettingsFromState(build.state),
+            { onStep: (step) => steps.push(step) }
+        );
+        assert.ok(result);
+        assert.ok(steps.length > 0);
+        for (const step of steps) {
+            assert.ok(isMessageCode(step.stepLabel), JSON.stringify(step));
+            assert.doesNotMatch(
+                formatEnglishMessage(step.stepLabel),
+                /\{\{|:runtime\.|:progress\./
+            );
+        }
+        // The worker sends the latest step every 33 ms and the last one when a part is done.
+        assert.equal(
+            formatEnglishMessage(steps.at(-1)!.stepLabel),
+            'Layer 4 of 4: Layer mesh complete'
+        );
+        client.dispose();
+    });
+
+    test('a failed job keeps its message code and is not a worker failure', async () => {
+        const client = createMeshBuildClient(() => new FakeWorker() as unknown as Worker);
+        await assert.rejects(client.export({ buildId: 0, format: 'stl', parts: [] }), (error) => {
+            assert.ok(error instanceof MessageError);
+            assert.ok(!(error instanceof MeshWorkerUnavailableError));
+            assert.equal(error.message, 'No meshes found to export');
+            assert.deepEqual(error.code, { key: 'messages:files.noStlMeshes' });
+            return true;
+        });
         client.dispose();
     });
 

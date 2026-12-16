@@ -8,6 +8,7 @@ import type { AppearanceEffectiveOpticsModelV1 } from '../types/appearance.ts';
 import type { CompactStlStats } from './exportStl.ts';
 import type { Export3MFOptions } from './export3mf.ts';
 import { fillerModelFromOptics, type FillerModel } from './fillerFilament.ts';
+import type { WorkerErrorFields } from './messageError.ts';
 import type {
     ModelBuildBounds,
     ModelBuildImage,
@@ -71,7 +72,8 @@ export type MeshWorkerResponse =
     | { type: 'part'; id: number; part: ModelMeshPart }
     | { type: 'built'; id: number; summary: MeshWorkerBuildSummary }
     | { type: 'cancelled'; id: number }
-    | { type: 'error'; id: number; message: string }
+    /** The job failed: its English text, and its message code when it has one. */
+    | ({ type: 'error'; id: number } & WorkerErrorFields)
     | {
           type: 'exportProgress';
           id: number;

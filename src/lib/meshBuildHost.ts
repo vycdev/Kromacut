@@ -8,6 +8,7 @@ import type { ExportMesh, ExportModel, ModelMeshPart } from '../types/modelMesh.
 import { exportModelTo3MFBlob } from './export3mf.ts';
 import { exportModelToStlBlob, type CompactStlStats } from './exportStl.ts';
 import { buildModelParts, type ModelBuildStep } from './modelBuild.ts';
+import { workerErrorFields } from './messageError.ts';
 import { exportMeshFromPart } from './modelPartMesh.ts';
 import {
     modelBuildSettings,
@@ -145,11 +146,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                 },
             });
         } catch (error) {
-            post({
-                type: 'error',
-                id,
-                message: error instanceof Error ? error.message : String(error),
-            });
+            post({ type: 'error', id, ...workerErrorFields(error) });
         } finally {
             if (currentBuild === id) currentBuild = 0;
         }
@@ -192,11 +189,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
             zip.flush();
             post({ type: 'exported', id, blob, ...(stlStats ? { stlStats } : {}) });
         } catch (error) {
-            post({
-                type: 'error',
-                id,
-                message: error instanceof Error ? error.message : String(error),
-            });
+            post({ type: 'error', id, ...workerErrorFields(error) });
         }
     }
 
