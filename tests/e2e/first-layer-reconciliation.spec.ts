@@ -4,11 +4,12 @@ import { waitForClicksAfterDrag } from './helpers/dragEnd';
 import { build3DModel, downloadModelFile } from './helpers/model3d';
 import { uploadRectsPng } from './helpers/testImages';
 import { currentSize, initAppStorage, resizeApply } from './helpers/workspace';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
 async function openTwoColorImage(page: Page, edge: number, e2eHook = false) {
     await initAppStorage(page, {
         storage: {
-            'kromacut.autopaint.v1': { schemaVersion: 2, filaments: [], paintMode: 'manual' },
+            [STORAGE_KEYS.autoPaint]: { schemaVersion: 2, filaments: [], paintMode: 'manual' },
         },
         e2eHook,
     });

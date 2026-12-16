@@ -12,8 +12,9 @@ import {
     type StoredBuildSettingKey,
 } from './buildSettings.ts';
 import { normalizeMaxFilamentsPerLayer } from './regionStacks.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
 
-export const AUTOPAINT_STORAGE_KEY = 'kromacut.autopaint.v1';
+export const AUTOPAINT_STORAGE_KEY = STORAGE_KEYS.autoPaint;
 
 /**
  * Schema version written with each record. v2: filament `td` values store frontlit hiding

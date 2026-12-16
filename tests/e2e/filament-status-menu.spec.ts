@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { estimateHidingDistanceFromColor } from '../../src/lib/colorUtils';
 import { initAppStorage } from './helpers/workspace';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
-const AUTOPAINT_KEY = 'kromacut.autopaint.v1';
+const AUTOPAINT_KEY = STORAGE_KEYS.autoPaint;
 
 /** Opens 3D Auto-paint once with two seeded filaments; reloads keep what the app saved. */
 async function openWithFilaments(page: Page) {

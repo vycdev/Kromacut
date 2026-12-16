@@ -7,6 +7,7 @@
  * came from a quantize, an import, or a reload.
  */
 import { rgbToHsl } from './color.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
 
 export type SwatchSort = 'share' | 'hue';
 export type SwatchLayout = 'grid' | 'list';
@@ -16,7 +17,7 @@ export interface SwatchViewPrefs {
     layout: SwatchLayout;
 }
 
-export const SWATCH_VIEW_STORAGE_KEY = 'kromacut.ui.imageColors.v1';
+export const SWATCH_VIEW_STORAGE_KEY = STORAGE_KEYS.imageColorsView;
 export const DEFAULT_SWATCH_VIEW: SwatchViewPrefs = { sort: 'share', layout: 'grid' };
 
 export interface ViewSwatch {

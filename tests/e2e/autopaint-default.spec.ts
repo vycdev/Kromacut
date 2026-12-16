@@ -2,8 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { trySample } from './helpers/sampleImage';
 import { initAppStorage } from './helpers/workspace';
 import { routeCommunityCatalog } from './helpers/community';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
-const AUTOPAINT_KEY = 'kromacut.autopaint.v1';
+const AUTOPAINT_KEY = STORAGE_KEYS.autoPaint;
 
 const autoPaintTab = (page: Page) => page.getByRole('tab', { name: 'Auto-paint', exact: true });
 const manualTab = (page: Page) => page.getByRole('tab', { name: 'Manual', exact: true });
@@ -58,7 +59,9 @@ test('@smoke the empty Auto-paint list downloads a community profile', async ({ 
 
     await empty.getByRole('button', { name: 'Browse community profiles' }).click();
     const dialog = page.getByTestId('community-profiles-dialog');
-    const bambu = dialog.getByTestId('community-entry').filter({ hasText: 'Bambu Lab PLA Basic (estimated)' });
+    const bambu = dialog
+        .getByTestId('community-entry')
+        .filter({ hasText: 'Bambu Lab PLA Basic (estimated)' });
     await expect(bambu).toContainText('Estimated');
     await bambu.getByText('Details', { exact: true }).click();
     await expect(bambu).toContainText('Hiding distances are estimated from color');
@@ -148,10 +151,14 @@ test('@smoke the community list can be retried after a failed download', async (
     await expect(dialog.getByRole('alert')).toContainText("Couldn't load the list");
     await dialog.getByRole('button', { name: 'Try again' }).click();
     const entries = dialog.getByTestId('community-entry');
-    await expect(entries.filter({ hasText: 'Bambu Lab PLA Basic (estimated)' }).first()).toBeVisible();
+    await expect(
+        entries.filter({ hasText: 'Bambu Lab PLA Basic (estimated)' }).first()
+    ).toBeVisible();
     await dialog.getByRole('searchbox').fill('snapmaker');
     await expect(entries.filter({ hasText: 'Snapmaker U1' }).first()).toBeVisible();
-    await expect(entries.getByText('Bambu Lab PLA Basic (estimated)', { exact: true })).toHaveCount(0);
+    await expect(entries.getByText('Bambu Lab PLA Basic (estimated)', { exact: true })).toHaveCount(
+        0
+    );
     await dialog.getByRole('searchbox').fill('nothing like this');
     await expect(dialog).toContainText('No matches.');
     await dialog.getByRole('button', { name: 'Close', exact: true }).click();

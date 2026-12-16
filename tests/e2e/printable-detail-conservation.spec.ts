@@ -7,11 +7,12 @@ import {
     openAutoPaintTab,
     TWO_COLOR_PROFILE_PATH,
 } from './helpers/workspace';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
 async function openFixture(page: Page, speck: boolean) {
     await initAppStorage(page, {
         storage: {
-            'kromacut.autopaint.v1': {
+            [STORAGE_KEYS.autoPaint]: {
                 schemaVersion: 2,
                 filaments: [],
                 paintMode: 'manual',

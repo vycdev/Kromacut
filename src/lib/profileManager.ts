@@ -15,6 +15,7 @@ import {
     setStoredProfileNormalizer,
     writeStoredProfiles,
 } from './profileStorage.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
 
 export interface AutoPaintProfile {
     id: string;
@@ -41,7 +42,7 @@ export const CURRENT_PROFILE_VERSION = 3;
  *  CURRENT_PROFILE_VERSION, or a future bump would re-scale v2 profiles. */
 export const TD_MIGRATION_VERSION = 2;
 
-const LAST_PROFILE_KEY = 'kromacut.autopaint.lastProfileId';
+const LAST_PROFILE_KEY = STORAGE_KEYS.autoPaintLastProfileId;
 
 let cachedProfilesRaw: string | null | undefined;
 let cachedProfiles: AutoPaintProfile[] | undefined;

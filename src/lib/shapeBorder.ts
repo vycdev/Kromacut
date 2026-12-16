@@ -18,6 +18,7 @@
  *
  * Deterministic and React-free; the border tool runs it in a worker.
  */
+import { STORAGE_KEYS } from './storageKeys.ts';
 
 export type BorderPosition = 'outside' | 'inside' | 'center';
 export type BorderCorners = 'round' | 'square';
@@ -793,7 +794,7 @@ export interface BorderToolPrefs {
     holes: boolean;
 }
 
-export const BORDER_PREFS_STORAGE_KEY = 'kromacut.ui.borderTool.v1';
+export const BORDER_PREFS_STORAGE_KEY = STORAGE_KEYS.borderTool;
 export const DEFAULT_BORDER_PREFS: BorderToolPrefs = {
     width: BORDER_WIDTH_DEFAULT,
     position: 'outside',

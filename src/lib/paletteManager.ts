@@ -3,6 +3,7 @@ import { mergeImport, parseCollectionFile, type ImportSummary } from './collecti
 import { deduplicateName } from './nameUtils.ts';
 import { toHex6 } from './colorUtils.ts';
 import { normalizePaletteSelection } from './paletteSelection.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
 
 /**
  * Palette record versions. Each change so far has been additive, so no migration runs on load:
@@ -14,12 +15,12 @@ import { normalizePaletteSelection } from './paletteSelection.ts';
  */
 export const CURRENT_PALETTE_VERSION = 2;
 
-const PALETTES_STORAGE_KEY = 'kromacut.palettes';
-const LAST_PALETTE_KEY = 'kromacut.palettes.lastId';
-const SELECTED_PALETTE_KEY = 'kromacut.palettes.selected';
-const SELECTED_PALETTE_IDS_KEY = 'kromacut.palettes.selectedIds';
+const PALETTES_STORAGE_KEY = STORAGE_KEYS.palettes;
+const LAST_PALETTE_KEY = STORAGE_KEYS.palettesLastId;
+const SELECTED_PALETTE_KEY = STORAGE_KEYS.palettesSelected;
+const SELECTED_PALETTE_IDS_KEY = STORAGE_KEYS.palettesSelectedIds;
 /** Where stored palettes that could not be parsed are kept before a save replaces them. */
-export const UNREADABLE_PALETTES_KEY = 'kromacut.palettes.unreadable';
+export const UNREADABLE_PALETTES_KEY = STORAGE_KEYS.palettesUnreadable;
 
 /** Stored entries the last load could not read; saving keeps them rather than dropping them. */
 let unreadablePaletteEntries: unknown[] = [];

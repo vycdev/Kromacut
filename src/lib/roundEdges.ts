@@ -31,6 +31,7 @@
  */
 
 import { buildDistanceEnvelope, distanceTransformLine } from './distanceTransform.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
 
 export interface RoundEdgesOptions {
     /**
@@ -888,7 +889,7 @@ export interface RoundEdgesPrefs {
     protectThin: boolean;
 }
 
-export const ROUND_EDGES_PREFS_STORAGE_KEY = 'kromacut.ui.roundEdgesTool.v1';
+export const ROUND_EDGES_PREFS_STORAGE_KEY = STORAGE_KEYS.roundEdgesTool;
 export const DEFAULT_ROUND_EDGES_PREFS: RoundEdgesPrefs = {
     radius: ROUND_EDGES_DEFAULT_RADIUS,
     fillInner: true,

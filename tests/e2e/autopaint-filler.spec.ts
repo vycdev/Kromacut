@@ -13,8 +13,9 @@ import {
     initAppStorage,
     openAutoPaintTab,
 } from './helpers/workspace';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
-const AUTOPAINT_KEY = 'kromacut.autopaint.v1';
+const AUTOPAINT_KEY = STORAGE_KEYS.autoPaint;
 const LIGHT = /#c8c1aa/i;
 
 const fillerSelect = (page: Page) => page.getByTestId('autopaint-filler-select');

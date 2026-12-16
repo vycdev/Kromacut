@@ -1,7 +1,8 @@
+import { STORAGE_KEYS } from './storageKeys.ts';
 export type ThemeMode = 'system' | 'dark' | 'light';
 export type ResolvedTheme = 'dark' | 'light';
 
-export const THEME_STORAGE_KEY = 'theme';
+export const THEME_STORAGE_KEY = STORAGE_KEYS.theme;
 
 const DEFAULT_THEME_MODE: ThemeMode = 'dark';
 const SYSTEM_THEME_QUERY = '(prefers-color-scheme: dark)';

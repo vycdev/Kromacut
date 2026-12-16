@@ -1,4 +1,5 @@
-export const STAR_PROMPT_STORAGE_KEY = 'kromacut:github-star-prompt-shown';
+import { STORAGE_KEYS } from './storageKeys.ts';
+export const STAR_PROMPT_STORAGE_KEY = STORAGE_KEYS.starPromptShown;
 export const REPOSITORY_URL = 'https://github.com/vycdev/Kromacut';
 
 /**

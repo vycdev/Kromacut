@@ -1,4 +1,5 @@
 import { DEFAULT_RESIZE_MODE, isResizeMode, type ResizeMode } from './resample.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
 
 export const MIN_IMAGE_RESIZE_PERCENT = 1;
 export const MAX_IMAGE_RESIZE_PERCENT = 100;
@@ -33,7 +34,7 @@ export function calculateImageResizeDimensions(
     };
 }
 
-export const RESIZE_MODE_STORAGE_KEY = 'kromacut.ui.resizeMode.v1';
+export const RESIZE_MODE_STORAGE_KEY = STORAGE_KEYS.resizeMode;
 
 /** The Resize method last chosen on this device; Smooth when none was or storage fails. */
 export function loadResizeMode(): ResizeMode {

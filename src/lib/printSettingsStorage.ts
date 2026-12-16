@@ -2,8 +2,9 @@
  * Persistence helpers for 3D print settings (layer height, pixel size, etc.).
  */
 import type { SmoothMeshingStrength } from '../types/index.ts';
+import { STORAGE_KEYS } from './storageKeys.ts';
 
-export const PRINT_SETTINGS_STORAGE_KEY = 'kromacut:3d-print-settings';
+export const PRINT_SETTINGS_STORAGE_KEY = STORAGE_KEYS.printSettings;
 
 // The control lives in Print Settings; its value retains the existing Auto-paint storage key.
 export const DEFAULT_EFFECTIVE_LINE_WIDTH = 0.42;

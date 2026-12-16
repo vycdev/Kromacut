@@ -1,6 +1,7 @@
 import type { SlicerApp } from './desktopSlicer';
+import { STORAGE_KEYS } from './storageKeys.ts';
 
-export const SLICER_PREFERENCE_STORAGE_KEY = 'kromacut:desktop-slicer';
+export const SLICER_PREFERENCE_STORAGE_KEY = STORAGE_KEYS.desktopSlicer;
 
 /**
  * The slicer **Open in Slicer** uses without asking: the system's default 3MF app, or a specific

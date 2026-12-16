@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 import { expect, test, type Page } from '@playwright/test';
 import { buildHistoryCount, downloadModelFile, lastBuildRecord } from './helpers/model3d';
 import { uploadRectsPng } from './helpers/testImages';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 import { openAutoPaintTab } from './helpers/workspace';
 
 type ExportSummary = {
@@ -44,9 +45,9 @@ async function download3MF(page: Page) {
 test('@smoke a keyboard export during a rebuild never mixes the old mesh with the new settings', async ({
     page,
 }) => {
-    await page.addInitScript(() => {
+    await page.addInitScript((key) => {
         localStorage.setItem(
-            'kromacut.autopaint.v1',
+            key,
             JSON.stringify({
                 schemaVersion: 2,
                 paintMode: 'autopaint',
@@ -82,7 +83,7 @@ test('@smoke a keyboard export during a rebuild never mixes the old mesh with th
             w.__holdIdle = false;
             for (const callback of held.splice(0)) nativeRequestIdle(callback, { timeout: 300 });
         };
-    });
+    }, STORAGE_KEYS.autoPaint);
     await page.goto('/app');
     const colors = ['#000000', '#ffffff', '#e02020', '#2040e0', '#808080', '#f08080'];
     await uploadRectsPng(

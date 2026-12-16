@@ -9,6 +9,7 @@ import {
     resizeApply,
     undoButton,
 } from './helpers/workspace';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
 // A Layer Height or First Layer Height change resets the color heights as the 3D mode guide
 // documents (#179, #180), instead of re-rounding the old heights onto the new grid.
@@ -16,7 +17,7 @@ import {
 async function openTwoColorImage(page: Page) {
     await initAppStorage(page, {
         storage: {
-            'kromacut.autopaint.v1': { schemaVersion: 2, filaments: [], paintMode: 'manual' },
+            [STORAGE_KEYS.autoPaint]: { schemaVersion: 2, filaments: [], paintMode: 'manual' },
         },
     });
     await page.goto('/app');

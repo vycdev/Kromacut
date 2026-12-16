@@ -1,4 +1,5 @@
-const KEY = 'kromacut:3d-camera-mode';
+import { STORAGE_KEYS } from './storageKeys.ts';
+const KEY = STORAGE_KEYS.cameraMode;
 
 export function loadCameraMode(): boolean {
     try {

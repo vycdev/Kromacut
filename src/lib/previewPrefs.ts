@@ -1,6 +1,7 @@
 import type { PreviewColorMode, PreviewRenderMode } from '../types';
+import { STORAGE_KEYS } from './storageKeys.ts';
 
-export const PREVIEW_RENDER_MODE_STORAGE_KEY = 'kromacut:3d-preview-mode';
+export const PREVIEW_RENDER_MODE_STORAGE_KEY = STORAGE_KEYS.previewRenderMode;
 
 export function isPreviewRenderMode(value: unknown): value is PreviewRenderMode {
     return (
@@ -28,7 +29,7 @@ export function savePreviewRenderMode(mode: PreviewRenderMode): void {
     }
 }
 
-export const PREVIEW_COLOR_MODE_STORAGE_KEY = 'kromacut:3d-preview-color-mode';
+export const PREVIEW_COLOR_MODE_STORAGE_KEY = STORAGE_KEYS.previewColorMode;
 
 export function isPreviewColorMode(value: unknown): value is PreviewColorMode {
     return value === 'simulated' || value === 'physical';

@@ -14,6 +14,7 @@ import {
     openAutoPaintTab,
     TWO_COLOR_PROFILE_PATH,
 } from './helpers/workspace';
+import { STORAGE_KEYS } from '../../src/lib/storageKeys';
 
 type Build = {
     status: string;
@@ -50,7 +51,7 @@ for (const smooth of [false, true]) {
         const errors = collectPageErrors(page);
         await initAppStorage(page, {
             storage: {
-                'kromacut.autopaint.v1': {
+                [STORAGE_KEYS.autoPaint]: {
                     schemaVersion: 2,
                     filaments: [],
                     paintMode: 'manual',

@@ -1,4 +1,5 @@
-const KEY = 'kromacut.ui.collapsedGroups.v1';
+import { STORAGE_KEYS } from './storageKeys.ts';
+const KEY = STORAGE_KEYS.collapsedGroups;
 
 export function loadCollapsedGroups(): Record<string, boolean> {
     try {
