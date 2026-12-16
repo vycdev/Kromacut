@@ -1,18 +1,17 @@
 import { STORAGE_KEYS } from './storageKeys.ts';
-const KEY = STORAGE_KEYS.cameraMode;
+import { createEnumPreference } from './storedPreference.ts';
 
+const cameraMode = createEnumPreference(
+    STORAGE_KEYS.cameraMode,
+    ['perspective', 'orthographic'],
+    'perspective'
+);
+
+/** True when the 3D preview last used the orthographic camera. */
 export function loadCameraMode(): boolean {
-    try {
-        return localStorage.getItem(KEY) === 'orthographic';
-    } catch {
-        return false;
-    }
+    return cameraMode.load() === 'orthographic';
 }
 
 export function saveCameraMode(isOrtho: boolean): void {
-    try {
-        localStorage.setItem(KEY, isOrtho ? 'orthographic' : 'perspective');
-    } catch {
-        // ignore
-    }
+    cameraMode.save(isOrtho ? 'orthographic' : 'perspective');
 }

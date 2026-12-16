@@ -32,6 +32,7 @@
 
 import { buildDistanceEnvelope, distanceTransformLine } from './distanceTransform.ts';
 import { STORAGE_KEYS } from './storageKeys.ts';
+import { readStorage, writeJsonStorage } from './storedPreference.ts';
 
 export interface RoundEdgesOptions {
     /**
@@ -922,25 +923,15 @@ export function parseRoundEdgesPrefs(raw: string | null): RoundEdgesPrefs {
 }
 
 export function loadRoundEdgesPrefs(): RoundEdgesPrefs {
-    try {
-        return parseRoundEdgesPrefs(localStorage.getItem(ROUND_EDGES_PREFS_STORAGE_KEY));
-    } catch {
-        return { ...DEFAULT_ROUND_EDGES_PREFS };
-    }
+    return parseRoundEdgesPrefs(readStorage(ROUND_EDGES_PREFS_STORAGE_KEY));
 }
 
 export function saveRoundEdgesPrefs(prefs: RoundEdgesPrefs): void {
-    try {
-        localStorage.setItem(
-            ROUND_EDGES_PREFS_STORAGE_KEY,
-            JSON.stringify({
-                radius: prefs.radius,
-                fillInner: prefs.fillInner,
-                holes: prefs.holes,
-                protectThin: prefs.protectThin,
-            })
-        );
-    } catch {
-        // Storage unavailable; the tool keeps the settings for this session.
-    }
+    // Storage unavailable: the tool keeps the settings for this session.
+    writeJsonStorage(ROUND_EDGES_PREFS_STORAGE_KEY, {
+        radius: prefs.radius,
+        fillInner: prefs.fillInner,
+        holes: prefs.holes,
+        protectThin: prefs.protectThin,
+    });
 }

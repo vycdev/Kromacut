@@ -1,5 +1,6 @@
 import type { SlicerApp } from './desktopSlicer';
 import { STORAGE_KEYS } from './storageKeys.ts';
+import { readJsonStorage, removeStorage, writeJsonStorage } from './storedPreference.ts';
 
 export const SLICER_PREFERENCE_STORAGE_KEY = STORAGE_KEYS.desktopSlicer;
 
@@ -23,37 +24,20 @@ function parseSlicerPreference(value: unknown): SlicerPreference | null {
 
 /** The saved slicer, or `null` when none is saved or the stored value is unreadable. */
 export function loadSlicerPreference(): SlicerPreference | null {
-    if (typeof globalThis.localStorage === 'undefined') return null;
-
-    try {
-        const raw = globalThis.localStorage.getItem(SLICER_PREFERENCE_STORAGE_KEY);
-        return raw === null ? null : parseSlicerPreference(JSON.parse(raw));
-    } catch {
-        return null;
-    }
+    return parseSlicerPreference(readJsonStorage(SLICER_PREFERENCE_STORAGE_KEY));
 }
 
 /** Saves the slicer to use without asking; `null` forgets it so the chooser opens again. */
 export function saveSlicerPreference(preference: SlicerPreference | null): void {
-    if (typeof globalThis.localStorage === 'undefined') return;
-
-    try {
-        if (preference === null) {
-            globalThis.localStorage.removeItem(SLICER_PREFERENCE_STORAGE_KEY);
-        } else {
-            globalThis.localStorage.setItem(
-                SLICER_PREFERENCE_STORAGE_KEY,
-                JSON.stringify(
-                    preference.kind === 'system'
-                        ? { kind: 'system' }
-                        : {
-                              kind: 'app',
-                              app: { name: preference.app.name, path: preference.app.path },
-                          }
-                )
-            );
-        }
-    } catch {
-        // The in-session choice still applies when storage is unavailable.
+    // The in-session choice still applies when storage is unavailable.
+    if (preference === null) {
+        removeStorage(SLICER_PREFERENCE_STORAGE_KEY);
+        return;
     }
+    writeJsonStorage(
+        SLICER_PREFERENCE_STORAGE_KEY,
+        preference.kind === 'system'
+            ? { kind: 'system' }
+            : { kind: 'app', app: { name: preference.app.name, path: preference.app.path } }
+    );
 }

@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from './storageKeys.ts';
+import { readStorage, writeStorage } from './storedPreference.ts';
 
 export const LANDING_PATH = '/';
 export const APP_PATH = '/app';
@@ -68,19 +69,12 @@ export function isCrawlerUserAgent(userAgent: string): boolean {
 }
 
 export function hasLaunched(): boolean {
-    try {
-        return window.localStorage.getItem(HAS_LAUNCHED_STORAGE_KEY) === 'v1';
-    } catch {
-        return false;
-    }
+    return readStorage(HAS_LAUNCHED_STORAGE_KEY) === 'v1';
 }
 
 export function markLaunched(): void {
-    try {
-        window.localStorage.setItem(HAS_LAUNCHED_STORAGE_KEY, 'v1');
-    } catch {
-        // A blocked storage area should not prevent the app from opening.
-    }
+    // A blocked storage area does not prevent the app from opening.
+    writeStorage(HAS_LAUNCHED_STORAGE_KEY, 'v1');
 }
 
 export function shouldRedirectHomeToApp(

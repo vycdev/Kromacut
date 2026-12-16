@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from './storageKeys.ts';
+import { createEnumPreference } from './storedPreference.ts';
 export type ThemeMode = 'system' | 'dark' | 'light';
 export type ResolvedTheme = 'dark' | 'light';
 
@@ -19,26 +20,12 @@ export const isThemeMode = (value: string | null): value is ThemeMode => {
     return value === 'system' || value === 'dark' || value === 'light';
 };
 
-export const getStoredThemeMode = (): ThemeMode => {
-    if (typeof localStorage === 'undefined') {
-        return DEFAULT_THEME_MODE;
-    }
+// Theme changes still apply for the current session if storage is blocked.
+const themeMode = createEnumPreference(THEME_STORAGE_KEY, isThemeMode, DEFAULT_THEME_MODE);
 
-    try {
-        const storedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-        return isThemeMode(storedTheme) ? storedTheme : DEFAULT_THEME_MODE;
-    } catch {
-        return DEFAULT_THEME_MODE;
-    }
-};
+export const getStoredThemeMode = (): ThemeMode => themeMode.load();
 
-export const saveThemeMode = (themeMode: ThemeMode) => {
-    try {
-        localStorage.setItem(THEME_STORAGE_KEY, themeMode);
-    } catch {
-        // Theme changes should still apply for the current session if storage is blocked.
-    }
-};
+export const saveThemeMode = (mode: ThemeMode) => themeMode.save(mode);
 
 export const getSystemTheme = (): ResolvedTheme => {
     return getSystemThemeQuery()?.matches ? 'dark' : 'light';

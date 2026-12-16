@@ -19,6 +19,7 @@
  * Deterministic and React-free; the border tool runs it in a worker.
  */
 import { STORAGE_KEYS } from './storageKeys.ts';
+import { readStorage, writeJsonStorage } from './storedPreference.ts';
 
 export type BorderPosition = 'outside' | 'inside' | 'center';
 export type BorderCorners = 'round' | 'square';
@@ -830,25 +831,15 @@ export function parseBorderPrefs(raw: string | null): BorderToolPrefs {
 }
 
 export function loadBorderPrefs(): BorderToolPrefs {
-    try {
-        return parseBorderPrefs(localStorage.getItem(BORDER_PREFS_STORAGE_KEY));
-    } catch {
-        return { ...DEFAULT_BORDER_PREFS };
-    }
+    return parseBorderPrefs(readStorage(BORDER_PREFS_STORAGE_KEY));
 }
 
 export function saveBorderPrefs(prefs: BorderToolPrefs): void {
-    try {
-        localStorage.setItem(
-            BORDER_PREFS_STORAGE_KEY,
-            JSON.stringify({
-                width: prefs.width,
-                position: prefs.position,
-                corners: prefs.corners,
-                holes: prefs.holes,
-            })
-        );
-    } catch {
-        // Storage unavailable; the tool keeps the settings for this session.
-    }
+    // Storage unavailable: the tool keeps the settings for this session.
+    writeJsonStorage(BORDER_PREFS_STORAGE_KEY, {
+        width: prefs.width,
+        position: prefs.position,
+        corners: prefs.corners,
+        holes: prefs.holes,
+    });
 }

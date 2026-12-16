@@ -28,5 +28,6 @@ test('stored keys keep the names earlier releases wrote', () => {
     assert.equal(STORAGE_KEYS.palettesSelected, 'kromacut.palettes.selected');
     assert.equal(STORAGE_KEYS.palettesSelectedIds, 'kromacut.palettes.selectedIds');
     assert.equal(LANGUAGE_STORAGE_KEY, 'kromacut.language.v1');
+    assert.equal(STORAGE_KEYS.language, LANGUAGE_STORAGE_KEY);
     assert.equal(THEME_STORAGE_KEY, 'theme');
 });
