@@ -146,6 +146,33 @@ function colorsBetweenTransparency(): Fixture {
     return { name: `colors between transparency ${width}×${height}`, width, height, rgba };
 }
 
+/**
+ * `head` distinct colors, then `colors` others in a scrambled order over the rest of the image,
+ * with `margin` transparent pixels starting each row: past the WebAssembly histogram's limit, the
+ * kernel holds none of the colors that fill most of the image.
+ */
+function colorsAfterDistinct(head: number, colors: number, margin: number): Fixture {
+    const width = 4096;
+    const height = 4096;
+    const rgba = new Uint8ClampedArray(width * height * 4);
+    let state = 12345;
+    let opaque = 0;
+    for (let p = 0; p < width * height; p++) {
+        if (p % width < margin) continue;
+        let key = opaque++;
+        if (key >= head) {
+            state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+            key = 0x800000 + (state % colors);
+        }
+        rgba[p * 4] = key >> 16;
+        rgba[p * 4 + 1] = (key >> 8) & 0xff;
+        rgba[p * 4 + 2] = key & 0xff;
+        rgba[p * 4 + 3] = 255;
+    }
+    const name = `${head} colors then ${colors} others${margin ? ', margins' : ''} ${width}×${height}`;
+    return { name, width, height, rgba };
+}
+
 /** A real 11-megapixel camera photo (JPEG). */
 function cameraPhoto(): Fixture {
     const image = jpeg.decode(readFileSync(largeIssueFixturePath), { useTArray: true });
@@ -175,6 +202,13 @@ const images: { label: string; build: () => Fixture; onRequest?: boolean }[] = [
     { label: 'split distinct', build: () => flatThenDistinct(2048, 1600), onRequest: true },
     { label: 'split photo', build: () => flatThenPhoto(4096, 4096), onRequest: true },
     { label: 'split transparent', build: colorsBetweenTransparency, onRequest: true },
+    { label: 'repeat 1k', build: () => colorsAfterDistinct(1 << 19, 1024, 0), onRequest: true },
+    {
+        label: 'repeat 100k margins',
+        build: () => colorsAfterDistinct(1 << 19, 100_000, 640),
+        onRequest: true,
+    },
+    { label: 'repeat late', build: () => colorsAfterDistinct(3 << 19, 1024, 0), onRequest: true },
 ];
 const fixtures: Fixture[] = images
     .filter(({ label, onRequest }) => (IMAGE ? label.includes(IMAGE) : !onRequest))

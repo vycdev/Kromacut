@@ -77,13 +77,15 @@ impl Chunk {
 /// Counts the distinct colors of an image: JavaScript writes up to `maxPixels` RGBA pixels at
 /// `chunkPtr()`, calls `add(pixels)`, repeats for the rest of the image, then takes `keys()` and
 /// `counts()` (first appearance order) once each and calls `free()`. It holds `MAX_COLORS`
-/// colors; `add` returns how many pixels of the chunk had any other color, and their packed RGB
-/// is at `missesPtr()` until the next `add`, for JavaScript to count after these colors.
+/// colors and hands the pixels of any others over, counted per chunk: `add` returns how many
+/// packed RGB colors are at `missesPtr()` until the next `add`; the first `handedColors` of them
+/// are distinct, with pixel counts at `handedCountsPtr()`, and each one after counts once.
+/// JavaScript counts them in that order, after these colors.
 #[wasm_bindgen]
 pub struct ColorHistogram {
     histogram: color_passes::Histogram,
     chunk: Chunk,
-    misses: Vec<u32>,
+    handed: color_passes::Handed,
 }
 
 #[wasm_bindgen]
@@ -93,7 +95,7 @@ impl ColorHistogram {
         ColorHistogram {
             histogram: color_passes::Histogram::new(),
             chunk: Chunk::new(max_pixels),
-            misses: Vec::new(),
+            handed: color_passes::Handed::new(),
         }
     }
 
@@ -106,24 +108,39 @@ impl ColorHistogram {
     /// Byte offset of the packed colors `add` handed over. Valid until memory grows.
     #[wasm_bindgen(js_name = missesPtr)]
     pub fn misses_ptr(&mut self) -> *mut u32 {
-        self.misses.as_mut_ptr()
+        self.handed.keys.as_mut_ptr()
     }
 
-    /// Counts the first `pixels` pixels of the chunk; returns how many it handed over.
+    /// Byte offset of the pixel counts of the first `handedColors` handed-over colors. Valid
+    /// until memory grows.
+    #[wasm_bindgen(js_name = handedCountsPtr)]
+    pub fn handed_counts_ptr(&mut self) -> *mut u32 {
+        self.handed.counts.as_mut_ptr()
+    }
+
+    /// How many of the handed-over colors have a count at `handedCountsPtr()`.
+    #[wasm_bindgen(getter, js_name = handedColors)]
+    pub fn handed_colors(&self) -> u32 {
+        self.handed.counts.len() as u32
+    }
+
+    /// Counts the first `pixels` pixels of the chunk; returns how many colors it handed over.
     pub fn add(&mut self, pixels: u32) -> u32 {
-        self.misses.clear();
+        self.handed.clear();
         let rgba = self.chunk.pixels(pixels);
-        self.histogram.add(rgba, &mut self.misses);
-        self.misses.len() as u32
+        self.histogram.add(rgba, &mut self.handed);
+        self.handed.keys.len() as u32
     }
 
     /// Takes the distinct colors, packed RGB, in order of first appearance.
     pub fn keys(&mut self) -> Vec<u32> {
+        self.histogram.finish();
         std::mem::take(&mut self.histogram.keys)
     }
 
     /// Takes the pixel count of each color in `keys()`.
     pub fn counts(&mut self) -> Vec<u32> {
+        self.histogram.finish();
         std::mem::take(&mut self.histogram.counts)
     }
 }

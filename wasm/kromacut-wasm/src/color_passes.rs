@@ -5,8 +5,8 @@
 //! Colors are packed as `r << 16 | g << 8 | b`. Both passes take RGBA bytes a chunk at a time, so
 //! the caller can copy pixels in, yield to the browser, and copy results out between chunks.
 //!
-//! WebAssembly memory never shrinks, so the tables are bounded: a histogram stops once it has seen
-//! `MAX_COLORS` colors and hands what it counted to JavaScript, which counts the rest of the image.
+//! WebAssembly memory never shrinks, so the tables are bounded: a histogram holds `MAX_COLORS`
+//! colors and hands the pixels of any others to JavaScript, counted per chunk, to count after them.
 //! A lookup holds up to `MAX_COLORS` colors, or up to `MAX_COMPACT_COLORS` when it replaces them
 //! with at most 256 distinct colors (as every quantizer's lookup does), in a table half the size.
 
@@ -49,6 +49,15 @@ impl ColorMap {
             bits += 1;
         }
         Self::with_bits(bits)
+    }
+
+    /// A map with no table, for one no longer used; it must not be read or written.
+    fn freed() -> Self {
+        Self {
+            slots: Vec::new(),
+            shift: 32,
+            len: 0,
+        }
     }
 
     fn with_bits(bits: u32) -> Self {
@@ -115,19 +124,105 @@ impl ColorMap {
     }
 }
 
+/// The most distinct colors `Handed` counts in one chunk: every color of a chunk of
+/// `COLOR_PASS_CHUNK_PIXELS` pixels in TypeScript.
+pub const HANDED_COLORS: usize = 1 << 18;
+/// Its table, at most half full: 4 MiB, allocated once a histogram is full.
+const HANDED_SLOTS: usize = HANDED_COLORS * 2;
+
+/// The pixels a full `Histogram` hands over from one chunk, counted by color: `keys[..counts.len()]`
+/// are distinct colors in order of first appearance in the chunk, with their pixel counts. Once
+/// `HANDED_COLORS` colors are counted, each pixel of any further color follows in `keys` on its
+/// own, counting once. Adding these to a JavaScript `Map` in that order adds each color where its
+/// first pixel would have.
+pub struct Handed {
+    pub keys: Vec<u32>,
+    pub counts: Vec<u32>,
+    /// Each slot holds a key in its low 24 bits, the chunk's `generation` in the next 8, and the
+    /// key's index in `counts` in the top 32. A slot from another generation is empty.
+    slots: Vec<u64>,
+    generation: u64,
+}
+
+impl Default for Handed {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Handed {
+    pub fn new() -> Self {
+        Self {
+            keys: Vec::new(),
+            counts: Vec::new(),
+            slots: Vec::new(),
+            generation: 0,
+        }
+    }
+
+    /// Starts a new chunk.
+    pub fn clear(&mut self) {
+        self.keys.clear();
+        self.counts.clear();
+        self.generation += 1;
+        if self.generation == 256 {
+            self.slots.fill(0);
+            self.generation = 1;
+        }
+    }
+
+    #[inline]
+    fn push(&mut self, key: u32) {
+        if self.slots.is_empty() {
+            self.slots = vec![0; HANDED_SLOTS];
+        }
+        let mask = HANDED_SLOTS - 1;
+        let mut i =
+            (key.wrapping_mul(0x9e37_79b1) >> (32 - HANDED_SLOTS.trailing_zeros())) as usize;
+        loop {
+            let slot = self.slots[i];
+            if (slot >> 24) & 0xff != self.generation {
+                let counted = self.counts.len();
+                if counted == self.keys.len() && counted < HANDED_COLORS {
+                    self.slots[i] =
+                        u64::from(key) | (self.generation << 24) | ((counted as u64) << 32);
+                    self.counts.push(1);
+                }
+                self.keys.push(key);
+                return;
+            }
+            if slot as u32 & 0xff_ffff == key {
+                self.counts[(slot >> 32) as usize] += 1;
+                return;
+            }
+            i = (i + 1) & mask;
+        }
+    }
+}
+
 /// Pixel counts of the distinct colors of every pixel that is not fully transparent, in order of
 /// first appearance: the order of a JavaScript `Map` filled while scanning the image.
 ///
 /// It holds the first `MAX_COLORS` colors. Once it is full, it goes on counting those, and hands
-/// every pixel of any other color to the caller instead, in pixel order. Every such color appears
-/// for the first time after all the colors held here, so a JavaScript `Map` that counts the
-/// handed-over pixels continues the same first-appearance order.
+/// the pixels of any other color to the caller instead, counted per chunk (see `Handed`). Every
+/// such color appears for the first time after all the colors held here, so a JavaScript `Map`
+/// that counts the handed-over pixels continues the same first-appearance order.
+///
+/// Once full, it finds a held color by its rank among the held colors instead of through `index`:
+/// a bit for each of the 2^24 colors (2 MiB) and the number of held colors before each word of
+/// bits (1 MiB) replace the 8 MiB of `index`, and a color that is not held costs one bit test.
 pub struct Histogram {
     index: ColorMap,
+    /// Once full, the bit of each color held.
+    held: Vec<u64>,
+    /// Once full, how many colors are held before each word of `held`.
+    ranks: Vec<u32>,
     pub keys: Vec<u32>,
+    /// The pixel count of `keys[i]` at `i`; once full until `finish`, of the held color of rank
+    /// `r` at `r`.
     pub counts: Vec<u32>,
     last_key: u32,
-    /// The index of `last_key`, or `MISS` for a color past the first `MAX_COLORS`.
+    /// The index in `counts` of `last_key`, or `MISS` for a color past the first `MAX_COLORS`.
     last_index: usize,
 }
 
@@ -143,6 +238,8 @@ impl Histogram {
     pub fn new() -> Self {
         Self {
             index: ColorMap::new(),
+            held: Vec::new(),
+            ranks: Vec::new(),
             keys: Vec::new(),
             counts: Vec::new(),
             last_key: EMPTY,
@@ -151,9 +248,9 @@ impl Histogram {
     }
 
     /// Counts the pixels of `rgba`, which continues the pixels added so far. A pixel whose color
-    /// is not among the first `MAX_COLORS` colors is not counted but pushed to `misses` (packed
-    /// RGB), for the caller to count.
-    pub fn add(&mut self, rgba: &[u8], misses: &mut Vec<u32>) {
+    /// is not among the first `MAX_COLORS` colors is not counted but added to `handed`, for the
+    /// caller to count.
+    pub fn add(&mut self, rgba: &[u8], handed: &mut Handed) {
         let pixels = rgba.as_chunks::<4>().0;
         let rest = if self.last_index == MISS || self.keys.len() == MAX_COLORS {
             pixels
@@ -163,7 +260,7 @@ impl Histogram {
                 None => return,
             }
         };
-        self.add_when_full(rest, misses);
+        self.add_when_full(rest, handed);
     }
 
     /// Counts pixels until one has a color past the first `MAX_COLORS`; returns its position.
@@ -198,22 +295,73 @@ impl Histogram {
         None
     }
 
+    /// The rank of a held color among the colors held.
+    #[inline]
+    fn rank(&self, key: u32) -> usize {
+        let word = (key >> 6) as usize;
+        let below = self.held[word] & ((1u64 << (key & 63)) - 1);
+        self.ranks[word] as usize + below.count_ones() as usize
+    }
+
+    /// Swaps `index` for the bits and ranks of the colors held, and orders `counts` by rank.
+    fn become_full(&mut self) {
+        // Freed first, so the rest can take its memory.
+        self.index = ColorMap::freed();
+        let mut held = vec![0u64; 1 << 18];
+        for &key in &self.keys {
+            held[(key >> 6) as usize] |= 1 << (key & 63);
+        }
+        let mut ranks = vec![0u32; 1 << 18];
+        let mut total = 0;
+        for (rank, bits) in ranks.iter_mut().zip(&held) {
+            *rank = total;
+            total += bits.count_ones();
+        }
+        self.held = held;
+        self.ranks = ranks;
+        let mut by_rank = vec![0u32; self.keys.len()];
+        for (&key, &count) in self.keys.iter().zip(&self.counts) {
+            by_rank[self.rank(key)] = count;
+        }
+        self.counts = by_rank;
+        self.last_key = EMPTY;
+    }
+
+    /// Puts `counts` back in the order of `keys`, once every pixel is added.
+    pub fn finish(&mut self) {
+        if self.held.is_empty() {
+            return;
+        }
+        let by_rank = std::mem::take(&mut self.counts);
+        self.counts = self
+            .keys
+            .iter()
+            .map(|&key| by_rank[self.rank(key)])
+            .collect();
+        self.held = Vec::new();
+        self.ranks = Vec::new();
+    }
+
     /// Counts pixels of the colors held, and hands over the others.
-    fn add_when_full(&mut self, pixels: &[[u8; 4]], misses: &mut Vec<u32>) {
+    fn add_when_full(&mut self, pixels: &[[u8; 4]], handed: &mut Handed) {
+        if self.held.is_empty() {
+            self.become_full();
+        }
         for px in pixels {
             if px[3] == 0 {
                 continue;
             }
             let key = pack(px);
             if key != self.last_key {
-                self.last_index = match self.index.get(key) {
-                    Some(i) => i as usize,
-                    None => MISS,
+                self.last_index = if self.held[(key >> 6) as usize] & (1 << (key & 63)) == 0 {
+                    MISS
+                } else {
+                    self.rank(key)
                 };
                 self.last_key = key;
             }
             if self.last_index == MISS {
-                misses.push(key);
+                handed.push(key);
             } else {
                 self.counts[self.last_index] += 1;
             }
@@ -451,10 +599,10 @@ mod tests {
     #[test]
     fn histogram_counts_in_first_appearance_order_and_skips_transparent() {
         let mut h = Histogram::new();
-        let mut misses = Vec::new();
-        h.add(&[1, 2, 3, 255, 9, 9, 9, 0, 4, 5, 6, 10], &mut misses);
-        h.add(&[1, 2, 3, 1, 4, 5, 6, 255, 1, 2, 3, 255], &mut misses);
-        assert!(misses.is_empty());
+        let mut handed = Handed::new();
+        h.add(&[1, 2, 3, 255, 9, 9, 9, 0, 4, 5, 6, 10], &mut handed);
+        h.add(&[1, 2, 3, 1, 4, 5, 6, 255, 1, 2, 3, 255], &mut handed);
+        assert!(handed.keys.is_empty());
         assert_eq!(h.keys, vec![0x010203, 0x040506]);
         assert_eq!(h.counts, vec![3, 2]);
     }
@@ -468,7 +616,7 @@ mod tests {
                 let k = i * 3301 % 0x100_0000;
                 rgba.extend_from_slice(&[(k >> 16) as u8, (k >> 8) as u8, k as u8, 255]);
             }
-            h.add(&rgba, &mut Vec::new());
+            h.add(&rgba, &mut Handed::new());
             rgba.clear();
             assert_eq!(h.keys.len(), 5000);
             assert!(h.counts.iter().all(|&c| c == round + 1));
@@ -479,28 +627,148 @@ mod tests {
     #[test]
     fn histogram_hands_over_colors_past_max_colors() {
         let mut h = Histogram::new();
-        let mut misses = Vec::new();
+        let mut handed = Handed::new();
         let mut rgba = Vec::with_capacity(MAX_COLORS * 4);
         for k in 0..MAX_COLORS as u32 {
             rgba.extend_from_slice(&[(k >> 16) as u8, (k >> 8) as u8, k as u8, 255]);
         }
-        h.add(&rgba, &mut misses);
+        h.add(&rgba, &mut handed);
         assert_eq!(h.keys.len(), MAX_COLORS);
-        assert!(misses.is_empty());
-        // Held colors still count; every pixel of another color is handed over, transparent
-        // pixels are skipped, and a repeated color is handed over each time.
+        assert!(handed.keys.is_empty());
+        // Held colors still count; the pixels of other colors are handed over, counted by color
+        // in order of first appearance, and transparent pixels are skipped.
+        handed.clear();
         h.add(
             &[
                 1, 0, 0, 255, 0, 0, 0, 0, 0xff, 0xff, 0xff, 255, 0xff, 0xff, 0xff, 9, 0, 0, 0, 255,
                 0xfe, 0xff, 0xff, 255, 0xff, 0xff, 0xff, 255,
             ],
-            &mut misses,
+            &mut handed,
         );
-        assert_eq!(misses, vec![0xff_ffff, 0xff_ffff, 0xfe_ffff, 0xff_ffff]);
+        assert_eq!(handed.keys, vec![0xff_ffff, 0xfe_ffff]);
+        assert_eq!(handed.counts, vec![3, 1]);
+        h.finish();
         assert_eq!(h.keys.len(), MAX_COLORS);
         assert_eq!(h.counts[0], 2);
         assert_eq!(h.counts[0x010000], 2);
         assert_eq!(h.counts[1], 1);
+    }
+
+    /// The colors and counts of `handed` in the order a JavaScript `Map` would hold them.
+    fn handed_map(handed: &Handed) -> Vec<(u32, u32)> {
+        let mut map: Vec<(u32, u32)> = Vec::new();
+        let mut index: std::collections::HashMap<u32, usize> = std::collections::HashMap::new();
+        for (i, &key) in handed.keys.iter().enumerate() {
+            let count = handed.counts.get(i).copied().unwrap_or(1);
+            match index.get(&key) {
+                Some(&at) => map[at].1 += count,
+                None => {
+                    index.insert(key, map.len());
+                    map.push((key, count));
+                }
+            }
+        }
+        map
+    }
+
+    /// Counts `keys` in order of first appearance, as a JavaScript `Map` would.
+    fn counted(keys: &[u32]) -> Vec<(u32, u32)> {
+        let mut map: Vec<(u32, u32)> = Vec::new();
+        let mut index: std::collections::HashMap<u32, usize> = std::collections::HashMap::new();
+        for &key in keys {
+            match index.get(&key) {
+                Some(&at) => map[at].1 += 1,
+                None => {
+                    index.insert(key, map.len());
+                    map.push((key, 1));
+                }
+            }
+        }
+        map
+    }
+
+    /// A full histogram of the colors below `MAX_COLORS`, in a scrambled order, so their ranks
+    /// differ from their order of first appearance.
+    fn full_histogram() -> Histogram {
+        let mut h = Histogram::new();
+        let mut rgba = Vec::with_capacity(MAX_COLORS * 4);
+        for i in 0..MAX_COLORS as u32 {
+            let k = i.wrapping_mul(7919) % MAX_COLORS as u32;
+            rgba.extend_from_slice(&[(k >> 16) as u8, (k >> 8) as u8, k as u8, 255]);
+        }
+        h.add(&rgba, &mut Handed::new());
+        h
+    }
+
+    fn rgba_of(keys: &[u32]) -> Vec<u8> {
+        keys.iter()
+            .flat_map(|&k| [(k >> 16) as u8, (k >> 8) as u8, k as u8, 255])
+            .collect()
+    }
+
+    #[test]
+    fn handed_colors_past_the_table_follow_one_pixel_at_a_time() {
+        let mut h = full_histogram();
+        let mut handed = Handed::new();
+        // More colors than the table holds, each repeated, with held colors in between.
+        let mut keys = Vec::new();
+        for i in 0..(HANDED_COLORS as u32 + 500) {
+            let key = 0x80_0000 + (i * 7919) % 0x7f_ffff;
+            keys.extend([key, (i * 31) % MAX_COLORS as u32, key]);
+        }
+        keys.extend([0x80_0000, 0xff_fffe, 0xff_fffe]);
+        let misses: Vec<u32> = keys
+            .iter()
+            .copied()
+            .filter(|&k| k >= MAX_COLORS as u32)
+            .collect();
+        handed.clear();
+        h.add(&rgba_of(&keys), &mut handed);
+        assert_eq!(handed.counts.len(), HANDED_COLORS);
+        assert!(handed.keys.len() > HANDED_COLORS);
+        assert_eq!(handed_map(&handed), counted(&misses));
+    }
+
+    #[test]
+    fn handed_colors_are_counted_per_chunk_across_many_chunks() {
+        let mut h = full_histogram();
+        let mut handed = Handed::new();
+        let mut held = vec![1u32; MAX_COLORS];
+        let mut state = 0x2545_f491u32;
+        // More chunks than the table's generations, so it is reset on the way.
+        for chunk in 0..600u32 {
+            let keys: Vec<u32> = (0..64)
+                .map(|_| {
+                    state ^= state << 13;
+                    state ^= state >> 17;
+                    state ^= state << 5;
+                    if state.is_multiple_of(3) {
+                        state % MAX_COLORS as u32
+                    } else {
+                        0x80_0000 + state.wrapping_add(chunk) % 40
+                    }
+                })
+                .collect();
+            let misses: Vec<u32> = keys
+                .iter()
+                .copied()
+                .filter(|&k| k >= MAX_COLORS as u32)
+                .collect();
+            for &k in keys.iter().filter(|&&k| k < MAX_COLORS as u32) {
+                held[k as usize] += 1;
+            }
+            handed.clear();
+            h.add(&rgba_of(&keys), &mut handed);
+            assert_eq!(handed.keys.len(), handed.counts.len());
+            assert_eq!(handed_map(&handed), counted(&misses), "chunk {chunk}");
+        }
+        // The held colors keep their order of first appearance, with every pixel counted.
+        h.finish();
+        assert_eq!(h.keys.len(), MAX_COLORS);
+        for (i, (&key, &count)) in h.keys.iter().zip(&h.counts).enumerate() {
+            assert_eq!(key, (i as u32).wrapping_mul(7919) % MAX_COLORS as u32);
+            assert_eq!(count, held[key as usize], "color {key:#x}");
+        }
     }
 
     #[test]
