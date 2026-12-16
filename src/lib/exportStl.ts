@@ -1,8 +1,10 @@
-// Binary STL exporter for three.js objects (Kromacut)
-// Exports the object's geometry (respecting world transforms) into a binary STL Blob.
-// Merges all Mesh descendants into a single STL file.
+// Binary STL exporter (Kromacut)
+// Writes a model's meshes (respecting their world transforms) into one binary STL Blob.
 import * as THREE from 'three';
 import type { SmoothMeshingStrength } from '../types/index.ts';
+import type { ExportMesh, ExportModel } from '../types/modelMesh.ts';
+import { applyMatrix4ToPoint, IDENTITY_MATRIX, matricesEqual, meshMatrix } from './exportMesh.ts';
+import { exportModelFromObject } from './exportObjectModel.ts';
 import { buildHeightfieldTriangles, repairHeightfieldCornerContacts } from './heightfieldMesh.ts';
 import { STL_TRIANGLE_BYTES, writeStlHeader, writeStlTriangle } from './binaryStl.ts';
 import { buildSmoothReliefSolid, reliefLevelCounts } from './smoothRelief.ts';
@@ -24,7 +26,7 @@ type ExportGeometrySource = {
 };
 
 /** Flat surfaces of the compact STL: polygon faces, or rectangles in the fallback mesher. */
-type CompactStlStats = {
+export type CompactStlStats = {
     mode: 'heightfield';
     topQuads: number;
     bottomQuads: number;
@@ -39,7 +41,8 @@ type CompactHeightfieldResult = {
     stats: CompactStlStats;
 };
 
-function publishStlStats(stats: CompactStlStats) {
+/** Hands the compact STL's face counts to end-to-end tests, when a test page asks for them. */
+export function publishStlStats(stats: CompactStlStats) {
     const target = globalThis as typeof globalThis & {
         __KROMACUT_E2E?: { lastStlExport?: CompactStlStats };
     };
@@ -49,14 +52,14 @@ function publishStlStats(stats: CompactStlStats) {
     }
 }
 
-function getKromacutExportGeometry(geometry: THREE.BufferGeometry): ExportGeometrySource | null {
-    const source = geometry.userData?.kromacutExportGeometry as ExportGeometrySource | undefined;
-    if (!source?.positions || !source.indices) return null;
+/** Kromacut's own export geometry (positions, indices and layer data), or null for a plain one. */
+function getKromacutExportGeometry(mesh: ExportMesh): ExportGeometrySource | null {
+    if (mesh.attribute || !mesh.positions || !mesh.indices) return null;
     return {
-        ...source,
-        positions: source.positions,
-        indices: source.indices,
-        itemSize: source.itemSize ?? 3,
+        ...mesh.layer,
+        positions: mesh.positions,
+        indices: mesh.indices,
+        itemSize: mesh.itemSize ?? 3,
     };
 }
 
@@ -64,14 +67,13 @@ function readTransformedPosition(
     positions: ArrayLike<number>,
     itemSize: number,
     vertexIndex: number,
-    matrix: THREE.Matrix4,
+    e: ArrayLike<number>,
     out: Float64Array
 ) {
     const offset = vertexIndex * itemSize;
     const x = positions[offset];
     const y = positions[offset + 1];
     const z = positions[offset + 2];
-    const e = matrix.elements;
 
     out[0] = e[0] * x + e[4] * y + e[8] * z + e[12];
     out[1] = e[1] * x + e[5] * y + e[9] * z + e[13];
@@ -88,8 +90,6 @@ function fromHeightUnits(value: number) {
     return value / HEIGHT_UNIT_SCALE;
 }
 
-const identity = new THREE.Matrix4();
-
 /**
  * Smoothed relief layers are closed slabs stacked on each other. Written one after another they
  * would leave a pair of opposite caps on every interface, so the STL is one stepped solid over
@@ -97,11 +97,11 @@ const identity = new THREE.Matrix4();
  * relief layer of one stack.
  */
 async function buildSmoothReliefStlSolid(
-    meshes: THREE.Mesh[],
+    meshes: ExportMesh[],
     onProgress?: (fraction: number) => void
 ): Promise<{
     mesh: { positions: ArrayLike<number>; indices: ArrayLike<number> };
-    matrix: THREE.Matrix4;
+    matrix: ArrayLike<number>;
 } | null> {
     const layers: Array<{
         mask: ArrayLike<number | boolean>;
@@ -110,9 +110,9 @@ async function buildSmoothReliefStlSolid(
     }> = [];
     let shape: { width: number; height: number; pixelSize: number } | undefined;
     let strength: SmoothMeshingStrength | undefined;
-    const matrix = meshes[0]?.matrixWorld;
+    const matrix = meshMatrix(meshes[0]?.matrix);
     for (const mesh of meshes) {
-        const source = getKromacutExportGeometry(mesh.geometry);
+        const source = getKromacutExportGeometry(mesh);
         if (
             !source?.smoothReliefStrength ||
             source.smoothReliefStrength === 'none' ||
@@ -125,7 +125,7 @@ async function buildSmoothReliefStlSolid(
             !Number.isFinite(source.topZ) ||
             !Number.isFinite(source.baseZ) ||
             source.activePixels.length !== source.width * source.height ||
-            !mesh.matrixWorld.equals(matrix)
+            !matricesEqual(meshMatrix(mesh.matrix), matrix)
         ) {
             return null;
         }
@@ -170,7 +170,7 @@ async function buildSmoothReliefStlSolid(
                 onProgress: (progress) => onProgress?.(progress.progress),
             }
         );
-        return { mesh, matrix: matrix.clone() };
+        return { mesh, matrix: Array.from(matrix) };
     } catch (error) {
         // A solid the mesher cannot build safely still exports as the layers did before.
         console.warn('Smoothed relief STL solid failed; writing the layers instead', error);
@@ -178,7 +178,7 @@ async function buildSmoothReliefStlSolid(
     }
 }
 
-function buildKromacutHeightfieldQuads(meshes: THREE.Mesh[]): CompactHeightfieldResult | null {
+function buildKromacutHeightfieldQuads(meshes: ExportMesh[]): CompactHeightfieldResult | null {
     const layerSources: Required<
         Pick<ExportGeometrySource, 'activePixels' | 'width' | 'height' | 'pixelSize' | 'topZ'>
     >[] = [];
@@ -187,7 +187,7 @@ function buildKromacutHeightfieldQuads(meshes: THREE.Mesh[]): CompactHeightfield
     let pixelSize = 0;
 
     for (const mesh of meshes) {
-        const source = getKromacutExportGeometry(mesh.geometry);
+        const source = getKromacutExportGeometry(mesh);
 
         if (
             source?.compactHeightfield === false ||
@@ -196,7 +196,7 @@ function buildKromacutHeightfieldQuads(meshes: THREE.Mesh[]): CompactHeightfield
             source.height === undefined ||
             source.pixelSize === undefined ||
             source.topZ === undefined ||
-            !mesh.matrixWorld.equals(identity)
+            !matricesEqual(meshMatrix(mesh.matrix), IDENTITY_MATRIX)
         ) {
             return null;
         }
@@ -582,29 +582,35 @@ async function exportTrianglesToStlBlob(
     return new Blob(parts, { type: 'model/stl' });
 }
 
+export interface StlExportOptions {
+    /** Receives the compact STL's face counts; without it they go to end-to-end test pages. */
+    onStats?: (stats: CompactStlStats) => void;
+}
+
+/** Writes a three.js object tree: see {@link exportModelFromObject} and {@link exportModelToStlBlob}. */
 export async function exportObjectToStlBlob(
     root: THREE.Object3D,
     reportProgress?: (p: number) => void
 ): Promise<Blob> {
-    let onProgress = reportProgress;
-    // 1. Collect all generated meshes. Preview range controls may hide layers in the scene,
-    // but exports must still include every generated physical layer.
-    const meshes: THREE.Mesh[] = [];
-    root.updateMatrixWorld(true);
-    root.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-            const m = obj as THREE.Mesh;
-            if (m.geometry) {
-                meshes.push(m);
-            }
-        }
-    });
+    return exportModelToStlBlob(exportModelFromObject(root), reportProgress);
+}
 
+/**
+ * Writes every mesh of a model into one binary STL. Relief layers become one compact
+ * heightfield solid, or one smoothed solid (#111); other meshes are written as they are.
+ */
+export async function exportModelToStlBlob(
+    model: Pick<ExportModel, 'meshes'>,
+    reportProgress?: (p: number) => void,
+    options: StlExportOptions = {}
+): Promise<Blob> {
+    let onProgress = reportProgress;
+    const meshes = model.meshes;
     if (meshes.length === 0) throw new Error('No meshes found to export');
 
     const compactHeightfield = buildKromacutHeightfieldQuads(meshes);
     if (compactHeightfield) {
-        publishStlStats(compactHeightfield.stats);
+        (options.onStats ?? publishStlStats)(compactHeightfield.stats);
         return exportCompactTrianglesToStlBlob(compactHeightfield.triangles, onProgress);
     }
 
@@ -621,13 +627,16 @@ export async function exportObjectToStlBlob(
     if (smoothRelief) {
         const { mesh, matrix } = smoothRelief;
         const { positions, indices } = mesh;
-        const point = new THREE.Vector3();
         const transformed = new Float64Array(positions.length);
         for (let i = 0; i < positions.length; i += 3) {
-            point.set(positions[i], positions[i + 1], positions[i + 2]).applyMatrix4(matrix);
-            transformed[i] = point.x;
-            transformed[i + 1] = point.y;
-            transformed[i + 2] = point.z;
+            applyMatrix4ToPoint(
+                matrix,
+                positions[i],
+                positions[i + 1],
+                positions[i + 2],
+                transformed,
+                i
+            );
         }
         return exportTrianglesToStlBlob(
             indices.length / 3,
@@ -657,31 +666,21 @@ export async function exportObjectToStlBlob(
     // 2. Count triangles for the STL header.
     let totalTris = 0;
     for (const mesh of meshes) {
-        const geom = mesh.geometry;
-        const source = getKromacutExportGeometry(geom);
-        if (source?.indices) {
-            totalTris += Math.floor(source.indices.length / 3);
-        } else if (geom.index) {
-            totalTris += Math.floor(geom.index.count / 3);
-        } else if (geom.attributes.position) {
-            totalTris += Math.floor(geom.attributes.position.count / 3);
+        if (mesh.indices) {
+            totalTris += Math.floor(mesh.indices.length / 3);
+        } else if (mesh.positions) {
+            totalTris += Math.floor(mesh.positions.length / 3 / 3);
         }
     }
 
     return exportTrianglesToStlBlob(totalTris, onProgress, async (writeTriangle) => {
-        const vA = new THREE.Vector3(),
-            vB = new THREE.Vector3(),
-            vC = new THREE.Vector3();
         const fastA = new Float64Array(3),
             fastB = new Float64Array(3),
             fastC = new Float64Array(3);
         // 3. Write triangles
         for (const mesh of meshes) {
-            const geom = mesh.geometry;
-            const pos = geom.getAttribute('position');
-            const index = geom.getIndex();
-            const matrix = mesh.matrixWorld;
-            const source = getKromacutExportGeometry(geom);
+            const matrix = meshMatrix(mesh.matrix);
+            const source = getKromacutExportGeometry(mesh);
 
             if (source?.indices) {
                 const positions = source.positions;
@@ -712,18 +711,33 @@ export async function exportObjectToStlBlob(
                 continue;
             }
 
-            const count = index ? index.count : pos.count;
+            // A plain geometry, read through its attributes as three.js would.
+            const pos = mesh.positions ?? [];
+            const index = mesh.indices;
+            const count = index ? index.length : Math.floor(pos.length / 3);
+            const read = (vertex: number, out: Float64Array) => {
+                const offset = vertex * 3;
+                applyMatrix4ToPoint(matrix, pos[offset], pos[offset + 1], pos[offset + 2], out);
+            };
 
             for (let i = 0; i < count; i += 3) {
-                const a = index ? index.getX(i) : i;
-                const b = index ? index.getX(i + 1) : i + 1;
-                const c = index ? index.getX(i + 2) : i + 2;
-                // Get vertices and transform to world space
-                vA.fromBufferAttribute(pos, a).applyMatrix4(matrix);
-                vB.fromBufferAttribute(pos, b).applyMatrix4(matrix);
-                vC.fromBufferAttribute(pos, c).applyMatrix4(matrix);
+                read(index ? index[i] : i, fastA);
+                read(index ? index[i + 1] : i + 1, fastB);
+                read(index ? index[i + 2] : i + 2, fastC);
 
-                if (writeTriangle(vA.x, vA.y, vA.z, vB.x, vB.y, vB.z, vC.x, vC.y, vC.z)) {
+                if (
+                    writeTriangle(
+                        fastA[0],
+                        fastA[1],
+                        fastA[2],
+                        fastB[0],
+                        fastB[1],
+                        fastB[2],
+                        fastC[0],
+                        fastC[1],
+                        fastC[2]
+                    )
+                ) {
                     await new Promise((r) => setTimeout(r, 0));
                 }
             }

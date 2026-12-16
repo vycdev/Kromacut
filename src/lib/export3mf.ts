@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import type { ExportMesh, ExportModel } from '../types/modelMesh.ts';
 import { MINIMAL_PROJECT_SETTINGS, KROMACUT_CONFIG } from './slicerDefaults.ts';
 import { applyMultiHeadProjectSettings, customGcodePerLayerXml } from './multiHeadSlicerSettings.ts';
 import {
@@ -21,20 +21,18 @@ import {
     type RgbaPixels,
     type RgbaRowSource,
 } from './png.ts';
+import { applyMatrix4ToPoint, meshMatrix } from './exportMesh.ts';
+import { exportModelFromObject } from './exportObjectModel.ts';
+import type * as THREE from 'three';
 import type { SmoothMeshingStrength } from '../types';
 
-/**
- * Physical head (1-based) for a mesh on a multi-head printer, if it has one.
- * Multi-head image builds set `nozzleIndex` (their meshers also keep their own
- * vertex indexing); calibration prints set `kromacutHeadIndex`, which only picks
- * the head and leaves vertex welding unchanged.
- */
-function meshHeadIndex(mesh: THREE.Object3D): number | null {
-    const { nozzleIndex, kromacutHeadIndex } = mesh.userData ?? {};
-    if (typeof nozzleIndex === 'number') return nozzleIndex;
-    if (typeof kromacutHeadIndex === 'number') return kromacutHeadIndex;
-    return null;
-}
+export {
+    KROMACUT_BUILD_EXPORT_MESHES,
+    KROMACUT_LOAD_EXPORT_GEOMETRY,
+    KROMACUT_SOURCE_IMAGE,
+    type BuildExportMeshes,
+    type LoadExportGeometry,
+} from './exportObjectModel.ts';
 
 export interface Export3MFOptions {
     layerHeight?: number;
@@ -71,14 +69,11 @@ export interface Export3MFOptions {
      * package and plate thumbnails. Pixels are read a band of rows at a time,
      * once for the thumbnails before the model is written and once for the
      * full image after it, so a full-size copy is never held. Omitted, the
-     * root's {@link KROMACUT_SOURCE_IMAGE} source is used, if it has one;
+     * model's source image is used, if it has one;
      * `null` leaves the image out.
      */
     sourceImage?: RgbaPixels | null;
 }
-
-/** Root `userData` key for the {@link RgbaRowSource} of the image the model was built from. */
-export const KROMACUT_SOURCE_IMAGE = 'kromacutSourceImage';
 
 /**
  * The full-size build image, a lossless PNG a later import could restore. It
@@ -123,12 +118,11 @@ const BAMBU_COVER_SMALL_RELATIONSHIP =
 
 /** The image is extra: one that can't be read is left out instead of failing the export. */
 function sourceImageRows(
-    root: THREE.Object3D,
+    model: ExportModel,
     option: Export3MFOptions['sourceImage']
 ): RgbaRowSource | null {
     if (option === null) return null;
-    const pixels =
-        option ?? (root.userData as Record<string, unknown> | undefined)?.[KROMACUT_SOURCE_IMAGE];
+    const pixels = option ?? model.sourceImage;
     if (pixels == null) return null;
     const source = toRowSource(pixels);
     if (!source) console.warn('3MF export: ignoring a source image that is not RGBA pixels');
@@ -162,64 +156,15 @@ type TriangleIndexChunk = {
     length: number;
 };
 
-type ExportGeometrySource = {
-    positions: ArrayLike<number>;
-    indices?: ArrayLike<number>;
-    itemSize?: number;
-};
-
 /**
- * Root `userData` key for a function that returns the meshes to export in
- * place of the root's own preview meshes, in the root's local coordinates.
- * Slab layouts preview one part per color class but export merged slabs.
- * The function reports how far it has got, from 0 to 1.
- */
-export const KROMACUT_BUILD_EXPORT_MESHES = 'kromacutBuildExportMeshes';
-export type BuildExportMeshes = (onProgress?: (fraction: number) => void) => Promise<THREE.Mesh[]>;
-
-/**
- * Mesh `userData` key for a function that makes the mesh's export geometry
- * when its object is written, reporting progress from 0 to 1. The geometry is
- * dropped once written, so only one such mesh is in memory at a time. These
- * meshes need `kromacutFilamentHex`.
- */
-export const KROMACUT_LOAD_EXPORT_GEOMETRY = 'kromacutLoadExportGeometry';
-export type LoadExportGeometry = (
-    onProgress?: (fraction: number) => void
-) => Promise<{ positions: ArrayLike<number>; indices: ArrayLike<number> }>;
-
-function exportGeometryLoader(mesh: THREE.Mesh): LoadExportGeometry | undefined {
-    const load = (mesh.userData as Record<string, unknown> | undefined)?.[
-        KROMACUT_LOAD_EXPORT_GEOMETRY
-    ];
-    return typeof load === 'function' ? (load as LoadExportGeometry) : undefined;
-}
-
-/**
- * Meshes tagged with the same `userData.kromacutExportGroup` key are merged
- * into a single 3MF object (used by Flat Paint to export one object per
- * physical filament). Untagged meshes keep the one-object-per-mesh behavior.
+ * Meshes with the same `exportGroup` are merged into a single 3MF object (used by Flat Paint to
+ * export one object per physical filament). Ungrouped meshes keep one object per mesh.
  */
 interface ExportMeshGroup {
-    meshes: THREE.Mesh[];
+    meshes: ExportMesh[];
     overrideHex?: string;
     materialKey?: string;
     partName?: string;
-}
-
-function getKromacutExportGeometry(geometry: THREE.BufferGeometry): ExportGeometrySource | null {
-    const source = geometry.userData?.kromacutExportGeometry as ExportGeometrySource | undefined;
-    if (!source?.positions || !source.indices) return null;
-    return {
-        positions: source.positions,
-        indices: source.indices,
-        itemSize: source.itemSize ?? 3,
-    };
-}
-
-function readMeshUserDataString(mesh: THREE.Mesh, key: string): string | undefined {
-    const value = (mesh.userData as Record<string, unknown> | undefined)?.[key];
-    return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
 function generateUUID() {
@@ -230,8 +175,17 @@ function generateUUID() {
     });
 }
 
+/** Writes a three.js object tree: see {@link exportModelFromObject} and {@link exportModelTo3MFBlob}. */
 export async function exportObjectTo3MFBlob(
     root: THREE.Object3D,
+    options?: Export3MFOptions
+): Promise<Blob> {
+    return exportModelTo3MFBlob(exportModelFromObject(root), options);
+}
+
+/** Writes a model as a 3MF package: one object per mesh or export group, plus slicer settings. */
+export async function exportModelTo3MFBlob(
+    model: ExportModel,
     options?: Export3MFOptions
 ): Promise<Blob> {
     const metadataFiles = options?.metadataFiles ?? [];
@@ -259,7 +213,7 @@ export async function exportObjectTo3MFBlob(
     // The thumbnails are made now, because the package relationships that
     // point at them come first; the full image is read again at the end. An
     // image that can't be read for the thumbnails is left out altogether.
-    const imageRows = sourceImageRows(root, options?.sourceImage);
+    const imageRows = sourceImageRows(model, options?.sourceImage);
     const thumbnails = await makeThumbnails(imageRows);
 
     // [Content_Types].xml
@@ -304,35 +258,14 @@ ${thumbnailRels}</Relationships>`;
         onProgress?.(clampProgress(value));
     };
 
-    // Collect generated meshes. Preview range controls may hide layers in the scene,
-    // but exports must still include every generated physical layer.
-    const meshes: THREE.Mesh[] = [];
-    root.updateMatrixWorld(true);
-    const buildExportMeshes = (root.userData as Record<string, unknown> | undefined)?.[
-        KROMACUT_BUILD_EXPORT_MESHES
-    ];
-    const buildsExportMeshes = typeof buildExportMeshes === 'function';
-    if (buildsExportMeshes) {
-        // The model supplies its own export geometry, placed like its preview.
-        const holder = new THREE.Group();
-        holder.matrixAutoUpdate = false;
-        holder.matrix.copy(root.matrixWorld);
-        const built = await (buildExportMeshes as BuildExportMeshes)((fraction) =>
-            reportProgress(exportBuildProgress(fraction))
-        );
-        for (const mesh of built) holder.add(mesh);
-        holder.updateMatrixWorld(true);
-        meshes.push(...(holder.children as THREE.Mesh[]));
-    } else {
-        root.traverse((obj) => {
-            if ((obj as THREE.Mesh).isMesh) {
-                const m = obj as THREE.Mesh;
-                if (m.geometry) {
-                    meshes.push(m);
-                }
-            }
-        });
-    }
+    // The model's meshes include every generated physical layer, even ones
+    // preview range controls hide. A model may supply its own export geometry.
+    const buildsExportMeshes = !!model.buildExportMeshes;
+    const meshes: ExportMesh[] = model.buildExportMeshes
+        ? await model.buildExportMeshes((fraction) =>
+              reportProgress(exportBuildProgress(fraction))
+          )
+        : model.meshes;
 
     if (meshes.length === 0) throw new Error('No meshes to export');
 
@@ -341,10 +274,10 @@ ${thumbnailRels}</Relationships>`;
     const groupByKey = new Map<string, ExportMeshGroup>();
 
     meshes.forEach((mesh, meshIndex) => {
-        const groupKey = readMeshUserDataString(mesh, 'kromacutExportGroup');
-        const meshHex = readMeshUserDataString(mesh, 'kromacutFilamentHex');
-        const materialKey = readMeshUserDataString(mesh, 'kromacutMaterialKey');
-        const meshName = readMeshUserDataString(mesh, 'kromacutPartName');
+        const groupKey = mesh.exportGroup || undefined;
+        const meshHex = mesh.filamentHex || undefined;
+        const materialKey = mesh.materialKey || undefined;
+        const meshName = mesh.partName || undefined;
 
         if (groupKey) {
             if (!meshHex) {
@@ -387,16 +320,16 @@ ${thumbnailRels}</Relationships>`;
         return normalized ? normalized.slice(1) : null;
     };
 
+    // A mesh without a filament color takes its material's color.
+    const groupHex = (mesh: ExportMesh, overrideHex?: string): string =>
+        overrideHex ? normalizeHex(overrideHex) || 'FFFFFF' : (mesh.materialHex ?? 'FFFFFF');
+
     const getMaterialIndex = (
-        material: THREE.Material | THREE.Material[],
+        mesh: ExportMesh,
         overrideHex?: string,
         materialKey?: string
     ): number => {
-        const mat = Array.isArray(material) ? material[0] : material;
-        let hex = normalizeHex(overrideHex) || 'FFFFFF';
-        if (!overrideHex && 'color' in mat && (mat as THREE.MeshStandardMaterial).color) {
-            hex = (mat as THREE.MeshStandardMaterial).color.getHexString().toUpperCase();
-        }
+        const hex = groupHex(mesh, overrideHex);
         const mapKey = materialKey ? `${materialKey}:${hex}` : hex;
         if (!colorMap.has(mapKey)) {
             colorMap.set(mapKey, colors.length);
@@ -412,19 +345,11 @@ ${thumbnailRels}</Relationships>`;
     // per the Kromacut filament-swap instructions).
     const nozzleRepColor = new Map<number, string>(); // nozzle (1-based) -> RRGGBB
     for (const group of groups) {
-        getMaterialIndex(group.meshes[0].material, group.overrideHex, group.materialKey);
+        getMaterialIndex(group.meshes[0], group.overrideHex, group.materialKey);
         if (options?.extruderCount) {
-            const ni = meshHeadIndex(group.meshes[0]);
-            if (ni !== null && !nozzleRepColor.has(ni)) {
-                const overrideHex = group.overrideHex;
-                const mat = Array.isArray(group.meshes[0].material)
-                    ? group.meshes[0].material[0]
-                    : group.meshes[0].material;
-                let hex = normalizeHex(overrideHex) || 'FFFFFF';
-                if (!overrideHex && 'color' in mat && (mat as THREE.MeshStandardMaterial).color) {
-                    hex = (mat as THREE.MeshStandardMaterial).color.getHexString().toUpperCase();
-                }
-                nozzleRepColor.set(ni, hex);
+            const ni = group.meshes[0].headIndex;
+            if (ni !== undefined && !nozzleRepColor.has(ni)) {
+                nozzleRepColor.set(ni, groupHex(group.meshes[0], group.overrideHex));
             }
         }
     }
@@ -501,8 +426,8 @@ ${thumbnailRels}</Relationships>`;
     const toCoordUnits = (n: number) => Math.round(n * COORD_SCALE);
     const formatCoord = (units: number) => (units / COORD_SCALE).toString();
 
-    // Vector helper
-    const v = new THREE.Vector3();
+    // Transformed attribute vertex
+    const v = new Float64Array(3);
 
     // Store IDs of generated mesh objects to group them later
     const componentIds: number[] = [];
@@ -561,21 +486,16 @@ ${thumbnailRels}</Relationships>`;
     for (let i = 0; i < groups.length; i++) {
         const group = groups[i];
         const overrideHex = group.overrideHex;
-        const matIdx = getMaterialIndex(group.meshes[0].material, overrideHex, group.materialKey);
+        const matIdx = getMaterialIndex(group.meshes[0], overrideHex, group.materialKey);
         const objectId = nextId++;
         componentIds.push(objectId);
 
-        let hex = normalizeHex(overrideHex) || 'FFFFFF';
-        const firstMaterial = group.meshes[0].material;
-        const firstMat = Array.isArray(firstMaterial) ? firstMaterial[0] : firstMaterial;
-        if (!overrideHex && 'color' in firstMat && (firstMat as THREE.MeshStandardMaterial).color) {
-            hex = (firstMat as THREE.MeshStandardMaterial).color.getHexString().toUpperCase();
-        }
+        const hex = groupHex(group.meshes[0], overrideHex);
         const objectName = group.partName ?? `Layer ${i + 1} (#${hex})`;
         // Use nozzle index from userData when present (multi-head: set by ThreeDView
         // from the DP nozzle-assignment result).  Fall back to color-order index for
         // single-head and spatial-variance paths.
-        const rawNozzle = meshHeadIndex(group.meshes[0]) ?? matIdx + 1;
+        const rawNozzle = group.meshes[0].headIndex ?? matIdx + 1;
         // In multi-head mode clamp to [1, N] — a part referencing nozzle > N would
         // cause an out-of-bounds vector access in OrcaSlicer.
         const nozzleIdx = N >= 2 ? Math.max(1, Math.min(rawNozzle, N)) : rawNozzle;
@@ -586,7 +506,7 @@ ${thumbnailRels}</Relationships>`;
         });
 
         const writeMeshGroupObject = async (
-            groupMeshes: THREE.Mesh[],
+            groupMeshes: ExportMesh[],
             meshObjectId: number,
             meshName: string,
             progressStart: number,
@@ -599,7 +519,7 @@ ${thumbnailRels}</Relationships>`;
             const phaseProgress = (value: number) =>
                 progressInSpan(progressStart, progressSpan, value);
             // Geometry made at export takes about as long as writing it.
-            const LOAD_SHARE = groupMeshes.some((mesh) => exportGeometryLoader(mesh)) ? 0.5 : 0;
+            const LOAD_SHARE = groupMeshes.some((mesh) => mesh.loadGeometry) ? 0.5 : 0;
             const writePhase = (value: number) =>
                 phaseProgress(LOAD_SHARE + (1 - LOAD_SHARE) * value);
             const COLLECT_START = phaseProgress(0);
@@ -679,12 +599,9 @@ ${thumbnailRels}</Relationships>`;
 
             for (let memberIdx = 0; memberIdx < memberCount; memberIdx++) {
                 const mesh = groupMeshes[memberIdx];
-                const geom = mesh.geometry;
-                const pos = geom.getAttribute('position');
-                const index = geom.getIndex();
                 const memberStart = COLLECT_START + (collectSpan * memberIdx) / memberCount;
                 // A member made at export loads in the first part of its span.
-                const load = exportGeometryLoader(mesh);
+                const load = mesh.loadGeometry;
                 const memberLoadSpan = load ? (LOAD_SHARE * progressSpan) / memberCount : 0;
                 const memberCollectStart = memberStart + memberLoadSpan;
                 const memberCollectSpan = collectSpan / memberCount - memberLoadSpan;
@@ -694,7 +611,11 @@ ${thumbnailRels}</Relationships>`;
                         progressInSpan(memberCollectStart, memberCollectSpan, fraction)
                     );
                 };
-                const source: ExportGeometrySource | null = load
+                const source: {
+                    positions: ArrayLike<number>;
+                    indices?: ArrayLike<number>;
+                    itemSize?: number;
+                } | null = load
                     ? {
                           ...(await load((fraction) =>
                               reportMeshProgress(
@@ -704,7 +625,10 @@ ${thumbnailRels}</Relationships>`;
                           )),
                           itemSize: 3,
                       }
-                    : getKromacutExportGeometry(geom);
+                    : mesh.attribute || !mesh.positions
+                      ? null
+                      : { positions: mesh.positions, indices: mesh.indices, itemSize: mesh.itemSize };
+                const matrix = meshMatrix(mesh.matrix);
                 if (load && !source?.indices) {
                     throw new Error('Export geometry loader returned no indices');
                 }
@@ -738,11 +662,9 @@ ${thumbnailRels}</Relationships>`;
                     const indices = source.indices;
                     // Keep the multi-head and merged slab meshers' vertex
                     // indexing instead of re-welding by coordinate.
-                    const preserveVertexIndices =
-                        typeof mesh.userData.nozzleIndex === 'number' ||
-                        mesh.userData.kromacutPreserveVertexIndices === true;
+                    const preserveVertexIndices = mesh.preserveVertexIndices === true;
                     const itemSize = source.itemSize ?? 3;
-                    const matrixElements = mesh.matrixWorld.elements;
+                    const matrixElements = matrix;
                     const sourceVertexCount = Math.floor(positions.length / itemSize);
                     const sourceTriangleCount = Math.floor(indices.length / 3);
                     const sourceToExportVertex = new Int32Array(sourceVertexCount);
@@ -816,12 +738,22 @@ ${thumbnailRels}</Relationships>`;
                         }
                     }
                 } else {
+                    // A plain geometry, read through its attributes as three.js would.
+                    const pos = mesh.positions ?? [];
+                    const index = mesh.indices;
                     const getExportVertex = (vertexIndex: number) => {
-                        v.fromBufferAttribute(pos, vertexIndex).applyMatrix4(mesh.matrixWorld);
+                        const offset = vertexIndex * 3;
+                        applyMatrix4ToPoint(
+                            matrix,
+                            pos[offset],
+                            pos[offset + 1],
+                            pos[offset + 2],
+                            v
+                        );
                         return addCoordVertex(
-                            toCoordUnits(v.x),
-                            toCoordUnits(v.y),
-                            toCoordUnits(v.z)
+                            toCoordUnits(v[0]),
+                            toCoordUnits(v[1]),
+                            toCoordUnits(v[2])
                         );
                     };
 
@@ -834,13 +766,9 @@ ${thumbnailRels}</Relationships>`;
                     };
 
                     if (index) {
-                        const elementCount = index.count;
+                        const elementCount = index.length;
                         for (let j = 0; j < elementCount; j += 3) {
-                            addAttributeTriangle(
-                                index.getX(j),
-                                index.getX(j + 1),
-                                index.getX(j + 2)
-                            );
+                            addAttributeTriangle(index[j], index[j + 1], index[j + 2]);
                             opsSinceYield++;
                             if (opsSinceYield > YIELD_EVERY) {
                                 opsSinceYield = 0;
@@ -849,7 +777,7 @@ ${thumbnailRels}</Relationships>`;
                             }
                         }
                     } else {
-                        const elementCount = pos.count;
+                        const elementCount = Math.floor(pos.length / 3);
                         for (let j = 0; j < elementCount; j += 3) {
                             addAttributeTriangle(j, j + 1, j + 2);
                             opsSinceYield++;
