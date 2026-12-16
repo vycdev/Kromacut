@@ -80,6 +80,8 @@ Auto-paint settings are preserved across sessions, including:
 - Line width (edited in **3D Print Settings**) for width warnings, isolated-speck cleanup, and height dithering, plus the saved **Omit isolated color specks** preference. The cleanup preference does not remove every width warning or control height dithering.
 - Flat Paint and its face-up, no-clear-layer preference.
 - Multi-head mode, head count, search depth, and color grouping.
+- Per-region stacks and Max filaments per layer.
+- Base layer and Filler. A deleted base filament falls back to None, and a deleted filler to Auto.
 - Optimizer algorithm and seed.
 - Region priority.
 

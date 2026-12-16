@@ -84,7 +84,7 @@ Observe a cunha de face para cima sob a luz frontal pretendida. A patilha marca 
 - **Correspondência:** primeira casa idêntica à faixa. É a contagem de camadas acrescentadas, não a camada absoluta da impressora.
 - **Fusão (opcional):** última casa ainda diferente da anterior. Verifica a curva, não é segunda medição obrigatória. Um valor posterior à Correspondência recebe aviso.
 - **Amostras previstas / HD / confiança / diagnósticos:** mostram o inferido das leituras. São retorno, não novas medições a fornecer.
-- **Guardar calibração:** aplica medidas completas e utilizáveis. Filamento vazio fica **Não introduzido**, sem mudar. Preciso parcialmente preenchido fica **Não será guardado** até ter Correspondência em todas as bases. Pode guardar os completos sem terminar a folha.
+- **Guardar calibração** (aparece como **Guardar N de M** quando alguns filamentos são ignorados): aplica medidas completas e utilizáveis. Filamento vazio fica **Não introduzido**, sem mudar. Preciso parcialmente preenchido fica **Não será guardado** até ter Correspondência em todas as bases. Pode guardar os completos sem terminar a folha.
 
 Se a última casa ainda diferir, não a declare igual só para acabar: faça cunha mais longa. Se a primeira já coincidir, uma altura menor imprimível ou base mais contrastante torna a medição informativa. Leituras nos extremos têm menor confiança.
 
@@ -163,7 +163,7 @@ Guarde primeiro um perfil nomeado inalterado. Defina **Altura de camada** e **Pr
 
 | Controlo | Efeito na placa |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Amostras de filamentos | Selecione 2–8 na ordem do perfil. Só estes fornecem camadas. |
+| Amostras de filamentos | Selecione 2–8 na ordem do perfil, no máximo um por cabeça no modo multicabeças. Só estes fornecem camadas. |
 | Espessura máxima de cor (mm) | Limita a zona acima da fundação de uma camada. Arredonda para baixo a 1–64 camadas normais inteiras. A 0,04 mm, 0,40 mm permite dez. |
 | Máximo de casas | Limita receitas: 64, 144, 256, 400, 625, 1024, 1296, 1600 ou 2025. Mais mede mais, mas usa área e tempo. |
 | Orçamento de trocas previsto | Limita estimativa incluindo referências. Escolha 40–640 ou Sem limite. Não é duração nem garantia de trocas finais. |

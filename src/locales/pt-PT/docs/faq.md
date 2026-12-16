@@ -13,7 +13,7 @@ A distância de ocultação, ou **HD**, é o parâmetro de opacidade frontal, em
 
 Uma HD menor significa filamento mais opaco que cobre com menos camadas. Uma HD maior significa filamento mais translúcido que precisa de mais espessura.
 
-A HD substitui a distância de transmissão (TD) de versões anteriores. Pode introduzir uma TD convencional de retroiluminação/litofania pelo botão de conversão da linha do filamento. O Kromacut multiplica por 0,1 para obter uma estimativa inicial de HD; a conversão não é uma nova medição física. Consulte [Fluxos de calibração](calibration-workflows).
+A HD substitui a distância de transmissão (TD) de versões anteriores. Pode introduzir uma TD convencional de retroiluminação/litofania clicando no chip de estado de um filamento e escolhendo **Converter de TD…**. O Kromacut multiplica por 0,1 para obter uma estimativa inicial de HD; a conversão não é uma nova medição física. Consulte [Fluxos de calibração](calibration-workflows).
 
 ## Devo usar Manual ou Pintura automática?
 
@@ -23,7 +23,7 @@ Use **Pintura automática** se tiver cores reais de filamentos e HD e quiser pla
 
 ## Preciso de calibrar filamentos?
 
-Pode começar com HD estimadas. Valores publicados de TD para o filamento exato também servem de ponto de partida: introduza-os pelo botão de conversão, não diretamente no campo HD.
+Pode começar com HD estimadas. Valores publicados de TD para o filamento exato também servem de ponto de partida: introduza-os com **Converter de TD…** no menu do chip de estado do filamento, não diretamente no campo HD.
 
 A calibração costuma melhorar os resultados, sobretudo quando não há valores publicados ou o resultado continua errado. É especialmente útil quando:
 
@@ -63,11 +63,11 @@ Os números de camada dependem do laminador, sobretudo da primeira camada. Use o
 
 ## Posso partilhar as definições?
 
-Sim. Exporte paletas 2D como `.kpal` e perfis de pintura automática como `.kfil`. Os antigos perfis `.kapp` continuam a poder ser importados.
+Sim. Exporte paletas 2D como `.kpal` e perfis de pintura automática como `.kfil`. Os antigos perfis `.kapp` continuam a poder ser importados. Para partilhar um design completo, use **Guardar projeto**: o ficheiro `.kproj` guarda a imagem, as definições, os filamentos de trabalho e até 30 passos de anular e 30 de refazer.
 
 ## Um píxel menor substitui um bico menor?
 
-Não. O tamanho do píxel define as dimensões físicas dos píxeis. Pode tornar um traço mais estreito do que a extrusão do bico. Defina **Largura de linha** em **Definições de impressão 3D**, use a vista de detalhes imprimíveis e examine o resultado laminado. Consulte [Modo 3D](3d-mode).
+Não. O tamanho do píxel define as dimensões físicas dos píxeis. Pode tornar um traço mais estreito do que a extrusão do bico. Defina **Largura de linha** em **Definições de impressão 3D**, use a vista de detalhes imprimíveis e examine o resultado laminado. Em 2D, a [Pré-visualização por tamanho do bico](dedithering-cleanup#nozzle-size-preview) compara duas larguras de linha e pode juntar as zonas demasiado estreitas a uma cor vizinha. Consulte [Modo 3D](3d-mode).
 
 ## A calibração continua válida com outra altura de camada?
 

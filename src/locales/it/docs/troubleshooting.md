@@ -13,6 +13,10 @@ Parti da qui se un risultato è errato o un controllo disattivato.
 
 Una piccola foto non quantizzata può contenere migliaia di colori distinti, valutati per molte pile candidate. Riduci i colori in **2D → Impostazioni di quantizzazione → Applica** (inizia con 16–32), disattiva le ripetizioni o scegli **Veloce / Compatto**. Da 1.024 colori di destinazione, la corrispondenza avanzata mostra indicazioni e attende **Avvia Auto-paint**. Usa **Annulla Auto-paint** per interrompere la ricerca; riavvia o modifica le impostazioni. La percentuale non indica il tempo restante. Vedi [Auto-paint](auto-paint).
 
+## Un’Immagine Non Si Apre
+
+**Impossibile aprire l’immagine** significa che il file non è stato letto per intero, di solito perché è danneggiato o scaricato solo in parte. L’immagine attuale viene mantenuta. Kromacut rifiuta un PNG danneggiato in ogni browser e nella versione desktop, anche se un altro visualizzatore ne mostra una parte o un’immagine vuota. Scarica o esporta di nuovo il file, poi importa la nuova copia. Vedi [Caricamento delle immagini](loading-images).
+
 ## Un’Immagine È Troppo Grande Per Essere Aperta
 
 Ridimensiona il file in un editor di immagini prima di importarlo di nuovo. L’errore mostra le dimensioni e una misura prudenziale per il dispositivo. L’immagine attuale e la cronologia di annullamento vengono mantenute. Un’immagine lunga e stretta può rientrare nei limiti se il browser ne supporta le dimensioni; conta anche il numero totale di pixel. Vedi [Caricamento delle immagini](loading-images).
@@ -63,7 +67,7 @@ Verifica separatamente **Modello di aspetto**. Un punteggio alto non garantisce 
 
 ## Un interruttore ne ha spento un altro
 
-**Mantieni separazione dei colori** e **Dithering dell’altezza** restano esclusivi perché assegnano i colori sorgente alle altezze stampabili in modi diversi. **Mesh levigata** e **Flat Paint** possono essere usati insieme; ricrea il modello dopo ogni modifica. Vedi [Flat Paint](flat-paint) e [Auto-paint](auto-paint).
+**Mantieni separazione dei colori** e **Dithering dell’altezza** restano esclusivi perché assegnano i colori sorgente alle altezze stampabili in modi diversi. **Flat Paint** e **Modalità multi-testa** si disattivano a vicenda, come **Modalità multi-testa** e **Pile per regione**. Disattivare **Corrispondenza colori avanzata** disattiva anche **Mantieni separazione dei colori** e **Dithering dell’altezza**. **Mesh levigata** e **Flat Paint** possono essere usati insieme; ricrea il modello dopo ogni modifica. Vedi [Flat Paint](flat-paint) e [Auto-paint](auto-paint).
 
 ## La separazione colori non trova risultati
 
@@ -111,7 +115,7 @@ Un avviso che indica la creazione di un normale modello a testa singola signific
 
 ## Ritaglio o modifiche eccessive
 
-Usa **Annulla**. Ripeti è disponibile se annulli troppo.
+Usa **Annulla**. Ripeti è disponibile se annulli troppo. Annulla non torna oltre il caricamento di una nuova immagine o dell’esempio, perché questo avvia un nuovo progetto; per recuperare il lavoro precedente, apri il progetto `.kproj` che hai salvato.
 
 ## L’app si è chiusa per errore o è stata ricaricata
 

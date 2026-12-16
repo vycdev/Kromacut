@@ -28,7 +28,7 @@ Im 3D-Modus bietet Kromacut zwei Druckabläufe.
 | Arbeitsablauf | Geeignet, wenn | Was du steuerst |
 | ---------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Manuell | Du jede Bildfarbe direkt steuern möchtest. | Farbreihenfolge, Höhen je Farbe, Druckeinstellungen und Wechsel. |
-| Auto-paint | Kromacut den physischen Filamentstapel planen soll. | Filamentfarben, Deckdistanzen, maximale Höhe und Optimierungsoptionen. |
+| Auto-paint | Kromacut den physischen Filamentstapel planen soll. | Filamentfarben, Deckdistanzen, maximale Höhe, Basisschicht, Füllung und Optimierungsoptionen. |
 
 Der manuelle Modus geht von den Farben im Bereich **Bildfarben** aus. Auto-paint geht von deinen tatsächlichen Filamenten und ihren **Deckdistanzen (HD)** aus und erzeugt daraus druckbare Schichten für das Bild.
 
@@ -57,9 +57,10 @@ Beginne mit der gewünschten Aufgabe. Jede Anleitung erklärt die Steuerelemente
 
 Der Arbeitsbereich besteht aus drei Hauptbereichen:
 
-- Die Kopfzeile enthält Dokumentation, Darstellungseinstellungen und Community-Links.
+- Die Kopfzeile enthält das Kromacut-Logo und eine Schaltfläche **Einstellungen**. Die Einstellungen enthalten Darstellung, Sprache, Dokumentations- und Community-Links, die Slicer-Auswahl und experimentelle Optionen. Siehe [Steuerelemente der Kopfzeile](settings-and-controls#header-controls).
 - Links befinden sich die Steuerelemente des aktuellen Modus.
-    - In **2D** sind das Bildanpassungen, Rasterglättung, Farbquantisierung, eigene Paletten und erkannte Bildfarben.
+    - Der Bereich **Projekt** ganz oben speichert und öffnet `.kproj`-Projekte in beiden Modi.
+    - In **2D** sind das Bildanpassungen, Skalieren, Rasterglättung, Farbquantisierung mit eigenen Paletten, Bildfarben, Farbschwellen und die Düsengrößen-Vorschau.
     - In **3D** sind das Druckeinstellungen, manuelle Steuerung, Auto-paint-Steuerung und Druckanweisungen.
 - Die Hauptvorschau zeigt die 2D-Bildfläche oder das 3D-Modell.
 

@@ -101,7 +101,7 @@ Smooth Meshing also works with [Flat Paint](flat-paint). Both orientations keep 
 
 Auto-paint accepts real filament colors and **Hiding Distance (HD)**, predicts blends, and maps image colors onto printable heights. Read [Auto-paint controls](auto-paint) for every filament, matching, detail, and confidence control.
 
-The card groups its settings under **Filaments**, **Size**, **Color matching**, **Print method**, and **Optimizer**. Hover over or tap the ⓘ next to a setting for a short explanation.
+The card groups its settings under **Filaments**, **Size**, **Color matching**, **Print method**, **Base**, **Filler**, and **Optimizer**. Hover over or tap the ⓘ next to a setting for a short explanation.
 
 ## Calibrating Filament Hiding Distance
 
@@ -117,7 +117,7 @@ Profiles store named filament sets and compatible evidence. Unsaved edits are no
 
 ## Max Height
 
-The cap shortens Auto-paint transitions on valid layer boundaries but cannot remove the opaque foundation. Read [Max Height](auto-paint#max-height), including the Flat Paint carrier caveat.
+The cap shortens Auto-paint transitions on valid layer boundaries but cannot remove the opaque foundation unless a **Base layer** is set. Read [Max Height](auto-paint#max-height), including the Flat Paint carrier caveat.
 
 ## Printable Detail
 

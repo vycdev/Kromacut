@@ -2,7 +2,7 @@
 title: Eliminación de tramado y limpieza
 slug: dedithering-cleanup
 order: 50
-description: Limpieza del vecindario por colores exactos y sus efectos sobre motas, bordes, transparencia e islas imprimibles.
+description: Eliminación de tramado, limpieza de colores y la vista previa según el tamaño de boquilla con fusión de zonas estrechas, y sus efectos sobre motas, bordes, transparencia y detalle imprimible.
 ---
 
 # Eliminación de tramado y limpieza
@@ -83,13 +83,13 @@ Elige una **Regla de fusión**:
 
 Solo cambian las zonas ámbar. Las zonas rosas no tocan ningún color más ancho y se quedan como están. Los colores nunca saltan un hueco transparente, y la transparencia en sí nunca cambia. La fusión se ejecuta una vez: una zona estrecha que solo toca otras zonas estrechas se mantiene, aunque su vecina se haya fusionado, así que volver a ejecutarla puede fusionar un poco más. La misma imagen con los mismos ajustes siempre da el mismo resultado.
 
-La fusión trabaja sobre todos los píxeles de la imagen, con los ajustes en directo ya incorporados, como hace **Aplicar** en el panel de Ajustes. Es un solo paso de **Deshacer**, y espera a que terminen la cuantización, Eliminar tramado u otra edición de la imagen. Las imágenes grandes se previsualizan a un tamaño reducido, así que el resultado puede diferir ligeramente de la vista **Fusionado**. Las imágenes de más de 16,8 megapíxeles (4096 × 4096), márgenes transparentes incluidos, no se pueden fusionar: redúcelas primero con **Cambiar tamaño de imagen**.
+La fusión trabaja sobre todos los píxeles de la imagen, con los ajustes en directo ya incorporados, como hace **Aplicar** en el panel de Ajustes. Es un solo paso de **Deshacer**, y espera a que terminen la cuantización, Eliminar tramado u otra edición de la imagen. Las imágenes grandes se previsualizan a un tamaño reducido, así que el resultado puede diferir ligeramente de la vista **Fusionado**. Las imágenes de más de 16,8 megapíxeles (4096 × 4096), márgenes transparentes incluidos, no se pueden fusionar: redúcelas primero con **Cambiar tamaño de imagen**, con el método **Nítido** si los colores ya están reducidos.
 
 ## Efecto en la impresión
 
 Quitar píxeles aislados de otro color puede eliminar islas diminutas, pero también detalles deseados. El alfa participa en la votación, así que la limpieza puede ampliar o reducir la silueta y abrir o cerrar agujeros.
 
-Trabaja en **píxeles de imagen**, no en milímetros. Un detalle de tres píxeles a 0,1 mm/píxel ocupa 0,3 mm antes de las decisiones posteriores de malla o laminado. Esta herramienta no tiene un parámetro de diámetro de boquilla. Usa los [controles 3D de detalles imprimibles](3d-mode) y la vista previa del laminador para comprobar los detalles físicos.
+Trabaja en **píxeles de imagen**, no en milímetros. Un detalle de tres píxeles a 0,1 mm/píxel ocupa 0,3 mm antes de las decisiones posteriores de malla o laminado. Esta herramienta no tiene un parámetro de diámetro de boquilla. Usa la [Vista previa según el tamaño de boquilla](#nozzle-size-preview), los [controles 3D de detalles imprimibles](3d-mode#printable-detail) y la vista previa de tu laminador para comprobar los detalles físicos.
 
 ## Eliminar tramado frente a tramado de altura
 

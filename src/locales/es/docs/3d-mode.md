@@ -103,7 +103,7 @@ Malla suavizada también funciona con [Pintura plana](flat-paint). Ambas orienta
 
 Acepta colores reales y **Distancia de ocultación (HD)**, predice mezclas y asigna colores a alturas imprimibles. Lee [Controles de pintura automática](auto-paint) para todos los controles de filamento, correspondencia, detalle y confianza.
 
-La tarjeta agrupa sus ajustes en **Filamentos**, **Tamaño**, **Correspondencia de colores**, **Método de impresión** y **Optimizador**. Pasa el cursor por encima del ⓘ junto a un ajuste o tócalo para ver una breve explicación.
+La tarjeta agrupa sus ajustes en **Filamentos**, **Tamaño**, **Correspondencia de colores**, **Método de impresión**, **Base**, **Filamento oculto** y **Optimizador**. Pasa el cursor por encima del ⓘ junto a un ajuste o tócalo para ver una breve explicación.
 
 ## Calibrar la distancia de ocultación del filamento
 
@@ -119,7 +119,7 @@ Los perfiles guardan conjuntos nombrados y evidencia compatible. Las ediciones s
 
 ## Altura máxima
 
-El límite acorta las transiciones en fronteras válidas, pero no puede quitar la fundación opaca. Lee [Altura máxima](auto-paint#max-height), incluida la advertencia sobre el soporte de pintura plana.
+El límite acorta las transiciones en fronteras válidas, pero no puede quitar la fundación opaca salvo que se establezca una **Capa base**. Lee [Altura máxima](auto-paint#max-height), incluida la advertencia sobre el soporte de pintura plana.
 
 ## Detalles imprimibles
 

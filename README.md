@@ -49,12 +49,14 @@
 
 ## Features
 
-- **Image editing.** Make non-destructive adjustments, crop and resize, reduce colors, and remove dithering. Retouch artwork with painting, text, and palette tools.
-- **Auto-paint.** Plan a filament stack from the colors you own. Hiding Distance measurements help predict how thin layers blend.
+- **Image editing.** Make non-destructive adjustments, crop and resize, reduce colors, and remove dithering. Retouch artwork with painting, text, and palette tools, add a border or round the edges, map brightness to color bands, and clean up stray colors.
+- **Printable detail in 2D.** Preview the image at two nozzle line widths side by side and merge regions too narrow to print into a neighboring color. Find the closest reference filaments for any image color.
+- **Projects.** Save the image, settings, working filaments, and recent undo history in one `.kproj` file and open it later.
+- **Auto-paint.** Plan a filament stack from the colors you own. Hiding Distance measurements help predict how thin layers blend. Add a solid base layer, print hidden material in a cheaper filler, give each color its own stack, or plan for multi-head printers.
 - **Manual layers.** Choose the palette, arrange the print order, and set the height of each color.
-- **Calibration and profiles.** Measure your filaments, compare printed color samples, and save or share reusable profiles.
+- **Calibration and profiles.** Measure your filaments, compare printed color samples, and save or share reusable profiles. Calibration prints also support multi-head printers.
 - **3D preview.** Inspect each layer, compare simulated and physical colors, and explore shaded, transparent, or wireframe views.
-- **STL and 3MF export.** Export STL or color-aware 3MF models, with filament swap instructions for layered prints.
+- **STL and 3MF export.** Export STL or color-aware 3MF models, with filament swap instructions for layered prints. 3MF files include the 2D image and show it as their preview.
 - **Flat Paint.** Create uniform-thickness bookmarks, coasters, and other flat pieces, with 3MF export for multi-material printing.
 
 ## Video guides
@@ -76,7 +78,7 @@
 
 The [user guide](https://kromacut.com/docs/overview) covers the full app and is also available in the app's documentation panel.
 
-[Quick start](https://kromacut.com/docs/quick-start) | [Auto-paint](https://kromacut.com/docs/auto-paint) | [Filament calibration](https://kromacut.com/docs/calibration-workflows) | [Exporting and printing](https://kromacut.com/docs/generating-exporting-output) | [Troubleshooting](https://kromacut.com/docs/troubleshooting)
+[Quick start](https://kromacut.com/docs/quick-start) | [Auto-paint](https://kromacut.com/docs/auto-paint) | [Filament calibration](https://kromacut.com/docs/calibration-workflows) | [Exporting and printing](https://kromacut.com/docs/generating-exporting-output) | [Multi-head printing](https://kromacut.com/docs/multi-head-printing) | [Troubleshooting](https://kromacut.com/docs/troubleshooting)
 
 ## Desktop app
 
@@ -122,9 +124,14 @@ Run the checks and create a production build:
 
 ```bash
 npm run lint
-npm run test:docs
 npm test
 npm run build
+```
+
+`npm test` runs every unit test, including the guide checks that `npm run test:docs` runs on their own. Before a change lands, also run the browser tests, which need Playwright's Chromium (`npx playwright install chromium`):
+
+```bash
+npm run test:e2e:all
 ```
 
 `npm run build` also compiles the WebAssembly kernels in `wasm/` (`npm run build:wasm`). That needs Rust with the `wasm32-unknown-unknown` target, plus `wasm-bindgen-cli` at the exact version of the `wasm-bindgen` crate in `wasm/Cargo.lock`:

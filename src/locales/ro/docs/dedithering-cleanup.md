@@ -2,7 +2,7 @@
 title: Eliminarea ditheringului și curățarea
 slug: dedithering-cleanup
 order: 50
-description: Curățare în vecinătate după culoarea exactă, cu efecte asupra punctelor, marginilor, transparenței și insulelor imprimabile.
+description: Eliminarea ditheringului, curățarea culorilor și previzualizarea după diametrul duzei cu unirea zonelor înguste, cu efectele lor asupra punctelor, marginilor, transparenței și detaliilor imprimabile.
 ---
 
 # Eliminarea ditheringului și curățarea
@@ -83,13 +83,13 @@ Alege o **Regulă de unire**:
 
 Se schimbă doar zonele chihlimbarii. Zonele roz nu ating nicio culoare mai lată și rămân neschimbate. Culorile nu trec niciodată peste un spațiu transparent, iar transparența în sine nu se schimbă niciodată. Unirea rulează o singură dată: o zonă îngustă care atinge doar alte zone înguste rămâne, chiar dacă vecina ei a fost unită, așa că o nouă rulare poate uni ceva mai mult. Aceeași imagine și aceleași setări dau mereu același rezultat.
 
-Unirea lucrează pe toți pixelii imaginii, cu ajustările live integrate, așa cum face **Aplică** din panoul de ajustări. Este un singur pas de **Anulează acțiunea** și așteaptă până se termină cuantizarea, eliminarea ditheringului sau altă editare a imaginii. Imaginile mari sunt previzualizate la dimensiune redusă, așa că rezultatul poate diferi puțin de vederea **Unit**. Imaginile de peste 16,8 megapixeli (4096 × 4096), inclusiv marginile transparente, nu pot fi unite: micșorează-le întâi cu **Redimensionează imaginea**.
+Unirea lucrează pe toți pixelii imaginii, cu ajustările live integrate, așa cum face **Aplică** din panoul de ajustări. Este un singur pas de **Anulează acțiunea** și așteaptă până se termină cuantizarea, eliminarea ditheringului sau altă editare a imaginii. Imaginile mari sunt previzualizate la dimensiune redusă, așa că rezultatul poate diferi puțin de vederea **Unit**. Imaginile de peste 16,8 megapixeli (4096 × 4096), inclusiv marginile transparente, nu pot fi unite: micșorează-le întâi cu **Redimensionează imaginea**, folosind metoda **Clar** dacă culorile sunt deja reduse.
 
 ## Efectul asupra imprimării
 
 Eliminarea pixelilor izolați de altă culoare poate înlătura insule minuscule de culoare, dar și detalii dorite. Alfa participă la vot, așa că eliminarea ditheringului poate extinde sau micșora silueta și deschide sau închide găuri.
 
-Operația lucrează în **pixelii imaginii**, nu în milimetri. Un detaliu de trei pixeli la 0,1 mm/pixel ocupă 0,3 mm înainte de deciziile ulterioare ale geometriei sau slicerului. Eliminarea ditheringului nu primește diametrul duzei. Folosește [comenzile pentru detalii imprimabile 3D](3d-mode) și previzualizarea slicerului pentru a verifica elementele fizice.
+Operația lucrează în **pixelii imaginii**, nu în milimetri. Un detaliu de trei pixeli la 0,1 mm/pixel ocupă 0,3 mm înainte de deciziile ulterioare ale geometriei sau slicerului. Eliminarea ditheringului nu primește diametrul duzei. Folosește [Previzualizare după diametrul duzei](#nozzle-size-preview), [comenzile pentru detalii imprimabile 3D](3d-mode#printable-detail) și previzualizarea din slicer pentru a verifica elementele fizice.
 
 ## Eliminarea ditheringului față de ditheringul de înălțime
 

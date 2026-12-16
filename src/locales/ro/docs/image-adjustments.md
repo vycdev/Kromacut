@@ -41,7 +41,7 @@ Zone luminoase/Umbre acoperă intervale mai largi decât Alburi/Negruri. Interva
 | Tentă | −100 până la +100 | Adaugă verde. | Adaugă magenta, mărind roșul/albastrul și reducând verdele. | Corectează sau introduce o dominantă; nu este un profil măsurat al camerei. |
 | Claritate | −100 până la +100 | Atenuează contrastul local. | Accentuează contrastul local și marginile. | Poate crea culori de margine/halouri care necesită cuantizare. Nu recuperează detalii și nu lățește liniile subțiri. |
 
-În afară de Expunere și Nuanță, glisoarele folosesc pași întregi. Alfa rămâne neschimbat. Cuantizarea are alt comportament pentru alfa: face complet opaci pixelii parțial transparenți.
+În afară de Expunere, care se modifică în pași de 0,01, glisoarele folosesc pași întregi. Alfa rămâne neschimbat. Cuantizarea are alt comportament pentru alfa: face complet opaci pixelii parțial transparenți.
 
 ## Previzualizare față de aplicare
 
@@ -57,6 +57,7 @@ Distincția este importantă:
 - **Culorile imaginii** descrie pixelii de bază, deci mostrele sale nu urmăresc ajustările live.
 - Instrumentele de retușare editează imaginea de bază; ajustările active se reaplică peste ea.
 - Eliminarea ditheringului citește imaginea ajustată. Aplică definitiv ajustările mai întâi pentru a nu le lăsa active peste rezultatul procesat.
+- **Aplică pragurile** și **Unește zonele înguste** citesc și ele imaginea ajustată, apoi aplică definitiv ajustările și resetează glisoarele, așa cum face **Aplică**.
 
 Secvența sigură este **previzualizează ajustările → Aplică ajustările → cuantizează → inspectează/curăță → generează 3D**. Când este posibil, decupează și redimensionează înaintea acestor pași.
 

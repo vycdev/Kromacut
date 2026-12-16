@@ -21,7 +21,7 @@
   },
   "dedithering-cleanup": {
     "title": "Rasterglättung und Bereinigung",
-    "description": "Nachbarschaftsbereinigung nach exakter Farbe und ihre Auswirkungen auf Punkte, Kanten, Transparenz und druckbare Inseln."
+    "description": "Rasterglättung, Farbbereinigung und die Düsengrößen-Vorschau mit dem Verschmelzen schmaler Bereiche sowie ihre Auswirkungen auf Punkte, Kanten, Transparenz und druckbare Details."
   },
   "faq": {
     "title": "Häufige Fragen",

@@ -80,6 +80,8 @@ Les paramètres de peinture automatique sont conservés entre sessions, notammen
 - La largeur de ligne, modifiée dans **Paramètres d’impression 3D**, pour les avertissements de largeur, le nettoyage des points isolés et le tramage de hauteur, ainsi que la préférence **Omettre les points de couleur isolés**. Cette préférence de nettoyage ne supprime pas tous les avertissements de largeur et ne contrôle pas le tramage de hauteur.
 - La peinture à plat et sa préférence face vers le haut sans couche transparente.
 - Le mode multi-têtes, le nombre de têtes, la profondeur de recherche et le regroupement des couleurs.
+- Les empilements par région et le réglage Filaments max. par couche.
+- La couche de base et le filament caché. Un filament de base supprimé revient à Aucune, et un filament caché supprimé revient à Auto.
 - L’algorithme d’optimisation et sa graine.
 - La priorité régionale.
 

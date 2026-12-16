@@ -11,7 +11,7 @@ Este guia percorre um projeto habitual, do carregamento da imagem à exportaçã
 
 ## Carregar ou importar uma imagem
 
-Sem nenhuma imagem carregada, a vista 2D mostra uma zona para largar. Arraste uma imagem para lá ou clique em **Escolher imagem**. Para explorar primeiro, clique em **Experimentar um exemplo** para carregar o logótipo do Kromacut. Mais tarde, o botão **Escolher ficheiro** na barra da pré-visualização substitui a imagem atual.
+Sem nenhuma imagem carregada, a vista 2D mostra uma zona para largar. Arraste uma imagem para lá ou clique em **Escolher imagem**. Para explorar primeiro, clique em **Experimentar um exemplo** para carregar o logótipo do Kromacut. Mais tarde, o botão **Escolher ficheiro** na barra da pré-visualização inicia um novo projeto com outra imagem. Se a imagem atual ou o seu histórico de anulação tiver alterações por guardar, o Kromacut pergunta primeiro se pretende **Guardar projeto…**, **Não guardar** ou **Cancelar**.
 
 Depois, use a roda do rato para ampliar e arraste a pré-visualização para a deslocar. Se houver transparência, o botão de xadrez ajuda a distinguir as zonas transparentes.
 
@@ -23,7 +23,7 @@ Clique em **Aplicar** no painel Ajustes para incorporar os ajustes atuais na ima
 
 ## Redimensionar se necessário
 
-Se a imagem for muito maior do que o detalhe a imprimir, use **Redimensionar imagem** para a reduzir por percentagem antes de reduzir cores. Isto diminui as dimensões reais em píxeis, podendo acelerar a geração 3D e facilitar o dimensionamento físico.
+Se a imagem for muito maior do que o detalhe a imprimir, use **Redimensionar imagem** para a reduzir por percentagem antes de reduzir cores. Isto diminui as dimensões reais em píxeis, podendo acelerar a geração 3D e facilitar o dimensionamento físico. Use o método predefinido **Suave** para fotografias antes de reduzir cores; **Nítido** nunca acrescenta uma cor, pelo que é adequado a uma imagem cujas cores já estão reduzidas.
 
 ## Reduzir cores
 
@@ -41,6 +41,8 @@ Examine o resultado em **Cores da imagem**. Passe o ponteiro sobre uma amostra p
 Se a redução deixar pontos isolados, use **Remover pontilhamento** como passagem de limpeza. É particularmente útil porque píxeis soltos na imagem 2D podem tornar-se pequenos elementos geométricos individuais em 3D.
 
 Comece com **Peso** e **Passagens** predefinidos e clique em **Aplicar**. Aumente as passagens apenas se uma deixar demasiados píxeis isolados.
+
+Para verificar se as linhas finas e as zonas pequenas são suficientemente largas para imprimir, abra a **Pré-visualização por tamanho do bico**. Aí, **Juntar zonas estreitas** atribui uma cor vizinha às zonas demasiado estreitas para a largura de linha. Consulte [Pré-visualização por tamanho do bico](dedithering-cleanup#nozzle-size-preview).
 
 ## Ativar o modo 3D
 

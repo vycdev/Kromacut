@@ -64,7 +64,7 @@ Consultez [Profils et palettes de la communauté](community-profiles) pour compr
 
 ## Correspondance standard
 
-Avec la **Correspondance des couleurs améliorée désactivée**, Kromacut trie les filaments du sombre au clair selon la luminance et calcule leurs transitions. Il ne suit pas l’ordre d’ajout des lignes. L’association de l’image aux hauteurs utilise aussi la luminance : elle normalise la luminosité entre les pixels non transparents les plus sombres et les plus clairs, place cette plage entre la surface de fondation et le sommet de l’empilement, puis l’aligne sur des couches imprimables. Deux teintes différentes de même luminosité peuvent donc recevoir la même hauteur, quelle que soit leur teinte. Répétitions, séparation, tramage de hauteur et commandes d’optimisation sont inactifs.
+Avec la **Correspondance des couleurs améliorée désactivée**, Kromacut trie les filaments du sombre au clair selon la luminance et calcule leurs transitions. Il ne suit pas l’ordre d’ajout des lignes. L’association de l’image aux hauteurs utilise aussi la luminance : elle normalise la luminosité entre les pixels non transparents les plus sombres et les plus clairs, place cette plage entre la surface de fondation et le sommet de l’empilement, puis l’aligne sur des couches imprimables. Avec une **Couche de base**, les pixels les plus sombres vont à la surface prédite la plus sombre plutôt qu’à la base nue, qui peut être plus claire. Deux teintes différentes de même luminosité peuvent donc recevoir la même hauteur, quelle que soit leur teinte. Répétitions, séparation, tramage de hauteur et commandes d’optimisation sont inactifs.
 
 Utilisez cette base plus simple pour un relief piloté par la luminosité. La correspondance améliorée tient compte de la couleur de l’image pour choisir la séquence de matériaux et les affectations de couleurs imprimables ; c’est donc le mode adapté lorsque les distinctions de teinte comptent.
 
@@ -78,7 +78,7 @@ Une limite entre deux frontières valides est arrondie vers le bas. Si les trans
 
 _Schéma de principe. Les bandes colorées identifient les séquences de matériaux, pas l’apparence mélangée prédite._
 
-La fondation doit toujours atteindre environ 95 % d’opacité dans chaque canal RVB modélisé. Une limite insuffisante rejette l’empilement au lieu de traiter un support translucide comme opaque. Augmentez la limite ou utilisez un filament capable de servir de fondation avec une HD plus courte.
+Sans **Couche de base**, la fondation doit toujours atteindre environ 95 % d’opacité dans chaque canal RVB modélisé. Une limite insuffisante rejette l’empilement au lieu de traiter un support translucide comme opaque. Augmentez la limite ou utilisez un filament capable de servir de fondation avec une HD plus courte. Avec une base, la première couleur peut rester fine et laisser transparaître la base, et la Hauteur maximale inclut la base.
 
 La compression peut supprimer des couleurs intermédiaires utiles. Ce n’est pas une mise à l’échelle uniforme d’une image autrement identique. En **Peinture à plat**, le support transparent est une géométrie supplémentaire et sa disposition de première couche diffère du relief. Vérifiez les dimensions complètes du **Modèle** et l’épaisseur dans le logiciel de découpe ; la hauteur maximale n’est pas l’épaisseur de plaque support compris.
 
@@ -238,7 +238,7 @@ Activez **Empilements par région** pour donner à chaque couleur de l’image s
 
 ## Couche de base
 
-Sous **Base**, **Couche de base** ajoute une première couche d’un filament de votre profil sous tout le modèle, par exemple un dos uni noir ou blanc. La base a l’épaisseur d’une **Première couche**. Auto-paint planifie ses propres couleurs par-dessus : sa première couleur n’a plus besoin d’être une fondation opaque, la base peut donc transparaître à travers les couches fines, et les couleurs prédites en tiennent compte. **Aucune** n’ajoute pas de base, comme avant. Si vous supprimez le filament de la base du profil, le choix revient à Aucune.
+Sous **Base**, **Couche de base** ajoute une première couche d’un filament de votre profil sous tout le modèle, par exemple un dos uni noir ou blanc. La base a l’épaisseur d’une première couche, selon la hauteur de **Première couche** avec laquelle le modèle est construit ; en Peinture à plat face vers le bas, elle est arrondie au nombre supérieur de couches normales entières. Auto-paint planifie ses propres couleurs par-dessus : sa première couleur n’a plus besoin d’être une fondation opaque, la base peut donc transparaître à travers les couches fines, et les couleurs prédites en tiennent compte. **Aucune** n’ajoute pas de base, comme avant. Si vous supprimez le filament de la base du profil, le choix revient à Aucune.
 
 - Choisir le filament par lequel Auto-paint commencerait de toute façon ne change rien, car ce filament est déjà la fondation.
 - La base fonctionne avec toutes les méthodes d’impression d’Auto-paint. Avec la séquence de changements commune, l’impression commence dans le filament de la base. En Peinture à plat face vers le haut, c’est la couche du bas ; en Peinture à plat face vers le bas, c’est le dos de la plaque, imprimé en dernier. Les empilements par région et le mode multi-têtes la gardent comme première couche de chaque couleur.
@@ -252,11 +252,11 @@ Changer la base relance Auto-paint : les résultats se mettent à jour et le mod
 Au cœur d’une impression, les couches supérieures peuvent cacher complètement la matière. Sous **Filament caché**, **Matière cachée** imprime cette matière dans un autre filament de votre profil, par exemple un filament bon marché ou abondant. Kromacut ne considère la matière comme cachée que si ce filament ne décale aucune couleur prédite de plus de ΔE 1 : une fine fondation sombre sur un filament caché clair reste donc telle quelle. **Auto** garde la fondation et le fond comme avant, tout comme le choix du filament de fondation.
 
 - En Peinture à plat et avec les empilements par région, le filament caché imprime les couches inférieures cachées de chaque couleur et le fond sous les colonnes plus courtes. C’est un objet filament de plus, nommé Filler, sauf si le même filament imprime aussi des couches visibles.
-- Avec la séquence de changements commune, seules les couches cachées sous toutes les couleurs peuvent changer, donc en général rien n’est caché. Sinon, l’impression commence avec le filament caché puis passe à la fondation.
+- Avec la séquence de changements commune, seules les couches cachées sous toutes les couleurs peuvent changer, donc en général rien n’est caché. Sinon, l’impression commence avec le filament caché, après la couche de base si elle est définie, puis passe à la fondation.
 - En mode multi-têtes, le filament caché va sur une tête libre. Sans tête libre, il va sur une tête dont ces couches n’utilisent plus le filament, et le planning des têtes ajoute un point de changement après ces couches. S’il ne reste aucune tête libre, ces couches gardent leur propre filament, et la ligne sous le choix l’indique.
 - La ligne sous le choix indique la part du modèle imprimée par le filament caché et combien d’échanges ou de changements d’outil il ajoute ou économise. Elle signale aussi quand une couche contient plus de filaments que **Filaments max. par couche**.
 
-Changer le filament caché marque le modèle comme obsolète sans relancer Auto-paint : reconstruisez-le pour l’appliquer. L’aperçu 3D affiche ces parties dans sa couleur, et la plage de couches les montre à l’intérieur du modèle. Les instructions d’impression ajoutent un encadré **Filament caché** qui indique quoi charger.
+Changer le filament caché marque le modèle comme obsolète sans relancer Auto-paint : reconstruisez-le pour l’appliquer. L’aperçu 3D affiche ces parties dans sa couleur, et la plage de couches les montre à l’intérieur du modèle. Les instructions d’impression ajoutent un encadré **Filament caché** qui indique quoi charger, sauf avec la séquence de changements commune, où le plan de changements inclut le filament caché.
 
 ## Impression multi-têtes
 
@@ -268,6 +268,6 @@ Après une construction réussie, suivez le planning des têtes dans les instruc
 
 Si l’analyse échoue ou ne trouve aucune disposition exploitable améliorant le résultat, la construction utilise le modèle normal à une seule tête et affiche sa couleur de départ, ses instructions de changement de couleur et un message explicatif. Changer d’image annule l’analyse en cours ; reconstruisez le modèle pour la nouvelle image.
 
-Pour les séquences, les fenêtres, la profondeur de recherche et le déroulement complet, consultez [Impression multi-têtes](multi-head-printing).
+Les impressions d’étalonnage utilisent le même nombre de têtes tant que le mode multi-têtes est activé ; consultez [Méthodes d’étalonnage](calibration-workflows). Pour les séquences, les fenêtres, la profondeur de recherche et le déroulement complet, consultez [Impression multi-têtes](multi-head-printing).
 
 Suite : [Peinture à plat](flat-paint), [Méthodes d’étalonnage](calibration-workflows) ou [Génération et export](generating-exporting-output).

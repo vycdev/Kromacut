@@ -28,7 +28,7 @@ Kromacut tiene dos flujos de impresión en modo 3D.
 | Flujo | Cuándo usarlo | Qué controlas |
 | ---------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Manual | Quieres controlar directamente cada color de la imagen. | Orden de colores, grosores por color, ajustes de impresión y cambios. |
-| Pintura automática | Quieres que Kromacut planifique el apilamiento físico de filamentos. | Colores de filamentos, distancias de ocultación, altura máxima y opciones del optimizador. |
+| Pintura automática | Quieres que Kromacut planifique el apilamiento físico de filamentos. | Colores de filamentos, distancias de ocultación, altura máxima, capa base, filamento oculto y opciones del optimizador. |
 
 El modo Manual parte de los colores del panel **Colores de la imagen**. La pintura automática parte de tus filamentos reales y sus valores de **distancia de ocultación (HD)**, y genera capas imprimibles para la imagen.
 
@@ -57,9 +57,10 @@ Empieza por la tarea que quieras realizar. Cada guía explica los controles, sus
 
 El espacio de trabajo tiene tres zonas principales:
 
-- La cabecera contiene documentación, controles de tema y enlaces de la comunidad.
+- La cabecera tiene el logotipo de Kromacut y un botón **Ajustes**. Ajustes contiene el tema, el idioma, los enlaces a la documentación y a la comunidad, la elección de laminador y las opciones experimentales. Consulta [Controles de la cabecera](settings-and-controls#header-controls).
 - El panel izquierdo contiene los controles del modo actual.
-    - En **2D**, muestra ajustes, eliminación de tramado, cuantización, paletas personalizadas y colores detectados.
+    - La sección **Proyecto** de la parte superior guarda y abre proyectos `.kproj` en ambos modos.
+    - En **2D**, muestra ajustes, cambio de tamaño, eliminación de tramado, cuantización con paletas personalizadas, colores de la imagen, umbrales de color y la vista previa según el tamaño de boquilla.
     - En **3D**, muestra ajustes de impresión, controles manuales, controles de pintura automática e instrucciones de impresión.
 - La vista principal muestra el lienzo de imagen 2D o el modelo 3D.
 

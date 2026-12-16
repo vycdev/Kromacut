@@ -64,7 +64,7 @@ Vedi [Profili e tavolozze della community](community-profiles) per il significat
 
 ## Corrispondenza standard
 
-Con **Corrispondenza colori avanzata disattivata**, Kromacut ordina i filamenti dal più scuro al più chiaro per luminanza e ne calcola le transizioni. Non segue l’ordine di aggiunta delle righe. Anche la mappatura dall’immagine all’altezza usa la luminanza: normalizza la luminosità tra i pixel non trasparenti più scuri e più chiari, colloca quell’intervallo tra la superficie della base e la sommità della pila, poi lo allinea agli strati stampabili. Due tinte diverse con la stessa luminosità possono quindi ricevere la stessa altezza, indipendentemente dalla tinta. Ripetizioni, separazione, dithering dell’altezza e controlli dell’ottimizzatore sono inattivi.
+Con **Corrispondenza colori avanzata disattivata**, Kromacut ordina i filamenti dal più scuro al più chiaro per luminanza e ne calcola le transizioni. Non segue l’ordine di aggiunta delle righe. Anche la mappatura dall’immagine all’altezza usa la luminanza: normalizza la luminosità tra i pixel non trasparenti più scuri e più chiari, colloca quell’intervallo tra la superficie della base e la sommità della pila, poi lo allinea agli strati stampabili. Con uno **Strato di base**, i pixel più scuri vanno alla superficie prevista più scura anziché alla base scoperta, che può essere più chiara. Due tinte diverse con la stessa luminosità possono quindi ricevere la stessa altezza, indipendentemente dalla tinta. Ripetizioni, separazione, dithering dell’altezza e controlli dell’ottimizzatore sono inattivi.
 
 Usa questa base più semplice per un rilievo guidato dalla luminosità. La corrispondenza avanzata considera il colore dell’immagine sia nella scelta della sequenza dei materiali sia nell’assegnazione dei colori stampabili, quindi è la modalità adatta quando le differenze di tinta sono importanti.
 
@@ -78,7 +78,7 @@ Un limite tra due confini validi degli strati viene arrotondato per difetto. Se 
 
 _Schema. Le bande colorate identificano sequenze di materiale, non l’aspetto previsto delle miscele._
 
-La base deve comunque raggiungere circa il 95% di opacità in ogni canale RGB modellato. Un limite insufficiente fa rifiutare la pila, anziché trattare un fondo traslucido come opaco. Aumenta il limite o usa per la base un filamento adatto con HD più corta.
+Senza uno **Strato di base**, la fondazione deve comunque raggiungere circa il 95% di opacità in ogni canale RGB modellato. Un limite insufficiente fa rifiutare la pila, anziché trattare un fondo traslucido come opaco. Aumenta il limite o usa per la fondazione un filamento adatto con HD più corta. Con una base, il primo colore può restare sottile e lasciar trasparire la base, e l’Altezza massima include la base.
 
 La compressione può eliminare colori intermedi utili. Non è un ridimensionamento uniforme di un’immagine altrimenti identica. In **Flat Paint**, il supporto trasparente è una geometria aggiuntiva e la disposizione del primo strato differisce dal rilievo. Controlla le dimensioni complete del **Modello** e lo spessore nello slicer; Altezza massima non indica lo spessore della lastra comprensivo del supporto.
 
@@ -238,7 +238,7 @@ Attiva **Pile per regione** per dare a ogni colore dell’immagine la propria pi
 
 ## Strato di base
 
-In **Base**, **Strato di base** aggiunge un primo strato di un filamento del tuo profilo sotto tutto il modello, ad esempio un retro nero o bianco uniforme. La base è spessa un **Primo strato**. Auto-paint pianifica i propri colori sopra di essa: il primo colore non deve più essere una fondazione opaca, quindi la base può trasparire dagli strati sottili, e i colori previsti ne tengono conto. **Nessuna** non aggiunge alcuna base, come prima. Se elimini il filamento della base dal profilo, la scelta torna a Nessuna.
+In **Base**, **Strato di base** aggiunge un primo strato di un filamento del tuo profilo sotto tutto il modello, ad esempio un retro nero o bianco uniforme. La base è spessa un primo strato, con l’altezza **Primo strato** con cui viene creato il modello; Flat Paint a faccia in giù la arrotonda per eccesso a strati regolari interi. Auto-paint pianifica i propri colori sopra di essa: il primo colore non deve più essere una fondazione opaca, quindi la base può trasparire dagli strati sottili, e i colori previsti ne tengono conto. **Nessuna** non aggiunge alcuna base, come prima. Se elimini il filamento della base dal profilo, la scelta torna a Nessuna.
 
 - Scegliere il filamento con cui Auto-paint inizierebbe comunque non cambia nulla, perché quel filamento è già la fondazione.
 - La base funziona con tutti i metodi di stampa di Auto-paint. Con la sequenza di cambi condivisa, la stampa inizia nel filamento della base. In Flat Paint a faccia in su è lo strato inferiore, in Flat Paint a faccia in giù è il retro della lastra, stampato per ultimo. Le pile per regione e la modalità multi-testa la mantengono come primo strato di ogni colore.
@@ -252,11 +252,11 @@ Cambiare la base esegue di nuovo Auto-paint, quindi i risultati si aggiornano e 
 In profondità nella stampa, gli strati sopra possono nascondere del tutto il materiale. In **Filamento nascosto**, **Materiale nascosto** stampa quel materiale con un altro filamento del tuo profilo, per esempio uno economico o abbondante. Kromacut considera nascosto il materiale solo se quel filamento non sposta alcun colore previsto di oltre ΔE 1, quindi una base scura sottile sopra un filamento nascosto chiaro resta com’è. **Auto** mantiene la base e il fondo come prima, e lo stesso vale se scegli il filamento della base.
 
 - In Flat Paint e con le pile per regione, il filamento nascosto stampa gli strati inferiori nascosti di ogni colore e il fondo sotto le colonne più corte. È un oggetto filamento in più, chiamato Filler, a meno che lo stesso filamento stampi anche strati visibili.
-- Con la sequenza di cambi condivisa possono cambiare solo gli strati nascosti sotto ogni colore, quindi di solito non c’è nulla di nascosto. Se c’è, la stampa inizia con il filamento nascosto e poi passa alla base.
+- Con la sequenza di cambi condivisa possono cambiare solo gli strati nascosti sotto ogni colore, quindi di solito non c’è nulla di nascosto. Se c’è, la stampa inizia con il filamento nascosto, dopo lo strato di base se impostato, e poi passa alla fondazione.
 - In modalità multi-testa il filamento nascosto va su una testa libera. Senza teste libere va su una testa il cui filamento non serve più a quegli strati, e il programma delle teste aggiunge un punto di cambio dopo quegli strati. Se non resta alcuna testa libera, quegli strati mantengono il proprio filamento, e la riga sotto la scelta lo indica.
 - La riga sotto la scelta mostra quanta parte del modello stampa il filamento nascosto e quanti cambi o cambi utensile aggiunge o risparmia. Segnala anche quando uno strato contiene più filamenti di **Filamenti max per strato**.
 
-Cambiare il filamento nascosto segna il modello come non aggiornato senza rieseguire Auto-paint: rigeneralo per applicarlo. L’anteprima 3D mostra quelle parti nel suo colore, e l’intervallo di strati le mostra dentro il modello. Le istruzioni di stampa aggiungono un riquadro **Filamento nascosto** che indica cosa caricare.
+Cambiare il filamento nascosto segna il modello come non aggiornato senza rieseguire Auto-paint: rigeneralo per applicarlo. L’anteprima 3D mostra quelle parti nel suo colore, e l’intervallo di strati le mostra dentro il modello. Le istruzioni di stampa aggiungono un riquadro **Filamento nascosto** che indica cosa caricare, tranne con la sequenza di cambi condivisa, dove il piano dei cambi include il filamento nascosto.
 
 ## Stampa multi-testa
 
@@ -268,6 +268,6 @@ Dopo una creazione riuscita, segui il programma delle teste nelle istruzioni di 
 
 Se l’analisi non riesce o non trova una disposizione utilizzabile che migliori il risultato, viene creato il normale modello a testa singola con il colore iniziale, le istruzioni di cambio colore e un avviso. Cambiare immagine annulla l’analisi in corso: crea di nuovo il modello per la nuova immagine.
 
-Per sequenze, finestre, profondità di ricerca e procedura completa, vedi [Stampa multitesta](multi-head-printing).
+Le stampe di calibrazione usano lo stesso numero di teste mentre la modalità multi-testa è attiva; vedi [Flussi di calibrazione](calibration-workflows). Per sequenze, finestre, profondità di ricerca e procedura completa, vedi [Stampa multitesta](multi-head-printing).
 
 Prosegui con: [Flat Paint](flat-paint), [Flussi di calibrazione](calibration-workflows) o [Generazione ed esportazione](generating-exporting-output).

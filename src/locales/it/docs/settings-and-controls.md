@@ -80,6 +80,8 @@ Tra le impostazioni conservate:
 - Larghezza linea dalle **Impostazioni stampa 3D**, per avvisi, pulizia e dithering, più **Escludi puntini di colore isolati**. La pulizia non rimuove tutti gli avvisi né controlla dithering.
 - Flat Paint e preferenza a faccia in su senza trasparente.
 - Modalità multi-testa, numero di teste, profondità di ricerca e raggruppamento dei colori.
+- Pile per regione e Filamenti max per strato.
+- Strato di base e Filamento nascosto. Un filamento della base eliminato torna a Nessuna, un filamento nascosto eliminato torna ad Auto.
 - Algoritmo e seme dell’ottimizzatore.
 - Priorità regione.
 

@@ -11,7 +11,7 @@ Acest ghid parcurge un proiect obișnuit, de la încărcarea imaginii până la 
 
 ## Încarcă sau importă o imagine
 
-Când nu este încărcată nicio imagine, previzualizarea 2D afișează o zonă de plasare. Trage o imagine pe ea sau apasă **Alege imaginea**. Ca să explorezi mai întâi, apasă **Încearcă un exemplu** pentru a încărca sigla Kromacut. Ulterior, butonul **Alege fișierul** din bara de instrumente a previzualizării înlocuiește imaginea curentă.
+Când nu este încărcată nicio imagine, previzualizarea 2D afișează o zonă de plasare. Trage o imagine pe ea sau apasă **Alege imaginea**. Ca să explorezi mai întâi, apasă **Încearcă un exemplu** pentru a încărca sigla Kromacut. Ulterior, butonul **Alege fișierul** din bara de instrumente a previzualizării pornește un proiect nou cu altă imagine. Dacă imaginea curentă sau istoricul ei de anulare are modificări nesalvate, Kromacut te întreabă mai întâi, cu variantele **Salvează proiectul…**, **Nu salva** sau **Anulează**.
 
 După încărcare, folosește rotița mouse-ului pentru zoom și trage previzualizarea pentru deplasare. Dacă imaginea are transparență, butonul cu tablă de șah poate face zonele transparente mai ușor de văzut.
 
@@ -23,7 +23,7 @@ Apasă **Aplică** în panoul Ajustări pentru a integra ajustările curente în
 
 ## Redimensionează dacă este necesar
 
-Dacă imaginea este mult mai mare decât detaliile pe care vrei să le imprimi, folosește **Redimensionează imaginea** pentru a o micșora procentual înainte de reducerea culorilor. Astfel scad dimensiunile reale în pixeli, ceea ce poate accelera generarea ulterioară a modelului 3D și simplifica stabilirea dimensiunilor fizice.
+Dacă imaginea este mult mai mare decât detaliile pe care vrei să le imprimi, folosește **Redimensionează imaginea** pentru a o micșora procentual înainte de reducerea culorilor. Astfel scad dimensiunile reale în pixeli, ceea ce poate accelera generarea ulterioară a modelului 3D și simplifica stabilirea dimensiunilor fizice. Folosește metoda implicită **Fin** pentru fotografii înainte de reducerea culorilor; **Clar** nu adaugă niciodată o culoare, așa că se potrivește unei imagini ale cărei culori sunt deja reduse.
 
 ## Redu culorile
 
@@ -41,6 +41,8 @@ Folosește panoul **Culorile imaginii** pentru a inspecta rezultatul. Treci curs
 Dacă reducerea culorilor lasă puncte izolate, folosește **Eliminare dithering** ca trecere de curățare a zgomotului. Este deosebit de utilă deoarece pixelii rătăciți individuali din imaginea 2D pot deveni bucăți individuale de geometrie în modelul 3D.
 
 Începe cu valorile implicite pentru **Intensitate** și **Treceri**, apoi apasă **Aplică**. Mărește numărul de treceri doar dacă imaginea are încă prea mulți pixeli izolați după prima trecere.
+
+Ca să verifici dacă liniile subțiri și zonele mici sunt suficient de late pentru imprimare, deschide **Previzualizare după diametrul duzei**. Acolo, **Unește zonele înguste** dă zonelor prea înguste pentru lățimea liniei o culoare vecină. Consultă [Previzualizare după diametrul duzei](dedithering-cleanup#nozzle-size-preview).
 
 ## Activează modul 3D
 

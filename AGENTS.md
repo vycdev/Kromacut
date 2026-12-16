@@ -21,8 +21,8 @@ geometry, slicer behavior, and print instructions at the same time.
   (`FRONTLIT_TD_SCALE`) at entry or during the one-time v1→v2 migration, never stored. HD is not
   just a display value; changing how it is stored or rounded can change generated layer stacks.
 - **Auto-paint layers:** Auto-paint chooses physical filament stacks for target image colors. The
-  worker path exists so optimizer choices such as exhaustive, simulated annealing, and genetic
-  search do not freeze the UI.
+  worker path exists so the optimizer tiers (Fast, Balanced, Thorough, Deep, Exact) do not freeze
+  the UI. Older stored values such as `genetic` are mapped to tiers in `src/lib/optimizer.ts`.
 - **Layer snapping:** Per-color heights and swap plans must stay aligned with layer height and
   first-layer height. Preserve the reconciliation logic in `useColorSlicing` and `useSwapPlan`
   when touching print settings.
@@ -33,8 +33,9 @@ geometry, slicer behavior, and print instructions at the same time.
   and uses physical filament colors instead of creating a new material for every preview color.
 - **Dedithering:** This is a pre-quantization smoothing pass for isolated dithered pixels. Keep it
   separate from the quantizers unless the user asks for a combined workflow.
-- **Filament profiles:** Auto-paint filament configurations persist to localStorage and can be
-  imported/exported as `.kapp` JSON. Treat file shape and localStorage migration code as user data
+- **Filament profiles:** Auto-paint filament configurations persist to IndexedDB (with a
+  localStorage fallback, see `src/lib/profileStorage.ts`) and are imported/exported as `.kfil`
+  JSON; older `.kapp` files still import. Treat file shape and storage migration code as user data
   compatibility boundaries.
 
 ## Architecture To Preserve
@@ -42,13 +43,17 @@ geometry, slicer behavior, and print instructions at the same time.
 - `App.tsx` owns the main workflow state and passes it down. Components should stay presentational
   or orchestration-focused; reusable behavior belongs in hooks.
 - `src/lib/*` is intended to stay React-free. Put algorithmic work there and keep browser/UI
-  concerns in hooks/components.
-- Shared domain types live in `src/types/index.ts` to avoid circular imports between hooks,
-  components, workers, and lib modules.
+  concerns in hooks/components. A few `src/lib` modules wrap browser APIs such as storage.
+- The headless CLI in `cli/` (`npm run cli`, `bin/kromacut.mjs`, documented in `docs/CLI.md`) runs
+  `src/lib` code directly in Node, so lib modules it reaches must import and run without a DOM.
+  Options that change the physical model should reach the CLI and project files too.
+- Shared domain types live in `src/types/` (`index.ts` plus domain files) to avoid circular imports
+  between hooks, components, workers, and lib modules.
 - The image pipeline uses separate original and processed canvases for non-destructive edits.
   Baking adjustments intentionally bumps `adjustmentsEpoch` so adjustment controls reset.
-- Long-running work should keep the UI responsive. Existing patterns include worker offload for
-  auto-paint and chunked/yielding mesh/export loops.
+- Long-running work should keep the UI responsive. Existing patterns include the workers in
+  `src/workers/` (auto-paint, multi-head, region stacks, dedither, image edits and others) and
+  chunked/yielding mesh/export loops.
 - The 3D preview uses crisp pixel textures (`NearestFilter`, no mipmaps) and layer geometry with
   per-face color/material semantics. A visually equivalent refactor can still break export
   topology, so verify both preview and exported model behavior.
@@ -60,12 +65,18 @@ geometry, slicer behavior, and print instructions at the same time.
   names without a migration.
 - Palette and filament profile import/export are user-facing data formats. Be conservative when
   renaming fields or changing validation.
+- `.kproj` project files (`src/lib/projectFile.ts`) are a user data format too. They store the 2D
+  undo history as replayable steps with checksums (`src/lib/historySteps.ts`), so a new 2D edit
+  needs a history step type that can be replayed; otherwise only its changed pixels are saved.
+- Local recovery keeps the working image and its undo history in IndexedDB
+  (`src/lib/imageSession.ts`).
 
 ## Testing Guidance
 
-The project uses a lightweight Node test runner with `node:test`; the script name is in
-`package.json`. The current tests focus on meshing and 3MF topology using synthetic masks and image
-fixtures.
+The project uses a lightweight Node test runner with `node:test`. `npm test` runs every
+`tests/**/*.test.ts`, covering meshing and 3MF topology, auto-paint, projects and history, the CLI,
+i18n and the guides. Auto-paint and dedither golden files are refreshed with
+`npm run test:autopaint:update` and `npm run test:dedither:update`.
 
 Run the focused tests when touching:
 
@@ -87,7 +98,7 @@ matrix in `kromacut-flow.spec.ts` is too slow for every change (its large-image 
 minutes each), so it is excluded; run it with `test:e2e:matrix`, `test:e2e:stress`, or
 `test:e2e:full` when changing the main export flow. A new e2e test must be tagged `@smoke` or
 matched by an area config, and a new area config must be added to `scripts/run-e2e-suites.mjs`.
-`npm run test:e2e:firefox` compares image imports in Chromium and Firefox, and on Windows
+`npm run test:e2e:firefox` compares image imports in Chromium, Firefox and WebKit, and on Windows
 `npm run test:e2e:webview2` runs the same cases in a built desktop app's WebView2. Both are listed
 as on-demand suites there, so CI does not run them; run them when changing image import or decode
 code.
@@ -116,6 +127,11 @@ Docs updates should explain the practical user-facing behavior, not implementati
 docs changes for purely internal cleanup, visual polish that does not change usage, or temporary
 debugging.
 
+Every guide is fully translated in `src/locales/<language>/docs`, with titles and descriptions in
+each `docsMeta.json`. Update all eleven translations with the English guide, keeping headings,
+links, list items and table cells the same; `npm run check:i18n` (part of `npm run build`) fails
+when they drift. See `docs/i18n.md`.
+
 ## Editing Heuristics
 
 - Preserve printability over cosmetic simplification. If mesh/export code gets shorter but loses
@@ -124,7 +140,7 @@ debugging.
   seed so regressions can be reproduced.
 - Be careful with "obvious" rounding. Color values, TD values, layer heights, and 3MF vertex
   coordinates each have different tolerance constraints.
-- When adding UI controls, wire them through print instructions, persistence, export metadata, and
-  preview rebuild triggers if they affect the physical model.
+- When adding UI controls, wire them through print instructions, persistence, project files, the
+  CLI, export metadata, and preview rebuild triggers if they affect the physical model.
 - Prefer existing Shadcn/Radix and hook patterns. New abstractions should reduce real duplication
   or isolate a domain rule, not just move code around.

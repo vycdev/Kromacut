@@ -11,7 +11,7 @@ Questa guida segue un progetto tipico dal caricamento all’esportazione.
 
 ## Caricare o importare un’immagine
 
-Senza un’immagine caricata, la vista 2D mostra un’area di rilascio. Trascinaci un’immagine o fai clic su **Scegli immagine**. Per esplorare prima, fai clic su **Prova un esempio** per caricare il logo di Kromacut. In seguito, il pulsante **Scegli file** nella barra dell’anteprima sostituisce l’immagine attuale.
+Senza un’immagine caricata, la vista 2D mostra un’area di rilascio. Trascinaci un’immagine o fai clic su **Scegli immagine**. Per esplorare prima, fai clic su **Prova un esempio** per caricare il logo di Kromacut. In seguito, il pulsante **Scegli file** nella barra dell’anteprima avvia un nuovo progetto con un’altra immagine. Se l’immagine attuale o la sua cronologia di annullamento ha modifiche non salvate, Kromacut chiede prima se scegliere **Salva progetto…**, **Non salvare** o **Annulla**.
 
 Dopo il caricamento, usa la rotella per ingrandire e trascina per spostare la vista. Il pulsante della scacchiera rende più riconoscibili le aree trasparenti.
 
@@ -23,7 +23,7 @@ Fai clic su **Applica** nel pannello Regolazioni per incorporare l’aspetto cor
 
 ## Ridimensionare se necessario
 
-Se l’immagine è molto più grande del dettaglio da stampare, usa **Ridimensiona immagine** per ridurla in percentuale prima dei colori. Si riducono le dimensioni reali in pixel, velocizzando potenzialmente la generazione e facilitando il dimensionamento fisico.
+Se l’immagine è molto più grande del dettaglio da stampare, usa **Ridimensiona immagine** per ridurla in percentuale prima dei colori. Si riducono le dimensioni reali in pixel, velocizzando potenzialmente la generazione e facilitando il dimensionamento fisico. Per le foto usa il metodo predefinito **Morbido** prima di ridurre i colori; **Nitido** non aggiunge mai un colore, quindi è adatto a un’immagine i cui colori sono già ridotti.
 
 ## Ridurre i colori
 
@@ -41,6 +41,8 @@ Esamina **Colori dell’immagine**. Passa sopra un campione per vedere dove è u
 Se rimangono puntini isolati, usa **Rimuovi dithering** come passaggio di pulizia. È utile perché singoli pixel dispersi possono diventare singoli pezzetti di geometria 3D.
 
 Parti dai valori predefiniti di **Peso** e **Passaggi**, poi **Applica**. Aumenta i passaggi solo se dopo uno restano troppi pixel isolati.
+
+Per verificare se linee sottili e piccole zone sono abbastanza larghe da stampare, apri l’**Anteprima per dimensione dell'ugello**. Lì **Unisci zone strette** assegna un colore vicino alle zone troppo strette per la larghezza di linea. Vedi [Anteprima per dimensione dell'ugello](dedithering-cleanup#nozzle-size-preview).
 
 ## Attivare la modalità 3D
 

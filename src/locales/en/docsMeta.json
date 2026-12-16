@@ -21,7 +21,7 @@
   },
   "dedithering-cleanup": {
     "title": "Dedithering And Cleanup",
-    "description": "Exact-color neighborhood cleanup, with its effects on speckles, edges, transparency, and printable islands."
+    "description": "Dedither, color cleanup, and the nozzle size preview with narrow-region merging, and their effects on speckles, edges, transparency, and printable detail."
   },
   "faq": {
     "title": "FAQ",

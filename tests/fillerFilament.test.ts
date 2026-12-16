@@ -141,7 +141,13 @@ test('stored filler IDs are normalized; unknown IDs are kept and used as Auto', 
     assert.equal(normalizeFillerFilamentId(null), null);
     assert.equal(normalizeFillerFilamentId(undefined), null);
     assert.equal(normalizeFillerFilamentId(42), null);
-    assert.equal(normalizeFillerFilamentId('x'.repeat(300))?.length, 256);
+    // Long imported IDs are kept whole, so they never match another filament.
+    const longId = 'x'.repeat(300);
+    assert.equal(normalizeFillerFilamentId(longId), longId);
+    assert.equal(
+        effectiveFillerFilamentId(longId, [{ id: 'x'.repeat(256) }, { id: longId }]),
+        longId
+    );
     // A deleted filament stays stored, so it comes back if the profile does.
     const stored = normalizeFillerFilamentId('deleted');
     assert.equal(stored, 'deleted');

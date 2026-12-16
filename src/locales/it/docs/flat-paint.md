@@ -43,6 +43,8 @@ Attiva per rimuovere il supporto:
 
 Le geometrie sono diverse. **Genera modello 3D** di nuovo dopo il cambio. Capovolgere una vecchia esportazione non la converte.
 
+Con uno **Strato di base**, la base è lo strato inferiore a faccia in su e il retro della lastra a faccia in giù, stampato per ultimo. Con un **Filamento nascosto**, gli strati inferiori nascosti di ogni colore e il fondo dietro le colonne più corte possono essere stampati nel filamento nascosto, come un oggetto in più chiamato Filler, a meno che quel filamento stampi anche strati visibili. Vedi [Strato di base](auto-paint#base-layer) e [Filamento per il materiale nascosto](auto-paint#filler-for-hidden-material).
+
 ## Confrontare i flussi
 
 | Flusso | Faccia osservata | Geometria | Assegnazione nello slicer |

@@ -14,7 +14,7 @@ Le mode multi-têtes réorganise l’empilement imprimable choisi par [Auto-pain
 - Utilisez **Auto-paint** avec au moins un filament dans sa liste, puis activez le **Mode multi-têtes**.
 - Choisissez **2 à 8 têtes** et une **Profondeur de recherche**, puis **Construire le modèle 3D**. L’analyse nécessite au moins deux filaments disponibles pour former une fenêtre utile.
 
-Le mode multi-têtes et **Flat Paint** sont incompatibles. Étalonnez les filaments que vous possédez réellement ; voir [Théorie de l’étalonnage](calibration-theory). Le mode, le nombre de têtes et la profondeur de recherche sont conservés entre les sessions. Reconstruisez après toute modification des paramètres.
+Activer le mode multi-têtes désactive la **Peinture à plat** et les **Empilements par région**, et activer l’une ou l’autre de ces options désactive le mode multi-têtes. Étalonnez les filaments que vous possédez réellement ; voir [Théorie de l’étalonnage](calibration-theory). Le mode, le nombre de têtes et la profondeur de recherche sont conservés entre les sessions. Reconstruisez après toute modification des paramètres.
 
 ## Séquences et fenêtres
 
@@ -58,6 +58,7 @@ Après une construction réussie, l’aperçu affiche la couleur simulée de cha
 - Avant l’impression, chargez chaque filament indiqué dans sa tête numérotée. Laissez les têtes marquées **VIDE** inutilisées.
 - À chaque couche de contrôle indiquée, rechargez uniquement les têtes marquées. Les chargements inchangés sont conservés ; toutes les limites de fenêtre ne nécessitent pas une pause.
 - Exportez en **3MF** pour conserver la géométrie répartie, les couleurs physiques des filaments et les affectations des têtes. Le fichier enregistre le nombre de têtes choisi comme nombre d’extrudeurs et ajoute des marqueurs de pause **M600** aux points de changement du planning. Pour les modèles multi-têtes, le menu de téléchargement ne propose que le 3MF, car le STL ne peut pas conserver ces affectations.
+- Avec un **Filament caché**, le planning des têtes le charge sur une tête libre, ou sur une tête dont ces couches n’utilisent plus le filament, avec un point de changement après elles. S’il ne reste aucune tête libre, les couches cachées gardent leur filament. Consultez [Filament pour la matière cachée](auto-paint#filler-for-hidden-material).
 
 ![Trois têtes conservent les filaments inchangés entre les phases ; seuls les chargements modifiés nécessitent un rechargement manuel.](02_nozzle_swap_schedule.svg)
 

@@ -13,7 +13,7 @@ La distance de masquage, ou **HD**, est le paramètre d’opacité en éclairage
 
 Une HD faible indique un filament plus opaque qui couvre en moins de couches. Une HD élevée indique un filament plus translucide qui nécessite davantage d’épaisseur.
 
-La HD remplace la distance de transmission (TD) affichée dans les versions précédentes. Vous pouvez saisir une TD conventionnelle pour rétroéclairage ou lithophanie à l’aide du bouton de conversion de la ligne d’un filament. Kromacut la multiplie par 0,1 pour obtenir une estimation initiale de HD ; cette conversion n’est pas une nouvelle mesure physique. Consultez [Méthodes d’étalonnage](calibration-workflows).
+La HD remplace la distance de transmission (TD) affichée dans les versions précédentes. Vous pouvez saisir une TD conventionnelle pour rétroéclairage ou lithophanie en cliquant sur la pastille d’état d’un filament puis en choisissant **Convertir depuis TD…**. Kromacut la multiplie par 0,1 pour obtenir une estimation initiale de HD ; cette conversion n’est pas une nouvelle mesure physique. Consultez [Méthodes d’étalonnage](calibration-workflows).
 
 ## Faut-il utiliser Manuel ou Peinture automatique ?
 
@@ -23,7 +23,7 @@ Utilisez **Peinture automatique** si vous disposez des couleurs réelles de vos 
 
 ## Dois-je étalonner mes filaments ?
 
-Vous pouvez commencer avec des distances de masquage estimées. Des distances de transmission publiées pour le filament exact que vous possédez peuvent aussi servir de point de départ : saisissez-les avec le bouton de conversion, pas directement dans le champ HD.
+Vous pouvez commencer avec des distances de masquage estimées. Des distances de transmission publiées pour le filament exact que vous possédez peuvent aussi servir de point de départ : saisissez-les avec **Convertir depuis TD…** dans le menu de la pastille d’état du filament, pas directement dans le champ HD.
 
 L’étalonnage améliore généralement la peinture automatique, surtout lorsqu’aucune valeur publiée n’est disponible ou que le résultat reste incorrect. Il est particulièrement utile lorsque :
 
@@ -63,11 +63,11 @@ Les numéros de couche dépendent du logiciel de découpe, notamment de la haute
 
 ## Puis-je partager mes réglages ?
 
-Oui. Exportez les palettes 2D personnalisées au format `.kpal` et les profils de filaments de peinture automatique au format `.kfil`. Les anciens profils `.kapp` restent importables.
+Oui. Exportez les palettes 2D personnalisées au format `.kpal` et les profils de filaments de peinture automatique au format `.kfil`. Les anciens profils `.kapp` restent importables. Pour partager une création entière, utilisez **Enregistrer le projet** : le fichier `.kproj` conserve l’image, les réglages, les filaments de travail ainsi que jusqu’à 30 étapes d’annulation et 30 étapes de rétablissement.
 
 ## Une taille de pixel plus petite remplace-t-elle une buse plus fine ?
 
-Non. La taille du pixel définit les dimensions physiques des pixels de l’image. Elle peut rendre un trait plus fin que le cordon extrudé que votre buse peut produire. Réglez **Largeur de ligne** dans **Paramètres d’impression 3D**, utilisez l’aperçu des détails imprimables en peinture automatique et examinez le résultat découpé. Consultez [Mode 3D](3d-mode).
+Non. La taille du pixel définit les dimensions physiques des pixels de l’image. Elle peut rendre un trait plus fin que le cordon extrudé que votre buse peut produire. Réglez **Largeur de ligne** dans **Paramètres d’impression 3D**, utilisez l’aperçu des détails imprimables en peinture automatique et examinez le résultat découpé. En 2D, l’[Aperçu selon la taille de buse](dedithering-cleanup#nozzle-size-preview) compare deux largeurs de ligne et peut fusionner les zones trop étroites avec une couleur voisine. Consultez [Mode 3D](3d-mode).
 
 ## Mon étalonnage reste-t-il valable avec une autre hauteur de couche ?
 

@@ -21,7 +21,7 @@
   },
   "dedithering-cleanup": {
     "title": "Rimozione dithering e pulizia",
-    "description": "Pulizia dei vicini per colore esatto e relativi effetti su puntini, bordi, trasparenza e isole stampabili."
+    "description": "Rimozione dithering, pulizia dei colori e anteprima per dimensione dell’ugello con unione delle zone strette, e i loro effetti su puntini, bordi, trasparenza e dettagli stampabili."
   },
   "faq": {
     "title": "Domande frequenti",

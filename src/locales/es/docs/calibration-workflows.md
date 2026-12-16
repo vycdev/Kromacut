@@ -84,7 +84,7 @@ Observa la cuña boca arriba con la luz frontal prevista. La pestaña marca el e
 - **Coincidencia:** introduce la primera casilla que parece idéntica a la franja. Es su número de capas añadidas, no la capa absoluta de la impresora.
 - **Fusión (opcional):** indica la última casilla aún diferente de la anterior. Comprueba la curva; no es una segunda medición obligatoria. Un valor posterior a Coincidencia recibe aviso.
 - **Muestras previstas / HD / confianza / diagnósticos:** muestran lo inferido de tus lecturas. Son comentarios, no medidas adicionales que debas aportar.
-- **Guardar calibración:** aplica medidas completas y útiles. Un filamento vacío queda **Sin introducir** y no cambia. Uno Preciso parcial indica **No se guardará** hasta tener Coincidencia para todas las bases. Puedes guardar los completos sin terminar toda la hoja.
+- **Guardar calibración** (aparece como **Guardar N de M** cuando se omiten algunos filamentos): aplica medidas completas y útiles. Un filamento vacío queda **Sin introducir** y no cambia. Uno Preciso parcial indica **No se guardará** hasta tener Coincidencia para todas las bases. Puedes guardar los completos sin terminar toda la hoja.
 
 Si la última casilla sigue distinta, no la declares coincidente por terminar: imprime una cuña más larga. Si la primera ya coincide, una altura más fina imprimible o una base más contrastada hace la medición más informativa. Las lecturas extremas tienen menor confianza.
 
@@ -163,7 +163,7 @@ Guarda primero un perfil nombrado sin cambios. Define **Altura de capa** y **Pri
 
 | Control | Efecto en la placa |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Muestras de filamentos | Elige 2–8 en orden de perfil. Solo aportan capas esos materiales. |
+| Muestras de filamentos | Elige 2–8 en orden de perfil, como máximo uno por cabezal en el modo multicabezal. Solo aportan capas esos materiales. |
 | Grosor máximo de color (mm) | Limita la zona sobre la fundación de una capa. Redondea hacia abajo a capas normales completas, de 1 a 64. A 0,04 mm, 0,40 mm permite hasta diez capas. |
 | Máximo de celdas | Limita recetas: 64, 144, 256, 400, 625, 1024, 1296, 1600 o 2025. Más placa muestrea más, pero usa cama y tiempo. |
 | Presupuesto de cambios previsto | Limita la estimación del planificador, incluidas referencias. Elige 40–640 cambios o Sin límite. No estima duración ni garantiza cambios finales del laminador. |

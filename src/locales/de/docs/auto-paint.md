@@ -64,7 +64,7 @@ Unter [Community-Profile und -Paletten](community-profiles) erfährst du, was di
 
 ## Normale Farbabstimmung
 
-Ist **Verbesserte Farbabstimmung ausgeschaltet**, sortiert Kromacut die Filamente nach Helligkeit von dunkel nach hell und berechnet ihre Übergänge. Die Reihenfolge des Hinzufügens wird nicht übernommen. Auch die Zuordnung von Bild zu Höhe verwendet die Helligkeit: Sie normiert diese zwischen dem dunkelsten und hellsten nichttransparenten Bildpixel, legt diesen Bereich zwischen Grundlagenoberfläche und Stapeloberseite und rastet dann auf druckbare Schichten ein. Zwei unterschiedliche Farbtöne gleicher Helligkeit können daher unabhängig von ihrem Farbton dieselbe Höhe erhalten. Wiederholungen, Farbtrennung, Höhen-Dithering und Optimierungseinstellungen sind inaktiv.
+Ist **Verbesserte Farbabstimmung ausgeschaltet**, sortiert Kromacut die Filamente nach Helligkeit von dunkel nach hell und berechnet ihre Übergänge. Die Reihenfolge des Hinzufügens wird nicht übernommen. Auch die Zuordnung von Bild zu Höhe verwendet die Helligkeit: Sie normiert diese zwischen dem dunkelsten und hellsten nichttransparenten Bildpixel, legt diesen Bereich zwischen Grundlagenoberfläche und Stapeloberseite und rastet dann auf druckbare Schichten ein. Mit einer **Basisschicht** landen die dunkelsten Pixel auf der dunkelsten vorhergesagten Oberfläche statt auf der nackten Basis, die heller sein kann. Zwei unterschiedliche Farbtöne gleicher Helligkeit können daher unabhängig von ihrem Farbton dieselbe Höhe erhalten. Wiederholungen, Farbtrennung, Höhen-Dithering und Optimierungseinstellungen sind inaktiv.
 
 Nutze diese einfachere Ausgangsmethode für helligkeitsgeführte Reliefs. Die verbesserte Abstimmung berücksichtigt die Bildfarbe sowohl bei der Materialreihenfolge als auch bei der Zuordnung druckbarer Farben und ist deshalb geeignet, wenn Farbtonunterschiede wichtig sind.
 
@@ -78,7 +78,7 @@ Eine Grenze zwischen gültigen Schichtgrenzen wird abgerundet. Sind normale Übe
 
 _Schematische Darstellung. Farbbänder kennzeichnen Materialabschnitte, nicht das vorhergesagte Mischfarbenaussehen._
 
-Die Grundlage muss weiterhin etwa 95 % Deckkraft in jedem modellierten RGB-Kanal erreichen. Eine zu niedrige Grenze verwirft den Stapel, statt einen durchscheinenden Untergrund als deckend zu behandeln. Erhöhe die Grenze oder verwende ein für die Grundlage geeignetes Filament mit kürzerer HD.
+Ohne **Basisschicht** muss die Grundlage weiterhin etwa 95 % Deckkraft in jedem modellierten RGB-Kanal erreichen. Eine zu niedrige Grenze verwirft den Stapel, statt einen durchscheinenden Untergrund als deckend zu behandeln. Erhöhe die Grenze oder verwende ein für die Grundlage geeignetes Filament mit kürzerer HD. Mit einer Basis kann die erste Farbe dünn bleiben und die Basis durchscheinen lassen, und die Maximale Höhe schließt die Basis ein.
 
 Stauchung kann nützliche Zwischenfarben entfernen. Sie skaliert nicht einfach ein ansonsten identisches Bild gleichmäßig. Bei **Flat Paint** ist der transparente Träger zusätzliche Geometrie, und die Anordnung der ersten Schicht unterscheidet sich vom Relief. Prüfe die vollständigen **Modell**-Abmessungen und die Dicke im Slicer; Maximale Höhe ist nicht die Plattendicke einschließlich Träger.
 
@@ -238,7 +238,7 @@ Aktiviere **Stapel pro Region**, damit jede Bildfarbe ihren eigenen Filamentstap
 
 ## Basisschicht
 
-Unter **Basis** fügt **Basisschicht** eine erste Schicht aus einem Filament deines Profils unter dem ganzen Modell hinzu, etwa eine durchgehend schwarze oder weiße Rückseite. Die Basis ist eine **Erste Schicht** dick. Auto-paint plant seine eigenen Farben darüber: Die erste Farbe muss kein deckendes Fundament mehr sein, daher kann die Basis durch dünne Schichten scheinen, und die vorhergesagten Farben berücksichtigen das. **Keine** fügt wie bisher keine Basis hinzu. Löschst du das Basisfilament aus dem Profil, springt die Auswahl auf Keine zurück.
+Unter **Basis** fügt **Basisschicht** eine erste Schicht aus einem Filament deines Profils unter dem ganzen Modell hinzu, etwa eine durchgehend schwarze oder weiße Rückseite. Die Basis ist eine erste Schicht dick und nutzt die Höhe **Erste Schicht**, mit der das Modell erstellt wird; bei Flat Paint mit der Bildseite nach unten wird sie auf ganze reguläre Schichten aufgerundet. Auto-paint plant seine eigenen Farben darüber: Die erste Farbe muss kein deckendes Fundament mehr sein, daher kann die Basis durch dünne Schichten scheinen, und die vorhergesagten Farben berücksichtigen das. **Keine** fügt wie bisher keine Basis hinzu. Löschst du das Basisfilament aus dem Profil, springt die Auswahl auf Keine zurück.
 
 - Wählst du das Filament, mit dem Auto-paint ohnehin beginnen würde, ändert sich nichts, denn dieses Filament ist schon das Fundament.
 - Die Basis funktioniert mit jeder Auto-paint-Druckmethode. Bei der gemeinsamen Wechselfolge beginnt der Druck im Basisfilament. Bei Flat Paint mit der Bildseite nach oben ist sie die unterste Schicht, bei Flat Paint mit der Bildseite nach unten die Rückseite der Platte, die zuletzt gedruckt wird. Stapel pro Region und der Mehrkopfmodus behalten sie als erste Schicht jeder Farbe.
@@ -252,11 +252,11 @@ Eine geänderte Basis führt Auto-paint erneut aus, daher werden die Ergebnisse 
 Tief im Druck können die Schichten darüber Material vollständig verdecken. Unter **Füllung** druckt **Verdecktes Material** dieses Material in einem anderen Filament aus deinem Profil, etwa einem günstigen oder reichlich vorhandenen. Kromacut wertet Material nur dann als verdeckt, wenn die Füllung keine vorhergesagte Farbe um mehr als ΔE 1 verschiebt. Ein dünnes dunkles Fundament über einer hellen Füllung bleibt deshalb, wie es ist. **Auto** behält Fundament und Hinterfüllung wie bisher, ebenso die Wahl des Fundamentfilaments.
 
 - Bei Flat Paint und Stapeln pro Region druckt die Füllung die verdeckten unteren Schichten jeder Farbe und die Hinterfüllung unter kürzeren Säulen. Sie ist ein weiteres Filamentobjekt namens Filler, außer dasselbe Filament druckt auch sichtbare Schichten.
-- Bei der gemeinsamen Wechselfolge können sich nur Schichten ändern, die unter jeder Farbe verdeckt sind, daher ist meist nichts verdeckt. Ist doch etwas verdeckt, beginnt der Druck mit der Füllung und wechselt dann zum Fundament.
+- Bei der gemeinsamen Wechselfolge können sich nur Schichten ändern, die unter jeder Farbe verdeckt sind, daher ist meist nichts verdeckt. Ist doch etwas verdeckt, beginnt der Druck mit der Füllung, nach der Basisschicht, falls eine gesetzt ist, und wechselt dann zum Fundament.
 - Im Mehrkopfmodus kommt die Füllung auf einen freien Druckkopf. Ohne freien Kopf kommt sie auf einen Kopf, dessen Filament diese Schichten nicht mehr brauchen, und der Druckkopfplan ergänzt nach den Füllschichten einen Wechselpunkt. Ist gar kein Kopf frei, behalten diese Schichten ihr eigenes Filament, und die Zeile unter der Auswahl sagt das.
 - Die Zeile unter der Auswahl zeigt, wie viel des Modells die Füllung druckt und wie viele Wechsel oder Werkzeugwechsel sie hinzufügt oder spart. Sie meldet auch, wenn eine Schicht mehr Filamente enthält als **Max. Filamente pro Schicht**.
 
-Eine geänderte Füllung markiert das Modell als veraltet, ohne Auto-paint erneut auszuführen. Erstelle das Modell neu, um sie anzuwenden. Die 3D-Vorschau zeigt Füllteile in der Farbe der Füllung, und der Schichtbereich zeigt sie im Inneren des Modells. Die Druckanleitung ergänzt einen Kasten **Füllung**, der angibt, was zu laden ist.
+Eine geänderte Füllung markiert das Modell als veraltet, ohne Auto-paint erneut auszuführen. Erstelle das Modell neu, um sie anzuwenden. Die 3D-Vorschau zeigt Füllteile in der Farbe der Füllung, und der Schichtbereich zeigt sie im Inneren des Modells. Die Druckanleitung ergänzt einen Kasten **Füllung**, der angibt, was zu laden ist, außer bei der gemeinsamen Wechselfolge, bei der der Wechselplan die Füllung enthält.
 
 ## Mehrkopfdruck
 
@@ -268,6 +268,6 @@ Befolge nach erfolgreicher Erstellung den Druckkopfplan in den Druckanweisungen:
 
 Wenn die Analyse fehlschlägt oder keine nutzbare Verbesserung findet, wird das normale Modell für einen Druckkopf erstellt. Seine Startfarbe, Farbwechselanweisungen und ein entsprechender Hinweis werden angezeigt. Ein Bildwechsel bricht die laufende Analyse ab; erstelle das Modell für das neue Bild erneut.
 
-Abschnitte, Fenster, Suchtiefe und den vollständigen Ablauf erklärt [Mehrkopfdruck](multi-head-printing).
+Kalibrierdrucke verwenden dieselbe Kopfanzahl, solange der Mehrkopfmodus eingeschaltet ist; siehe [Kalibrierabläufe](calibration-workflows). Abschnitte, Fenster, Suchtiefe und den vollständigen Ablauf erklärt [Mehrkopfdruck](multi-head-printing).
 
 Weiter: [Flat Paint](flat-paint), [Kalibrierabläufe](calibration-workflows) oder [Ergebnisse erzeugen und exportieren](generating-exporting-output).
