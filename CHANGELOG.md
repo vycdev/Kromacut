@@ -33,6 +33,7 @@ All notable changes to Kromacut are documented in this file.
 
 - Rebuilding the 3D preview or opening another project releases the previous model's graphics resources, including materials used for color-accurate inspection.
 - Palette Proof and Stack Matrix edits now report an error if another tab has removed the active profile or changed its filaments before the edit is applied.
+- **UI consistency fixes.** In a narrow sidebar (tablet width, or a sidebar dragged narrow), Auto-paint and Smooth Meshing choices move under their label instead of covering it and its ⓘ. Clean edges and Merge small colors stack when a language's labels don't fit side by side, as in German, instead of running out of the box. Choices too long for their box, such as Layer-based (current), end in "…" instead of being cut mid-word. The Auto-paint results no longer break the source label (for example Japanese シミュレーション) across two lines. Save project, Open project, the project name and the open-project confirmation use the same buttons, field and dialog style as the rest of the app. Escape now leaves Crop without changes, like Border and Round edges. Screen readers name the Adjustments, Resize and Dedither sliders.
 
 ## v4.4.0 - 2026-12-12
 

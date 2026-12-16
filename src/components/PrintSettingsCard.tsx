@@ -338,7 +338,7 @@ export default function PrintSettingsCard({
                 )}
 
                 {/* Smooth Meshing */}
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-1.5">
                         <label
                             htmlFor="smooth-meshing"
@@ -360,7 +360,7 @@ export default function PrintSettingsCard({
                             id="smooth-meshing"
                             data-testid="print-smooth-meshing"
                             aria-label={t('printSettingsCard.smoothMeshing')}
-                            className="w-36 shrink-0"
+                            className="ml-auto w-36 shrink-0"
                         >
                             <SelectValue />
                         </SelectTrigger>

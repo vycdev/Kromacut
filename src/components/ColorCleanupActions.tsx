@@ -51,7 +51,7 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
             data-testid="color-cleanup"
         >
             <div className="text-xs font-semibold text-foreground">{t('colorCleanup.title')}</div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
                 <Button
                     size="sm"
                     className="flex-1"

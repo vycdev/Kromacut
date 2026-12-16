@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { decodeProject, type ProjectFile } from '../lib/projectFile';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 interface Props {
     disabled: boolean;
     canSave: boolean;
@@ -77,13 +79,14 @@ export default function ProjectControls({
             setBusy(false);
         }
     }
+    const failed = !busy && (status === 'error' || status === 'tooLarge' || status === 'version');
     return (
         <section className="border-b p-3 space-y-2" aria-label={t('project.title')}>
             <label className="flex items-center gap-2 text-sm">
-                <span>{t('project.title')}</span>
-                <input
+                <span className="font-medium text-foreground">{t('project.title')}</span>
+                <Input
                     aria-label={t('project.name')}
-                    className="border rounded bg-background px-2 min-w-0 flex-1"
+                    className="h-8 min-w-0 flex-1"
                     value={name}
                     maxLength={256}
                     disabled={busy || disabled}
@@ -91,20 +94,22 @@ export default function ProjectControls({
                 />
             </label>
             <div className="flex flex-wrap gap-2">
-                <button
-                    className="border rounded px-2 py-1 disabled:opacity-40"
+                <Button
+                    variant="outline"
+                    size="sm"
                     disabled={busy || disabled || !canSave}
                     onClick={save}
                 >
                     {t('project.save')}
-                </button>
-                <button
-                    className="border rounded px-2 py-1 disabled:opacity-40"
+                </Button>
+                <Button
+                    variant="outline"
+                    size="sm"
                     disabled={busy || disabled}
                     onClick={() => input.current?.click()}
                 >
                     {t('project.open')}
-                </button>
+                </Button>
                 <input
                     ref={input}
                     type="file"
@@ -121,12 +126,8 @@ export default function ProjectControls({
             </div>
             {(busy || status) && (
                 <p
-                    role={
-                        status === 'error' || status === 'tooLarge' || status === 'version'
-                            ? 'alert'
-                            : 'status'
-                    }
-                    className="text-sm"
+                    role={failed ? 'alert' : 'status'}
+                    className={`text-xs ${failed ? 'text-destructive' : 'text-muted-foreground'}`}
                 >
                     {t(`project.${busy ? 'busy' : status}`)}
                 </p>
@@ -139,25 +140,19 @@ export default function ProjectControls({
                         e.preventDefault();
                         if (!busy) setPending(null);
                     }}
-                    className="fixed inset-0 m-auto w-[min(480px,90vw)] bg-card text-foreground border rounded p-5 shadow-xl backdrop:bg-black/70"
+                    className="fixed inset-0 m-auto grid h-fit w-[min(32rem,calc(100vw-2rem))] gap-4 rounded-lg border bg-background p-6 text-foreground shadow-lg backdrop:bg-black/80"
                 >
-                    <h2 className="font-semibold">{pending.state.name}</h2>
-                    <p className="my-3">{t('project.replace')}</p>
-                    <div className="flex justify-end gap-2">
-                        <button
-                            disabled={busy}
-                            className="border rounded px-3 py-2"
-                            onClick={() => setPending(null)}
-                        >
+                    <div className="flex flex-col space-y-2 text-center sm:text-left">
+                        <h2 className="text-lg font-semibold">{pending.state.name}</h2>
+                        <p className="text-sm text-muted-foreground">{t('project.replace')}</p>
+                    </div>
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                        <Button variant="outline" disabled={busy} onClick={() => setPending(null)}>
                             {t('project.cancel')}
-                        </button>
-                        <button
-                            disabled={busy || disabled}
-                            className="border rounded px-3 py-2"
-                            onClick={restore}
-                        >
+                        </Button>
+                        <Button disabled={busy || disabled} onClick={restore}>
                             {t('project.open')}
-                        </button>
+                        </Button>
                     </div>
                 </dialog>
             )}

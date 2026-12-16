@@ -35,7 +35,7 @@ _Schematic dimensions illustrate the relationship, not a recommended print size.
 
 ### Crop
 
-Click **Crop**, drag the selection or its corner and edge handles, then choose **Save crop**. **Cancel crop** leaves the image unchanged. Saving keeps the selected rectangle at image-pixel resolution.
+Click **Crop**, drag the selection or its corner and edge handles, then choose **Save crop**. **Cancel crop** or **Escape** leaves the image unchanged. Saving keeps the selected rectangle at image-pixel resolution.
 
 Crop out unwanted margins before reducing colors so they do not compete with the subject for the palette. Crop is rectangular; use transparency for an irregular background.
 

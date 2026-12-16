@@ -31,6 +31,7 @@ import { RoundEdgesToolOptions } from './components/RoundEdgesToolOptions';
 import { useColorCleanup } from './hooks/useColorCleanup';
 import { useBorderTool } from './hooks/useBorderTool';
 import { useRoundEdgesTool } from './hooks/useRoundEdgesTool';
+import { useEscapeKey } from './hooks/canvasTools';
 import AdjustmentsPanel from './components/AdjustmentsPanel';
 import DeditherPanel from './components/DeditherPanel';
 import NozzlePreviewPanel from './components/NozzlePreviewPanel';
@@ -807,6 +808,8 @@ function App(): React.ReactElement | null {
             setProjectPrintSettings(undefined);
         },
     });
+    // Escape leaves crop like it closes the Border and Round edges tools.
+    useEscapeKey(isCropMode, imageActions.cancelCrop);
     const { handleFiles, applyQuantize } = imageActions;
     // A new image or the sample starts a new project. With unsaved changes, it waits until the
     // user saves or discards them.

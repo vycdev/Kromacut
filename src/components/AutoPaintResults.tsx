@@ -744,7 +744,7 @@ function ColorRow({
                     </span>
                 )}
             </span>
-            <span className="flex w-28 flex-shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="flex min-w-28 flex-shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
                 <MethodIcon className="h-3.5 w-3.5" aria-hidden />
                 {color.method
                     ? t(`autoPaintResults.method.${color.method}`)

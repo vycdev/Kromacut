@@ -35,7 +35,7 @@ _Las dimensiones esquemáticas ilustran la relación, no un tamaño recomendado 
 
 ### Recortar
 
-Haz clic en **Recortar**, arrastra la selección o sus controles de esquina y borde y elige **Guardar recorte**. **Cancelar recorte** deja la imagen intacta. Guardar conserva el rectángulo seleccionado a la resolución de píxeles de la imagen.
+Haz clic en **Recortar**, arrastra la selección o sus controles de esquina y borde y elige **Guardar recorte**. **Cancelar recorte** o **Escape** deja la imagen intacta. Guardar conserva el rectángulo seleccionado a la resolución de píxeles de la imagen.
 
 Recorta márgenes innecesarios antes de reducir colores para que no compitan con el sujeto por la paleta. El recorte es rectangular; usa transparencia para un fondo irregular.
 

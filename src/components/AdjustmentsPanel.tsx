@@ -191,6 +191,7 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                     </div>
                                 </div>
                                 <Slider
+                                    aria-label={t(s.labelKey)}
                                     disabled={disabled}
                                     min={s.min}
                                     max={s.max}

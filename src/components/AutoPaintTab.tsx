@@ -71,7 +71,7 @@ function SectionLabel({ children, first = false }: { children: React.ReactNode; 
     );
 }
 
-const ROW = 'flex min-h-7 items-center justify-between gap-3';
+const ROW = 'flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-1';
 const LABEL_GROUP = 'flex min-w-0 items-center gap-1';
 const LABEL = 'cursor-pointer text-xs font-medium text-foreground';
 const SUBRULE = 'ml-1 border-l-2 border-border/60 pl-3';
@@ -208,7 +208,7 @@ function SelectRow({
                 <SelectTrigger
                     id={id}
                     className={
-                        tip ? 'h-7 w-36 shrink-0 text-xs' : 'h-7 text-xs flex-1'
+                        tip ? 'ml-auto h-7 w-36 shrink-0 text-xs' : 'h-7 text-xs flex-1'
                     }
                 >
                     <SelectValue />
@@ -308,7 +308,7 @@ function ProfileFilamentSelectRow({
                 }}
                 disabled={!onChange}
             >
-                <SelectTrigger id={id} data-testid={testId} className="h-7 w-36 shrink-0 text-xs">
+                <SelectTrigger id={id} data-testid={testId} className="ml-auto h-7 w-36 shrink-0 text-xs">
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
