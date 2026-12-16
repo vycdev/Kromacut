@@ -1,5 +1,6 @@
 import type { Filament } from '../types';
 import {
+    APPEARANCE_PROFILE_SCHEMA_VERSION,
     fingerprintCompletedAppearanceEvidence,
     sanitizeAppearanceProfile,
     serializeAppearanceProfile,
@@ -162,6 +163,29 @@ function sanitizeProfileFilaments(value: unknown[], version: number): Filament[]
     return migrateLegacyFilamentsTd(filaments, version);
 }
 
+/**
+ * Stored records a newer build wrote (a later profile or appearance schema), by the profile this
+ * build loaded from each. This build cannot read their new fields, so saving one it left as it
+ * was writes the stored record back unchanged instead of downgrading it. A profile the user
+ * edits here is saved in this build's format: the edit wins.
+ */
+const newerProfileRecords = new WeakMap<AutoPaintProfile, Record<string, unknown>>();
+
+function isNewerProfileRecord(value: Record<string, unknown>): boolean {
+    if (typeof value.version === 'number' && value.version > CURRENT_PROFILE_VERSION) return true;
+    const appearance = value.appearance;
+    return (
+        isRecord(appearance) &&
+        typeof appearance.schemaVersion === 'number' &&
+        appearance.schemaVersion > APPEARANCE_PROFILE_SCHEMA_VERSION
+    );
+}
+
+/** What saving writes for a profile: a newer build's record unchanged, or the profile itself. */
+function storedProfileRecord(profile: AutoPaintProfile): unknown {
+    return newerProfileRecords.get(profile) ?? profile;
+}
+
 function sanitizeProfile(value: unknown): AutoPaintProfile | null {
     if (!isRecord(value)) return null;
     if (
@@ -192,6 +216,10 @@ function sanitizeProfile(value: unknown): AutoPaintProfile | null {
     if (!hadDuplicateFilamentIds) {
         const appearance = sanitizeAppearanceProfile(value.appearance);
         if (appearance) profile.appearance = appearance;
+    }
+    // A repaired record is saved in this build's format so the repair sticks.
+    if (profile.id === value.id && !hadDuplicateFilamentIds && isNewerProfileRecord(value)) {
+        newerProfileRecords.set(profile, value);
     }
     return profile;
 }
@@ -245,7 +273,10 @@ export function loadProfiles(): AutoPaintProfile[] {
                 : undefined;
             if (reassignedLastProfileId) saveLastProfileId(reassignedLastProfileId);
         }
-        return rememberProfiles(migrationPersisted ? JSON.stringify(profiles) : raw, profiles);
+        return rememberProfiles(
+            migrationPersisted ? JSON.stringify(profiles.map(storedProfileRecord)) : raw,
+            profiles
+        );
     } catch {
         return [];
     }
@@ -293,7 +324,7 @@ export function saveLastProfileId(id: string | null) {
 export function saveProfilesToStorage(profiles: AutoPaintProfile[]): boolean {
     try {
         if (profiles.some((profile) => hasDuplicateFilamentIds(profile.filaments))) return false;
-        const raw = JSON.stringify(profiles);
+        const raw = JSON.stringify(profiles.map(storedProfileRecord));
         writeStoredProfiles(raw);
         rememberProfiles(raw, profiles);
         return true;
