@@ -9,12 +9,12 @@ import { cn } from '@/lib/utils';
 import type { Filament } from '../types';
 import { estimateHidingDistanceFromColor } from '../lib/colorUtils';
 import { colorEditUpdateForFilament } from '../lib/filamentUpdates';
-import { translateRuntimeMessage } from '../lib/runtimeMessages';
+import { translateMessage } from '../lib/runtimeMessages';
 import {
     activeFrontlitCalibration,
     channelHds,
     computeProfileConfidence,
-    getConfidenceLabel,
+    confidenceLabelMessage,
     getConfidenceColor,
     FRONTLIT_TD_SCALE,
     MIN_HIDING_DISTANCE,
@@ -82,7 +82,7 @@ const FilamentRow = React.memo(function FilamentRow({
         calibration: activeCalibration,
         transmissionDistance: filament.td,
     });
-    const confidenceLabel = translateRuntimeMessage(getConfidenceLabel(confidence));
+    const confidenceLabel = translateMessage(confidenceLabelMessage(confidence));
     const confidenceColorClass = getConfidenceColor(confidence);
     const isCalibrated = !!activeCalibration;
     const statusLabel = isCalibrated ? confidenceLabel : t('filamentRow.estimate');

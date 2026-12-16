@@ -22,9 +22,10 @@ import {
     type ResultNextStep,
     type ResultPredictionBasis,
 } from '../lib/autoPaintResultSummary';
-import { getConfidenceLabel } from '../lib/calibration';
-import { translateRuntimeMessage } from '../lib/runtimeMessages';
+import { confidenceLabelMessage } from '../lib/calibration';
+import { translateMessage, translateRuntimeMessage } from '../lib/runtimeMessages';
 import { formatColorSeparationStatus } from '../lib/colorSeparationStatus';
+import type { MessageTranslator } from '../lib/messageCode';
 import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
 import { scrollToTopWithin } from '../lib/scrollWithin';
 import { useNextBestColorWorker } from '../hooks/useNextBestColorWorker';
@@ -307,7 +308,11 @@ function ColorSeparationStat({ result }: { result: AutoPaintResult }) {
                         : 'text-amber-600 dark:text-amber-400'
                 }
             >
-                {translateRuntimeMessage(formatColorSeparationStatus(report, extraRepeatCount))}
+                {formatColorSeparationStatus(
+                    report,
+                    extraRepeatCount,
+                    t as unknown as MessageTranslator
+                )}
             </p>
         </div>
     );
@@ -843,7 +848,7 @@ export default function AutoPaintResults({
         }
         return summarizeAutoPaintResult(result, { pixelCounts });
     }, [result, imageSwatches]);
-    const qualityLabel = translateRuntimeMessage(getConfidenceLabel(result.confidence));
+    const qualityLabel = translateMessage(confidenceLabelMessage(result.confidence));
     const qualityPercent = Math.round(result.confidence * 100);
     const knownMethodCount = Object.values(summary.methodCounts).reduce((a, b) => a + b, 0);
     const simulatedCount = summary.methodCounts.simulated;

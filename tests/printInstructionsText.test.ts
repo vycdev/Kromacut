@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { i18n } from '../src/lib/i18n.ts';
-import { translateRuntimeMessage } from '../src/lib/runtimeMessages.ts';
 import {
     buildPrintInstructionsText,
     type PrintInstructionsTextOptions,
@@ -88,7 +87,6 @@ test('print instructions: the app translator and the command line give the same 
             key: string,
             values?: Record<string, string | number>
         ) => string,
-        translate: translateRuntimeMessage,
     };
     for (const [name, options] of Object.entries(cases)) {
         const app = buildPrintInstructionsText(options, appTranslator);

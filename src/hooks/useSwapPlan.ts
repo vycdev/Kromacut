@@ -1,6 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { translateRuntimeMessage } from '../lib/runtimeMessages.ts';
 import type {
     Swatch,
     Filament,
@@ -13,6 +12,7 @@ import type { AutoPaintResult, TransitionZone } from '../lib/autoPaint';
 import type { WindowResult } from '../lib/multiHeadAnalysis';
 import { buildMultiHeadSchedule } from '../lib/multiHeadSchedule.ts';
 import { printableFirstLayerHeight } from '../lib/colorSliceHeight.ts';
+import type { MessageTranslator } from '../lib/messageCode.ts';
 import { buildPrintInstructionsText, buildSwapPlan, type SwapEntry } from '../lib/swapPlan.ts';
 import type { MultiHeadNozzleEntry, MultiHeadScheduleEvent } from '../lib/multiHeadSchedule.ts';
 
@@ -136,7 +136,7 @@ export function useSwapPlan({
                 filler,
                 baseLayer,
             },
-            { t, translate: translateRuntimeMessage }
+            { t: t as unknown as MessageTranslator }
         );
 
     // Clipboard copy with fallback and brief copied feedback
