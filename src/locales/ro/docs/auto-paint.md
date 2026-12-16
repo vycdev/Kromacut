@@ -61,7 +61,7 @@ Datele de aspect aparțin unei configurații exacte de filamente. Cât timp prof
 
 ## Potrivirea standard
 
-Cu **Potrivire îmbunătățită a culorilor dezactivată**, Kromacut sortează filamentele de la întunecat la luminos după luminanță și calculează tranzițiile. Nu urmează ordinea adăugării rândurilor. Maparea imaginii la înălțime folosește tot luminanța: normalizează luminozitatea între cei mai întunecați și cei mai luminoși pixeli netransparenți, plasează acel interval între suprafața fundației și vârful stivei, apoi aliniază la straturi imprimabile. Două nuanțe diferite cu aceeași luminozitate pot deci primi aceeași înălțime, indiferent de nuanță. Repetările, separarea, ditheringul de înălțime și comenzile optimizatorului sunt inactive.
+Cu **Potrivire îmbunătățită a culorilor dezactivată**, Kromacut sortează filamentele de la întunecat la luminos după luminanță și calculează tranzițiile. Nu urmează ordinea adăugării rândurilor. Maparea imaginii la înălțime folosește tot luminanța: normalizează luminozitatea între cei mai întunecați și cei mai luminoși pixeli netransparenți, plasează acel interval între suprafața fundației și vârful stivei, apoi aliniază la straturi imprimabile. Cu un **Strat de bază**, cei mai întunecați pixeli ajung pe cea mai întunecată suprafață prezisă, nu pe baza neacoperită, care poate fi mai deschisă. Două nuanțe diferite cu aceeași luminozitate pot deci primi aceeași înălțime, indiferent de nuanță. Repetările, separarea, ditheringul de înălțime și comenzile optimizatorului sunt inactive.
 
 Folosește această variantă simplă de referință pentru relief bazat pe luminozitate. Potrivirea îmbunătățită ține cont de culoarea imaginii când alege atât secvența materialelor, cât și atribuirile de culori imprimabile, deci este modul potrivit când contează distincțiile de nuanță.
 
@@ -75,7 +75,7 @@ O limită între două granițe valide de strat se rotunjește în jos. Dacă tr
 
 _Schemă. Benzile colorate identifică secvențele materialelor, nu aspectul amestecat prezis._
 
-Fundația trebuie să atingă în continuare aproximativ 95% opacitate în fiecare canal RGB modelat. O limită insuficientă respinge stiva, nu tratează un suport translucid drept opac. Mărește limita sau folosește un filament potrivit pentru fundație, cu HD mai mic.
+Fără un **Strat de bază**, fundația trebuie să atingă în continuare aproximativ 95% opacitate în fiecare canal RGB modelat. O limită insuficientă respinge stiva, nu tratează un suport translucid drept opac. Mărește limita sau folosește un filament potrivit pentru fundație, cu HD mai mic. Cu o bază, prima culoare poate rămâne subțire și poate lăsa baza să se vadă prin ea, iar Înălțimea maximă include baza.
 
 Comprimarea poate elimina culori intermediare utile. Nu este o scalare uniformă a unei imagini altfel identice. În **Flat Paint**, suportul transparent este geometrie suplimentară, iar aranjamentul primului strat diferă de relief. Verifică dimensiunile complete din **Model** și grosimea din slicer; Înălțimea maximă nu reprezintă grosimea plăcii inclusiv suportul.
 
@@ -235,7 +235,7 @@ Activează **Stive pe regiune** ca fiecare culoare din imagine să primească pr
 
 ## Strat de bază
 
-La **Bază**, **Strat de bază** adaugă un prim strat dintr-un filament din profilul tău sub tot modelul, de exemplu un spate negru sau alb uniform. Baza are grosimea unui **Primul strat**. Auto-paint își planifică propriile culori deasupra ei: prima culoare nu mai trebuie să fie o fundație opacă, așa că baza se poate vedea prin straturile subțiri, iar culorile prezise țin cont de asta. **Niciuna** nu adaugă bază, ca înainte. Dacă ștergi filamentul bazei din profil, alegerea revine la Niciuna.
+La **Bază**, **Strat de bază** adaugă un prim strat dintr-un filament din profilul tău sub tot modelul, de exemplu un spate negru sau alb uniform. Baza are grosimea unui prim strat, la înălțimea **Primul strat** cu care este construit modelul; la Flat Paint cu fața în jos, este rotunjită în sus la straturi obișnuite întregi. Auto-paint își planifică propriile culori deasupra ei: prima culoare nu mai trebuie să fie o fundație opacă, așa că baza se poate vedea prin straturile subțiri, iar culorile prezise țin cont de asta. **Niciuna** nu adaugă bază, ca înainte. Dacă ștergi filamentul bazei din profil, alegerea revine la Niciuna.
 
 - Alegerea filamentului cu care Auto-paint ar începe oricum nu schimbă nimic, pentru că acel filament este deja fundația.
 - Baza funcționează cu fiecare metodă de imprimare Auto-paint. Cu secvența comună de schimbări, imprimarea începe cu filamentul bazei. La Flat Paint cu fața în sus este stratul de jos, iar la Flat Paint cu fața în jos este spatele plăcii, imprimat ultimul. Stivele pe regiune și modul cu mai multe capete o păstrează ca prim strat al fiecărei culori.
@@ -249,11 +249,11 @@ Schimbarea bazei rulează din nou Auto-paint, așa că rezultatele se actualizea
 În interiorul unui print, straturile de deasupra pot ascunde complet materialul. La **Filament ascuns**, **Material ascuns** printează acel material cu alt filament din profilul tău, de exemplu unul ieftin sau din care ai mult. Kromacut consideră materialul ascuns doar dacă acel filament nu mută nicio culoare prezisă cu mai mult de ΔE 1, așa că o fundație subțire închisă peste un filament ascuns deschis rămâne neschimbată. **Auto** păstrează fundația și fondul ca înainte, la fel ca alegerea filamentului de fundație.
 
 - În Flat Paint și cu stive pe regiune, filamentul ascuns printează straturile de jos ascunse ale fiecărei culori și fondul de sub coloanele mai scurte. Este încă un obiect de filament, numit Filler, cu excepția cazului în care același filament printează și straturi vizibile.
-- Cu secvența comună de schimbări se pot schimba doar straturile ascunse sub toate culorile, așa că de obicei nu e nimic ascuns. Când este, printul începe cu filamentul ascuns și trece apoi la fundație.
+- Cu secvența comună de schimbări se pot schimba doar straturile ascunse sub toate culorile, așa că de obicei nu e nimic ascuns. Când este, printul începe cu filamentul ascuns, după stratul de bază dacă este setat unul, și trece apoi la fundație.
 - În modul cu mai multe capete, filamentul ascuns merge pe un cap liber. Fără cap liber, merge pe un cap al cărui filament nu mai e necesar acelor straturi, iar programul capetelor adaugă un punct de schimbare după acele straturi. Dacă nu rămâne niciun cap liber, acele straturi își păstrează propriul filament, iar rândul de sub alegere spune asta.
 - Rândul de sub alegere arată cât din model printează filamentul ascuns și câte schimbări sau schimbări de unealtă adaugă sau economisește. Spune și când un strat are mai multe filamente decât **Număr maxim de filamente pe strat**.
 
-Schimbarea filamentului ascuns marchează modelul ca neactualizat fără să ruleze din nou Auto-paint, așa că reconstruiește-l ca să-l aplici. Previzualizarea 3D arată acele părți în culoarea lui, iar intervalul de straturi le arată în interiorul modelului. Instrucțiunile de printare adaugă o casetă **Filament ascuns** care spune ce să încarci.
+Schimbarea filamentului ascuns marchează modelul ca neactualizat fără să ruleze din nou Auto-paint, așa că reconstruiește-l ca să-l aplici. Previzualizarea 3D arată acele părți în culoarea lui, iar intervalul de straturi le arată în interiorul modelului. Instrucțiunile de printare adaugă o casetă **Filament ascuns** care spune ce să încarci, cu excepția secvenței comune de schimbări, unde planul de schimbări include filamentul ascuns.
 
 ## Imprimarea cu mai multe capete
 
@@ -265,6 +265,6 @@ După o construire reușită, urmează programul capetelor din instrucțiunile d
 
 Dacă analiza eșuează sau nu găsește o configurație utilizabilă care să îmbunătățească rezultatul, se construiește modelul normal pentru un singur cap și se afișează culoarea inițială, instrucțiunile de schimbare a culorii și o notificare. Schimbarea imaginii anulează analiza în curs; reconstruiește modelul pentru noua imagine.
 
-Pentru secvențe, ferestre, profunzimea căutării și fluxul complet, consultă [Imprimare cu mai multe capete](multi-head-printing).
+Imprimările de calibrare folosesc același număr de capete cât timp modul cu mai multe capete este activ; consultă [Fluxuri de calibrare](calibration-workflows). Pentru secvențe, ferestre, profunzimea căutării și fluxul complet, consultă [Imprimare cu mai multe capete](multi-head-printing).
 
 În continuare: [Flat Paint](flat-paint), [Fluxuri de calibrare](calibration-workflows) sau [Generarea și exportul rezultatului](generating-exporting-output).

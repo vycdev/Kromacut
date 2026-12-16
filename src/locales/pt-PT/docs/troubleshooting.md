@@ -67,7 +67,7 @@ Verifique separadamente **Modelo de aparência**. Uma pontuação global alta n�
 
 ## Uma opção desligou outra
 
-**Preservar separação de cores** e **Pontilhamento de altura** continuam a ser exclusivos, pois atribuem as cores de origem às alturas imprimíveis de formas diferentes. **Malha suavizada** e **Pintura plana** podem ser usadas em conjunto; gere novamente depois de alterar qualquer definição. Consulte [Pintura plana](flat-paint) e [Pintura automática](auto-paint).
+**Preservar separação de cores** e **Pontilhamento de altura** continuam a ser exclusivos, pois atribuem as cores de origem às alturas imprimíveis de formas diferentes. **Pintura plana** e **Modo multicabeças** desativam-se mutuamente, tal como **Modo multicabeças** e **Pilhas por região**. Desativar **Correspondência de cor melhorada** desativa também **Preservar separação de cores** e **Pontilhamento de altura**. **Malha suavizada** e **Pintura plana** podem ser usadas em conjunto; gere novamente depois de alterar qualquer definição. Consulte [Pintura plana](flat-paint) e [Pintura automática](auto-paint).
 
 ## A separação de cores não encontra resultado
 
@@ -115,7 +115,7 @@ Um aviso a indicar que foi criado um modelo normal de uma só cabeça significa 
 
 ## O recorte ou as edições foram longe de mais
 
-Use **Anular**. Refazer está disponível se anular demasiado.
+Use **Anular**. Refazer está disponível se anular demasiado. Anular não recua para lá do carregamento de uma nova imagem ou do exemplo, porque isso inicia um novo projeto; para recuperar trabalho anterior, abra o projeto `.kproj` que guardou.
 
 ## A aplicação falhou ou foi recarregada
 

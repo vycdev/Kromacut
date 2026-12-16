@@ -2,7 +2,7 @@
 title: Dedithering And Cleanup
 slug: dedithering-cleanup
 order: 50
-description: Exact-color neighborhood cleanup, with its effects on speckles, edges, transparency, and printable islands.
+description: Dedither, color cleanup, and the nozzle size preview with narrow-region merging, and their effects on speckles, edges, transparency, and printable detail.
 ---
 
 # Dedithering And Cleanup
@@ -59,7 +59,7 @@ Check outlines at high zoom afterward. Clean edges moves each blended pixel to o
 
 ## Nozzle Size Preview
 
-The **Nozzle size preview** card in 2D has a **Compare line widths** button. It shows two previews of the image at its print size, side by side, starting with a **0.42 mm** and a **0.21 mm** line width. The starting size is the visible image width times **Pixel Size** from [3D Print Settings](3d-mode). Previewing never changes the image, its Undo history or the print settings; only **Merge narrow regions** (below) edits the image.
+The **Nozzle size preview** card in 2D has a **Compare line widths** button. It shows two previews of the image at its print size, side by side, starting with a **0.42 mm** and a **0.21 mm** line width. The starting size is the visible image width times **Pixel size** from [3D Print Settings](3d-mode). Previewing never changes the image, its Undo history or the print settings; only **Merge narrow regions** (below) edits the image.
 
 It is a **geometric estimate**, not a sliced toolpath. It only looks at the image's color regions, the print size and the line width. Extrusion, walls, infill and color blending aren't modeled, so check the result in your slicer.
 
@@ -83,13 +83,13 @@ Pick a **Merge rule**:
 
 Only amber regions change. Pink regions touch no wider color and are left alone. Colors never cross a transparent gap, and transparency itself never changes. The merge runs once: a narrow region that only touches other narrow regions stays, even if its neighbor was merged, so running it again can merge a little more. The same image and settings always give the same result.
 
-The merge works on every pixel of the image, with any live adjustments baked in, as **Apply** in the adjustments panel does. It is a single **Undo** step, and it waits until Quantize, Dedither or another image edit has finished. Large images are previewed at a reduced size, so the result can differ slightly from the **Merged** view. Images over 16.8 megapixels (4096 × 4096), transparent margins included, can't be merged: make them smaller with **Resize Image** first.
+The merge works on every pixel of the image, with any live adjustments baked in, as **Apply** in the adjustments panel does. It is a single **Undo** step, and it waits until Quantize, Dedither or another image edit has finished. Large images are previewed at a reduced size, so the result can differ slightly from the **Merged** view. Images over 16.8 megapixels (4096 × 4096), transparent margins included, can't be merged: make them smaller with **Resize Image** first, using the **Sharp** method if the colors are already reduced.
 
 ## Effect On The Print
 
 Removing isolated off-color pixels can eliminate tiny color islands, but also remove wanted details. Alpha participates in the vote, so Dedither can expand or shrink the silhouette and open or close holes.
 
-It works in **image pixels**, not millimeters. A three-pixel detail at 0.1 mm/pixel spans 0.3 mm before later meshing or slicer decisions. Dedither has no nozzle-diameter input. Use the [3D printable-detail controls](3d-mode) and slicer preview to check physical features.
+It works in **image pixels**, not millimeters. A three-pixel detail at 0.1 mm/pixel spans 0.3 mm before later meshing or slicer decisions. Dedither has no nozzle-diameter input. Use the [Nozzle size preview](#nozzle-size-preview), the [3D printable-detail controls](3d-mode#printable-detail), and your slicer preview to check physical features.
 
 ## Dedither Versus Height Dithering
 

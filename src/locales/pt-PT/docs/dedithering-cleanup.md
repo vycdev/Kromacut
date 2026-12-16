@@ -2,7 +2,7 @@
 title: Remoção de pontilhamento e limpeza
 slug: dedithering-cleanup
 order: 50
-description: Limpeza da vizinhança por cores exatas e os seus efeitos em pontos isolados, contornos, transparência e ilhas imprimíveis.
+description: Remoção de pontilhamento, limpeza de cores e a pré-visualização por tamanho do bico com junção de zonas estreitas, e os seus efeitos em pontos isolados, contornos, transparência e detalhe imprimível.
 ---
 
 # Remoção de pontilhamento e limpeza
@@ -83,13 +83,13 @@ Escolha uma **Regra de junção**:
 
 Só as zonas âmbar mudam. As zonas rosa não tocam em nenhuma cor mais larga e ficam como estão. As cores nunca atravessam um espaço transparente, e a própria transparência nunca muda. A junção é feita uma vez: uma zona estreita que só toca noutras zonas estreitas mantém-se, mesmo que a vizinha tenha sido juntada, por isso repeti-la pode juntar um pouco mais. A mesma imagem e as mesmas definições dão sempre o mesmo resultado.
 
-A junção trabalha sobre todos os píxeis da imagem, com os ajustes em direto incorporados, tal como **Aplicar** no painel de ajustes. É um único passo de **Anular** e espera até a quantização, a remoção de pontilhamento ou outra edição da imagem terminar. As imagens grandes são pré-visualizadas a um tamanho reduzido, por isso o resultado pode diferir ligeiramente da vista **Juntado**. As imagens com mais de 16,8 megapíxeis (4096 × 4096), margens transparentes incluídas, não podem ser juntadas: reduza-as primeiro com **Redimensionar imagem**.
+A junção trabalha sobre todos os píxeis da imagem, com os ajustes em direto incorporados, tal como **Aplicar** no painel de ajustes. É um único passo de **Anular** e espera até a quantização, a remoção de pontilhamento ou outra edição da imagem terminar. As imagens grandes são pré-visualizadas a um tamanho reduzido, por isso o resultado pode diferir ligeiramente da vista **Juntado**. As imagens com mais de 16,8 megapíxeis (4096 × 4096), margens transparentes incluídas, não podem ser juntadas: reduza-as primeiro com **Redimensionar imagem**, usando o método **Nítido** se as cores já estiverem reduzidas.
 
 ## Efeito na impressão
 
 Remover píxeis isolados de outra cor pode eliminar ilhas minúsculas, mas também detalhe desejado. O alfa participa na votação, pelo que a limpeza pode aumentar ou diminuir a silhueta e abrir ou fechar buracos.
 
-Trabalha em **píxeis da imagem**, não milímetros. Um detalhe de três píxeis a 0,1 mm/píxel ocupa 0,3 mm antes de decisões posteriores de malha ou laminador. Não existe entrada de diâmetro de bico. Use os [controlos 3D de detalhe imprimível](3d-mode) e o laminador para verificar detalhes físicos.
+Trabalha em **píxeis da imagem**, não milímetros. Um detalhe de três píxeis a 0,1 mm/píxel ocupa 0,3 mm antes de decisões posteriores de malha ou laminador. Não existe entrada de diâmetro de bico. Use a [Pré-visualização por tamanho do bico](#nozzle-size-preview), os [controlos 3D de detalhe imprimível](3d-mode#printable-detail) e a pré-visualização do seu laminador para verificar detalhes físicos.
 
 ## Remoção de pontilhamento e pontilhamento de altura
 

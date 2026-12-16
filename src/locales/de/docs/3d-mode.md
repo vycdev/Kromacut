@@ -103,7 +103,7 @@ Glatte Vernetzung funktioniert auch mit [Flat Paint](flat-paint). Beide Ausricht
 
 Auto-paint nimmt echte Filamentfarben und **Deckdistanzen (HD)** entgegen, sagt Mischfarben voraus und ordnet Bildfarben druckbaren Höhen zu. [Auto-paint-Steuerung](auto-paint) erklärt sämtliche Einstellungen für Filamente, Abstimmung, Details und Zuverlässigkeit.
 
-Die Karte gliedert ihre Einstellungen in **Filamente**, **Größe**, **Farbabstimmung**, **Druckmethode** und **Optimierung**. Fahre mit der Maus über das ⓘ neben einer Einstellung oder tippe darauf, um eine kurze Erklärung zu sehen.
+Die Karte gliedert ihre Einstellungen in **Filamente**, **Größe**, **Farbabstimmung**, **Druckmethode**, **Basis**, **Füllung** und **Optimierung**. Fahre mit der Maus über das ⓘ neben einer Einstellung oder tippe darauf, um eine kurze Erklärung zu sehen.
 
 ## Filament-Deckdistanz kalibrieren
 
@@ -115,11 +115,11 @@ Profile speichern benannte Filamentsets und kompatible Daten. Ungespeicherte Än
 
 ### Vorlagen
 
-Inoffizielle Filamentprofile. Prüfe die Farben mit deinen eigenen Spulen. [Vorlagen](auto-paint#templates) · Bambu Lab PLA Basic / Snapmaker U1 · SnapSpeed PLA (0.08 mm)
+Wähle **Bambu Lab PLA Basic** für Referenzfarben oder **Snapmaker U1 · SnapSpeed PLA** für gemessene Stapel bei 0,08 mm. Unter [Vorlagen](auto-paint#templates) findest du Kalibrierung und bearbeitbare Kopien.
 
 ## Maximale Höhe
 
-Die Grenze verkürzt Auto-paint-Übergänge entlang gültiger Schichtgrenzen, kann aber die deckende Grundlage nicht entfernen. Lies [Maximale Höhe](auto-paint#max-height), einschließlich des Hinweises zum Flat-Paint-Träger.
+Die Grenze verkürzt Auto-paint-Übergänge entlang gültiger Schichtgrenzen, kann aber die deckende Grundlage nicht entfernen, solange keine **Basisschicht** gesetzt ist. Lies [Maximale Höhe](auto-paint#max-height), einschließlich des Hinweises zum Flat-Paint-Träger.
 
 ## Druckbare Details
 

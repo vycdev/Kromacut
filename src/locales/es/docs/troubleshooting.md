@@ -67,7 +67,7 @@ Comprueba por separado **Modelo de apariencia**. Una puntuación global alta no 
 
 ## Una opción ha desactivado otra
 
-**Conservar separación de colores** y **Tramado de altura** siguen siendo excluyentes porque asignan los colores originales a las alturas imprimibles de forma distinta. **Malla suavizada** y **Pintura plana** pueden usarse juntas; reconstruye después de cambiar cualquiera de los ajustes. Consulta [Pintura plana](flat-paint) y [Pintura automática](auto-paint).
+**Conservar separación de colores** y **Tramado de altura** siguen siendo excluyentes porque asignan los colores originales a las alturas imprimibles de forma distinta. **Pintura plana** y **Modo multicabezal** se desactivan entre sí, igual que **Modo multicabezal** y **Pilas por región**. Desactivar **Correspondencia de color mejorada** también desactiva **Conservar separación de colores** y **Tramado de altura**. **Malla suavizada** y **Pintura plana** pueden usarse juntas; reconstruye después de cambiar cualquiera de los ajustes. Consulta [Pintura plana](flat-paint) y [Pintura automática](auto-paint).
 
 ## La separación de colores no encuentra resultado
 
@@ -115,7 +115,7 @@ Un aviso de que se ha creado un modelo normal de un solo cabezal significa que e
 
 ## El recorte o las ediciones han ido demasiado lejos
 
-Usa **Deshacer**. Rehacer está disponible si deshaces demasiado.
+Usa **Deshacer**. Rehacer está disponible si deshaces demasiado. Deshacer no retrocede más allá de cargar una imagen nueva o el ejemplo, porque eso inicia un proyecto nuevo; para recuperar el trabajo anterior, abre el proyecto `.kproj` que guardaste.
 
 ## La aplicación se ha cerrado inesperadamente o se ha recargado
 

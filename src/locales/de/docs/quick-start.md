@@ -11,7 +11,7 @@ Diese Anleitung führt durch ein typisches Projekt vom Laden des Bildes bis zum 
 
 ## Ein Bild laden oder importieren
 
-Ist kein Bild geladen, zeigt die 2D-Vorschau einen Ablagebereich. Ziehe ein Bild darauf oder klicke auf **Bild auswählen**. Wenn du dich zuerst umsehen möchtest, klicke auf **Beispiel ausprobieren**, um das Kromacut-Logo zu laden. Später ersetzt die Schaltfläche **Datei auswählen** in der Vorschau-Werkzeugleiste das aktuelle Bild.
+Ist kein Bild geladen, zeigt die 2D-Vorschau einen Ablagebereich. Ziehe ein Bild darauf oder klicke auf **Bild auswählen**. Wenn du dich zuerst umsehen möchtest, klicke auf **Beispiel ausprobieren**, um das Kromacut-Logo zu laden. Später startet die Schaltfläche **Datei auswählen** in der Vorschau-Werkzeugleiste ein neues Projekt mit einem anderen Bild. Hat das aktuelle Bild oder sein Rückgängig-Verlauf ungespeicherte Änderungen, fragt Kromacut zuerst, ob du **Projekt speichern…**, **Nicht speichern** oder **Abbrechen** wählen willst.
 
 Nach dem Laden kannst du mit dem Mausrad zoomen und durch Ziehen den Ausschnitt verschieben. Bei transparenten Bildern macht die Schachbrett-Schaltfläche durchsichtige Bereiche leichter erkennbar.
 
@@ -23,7 +23,7 @@ Klicke im Bereich Bildanpassungen auf **Anwenden**, um die aktuellen Anpassungen
 
 ## Bei Bedarf skalieren
 
-Ist das Bild deutlich größer als die Details, die du drucken möchtest, verkleinere es vor der Farbreduktion mit **Bild skalieren** prozentual. Dadurch sinkt die tatsächliche Pixelauflösung. Das spätere 3D-Modell lässt sich oft schneller erstellen und leichter auf die gewünschte physische Größe bringen.
+Ist das Bild deutlich größer als die Details, die du drucken möchtest, verkleinere es vor der Farbreduktion mit **Bild skalieren** prozentual. Dadurch sinkt die tatsächliche Pixelauflösung. Das spätere 3D-Modell lässt sich oft schneller erstellen und leichter auf die gewünschte physische Größe bringen. Verwende für Fotos vor der Farbreduktion die Standardmethode **Weich**; **Scharf** fügt nie eine Farbe hinzu und eignet sich daher für ein Bild, dessen Farben bereits reduziert sind.
 
 ## Farben reduzieren
 
@@ -41,6 +41,8 @@ Prüfe das Ergebnis unter **Bildfarben**. Fahre über ein Farbfeld, um zu sehen,
 Hinterlässt die Farbreduktion einzelne Farbpunkte, nutze **Raster glätten** zur Rauschbereinigung. Das ist besonders hilfreich, weil einzelne unerwünschte Pixel im 2D-Bild zu einzelnen Geometrieteilen im 3D-Modell werden können.
 
 Beginne mit den Standardwerten für **Stärke** und **Durchläufe** und klicke auf **Anwenden**. Erhöhe die Anzahl der Durchläufe nur, wenn nach einem Durchlauf noch zu viele vereinzelte Pixel vorhanden sind.
+
+Um zu prüfen, ob dünne Linien und kleine Bereiche breit genug für den Druck sind, öffne die **Düsengrößen-Vorschau**. **Schmale Bereiche verschmelzen** gibt dort Bereichen, die für die Linienbreite zu schmal sind, eine benachbarte Farbe. Siehe [Düsengrößen-Vorschau](dedithering-cleanup#nozzle-size-preview).
 
 ## Den 3D-Modus aktivieren
 

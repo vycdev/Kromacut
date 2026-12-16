@@ -67,7 +67,7 @@ Vérifiez séparément la ligne **Modèle d’apparence**. Un score global élev
 
 ## Une option en a désactivé une autre
 
-**Préserver la séparation des couleurs** et **Tramage de hauteur** restent exclusifs, car ils affectent différemment les couleurs sources aux hauteurs imprimables. **Maillage lissé** et **Peinture à plat** peuvent être utilisés ensemble ; reconstruisez après toute modification. Consultez [Peinture à plat](flat-paint) et [Peinture automatique](auto-paint).
+**Préserver la séparation des couleurs** et **Tramage de hauteur** restent exclusifs, car ils affectent différemment les couleurs sources aux hauteurs imprimables. **Peinture à plat** et **Mode multi-têtes** se désactivent l’un l’autre, tout comme **Mode multi-têtes** et **Empilements par région**. Désactiver **Correspondance des couleurs améliorée** désactive aussi **Préserver la séparation des couleurs** et **Tramage de hauteur**. **Maillage lissé** et **Peinture à plat** peuvent être utilisés ensemble ; reconstruisez après toute modification. Consultez [Peinture à plat](flat-paint) et [Peinture automatique](auto-paint).
 
 ## La séparation des couleurs ne trouve aucun résultat
 
@@ -115,7 +115,7 @@ Un message indiquant qu’un modèle normal à une seule tête a été généré
 
 ## Le recadrage ou les retouches sont allés trop loin
 
-Utilisez **Annuler**. Rétablir est disponible si vous annulez trop loin.
+Utilisez **Annuler**. Rétablir est disponible si vous annulez trop loin. L’annulation ne remonte pas au-delà du chargement d’une nouvelle image ou de l’exemple, car cela démarre un nouveau projet ; pour retrouver un travail antérieur, ouvrez le projet `.kproj` que vous avez enregistré.
 
 ## L’application a planté ou s’est rechargée
 

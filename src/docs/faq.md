@@ -13,7 +13,7 @@ Hiding Distance, or **HD**, is the frontlit opacity parameter, in mm, that Auto-
 
 Lower HD means a more opaque filament that covers in fewer layers. Higher HD means a more translucent filament that needs more depth.
 
-HD replaces the Transmission Distance (TD) shown in earlier versions. You can enter a conventional backlit/lithophane TD through the convert button on a filament row. Kromacut multiplies it by 0.1 to obtain a starting HD estimate; this conversion is not a new physical measurement. See [Calibration workflows](calibration-workflows).
+HD replaces the Transmission Distance (TD) shown in earlier versions. You can enter a conventional backlit/lithophane TD by clicking a filament's status chip and choosing **Convert from TD…**. Kromacut multiplies it by 0.1 to obtain a starting HD estimate; this conversion is not a new physical measurement. See [Calibration workflows](calibration-workflows).
 
 ## Should I Use Manual Or Auto-paint?
 
@@ -23,7 +23,7 @@ Use **Auto-paint** when you have real filament colors and hiding distance values
 
 ## Do I Need To Calibrate Filaments?
 
-You can start with estimated hiding distances. Published Transmission Distance values for the exact filament you own can also provide a starting point: enter them through the convert button, not directly into the HD field.
+You can start with estimated hiding distances. Published Transmission Distance values for the exact filament you own can also provide a starting point: enter them with **Convert from TD…** in the filament's status chip menu, not directly into the HD field.
 
 Calibration usually improves Auto-paint results, especially when published values are unavailable or the result still looks wrong. Calibration is most useful when:
 
@@ -63,11 +63,11 @@ Layer numbers depend on slicer behavior, especially first-layer height. Use the 
 
 ## Can I Share My Settings?
 
-Yes. Export custom 2D palettes as `.kpal` files and Auto-paint filament profiles as `.kfil` files. Older `.kapp` filament profile files can still be imported.
+Yes. Export custom 2D palettes as `.kpal` files and Auto-paint filament profiles as `.kfil` files. Older `.kapp` filament profile files can still be imported. To share a whole design, use **Save project**: the `.kproj` file keeps the image, settings, working filaments, and up to 30 Undo and 30 Redo steps.
 
 ## Does A Smaller Pixel Size Replace A Smaller Nozzle?
 
-No. Pixel size sets the physical size of image pixels. It can make a stroke narrower than the extrusion path your nozzle can produce. Set **Line width** in **3D Print Settings**, use the printable-detail preview in Auto-paint, and inspect the sliced result. See [3D mode](3d-mode).
+No. Pixel size sets the physical size of image pixels. It can make a stroke narrower than the extrusion path your nozzle can produce. Set **Line width** in **3D Print Settings**, use the printable-detail preview in Auto-paint, and inspect the sliced result. In 2D, the [Nozzle size preview](dedithering-cleanup#nozzle-size-preview) compares two line widths and can merge regions that are too narrow into a neighboring color. See [3D mode](3d-mode).
 
 ## Does My Calibration Still Apply At A Different Layer Height?
 

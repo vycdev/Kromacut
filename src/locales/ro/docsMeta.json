@@ -17,7 +17,7 @@
   },
   "dedithering-cleanup": {
     "title": "Eliminarea ditheringului și curățarea",
-    "description": "Curățare în vecinătate după culoarea exactă, cu efecte asupra punctelor, marginilor, transparenței și insulelor imprimabile."
+    "description": "Eliminarea ditheringului, curățarea culorilor și previzualizarea după diametrul duzei cu unirea zonelor înguste, cu efectele lor asupra punctelor, marginilor, transparenței și detaliilor imprimabile."
   },
   "faq": {
     "title": "Întrebări frecvente",

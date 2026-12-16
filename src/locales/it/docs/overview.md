@@ -28,7 +28,7 @@ Kromacut offre due flussi di stampa in modalità 3D.
 | Flusso | Quando usarlo | Cosa controlli |
 | ---------- | ------------------------------------------------------ | --------------------------------------------------------------------------- |
 | Manuale | Vuoi controllare direttamente ogni colore dell’immagine. | Ordine dei colori, spessori per colore, impostazioni e cambi filamento. |
-| Auto-paint | Vuoi che Kromacut pianifichi la pila fisica dei filamenti. | Colori dei filamenti, distanze di copertura, altezza massima e opzioni di ottimizzazione. |
+| Auto-paint | Vuoi che Kromacut pianifichi la pila fisica dei filamenti. | Colori dei filamenti, distanze di copertura, altezza massima, strato di base, filamento nascosto e opzioni di ottimizzazione. |
 
 La modalità Manuale parte dai colori nel pannello **Colori dell’immagine**. Auto-paint parte dai filamenti reali e dalle loro **distanze di copertura (HD)**, poi genera strati stampabili per l’immagine.
 
@@ -57,9 +57,10 @@ Parti dall’attività che vuoi svolgere. Ogni guida spiega controlli, interazio
 
 L’area di lavoro ha tre zone principali:
 
-- L’intestazione contiene documentazione, temi e collegamenti alla comunità.
+- L’intestazione contiene il logo di Kromacut e un pulsante **Impostazioni**. Impostazioni contiene tema, lingua, collegamenti alla documentazione e alla comunità, la scelta dello slicer e le opzioni sperimentali. Vedi [Controlli dell’intestazione](settings-and-controls#header-controls).
 - Il pannello sinistro contiene i controlli della modalità corrente.
-    - In **2D**, mostra regolazioni, rimozione dithering, quantizzazione, tavolozze personalizzate e colori rilevati.
+    - La sezione **Progetto** in alto salva e apre progetti `.kproj` in entrambe le modalità.
+    - In **2D**, mostra regolazioni, ridimensionamento, rimozione dithering, quantizzazione con tavolozze personalizzate, colori dell’immagine, soglie di colore e l’anteprima per dimensione dell’ugello.
     - In **3D**, mostra impostazioni di stampa, controlli Manuale e Auto-paint e istruzioni di stampa.
 - L’anteprima principale mostra la tela 2D o il modello 3D.
 

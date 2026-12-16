@@ -43,6 +43,8 @@ Activează acest comutator pentru a elimina suportul transparent:
 
 Aceste aranjamente au geometrii diferite. Folosește din nou **Generează modelul 3D** după schimbarea comutatorului. Întoarcerea unui export vechi nu îl transformă dintr-un aranjament în celălalt.
 
+Cu un **Strat de bază**, baza este stratul de jos la imprimarea cu fața în sus și spatele plăcii la imprimarea cu fața în jos, imprimat ultimul. Cu un **Filament ascuns**, straturile de jos ascunse ale fiecărei culori și fondul din spatele coloanelor mai scurte se pot imprima cu filamentul ascuns, ca încă un obiect numit Filler, cu excepția cazului în care acel filament imprimă și straturi vizibile. Consultă [Strat de bază](auto-paint#base-layer) și [Filament pentru materialul ascuns](auto-paint#filler-for-hidden-material).
+
 ## Compararea fluxurilor
 
 | Flux | Fața de vizualizare | Geometrie | Atribuire în slicer |

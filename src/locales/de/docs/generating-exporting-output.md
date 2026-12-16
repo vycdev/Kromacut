@@ -50,6 +50,8 @@ Bei **Flat Paint** bietet das Downloadmenü nur 3MF an: Das Modell enthält je e
 
 Erfolgreiche **Mehrkopf**-Modelle bieten ebenfalls nur 3MF an, weil STL ihre Druckkopfzuweisungen nicht speichern kann. Fällt der Aufbau auf ein normales Einkopfmodell zurück, steht STL weiterhin zur Verfügung.
 
+Reliefmodelle mit **Stapel pro Region** bieten ebenfalls nur 3MF an, weil jede Farbe ihren eigenen Stapel hat und das Modell ein Objekt pro Filament enthält. Ist ein Reliefaufbau auf die gemeinsame Filamentfolge zurückgefallen, steht STL weiterhin zur Verfügung.
+
 Jede 3MF-Datei enthält außerdem das 2D-Bild, aus dem das Modell erstellt wurde, mit deinen Bearbeitungen und reduzierten Farben, als verlustfreies PNG in voller Größe unter `Metadata/kromacut-source.png`. Eine 3MF-Datei ist ein ZIP-Archiv: Öffne sie mit einem Archivprogramm oder kopiere sie und benenne die Kopie so um, dass sie auf `.zip` endet, um das Bild herauszuholen. Eine verkleinerte Kopie des Bildes dient als Vorschau der Datei. Dateibrowser, die 3MF-Miniaturen anzeigen, und Slicer wie Bambu Studio und Orca-basierte Slicer können so das Motiv statt eines leeren Modells zeigen. Ein Slicer, der das Projekt erneut speichert, kann diese Vorschau durch sein eigenes Rendering ersetzen und das PNG weglassen. Behalte daher die von Kromacut exportierte 3MF-Datei, wenn du das Bild brauchst.
 
 ## Druckanweisungen
@@ -60,6 +62,8 @@ Der Bereich **Druckanweisungen** enthält:
 - **Mit Farbe beginnen**.
 - Einen **Farbwechselplan** mit Schichtnummern und ungefähren Höhen.
 - Eine Schaltfläche **Kopieren** für den vollständigen Plan als Klartext.
+- Einen Kasten **Basisschicht**, der das Basisfilament nennt, wenn Auto-paint eine [Basisschicht](auto-paint#base-layer) verwendet.
+- Einen Kasten **Füllung**, der das Füllfilament nennt, wenn Auto-paint eine [Füllung](auto-paint#filler-for-hidden-material) verwendet. Bei Flat Paint und Stapeln pro Region heißt ihr 3MF-Objekt Filler, oder sie teilt sich ein Objekt mit einem sichtbaren Filament derselben Sorte. Bei der gemeinsamen Wechselfolge gibt es keinen Kasten: Der Wechselplan enthält die Füllung.
 
 Nutze den kopierten Plan neben der Slicer-Vorschau. Die Schichtnummern hängen von **Schichthöhe** und **Erste Schicht** ab; halte diese Werte daher konsistent.
 
@@ -70,6 +74,8 @@ Nutze den kopierten Plan neben der Slicer-Vorschau. Die Schichtnummern hängen v
 Die ungefähre Höhenangabe im Plan erfordert Aufmerksamkeit: Der manuelle Ablauf zeigt die obere Z-Höhe der neuen Schicht, Auto-paint dagegen die Materialwechselgrenze. Verwende die Schichtnummer und prüfe den tatsächlichen geslicten Materialübergang, nicht nur eine scheinbar passende Z-Zahl. Slicer können die ausgewählte Schicht und den Einfügepunkt unterschiedlich beschriften.
 
 Im Flat-Paint-Modus gibt es keinen manuellen Wechselplan. Der Bereich fasst stattdessen den gewählten Mehrmaterialablauf zusammen: Weise jedes 3MF-Objekt seinem Filament zu. Nutze dann entweder transparentes Filament und drehe den standardmäßigen Druck mit Bildseite unten um, oder drucke die trägerlose Anordnung mit Bildseite oben. Keine der beiden Anordnungen darf im Slicer gespiegelt werden.
+
+Ein Relief mit **Stapel pro Region** hat ebenfalls keinen Wechselplan: Exportiere als 3MF, weise jedes Objekt seinem Filament zu (AMS oder Werkzeugwechsler erforderlich) und drucke es mit der Bildseite nach oben, ohne Spiegelung. Stapel pro Region in Flat Paint folgen den Flat-Paint-Anweisungen oben.
 
 Im **Mehrkopfmodus** zeigt eine erfolgreiche Erstellung statt Startfarbe und Wechselplan einen **Druckkopfplan**: Lade vor dem Druck die aufgeführten Filamente in ihre nummerierten Druckköpfe, lass als **LEER** markierte Köpfe unbenutzt und lade an jedem Schichtkontrollpunkt nur die markierten Köpfe neu. Ist die Erstellung auf ein Einkopfmodell zurückgefallen, erscheinen stattdessen die normale Startfarbe und der Wechselplan. Siehe [Mehrkopfdruck](multi-head-printing#head-schedule-and-export).
 

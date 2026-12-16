@@ -14,7 +14,7 @@ Multi-head mode reorganizes the printable stack chosen by [Auto-paint](auto-pain
 - Use **Auto-paint** with at least one filament in its list, then enable **Multi-head mode**.
 - Choose **2–8 heads** and a **Search depth**, then **Build 3D Model**. Analysis needs at least two available filaments to form a useful window.
 
-Multi-head and **Flat Paint** are mutually exclusive. Calibrate the filaments you actually own; see [Calibration theory](calibration-theory). Mode, head count, search depth, and color grouping are remembered between sessions. Rebuild after changing inputs.
+Turning on Multi-head turns **Flat Paint** and **Per-region stacks** off, and turning either of them on turns Multi-head off. Calibrate the filaments you actually own; see [Calibration theory](calibration-theory). Mode, head count, search depth, and color grouping are remembered between sessions. Rebuild after changing inputs.
 
 ## Runs and Windows
 
@@ -58,6 +58,7 @@ After a successful build, the preview shows each region's routed, simulated colo
 - Before printing, load each listed filament into its numbered head. Leave **EMPTY** heads unused.
 - At each listed layer checkpoint, reload only the marked heads. Unchanged loads are retained; not every window boundary needs a pause.
 - Export **3MF** to preserve routed geometry, physical filament colors, and head assignments. The file records the selected head count as extruders and adds **M600** pause markers at the schedule's swap checkpoints. The download menu offers only 3MF for multi-head builds, because STL can't carry these assignments.
+- With a **Filler**, the Head Schedule loads it on a spare head, or on a head whose filament those layers no longer need, with a swap checkpoint after them. If no head is free, the hidden layers keep their filament. See [Filler for hidden material](auto-paint#filler-for-hidden-material).
 
 ![Three heads retain unchanged filaments between phases; only changed head loads require manual reloads.](02_nozzle_swap_schedule.svg)
 

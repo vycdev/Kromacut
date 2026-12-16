@@ -13,7 +13,7 @@ Die Deckdistanz, kurz **HD** (Hiding Distance), ist der Deckkraftparameter in Mi
 
 Eine geringere HD bedeutet ein deckenderes Filament, das mit weniger Schichten abdeckt. Eine höhere HD bedeutet ein durchscheinenderes Filament, das mehr Dicke benötigt.
 
-HD ersetzt die in früheren Versionen angezeigte Transmission Distance (TD). Einen herkömmlichen TD-Wert für hinterleuchtete Lithophanien kannst du über die Umrechnen-Schaltfläche einer Filamentzeile eingeben. Kromacut multipliziert ihn mit 0,1, um eine anfängliche HD-Schätzung zu erhalten. Diese Umrechnung ist keine neue physische Messung. Siehe [Kalibrierabläufe](calibration-workflows).
+HD ersetzt die in früheren Versionen angezeigte Transmission Distance (TD). Einen herkömmlichen TD-Wert für hinterleuchtete Lithophanien kannst du eingeben, indem du auf den Status-Chip eines Filaments klickst und **Aus TD umrechnen…** wählst. Kromacut multipliziert ihn mit 0,1, um eine anfängliche HD-Schätzung zu erhalten. Diese Umrechnung ist keine neue physische Messung. Siehe [Kalibrierabläufe](calibration-workflows).
 
 ## Sollte ich Manuell oder Auto-paint verwenden?
 
@@ -23,7 +23,7 @@ Nutze **Auto-paint**, wenn dir tatsächliche Filamentfarben und Deckdistanzen vo
 
 ## Muss ich Filamente kalibrieren?
 
-Du kannst mit geschätzten Deckdistanzen beginnen. Veröffentlichte Transmission-Distance-Werte genau deines Filaments können ebenfalls einen Ausgangspunkt liefern. Gib sie über die Umrechnen-Schaltfläche ein, nicht direkt ins HD-Feld.
+Du kannst mit geschätzten Deckdistanzen beginnen. Veröffentlichte Transmission-Distance-Werte genau deines Filaments können ebenfalls einen Ausgangspunkt liefern. Gib sie mit **Aus TD umrechnen…** im Menü des Status-Chips des Filaments ein, nicht direkt ins HD-Feld.
 
 Eine Kalibrierung verbessert Auto-paint-Ergebnisse meist, insbesondere wenn keine veröffentlichten Werte vorliegen oder das Ergebnis weiterhin falsch aussieht. Sie ist besonders hilfreich, wenn:
 
@@ -63,11 +63,11 @@ Schichtnummern hängen vom Verhalten des Slicers ab, insbesondere von der Höhe 
 
 ## Kann ich meine Einstellungen teilen?
 
-Ja. Exportiere eigene 2D-Paletten als `.kpal` und Auto-paint-Filamentprofile als `.kfil`. Ältere Filamentprofile im Format `.kapp` lassen sich weiterhin importieren.
+Ja. Exportiere eigene 2D-Paletten als `.kpal` und Auto-paint-Filamentprofile als `.kfil`. Ältere Filamentprofile im Format `.kapp` lassen sich weiterhin importieren. Um ein ganzes Design zu teilen, nutze **Projekt speichern**: Die `.kproj`-Datei enthält Bild, Einstellungen, Arbeitsfilamente sowie bis zu 30 Rückgängig- und 30 Wiederholen-Schritte.
 
 ## Ersetzt eine kleinere Pixelgröße eine kleinere Düse?
 
-Nein. Die Pixelgröße bestimmt die physische Größe der Bildpixel. Dadurch kann ein Strich schmaler werden als die Extrusionsbahn, die deine Düse erzeugen kann. Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein, nutze die Vorschau druckbarer Details in Auto-paint und prüfe das geslicte Ergebnis. Siehe [3D-Modus](3d-mode).
+Nein. Die Pixelgröße bestimmt die physische Größe der Bildpixel. Dadurch kann ein Strich schmaler werden als die Extrusionsbahn, die deine Düse erzeugen kann. Stelle **Linienbreite** unter **3D-Druckeinstellungen** ein, nutze die Vorschau druckbarer Details in Auto-paint und prüfe das geslicte Ergebnis. In 2D vergleicht die [Düsengrößen-Vorschau](dedithering-cleanup#nozzle-size-preview) zwei Linienbreiten und kann zu schmale Bereiche mit einer benachbarten Farbe verschmelzen. Siehe [3D-Modus](3d-mode).
 
 ## Gilt meine Kalibrierung auch bei einer anderen Schichthöhe?
 

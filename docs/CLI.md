@@ -131,7 +131,8 @@ Plans filament stacks for an image or project, as the 3D panel's Apply does.
 Settings are applied in this order: the app defaults, then the project's saved settings, then flags.
 A project saved with a Filler filament prints hidden material in it, as the app does. A project
 saved with a Base layer filament plans the stack over that base and prints it as the first band of
-`stack`, as the app does.
+`stack`, as the app does. There are no flags for them; save a project in the app to use a Filler or
+Base layer from the command line.
 
 The result contains:
 

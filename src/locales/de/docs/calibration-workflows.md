@@ -84,7 +84,7 @@ Betrachte den gedruckten Keil mit der Oberfläche nach oben unter dem vorgesehen
 - **Übereinstimmung:** Gib die Nummer des ersten Feldes ein, das genauso aussieht wie die Leiste. Das ist die Zahl zusätzlicher Filamentschichten des Feldes, nicht die absolute Schichtnummer des Druckers.
 - **Verschmelzung (optional):** Gib das letzte Feld an, das noch anders aussah als das vorherige. Das prüft die angepasste Kurve und ist keine zweite erforderliche Deckkraftmessung. Ein Wert nach der Übereinstimmung erzeugt eine Warnung.
 - **Vorhergesagte Farbfelder / HD / Zuverlässigkeit / Diagnose:** Zeigen das aus deinen Ablesungen abgeleitete Ergebnis. Es sind Rückmeldungen, keine zusätzlich einzugebenden Messungen.
-- **Kalibrierung speichern:** Übernimmt vollständige, nutzbare Filamentmessungen. Ein leeres Filament ist **Nicht eingegeben** und bleibt unverändert. Bei einem teilweise ausgefüllten Filament im genauen Modus steht **Wird nicht gespeichert**, bis jede gewählte Grundlage einen Übereinstimmungswert hat. Andere vollständige Filamente lassen sich speichern, ohne das ganze Blatt fertigzustellen.
+- **Kalibrierung speichern** (als **N von M speichern** angezeigt, wenn Filamente übersprungen werden): Übernimmt vollständige, nutzbare Filamentmessungen. Ein leeres Filament ist **Nicht eingegeben** und bleibt unverändert. Bei einem teilweise ausgefüllten Filament im genauen Modus steht **Wird nicht gespeichert**, bis jede gewählte Grundlage einen Übereinstimmungswert hat. Andere vollständige Filamente lassen sich speichern, ohne das ganze Blatt fertigzustellen.
 
 Weicht selbst das letzte Feld von der Leiste ab, gib es nicht nur zum Abschließen als passend an: Drucke einen längeren Keil. Passt bereits das erste Feld, kann eine feinere druckbare Schichthöhe oder eine kontrastreichere Grundlage die Messung aussagekräftiger machen. Ablesungen an den Grenzen des verfügbaren Bereichs haben eine geringere Zuverlässigkeit.
 
@@ -163,7 +163,7 @@ Speichere zuerst ein unverändertes benanntes Profil. Stelle vor **Neue Matrix**
 
 | Steuerelement | Auswirkung auf die Tafel |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Filamentfarbfelder | Wähle 2–8 Filamente in Profilreihenfolge. Nur diese Materialien liefern Rezeptschichten. |
+| Filamentfarbfelder | Wähle 2–8 Filamente in Profilreihenfolge, im Mehrkopfmodus höchstens eines pro Kopf. Nur diese Materialien liefern Rezeptschichten. |
 | Maximale Farbdicke (mm) | Begrenzt den Farbbereich über der einschichtigen Grundlage. Wird auf ganze reguläre Druckschichten abgerundet, von 1 bis 64 Schichten. Bei 0,04 mm erlaubt eine Grenze von 0,40 mm Rezepte bis 10 Schichten. |
 | Maximale Zellen | Begrenzt die Rezeptanzahl: 64, 144, 256, 400, 625, 1024, 1296, 1600 oder 2025. Eine größere Tafel beprobt mehr Rezepte, benötigt aber mehr Druckbettfläche und Druckzeit. |
 | Geplantes Materialwechselbudget | Begrenzt die Materialwechselschätzung des Planers einschließlich Eckreferenzen. Wähle 40–640 Wechsel oder Keine Planergrenze. Keine Zeitschätzung und keine Garantie für die endgültige Wechselanzahl des Slicers. |

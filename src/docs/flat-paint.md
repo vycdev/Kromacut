@@ -43,6 +43,8 @@ Enable this toggle to remove the transparent carrier:
 
 These layouts have different geometry. **Build 3D Model** again after changing the toggle. Flipping an old export does not convert it between layouts.
 
+With a **Base layer**, the base is the bottom layer face-up and the back of the slab face-down, printed last. With a **Filler**, the hidden bottom layers of each color and the backing behind shorter columns can print in the filler filament, as one more object named Filler unless that filament also prints visible layers. See [Base layer](auto-paint#base-layer) and [Filler for hidden material](auto-paint#filler-for-hidden-material).
+
 ## Compare The Workflows
 
 | Workflow            | Viewing face                 | Geometry                                            | Slicer assignment                  |
