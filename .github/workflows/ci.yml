@@ -53,9 +53,13 @@ jobs:
                   EVENT: ${{ github.event_name }}
                   PR: ${{ github.event.pull_request.number }}
                   CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
               run: |
                   # GitHub lists at most 3000 files of a pull request; run everything past that.
-                  if [ "$EVENT" != pull_request ] || [ "$CHANGED_FILES" -ge 3000 ]; then
+                  # The list is of the pull request's current head, so a rerun of a run for an
+                  # older head runs everything too.
+                  if [ "$EVENT" != pull_request ] || [ "$CHANGED_FILES" -ge 3000 ] ||
+                      [ "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .head.sha)" != "$HEAD_SHA" ]; then
                       echo "rust=true" >> "$GITHUB_OUTPUT"
                       echo "e2e=true" >> "$GITHUB_OUTPUT"
                       exit 0
@@ -125,10 +129,9 @@ jobs:
             - name: Build
               run: npm run build
 
-            # The same test files as npm test, each in its own process, one per CPU. Node's default
-            # leaves one CPU free, which this runner does not need.
+            # The same test files as npm test, each in its own process.
             - name: Unit tests
-              run: npm run test:parallel -- --test-concurrency="$(nproc)"
+              run: npm run test:parallel
 
             - name: Check that test:e2e:all runs every e2e test
               run: npm run check:e2e

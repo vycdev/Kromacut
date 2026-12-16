@@ -1,6 +1,6 @@
 name: Install npm dependencies
 description: >-
-    Node.js 22 and node_modules for the exact package-lock.json. Runs on the base branches save
+    Node.js 22 and node_modules for the exact package.json and package-lock.json. Runs on the base branches save
     node_modules, so pull requests restore it instead of running npm ci, which took about 36 s in
     every job.
 runs:
@@ -13,7 +13,9 @@ runs:
               # Speeds up npm ci when node_modules is not cached yet.
               cache: 'npm'
 
-        # Keyed by the exact Node.js version too: npm ci builds some packages for it.
+        # Keyed by the exact Node.js version too: npm ci builds some packages for it. package.json is
+        # in the key so a pull request whose package.json no longer matches the lockfile still
+        # runs npm ci, which fails on that.
         - name: Read the Node.js version
           id: node
           shell: bash
@@ -24,7 +26,7 @@ runs:
           uses: actions/cache/restore@v4
           with:
               path: node_modules
-              key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.version }}-${{ hashFiles('package-lock.json') }}
+              key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.version }}-${{ hashFiles('package.json', 'package-lock.json') }}
 
         - name: Install dependencies
           if: steps.restore.outputs.cache-hit != 'true'
