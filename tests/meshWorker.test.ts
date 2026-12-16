@@ -476,6 +476,29 @@ describe('mesh build client', () => {
         client.dispose();
     });
 
+    test('a part the page cannot show fails the build', async () => {
+        const build = await prepare('blocks.png');
+        const client = createMeshBuildClient(() => new FakeWorker() as unknown as Worker);
+        await assert.rejects(
+            client.build(
+                {
+                    data: build.buildPixels,
+                    width: build.source.image.width,
+                    height: build.source.image.height,
+                },
+                build.bounds,
+                modelBuildSettingsFromState(build.state),
+                {
+                    onPart: () => {
+                        throw new Error('Injected preview failure');
+                    },
+                }
+            ),
+            /Injected preview failure/
+        );
+        client.dispose();
+    });
+
     test('a worker that cannot start is reported as unavailable', async () => {
         const build = await prepare('blocks.png');
         const client = createMeshBuildClient(() => {

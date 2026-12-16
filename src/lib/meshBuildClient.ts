@@ -107,7 +107,17 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                 if (message.progress !== undefined) build?.callbacks.onProgress?.(message.progress);
                 break;
             case 'part':
-                build?.callbacks.onPart?.(message.part);
+                try {
+                    build?.callbacks.onPart?.(message.part);
+                } catch (error) {
+                    // A part the page cannot show fails the build; the worker stops it.
+                    builds.delete(message.id);
+                    if (activeBuild === message.id) {
+                        activeBuild = 0;
+                        worker?.postMessage({ type: 'cancel', id: message.id });
+                    }
+                    build?.reject(error instanceof Error ? error : new Error(String(error)));
+                }
                 break;
             case 'built':
                 builds.delete(message.id);
