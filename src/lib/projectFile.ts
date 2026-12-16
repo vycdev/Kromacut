@@ -1,10 +1,8 @@
 import JSZip from 'jszip';
-import type { CustomPalette, ThreeDControlsStateShape } from '../types/index.ts';
+import type { CustomPalette } from '../types/index.ts';
 import { toHex6 } from './colorUtils.ts';
-import { normalizeFillerFilamentId } from './fillerFilament.ts';
-import { normalizeBaseFilamentId } from './baseLayer.ts';
 import { normalizeDisabledColors, normalizeColorNames } from './paletteManager.ts';
-import { repairDuplicateFilamentIds, sanitizeProfileFilament } from './profileManager.ts';
+import { readStoredBuildSettings, type StoredBuildSettings } from './buildSettings.ts';
 import {
     DEFAULT_PRINT_SETTINGS,
     normalizeSmoothMeshingStrength,
@@ -41,47 +39,7 @@ const IMAGE_ENTRY_OVERHEAD = 1024;
 // The archive's other headers.
 const ARCHIVE_OVERHEAD = 64 * 1024;
 
-const NUMERIC_3D_SETTINGS = {
-    autoPaintMaxHeight: [0.01, 1000],
-    calibrationLayerHeight: [0.01, 10],
-    separationMaxDeltaE: [1, 100],
-    ditherLineWidth: [0.001, 10],
-    optimizerSeed: [0, 0xffffffff],
-    multiHeadCount: [2, 8],
-    // MIN/MAX_MAX_FILAMENTS_PER_LAYER in regionStacks.ts; a unit test keeps them in step.
-    regionStacksMaxFilaments: [2, 16],
-} as const;
-const TOGGLE_3D_SETTINGS = [
-    'enhancedColorMatch',
-    'preserveSeparation',
-    'failOnSeparationError',
-    'heightDithering',
-    'omitAtRiskPixels',
-    'flatPaint',
-    'flatPaintFaceUp',
-    'multiHeadMode',
-    'regionStacks',
-] as const;
-const CHOICE_3D_SETTINGS = {
-    paintMode: ['manual', 'autopaint'],
-    optimizerAlgorithm: ['fast', 'balanced', 'thorough', 'deep', 'exact'],
-    regionWeightingMode: ['uniform', 'center', 'edge'],
-    multiHeadSearchDepth: ['fast', 'balanced', 'thorough'],
-    multiHeadColorMode: ['luminance', 'color'],
-    maxRepeatedSwaps: [0, 2, 4, 6, 8, 12],
-    transitionOpacity: [0.8, 0.9, 0.95],
-} as const;
-type Working3D = Partial<
-    Pick<
-        ThreeDControlsStateShape,
-        | keyof typeof NUMERIC_3D_SETTINGS
-        | (typeof TOGGLE_3D_SETTINGS)[number]
-        | keyof typeof CHOICE_3D_SETTINGS
-        | 'filaments'
-        | 'fillerFilamentId'
-        | 'baseFilamentId'
-    >
->;
+type Working3D = StoredBuildSettings;
 
 export interface ProjectState {
     name: string;
@@ -187,46 +145,11 @@ export function readProjectState(value: unknown): ProjectState {
             bounded(rawAdjustments[key], min, max, initial),
         ])
     );
-    const working3D: Working3D = {};
-    for (const [key, [min, max]] of Object.entries(NUMERIC_3D_SETTINGS)) {
-        const number = bounded(input[key], min, max, NaN);
-        if (Number.isFinite(number)) {
-            Object.assign(working3D, {
-                [key]:
-                    key === 'optimizerSeed' ||
-                    key === 'multiHeadCount' ||
-                    key === 'regionStacksMaxFilaments'
-                        ? Math.round(number)
-                        : number,
-            });
-        }
-    }
-    for (const key of TOGGLE_3D_SETTINGS) {
-        if (typeof input[key] === 'boolean') working3D[key] = input[key];
-    }
-    for (const [key, choices] of Object.entries(CHOICE_3D_SETTINGS)) {
-        if ((choices as readonly unknown[]).includes(input[key])) {
-            Object.assign(working3D, { [key]: input[key] });
-        }
-    }
-    // The filler is a profile filament ID; an unknown one loads as Auto where it is used.
-    if ('fillerFilamentId' in input) {
-        working3D.fillerFilamentId = normalizeFillerFilamentId(input.fillerFilamentId);
-    }
-    // The base is a profile filament ID; an unknown one loads as None where it is used.
-    if ('baseFilamentId' in input) {
-        working3D.baseFilamentId = normalizeBaseFilamentId(input.baseFilamentId);
-    }
-    if (Array.isArray(input.filaments)) {
-        working3D.filaments = repairDuplicateFilamentIds(
-            input.filaments.slice(0, 256).flatMap((value) => {
-                const filament = sanitizeProfileFilament(value);
-                if (!filament) return [];
-                const hex = toHex6(filament.color);
-                return hex ? [{ ...filament, color: hex }] : [];
-            })
-        );
-    }
+    // Each setting is read on its own; a missing or invalid one keeps the app's current value.
+    const working3D: Working3D = readStoredBuildSettings(input, {
+        maxFilaments: 256,
+        normalizeFilamentColors: true,
+    });
 
     const algorithm = text(preferences.algorithm, 'kmeans');
     // Version 1 files from before multi-palette select store one `paletteId` and `palette`.

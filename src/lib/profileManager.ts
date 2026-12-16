@@ -140,11 +140,26 @@ export function migrateLegacyFilamentTd(filament: Filament): Filament {
     return { ...filament, td: conventionalTdToFrontlit(filament.td) };
 }
 
+/**
+ * The one td-migration gate for every store of filaments (profiles, the Auto-paint working list):
+ * true when a record saved under `schemaVersion` still holds conventional backlit tds.
+ */
+export function needsLegacyTdMigration(schemaVersion: number): boolean {
+    return schemaVersion < TD_MIGRATION_VERSION;
+}
+
+/** Migrates filaments read from a record saved under `schemaVersion`, once, as the gate says. */
+export function migrateLegacyFilamentsTd(filaments: Filament[], schemaVersion: number): Filament[] {
+    return needsLegacyTdMigration(schemaVersion)
+        ? filaments.map(migrateLegacyFilamentTd)
+        : filaments;
+}
+
 function sanitizeProfileFilaments(value: unknown[], version: number): Filament[] {
     const filaments = value
         .map((filament) => sanitizeProfileFilament(filament))
         .filter((filament): filament is Filament => filament !== null);
-    return version < TD_MIGRATION_VERSION ? filaments.map(migrateLegacyFilamentTd) : filaments;
+    return migrateLegacyFilamentsTd(filaments, version);
 }
 
 function sanitizeProfile(value: unknown): AutoPaintProfile | null {
@@ -471,9 +486,13 @@ export function importProfiles(
             profile.id = crypto.randomUUID();
         }
 
-        mergeImport(result.profiles, result, profile, (saved, incomingProfile) =>
-            profileFilamentsEqual(saved.filaments, incomingProfile.filaments) &&
-            appearanceEqual(saved.appearance, incomingProfile.appearance)
+        mergeImport(
+            result.profiles,
+            result,
+            profile,
+            (saved, incomingProfile) =>
+                profileFilamentsEqual(saved.filaments, incomingProfile.filaments) &&
+                appearanceEqual(saved.appearance, incomingProfile.appearance)
         );
     }
 

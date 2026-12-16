@@ -7,16 +7,11 @@ import ModelOutdatedChip from './components/ModelOutdatedChip';
 import PreviewPaneSwitch from './components/PreviewPaneSwitch';
 import { PREVIEW_PANE_IDS, PREVIEW_TAB_IDS, type PreviewPaneView } from './lib/previewPane';
 import {
-    AUTO_PAINT_REPEAT_LIMITS,
-    AUTO_PAINT_TRANSITION_OPACITIES,
-    type AutoPaintRepeatLimit,
-    type AutoPaintTransitionOpacity,
     type FillerSummary,
     type PreviewColorMode,
     type PreviewRenderMode,
     type ReferenceFilament,
     type ShapeEdgeTool,
-    type ThreeDControlsStateShape,
     type TouchUpTool,
 } from './types';
 import ThreeDView from './components/ThreeDView';
@@ -74,9 +69,6 @@ import { useDropzone } from './hooks/useDropzone';
 import { exportObjectToStlBlob } from './lib/exportStl';
 import { exportObjectTo3MFBlob } from './lib/export3mf';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
-import { normalizeFillerFilamentId } from './lib/fillerFilament';
-import { normalizeBaseFilamentId } from './lib/baseLayer';
-import { normalizeMaxFilamentsPerLayer } from './lib/regionStacks';
 import { useAppHandlers, type ExportProgressStep } from './hooks/useAppHandlers';
 import { useProcessingState } from './hooks/useProcessingState';
 import { useBuildWarning } from './hooks/useBuildWarning';
@@ -85,8 +77,6 @@ import {
     scheduleAfterTwoAnimationFrames,
     type CancelDeferredWork,
 } from './lib/threeDWorkLifecycle';
-import { normalizeOptimizerTier } from './lib/optimizer';
-import { normalizeSeparationMaxDeltaE } from './lib/autoPaint';
 import ResizableSplitter from './components/ResizableSplitter';
 import { ControlsPanel } from './components/ControlsPanel';
 import { usePaletteManager } from './hooks/usePaletteManager';
@@ -115,12 +105,7 @@ import { buildDocsPath, parseDocsLocation } from './lib/docs/navigation';
 import { applyAppSeo } from './lib/seo';
 import { appPath, isDocsRoute, markLaunched } from './lib/routes';
 import { isTauri } from '@tauri-apps/api/core';
-import {
-    migrateLegacyFilamentTd,
-    prewarmAutoPaintProfiles,
-    repairDuplicateFilamentIds,
-    sanitizeProfileFilament,
-} from './lib/profileManager';
+import { prewarmAutoPaintProfiles } from './lib/profileManager';
 import PrintUnlockEffect from './components/PrintUnlockEffect';
 import { getMultiPlateEnabled, subscribeToMultiPlateEnabled } from './lib/experimentalFeatures';
 import {
@@ -135,9 +120,13 @@ import {
 } from './components/ui/alert-dialog';
 import { Button } from './components/ui/button';
 import { Loader, X } from 'lucide-react';
-// ...existing imports
-
-const AUTOPAINT_STORAGE_KEY = 'kromacut.autopaint.v1';
+import {
+    loadAutoPaintPersisted,
+    pickAutoPaintPersisted,
+    sameAutoPaintPersisted,
+    saveAutoPaintPersisted,
+    type AutoPaintPersisted,
+} from './lib/autoPaintStorage';
 
 function progressStepName(label: string) {
     const stepName = label.replace(/\.+$/, '').trim();
@@ -152,139 +141,6 @@ interface ProcessingStepState {
     label?: string;
     stepProgress?: number;
 }
-
-const AUTOPAINT_PERSISTED_KEYS = [
-    'filaments',
-    'paintMode',
-    'autoPaintMaxHeight',
-    'calibrationLayerHeight',
-    'optimizerAlgorithm',
-    'optimizerSeed',
-    'regionWeightingMode',
-    'enhancedColorMatch',
-    'preserveSeparation',
-    'separationMaxDeltaE',
-    'failOnSeparationError',
-    'maxRepeatedSwaps',
-    'transitionOpacity',
-    'heightDithering',
-    'ditherLineWidth',
-    'omitAtRiskPixels',
-    'flatPaint',
-    'flatPaintFaceUp',
-    'regionStacks',
-    'regionStacksMaxFilaments',
-    'multiHeadMode',
-    'multiHeadCount',
-    'multiHeadSearchDepth',
-    'multiHeadColorMode',
-    'fillerFilamentId',
-    'baseFilamentId',
-] as const;
-
-type AutoPaintPersisted = Pick<ThreeDControlsStateShape, (typeof AUTOPAINT_PERSISTED_KEYS)[number]>;
-
-// Schema v2: filament `td` values store frontlit hiding distances. State
-// persisted without this marker predates the change and carries uncalibrated
-// tds on the conventional backlit scale, which must be migrated once on load.
-const AUTOPAINT_SCHEMA_VERSION = 2;
-
-function isOneOf<T extends readonly number[]>(value: unknown, values: T): value is T[number] {
-    return typeof value === 'number' && values.includes(value as T[number]);
-}
-
-function normalizeRepeatLimit(value: unknown, legacyEnabled: unknown): AutoPaintRepeatLimit {
-    if (isOneOf(value, AUTO_PAINT_REPEAT_LIMITS)) return value;
-    return legacyEnabled === true ? 4 : 0;
-}
-
-function normalizeTransitionOpacity(value: unknown): AutoPaintTransitionOpacity {
-    return isOneOf(value, AUTO_PAINT_TRANSITION_OPACITIES) ? value : 0.9;
-}
-
-function positiveFiniteNumber(value: unknown): number | undefined {
-    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
-}
-
-const loadAutoPaintPersisted = (): AutoPaintPersisted | null => {
-    try {
-        const raw = localStorage.getItem(AUTOPAINT_STORAGE_KEY);
-        if (!raw) return null;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const parsed = JSON.parse(raw) as any;
-        if (!parsed || !Array.isArray(parsed.filaments)) return null;
-        const sanitized = parsed.filaments
-            .map((filament: unknown) => sanitizeProfileFilament(filament))
-            .filter(
-                (
-                    filament: ReturnType<typeof sanitizeProfileFilament>
-                ): filament is NonNullable<ReturnType<typeof sanitizeProfileFilament>> =>
-                    filament !== null
-            );
-        const persistedSchema = typeof parsed.schemaVersion === 'number' ? parsed.schemaVersion : 1;
-        const migratedFilaments =
-            persistedSchema >= AUTOPAINT_SCHEMA_VERSION
-                ? sanitized
-                : sanitized.map(migrateLegacyFilamentTd);
-        const filaments = repairDuplicateFilamentIds(migratedFilaments);
-        // A saved choice wins, including the legacy `autoPaintEnabled` boolean; Auto-paint is
-        // the default only when nothing was saved.
-        const paintMode: 'manual' | 'autopaint' =
-            parsed.paintMode === 'autopaint' || parsed.paintMode === 'manual'
-                ? parsed.paintMode
-                : parsed.autoPaintEnabled === false
-                  ? 'manual'
-                  : 'autopaint';
-        return {
-            filaments,
-            paintMode,
-            autoPaintMaxHeight: positiveFiniteNumber(parsed.autoPaintMaxHeight),
-            calibrationLayerHeight: positiveFiniteNumber(parsed.calibrationLayerHeight),
-            optimizerAlgorithm: normalizeOptimizerTier(parsed.optimizerAlgorithm),
-            optimizerSeed: parsed.optimizerSeed,
-            regionWeightingMode: parsed.regionWeightingMode,
-            enhancedColorMatch: parsed.enhancedColorMatch ?? false,
-            preserveSeparation: parsed.preserveSeparation ?? false,
-            separationMaxDeltaE: normalizeSeparationMaxDeltaE(parsed.separationMaxDeltaE),
-            failOnSeparationError: parsed.failOnSeparationError !== false,
-            maxRepeatedSwaps: normalizeRepeatLimit(
-                parsed.maxRepeatedSwaps,
-                parsed.allowRepeatedSwaps
-            ),
-            transitionOpacity: normalizeTransitionOpacity(parsed.transitionOpacity),
-            heightDithering: parsed.heightDithering ?? false,
-            ditherLineWidth: parsed.ditherLineWidth,
-            omitAtRiskPixels: parsed.omitAtRiskPixels === true,
-            flatPaint: parsed.flatPaint ?? false,
-            flatPaintFaceUp: parsed.flatPaintFaceUp === true,
-            regionStacks: parsed.regionStacks === true,
-            regionStacksMaxFilaments: normalizeMaxFilamentsPerLayer(
-                parsed.regionStacksMaxFilaments
-            ),
-            multiHeadMode: parsed.multiHeadMode ?? false,
-            multiHeadCount: parsed.multiHeadCount ?? 4,
-            multiHeadSearchDepth: parsed.multiHeadSearchDepth ?? 'balanced',
-            multiHeadColorMode: parsed.multiHeadColorMode ?? 'luminance',
-            // An unknown or deleted filament loads as Auto where it is used.
-            fillerFilamentId: normalizeFillerFilamentId(parsed.fillerFilamentId),
-            // An unknown or deleted base filament loads as None where it is used.
-            baseFilamentId: normalizeBaseFilamentId(parsed.baseFilamentId),
-        };
-    } catch {
-        return null;
-    }
-};
-
-const saveAutoPaintPersisted = (value: AutoPaintPersisted) => {
-    try {
-        localStorage.setItem(
-            AUTOPAINT_STORAGE_KEY,
-            JSON.stringify({ schemaVersion: AUTOPAINT_SCHEMA_VERSION, ...value })
-        );
-    } catch {
-        // ignore storage errors
-    }
-};
 
 function App(): React.ReactElement | null {
     const { t } = useTranslation('common');
@@ -704,14 +560,8 @@ function App(): React.ReactElement | null {
         }
         // Avoid serializing filament profiles on unrelated preview state changes.
         const previous = lastSavedAutoPaintRef.current;
-        if (
-            previous &&
-            AUTOPAINT_PERSISTED_KEYS.every((key) => Object.is(previous[key], threeDState[key]))
-        )
-            return;
-        const settings = Object.fromEntries(
-            AUTOPAINT_PERSISTED_KEYS.map((key) => [key, threeDState[key]])
-        ) as AutoPaintPersisted;
+        if (previous && sameAutoPaintPersisted(previous, threeDState)) return;
+        const settings = pickAutoPaintPersisted(threeDState);
         lastSavedAutoPaintRef.current = settings;
         saveAutoPaintPersisted({ ...settings, paintMode: settings.paintMode ?? 'autopaint' });
     }, [projectPrintSettings, threeDState]);
