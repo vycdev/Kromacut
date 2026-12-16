@@ -116,9 +116,13 @@ export function useImageEditingActions({
         operation.current.busy = false;
         operation.current.generation++;
     };
+    // Edits that wait for a pending stroke run on after it lands, so the image they start from
+    // is the latest one, not the one this render saw.
+    const latestImageSrc = useRef(imageSrc);
+    latestImageSrc.current = imageSrc;
     const commit = (blob: Blob, op?: HistoryOp) => {
         const url = createHistoryImageUrl(blob);
-        if (op) recordHistoryOp(url, imageSrc, op);
+        if (op) recordHistoryOp(url, latestImageSrc.current, op);
         invalidate();
         setImage(url, true);
         return url;
