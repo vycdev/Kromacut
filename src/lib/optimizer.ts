@@ -11,7 +11,7 @@
  */
 
 import { stableHash32 } from './fingerprint.ts';
-import type { Filament } from '../types';
+import type { ColorSeparationReport, Filament } from '../types';
 import type { AppearanceAnchorLayer, AppearanceRankModelV1 } from '../types/appearance';
 import type { ResolvedAppearancePrediction } from './appearanceModel.ts';
 import {
@@ -23,11 +23,10 @@ import {
     mapTargetsWithSeparation,
     normalizeSeparationMaxDeltaE,
     type AppearancePredictionCache,
-    type ColorSeparationReport,
     type Lab,
     type SequenceScoreEvaluation,
     type WeightedLab,
-} from './autoPaint.ts';
+} from './autoPaintModel.ts';
 import { BoundedCache } from './boundedCache.ts';
 import { activeFrontlitCalibration, channelHds } from './calibration.ts';
 

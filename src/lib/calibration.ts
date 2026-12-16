@@ -16,73 +16,24 @@
 
 import { blendSrgbChannel } from './colorSpace.ts';
 import { deltaE2000 } from './colorDifference.ts';
+import type {
+    CalibrationRgb,
+    FrontlitCalibration,
+    FrontlitCalibrationFitDiagnostics,
+    FrontlitCalibrationRead,
+    FrontlitChannelSource,
+    FrontlitOpticsSource,
+} from '../types/index.ts';
 
-// ============================================================================
-// Types
-// ============================================================================
-
-export type CalibrationRgb = [number, number, number];
-
-export type FrontlitChannelSource = 'heuristic' | 'constrained' | 'measured';
-
-export interface FrontlitCalibrationFitDiagnostics {
-    modelVersion: 'selectivity-v1';
-    quickSelectivityStrength: number;
-    selectivityStrength: number;
-    selectivityRange: [number, number];
-    opacityRmsLayers: number;
-    mergeReadCount: number;
-    mergeRmsLayers?: number;
-}
-
-export interface FrontlitCalibrationRead {
-    baseColor: string;
-    opacityLayers: number;
-    /** Optional adjacent-step merge point, stored as model-form evidence. */
-    mergeLayers?: number;
-}
-
-export interface FrontlitCalibration {
-    /** Layer count at which the wedge first matched the opaque reference. */
-    opacityLayers: number;
-    /** Layer height the calibration print used (mm). */
-    layerHeight: number;
-    /** First-layer height the calibration print used (mm). */
-    firstLayerHeight: number;
-    /** Per-channel frontlit TD derived from the read (mm). */
-    td: CalibrationRgb;
-    /** Scalar working TD used by auto-paint (mm). */
-    tdSingleValue: number;
-    /** JND used for the opacity solve. */
-    jnd: number;
-    /** Base color the wedge was calibrated over (hex). */
-    baseColor: string;
-    /** 0-1 quality score. */
-    confidence: number;
-    /** Calibration method. `baseColor` records the actual base used. */
-    basis: 'frontlit';
-    /** ISO timestamp. */
-    calibrationDate: string;
-    /** All opacity reads used by a multi-base fit. Absent means Phase-1 single read. */
-    reads?: FrontlitCalibrationRead[];
-    /** How RGB HD ratios were obtained. `measured` is retained for legacy profiles. */
-    channelSource?: FrontlitChannelSource;
-    /** Versioned constrained wedge fit. Absent on legacy calibration records. */
-    fitModelVersion?: 'selectivity-v1';
-    /** Evidence and uncertainty retained for diagnostics and UI explanations. */
-    fitDiagnostics?: FrontlitCalibrationFitDiagnostics;
-    /** Whether the JND was the default constant or fitted across the session. */
-    jndSource?: 'default' | 'session-fit';
-    /**
-     * Swatch color (hex) the wedge was calibrated for. A calibration only
-     * applies while the filament still has this color — editing the swatch
-     * deactivates it (see activeFrontlitCalibration) instead of silently
-     * blending with measurements from a different material. Absent on records
-     * saved before the field existed; those are backfilled on load.
-     */
-    filamentColor?: string;
-    notes?: string;
-}
+/** Defined in src/types so the shared types module never imports from lib. */
+export type {
+    CalibrationRgb,
+    FrontlitCalibration,
+    FrontlitCalibrationFitDiagnostics,
+    FrontlitCalibrationRead,
+    FrontlitChannelSource,
+    FrontlitOpticsSource,
+};
 
 export type FrontlitCalibrationResult =
     | { ok: true; calibration: FrontlitCalibration }
@@ -922,8 +873,6 @@ export function channelHdsForSubstrate(
         ? resolveCalibrationChannelHds(calibration, filament.color)
         : quickCalibrationChannelHds(calibration, filament.color);
 }
-
-export type FrontlitOpticsSource = 'swatch-heuristic' | 'wedge-quick' | 'wedge-constrained';
 
 /** Explain which non-Matrix optical tier is valid for an immediate substrate. */
 export function frontlitOpticsSourceForSubstrate(

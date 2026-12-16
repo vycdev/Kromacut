@@ -2,11 +2,30 @@ import type {
     CanonicalSrgbColor,
     FinalPrintableStackSnapshot,
     FinalStackTargetMappingSnapshot,
-    TargetSampleContext,
 } from '../types/appearance';
 import { CALIBRATION_CORNER_RADIUS_MM } from './calibrationGeometry.ts';
 import { deltaE2000Lab, type Lab } from './autoPaint.ts';
 import { fingerprintJson } from './fingerprint.ts';
+import type {
+    PaletteProofCandidateRole,
+    PaletteProofCell,
+    PaletteProofColumn,
+    PaletteProofGapMm,
+    PaletteProofPhysicalPatch,
+    PaletteProofSpec,
+    PaletteProofTargetColorMode,
+} from '../types/paletteProof.ts';
+
+/** Defined in src/types so the appearance profile never imports from this module. */
+export type {
+    PaletteProofCandidateRole,
+    PaletteProofCell,
+    PaletteProofColumn,
+    PaletteProofGapMm,
+    PaletteProofPhysicalPatch,
+    PaletteProofSpec,
+    PaletteProofTargetColorMode,
+};
 
 export const PALETTE_PROOF_PATCH_SIZE_MM = 8;
 export const PALETTE_PROOF_GAP_MM = 0;
@@ -20,23 +39,7 @@ export const PALETTE_PROOF_MAX_CANDIDATES = 5;
 export const PALETTE_PROOF_REINFORCEMENT_LAYERS = 2;
 export const PALETTE_PROOF_REINFORCEMENT_CLEARANCE_MM = 0.15;
 export const PALETTE_PROOF_LOCAL_CHALLENGER_MAX_DELTA_E = 18;
-
-export type PaletteProofGapMm = 0 | 1;
-export type PaletteProofTargetColorMode = 'original' | 'fitted';
 export type PaletteProofCandidateSelectionMode = 'coverage' | 'local-refinement';
-
-export type PaletteProofCandidateRole =
-    | 'incumbent'
-    | 'previous-best'
-    | 'lower-neighbor'
-    | 'upper-neighbor'
-    | 'unseen-neighbor'
-    | 'unseen-alternative'
-    | 'base-alternative'
-    | 'spread'
-    | 'uncertain'
-    | 'discriminator'
-    | 'fallback';
 
 export interface PaletteProofPrefix {
     surfaceEligible?: boolean;
@@ -69,68 +72,6 @@ export interface PaletteProofCandidateHistory {
 export interface PaletteProofSelectionHistory {
     targetPriorityById: ReadonlyMap<string, number>;
     candidateHistoryByTargetId: ReadonlyMap<string, PaletteProofCandidateHistory>;
-}
-
-export interface PaletteProofCell {
-    id: string;
-    row: number;
-    column: number;
-    targetMappingId: string;
-    candidateRole: PaletteProofCandidateRole;
-    replacesRole?: 'lower-neighbor' | 'upper-neighbor';
-    physicalPatchId: string;
-    canonicalStackKey: string;
-    prefixIndex: number;
-}
-
-export interface PaletteProofColumn {
-    id: string;
-    column: number;
-    targetMappingId: string;
-    targetColor: CanonicalSrgbColor;
-    targetLab: readonly [number, number, number];
-    usageWeight: number;
-    sampleContext: TargetSampleContext;
-    cellIds: readonly string[];
-}
-
-export interface PaletteProofPhysicalPatch {
-    id: string;
-    canonicalStackKey: string;
-    prefixIndex: number;
-    placement:
-        | { kind: 'matrix-cell'; row: number; column: number }
-        | { kind: 'foundation-reference'; edge: 'bottom' };
-}
-
-export interface PaletteProofSpec {
-    schemaVersion: 1;
-    id: string;
-    snapshotFingerprint: string;
-    targetColorMode?: PaletteProofTargetColorMode;
-    targetSetMappingIds?: readonly string[];
-    comparisonEnabled: boolean;
-    layout: {
-        kind: 'target-column-matrix';
-        matrixOrientation?: 'target-columns' | 'target-rows';
-        patchSizeMm: 8;
-        gapMm: PaletteProofGapMm;
-        marginMm: 2;
-        notchSizeMm: 2;
-        cornerRadiusMm: 1.2;
-        rowCount: number;
-        columnCount: number;
-        widthMm: number;
-        heightMm: number;
-        reinforcementLayers?: number;
-        reinforcementClearanceMm?: number;
-        foundationPrefixKey: string | null;
-        orientationMarker: 'top-left-notch';
-    };
-    targetPalette: readonly CanonicalSrgbColor[];
-    columns: readonly PaletteProofColumn[];
-    cells: readonly PaletteProofCell[];
-    physicalPatches: readonly PaletteProofPhysicalPatch[];
 }
 
 function asLab(value: readonly [number, number, number]): Lab {

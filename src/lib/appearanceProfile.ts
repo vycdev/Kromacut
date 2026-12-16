@@ -5,7 +5,7 @@ import type {
     TargetSampleContext,
 } from '../types/appearance';
 import { fingerprintJson } from './fingerprint.ts';
-import type { PaletteProofCandidateRole, PaletteProofSpec } from './paletteProof';
+import type { PaletteProofCandidateRole, PaletteProofSpec } from '../types/paletteProof.ts';
 
 export const APPEARANCE_PROFILE_SCHEMA_VERSION = 1;
 export const APPEARANCE_RENDERER_VERSION = 'kromacut-palette-proof-v1';
