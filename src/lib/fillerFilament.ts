@@ -213,6 +213,8 @@ export function createHiddenLayerCounter(
 /** A filler ready for layout planning: its choice and hidden-layer counter. */
 export interface FillerModel extends BuiltFiller {
     hiddenLayers: HiddenLayerCounter;
+    /** The optics the counter uses, so a worker can make the same counter. */
+    optics?: AppearanceEffectiveOpticsModelV1;
 }
 
 export function createFillerModel(
@@ -221,9 +223,18 @@ export function createFillerModel(
     filaments: readonly Filament[]
 ): FillerModel {
     const optics = fillerOpticsModel(finalStack, filaments, filler.filamentId);
+    return fillerModelFromOptics(filler, optics);
+}
+
+/** A filler model from its choice and optics, as {@link createFillerModel} makes it. */
+export function fillerModelFromOptics(
+    filler: BuiltFiller,
+    optics: AppearanceEffectiveOpticsModelV1
+): FillerModel {
     return {
         ...filler,
         hiddenLayers: createHiddenLayerCounter(optics, filler.filamentId, filler.startLayer),
+        optics,
     };
 }
 

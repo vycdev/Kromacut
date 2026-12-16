@@ -71,8 +71,7 @@ import Header from './components/Header';
 import ModeTabs from './components/ModeTabs';
 import PreviewActions from './components/PreviewActions';
 import { useDropzone } from './hooks/useDropzone';
-import { exportObjectToStlBlob } from './lib/exportStl';
-import { exportObjectTo3MFBlob } from './lib/export3mf';
+import { exportBuiltModel3mf, exportBuiltModelStl } from './lib/modelExport';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
 import { normalizeFillerFilamentId } from './lib/fillerFilament';
 import { normalizeBaseFilamentId } from './lib/baseLayer';
@@ -1132,9 +1131,9 @@ function App(): React.ReactElement | null {
         exportingSTL,
         threeDBuildBusy,
         stlUnavailable: builtModelStlUnavailable,
-        exportObjectToStlBlob,
+        exportObjectToStlBlob: exportBuiltModelStl,
         exportObjectTo3MFBlob: (obj, onProgress, onZipProgress) =>
-            exportObjectTo3MFBlob(obj, {
+            exportBuiltModel3mf(obj, {
                 ...export3mfOptionsFromState(builtModelState),
                 onProgress,
                 onZipProgress,

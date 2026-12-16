@@ -7,15 +7,35 @@ import * as THREE from 'three';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import useThreeScene from '../hooks/useThreeScene';
 import { normalizeHexColor as normalizeHexColorValue } from '../lib/colorUtils';
-import { KROMACUT_BUILD_EXPORT_MESHES, KROMACUT_SOURCE_IMAGE } from '../lib/export3mf';
-import type { RgbaRowSource } from '../lib/png';
+import {
+    exportObjectTo3MFBlob,
+    KROMACUT_BUILD_EXPORT_MESHES,
+    KROMACUT_SOURCE_IMAGE,
+} from '../lib/export3mf';
+import { exportObjectToStlBlob } from '../lib/exportStl';
+import type { RgbaImage, RgbaRowSource } from '../lib/png';
 import {
     buildModelMeshes,
     modelStlUnavailable,
     opaqueBounds,
     type ModelBuildBounds,
+    type ModelBuildResult,
+    type ModelBuildSettings,
     type ModelLayerBuildMetrics,
 } from '../lib/modelBuild';
+import { modelPartMesh } from '../lib/modelPartMesh';
+import {
+    MeshWorkerUnavailableError,
+    type MeshBuildClient,
+    type MeshWorkerBuild,
+} from '../lib/meshBuildClient';
+import {
+    KROMACUT_MODEL_EXPORTER,
+    releaseModelExporter,
+    type ModelExporter,
+} from '../lib/modelExport';
+import type { ModelMeshPart } from '../types/modelMesh';
+import { useMeshBuildWorker } from '../hooks/useMeshBuildWorker';
 import { clampProgress } from '../lib/progress';
 import {
     applyPreviewRenderMode,
@@ -252,8 +272,62 @@ function canvasSourceImage(canvas: HTMLCanvasElement): RgbaRowSource {
     };
 }
 
+/** The canvas pixels for a 3MF export in the mesh worker, or null when they can't be read. */
+function canvasPixels(canvas: HTMLCanvasElement): RgbaImage | null {
+    const { width, height } = canvas;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context || width <= 0 || height <= 0) return null;
+    return { width, height, data: context.getImageData(0, 0, width, height).data };
+}
+
+/**
+ * Exports a model the mesh worker built, in the worker. If the worker is gone, a model with
+ * preview parts only is written on the page from its meshes instead.
+ */
+function workerModelExporter(
+    client: MeshBuildClient,
+    build: MeshWorkerBuild,
+    parts: ModelMeshPart[],
+    modelGroup: THREE.Object3D,
+    canvas: HTMLCanvasElement
+): ModelExporter {
+    const onPage = async (inWorker: () => Promise<Blob>, local: () => Promise<Blob>) => {
+        try {
+            return await inWorker();
+        } catch (error) {
+            if (!(error instanceof MeshWorkerUnavailableError) || build.exportsSolids) throw error;
+            console.warn('[ThreeDView] mesh worker export failed; exporting on the page', error);
+            return local();
+        }
+    };
+    return {
+        stl: (onProgress) =>
+            onPage(
+                () => client.export({ buildId: build.buildId, format: 'stl', parts, onProgress }),
+                () => exportObjectToStlBlob(modelGroup, onProgress)
+            ),
+        threeMf: (options = {}) =>
+            onPage(
+                () =>
+                    client.export({
+                        buildId: build.buildId,
+                        format: '3mf',
+                        // Slab layouts write the merged solids the worker keeps.
+                        parts: build.exportsSolids ? [] : parts,
+                        options,
+                        onProgress: options.onProgress,
+                        onZipProgress: options.onZipProgress,
+                        sourceImage: options.sourceImage === null ? null : canvasPixels(canvas),
+                    }),
+                () => exportObjectTo3MFBlob(modelGroup, options)
+            ),
+        release: () => client.release(build.buildId),
+    };
+}
+
 function clearLastMeshRef(modelGroup: THREE.Object3D) {
     // Export geometry and the source image belong to the cleared build.
+    releaseModelExporter(modelGroup);
     delete modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES];
     delete modelGroup.userData[KROMACUT_SOURCE_IMAGE];
     if (typeof window === 'undefined') return;
@@ -332,6 +406,7 @@ export default function ThreeDView({
         onFillerSummaryRef.current = onFillerSummary;
     }, [onFillerSummary]);
     const mountRef = useRef<HTMLDivElement | null>(null);
+    const meshWorker = useMeshBuildWorker();
     const [isBuilding, setIsBuilding] = useState(false);
     const [buildError, setBuildError] = useState<string | null>(null);
     // Flat Paint and per-region stacks build multi-layer slabs with several
@@ -383,13 +458,14 @@ export default function ThreeDView({
     const discardModel = useCallback(
         (group: THREE.Group) => {
             buildTokenRef.current++;
+            meshWorker?.cancel();
             if (debounceTimerRef.current !== null) {
                 window.clearTimeout(debounceTimerRef.current);
                 debounceTimerRef.current = null;
             }
             clearModel(group);
         },
-        [clearModel]
+        [clearModel, meshWorker]
     );
 
     const {
@@ -815,46 +891,81 @@ export default function ThreeDView({
                 // Clear current model
                 clearModel(modelGroup);
 
-                const built = await buildModelMeshes(
-                    { data, width: fullW, height: fullH },
-                    bbox,
-                    {
-                        layerHeight,
-                        slicerFirstLayerHeight,
-                        colorSliceHeights,
-                        colorOrder,
-                        swatches,
-                        filamentSwatches,
-                        pixelSize,
-                        heightScale,
-                        smoothMeshingStrength: buildSmoothMeshingStrength,
-                        autoPaintEnabled,
-                        autoPaintTotalHeight,
-                        autoPaintFinalStack,
-                        multiHeadPlan,
-                        enhancedColorMatch,
-                        preserveSeparation,
-                        separationMaxDeltaE,
-                        heightDithering,
-                        ditherLineWidth,
-                        flatPaint,
-                        flatPaintFaceUp,
-                        regionStackPlan,
-                        filler,
-                    },
-                    {
-                        isCurrent: () => token === buildTokenRef.current,
+                const isCurrent = () => token === buildTokenRef.current;
+                const image = { data, width: fullW, height: fullH };
+                const settings: ModelBuildSettings = {
+                    layerHeight,
+                    slicerFirstLayerHeight,
+                    colorSliceHeights,
+                    colorOrder,
+                    swatches,
+                    filamentSwatches,
+                    pixelSize,
+                    heightScale,
+                    smoothMeshingStrength: buildSmoothMeshingStrength,
+                    autoPaintEnabled,
+                    autoPaintTotalHeight,
+                    autoPaintFinalStack,
+                    multiHeadPlan,
+                    enhancedColorMatch,
+                    preserveSeparation,
+                    separationMaxDeltaE,
+                    heightDithering,
+                    ditherLineWidth,
+                    flatPaint,
+                    flatPaintFaceUp,
+                    regionStackPlan,
+                    filler,
+                };
+                let built: Omit<ModelBuildResult, 'meshes'> | null = null;
+                if (meshWorker) {
+                    // The mesh worker builds the part buffers off the page; each part is
+                    // shown as it arrives.
+                    const parts: ModelMeshPart[] = [];
+                    try {
+                        const workerBuild = await meshWorker.build(image, bbox, settings, {
+                            onStep: pushBuildOverlayStep,
+                            onProgress: pushProgress,
+                            onPart: (part) => {
+                                if (!isCurrent()) return;
+                                parts.push(part);
+                                modelGroup.add(modelPartMesh(part));
+                            },
+                        });
+                        if (!workerBuild || !isCurrent()) return;
+                        built = workerBuild;
+                        modelGroup.userData[KROMACUT_MODEL_EXPORTER] = workerModelExporter(
+                            meshWorker,
+                            workerBuild,
+                            parts,
+                            modelGroup,
+                            img
+                        );
+                    } catch (error) {
+                        if (!(error instanceof MeshWorkerUnavailableError)) throw error;
+                        if (!isCurrent()) return;
+                        console.warn(
+                            '[ThreeDView] mesh worker unavailable; building on the page',
+                            error
+                        );
+                        clearModel(modelGroup);
+                    }
+                }
+                if (!built) {
+                    const local = await buildModelMeshes(image, bbox, settings, {
+                        isCurrent,
                         yieldFrame: () =>
                             new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
                         onStep: pushBuildOverlayStep,
                         onProgress: pushProgress,
                         // Slab and multi-head parts appear as they finish.
                         onMesh: (mesh) => modelGroup.add(mesh),
+                    });
+                    if (!local) return;
+                    built = local;
+                    if (local.buildExportMeshes) {
+                        modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES] = local.buildExportMeshes;
                     }
-                );
-                if (!built) return;
-                if (built.buildExportMeshes) {
-                    modelGroup.userData[KROMACUT_BUILD_EXPORT_MESHES] = built.buildExportMeshes;
                 }
                 const flatModelHeight = built.slabHeight;
                 const meshBuildMetrics = built.layerMetrics;
@@ -1050,6 +1161,7 @@ export default function ThreeDView({
         rebuildWireframeOverlay,
         onBuildStarted,
         sceneReady,
+        meshWorker,
     ]);
 
     const currentBuildOverlayStep =
