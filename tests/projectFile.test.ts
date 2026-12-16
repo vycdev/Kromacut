@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import JSZip from 'jszip';
 import {
@@ -223,4 +224,66 @@ test('the hidden-material filler round-trips, and missing or invalid values load
     assert.equal(readProjectState({ working3D: { fillerFilamentId: null } }).working3D.fillerFilamentId, null);
     assert.equal(readProjectState({ working3D: { fillerFilamentId: 7 } }).working3D.fillerFilamentId, null);
     assert.equal('fillerFilamentId' in readProjectState({}).working3D, false);
+});
+
+/** A project with undo history, saved by the JSZip encoder before projects moved to fflate. */
+const jszipProject = readFileSync(new URL('./assets/projects/jszip-history.kproj', import.meta.url));
+
+async function assertJszipFixture(file: Blob) {
+    const project = await decodeProject(file);
+    assert.equal(project.state.name, 'JSZip fixture');
+    assert.equal(project.state.print.layerHeight, 0.16);
+    assert.equal(project.state.quantize.algorithm, 'wu');
+    assert.equal(project.image.type, 'image/png');
+    const history = project.history!;
+    assert.equal(history.appVersion, '4.6.0');
+    assert.equal(history.unreadable, 0);
+    assert.deepEqual(
+        history.past.map((step) => step.kind),
+        ['image', 'op', 'patch']
+    );
+    const patch = history.past[2];
+    assert.ok(patch.kind === 'patch');
+    assert.deepEqual([patch.x, patch.y, patch.text?.text], [1, 2, 'Hi']);
+    assert.equal(history.current?.kind, 'op');
+    assert.deepEqual(
+        history.future.map((step) => step.kind),
+        ['op', 'image']
+    );
+    return project;
+}
+
+test('opens projects the JSZip encoder saved, stored or deflated', async () => {
+    const project = await assertJszipFixture(new Blob([jszipProject]));
+    // The same archive with every entry deflated, as other ZIP tools may save it.
+    const source = await JSZip.loadAsync(jszipProject);
+    const deflated = new JSZip();
+    for (const [name, entry] of Object.entries(source.files)) {
+        if (!entry.dir) deflated.file(name, await entry.async('uint8array'));
+    }
+    await assertJszipFixture(
+        await deflated.generateAsync({ type: 'blob', compression: 'DEFLATE' })
+    );
+    // Saving it again writes the same entries, which JSZip (and so older builds) still reads.
+    const saved = await encodeProject(project);
+    const reread = await JSZip.loadAsync(await saved.arrayBuffer());
+    assert.deepEqual(Object.keys(reread.files).sort(), Object.keys(source.files).sort());
+    for (const name of Object.keys(source.files)) {
+        if (source.files[name].dir || name === 'project.json') continue;
+        assert.deepEqual(
+            await reread.files[name].async('uint8array'),
+            await source.files[name].async('uint8array'),
+            name
+        );
+    }
+    await assertJszipFixture(saved);
+});
+
+test('an entry that declares more expanded bytes than its limit is refused unread', async () => {
+    const archive = new JSZip();
+    archive.file('project.json', JSON.stringify({ format: 'kromacut-project', version: 1, state: {} }));
+    archive.file('image.png', new Uint8Array(129 * 1024 * 1024 + 1), { compression: 'DEFLATE' });
+    const file = await archive.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    assert.ok(file.size < 1024 * 1024);
+    await assert.rejects(decodeProject(file), { message: 'tooLarge' });
 });

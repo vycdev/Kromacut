@@ -1,4 +1,4 @@
-import JSZip from 'jszip';
+import { unzipSync } from 'fflate';
 import type { CustomPalette, ThreeDControlsStateShape } from '../types/index.ts';
 import { toHex6 } from './colorUtils.ts';
 import { normalizeFillerFilamentId } from './fillerFilament.ts';
@@ -18,6 +18,7 @@ import {
     type HistoryOp,
     type TextTouchUp,
 } from './historySteps.ts';
+import { StreamingZipWriter } from './zipWriter.ts';
 
 export const PROJECT_MAX_BYTES = 128 * 1024 * 1024;
 const MANIFEST_MAX_BYTES = 2 * 1024 * 1024;
@@ -290,36 +291,45 @@ export function readProjectState(value: unknown): ProjectState {
     };
 }
 
-// JSZip publishes internalStream on ZipObject, but its TypeScript interface omits it.
-interface ZipEntryStream {
-    on(event: 'data', listener: (bytes: Uint8Array) => void): ZipEntryStream;
-    on(event: 'error', listener: (error: Error) => void): ZipEntryStream;
-    on(event: 'end', listener: () => void): ZipEntryStream;
-    pause(): void;
-    resume(): void;
+/** A project archive's entries, read one at a time with a limit on each one's expanded size. */
+interface ProjectArchive {
+    has(name: string): boolean;
+    read(name: string | null, limit: number): Blob;
 }
 
-function readBoundedEntry(entry: JSZip.JSZipObject | null, limit: number): Promise<Blob> {
-    if (!entry) return Promise.reject(new Error('invalid'));
-    // Limit expanded reads through JSZip's public streaming API.
-    return new Promise((resolve, reject) => {
-        const stream = (
-            entry as JSZip.JSZipObject & { internalStream(type: 'uint8array'): ZipEntryStream }
-        ).internalStream('uint8array');
-        const chunks: BlobPart[] = [];
-        let size = 0;
-        stream.on('data', (chunk) => {
-            size += chunk.byteLength;
-            if (size > limit) {
-                stream.pause();
-                chunks.length = 0;
-                reject(new Error('tooLarge'));
-            } else chunks.push(new Uint8Array(chunk));
+function openProjectArchive(bytes: Uint8Array): ProjectArchive {
+    // Listing the entries reads only the central directory.
+    const sizes = new Map<string, number>();
+    try {
+        unzipSync(bytes, {
+            filter: (file) => {
+                sizes.set(file.name, file.originalSize);
+                return false;
+            },
         });
-        stream.on('error', reject);
-        stream.on('end', () => resolve(new Blob(chunks)));
-        stream.resume();
-    });
+    } catch {
+        throw new Error('invalid');
+    }
+    if (sizes.size > MAX_ENTRIES) throw new Error('tooLarge');
+    return {
+        has: (name) => sizes.has(name),
+        read(name, limit) {
+            const declared = name === null ? undefined : sizes.get(name);
+            if (name === null || declared === undefined) throw new Error('invalid');
+            // An entry inflates into a buffer of its declared size, so refusing a large
+            // declared size bounds the expanded read.
+            if (declared > limit) throw new Error('tooLarge');
+            let content: Uint8Array | undefined;
+            try {
+                content = unzipSync(bytes, { filter: (file) => file.name === name })[name];
+            } catch {
+                throw new Error('invalid');
+            }
+            if (!content) throw new Error('invalid');
+            if (content.byteLength > limit) throw new Error('tooLarge');
+            return new Blob([content as Uint8Array<ArrayBuffer>]);
+        },
+    };
 }
 
 export async function inspectProjectImage(image: Blob) {
@@ -456,20 +466,21 @@ export async function encodeProject({ state, image, history }: ProjectFile): Pro
     const kept =
         usable &&
         fitHistory(usable, PROJECT_MAX_BYTES - image.size - manifestBytes - ARCHIVE_OVERHEAD);
-    const archive = new JSZip();
-    archive.file('project.json', manifest);
-    archive.file(CURRENT_IMAGE, await image.arrayBuffer());
+    // Entries are stored as they are: PNG is already compressed.
+    const archive = new StreamingZipWriter();
+    archive.addFile('project.json', manifest, { store: true });
+    archive.addFile(CURRENT_IMAGE, new Uint8Array(await image.arrayBuffer()), { store: true });
     if (kept) {
-        archive.file(HISTORY_ENTRY, kept.json);
+        archive.addFile(HISTORY_ENTRY, kept.json, { store: true });
+        // The folder entry keeps the layout earlier versions wrote.
+        if (kept.images.length) archive.addDirectory('images/');
         for (const [index, blob] of kept.images.entries()) {
-            archive.file(historyImagePath(index), await blob.arrayBuffer());
+            archive.addFile(historyImagePath(index), new Uint8Array(await blob.arrayBuffer()), {
+                store: true,
+            });
         }
     }
-    const file = await archive.generateAsync({
-        type: 'blob',
-        compression: 'STORE',
-        mimeType: 'application/zip',
-    });
+    const file = archive.finish('application/zip');
     if (file.size > PROJECT_MAX_BYTES) throw new Error('tooLarge');
     return file;
 }
@@ -477,7 +488,7 @@ export async function encodeProject({ state, image, history }: ProjectFile): Pro
 const MAX_ENTRIES = 204;
 
 /**
- * Checks the ZIP's central directory before JSZip parses it: the archive must be a plain,
+ * Checks the ZIP's central directory before the archive is read: it must be a plain,
  * single-disk, non-ZIP64 ZIP (Kromacut never writes anything else), and its directory must hold
  * at most MAX_ENTRIES records. The records themselves are counted, not just the declared total.
  */
@@ -507,8 +518,8 @@ export function checkZipDirectory(bytes: Uint8Array) {
         throw new Error('invalid');
     }
     if (entries > MAX_ENTRIES || size > MAX_ENTRIES * 1024) throw new Error('tooLarge');
-    // Without ZIP64 or data in front, the end record follows the directory directly. JSZip
-    // would treat a gap as prepended data and read records this walk never counted.
+    // Without ZIP64 or data in front, the end record follows the directory directly. A ZIP
+    // reader could treat a gap as prepended data and read records this walk never counted.
     if (offset + size !== end) throw new Error('invalid');
     let at = offset;
     let records = 0;
@@ -530,14 +541,11 @@ export function checkZipDirectory(bytes: Uint8Array) {
  * Reads the saved history. A step that is missing, damaged or unknown to this build is left
  * out with every step beyond it, so the rest of the project still opens.
  */
-async function readProjectHistory(archive: JSZip): Promise<ProjectHistory | undefined> {
-    const entry = archive.file(HISTORY_ENTRY);
-    if (!entry) return undefined;
+async function readProjectHistory(archive: ProjectArchive): Promise<ProjectHistory | undefined> {
+    if (!archive.has(HISTORY_ENTRY)) return undefined;
     let saved: Record<string, unknown>;
     try {
-        saved = asRecord(
-            JSON.parse(await (await readBoundedEntry(entry, HISTORY_MAX_BYTES)).text())
-        );
+        saved = asRecord(JSON.parse(await archive.read(HISTORY_ENTRY, HISTORY_MAX_BYTES).text()));
     } catch {
         return undefined;
     }
@@ -549,7 +557,8 @@ async function readProjectHistory(archive: JSZip): Promise<ProjectHistory | unde
         }
         let image = images.get(index);
         if (!image) {
-            image = readBoundedEntry(archive.file(historyImagePath(index)), PROJECT_MAX_BYTES)
+            image = Promise.resolve()
+                .then(() => archive.read(historyImagePath(index), PROJECT_MAX_BYTES))
                 .then(async (bytes) => {
                     await inspectProjectImage(bytes);
                     return new Blob([bytes], { type: 'image/png' });
@@ -647,9 +656,8 @@ export async function decodeProject(
     if (file.size > PROJECT_MAX_BYTES) throw new Error('tooLarge');
     const bytes = new Uint8Array(await file.arrayBuffer());
     checkZipDirectory(bytes);
-    const archive = await JSZip.loadAsync(bytes);
-    if (Object.keys(archive.files).length > MAX_ENTRIES) throw new Error('tooLarge');
-    const raw = await readBoundedEntry(archive.file('project.json'), MANIFEST_MAX_BYTES);
+    const archive = openProjectArchive(bytes);
+    const raw = archive.read('project.json', MANIFEST_MAX_BYTES);
     const manifest = asRecord(JSON.parse(await raw.text()));
     if (
         manifest.format !== FORMAT ||
@@ -659,14 +667,14 @@ export async function decodeProject(
     )
         throw new Error('invalid');
     if (manifest.version !== VERSION) throw new Error('version');
-    let entry = archive.file(CURRENT_IMAGE);
+    let entry: string | null = archive.has(CURRENT_IMAGE) ? CURRENT_IMAGE : null;
     if (!entry) {
         const index = asRecord(manifest.history).current;
         if (typeof index === 'number' && Number.isInteger(index) && index >= 0 && index < 200) {
-            entry = archive.file(`images/${index}.png`);
+            entry = `images/${index}.png`;
         }
     }
-    const image = await readBoundedEntry(entry, PROJECT_MAX_BYTES);
+    const image = archive.read(entry, PROJECT_MAX_BYTES);
     await inspectProjectImage(image);
     const savedHistory = history ? await readProjectHistory(archive) : undefined;
     return {
