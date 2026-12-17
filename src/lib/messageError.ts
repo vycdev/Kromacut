@@ -78,11 +78,31 @@ export function errorCode(error: unknown): MessageCode | undefined {
     return isMessageCode(code) ? code : undefined;
 }
 
+// What engines say when a large allocation fails: V8 ("Array buffer allocation failed",
+// "Invalid typed array length", "Invalid array length", "Invalid string length"), Firefox
+// ("out of memory", "invalid array length"), WebKit ("Out of memory"), and a structured clone
+// too large to copy ("Data cannot be cloned, out of memory"). A worker's error event carries
+// the same text, prefixed with "Uncaught RangeError:".
+const OUT_OF_MEMORY =
+    /allocation failed|out of memory|invalid (typed )?array( buffer)? length|invalid string length|cannot allocate/i;
+
+/** Whether an error, or the text of a worker's error event, means memory ran out. */
+export function isOutOfMemoryError(error: unknown): boolean {
+    if (typeof error === 'string') return OUT_OF_MEMORY.test(error);
+    // A worker's error comes back as a plain Error with the original text.
+    return error instanceof Error && OUT_OF_MEMORY.test(error.message);
+}
+
+/** The out-of-memory notice: what happened and what to do next. */
+export const OUT_OF_MEMORY_CODE: MessageCode = messageCode('messages:errors.outOfMemory');
+
 /**
  * What to display for a caught error: its code, else its text. A thrown non-Error shows
- * `fallback`, or its string form without one.
+ * `fallback`, or its string form without one. Running out of memory shows the memory notice
+ * rather than the engine's text.
  */
 export function errorMessage(error: unknown, fallback?: RuntimeMessage): RuntimeMessage {
+    if (isOutOfMemoryError(error)) return OUT_OF_MEMORY_CODE;
     if (error instanceof Error) return errorCode(error) ?? error.message;
     return fallback ?? String(error);
 }

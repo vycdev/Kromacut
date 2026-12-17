@@ -21,6 +21,7 @@ import {
 import { errorFromWorker } from './messageError.ts';
 import type { RgbaImage } from './png.ts';
 import { createWorkerClient } from './workerClient.ts';
+import { isOutOfMemoryError } from './failureMessage.ts';
 
 /** The worker could not run this job; the caller can do it on the page instead. */
 export class MeshWorkerUnavailableError extends Error {
@@ -87,9 +88,13 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
         jobErrors.add(result);
         return result;
     };
-    /** A crash, a worker that cannot start, or data it cannot receive: the page can do the job. */
+    /**
+     * A crash, a worker that cannot start, or data it cannot receive: the page can do the job.
+     * Not when memory ran out, though: the same job on the page would crash the whole tab.
+     */
     const unavailable = (error: unknown): never => {
         if (error instanceof Error && jobErrors.has(error)) throw error;
+        if (isOutOfMemoryError(error)) throw jobError(error);
         throw new MeshWorkerUnavailableError(
             error instanceof Error ? error.message : String(error)
         );
@@ -115,12 +120,17 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
             activeBuild = controller;
             let buildId = 0;
             try {
+                // The pixels go over as a transferred copy: the page keeps its own for a build
+                // on the page, and a gigapixel buffer cannot be structured-cloned ("Data cannot
+                // be cloned, out of memory").
+                const sent = { ...image, data: image.data.slice() };
                 return await client.request<MeshWorkerBuild | null>(
                     (id) => {
                         buildId = id;
-                        return { type: 'build', id, image, bounds, settings: workerSettings };
+                        return { type: 'build', id, image: sent, bounds, settings: workerSettings };
                     },
                     {
+                        transfer: [sent.data.buffer],
                         signal: controller.signal,
                         handle: (message) => {
                             switch (message.type) {

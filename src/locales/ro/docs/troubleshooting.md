@@ -15,7 +15,7 @@ O fotografie mică necuantizată poate conține mii de culori distincte, evaluat
 
 ## O Imagine Nu Se Deschide
 
-**Imaginea nu a putut fi deschisă** înseamnă că fișierul nu a putut fi citit complet, de obicei pentru că este deteriorat sau descărcat doar parțial. Imaginea curentă este păstrată. Kromacut refuză un PNG deteriorat în orice browser și în aplicația desktop, chiar dacă un alt program afișează o parte din el sau o imagine goală. Descarcă sau exportă din nou fișierul, apoi importă noua copie. Vezi [Încărcarea imaginilor](loading-images).
+**Imaginea nu a putut fi deschisă** înseamnă că fișierul nu a putut fi citit complet, de obicei pentru că este deteriorat sau descărcat doar parțial. Imaginea curentă este păstrată. Kromacut refuză un PNG deteriorat în orice browser și în aplicația desktop, chiar dacă un alt program afișează o parte din el sau o imagine goală. Descarcă sau exportă din nou fișierul, apoi importă noua copie. Vezi [Încărcarea imaginilor](loading-images). Fotografiile HEIC de pe iPhone, fișierele TIFF, PSD și formatele similare se deschid doar dacă browserul le poate decoda; altfel, eroarea numește formatul, așa că salvează fișierul ca PNG sau JPEG. Proiectele, profilurile de filamente și paletele se deschid cu propriile butoane **Deschide proiectul** și **Importă**.
 
 ## O Imagine Este Prea Mare Pentru A Fi Deschisă
 
@@ -119,6 +119,6 @@ Folosește **Anulează**. Refacerea este disponibilă dacă anulezi prea mult. A
 
 ## Aplicația s-a blocat sau s-a reîncărcat
 
-Deschide din nou Kromacut în același browser sau în aceeași aplicație desktop. Ultima imagine de lucru revine cu până la 30 de pași de anulare și 30 de refacere. Ajustările neaplicate, selecțiile de decupare, textele nefinalizate și modelele 3D construite nu revin, așa că reconstruiește modelul. Nu se restaurează nimic după **Elimină imaginea**, într-o fereastră privată care renunță la datele site-ului sau după ștergerea datelor aplicației ori ale browserului. Vezi [Anulare, descărcare și golire](loading-images#undo-download-and-clear).
+Dacă Kromacut afișează **Ceva nu a funcționat**, apasă **Reîncarcă**. Dacă o construire sau un export indică **Memorie insuficientă**, închide alte file sau redimensionează imaginea ori redu-i culorile, apoi încearcă din nou. Deschide din nou Kromacut în același browser sau în aceeași aplicație desktop. Ultima imagine de lucru revine cu până la 30 de pași de anulare și 30 de refacere. Ajustările neaplicate, selecțiile de decupare, textele nefinalizate și modelele 3D construite nu revin, așa că reconstruiește modelul. Nu se restaurează nimic după **Elimină imaginea**, într-o fereastră privată care renunță la datele site-ului sau după ștergerea datelor aplicației ori ale browserului. Vezi [Anulare, descărcare și golire](loading-images#undo-download-and-clear).
 
 În continuare: [Întrebări frecvente](faq).

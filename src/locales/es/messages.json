@@ -65,21 +65,22 @@
     "palette": "Paleta de colores",
     "project": "Proyecto de Kromacut",
     "noImage": "No hay ninguna imagen disponible para descargar",
-    "imageFailed": "La exportación de la imagen ha fallado. Consulta la consola para más detalles.",
+    "imageFailed": "La exportación de la imagen ha fallado. Vuelve a intentarlo.",
     "modelNotReady": "El modelo 3D aún no está listo",
-    "stlFailed": "La exportación STL ha fallado. Consulta la consola para más detalles.",
-    "threeMfFailed": "La exportación 3MF ha fallado. Consulta la consola para más detalles.",
+    "stlFailed": "La exportación STL ha fallado. Vuelve a intentarlo o descarga 3MF en su lugar.",
+    "threeMfFailed": "La exportación 3MF ha fallado. Vuelve a intentarlo.",
     "slicerFailed": "No se pudo abrir el 3MF en tu laminador. Usa «Descargar 3MF» para guardarlo.",
     "noMeshes": "No hay mallas para exportar",
     "noStlMeshes": "No se han encontrado mallas para exportar",
-    "triangleLimit": "La exportación STL supera el límite de triángulos del formato STL binario",
+    "triangleLimit": "El modelo tiene demasiados triángulos para STL.",
     "modelXml": "No se ha podido codificar el XML completo del modelo 3MF",
     "metadataFilename": "Nombre de archivo de metadatos 3MF no válido: {{name}}",
     "metadataType": "Tipo de contenido de metadatos 3MF no válido: {{type}}",
     "metadataReserved": "Nombre de archivo de metadatos 3MF reservado: {{name}}",
     "metadataDuplicate": "Nombre de archivo de metadatos 3MF duplicado: {{name}}",
     "groupColorMissing": "Al grupo de exportación «{{name}}» le falta kromacutFilamentHex",
-    "groupColorsMixed": "El grupo de exportación «{{name}}» contiene varios colores de filamento"
+    "groupColorsMixed": "El grupo de exportación «{{name}}» contiene varios colores de filamento",
+    "stlTooDetailed": "El modelo tiene demasiado detalle para STL. Reduce el tamaño de la imagen o el número de colores."
   },
   "workers": {
     "autoPaintFailed": "El proceso de pintura automática ha fallado",
@@ -224,6 +225,7 @@
     "imported": "{{count}} importados",
     "overwritten": "{{count}} sobrescritos",
     "skipped": "{{count}} omitidos (duplicados)",
+    "rejected": "{{count}} no importados (demasiado grandes o ilegibles)",
     "renamed": "{{count}} renombrados"
   },
   "instructions": {
@@ -306,5 +308,8 @@
     "desktopDiagnostics": "Los archivos de diagnóstico de pintura automática están disponibles en la aplicación de escritorio",
     "noPreservedColors": "No se puede conservar ningún color de la imagen dentro de ΔE {{limit}}. Aumenta el límite de correspondencia única, la altura máxima o el límite total de repeticiones, añade un filamento adecuado o reduce la paleta 2D.",
     "incompleteSeparation": "No se han podido conservar de forma única los {{requested}} colores de la imagen dentro de ΔE {{limit}}. Se pueden conservar {{preserved}}; se descartarían y fusionarían {{merged}}. Peor ΔE conservado: {{error}}. Aumenta el límite de correspondencia única si aceptas coincidencias menos precisas, aumenta la altura máxima o el límite total de repeticiones, añade un filamento o reduce la paleta 2D."
+  },
+  "errors": {
+    "outOfMemory": "No hay memoria suficiente. Cierra otras pestañas o usa una imagen más pequeña o menos colores."
   }
 }

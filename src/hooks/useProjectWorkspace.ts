@@ -61,7 +61,9 @@ export function useProjectWorkspace({
     const capture = async (): Promise<ProjectFile> => {
         if (!imageCanvas) throw new Error('image');
         // Reject an oversized image before encoding all of it.
-        if (!fitsProjectImage(imageCanvas.width, imageCanvas.height)) throw new Error('tooLarge');
+        if (!fitsProjectImage(imageCanvas.width, imageCanvas.height)) {
+            throw new Error('imageTooLarge');
+        }
         const state = { ...captureSettings(), name };
         const image = await canvasToPngBlob(imageCanvas);
         if (!image) throw new Error('image');

@@ -65,21 +65,22 @@
         "palette": "カラーパレット",
         "project": "Kromacut プロジェクト",
         "noImage": "ダウンロードできる画像がありません",
-        "imageFailed": "画像の書き出しに失敗しました。詳細はコンソールを確認してください。",
+        "imageFailed": "画像の書き出しに失敗しました。もう一度お試しください。",
         "modelNotReady": "3D モデルの準備がまだできていません",
-        "stlFailed": "STL の書き出しに失敗しました。詳細はコンソールを確認してください。",
-        "threeMfFailed": "3MF の書き出しに失敗しました。詳細はコンソールを確認してください。",
+        "stlFailed": "STL の書き出しに失敗しました。もう一度試すか、代わりに 3MF をダウンロードしてください。",
+        "threeMfFailed": "3MF の書き出しに失敗しました。もう一度お試しください。",
         "slicerFailed": "3MF をスライサーで開けませんでした。代わりに「3MF をダウンロード」で保存してください。",
         "noMeshes": "書き出すメッシュがありません",
         "noStlMeshes": "書き出せるメッシュが見つかりません",
-        "triangleLimit": "STL の書き出しがバイナリ STL の三角形数の上限を超えています",
+        "triangleLimit": "モデルの三角形が STL には多すぎます。",
         "modelXml": "3MF モデルの XML 全体をエンコードできませんでした",
         "metadataFilename": "無効な 3MF メタデータのファイル名：{{name}}",
         "metadataType": "無効な 3MF メタデータのコンテンツタイプ：{{type}}",
         "metadataReserved": "予約済みの 3MF メタデータのファイル名：{{name}}",
         "metadataDuplicate": "重複する 3MF メタデータのファイル名：{{name}}",
         "groupColorMissing": "書き出しグループ「{{name}}」に kromacutFilamentHex がありません",
-        "groupColorsMixed": "書き出しグループ「{{name}}」に複数のフィラメント色が含まれています"
+        "groupColorsMixed": "書き出しグループ「{{name}}」に複数のフィラメント色が含まれています",
+        "stlTooDetailed": "モデルが STL には細かすぎます。画像サイズか色数を減らしてください。"
     },
     "workers": {
         "autoPaintFailed": "自動ペイントのバックグラウンド処理に失敗しました",
@@ -160,6 +161,7 @@
         "imported": "{{count}} 件を読み込み",
         "overwritten": "{{count}} 件を上書き",
         "skipped": "{{count}} 件をスキップ（重複）",
+        "rejected": "{{count}} 件を読み込めませんでした（大きすぎるか読み取れません）",
         "renamed": "{{count}} 件を改名"
     },
     "separation": {
@@ -302,5 +304,8 @@
         "patchFoundation": "- {{id}}：下地の余白、下層積層 {{prefix}}、{{role}}",
         "patchCell": "- {{id}}：マトリクスのセル {{cell}}、下層積層 {{prefix}}、{{role}}",
         "viewTop": "通常の評価に使用する照明で、印刷した上面を観察してください。"
+    },
+    "errors": {
+        "outOfMemory": "メモリが不足しています。ほかのタブを閉じるか、小さい画像や少ない色数を使ってください。"
     }
 }

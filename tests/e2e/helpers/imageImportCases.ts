@@ -10,12 +10,15 @@ import { testAssetPath } from './workspace';
 // (WebView2). WebKit, which the macOS and Linux desktop apps use, decodes a few more formats.
 export type Expected =
     | { accepted: string; corners: string }
-    | { rejected: 'notImage' | 'undecodable' };
+    | { rejected: 'notImage' | 'undecodable' }
+    | { rejected: 'unsupported'; format: string };
 
 const UPRIGHT = 'red TL, green TR, blue BL, yellow BR';
 const opened = (corners = UPRIGHT, size = '64×40'): Expected => ({ accepted: size, corners });
 const undecodable: Expected = { rejected: 'undecodable' };
 const notImage: Expected = { rejected: 'notImage' };
+// A known format the browser cannot open is named, so the message can suggest PNG or JPEG.
+const unsupported = (format: string): Expected => ({ rejected: 'unsupported', format });
 
 type Format = {
     file: string;
@@ -40,31 +43,42 @@ const FORMATS: Format[] = [
     { file: 'quadrants.gif', type: 'image/gif', typed: opened(), untyped: opened() },
     { file: 'quadrants.webp', type: 'image/webp', typed: opened(), untyped: opened() },
     { file: 'quadrants.avif', type: 'image/avif', typed: opened(), untyped: opened() },
-    // Chromium and Firefox cannot decode HEIC; the extension still counts as an image.
+    // Chromium and Firefox cannot decode HEIC; the refusal names the format.
     {
         file: 'quadrants.heic',
         type: 'image/heic',
-        typed: undecodable,
-        untyped: undecodable,
+        typed: unsupported('HEIC'),
+        untyped: unsupported('HEIC'),
         webkit: { typed: opened(), untyped: opened() },
     },
-    // Without a type, only the extensions in isImageFile count as images.
+    // Without a type, only the extensions in isImageFile count as images; well-known formats
+    // are still named.
     {
         file: 'quadrants.tiff',
         type: 'image/tiff',
-        typed: undecodable,
-        untyped: notImage,
+        typed: unsupported('TIFF'),
+        untyped: unsupported('TIFF'),
         webkit: { typed: opened() },
     },
-    { file: 'quadrants.jp2', type: 'image/jp2', typed: undecodable, untyped: notImage },
+    {
+        file: 'quadrants.jp2',
+        type: 'image/jp2',
+        typed: unsupported('JPEG 2000'),
+        untyped: unsupported('JPEG 2000'),
+    },
     {
         file: 'quadrants.psd',
         type: 'image/vnd.adobe.photoshop',
-        typed: undecodable,
-        untyped: notImage,
+        typed: unsupported('PSD'),
+        untyped: unsupported('PSD'),
     },
     { file: 'quadrants.tga', type: 'image/x-tga', typed: undecodable, untyped: notImage },
-    { file: 'quadrants.pdf', type: 'application/pdf', typed: notImage, untyped: notImage },
+    {
+        file: 'quadrants.pdf',
+        type: 'application/pdf',
+        typed: unsupported('PDF'),
+        untyped: unsupported('PDF'),
+    },
     { file: 'quadrants.svg', type: 'image/svg+xml', typed: opened(), untyped: notImage },
     // Phone photos stored sideways must load as an <img> shows them.
     {
@@ -186,9 +200,11 @@ export async function importAndCheck(
     } else {
         await expect(error).toBeVisible();
         await expect(error).toContainText(
-            expected.rejected === 'notImage'
-                ? 'Please upload an image file'
-                : `“${file}” could not be read as an image. Your current image was kept.`
+            expected.rejected === 'unsupported'
+                ? `“${file}” is a ${expected.format} file, which this browser can't open.`
+                : expected.rejected === 'notImage'
+                  ? 'Please upload an image file'
+                  : `“${file}” could not be read as an image. Your current image was kept.`
         );
         await expect(page.getByText('Image: 1024×1024', { exact: true })).toBeVisible();
     }

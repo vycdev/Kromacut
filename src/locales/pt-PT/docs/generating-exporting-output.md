@@ -44,7 +44,7 @@ O 3MF preserva as cores físicas dos filamentos na pintura automática quando po
 
 Uma vista automática pode mostrar dezenas de misturas de poucas bobinas. O 3MF atribui esses filamentos reais às camadas, não um material por mistura. A vista normal do laminador pode diferir de **Simuladas** sem atribuições erradas. Compare com **Físicas** ao verificar materiais.
 
-STL não contém cores nem atribuições automáticas de bobinas. Use o plano copiado com os controlos de troca do laminador. Um 3MF é ainda um modelo, não G-code pronto: escolha impressora, bico, perfis, temperaturas e velocidades, e depois lamine.
+STL não contém cores nem atribuições automáticas de bobinas. Use o plano copiado com os controlos de troca do laminador. Um 3MF é ainda um modelo, não G-code pronto: escolha impressora, bico, perfis, temperaturas e velocidades, e depois lamine. Um modelo muito detalhado, como uma fotografia grande com muitas cores, pode ser demasiado detalhado para STL; transfira antes o 3MF.
 
 Para **Pintura plana** só se oferece 3MF: um objeto por filamento e, na disposição predefinida de face para baixo, um suporte transparente. A opção de face para cima omite-o. Um STL sem cores e de geometria única seria inútil para qualquer placa. Ambas as orientações suportam todas as intensidades de **Malha suavizada**. Gere novamente o modelo depois de alterar a intensidade para a aplicar à pré-visualização e à geometria exportada.
 

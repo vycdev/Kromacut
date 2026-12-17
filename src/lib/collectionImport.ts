@@ -5,6 +5,8 @@ export interface ImportSummary<T> {
     /** Accepted files in input order, including already-saved content matches. */
     resolved: T[];
     skipped: string[];
+    /** Records refused as too large or unusable, with the reason; not duplicates. */
+    rejected?: string[];
     overwritten: string[];
     renamed: string[];
 }

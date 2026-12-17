@@ -44,7 +44,7 @@ Il 3MF preserva quando possibile i colori fisici della pittura automatica. Verif
 
 L’anteprima può mostrare decine di miscele con poche bobine. Il 3MF assegna i filamenti reali agli strati, non un materiale per miscela. La vista colori dello slicer può quindi differire da **Simulati** senza essere errata. Confronta con **Fisici** quando controlli le assegnazioni.
 
-STL non contiene colori né assegnazioni automatiche. Usa il piano copiato con i controlli cambio colore dello slicer. 3MF è comunque un modello, non G-code eseguibile: scegli stampante, ugello, profili, temperature e velocità, poi esegui slicing.
+STL non contiene colori né assegnazioni automatiche. Usa il piano copiato con i controlli cambio colore dello slicer. 3MF è comunque un modello, non G-code eseguibile: scegli stampante, ugello, profili, temperature e velocità, poi esegui slicing. Un modello molto dettagliato, come una foto grande con molti colori, può essere troppo dettagliato per l’STL; scarica invece il 3MF.
 
 Per **Pittura piatta** è disponibile solo 3MF: un oggetto per filamento e, a faccia in giù predefinita, un supporto trasparente. L’opzione a faccia in su lo omette. STL senza colore e a geometria unica sarebbe inutile per entrambe le lastre. Entrambi gli orientamenti supportano tutte le intensità di **Mesh levigata**. Ricrea il modello dopo aver cambiato l’intensità per applicarla all’anteprima e alla geometria esportata.
 

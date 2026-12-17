@@ -5,7 +5,11 @@ import type { SmoothMeshingStrength } from '../types/index.ts';
 import type { ExportMesh, ExportModel } from '../types/modelMesh.ts';
 import { applyMatrix4ToPoint, IDENTITY_MATRIX, matricesEqual, meshMatrix } from './exportMesh.ts';
 import { exportModelFromObject } from './exportObjectModel.ts';
-import { buildHeightfieldTriangles, repairHeightfieldCornerContacts } from './heightfieldMesh.ts';
+import {
+    buildHeightfieldTriangles,
+    repairHeightfieldCornerContacts,
+    TriangleCorners,
+} from './heightfieldMesh.ts';
 import { STL_TRIANGLE_BYTES, writeStlHeader, writeStlTriangle } from './binaryStl.ts';
 import { MessageError } from './messageError.ts';
 import { buildSmoothReliefSolid, reliefLevelCounts } from './smoothRelief.ts';
@@ -39,7 +43,7 @@ export type CompactStlStats = {
 };
 
 type CompactHeightfieldResult = {
-    triangles: number[];
+    triangles: TriangleCorners;
     stats: CompactStlStats;
 };
 
@@ -52,6 +56,42 @@ export function publishStlStats(stats: CompactStlStats) {
     if (target.__KROMACUT_E2E) {
         target.__KROMACUT_E2E.lastStlExport = stats;
     }
+}
+
+/**
+ * Most pixel edges between two heights (or a height and the outside) one compact STL may have.
+ * Its face mesher needs about 330 bytes of JS heap per edge, so this keeps it near 3 GB; past
+ * it a busy photo would exhaust the tab's heap (4 GB at most) and crash it. A noisy 16-color
+ * 20-megapixel photo has about 8.9 million.
+ */
+export const MAX_STL_HEIGHTFIELD_EDGES = 9_000_000;
+
+/** The edge budget for this device: less where the browser reports under 8 GB of memory. */
+function stlEdgeBudget(): number {
+    const memory = (globalThis.navigator as { deviceMemory?: number } | undefined)?.deviceMemory;
+    return typeof memory === 'number' && memory > 0 && memory < 8
+        ? Math.floor((MAX_STL_HEIGHTFIELD_EDGES * memory) / 8)
+        : MAX_STL_HEIGHTFIELD_EDGES;
+}
+
+/** Pixel edges where the height changes, the outline of every face the STL will have. */
+export function countHeightfieldEdges(heightUnits: Int32Array, width: number, height: number) {
+    let edges = 0;
+    for (let y = 0; y < height; y++) {
+        const row = y * width;
+        for (let x = 0; x < width; x++) {
+            const own = heightUnits[row + x];
+            const left = x > 0 ? heightUnits[row + x - 1] : 0;
+            const up = y > 0 ? heightUnits[row - width + x] : 0;
+            if (own !== left) edges++;
+            if (own !== up) edges++;
+        }
+        if (width > 0 && heightUnits[row + width - 1] !== 0) edges++;
+    }
+    for (let x = 0; x < width; x++) {
+        if (height > 0 && heightUnits[(height - 1) * width + x] !== 0) edges++;
+    }
+    return edges;
 }
 
 /** Kromacut's own export geometry (positions, indices and layer data), or null for a plain one. */
@@ -254,6 +294,10 @@ function buildKromacutHeightfieldQuads(meshes: ExportMesh[]): CompactHeightfield
         return null;
     }
 
+    if (countHeightfieldEdges(heightUnits, width, height) > stlEdgeBudget()) {
+        throw new MessageError('messages:files.stlTooDetailed');
+    }
+
     // One polygon per flat face; the rectangle mesher below is the fallback.
     const faceMesh = buildHeightfieldTriangles(heightUnits, width, height, pixelSize);
     if (faceMesh) {
@@ -272,7 +316,7 @@ function buildKromacutHeightfieldQuads(meshes: ExportMesh[]): CompactHeightfield
         };
     }
 
-    const triangles: number[] = [];
+    const triangles = new TriangleCorners();
     const stats: CompactStlStats = {
         mode: 'heightfield',
         topQuads: 0,
@@ -483,29 +527,38 @@ function buildKromacutHeightfieldQuads(meshes: ExportMesh[]): CompactHeightfield
 }
 
 async function exportCompactTrianglesToStlBlob(
-    triangles: number[],
+    corners: TriangleCorners,
     onProgress?: (p: number) => void
 ): Promise<Blob> {
-    const totalTris = triangles.length / 9;
+    const totalTris = corners.length / 9;
     return exportTrianglesToStlBlob(totalTris, onProgress, async (writeTriangle) => {
-        for (let i = 0; i < triangles.length; i += 9) {
-            const shouldYield = writeTriangle(
-                triangles[i],
-                triangles[i + 1],
-                triangles[i + 2],
-                triangles[i + 3],
-                triangles[i + 4],
-                triangles[i + 5],
-                triangles[i + 6],
-                triangles[i + 7],
-                triangles[i + 8]
-            );
-
-            if (shouldYield) {
-                await yieldToEventLoop();
-            }
+        for (const triangles of corners.filled()) {
+            await writeCompactTriangles(triangles, writeTriangle);
         }
     });
+}
+
+async function writeCompactTriangles(
+    triangles: ArrayLike<number>,
+    writeTriangle: TriangleWriter
+): Promise<void> {
+    for (let i = 0; i < triangles.length; i += 9) {
+        const shouldYield = writeTriangle(
+            triangles[i],
+            triangles[i + 1],
+            triangles[i + 2],
+            triangles[i + 3],
+            triangles[i + 4],
+            triangles[i + 5],
+            triangles[i + 6],
+            triangles[i + 7],
+            triangles[i + 8]
+        );
+
+        if (shouldYield) {
+            await yieldToEventLoop();
+        }
+    }
 }
 
 type TriangleWriter = (

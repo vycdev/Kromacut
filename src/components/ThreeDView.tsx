@@ -491,6 +491,7 @@ export default function ThreeDView({
         switchCamera,
         frameModel,
         sceneReady,
+        previewFailure,
     } = useThreeScene(mountRef, setIsBuilding, discardModel, active);
 
     const ensureWireframeOverlay = useCallback(() => {
@@ -785,7 +786,15 @@ export default function ThreeDView({
 
     useEffect(() => {
         const modelGroup = modelGroupRef.current;
-        if (!modelGroup) return;
+        if (!modelGroup) {
+            // Without WebGL there is no scene to build into: answer the request so the
+            // preparing overlay closes, and the preview notice explains why.
+            if (previewFailure === 'unavailable' && rebuildSignal !== lastRebuildRef.current) {
+                lastRebuildRef.current = rebuildSignal;
+                onBuildStarted?.();
+            }
+            return;
+        }
 
         const rebuildRequested = rebuildSignal !== lastRebuildRef.current;
         const acknowledgeRejectedBuild = () => {
@@ -1158,6 +1167,7 @@ export default function ThreeDView({
         rebuildWireframeOverlay,
         onBuildStarted,
         sceneReady,
+        previewFailure,
         meshWorker,
     ]);
 
@@ -1184,6 +1194,24 @@ export default function ThreeDView({
 
     return (
         <div className="w-full h-full relative" ref={mountRef}>
+            {previewFailure && (
+                <div
+                    role="alert"
+                    data-testid="preview-failure"
+                    className="absolute top-4 left-4 right-4 z-10 rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words"
+                >
+                    <p className="font-semibold text-destructive">
+                        {t('threeDView.previewUnavailable')}
+                    </p>
+                    <p className="mt-1 text-muted-foreground">
+                        {t(
+                            previewFailure === 'lost'
+                                ? 'threeDView.previewLost'
+                                : 'threeDView.webglUnavailable'
+                        )}
+                    </p>
+                </div>
+            )}
             {buildError && (
                 <div
                     role="alert"

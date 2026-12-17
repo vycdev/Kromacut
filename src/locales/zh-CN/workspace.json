@@ -97,7 +97,8 @@
         "resetPasses": "重置处理次数",
         "deditherPasses": "去抖色处理次数",
         "applying": "正在应用…",
-        "apply": "应用"
+        "apply": "应用",
+        "failed": "去抖色失败。请重试，或使用更小的图像。"
     },
     "imageResizePanel": {
         "resizeImage": "调整图像尺寸",
@@ -441,7 +442,7 @@
         "saved": "项目已保存。",
         "opened": "项目已打开。需要时请重新生成3D模型。",
         "error": "无法读取或保存项目。当前会话已保留。",
-        "version": "不支持此项目版本。",
+        "version": "此项目由更新版本的 Kromacut 保存。请更新 Kromacut 后再打开。",
         "tooLarge": "项目超过大小限制。",
         "replace": "打开将替换当前会话。如需保留，请先保存。",
         "cancel": "取消",
@@ -449,7 +450,9 @@
         "unsavedDescription": "新图像会开始一个拥有独立撤销历史的新项目。保存当前项目即可保留其图像、设置和撤销步骤。",
         "unsavedSave": "保存项目…",
         "unsavedDiscard": "不保存",
-        "unsavedCannotSave": "当前无法保存项目，例如正在裁剪或正在检查另一张图像时。请取消以先完成该操作，或不保存继续。"
+        "unsavedCannotSave": "当前无法保存项目，例如正在裁剪、正在生成 3D 模型或正在检查另一张图像时。请取消以先完成该操作，或不保存继续。",
+        "openError": "此文件不是 Kromacut 项目，或已损坏。当前会话已保留。",
+        "imageTooLarge": "项目最多可保存 1670 万像素的图像，因此无法保存此图像。请先缩小尺寸。"
     },
     "nozzlePreview": {
         "title": "喷嘴尺寸预览",

@@ -21,6 +21,7 @@ import { resampleImage, type ResizeMode } from '../lib/resample';
 import { NARROW_MERGE_TOO_LARGE } from '../lib/narrowRegionMerge';
 import type { MessageCode, NarrowMergeSettings, ProgressStep, ThresholdCapture } from '../types';
 import { messageCode } from '../lib/messageCode.ts';
+import { failureText } from '../lib/failureMessage.ts';
 import { afterNextPaint, nextAnimationFrame, yieldToEventLoop } from '../lib/yield';
 
 export async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
@@ -204,7 +205,7 @@ export function useImageEditingActions({
         } catch (error) {
             if (current()) {
                 console.warn('Image resize failed', error);
-                alert(t('app.resizeFailed'));
+                alert(failureText(t('app.resizeFailed'), error, t));
             }
         } finally {
             if (sourceUrl) URL.revokeObjectURL(sourceUrl);
@@ -309,6 +310,9 @@ export function useImageEditingActions({
         try {
             await nextAnimationFrame();
             if (current()) await quantize(canvasRef);
+        } catch (error) {
+            console.warn('Quantize failed', error);
+            if (current()) alert(failureText(t('app.quantizeFailed'), error, t));
         } finally {
             endProcessingEdit();
             processing.setIsQuantizing(false);

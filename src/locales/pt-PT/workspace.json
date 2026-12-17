@@ -99,7 +99,8 @@
     "resetPasses": "Repor passagens",
     "deditherPasses": "Passagens de remoção de pontilhamento",
     "applying": "A aplicar…",
-    "apply": "Aplicar"
+    "apply": "Aplicar",
+    "failed": "Não foi possível remover o pontilhamento. Tente novamente ou use uma imagem mais pequena."
   },
   "imageResizePanel": {
     "resizeImage": "Redimensionar imagem",
@@ -453,7 +454,7 @@
     "saved": "Projeto guardado.",
     "opened": "Projeto aberto. Reconstrua o 3D quando necessário.",
     "error": "Não foi possível ler ou guardar. A sessão atual foi mantida.",
-    "version": "Versão do projeto não suportada.",
+    "version": "Este projeto foi guardado por uma versão mais recente do Kromacut. Atualize o Kromacut para o abrir.",
     "tooLarge": "O projeto excede os limites de tamanho.",
     "replace": "Abrir substitui esta sessão. Guarde-a primeiro se a quiser manter.",
     "cancel": "Cancelar",
@@ -461,7 +462,9 @@
     "unsavedDescription": "Uma nova imagem inicia um novo projeto com o seu próprio histórico de anulação. Guarde o projeto atual para manter a imagem, as definições e os passos de anulação.",
     "unsavedSave": "Guardar projeto…",
     "unsavedDiscard": "Não guardar",
-    "unsavedCannotSave": "De momento não é possível guardar o projeto, por exemplo durante um recorte ou enquanto outra imagem é verificada. Cancele para concluir isso primeiro, ou continue sem guardar."
+    "unsavedCannotSave": "De momento não é possível guardar o projeto, por exemplo durante um recorte, a criação do modelo 3D ou enquanto outra imagem é verificada. Cancele para concluir isso primeiro, ou continue sem guardar.",
+    "openError": "Este ficheiro não é um projeto Kromacut ou está danificado. A sua sessão atual foi mantida.",
+    "imageTooLarge": "Os projetos guardam imagens até 16,7 megapíxeis, por isso esta não pode ser guardada. Redimensione-a primeiro."
   },
   "nozzlePreview": {
     "title": "Pré-visualização por tamanho do bico",

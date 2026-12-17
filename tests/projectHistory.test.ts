@@ -378,10 +378,12 @@ test('unreadable steps are left out with every step that depends on them', async
     assert.equal(opened.unreadable, 4 + 2);
     assert.equal(opened.appVersion, '9.0.0');
 
-    // A damaged history.json leaves the rest of the project usable.
+    // A damaged history.json leaves the rest of the project usable, and says steps were lost.
     archive.file('history.json', '{ not json');
     const damaged = await decodeProject(await archive.generateAsync({ type: 'blob' }));
-    assert.equal(damaged.history, undefined);
+    assert.deepEqual(damaged.history?.past, []);
+    assert.deepEqual(damaged.history?.future, []);
+    assert.equal(damaged.history?.unreadable, 1);
     assert.equal(damaged.state.name, 'Kromacut');
 });
 

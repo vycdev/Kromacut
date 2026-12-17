@@ -466,13 +466,24 @@ export function checkZipDirectory(bytes: Uint8Array) {
  */
 async function readProjectHistory(archive: ProjectArchive): Promise<ProjectHistory | undefined> {
     if (!archive.has(HISTORY_ENTRY)) return undefined;
+    // A history this build cannot read at all still opens the project, and says its steps were
+    // left out, so saving over a newer build's history is not a surprise.
+    const leftOut = (unreadable: number): ProjectHistory => ({
+        appVersion: '',
+        past: [],
+        future: [],
+        unreadable: Math.max(1, unreadable),
+    });
     let saved: Record<string, unknown>;
     try {
         saved = asRecord(JSON.parse(await archive.read(HISTORY_ENTRY, HISTORY_MAX_BYTES).text()));
     } catch {
-        return undefined;
+        return leftOut(1);
     }
-    if (saved.format !== HISTORY_FORMAT || saved.version !== HISTORY_VERSION) return undefined;
+    if (saved.format !== HISTORY_FORMAT || saved.version !== HISTORY_VERSION) {
+        const count = (list: unknown) => (Array.isArray(list) ? list.length : 0);
+        return leftOut(count(saved.past) + count(saved.future));
+    }
     const images = new Map<number, Promise<Blob | null>>();
     const readImage = (index: unknown) => {
         if (typeof index !== 'number' || !Number.isInteger(index) || index < 0) {
@@ -581,7 +592,12 @@ export async function decodeProject(
     checkZipDirectory(bytes);
     const archive = openProjectArchive(bytes);
     const raw = archive.read('project.json', MANIFEST_MAX_BYTES);
-    const manifest = asRecord(JSON.parse(await raw.text()));
+    let manifest: Record<string, unknown>;
+    try {
+        manifest = asRecord(JSON.parse(await raw.text()));
+    } catch {
+        throw new Error('invalid');
+    }
     if (
         manifest.format !== FORMAT ||
         !manifest.state ||
@@ -589,7 +605,11 @@ export async function decodeProject(
         Array.isArray(manifest.state)
     )
         throw new Error('invalid');
-    if (manifest.version !== VERSION) throw new Error('version');
+    if (manifest.version !== VERSION) {
+        // Only a later version means a newer Kromacut saved it; anything else is damage.
+        const newer = typeof manifest.version === 'number' && manifest.version > VERSION;
+        throw new Error(newer ? 'version' : 'invalid');
+    }
     let entry: string | null = archive.has(CURRENT_IMAGE) ? CURRENT_IMAGE : null;
     if (!entry) {
         const index = asRecord(manifest.history).current;

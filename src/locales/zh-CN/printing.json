@@ -267,7 +267,10 @@
         "height": "高度：{{height}} mm",
         "startSegment": "开始：{{color}}（{{height}} mm）",
         "swapSegment": "在第{{layer}}层换料：{{color}}（{{height}} mm）",
-        "topHeight": "顶部（{{height}}）"
+        "topHeight": "顶部（{{height}}）",
+        "previewUnavailable": "3D 预览不可用",
+        "webglUnavailable": "此浏览器无法启动 WebGL。请开启硬件加速，或换用其他浏览器。",
+        "previewLost": "浏览器已停止 3D 预览。请重新加载以恢复。"
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D打印设置",

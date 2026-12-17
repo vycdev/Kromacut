@@ -709,14 +709,30 @@ export async function openIndexedDbProfileStore(): Promise<ProfileRecordStore | 
             const done = transactionDone(transaction);
             const store = transaction.objectStore(KV_STORE);
             let result: string | null = null;
+            let failure: { error: unknown } | null = null;
             const get = store.get(PROFILES_STORAGE_KEY);
             get.onsuccess = () => {
-                const current = typeof get.result === 'string' ? get.result : null;
-                const next = transform(current);
-                result = next ?? current;
-                if (next !== null) store.put(next, PROFILES_STORAGE_KEY);
+                // A put can throw at once (a full disk); end the transaction and report that
+                // error to the caller instead of an uncaught one from this handler.
+                try {
+                    const current = typeof get.result === 'string' ? get.result : null;
+                    const next = transform(current);
+                    result = next ?? current;
+                    if (next !== null) store.put(next, PROFILES_STORAGE_KEY);
+                } catch (error) {
+                    failure = { error };
+                    try {
+                        transaction.abort();
+                    } catch {
+                        // Already ending; `done` settles either way.
+                    }
+                }
             };
-            await done;
+            try {
+                await done;
+            } catch (error) {
+                throw failure ? (failure as { error: unknown }).error : error;
+            }
             return result;
         },
     };

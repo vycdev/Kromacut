@@ -8,6 +8,7 @@ import './index.css';
 import './styles/language-layout.css';
 import LandingPage from './components/LandingPage.tsx';
 import NotFoundPage from './components/NotFoundPage.tsx';
+import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
 import { applyThemeMode, getStoredThemeMode } from './lib/theme';
 import { applyAppSeo, applyHomeSeo } from './lib/seo';
 import { hasLaunched, selectRoute, shouldRedirectHomeToApp } from './lib/routes';
@@ -51,30 +52,32 @@ void initializeAppLanguage().then(() => {
     createRoot(document.getElementById('root')!).render(
         <StrictMode>
             <I18nextProvider i18n={i18n}>
-                {route === 'landing' ? (
-                    <LandingPage />
-                ) : route === 'not-found' ? (
-                    <NotFoundPage />
-                ) : (
-                    <Suspense
-                        fallback={
-                            <div
-                                className="min-h-screen bg-background"
-                                aria-label={i18n.t('navigation.loading')}
-                            />
-                        }
-                    >
-                        {route === 'privacy' ? (
-                            <PrivacyPage />
-                        ) : route === 'terms' ? (
-                            <TermsPage />
-                        ) : route === 'awards' ? (
-                            <AwardsPage />
-                        ) : (
-                            <App />
-                        )}
-                    </Suspense>
-                )}
+                <AppErrorBoundary>
+                    {route === 'landing' ? (
+                        <LandingPage />
+                    ) : route === 'not-found' ? (
+                        <NotFoundPage />
+                    ) : (
+                        <Suspense
+                            fallback={
+                                <div
+                                    className="min-h-screen bg-background"
+                                    aria-label={i18n.t('navigation.loading')}
+                                />
+                            }
+                        >
+                            {route === 'privacy' ? (
+                                <PrivacyPage />
+                            ) : route === 'terms' ? (
+                                <TermsPage />
+                            ) : route === 'awards' ? (
+                                <AwardsPage />
+                            ) : (
+                                <App />
+                            )}
+                        </Suspense>
+                    )}
+                </AppErrorBoundary>
             </I18nextProvider>
         </StrictMode>
     );
