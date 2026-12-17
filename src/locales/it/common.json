@@ -97,7 +97,7 @@
     "checkingImage": "Verifica dell’immagine…",
     "restoringImage": "Ripristino dell’ultima immagine…",
     "uploadImage": "Carica un file immagine",
-    "resizeFailed": "Ridimensionamento dell'immagine non riuscito. Consulta la console per i dettagli.",
+    "resizeFailed": "Ridimensionamento dell'immagine non riuscito. Riprova o scegli una dimensione più piccola.",
     "imageImportFailed": "Impossibile aprire l’immagine",
     "imageDecodeFailed": "Impossibile leggere «{{name}}» come immagine. L’immagine attuale è stata mantenuta. Scegli un file PNG, JPEG o WebP valido.",
     "imageDecodeFailedNoImage": "Impossibile leggere «{{name}}» come immagine. Scegli un file PNG, JPEG o WebP valido.",
@@ -109,7 +109,17 @@
     "slowBuild": "La creazione del modello 3D potrebbe essere lenta per i seguenti motivi:",
     "continue": "Vuoi continuare?",
     "cancel": "Annulla",
-    "buildAnyway": "Crea comunque"
+    "buildAnyway": "Crea comunque",
+    "crashTitle": "Si è verificato un problema",
+    "crashBody": "Ricarica per continuare. L'ultima immagine viene ripristinata quando possibile.",
+    "reload": "Ricarica",
+    "dataFileProject": "«{{name}}» è un progetto Kromacut. Usa Apri progetto per aprirlo.",
+    "dataFileProfile": "«{{name}}» è un profilo di filamenti. Usa Importa profilo in Pittura automatica.",
+    "dataFilePalette": "«{{name}}» è una tavolozza di colori. Usa Importa tavolozza per aggiungerla.",
+    "unsupportedFormat": "«{{name}}» è un file {{format}}, che questo browser non può aprire. Salvalo come PNG o JPEG e riprova.",
+    "quantizeFailed": "Riduzione dei colori non riuscita. Riprova o usa un'immagine più piccola.",
+    "nothingToPrint": "Niente da stampare",
+    "noVisiblePixels": "Questa immagine è completamente trasparente. Apri un'immagine con pixel visibili."
   },
   "dialog": {
     "close": "Chiudi"

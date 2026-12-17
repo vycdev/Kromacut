@@ -97,7 +97,7 @@
     "checkingImage": "Bild wird geprüft…",
     "restoringImage": "Dein letztes Bild wird wiederhergestellt…",
     "uploadImage": "Bitte lade eine Bilddatei hoch",
-    "resizeFailed": "Die Bildskalierung ist fehlgeschlagen. Einzelheiten stehen in der Konsole.",
+    "resizeFailed": "Die Bildskalierung ist fehlgeschlagen. Versuche es erneut oder wähle eine kleinere Größe.",
     "imageImportFailed": "Bild konnte nicht geöffnet werden",
     "imageDecodeFailed": "„{{name}}“ konnte nicht als Bild gelesen werden. Dein aktuelles Bild wurde beibehalten. Wähle eine gültige PNG-, JPEG- oder WebP-Datei.",
     "imageDecodeFailedNoImage": "„{{name}}“ konnte nicht als Bild gelesen werden. Wähle eine gültige PNG-, JPEG- oder WebP-Datei.",
@@ -109,7 +109,17 @@
     "slowBuild": "Der Aufbau des 3D-Modells kann aus folgenden Gründen langsam sein:",
     "continue": "Möchtest du fortfahren?",
     "cancel": "Abbrechen",
-    "buildAnyway": "Trotzdem erstellen"
+    "buildAnyway": "Trotzdem erstellen",
+    "crashTitle": "Etwas ist schiefgelaufen",
+    "crashBody": "Lade neu, um fortzufahren. Dein letztes Bild wird nach Möglichkeit wiederhergestellt.",
+    "reload": "Neu laden",
+    "dataFileProject": "„{{name}}“ ist ein Kromacut-Projekt. Öffne es mit Projekt öffnen.",
+    "dataFileProfile": "„{{name}}“ ist ein Filamentprofil. Nutze Profil importieren in der Autofärbung.",
+    "dataFilePalette": "„{{name}}“ ist eine Farbpalette. Füge sie mit Palette importieren hinzu.",
+    "unsupportedFormat": "„{{name}}“ ist eine {{format}}-Datei, die dieser Browser nicht öffnen kann. Speichere sie als PNG oder JPEG und versuche es erneut.",
+    "quantizeFailed": "Die Farbreduzierung ist fehlgeschlagen. Versuche es erneut oder nutze ein kleineres Bild.",
+    "nothingToPrint": "Nichts zu drucken",
+    "noVisiblePixels": "Dieses Bild ist vollständig transparent. Öffne ein Bild mit sichtbaren Pixeln."
   },
   "dialog": {
     "close": "Schließen"

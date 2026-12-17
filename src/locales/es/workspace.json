@@ -99,7 +99,8 @@
     "resetPasses": "Restablecer pasadas",
     "deditherPasses": "Pasadas de eliminación de tramado",
     "applying": "Aplicando…",
-    "apply": "Aplicar"
+    "apply": "Aplicar",
+    "failed": "No se pudo eliminar el tramado. Vuelve a intentarlo o usa una imagen más pequeña."
   },
   "imageResizePanel": {
     "resizeImage": "Cambiar tamaño de imagen",
@@ -452,7 +453,7 @@
     "saved": "Proyecto guardado.",
     "opened": "Proyecto abierto. Reconstruye el 3D cuando lo necesites.",
     "error": "No se pudo leer o guardar. Se conserva la sesión actual.",
-    "version": "Versión de proyecto no compatible.",
+    "version": "Este proyecto se guardó con una versión más reciente de Kromacut. Actualiza Kromacut para abrirlo.",
     "tooLarge": "El proyecto supera los límites de tamaño.",
     "replace": "Abrir reemplaza esta sesión. Guárdala primero si quieres conservarla.",
     "cancel": "Cancelar",
@@ -460,7 +461,9 @@
     "unsavedDescription": "Una imagen nueva inicia un proyecto nuevo con su propio historial de deshacer. Guarda el proyecto actual para conservar su imagen, sus ajustes y sus pasos de deshacer.",
     "unsavedSave": "Guardar proyecto…",
     "unsavedDiscard": "No guardar",
-    "unsavedCannotSave": "El proyecto no se puede guardar ahora mismo, por ejemplo mientras recortas o mientras se comprueba otra imagen. Cancela para terminar eso primero, o continúa sin guardar."
+    "unsavedCannotSave": "El proyecto no se puede guardar ahora mismo, por ejemplo mientras recortas, mientras se crea el modelo 3D o mientras se comprueba otra imagen. Cancela para terminar eso primero, o continúa sin guardar.",
+    "openError": "Este archivo no es un proyecto de Kromacut o está dañado. Se ha conservado tu sesión actual.",
+    "imageTooLarge": "Los proyectos admiten imágenes de hasta 16,7 megapíxeles, así que esta no se puede guardar. Cambia antes su tamaño."
   },
   "nozzlePreview": {
     "title": "Vista previa según el tamaño de boquilla",

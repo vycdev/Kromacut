@@ -14,6 +14,8 @@ import { STORAGE_KEYS } from './storageKeys.ts';
  * saved back with them rather than downgraded.
  */
 export const CURRENT_PALETTE_VERSION = 2;
+/** Most colors an imported palette may hold, the limit projects and undo history use. */
+export const MAX_IMPORTED_PALETTE_COLORS = 4096;
 
 const PALETTES_STORAGE_KEY = STORAGE_KEYS.palettes;
 const LAST_PALETTE_KEY = STORAGE_KEYS.palettesLastId;
@@ -419,6 +421,29 @@ function paletteContentEqual(a: CustomPalette, b: CustomPalette): boolean {
     return na.length === nb.length && na.every((v, i) => v === nb[i]);
 }
 
+const KNOWN_PALETTE_FIELDS = new Set([
+    'id',
+    'name',
+    'version',
+    'colors',
+    'disabledColors',
+    'colorNames',
+    'supplier',
+    'createdAt',
+    'updatedAt',
+]);
+
+/** The fields of a palette this build does not know, as stable JSON. */
+function unknownPaletteFields(palette: CustomPalette): string {
+    const record = palette as unknown as Record<string, unknown>;
+    return JSON.stringify(
+        Object.keys(record)
+            .filter((key) => !KNOWN_PALETTE_FIELDS.has(key))
+            .sort()
+            .map((key) => [key, record[key]])
+    );
+}
+
 interface ImportPaletteResult extends ImportSummary<CustomPalette> {
     palettes: CustomPalette[];
 }
@@ -442,12 +467,19 @@ export function importCustomPalettes(
         imported: [],
         resolved: [],
         skipped: [],
+        rejected: [],
         overwritten: [],
         renamed: [],
     };
 
     for (const raw of incoming) {
         if (!raw || typeof raw.name !== 'string' || !Array.isArray(raw.colors)) continue;
+        // Projects and undo history keep at most this many; a larger palette would freeze the
+        // editor and drop out of saved projects.
+        if (raw.colors.length > MAX_IMPORTED_PALETTE_COLORS) {
+            result.rejected!.push(`${raw.name} (too many colors)`);
+            continue;
+        }
 
         // Filter invalid color entries and remap disabled indices / names with
         // them so per-color data stays attached to the right color.
@@ -472,7 +504,10 @@ export function importCustomPalettes(
             raw.id && typeof raw.id === 'string' && !reservedIds?.has(raw.id)
                 ? raw.id
                 : crypto.randomUUID();
+        // Like a stored palette, a newer build's palette keeps the fields this build cannot read.
+        const newer = typeof raw.version === 'number' && raw.version > CURRENT_PALETTE_VERSION;
         const palette: CustomPalette = normalizeCustomPalette({
+            ...(newer ? structuredClone(raw) : {}),
             id: incomingId,
             name: raw.name,
             version: typeof raw.version === 'number' ? raw.version : CURRENT_PALETTE_VERSION,
@@ -484,7 +519,17 @@ export function importCustomPalettes(
             updatedAt: now,
         });
 
-        mergeImport(result.palettes, result, palette, paletteContentEqual);
+        // A newer palette matches a saved one only when the fields this build cannot read match too.
+        mergeImport(
+            result.palettes,
+            result,
+            palette,
+            newer
+                ? (saved, incoming) =>
+                      paletteContentEqual(saved, incoming) &&
+                      unknownPaletteFields(saved) === unknownPaletteFields(incoming)
+                : paletteContentEqual
+        );
     }
 
     return result;

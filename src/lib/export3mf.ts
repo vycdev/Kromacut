@@ -16,14 +16,18 @@ import { normalizeHexColor } from './colorUtils.ts';
 import { MessageError } from './messageError.ts';
 import { escapeXmlAttribute } from './xml.ts';
 import {
+    addPlatePoint,
     applySingleHeadFilamentSettings,
     baseProjectSettings,
+    emptyPlateBounds,
     modelSettingsObjectXml,
     modelSettingsPartXml,
     modelSettingsXml,
     modelStartTag,
     Package3mfWriter,
+    platePlacement,
     plateXml,
+    translationTransform,
 } from './package3mf.ts';
 import { randomUuid } from './uuid.ts';
 import {
@@ -55,10 +59,10 @@ export interface Export3MFOptions {
     smoothMeshingStrength?: SmoothMeshingStrength;
     layerFilamentColors?: string[]; // Optional per-layer filament colors (hex) for export
     /**
-     * Number of physical nozzles on the target printer (e.g. 3 for a 3-head U1).
+     * Number of physical heads on the target printer (e.g. 4 for a Snapmaker U1).
      * When set, the 3MF declares exactly N nozzle_diameter entries and part extruder
-     * values are clamped to [1, N].  Orca must have a matching N-nozzle printer profile
-     * selected (e.g. Snapmaker U1) or it will crash on import.
+     * values are clamped to [1, N]. Print it with an N-head printer profile selected in
+     * the slicer (e.g. Snapmaker U1).
      * When omitted, falls back to AMS-style: single nozzle_diameter, K filament slots.
      */
     extruderCount?: number;
@@ -398,6 +402,8 @@ export async function exportModelTo3MFBlob(
     const COORD_SCALE = 100000;
     const toCoordUnits = (n: number) => Math.round(n * COORD_SCALE);
     const formatCoord = (units: number) => (units / COORD_SCALE).toString();
+    // XY extent of every written vertex, in coordinate units, to place the model on the plate.
+    const plateBounds = emptyPlateBounds();
 
     // Transformed attribute vertex
     const v = new Float64Array(3);
@@ -782,6 +788,7 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
             const exportVertexCount = exportVertexLength / 3;
             for (let j = 0; j < exportVertexLength; j += 3) {
                 const vertexIndex = j / 3;
+                addPlatePoint(plateBounds, exportVertexCoords[j], exportVertexCoords[j + 1]);
                 write(`   <vertex x="${formatCoord(exportVertexCoords[j])}" y="${formatCoord(exportVertexCoords[j + 1])}" z="${formatCoord(exportVertexCoords[j + 2])}" />
 `);
 
@@ -864,7 +871,13 @@ ${modelStartTag('xmlns:Kromacut="https://github.com/vycdev/Kromacut"')}
 `);
     write(` <build p:UUID="${randomUuid()}">
 `);
-    write(`<item objectid="${assemblyId}" p:UUID="${randomUuid()}" />
+    const placement = platePlacement({
+        minX: plateBounds.minX / COORD_SCALE,
+        maxX: plateBounds.maxX / COORD_SCALE,
+        minY: plateBounds.minY / COORD_SCALE,
+        maxY: plateBounds.maxY / COORD_SCALE,
+    });
+    write(`<item objectid="${assemblyId}" p:UUID="${randomUuid()}" transform="${translationTransform(placement.x, placement.y)}" />
 `);
     write(` </build>
 `);

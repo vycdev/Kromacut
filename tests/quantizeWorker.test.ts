@@ -293,6 +293,38 @@ test('the runner falls back to the main thread when the worker crashes or cannot
     assert.equal(warnings.length, 2);
 });
 
+test('a worker out of memory fails the run instead of repeating it on the main thread', async () => {
+    const { quantizer } = runner(() => {
+        const worker = new InProcessWorker();
+        worker.postMessage = () => {
+            setTimeout(
+                () =>
+                    worker.onerror?.({
+                        message: 'Uncaught RangeError: Array buffer allocation failed',
+                        preventDefault() {},
+                    } as ErrorEvent),
+                0
+            );
+        };
+        return worker;
+    });
+    let reads = 0;
+    await assert.rejects(
+        quantizer.run(
+            options(SETTINGS[2], {
+                readPixels: () => {
+                    reads += 1;
+                    return patternImage();
+                },
+            })
+        ),
+        /allocation failed/
+    );
+    // The pixels were read once, for the worker, and not again for the main thread.
+    assert.equal(reads, 1);
+    quantizer.dispose();
+});
+
 test('a progress callback that throws fails the run', async () => {
     const { quantizer } = runner(() => new InProcessWorker());
     await assert.rejects(

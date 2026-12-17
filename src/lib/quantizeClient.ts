@@ -16,6 +16,7 @@ import {
     type WorkerClient,
     type WorkerPort,
 } from './workerClient.ts';
+import { isOutOfMemoryError } from './failureMessage.ts';
 
 export interface QuantizeRunOptions {
     /** The pixels to quantize. Called again for the main-thread fallback after a crash. */
@@ -268,6 +269,8 @@ export function createQuantizeRunner(deps: QuantizeRunnerDeps) {
                     if (signal.reason instanceof CallbackFailure) throw signal.reason.error;
                     if (signal.aborted) return null;
                     if (!(error instanceof WorkerCrashError)) throw error;
+                    // Out of memory in the worker would only repeat on the page, freezing it.
+                    if (isOutOfMemoryError(error)) throw error;
                     started = false;
                     console.warn('Quantize worker failed; quantizing on the main thread', error);
                 }

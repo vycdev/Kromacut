@@ -277,9 +277,9 @@
     "colorCount_few": "{{count, number}} de culori",
     "tooManyColors_few": "Prea multe culori ({{count, number}})"
   },
-    "threeDView": {
-        "buildFailed": "Modelul 3D nu a putut fi construit",
-        "buildFailedDetails": "Modelul incomplet a fost eliminat. Apasă Construiește modelul 3D pentru a reîncerca. Eroare: {{error}}",
+  "threeDView": {
+    "buildFailed": "Modelul 3D nu a putut fi construit",
+    "buildFailedDetails": "Modelul incomplet a fost eliminat. Apasă Construiește modelul 3D pentru a reîncerca. Eroare: {{error}}",
     "layerPreview": "Previzualizarea straturilor",
     "previewBottomLayerCutoff": "Limita inferioară a straturilor previzualizate",
     "previewTopLayerCutoff": "Limita superioară a straturilor previzualizate",
@@ -293,7 +293,10 @@
     "height": "Înălțime: {{height}} mm",
     "startSegment": "Început: {{color}} ({{height}} mm)",
     "swapSegment": "Schimbare la stratul {{layer}}: {{color}} ({{height}} mm)",
-    "topHeight": "Vârf ({{height}})"
+    "topHeight": "Vârf ({{height}})",
+    "previewUnavailable": "Previzualizarea 3D nu este disponibilă",
+    "webglUnavailable": "Acest browser nu a putut porni WebGL. Activează accelerarea hardware sau încearcă alt browser.",
+    "previewLost": "Browserul a oprit previzualizarea 3D. Reîncarcă pentru a o restaura."
   },
   "printSettingsCard": {
     "3DPrintSettings": "Setări de imprimare 3D",

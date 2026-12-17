@@ -62,7 +62,7 @@ După o construire reușită, previzualizarea arată culoarea simulată atribuit
 
 ![Trei capete păstrează filamentele neschimbate între faze; doar încărcările modificate necesită reîncărcare manuală.](02_nozzle_swap_schedule.svg)
 
-Folosește o imprimantă compatibilă cu mai multe capete. Verifică în slicer asocierea capetelor, înălțimea primului strat și a straturilor normale, precum și gestionarea pauzelor înainte de imprimare. Un punct de control poate necesita reîncărcarea mai multor capete.
+Folosește o imprimantă compatibilă cu mai multe capete. Fișierul 3MF conține doar un profil de imprimantă generic, așa că selectează-ți imprimanta în slicer înainte de feliere, de exemplu **Snapmaker U1** în Snapmaker Orca. Verifică în slicer asocierea capetelor, înălțimea primului strat și a straturilor normale, precum și gestionarea pauzelor înainte de imprimare. Un punct de control poate necesita reîncărcarea mai multor capete.
 
 Imprimările de calibrare folosesc același număr de capete. Vezi [Fluxuri de calibrare](calibration-workflows) pentru loturile de distanță de acoperire, programul capetelor din proba de paletă și limita de filamente din matricea de stive.
 

@@ -253,9 +253,9 @@
     "tooManyColors_one": "Zu viele Farben ({{count, number}})",
     "tooManyColors_other": "Zu viele Farben ({{count, number}})"
   },
-    "threeDView": {
-        "buildFailed": "Das 3D-Modell konnte nicht erstellt werden",
-        "buildFailedDetails": "Das unvollständige Modell wurde entfernt. Klicke zum erneuten Versuch auf 3D-Modell erstellen. Fehler: {{error}}",
+  "threeDView": {
+    "buildFailed": "Das 3D-Modell konnte nicht erstellt werden",
+    "buildFailedDetails": "Das unvollständige Modell wurde entfernt. Klicke zum erneuten Versuch auf 3D-Modell erstellen. Fehler: {{error}}",
     "layerPreview": "Schichtvorschau",
     "previewBottomLayerCutoff": "Untere Schichtgrenze der Vorschau",
     "previewTopLayerCutoff": "Obere Schichtgrenze der Vorschau",
@@ -269,7 +269,10 @@
     "height": "Höhe: {{height}} mm",
     "startSegment": "Start: {{color}} ({{height}} mm)",
     "swapSegment": "Wechsel bei Schicht {{layer}}: {{color}} ({{height}} mm)",
-    "topHeight": "Oberkante ({{height}})"
+    "topHeight": "Oberkante ({{height}})",
+    "previewUnavailable": "3D-Vorschau nicht verfügbar",
+    "webglUnavailable": "Dieser Browser konnte WebGL nicht starten. Schalte die Hardwarebeschleunigung ein oder probiere einen anderen Browser.",
+    "previewLost": "Der Browser hat die 3D-Vorschau beendet. Lade neu, um sie wiederherzustellen."
   },
   "printSettingsCard": {
     "3DPrintSettings": "3D-Druckeinstellungen",

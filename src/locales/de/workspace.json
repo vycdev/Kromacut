@@ -97,7 +97,8 @@
     "resetPasses": "Durchläufe zurücksetzen",
     "deditherPasses": "Durchläufe der Rasterglättung",
     "applying": "Wird angewendet…",
-    "apply": "Anwenden"
+    "apply": "Anwenden",
+    "failed": "Raster glätten ist fehlgeschlagen. Versuche es erneut oder nutze ein kleineres Bild."
   },
   "imageResizePanel": {
     "resizeImage": "Bild skalieren",
@@ -444,7 +445,7 @@
     "saved": "Projekt gespeichert.",
     "opened": "Projekt geöffnet. 3D bei Bedarf neu erstellen.",
     "error": "Projekt konnte nicht gelesen oder gespeichert werden. Sitzung bleibt erhalten.",
-    "version": "Diese Projektversion wird nicht unterstützt.",
+    "version": "Dieses Projekt wurde mit einer neueren Kromacut-Version gespeichert. Aktualisiere Kromacut, um es zu öffnen.",
     "tooLarge": "Projekt überschreitet die Größenbegrenzung.",
     "replace": "Öffnen ersetzt diese Sitzung. Zum Behalten zuerst speichern.",
     "cancel": "Abbrechen",
@@ -452,7 +453,9 @@
     "unsavedDescription": "Ein neues Bild startet ein neues Projekt mit eigenem Rückgängig-Verlauf. Speichere das aktuelle Projekt, um Bild, Einstellungen und Rückgängig-Schritte zu behalten.",
     "unsavedSave": "Projekt speichern…",
     "unsavedDiscard": "Nicht speichern",
-    "unsavedCannotSave": "Das Projekt kann gerade nicht gespeichert werden, etwa beim Zuschneiden oder während ein anderes Bild geprüft wird. Brich ab, um das zuerst abzuschließen, oder fahre ohne Speichern fort."
+    "unsavedCannotSave": "Das Projekt kann gerade nicht gespeichert werden, etwa beim Zuschneiden, beim Erstellen des 3D-Modells oder während ein anderes Bild geprüft wird. Brich ab, um das zuerst abzuschließen, oder fahre ohne Speichern fort.",
+    "openError": "Diese Datei ist kein Kromacut-Projekt oder sie ist beschädigt. Deine aktuelle Sitzung bleibt erhalten.",
+    "imageTooLarge": "Projekte fassen Bilder bis 16,7 Megapixel, daher kann dieses nicht gespeichert werden. Verkleinere es zuerst."
   },
   "nozzlePreview": {
     "title": "Düsengrößen-Vorschau",

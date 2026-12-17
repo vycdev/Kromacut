@@ -99,7 +99,8 @@
     "resetPasses": "Réinitialiser le nombre de passes",
     "deditherPasses": "Passes de détramage",
     "applying": "Application…",
-    "apply": "Appliquer"
+    "apply": "Appliquer",
+    "failed": "Échec du détramage. Réessayez ou utilisez une image plus petite."
   },
   "imageResizePanel": {
     "resizeImage": "Redimensionner l’image",
@@ -452,7 +453,7 @@
     "saved": "Projet enregistré.",
     "opened": "Projet ouvert. Reconstruisez la 3D au besoin.",
     "error": "Lecture ou enregistrement impossible. Session actuelle conservée.",
-    "version": "Version du projet non prise en charge.",
+    "version": "Ce projet a été enregistré par une version plus récente de Kromacut. Mettez Kromacut à jour pour l’ouvrir.",
     "tooLarge": "Le projet dépasse les limites de taille.",
     "replace": "L’ouverture remplace cette session. Enregistrez-la d’abord pour la conserver.",
     "cancel": "Annuler",
@@ -460,7 +461,9 @@
     "unsavedDescription": "Une nouvelle image démarre un nouveau projet avec son propre historique d'annulation. Enregistrez le projet actuel pour conserver son image, ses réglages et ses étapes d'annulation.",
     "unsavedSave": "Enregistrer le projet…",
     "unsavedDiscard": "Ne pas enregistrer",
-    "unsavedCannotSave": "Le projet ne peut pas être enregistré pour le moment, par exemple pendant un recadrage ou la vérification d'une autre image. Annulez pour terminer d'abord, ou continuez sans enregistrer."
+    "unsavedCannotSave": "Le projet ne peut pas être enregistré pour le moment, par exemple pendant un recadrage, la création du modèle 3D ou la vérification d'une autre image. Annulez pour terminer d'abord, ou continuez sans enregistrer.",
+    "openError": "Ce fichier n’est pas un projet Kromacut, ou il est endommagé. Votre session actuelle a été conservée.",
+    "imageTooLarge": "Les projets acceptent des images jusqu’à 16,7 mégapixels : celle-ci ne peut donc pas être enregistrée. Redimensionnez-la d’abord."
   },
   "nozzlePreview": {
     "title": "Aperçu selon la taille de buse",

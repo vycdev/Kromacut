@@ -97,7 +97,7 @@
         "checkingImage": "画像を確認中…",
         "restoringImage": "前回の画像を復元中…",
         "uploadImage": "画像ファイルをアップロードしてください",
-        "resizeFailed": "画像のサイズ変更に失敗しました。詳細はコンソールを確認してください。",
+        "resizeFailed": "画像のサイズ変更に失敗しました。もう一度試すか、小さいサイズを選んでください。",
         "imageImportFailed": "画像を開けませんでした",
         "imageDecodeFailed": "「{{name}}」を画像として読み込めませんでした。現在の画像はそのまま保持されています。有効な PNG、JPEG、または WebP ファイルを選択してください。",
         "imageDecodeFailedNoImage": "「{{name}}」を画像として読み込めませんでした。有効な PNG、JPEG、または WebP ファイルを選択してください。",
@@ -109,7 +109,17 @@
         "slowBuild": "次の理由により、3D モデルの生成に時間がかかる場合があります：",
         "continue": "続行しますか？",
         "cancel": "キャンセル",
-        "buildAnyway": "そのまま生成"
+        "buildAnyway": "そのまま生成",
+        "crashTitle": "問題が発生しました",
+        "crashBody": "再読み込みして続行してください。可能な場合は前回の画像が復元されます。",
+        "reload": "再読み込み",
+        "dataFileProject": "「{{name}}」は Kromacut のプロジェクトです。「プロジェクトを開く」で開いてください。",
+        "dataFileProfile": "「{{name}}」はフィラメントプロファイルです。自動ペイントの「プロファイルを読み込む」を使ってください。",
+        "dataFilePalette": "「{{name}}」はカラーパレットです。「パレットを読み込む」で追加してください。",
+        "unsupportedFormat": "「{{name}}」は {{format}} ファイルのため、このブラウザーでは開けません。PNG または JPEG で保存してからもう一度お試しください。",
+        "quantizeFailed": "色数の削減に失敗しました。もう一度試すか、小さい画像を使ってください。",
+        "nothingToPrint": "印刷するものがありません",
+        "noVisiblePixels": "この画像は完全に透明です。見えるピクセルがある画像を開いてください。"
     },
     "dialog": {
         "close": "閉じる"

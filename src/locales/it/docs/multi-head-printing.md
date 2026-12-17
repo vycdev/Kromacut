@@ -62,7 +62,7 @@ Dopo una creazione riuscita, l’anteprima mostra il colore simulato assegnato a
 
 ![Tre teste mantengono i filamenti invariati tra le fasi; solo i carichi modificati richiedono ricariche manuali.](02_nozzle_swap_schedule.svg)
 
-Usa una stampante multitesta compatibile. Prima di stampare, verifica nel programma di slicing le assegnazioni delle teste, le altezze del primo strato e degli strati regolari e la gestione delle pause. Un punto di controllo può richiedere la ricarica di più teste.
+Usa una stampante multitesta compatibile. Il 3MF contiene solo un profilo stampante generico: prima dello slicing seleziona la tua stampante nel programma di slicing, ad esempio **Snapmaker U1** in Snapmaker Orca. Prima di stampare, verifica nel programma di slicing le assegnazioni delle teste, le altezze del primo strato e degli strati regolari e la gestione delle pause. Un punto di controllo può richiedere la ricarica di più teste.
 
 Le stampe di calibrazione usano lo stesso numero di teste. Vedi [Flussi di calibrazione](calibration-workflows) per i lotti della distanza di copertura, il programma delle teste della prova di tavolozza e il limite di filamenti della matrice di pile.
 

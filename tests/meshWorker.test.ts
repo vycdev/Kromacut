@@ -29,6 +29,7 @@ import { exportObjectToStlBlob } from '../src/lib/exportStl.ts';
 import { buildModelMeshes, type ModelBuildResult } from '../src/lib/modelBuild.ts';
 import { createMeshBuildHost } from '../src/lib/meshBuildHost.ts';
 import { createMeshBuildClient, MeshWorkerUnavailableError } from '../src/lib/meshBuildClient.ts';
+import { isOutOfMemoryError } from '../src/lib/failureMessage.ts';
 import {
     meshWorkerSettings,
     type MeshWorkerRequest,
@@ -574,5 +575,25 @@ describe('mesh build client', () => {
             ),
             MeshWorkerUnavailableError
         );
+    });
+
+    test('a worker out of memory fails the job instead of moving it onto the page', async () => {
+        class OutOfMemoryWorker extends FakeWorker {
+            postMessage() {
+                queueMicrotask(() =>
+                    this.onerror?.({
+                        message: 'Uncaught RangeError: Array buffer allocation failed',
+                        preventDefault() {},
+                    } as ErrorEvent)
+                );
+            }
+        }
+        const client = createMeshBuildClient(() => new OutOfMemoryWorker() as unknown as Worker);
+        await assert.rejects(client.export({ buildId: 0, format: 'stl', parts: [] }), (error) => {
+            assert.ok(!(error instanceof MeshWorkerUnavailableError));
+            assert.ok(isOutOfMemoryError(error));
+            return true;
+        });
+        client.dispose();
     });
 });

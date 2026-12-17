@@ -12,7 +12,6 @@ const PER_EXTRUDER_KEYS = [
     'filament_settings_id',
     'filament_vendor',
     'extruder_type',
-    'nozzle_volume_type',
     'default_nozzle_volume_type',
     'retraction_length',
     'z_hop',

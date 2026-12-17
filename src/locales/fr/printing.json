@@ -277,9 +277,9 @@
     "colorCount_many": "{{count, number}} couleurs",
     "tooManyColors_many": "Trop de couleurs ({{count, number}})"
   },
-    "threeDView": {
-        "buildFailed": "Impossible de créer le modèle 3D",
-        "buildFailedDetails": "Le modèle incomplet a été supprimé. Cliquez sur Construire le modèle 3D pour réessayer. Erreur : {{error}}",
+  "threeDView": {
+    "buildFailed": "Impossible de créer le modèle 3D",
+    "buildFailedDetails": "Le modèle incomplet a été supprimé. Cliquez sur Construire le modèle 3D pour réessayer. Erreur : {{error}}",
     "layerPreview": "Aperçu des couches",
     "previewBottomLayerCutoff": "Limite inférieure des couches de l’aperçu",
     "previewTopLayerCutoff": "Limite supérieure des couches de l’aperçu",
@@ -293,7 +293,10 @@
     "height": "Hauteur : {{height}} mm",
     "startSegment": "Début : {{color}} ({{height}} mm)",
     "swapSegment": "Changement à la couche {{layer}} : {{color}} ({{height}} mm)",
-    "topHeight": "Sommet ({{height}})"
+    "topHeight": "Sommet ({{height}})",
+    "previewUnavailable": "Aperçu 3D indisponible",
+    "webglUnavailable": "Ce navigateur n’a pas pu démarrer WebGL. Activez l’accélération matérielle ou essayez un autre navigateur.",
+    "previewLost": "Le navigateur a arrêté l’aperçu 3D. Rechargez pour le rétablir."
   },
   "printSettingsCard": {
     "3DPrintSettings": "Paramètres d’impression 3D",

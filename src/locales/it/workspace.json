@@ -99,7 +99,8 @@
     "resetPasses": "Ripristina le passate",
     "deditherPasses": "Passate di rimozione dithering",
     "applying": "Applicazione…",
-    "apply": "Applica"
+    "apply": "Applica",
+    "failed": "Rimozione dithering non riuscita. Riprova o usa un'immagine più piccola."
   },
   "imageResizePanel": {
     "resizeImage": "Ridimensiona immagine",
@@ -452,7 +453,7 @@
     "saved": "Progetto salvato.",
     "opened": "Progetto aperto. Ricostruisci il 3D quando serve.",
     "error": "Lettura o salvataggio non riusciti. Sessione attuale conservata.",
-    "version": "Versione del progetto non supportata.",
+    "version": "Questo progetto è stato salvato da una versione più recente di Kromacut. Aggiorna Kromacut per aprirlo.",
     "tooLarge": "Il progetto supera i limiti di dimensione.",
     "replace": "L’apertura sostituisce questa sessione. Salvala prima per conservarla.",
     "cancel": "Annulla",
@@ -460,7 +461,9 @@
     "unsavedDescription": "Una nuova immagine avvia un nuovo progetto con la propria cronologia di annullamento. Salva il progetto attuale per conservarne immagine, impostazioni e passaggi di annullamento.",
     "unsavedSave": "Salva progetto…",
     "unsavedDiscard": "Non salvare",
-    "unsavedCannotSave": "Al momento il progetto non può essere salvato, ad esempio durante un ritaglio o mentre un'altra immagine viene controllata. Annulla per completare prima l'operazione, oppure continua senza salvare."
+    "unsavedCannotSave": "Al momento il progetto non può essere salvato, ad esempio durante un ritaglio, la creazione del modello 3D o mentre un'altra immagine viene controllata. Annulla per completare prima l'operazione, oppure continua senza salvare.",
+    "openError": "Questo file non è un progetto Kromacut, oppure è danneggiato. La sessione attuale è stata conservata.",
+    "imageTooLarge": "I progetti contengono immagini fino a 16,7 megapixel, quindi questa non può essere salvata. Ridimensionala prima."
   },
   "nozzlePreview": {
     "title": "Anteprima per dimensione dell'ugello",

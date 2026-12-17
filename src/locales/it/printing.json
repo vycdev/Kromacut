@@ -277,9 +277,9 @@
     "colorCount_many": "{{count, number}} colori",
     "tooManyColors_many": "Troppi colori ({{count, number}})"
   },
-    "threeDView": {
-        "buildFailed": "Impossibile creare il modello 3D",
-        "buildFailedDetails": "Il modello incompleto è stato rimosso. Premi Crea modello 3D per riprovare. Errore: {{error}}",
+  "threeDView": {
+    "buildFailed": "Impossibile creare il modello 3D",
+    "buildFailedDetails": "Il modello incompleto è stato rimosso. Premi Crea modello 3D per riprovare. Errore: {{error}}",
     "layerPreview": "Anteprima degli strati",
     "previewBottomLayerCutoff": "Limite inferiore degli strati in anteprima",
     "previewTopLayerCutoff": "Limite superiore degli strati in anteprima",
@@ -293,7 +293,10 @@
     "height": "Altezza: {{height}} mm",
     "startSegment": "Inizio: {{color}} ({{height}} mm)",
     "swapSegment": "Cambio allo strato {{layer}}: {{color}} ({{height}} mm)",
-    "topHeight": "Sommità ({{height}})"
+    "topHeight": "Sommità ({{height}})",
+    "previewUnavailable": "Anteprima 3D non disponibile",
+    "webglUnavailable": "Questo browser non è riuscito ad avviare WebGL. Attiva l'accelerazione hardware o prova un altro browser.",
+    "previewLost": "Il browser ha interrotto l'anteprima 3D. Ricarica per ripristinarla."
   },
   "printSettingsCard": {
     "3DPrintSettings": "Impostazioni di stampa 3D",

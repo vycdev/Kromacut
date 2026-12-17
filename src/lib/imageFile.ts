@@ -14,6 +14,43 @@ export function isImageFile(file: Pick<File, 'name' | 'type'>): boolean {
     );
 }
 
+/** Kromacut's own file kinds, which belong in another importer than the image one. */
+export type KromacutDataFileKind = 'project' | 'profile' | 'palette';
+
+/** Which Kromacut data file a name is, by extension, so the image importer can point to its home. */
+export function kromacutDataFileKind(name: string): KromacutDataFileKind | null {
+    const extension = /\.([a-z]+)$/i.exec(name)?.[1].toLowerCase();
+    if (extension === 'kproj') return 'project';
+    if (extension === 'kfil' || extension === 'kapp') return 'profile';
+    if (extension === 'kpal') return 'palette';
+    return null;
+}
+
+const FORMAT_NAMES: Record<string, string> = {
+    heic: 'HEIC',
+    heif: 'HEIF',
+    tif: 'TIFF',
+    tiff: 'TIFF',
+    psd: 'PSD',
+    jp2: 'JPEG 2000',
+    jxl: 'JPEG XL',
+    pdf: 'PDF',
+    raw: 'RAW',
+    dng: 'DNG',
+    cr2: 'RAW',
+    nef: 'RAW',
+    arw: 'RAW',
+};
+
+/**
+ * The name of a well-known image format that browsers often cannot open (HEIC from iPhones,
+ * TIFF, PSD and others), by extension, so a refusal can say so instead of calling it damaged.
+ */
+export function unsupportedImageFormat(name: string): string | null {
+    const extension = /\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase();
+    return (extension && FORMAT_NAMES[extension]) || null;
+}
+
 /**
  * A decoded image file, ready to draw. Call close() once it is no longer needed
  * to release its pixels.

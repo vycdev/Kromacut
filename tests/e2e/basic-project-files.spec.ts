@@ -181,7 +181,9 @@ test('@smoke a corrupt project image leaves the current workspace and history in
         { name: 'Corrupt' },
         source.buffer.subarray(0, 24)
     );
-    await expect(page.getByRole('alert')).toContainText('Current session retained');
+    await expect(page.getByRole('alert')).toHaveText(
+        "This file isn't a Kromacut project, or it is damaged. Your current session was kept."
+    );
     await expect(page.getByText('Image: 8×6', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 });

@@ -65,21 +65,22 @@
     "palette": "Tavolozza di colori",
     "project": "Progetto Kromacut",
     "noImage": "Nessuna immagine disponibile da scaricare",
-    "imageFailed": "Esportazione dell’immagine non riuscita. Consulta la console per i dettagli.",
+    "imageFailed": "Esportazione dell'immagine non riuscita. Riprova.",
     "modelNotReady": "Il modello 3D non è ancora pronto",
-    "stlFailed": "Esportazione STL non riuscita. Consulta la console per i dettagli.",
-    "threeMfFailed": "Esportazione 3MF non riuscita. Consulta la console per i dettagli.",
+    "stlFailed": "Esportazione STL non riuscita. Riprova o scarica invece il 3MF.",
+    "threeMfFailed": "Esportazione 3MF non riuscita. Riprova.",
     "slicerFailed": "Impossibile aprire il 3MF nello slicer. Usa «Scarica 3MF» per salvarlo.",
     "noMeshes": "Nessuna mesh da esportare",
     "noStlMeshes": "Nessuna mesh trovata da esportare",
-    "triangleLimit": "L’esportazione STL supera il limite di triangoli del formato STL binario",
+    "triangleLimit": "Il modello ha troppi triangoli per l’STL.",
     "modelXml": "Impossibile codificare l’XML completo del modello 3MF",
     "metadataFilename": "Nome file metadati 3MF non valido: {{name}}",
     "metadataType": "Tipo di contenuto metadati 3MF non valido: {{type}}",
     "metadataReserved": "Nome file metadati 3MF riservato: {{name}}",
     "metadataDuplicate": "Nome file metadati 3MF duplicato: {{name}}",
     "groupColorMissing": "Nel gruppo di esportazione «{{name}}» manca kromacutFilamentHex",
-    "groupColorsMixed": "Il gruppo di esportazione «{{name}}» contiene più colori di filamento"
+    "groupColorsMixed": "Il gruppo di esportazione «{{name}}» contiene più colori di filamento",
+    "stlTooDetailed": "Il modello è troppo dettagliato per l’STL. Riduci la dimensione dell'immagine o il numero di colori."
   },
   "workers": {
     "autoPaintFailed": "Processo in background della pittura automatica non riuscito",
@@ -224,6 +225,7 @@
     "imported": "{{count}} importati",
     "overwritten": "{{count}} sovrascritti",
     "skipped": "{{count}} saltati (duplicati)",
+    "rejected": "{{count}} non importati (troppo grandi o illeggibili)",
     "renamed": "{{count}} rinominati"
   },
   "instructions": {
@@ -306,5 +308,8 @@
     "desktopDiagnostics": "I file diagnostici della pittura automatica sono disponibili nell’app desktop",
     "noPreservedColors": "Nessun colore dell’immagine può essere mantenuto entro ΔE {{limit}}. Aumenta il limite di corrispondenza univoca, l’altezza massima o il limite totale di ripetizioni, aggiungi un filamento adatto oppure riduci la tavolozza 2D.",
     "incompleteSeparation": "Impossibile mantenere distintamente tutti i {{requested}} colori entro ΔE {{limit}}. Se ne possono mantenere {{preserved}}; {{merged}} verrebbero eliminati e uniti. Peggior ΔE mantenuto {{error}}. Aumenta il limite di corrispondenza univoca se accetti corrispondenze meno precise, aumenta l’altezza massima o il limite di ripetizioni, aggiungi un filamento oppure riduci la tavolozza 2D."
+  },
+  "errors": {
+    "outOfMemory": "Memoria insufficiente. Chiudi altre schede, oppure usa un'immagine più piccola o meno colori."
   }
 }

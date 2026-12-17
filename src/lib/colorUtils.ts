@@ -36,8 +36,10 @@ export function toHex6(color: string): string | null {
     );
     if (hsl) {
         const h = Number(hsl[1]);
-        const s = Number(hsl[2]) / 100;
-        const l = Number(hsl[3]) / 100;
+        // Out-of-range saturation and lightness clamp as CSS does; "--" or "1.2.3" are not numbers.
+        const s = Math.min(Math.max(Number(hsl[2]) / 100, 0), 1);
+        const l = Math.min(Math.max(Number(hsl[3]) / 100, 0), 1);
+        if (!Number.isFinite(h) || !Number.isFinite(s) || !Number.isFinite(l)) return null;
         const c = (1 - Math.abs(2 * l - 1)) * s;
         const hh = ((h % 360) + 360) % 360;
         const x = c * (1 - Math.abs(((hh / 60) % 2) - 1));

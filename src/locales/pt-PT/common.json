@@ -97,7 +97,7 @@
     "checkingImage": "A verificar a imagem…",
     "restoringImage": "A restaurar a sua última imagem…",
     "uploadImage": "Importe um ficheiro de imagem",
-    "resizeFailed": "Não foi possível redimensionar a imagem. Consulte a consola para obter mais informações.",
+    "resizeFailed": "Não foi possível redimensionar a imagem. Tente novamente ou escolha um tamanho mais pequeno.",
     "imageImportFailed": "Não foi possível abrir a imagem",
     "imageDecodeFailed": "Não foi possível ler «{{name}}» como imagem. A imagem atual foi mantida. Escolha um ficheiro PNG, JPEG ou WebP válido.",
     "imageDecodeFailedNoImage": "Não foi possível ler «{{name}}» como imagem. Escolha um ficheiro PNG, JPEG ou WebP válido.",
@@ -109,7 +109,17 @@
     "slowBuild": "A criação do modelo 3D pode ser lenta pelos seguintes motivos:",
     "continue": "Pretende continuar?",
     "cancel": "Cancelar",
-    "buildAnyway": "Criar na mesma"
+    "buildAnyway": "Criar na mesma",
+    "crashTitle": "Algo correu mal",
+    "crashBody": "Recarregue para continuar. A sua última imagem é restaurada quando possível.",
+    "reload": "Recarregar",
+    "dataFileProject": "«{{name}}» é um projeto Kromacut. Use Abrir projeto para o abrir.",
+    "dataFileProfile": "«{{name}}» é um perfil de filamentos. Use Importar perfil na Pintura automática.",
+    "dataFilePalette": "«{{name}}» é uma paleta de cores. Use Importar paleta para a adicionar.",
+    "unsupportedFormat": "«{{name}}» é um ficheiro {{format}}, que este navegador não consegue abrir. Guarde-o como PNG ou JPEG e tente novamente.",
+    "quantizeFailed": "A redução de cores falhou. Tente novamente ou use uma imagem mais pequena.",
+    "nothingToPrint": "Nada para imprimir",
+    "noVisiblePixels": "Esta imagem é totalmente transparente. Abra uma imagem com píxeis visíveis."
   },
   "dialog": {
     "close": "Fechar"

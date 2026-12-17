@@ -34,7 +34,16 @@ import {
     meshXml,
     type IndexedMesh,
 } from './calibration3mf.ts';
-import { modelSettingsObjectXml, modelSettingsXml, modelStartTag, plateXml } from './package3mf.ts';
+import {
+    addPlatePoint,
+    emptyPlateBounds,
+    modelSettingsObjectXml,
+    modelSettingsXml,
+    modelStartTag,
+    platePlacement,
+    plateXml,
+    translationTransform,
+} from './package3mf.ts';
 import { randomUuid } from './uuid.ts';
 import { normalizeHexColor } from './colorUtils.ts';
 import { headPauseLayers, planCalibrationTileHeads } from './calibrationHeadPlan.ts';
@@ -384,6 +393,17 @@ export async function generateCalibration3mf(
 
     // Initial Y spacing so the tile objects don't overlap before auto-arrange.
     const rowPitch = options.patchSize + options.gap * 3.5 + 4;
+    // Place the whole column of tiles on the plate, since slicers keep project positions.
+    const tileBounds = emptyPlateBounds();
+    for (const mesh of [baseMesh, colorMesh]) {
+        for (let i = 0; i < mesh.vertices.length; i += 3) {
+            addPlatePoint(tileBounds, mesh.vertices[i], mesh.vertices[i + 1]);
+        }
+    }
+    const placement = platePlacement({
+        ...tileBounds,
+        maxY: tileBounds.maxY + Math.max(0, tiles.length - 1) * rowPitch,
+    });
 
     let nextId = 2; // 1 is the basematerials group
     const objects: string[] = [];
@@ -414,9 +434,9 @@ export async function generateCalibration3mf(
             color.object,
             calibrationAssembly(tileObjId, tile.name, [baseObjId, colorObjId])
         );
-        const ty = (index * rowPitch).toFixed(3);
+        const ty = Number((placement.y + index * rowPitch).toFixed(4));
         buildItems.push(
-            `<item objectid="${tileObjId}" p:UUID="${randomUuid()}" transform="1 0 0 0 1 0 0 0 1 0 ${ty} 0"/>`
+            `<item objectid="${tileObjId}" p:UUID="${randomUuid()}" transform="${translationTransform(placement.x, ty)}"/>`
         );
 
         settingObjects.push(

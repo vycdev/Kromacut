@@ -62,7 +62,7 @@ Après une construction réussie, l’aperçu affiche la couleur simulée de cha
 
 ![Trois têtes conservent les filaments inchangés entre les phases ; seuls les chargements modifiés nécessitent un rechargement manuel.](02_nozzle_swap_schedule.svg)
 
-Utilisez une imprimante multi-têtes compatible. Vérifiez les affectations des têtes, les hauteurs de la première couche et des couches suivantes, ainsi que la gestion des pauses dans le trancheur avant d’imprimer. Un même point de contrôle peut nécessiter plusieurs rechargements.
+Utilisez une imprimante multi-têtes compatible. Le 3MF ne contient qu’un profil d’imprimante générique : sélectionnez votre imprimante dans le trancheur avant de trancher, par exemple **Snapmaker U1** dans Snapmaker Orca. Vérifiez les affectations des têtes, les hauteurs de la première couche et des couches suivantes, ainsi que la gestion des pauses dans le trancheur avant d’imprimer. Un même point de contrôle peut nécessiter plusieurs rechargements.
 
 Les impressions d'étalonnage utilisent le même nombre de têtes. Voir [Méthodes d’étalonnage](calibration-workflows) pour les lots de distance de masquage, le planning des têtes de l'épreuve de palette et la limite de filaments de la matrice d’empilements.
 

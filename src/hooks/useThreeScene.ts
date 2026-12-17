@@ -26,6 +26,8 @@ export function useThreeScene(
     // Original model bounds, set when framed; the constraint adds its keep-out margin.
     const cameraBoundsRef = useRef<THREE.Box3 | null>(null);
     const [sceneReady, setSceneReady] = useState(false);
+    /** The preview cannot draw: WebGL did not start, or the browser took its context away. */
+    const [previewFailure, setPreviewFailure] = useState<'unavailable' | 'lost' | null>(null);
     const activeRef = useRef(active);
     activeRef.current = active;
 
@@ -51,7 +53,27 @@ export function useThreeScene(
         firstFrame = window.requestAnimationFrame(() => {
             secondFrame = window.requestAnimationFrame(() => {
                 if (cancelled) return;
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        let renderer: THREE.WebGLRenderer;
+        try {
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+        } catch (error) {
+            // Disabled WebGL or hardware acceleration; nothing can be drawn or built here.
+            console.error('[useThreeScene] WebGL could not start', error);
+            setPreviewFailure('unavailable');
+            setIsBuilding(false);
+            return;
+        }
+        setPreviewFailure(null);
+        const onContextLost = (event: Event) => {
+            event.preventDefault();
+            setPreviewFailure('lost');
+        };
+        const onContextRestored = () => {
+            setPreviewFailure(null);
+            requestRenderRef.current?.();
+        };
+        renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+        renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(el.clientWidth, el.clientHeight);
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -232,6 +254,8 @@ export function useThreeScene(
             discardModel(modelGroup);
             controls.dispose();
             material.dispose();
+            renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+            renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
             renderer.dispose();
             if (renderer.domElement.parentNode)
                 renderer.domElement.parentNode.removeChild(renderer.domElement);
@@ -271,5 +295,6 @@ export function useThreeScene(
         switchCamera,
         frameModel,
         sceneReady,
+        previewFailure,
     } as const;
 }

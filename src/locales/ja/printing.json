@@ -267,7 +267,10 @@
         "height": "高さ：{{height}} mm",
         "startSegment": "開始：{{color}}（{{height}} mm）",
         "swapSegment": "レイヤー{{layer}}で交換：{{color}}（{{height}} mm）",
-        "topHeight": "上端（{{height}}）"
+        "topHeight": "上端（{{height}}）",
+        "previewUnavailable": "3D プレビューを表示できません",
+        "webglUnavailable": "このブラウザーでは WebGL を開始できませんでした。ハードウェア アクセラレーションを有効にするか、別のブラウザーをお試しください。",
+        "previewLost": "ブラウザーが 3D プレビューを停止しました。再読み込みすると復元できます。"
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D印刷設定",

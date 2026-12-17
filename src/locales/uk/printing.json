@@ -301,9 +301,9 @@
     "tooManyColors_few": "Забагато кольорів ({{count, number}})",
     "tooManyColors_many": "Забагато кольорів ({{count, number}})"
   },
-    "threeDView": {
-        "buildFailed": "Не вдалося побудувати 3D-модель",
-        "buildFailedDetails": "Незавершену модель видалено. Натисніть «Побудувати 3D-модель», щоб повторити спробу. Помилка: {{error}}",
+  "threeDView": {
+    "buildFailed": "Не вдалося побудувати 3D-модель",
+    "buildFailedDetails": "Незавершену модель видалено. Натисніть «Побудувати 3D-модель», щоб повторити спробу. Помилка: {{error}}",
     "layerPreview": "Перегляд шарів",
     "previewBottomLayerCutoff": "Нижня межа шарів у перегляді",
     "previewTopLayerCutoff": "Верхня межа шарів у перегляді",
@@ -317,7 +317,10 @@
     "height": "Висота: {{height}} mm",
     "startSegment": "Початок: {{color}} ({{height}} mm)",
     "swapSegment": "Заміна на шарі {{layer}}: {{color}} ({{height}} mm)",
-    "topHeight": "Верх ({{height}})"
+    "topHeight": "Верх ({{height}})",
+    "previewUnavailable": "3D-попередній перегляд недоступний",
+    "webglUnavailable": "Цей браузер не зміг запустити WebGL. Увімкніть апаратне прискорення або спробуйте інший браузер.",
+    "previewLost": "Браузер зупинив 3D-попередній перегляд. Перезавантажте, щоб відновити його."
   },
   "printSettingsCard": {
     "3DPrintSettings": "Налаштування 3D-друку",

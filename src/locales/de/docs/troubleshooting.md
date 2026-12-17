@@ -15,7 +15,7 @@ Ein kleines, nicht quantisiertes Foto kann Tausende verschiedene Farben enthalte
 
 ## Ein Bild Lässt Sich Nicht Öffnen
 
-**Bild konnte nicht geöffnet werden** bedeutet, dass die Datei nicht vollständig gelesen werden konnte, meist weil sie beschädigt oder nur teilweise heruntergeladen ist. Das aktuelle Bild bleibt erhalten. Kromacut lehnt ein beschädigtes PNG in jedem Browser und in der Desktop-App ab, auch wenn ein anderes Programm einen Teil davon oder ein leeres Bild anzeigt. Lade oder exportiere die Datei erneut und importiere dann die neue Kopie. Siehe [Bilder laden](loading-images).
+**Bild konnte nicht geöffnet werden** bedeutet, dass die Datei nicht vollständig gelesen werden konnte, meist weil sie beschädigt oder nur teilweise heruntergeladen ist. Das aktuelle Bild bleibt erhalten. Kromacut lehnt ein beschädigtes PNG in jedem Browser und in der Desktop-App ab, auch wenn ein anderes Programm einen Teil davon oder ein leeres Bild anzeigt. Lade oder exportiere die Datei erneut und importiere dann die neue Kopie. Siehe [Bilder laden](loading-images). HEIC-Fotos vom iPhone, TIFF, PSD und ähnliche Formate öffnen sich nur, wenn der Browser sie dekodieren kann; sonst nennt die Fehlermeldung das Format, und du speicherst die Datei als PNG oder JPEG. Projekte, Filamentprofile und Paletten öffnest du mit ihren eigenen Schaltflächen **Projekt öffnen** und **Importieren**.
 
 ## Ein Bild Ist Zu Groß Zum Öffnen
 
@@ -119,6 +119,6 @@ Nutze **Rückgängig**. Mit Wiederholen kannst du zu weit zurückgenommene Schri
 
 ## Die App ist abgestürzt oder wurde neu geladen
 
-Öffne Kromacut erneut im selben Browser oder in derselben Desktop-App. Das letzte Arbeitsbild kommt mit bis zu 30 Rückgängig- und 30 Wiederholen-Schritten zurück. Nicht angewendete Anpassungen, Zuschnittauswahlen, Textentwürfe und 3D-Modelle kommen nicht zurück; erstelle das Modell neu. Nach **Bild entfernen**, in einem privaten Fenster, das Websitedaten verwirft, oder nach dem Löschen von App- oder Browserdaten wird nichts wiederhergestellt. Siehe [Rückgängig, Herunterladen und Leeren](loading-images#undo-download-and-clear).
+Zeigt Kromacut **Etwas ist schiefgelaufen**, klicke auf **Neu laden**. Meldet ein Aufbau oder Export **Nicht genug Arbeitsspeicher**, schließe andere Tabs oder verkleinere das Bild bzw. reduziere seine Farben und versuche es erneut. Öffne Kromacut erneut im selben Browser oder in derselben Desktop-App. Das letzte Arbeitsbild kommt mit bis zu 30 Rückgängig- und 30 Wiederholen-Schritten zurück. Nicht angewendete Anpassungen, Zuschnittauswahlen, Textentwürfe und 3D-Modelle kommen nicht zurück; erstelle das Modell neu. Nach **Bild entfernen**, in einem privaten Fenster, das Websitedaten verwirft, oder nach dem Löschen von App- oder Browserdaten wird nichts wiederhergestellt. Siehe [Rückgängig, Herunterladen und Leeren](loading-images#undo-download-and-clear).
 
 Weiter: [Häufige Fragen](faq).

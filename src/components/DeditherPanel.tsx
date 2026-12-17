@@ -14,6 +14,7 @@ import { canvasToPngBlob } from '../hooks/canvasTools';
 import { useDeditherWorker } from '../hooks/useDeditherWorker';
 import { nextAnimationFrame } from '@/lib/yield';
 import { messageCode } from '../lib/messageCode.ts';
+import { failureText } from '../lib/failureMessage.ts';
 import type { ProgressStep } from '../types';
 
 interface Props {
@@ -123,7 +124,10 @@ export const DeditherPanel: React.FC<Props> = ({
             const url = createHistoryImageUrl(outBlob);
             onApplyResult(url, op);
         } catch (err) {
-            if (isCurrent()) console.warn('Dedither failed', err);
+            if (isCurrent()) {
+                console.warn('Dedither failed', err);
+                alert(failureText(t('deditherPanel.failed'), err, t));
+            }
         } finally {
             if (sourceUrl) URL.revokeObjectURL(sourceUrl);
             setWorking(false);
@@ -141,6 +145,7 @@ export const DeditherPanel: React.FC<Props> = ({
         onStepChange,
         runDedither,
         cancelDedither,
+        t,
     ]);
 
     const allDefault = weight === DEFAULT_WEIGHT && passes === DEFAULT_PASSES;
