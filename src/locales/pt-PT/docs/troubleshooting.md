@@ -15,7 +15,7 @@ Uma fotografia pequena sem quantização pode conter milhares de cores distintas
 
 ## Uma Imagem Não Abre
 
-**Não foi possível abrir a imagem** significa que o ficheiro não pôde ser lido por completo, normalmente porque está danificado ou só foi transferido em parte. A imagem atual é mantida. O Kromacut recusa um PNG danificado em todos os navegadores e na aplicação de ambiente de trabalho, mesmo que outro visualizador mostre parte dele ou uma imagem em branco. Transfira ou exporte o ficheiro novamente e depois importe a nova cópia. Consulte [Carregar imagens](loading-images).
+**Não foi possível abrir a imagem** significa que o ficheiro não pôde ser lido por completo, normalmente porque está danificado ou só foi transferido em parte. A imagem atual é mantida. O Kromacut recusa um PNG danificado em todos os navegadores e na aplicação de ambiente de trabalho, mesmo que outro visualizador mostre parte dele ou uma imagem em branco. Transfira ou exporte o ficheiro novamente e depois importe a nova cópia. Consulte [Carregar imagens](loading-images). As fotos HEIC do iPhone, os ficheiros TIFF, PSD e formatos semelhantes só abrem se o navegador os conseguir descodificar; caso contrário, o erro indica o formato, por isso guarde o ficheiro como PNG ou JPEG. Os projetos, perfis de filamentos e paletas abrem-se com os seus próprios botões **Abrir projeto** e **Importar**.
 
 ## Uma Imagem É Demasiado Grande Para Abrir
 
@@ -119,6 +119,6 @@ Use **Anular**. Refazer está disponível se anular demasiado. Anular não recua
 
 ## A aplicação falhou ou foi recarregada
 
-Abra novamente o Kromacut no mesmo navegador ou na mesma aplicação de ambiente de trabalho. A última imagem de trabalho volta com até 30 passos de Anular e 30 de Refazer. Ajustes não aplicados, seleções de recorte, rascunhos de texto e modelos 3D construídos não voltam, por isso construa o modelo novamente. Nada é restaurado depois de **Remover imagem**, numa janela privada que descarta os dados do site ou depois de apagar os dados da aplicação ou do navegador. Consulte [Anular, transferir e limpar](loading-images#undo-download-and-clear).
+Se o Kromacut mostrar **Algo correu mal**, clique em **Recarregar**. Se uma criação ou exportação indicar **Memória insuficiente**, feche outros separadores, ou redimensione a imagem ou reduza as suas cores, e tente novamente. Abra novamente o Kromacut no mesmo navegador ou na mesma aplicação de ambiente de trabalho. A última imagem de trabalho volta com até 30 passos de Anular e 30 de Refazer. Ajustes não aplicados, seleções de recorte, rascunhos de texto e modelos 3D construídos não voltam, por isso construa o modelo novamente. Nada é restaurado depois de **Remover imagem**, numa janela privada que descarta os dados do site ou depois de apagar os dados da aplicação ou do navegador. Consulte [Anular, transferir e limpar](loading-images#undo-download-and-clear).
 
 Seguinte: [Perguntas frequentes](faq).
