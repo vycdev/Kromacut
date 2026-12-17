@@ -852,6 +852,11 @@ function App(): React.ReactElement | null {
     };
     const imageImportErrorMessage = (error: ImageImportError) => {
         if (error.kind === 'notImage') return t('app.uploadImage');
+        if (error.kind === 'dataFile') {
+            if (error.fileKind === 'project') return t('app.dataFileProject', { name: error.name });
+            if (error.fileKind === 'profile') return t('app.dataFileProfile', { name: error.name });
+            return t('app.dataFilePalette', { name: error.name });
+        }
         if (error.kind === 'tooLarge') {
             const values = {
                 name: error.name,

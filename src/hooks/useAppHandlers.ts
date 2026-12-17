@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { translate } from '../lib/i18n';
-import { messageCode } from '../lib/messageCode.ts';
+import { messageCode, renderMessage, type MessageTranslator } from '../lib/messageCode.ts';
+import { failureReason } from '../lib/failureMessage.ts';
 import { englishMessageText } from '../lib/messageError.ts';
 import type { RefObject } from 'react';
 import type { MessageCode } from '../types';
@@ -48,6 +49,16 @@ interface UseAppHandlersParams {
     onModelExported?: () => void;
     /** A swatch merge or recolor is being encoded; another must wait until it lands. */
     onSwatchRemapBusyChange?: (busy: boolean) => void;
+}
+
+/** Alerts a failed export: its title, then why when that is known (memory, a lib reason). */
+function alertFailure(key: string, error: unknown) {
+    const reason = failureReason(error);
+    alert(
+        reason
+            ? `${translate(key)}\n${renderMessage(reason, translate as MessageTranslator)}`
+            : translate(key)
+    );
 }
 
 export interface ExportProgressStep {
@@ -190,7 +201,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             });
         } catch (err) {
             console.warn('Image export failed', err);
-            alert(translate('messages:files.imageFailed'));
+            alertFailure('messages:files.imageFailed', err);
         }
     }, [canvasPreviewRef]);
 
@@ -273,7 +284,7 @@ export function useAppHandlers(params: UseAppHandlersParams) {
             } catch (err) {
                 if (stl) {
                     console.warn('STL export failed', err);
-                    alert(translate('messages:files.stlFailed'));
+                    alertFailure('messages:files.stlFailed', err);
                 } else {
                     console.warn(
                         delivering
@@ -281,10 +292,9 @@ export function useAppHandlers(params: UseAppHandlersParams) {
                             : '3MF export failed',
                         err
                     );
-                    alert(
-                        translate(
-                            delivering ? destination.failureMessage : 'messages:files.threeMfFailed'
-                        )
+                    alertFailure(
+                        delivering ? destination.failureMessage : 'messages:files.threeMfFailed',
+                        err
                     );
                 }
             } finally {

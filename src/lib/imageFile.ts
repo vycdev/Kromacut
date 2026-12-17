@@ -14,6 +14,18 @@ export function isImageFile(file: Pick<File, 'name' | 'type'>): boolean {
     );
 }
 
+/** Kromacut's own file kinds, which belong in another importer than the image one. */
+export type KromacutDataFileKind = 'project' | 'profile' | 'palette';
+
+/** Which Kromacut data file a name is, by extension, so the image importer can point to its home. */
+export function kromacutDataFileKind(name: string): KromacutDataFileKind | null {
+    const extension = /\.([a-z]+)$/i.exec(name)?.[1].toLowerCase();
+    if (extension === 'kproj') return 'project';
+    if (extension === 'kfil' || extension === 'kapp') return 'profile';
+    if (extension === 'kpal') return 'palette';
+    return null;
+}
+
 /**
  * A decoded image file, ready to draw. Call close() once it is no longer needed
  * to release its pixels.

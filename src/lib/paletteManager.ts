@@ -14,6 +14,8 @@ import { STORAGE_KEYS } from './storageKeys.ts';
  * saved back with them rather than downgraded.
  */
 export const CURRENT_PALETTE_VERSION = 2;
+/** Most colors an imported palette may hold, the limit projects and undo history use. */
+export const MAX_IMPORTED_PALETTE_COLORS = 4096;
 
 const PALETTES_STORAGE_KEY = STORAGE_KEYS.palettes;
 const LAST_PALETTE_KEY = STORAGE_KEYS.palettesLastId;
@@ -448,6 +450,12 @@ export function importCustomPalettes(
 
     for (const raw of incoming) {
         if (!raw || typeof raw.name !== 'string' || !Array.isArray(raw.colors)) continue;
+        // Projects and undo history keep at most this many; a larger palette would freeze the
+        // editor and drop out of saved projects.
+        if (raw.colors.length > MAX_IMPORTED_PALETTE_COLORS) {
+            result.skipped.push(`${raw.name} (too many colors)`);
+            continue;
+        }
 
         // Filter invalid color entries and remap disabled indices / names with
         // them so per-color data stays attached to the right color.
@@ -472,7 +480,10 @@ export function importCustomPalettes(
             raw.id && typeof raw.id === 'string' && !reservedIds?.has(raw.id)
                 ? raw.id
                 : crypto.randomUUID();
+        // Like a stored palette, a newer build's palette keeps the fields this build cannot read.
+        const newer = typeof raw.version === 'number' && raw.version > CURRENT_PALETTE_VERSION;
         const palette: CustomPalette = normalizeCustomPalette({
+            ...(newer ? structuredClone(raw) : {}),
             id: incomingId,
             name: raw.name,
             version: typeof raw.version === 'number' ? raw.version : CURRENT_PALETTE_VERSION,

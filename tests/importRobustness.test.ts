@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import JSZip from 'jszip';
+import { toHex6 } from '../src/lib/colorUtils.ts';
+import { kromacutDataFileKind } from '../src/lib/imageFile.ts';
+import { importCustomPalettes, MAX_IMPORTED_PALETTE_COLORS } from '../src/lib/paletteManager.ts';
+import {
+    importProfiles,
+    MAX_IMPORTED_PROFILE_FILAMENTS,
+    type AutoPaintProfile,
+} from '../src/lib/profileManager.ts';
+import { decodeProject } from '../src/lib/projectFile.ts';
+import type { CustomPalette } from '../src/types/index.ts';
+
+// A 1×1 PNG, enough for a project to open.
+const PNG = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZ3YAAAAASUVORK5CYII=',
+    'base64'
+);
+
+const profile = (filaments: unknown[], extra: Record<string, unknown> = {}) =>
+    ({ name: 'File', version: 3, filaments, ...extra }) as unknown as AutoPaintProfile;
+const filament = (id: string, color = '#FF0000', td = 0.5) => ({ id, color, td });
+
+test('toHex6 refuses broken hsl() numbers instead of returning NaN hex', () => {
+    assert.equal(toHex6('hsl(-- 50% 50%)'), null);
+    assert.equal(toHex6('hsl(1.2.3 50% 50%)'), null);
+    assert.equal(toHex6('hsl(0 100% 50%)'), '#FF0000');
+    // Saturation and lightness clamp like CSS.
+    assert.equal(toHex6('hsl(0 150% 50%)'), '#FF0000');
+});
+
+test('profile import leaves out filaments with unreadable colors or absurd hiding distances', () => {
+    const result = importProfiles(
+        [],
+        [
+            profile([
+                filament('ok'),
+                filament('fruit', 'banana'),
+                filament('short', '#12'),
+                filament('huge', '#00FF00', 1e308),
+            ]),
+        ]
+    );
+    assert.equal(result.imported.length, 1);
+    assert.deepEqual(
+        result.imported[0].filaments.map((f) => f.id),
+        ['ok']
+    );
+});
+
+test('a profile with no usable filaments is skipped, not imported empty', () => {
+    const result = importProfiles(
+        [],
+        [profile([filament('a', 'banana'), { id: 'b', color: '#fff', td: '0.5' }])]
+    );
+    assert.equal(result.imported.length, 0);
+    assert.deepEqual(result.skipped, ['File (no usable filaments)']);
+
+    // A profile saved without filaments still round-trips.
+    const empty = importProfiles([], [profile([])]);
+    assert.equal(empty.imported.length, 1);
+});
+
+test('a profile with more filaments than projects keep is skipped', () => {
+    const many = Array.from({ length: MAX_IMPORTED_PROFILE_FILAMENTS + 1 }, (_, i) =>
+        filament(`f${i}`)
+    );
+    const result = importProfiles([], [profile(many)]);
+    assert.equal(result.imported.length, 0);
+    assert.deepEqual(result.skipped, ['File (too many filaments)']);
+    assert.equal(
+        importProfiles([], [profile(many.slice(0, MAX_IMPORTED_PROFILE_FILAMENTS))]).imported
+            .length,
+        1
+    );
+});
+
+test('a palette larger than projects keep is skipped', () => {
+    const colors = Array.from({ length: MAX_IMPORTED_PALETTE_COLORS + 1 }, () => '#123456');
+    const result = importCustomPalettes([], [{ name: 'Huge', colors } as unknown as CustomPalette]);
+    assert.equal(result.imported.length, 0);
+    assert.deepEqual(result.skipped, ['Huge (too many colors)']);
+});
+
+test("a newer build's palette keeps the fields this build cannot read", () => {
+    const result = importCustomPalettes(
+        [],
+        [
+            {
+                id: 'p1',
+                name: 'Later',
+                version: 3,
+                colors: ['#112233', '#445566'],
+                colorTd: [0.4, 0.6],
+            } as unknown as CustomPalette,
+        ]
+    );
+    const saved = result.imported[0] as CustomPalette & { colorTd?: number[] };
+    assert.equal(saved.version, 3);
+    assert.deepEqual(saved.colorTd, [0.4, 0.6]);
+    assert.deepEqual(saved.colors, ['#112233', '#445566']);
+});
+
+async function project(files: Record<string, string | Buffer>): Promise<Blob> {
+    const archive = new JSZip();
+    for (const [name, content] of Object.entries(files)) archive.file(name, content);
+    return archive.generateAsync({ type: 'blob' });
+}
+
+const manifest = (version: unknown) =>
+    JSON.stringify({ format: 'kromacut-project', version, state: { name: 'P' } });
+
+test('a damaged project manifest reports invalid, and only a later version reports version', async () => {
+    await assert.rejects(decodeProject(await project({ 'project.json': '{not json' })), {
+        message: 'invalid',
+    });
+    await assert.rejects(decodeProject(await project({ 'project.json': manifest(0) })), {
+        message: 'invalid',
+    });
+    await assert.rejects(decodeProject(await project({ 'project.json': manifest('2') })), {
+        message: 'invalid',
+    });
+    await assert.rejects(decodeProject(await project({ 'project.json': manifest(2) })), {
+        message: 'version',
+    });
+});
+
+test('an undo history this build cannot read opens the project and reports the steps', async () => {
+    const newer = await decodeProject(
+        await project({
+            'project.json': manifest(1),
+            'image.png': PNG,
+            'history.json': JSON.stringify({
+                format: 'kromacut-history',
+                version: 99,
+                past: [{}, {}],
+                future: [{}],
+            }),
+        })
+    );
+    assert.equal(newer.history?.unreadable, 3);
+    assert.deepEqual(newer.history?.past, []);
+
+    const damaged = await decodeProject(
+        await project({ 'project.json': manifest(1), 'image.png': PNG, 'history.json': '{' })
+    );
+    assert.equal(damaged.history?.unreadable, 1);
+});
+
+test('Kromacut data files are told apart from images by extension', () => {
+    assert.equal(kromacutDataFileKind('poster.KPROJ'), 'project');
+    assert.equal(kromacutDataFileKind('pla.kfil'), 'profile');
+    assert.equal(kromacutDataFileKind('old.kapp'), 'profile');
+    assert.equal(kromacutDataFileKind('swatches.kpal'), 'palette');
+    assert.equal(kromacutDataFileKind('photo.png'), null);
+    assert.equal(kromacutDataFileKind('kproj'), null);
+});

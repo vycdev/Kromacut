@@ -20,7 +20,8 @@ import {
 import { resampleImage, type ResizeMode } from '../lib/resample';
 import { NARROW_MERGE_TOO_LARGE } from '../lib/narrowRegionMerge';
 import type { MessageCode, NarrowMergeSettings, ProgressStep, ThresholdCapture } from '../types';
-import { messageCode } from '../lib/messageCode.ts';
+import { messageCode, renderMessage } from '../lib/messageCode.ts';
+import { failureReason } from '../lib/failureMessage.ts';
 import { afterNextPaint, nextAnimationFrame, yieldToEventLoop } from '../lib/yield';
 
 export async function settleTouchUpsBeforeCapture(preview: CanvasPreviewHandle) {
@@ -204,7 +205,12 @@ export function useImageEditingActions({
         } catch (error) {
             if (current()) {
                 console.warn('Image resize failed', error);
-                alert(t('app.resizeFailed'));
+                const reason = failureReason(error);
+                alert(
+                    reason
+                        ? `${t('app.resizeFailed')}\n${renderMessage(reason, t)}`
+                        : t('app.resizeFailed')
+                );
             }
         } finally {
             if (sourceUrl) URL.revokeObjectURL(sourceUrl);

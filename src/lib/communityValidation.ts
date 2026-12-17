@@ -273,7 +273,7 @@ function checkCommonMeta(
     });
     if (brand && communitySlug(brand) !== folder.brand) {
         report.add(
-            `The brand folder is ${quote(folder.brand)}, but "brand" is ${quote(brand)}. Move the files to ${folder.brandPath.replace(folder.brand, communitySlug(brand))}/, or fix "brand".`
+            `The brand folder is ${quote(folder.brand)}, but "brand" is ${quote(brand)}. Move the files to ${folder.brandPath.slice(0, folder.brandPath.length - folder.brand.length)}${communitySlug(brand)}/, or fix "brand".`
         );
     }
     if (line && communitySlug(line) !== folder.line) {

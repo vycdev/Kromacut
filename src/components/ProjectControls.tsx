@@ -30,9 +30,10 @@ export default function ProjectControls({
     useEffect(() => {
         if (pending) dialog.current?.showModal();
     }, [pending]);
-    const error = (e: unknown) =>
+    // Opening names the likely cause; saving keeps the general message.
+    const error = (e: unknown, fallback: 'error' | 'openError' = 'error') =>
         setStatus(
-            e instanceof Error && ['version', 'tooLarge'].includes(e.message) ? e.message : 'error'
+            e instanceof Error && ['version', 'tooLarge'].includes(e.message) ? e.message : fallback
         );
     async function save() {
         if (running.current || disabled || !canSave) return;
@@ -56,7 +57,8 @@ export default function ProjectControls({
         try {
             setPending(await decodeProject(file));
         } catch (e) {
-            error(e);
+            console.warn('Project could not be opened', e);
+            error(e, 'openError');
         } finally {
             running.current = false;
             setBusy(false);
@@ -72,14 +74,18 @@ export default function ProjectControls({
             setPending(null);
             setStatus('opened');
         } catch (e) {
+            console.warn('Project could not be opened', e);
             setPending(null);
-            error(e);
+            error(e, 'openError');
         } finally {
             running.current = false;
             setBusy(false);
         }
     }
-    const failed = !busy && (status === 'error' || status === 'tooLarge' || status === 'version');
+    const failed = !busy && (status === 'error' ||
+            status === 'openError' ||
+            status === 'tooLarge' ||
+            status === 'version');
     return (
         <section className="border-b p-3 space-y-2" aria-label={t('project.title')}>
             <label className="flex items-center gap-2 text-sm">

@@ -7,7 +7,7 @@ import {
     type AppearanceProfileV1,
 } from './appearanceProfile.ts';
 import { FRONTLIT_TD_SCALE, sanitizeFrontlitCalibration } from './calibration.ts';
-import { normalizeHexColor } from './colorUtils.ts';
+import { normalizeHexColor, toHex6 } from './colorUtils.ts';
 import { mergeImport, parseCollectionFile, type ImportSummary } from './collectionImport.ts';
 import { isTemplateProfileId } from './reservedIds.ts';
 import {
@@ -465,6 +465,19 @@ export function appearanceHasEvidence(appearance: AppearanceProfileV1 | undefine
     );
 }
 
+/** Most filaments one imported profile may hold, the same limit project files use. */
+export const MAX_IMPORTED_PROFILE_FILAMENTS = 256;
+/**
+ * Largest hiding distance an imported filament may have, in mm. Real filaments are far below
+ * it; past it a value is a broken file, and would print one band many millimetres thick.
+ */
+export const MAX_IMPORTED_HIDING_DISTANCE = 100;
+
+/** A filament from a file that Auto-paint can use: a readable color and a real hiding distance. */
+function isUsableImportedFilament(filament: Filament): boolean {
+    return toHex6(filament.color) !== null && filament.td <= MAX_IMPORTED_HIDING_DISTANCE;
+}
+
 export interface ImportResult extends ImportSummary<AutoPaintProfile> {
     profiles: AutoPaintProfile[];
 }
@@ -500,8 +513,21 @@ export function importProfiles(
             continue;
         }
 
+        // Thousands of filaments would stall Auto-paint; projects keep the same limit.
+        if (raw.filaments.length > MAX_IMPORTED_PROFILE_FILAMENTS) {
+            result.skipped.push(`${raw.name} (too many filaments)`);
+            continue;
+        }
+
         const rawVersion = typeof raw.version === 'number' ? raw.version : 1;
-        const validFilaments = sanitizeProfileFilaments(raw.filaments, rawVersion);
+        // Saved profiles load as they were stored; only a file's unusable rows are left out here.
+        const validFilaments = sanitizeProfileFilaments(raw.filaments, rawVersion).filter(
+            isUsableImportedFilament
+        );
+        if (raw.filaments.length > 0 && validFilaments.length === 0) {
+            result.skipped.push(`${raw.name} (no usable filaments)`);
+            continue;
+        }
 
         const now = Date.now();
         const profile: AutoPaintProfile = {
