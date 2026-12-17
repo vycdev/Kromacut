@@ -22,7 +22,10 @@ test.describe('landing page smoke @smoke', () => {
                 const card = cards.nth(index);
                 await expect(card.locator(':scope > header')).toHaveCount(1);
                 await expect(card.locator('header h3')).toHaveCount(1);
-                await expect(card.locator(':scope > footer')).toHaveCount(1);
+                // A footer only holds links (post, artwork credit), so a card without them has none.
+                const footer = card.locator(':scope > footer');
+                expect(await footer.count()).toBeLessThanOrEqual(1);
+                if (await footer.count()) await expect(footer.getByRole('link').first()).toBeVisible();
                 await expect(card.getByText('Open any photo at full size.')).toHaveCount(0);
                 await expect(card.locator('img')).toHaveCount(count);
                 await expect(card.locator('figcaption')).toHaveCount(count);
