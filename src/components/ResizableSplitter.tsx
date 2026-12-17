@@ -84,7 +84,8 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
             <Separator
                 ref={separatorRef}
                 orientation="vertical"
-                className="bg-border hover:bg-primary cursor-col-resize transition-colors flex-shrink-0 w-2 max-sm:hidden"
+                // A 1 px line with a small grip; the drag area reaches 4 px past each side.
+                className="relative z-10 w-px flex-shrink-0 cursor-col-resize bg-border transition-colors hover:bg-primary max-sm:hidden before:absolute before:inset-y-0 before:-inset-x-1 before:content-[''] after:pointer-events-none after:absolute after:top-1/2 after:left-1/2 after:h-7 after:w-[5px] after:-translate-x-1/2 after:-translate-y-1/2 after:rounded-full after:bg-border after:transition-colors after:content-[''] hover:after:bg-primary"
                 onMouseDown={handleMouseDown}
             />
             <div className="overflow-hidden min-w-0 h-full flex-1 max-sm:order-first max-sm:h-[45dvh] max-sm:flex-none max-sm:border-b max-sm:border-border">

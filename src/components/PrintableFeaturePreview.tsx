@@ -16,6 +16,7 @@ import {
     PRINTABLE_FEATURE_NO_SUPPORT,
     type PrintableFeatureSimulation,
 } from '../lib/printableFeatures.ts';
+import { CornerClose } from '@/components/ui/corner-close';
 
 interface PrintableFeaturePreviewProps {
     simulation?: PrintableFeatureSimulation;
@@ -218,6 +219,7 @@ export default function PrintableFeaturePreview({
                 <AlertDialogFooter>
                     <AlertDialogCancel>{t('printableFeaturePreview.close')}</AlertDialogCancel>
                 </AlertDialogFooter>
+                <CornerClose onClick={() => setOpen(false)} />
             </AlertDialogContent>
         </AlertDialog>
     );

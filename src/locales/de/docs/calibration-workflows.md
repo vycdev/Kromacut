@@ -34,7 +34,7 @@ Eine Filamentzeile beschreibt eine echte Spule, keine gewünschte Bildfarbe.
 | Dieses Filament kalibrieren… | Öffnet im Menü des Status-Chips die Kalibrierung mit diesem Filament bereits ausgewählt | Derselbe Ablauf wie **Kalibrieren**, beginnend mit dieser Spule. |
 | HD aus Farbe schätzen | Schätzt im Menü des Status-Chips HD aus der Farbfeldfarbe | Nützlich als Ausgangspunkt, keine Messung. Ersetzt jede vorhandene Keilkalibrierung. |
 | Aus TD umrechnen… | Wandelt im Menü des Status-Chips herkömmliche TD für Hinterleuchtung/Lithophanien mit ungefähr TD × 0,1 in HD um | Herkömmliche TD hier eingeben, nicht im HD-Feld. Der umgerechnete Wert ist eine Schätzung und ersetzt die Keilkalibrierung. |
-| Filament hinzufügen / Papierkorb | Fügt dem Arbeitsset eine Spule hinzu oder entfernt sie | Verfügbare physische Farben und Datenkompatibilität können sich ändern. |
+| Filament hinzufügen / Filament entfernen | Fügt dem Arbeitsset eine Spule hinzu oder entfernt sie | Verfügbare physische Farben und Datenkompatibilität können sich ändern. |
 
 Halte mit der Profil-Werkzeugleiste unter **Filamente** ein benanntes, unverändertes Set bereit, bevor du Erscheinungsdaten erfasst:
 

@@ -106,7 +106,7 @@ export const ShapeEdgeOptionsShell: React.FC<ShellProps> = ({
                     aria-label={cancelLabel}
                     onClick={onCancel}
                     disabled={applying}
-                    className="h-8 w-8 bg-destructive hover:bg-destructive/80 text-destructive-foreground"
+                    className="h-8 w-8 border border-border bg-transparent text-foreground shadow-none hover:bg-muted"
                     data-testid={`${testIdPrefix}-cancel`}
                 >
                     <X className="w-4 h-4" />

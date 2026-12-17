@@ -20,6 +20,7 @@ import {
     AlertDialogFooter,
     AlertDialogCancel,
 } from '@/components/ui/alert-dialog';
+import { CornerClose } from '@/components/ui/corner-close';
 
 interface PaletteManagerProps {
     paletteManager: PaletteManagerState;
@@ -291,20 +292,22 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                             <PopoverContent className="w-auto p-3" align="start">
                                                 <HexColorPickerBody
                                                     title={t('paletteManager.pickColor2')}
-                                                    color={color}
+                                                    color={color.toLowerCase()}
                                                     pickerColor={
                                                         isValidHex(color) ? color : '#000000'
                                                     }
                                                     onPickerChange={(c) =>
                                                         patchColor(index, { hex: c.toUpperCase() })
                                                     }
-                                                    onHexChange={(hex) => patchColor(index, { hex })}
+                                                    onHexChange={(hex) =>
+                                                        patchColor(index, { hex })
+                                                    }
                                                     hexLabel={t('paletteManager.hex')}
                                                 />
                                             </PopoverContent>
                                         </Popover>
                                         <Input
-                                            value={color}
+                                            value={color.toLowerCase()}
                                             onChange={(e) =>
                                                 patchColor(index, { hex: e.target.value })
                                             }
@@ -393,6 +396,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                 : t('paletteManager.createPalette')}
                         </Button>
                     </AlertDialogFooter>
+                    <CornerClose onClick={() => setDialogOpen(false)} />
                 </AlertDialogContent>
             </AlertDialog>
         </>

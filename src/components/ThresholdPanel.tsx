@@ -38,6 +38,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { CornerClose } from '@/components/ui/corner-close';
 
 interface Props {
     open: boolean;
@@ -158,7 +159,7 @@ function BandColorField({
                 <PopoverContent className="w-auto p-3" align="start">
                     <HexColorPickerBody
                         title={label}
-                        color={draft ?? color}
+                        color={draft ?? color.toLowerCase()}
                         pickerColor={color}
                         onPickerChange={(hex) => {
                             setDraft(null);
@@ -176,7 +177,8 @@ function BandColorField({
                 aria-label={label}
                 aria-invalid={draft !== null && !/^#?[0-9a-f]{6}$/i.test(draft.trim())}
                 className="h-8 w-24 font-mono text-xs aria-[invalid=true]:border-destructive"
-                value={draft ?? color}
+                // Hex codes read lowercase everywhere in the app; the stored value is unchanged.
+                value={draft ?? color.toLowerCase()}
                 onChange={(event) => commit(event.target.value)}
                 onBlur={() => setDraft(null)}
             />
@@ -479,6 +481,7 @@ export default function ThresholdPanel({
                             {t(session.busy ? 'threshold.applying' : 'threshold.apply')}
                         </Button>
                     </AlertDialogFooter>
+                    <CornerClose onClick={session.cancel} />
                 </AlertDialogContent>
             </AlertDialog>
         </>

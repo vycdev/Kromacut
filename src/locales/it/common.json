@@ -120,5 +120,8 @@
     "quantizeFailed": "Riduzione dei colori non riuscita. Riprova o usa un'immagine più piccola.",
     "nothingToPrint": "Niente da stampare",
     "noVisiblePixels": "Questa immagine è completamente trasparente. Apri un'immagine con pixel visibili."
+  },
+  "dialog": {
+    "close": "Chiudi"
   }
 }

@@ -37,6 +37,16 @@ All notable changes to Kromacut are documented in this file.
   - Screen readers name each filament's hiding distance field and each Manual height slider.
   - German uses "du" throughout, except Privacy and Terms.
   - Every language translates the feature names: German, Italian, Romanian and Ukrainian no longer keep Auto-paint, Flat Paint, Palette Proof and Stack Matrix in English.
+  - The 2D and 3D canvas toolbars are one quiet bar of icon buttons in groups. Only the active tool is blue, and Remove image is a red icon instead of a red button. On phones the 2D toolbar is one row above the image that scrolls sideways, so it no longer covers the image.
+  - The 2D / 3D switch looks like the other switches, and the divider between the sidebar and the canvas is a thin line with a small grip.
+  - Cancel in Border and Round edges is a plain outlined button instead of a red one.
+  - Every dialog has a ✕ in its top-right corner. Nozzle size preview and Color thresholds keep only one short line of text; the guides explain the rest.
+  - Image colors drops its standing hover hint, and the Clean up colors note moves behind an ⓘ.
+  - Hex codes are lowercase everywhere, and heights read "1.28 mm" with a space.
+  - A filament's Remove button moved into its status menu, so the name field has more room.
+  - The Settings button in the header is a plain icon button, and the docs header has a **Back to app** button.
+  - The docs contents list shows guide titles only, with each description as a tooltip.
+  - The landing page hero zooms in on the 3D model, and the community showcase cards drop their photo count and "Open any photo at full size." line.
 - **A new image starts a new project (#266).** Loading another image or the sample now starts a fresh undo history instead of adding an Undo step. If the image or its history changed since the project was last saved or opened, Kromacut first asks whether to **Save project…**, **Don't save** or **Cancel**.
 - **Resize has a Smooth or Sharp method (#266).** Both use Kromacut's own resampling instead of the browser's, so a project can repeat a resize exactly. **Smooth**, the default, blends with a Mitchell filter that keeps edges free of dark fringes, and looks close to the earlier browser smoothing. **Sharp** gives each pixel the most common color in its area and never adds a color. The choice is remembered on the device.
 - **Pixel-exact Crop (#266).** Crop cuts along whole image pixels, so a project can repeat it exactly.

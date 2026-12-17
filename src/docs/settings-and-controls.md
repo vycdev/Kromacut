@@ -14,6 +14,7 @@ This page collects controls that affect the whole app or are easy to miss.
 | Control       | What it does                                                                   |
 | ------------- | ------------------------------------------------------------------------------ |
 | Kromacut logo | Returns to the app while documentation is open; otherwise opens the home page. |
+| Back to app   | Shown while documentation is open; returns to the app.                         |
 | Settings      | Opens the settings dialog, including language, theme, resource, and update controls. |
 
 The theme selector offers **System**, **Dark**, and **Light**. **System** follows the operating system or browser color-scheme preference and updates when that preference changes. The theme choice is saved for later sessions.

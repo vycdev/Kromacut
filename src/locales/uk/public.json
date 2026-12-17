@@ -46,7 +46,6 @@
     "crealityHi04MmNozzleAnd008Mm3": "Creality Hi, сопло 0.4 mm і шари 0.08 mm. Оцінка слайсера: 5 h 55 min, 72.10 g разом із продуванням і вежею, дев’ять змін філаменту.",
     "finishedNarutoLayeredPrintWithYellowHairOrangeClothingAnd": "Готовий багатошаровий відбиток Naruto із жовтим волоссям, помаранчевим одягом і лавандово-синім небом",
     "theCompletedOvernightPrintPhotographedByItsMakerLightingAnd": "Відбиток, завершений за ніч і сфотографований його автором. Освітлення й обробка камери можуть впливати на показані кольори.",
-    "openAnyPhotoAtFullSize": "Відкрийте будь-яке фото в повному розмірі.",
     "u1PrintNotes": "Нотатки про друк на Snapmaker U1",
     "onBuildPlate": "На платформі друку",
     "preparedImage": "Підготовлене 2D-зображення",
@@ -122,13 +121,9 @@
     "terms": "Умови",
     "heroTitle": "Перетворіть пікселі на <accent>шари для друку.</accent>",
     "creator": "Автор: <name>{{creator}}</name>",
-    "photos_one": "{{count}} фото",
-    "photos_other": "{{count}} фото",
     "openPhoto": "Відкрити {{title}} — {{kind}} {{index}} у повному розмірі",
     "originalArtwork": "Оригінальна робота: <credit>{{title}}</credit>",
-    "themeLabel": "Тема: {{theme}}",
-    "photos_few": "{{count}} фото",
-    "photos_many": "{{count}} фото"
+    "themeLabel": "Тема: {{theme}}"
   },
   "navigation": {
     "homeLabel": "Головна сторінка Kromacut",
@@ -164,10 +159,8 @@
   "docs": {
     "label": "Документація",
     "contents": "Зміст",
-    "description": "Посібник із перетворення зображень на колірні шари для друку.",
     "currentHeadings": "Заголовки поточного документа",
     "onThisPage": "На цій сторінці",
-    "headingsInside": "Заголовки в <name>{{title}}</name>.",
     "startHere": "Почніть тут",
     "printing": "3D та друк",
     "preparation": "Підготовка 2D-зображення",

@@ -34,7 +34,7 @@ Uma linha descreve uma bobina real, não uma cor desejada da imagem.
 | Calibrar este filamento… | No menu do chip de estado, abre a calibração com este filamento já selecionado | Mesmo fluxo de **Calibrar**, a partir desta bobina. |
 | Estimar HD a partir da cor | No menu do chip de estado, estima HD pela amostra | Ponto de partida, não medida. Substitui calibração existente. |
 | Converter de TD… | No menu do chip de estado, converte TD convencional por cerca de TD × 0,1 | Introduza aqui, não em HD. É estimativa e substitui calibração de cunha. |
-| Adicionar filamento / lixo | Adiciona ou retira bobina | Cores disponíveis e compatibilidade podem mudar. |
+| Adicionar filamento / Remover filamento | Adiciona ou retira bobina | Cores disponíveis e compatibilidade podem mudar. |
 
 Use a barra de perfis em **Filamentos** para manter um conjunto nomeado e inalterado antes de registar aparência:
 

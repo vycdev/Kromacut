@@ -120,5 +120,8 @@
     "quantizeFailed": "Die Farbreduzierung ist fehlgeschlagen. Versuche es erneut oder nutze ein kleineres Bild.",
     "nothingToPrint": "Nichts zu drucken",
     "noVisiblePixels": "Dieses Bild ist vollständig transparent. Öffne ein Bild mit sichtbaren Pixeln."
+  },
+  "dialog": {
+    "close": "Schließen"
   }
 }

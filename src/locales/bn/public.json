@@ -46,7 +46,6 @@
         "crealityHi04MmNozzleAnd008Mm3": "Creality Hi, 0.4 mm নজল, 0.08 mm স্তর। স্লাইসারের অনুমান: 5 ঘণ্টা 55 মিনিট, ফ্লাশ ও টাওয়ারসহ 72.10 g, নয়বার ফিলামেন্ট বদল।",
         "finishedNarutoLayeredPrintWithYellowHairOrangeClothingAnd": "হলুদ চুল, কমলা পোশাক ও ল্যাভেন্ডার-নীল আকাশসহ সম্পূর্ণ Naruto স্তরযুক্ত প্রিন্ট",
         "theCompletedOvernightPrintPhotographedByItsMakerLightingAnd": "নির্মাতার তোলা রাতভর তৈরি সম্পূর্ণ প্রিন্টের ছবি। আলো ও ক্যামেরার প্রক্রিয়াকরণ দেখানো রং বদলাতে পারে।",
-        "openAnyPhotoAtFullSize": "যেকোনো ছবি পূর্ণ আকারে খুলুন।",
         "u1PrintNotes": "Snapmaker U1-এ প্রিন্টের বিবরণ",
         "onBuildPlate": "বিল্ড প্লেটে",
         "preparedImage": "প্রস্তুত 2D ছবি",
@@ -122,8 +121,6 @@
         "terms": "শর্তাবলি",
         "heroTitle": "পিক্সেল বদলান <accent>মুদ্রণযোগ্য স্তরে।</accent>",
         "creator": "<name>{{creator}}</name>-এর তৈরি",
-        "photos_one": "{{count}}টি ছবি",
-        "photos_other": "{{count}}টি ছবি",
         "openPhoto": "{{title}} — {{kind}} {{index}} পূর্ণ আকারে খুলুন",
         "originalArtwork": "মূল শিল্পকর্ম: <credit>{{title}}</credit>",
         "themeLabel": "থিম: {{theme}}"
@@ -162,10 +159,8 @@
     "docs": {
         "label": "নির্দেশিকা",
         "contents": "সূচিপত্র",
-        "description": "ছবিকে মুদ্রণযোগ্য রঙের স্তরে বদলানোর ব্যবহারবিধি।",
         "currentHeadings": "বর্তমান নথির শিরোনাম",
         "onThisPage": "এই পৃষ্ঠায়",
-        "headingsInside": "<name>{{title}}</name>-এর শিরোনাম।",
         "startHere": "এখানে শুরু",
         "printing": "3D ও প্রিন্ট",
         "preparation": "2D ছবি প্রস্তুতি",

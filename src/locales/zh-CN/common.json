@@ -120,5 +120,8 @@
         "quantizeFailed": "颜色缩减失败。请重试，或使用更小的图像。",
         "nothingToPrint": "没有可打印的内容",
         "noVisiblePixels": "此图像完全透明。请打开含有可见像素的图像。"
+    },
+    "dialog": {
+        "close": "关闭"
     }
 }

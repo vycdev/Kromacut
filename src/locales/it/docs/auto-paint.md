@@ -31,7 +31,7 @@ Durante la ricerca dei filamenti, **Annulla pittura automatica** interrompe il p
 | **Calibra questo filamento…** | Nel menu del chip di stato, apri **Calibra** con questo filamento già selezionato. | Registra dati fisici solo per questa bobina. |
 | **Stima HD dal colore** | Nel menu del chip di stato, stima la HD dal colore del campione. | È un’ipotesi iniziale, non una misura. |
 | **Converti da TD…** | Nel menu del chip di stato, inserisci una distanza di trasmissione convenzionale per litofanie/retroilluminazione e premi **Converti**. | Converte approssimativamente TD × 0,1, arrotonda a 0,01 mm e limita all’intervallo HD. Non convertire nuovamente un valore già espresso in HD. |
-| **Cestino** | Rimuovi la riga. | Quel filamento non è più disponibile. I profili salvati restano invariati fino al salvataggio. |
+| **Rimuovi filamento** | Nel menu del chip di stato, rimuovi la riga. | Quel filamento non è più disponibile. I profili salvati restano invariati fino al salvataggio. |
 | **Calibra** | Apri Distanza di copertura, Prova di tavolozza o Matrice di pile. | Registra dati fisici seguendo i [Flussi di calibrazione](calibration-workflows). |
 
 Confermare un valore HD, convertire TD o usare **Stima HD dal colore** cancella la calibrazione HD memorizzata per quella riga. Cambiare il colore di un filamento calibrato rende inattiva la calibrazione e usa una stima ricavata dal colore. Tornare al colore misurato può riattivare la calibrazione conservata, purché nel frattempo non sia stata cancellata o sostituita. Cambiare il nome non costituisce una misura.

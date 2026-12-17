@@ -284,7 +284,8 @@ test('@smoke merging narrow regions previews, applies as one step and undoes', a
     await expect(status(coarse)).toContainText('Merging changes');
     await expect(status(fine)).toHaveAttribute('data-merged', '0');
     await expect(status(fine)).toContainText('Nothing too narrow');
-    await expect(dialog.getByTestId('nozzle-merge-note')).toContainText('one Undo step');
+    // The footer note only appears for an image too large to merge.
+    await expect(dialog.getByTestId('nozzle-merge-note')).toHaveCount(0);
 
     // Apply follows the selected preview.
     await expect(coarse).toHaveAttribute('data-selected', 'true');

@@ -14,6 +14,7 @@ Questa pagina raccoglie controlli globali o facili da trascurare.
 | Controllo | Funzione |
 | ------------- | ------------------------------------------------------------------------------ |
 | Logo Kromacut | Torna all’app con documentazione aperta; altrimenti apre la home. |
+| Torna all’app | Visibile con documentazione aperta; torna all’app. |
 | Impostazioni | Apre il dialogo con lingua, tema, risorse e aggiornamenti. |
 
 Il tema offre **Sistema**, **Scuro** e **Chiaro**. Sistema segue le preferenze cromatiche del sistema operativo o browser e ne segue i cambi. La scelta viene salvata.

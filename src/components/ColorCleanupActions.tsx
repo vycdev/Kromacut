@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import React, { useRef, useState } from 'react';
 import { Merge, Sparkles, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { InfoTip } from '@/components/ui/info-tip';
 import { NumberInput } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -41,7 +42,7 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                   })
                 : unavailable === 'tooFewColors'
                   ? t('colorCleanup.tooFewColors')
-                  : t('colorCleanup.hint');
+                  : null;
     // The counts and Merge follow the threshold only while the typed value is in range.
     const draft = Number.parseFloat(thresholdText);
     const draftInRange = draft >= MERGE_THRESHOLD_MIN && draft <= MERGE_THRESHOLD_MAX;
@@ -59,7 +60,16 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                 mergeToggle.current?.focus();
             }}
         >
-            <div className="text-xs font-semibold text-foreground">{t('colorCleanup.title')}</div>
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                {t('colorCleanup.title')}
+                <InfoTip
+                    label={t('printing:autoPaintTab.aboutSetting', {
+                        setting: t('colorCleanup.title'),
+                    })}
+                >
+                    {t('colorCleanup.hint')}
+                </InfoTip>
+            </div>
             <div className="flex flex-wrap gap-2">
                 <Button
                     size="sm"
@@ -87,7 +97,11 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                     {t('colorCleanup.mergeSmallColors')}
                 </Button>
             </div>
-            <p className="text-[11px] leading-snug text-muted-foreground" aria-live="polite">
+            {/* Stays in the accessibility tree while empty, so results are announced. */}
+            <p
+                className={note ? 'text-[11px] leading-snug text-muted-foreground' : 'sr-only'}
+                aria-live="polite"
+            >
                 {note}
             </p>
             {merge.open && unavailable === null && (

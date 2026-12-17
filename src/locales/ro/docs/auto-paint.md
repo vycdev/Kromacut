@@ -31,7 +31,7 @@ Timpul de căutare depinde de numărul culorilor țintă distincte, nu doar de d
 | **Calibrează acest filament…** | În meniul cipului de stare, deschide **Calibrează** cu acest filament deja selectat. | Înregistrează date fizice doar pentru această rolă. |
 | **Estimează HD din culoare** | În meniul cipului de stare, estimează HD din culoarea mostrei. | O presupunere inițială, nu o măsurătoare. |
 | **Convertește din TD…** | În meniul cipului de stare, introdu Distanța de transmisie convențională pentru litofanie/retroiluminare și apasă **Convertește**. | Convertește aproximativ TD × 0,1, rotunjit la 0,01 mm și limitat la intervalul HD. Nu converti din nou o valoare HD. |
-| **Coș** | Elimină rândul. | Filamentul nu mai este disponibil. Profilurile salvate rămân neschimbate până la salvare. |
+| **Elimină filamentul** | În meniul cipului de stare, elimină rândul. | Filamentul nu mai este disponibil. Profilurile salvate rămân neschimbate până la salvare. |
 | **Calibrează** | Deschide Distanță de acoperire, Probă de paletă sau Matrice de stive. | Înregistrează date fizice folosind [Fluxuri de calibrare](calibration-workflows). |
 
 Confirmarea unei valori HD, conversia TD sau folosirea **Estimează HD din culoare** șterge calibrarea HD stocată a acelui rând. Schimbarea culorii unui filament calibrat face calibrarea inactivă și folosește o estimare derivată din culoare. Revenirea la culoarea măsurată poate reactiva calibrarea păstrată, dacă nu a fost între timp ștearsă sau înlocuită. Schimbarea numelui nu este o măsurătoare.

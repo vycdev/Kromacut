@@ -34,7 +34,7 @@ Une ligne de filament décrit une vraie bobine, pas une couleur d’image souhai
 | Étalonner ce filament… | Dans le menu de la pastille d’état, ouvre l’étalonnage avec ce filament déjà sélectionné | Même méthode que **Étalonner**, en partant de cette bobine. |
 | Estimer la HD à partir de la couleur | Dans le menu de la pastille d’état, estime la HD depuis la couleur d’échantillon | Utile comme point de départ, pas comme mesure. Remplace tout étalonnage d’éprouvette existant. |
 | Convertir depuis TD… | Dans le menu de la pastille d’état, convertit une TD conventionnelle de rétroéclairage/lithophanie en HD avec environ TD × 0,1 | Saisissez la TD ici, pas dans le champ HD. La valeur convertie est une estimation et remplace l’étalonnage d’éprouvette. |
-| Ajouter un filament / corbeille | Ajoute ou retire une bobine du jeu de travail | Les couleurs physiques disponibles et la compatibilité des observations peuvent changer. |
+| Ajouter un filament / Retirer le filament | Ajoute ou retire une bobine du jeu de travail | Les couleurs physiques disponibles et la compatibilité des observations peuvent changer. |
 
 Utilisez la barre des profils sous **Filaments** pour conserver un jeu nommé et inchangé avant d’enregistrer des observations d’apparence :
 

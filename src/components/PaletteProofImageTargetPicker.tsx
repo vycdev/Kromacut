@@ -147,7 +147,7 @@ export default function PaletteProofImageTargetPicker({
             );
             return;
         }
-        const color = target.targetColor.hex.toUpperCase();
+        const color = target.targetColor.hex.toLowerCase();
         setSelectionMessage(
             isSelected
                 ? messageCode('calibration:runtime.colorRemoved', { color })
@@ -230,7 +230,7 @@ export default function PaletteProofImageTargetPicker({
                     {selectableTargets.map((target) => {
                         const selected = selectedTargetIds.includes(target.id);
                         const disabled = !selected && selectedTargetIds.length >= maximumSelected;
-                        const hex = target.targetColor.hex.toUpperCase();
+                        const hex = target.targetColor.hex.toLowerCase();
                         return (
                             <button
                                 key={target.id}
@@ -282,12 +282,12 @@ export default function PaletteProofImageTargetPicker({
                             }}
                             onClick={() => onToggleTarget(target.id)}
                             aria-label={t('picker.removeSelected', {
-                                color: target.targetColor.hex.toUpperCase(),
+                                color: target.targetColor.hex.toLowerCase(),
                             })}
                             data-selected-target-id={target.id}
                         >
                             <Check className="h-3 w-3" />
-                            {target.targetColor.hex.toUpperCase()}
+                            {target.targetColor.hex.toLowerCase()}
                             <span className="opacity-75">
                                 {formatUsagePercent(target.usageWeight)}
                             </span>

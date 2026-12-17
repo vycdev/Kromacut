@@ -439,9 +439,14 @@ for (const outcome of ['unchanged focus', 'row removal'] as const) {
         expect(await profiles(page)).toEqual([original]);
 
         if (outcome === 'row removal') {
-            // Invoke the handler without an earlier pointer-down blur, isolating row cleanup.
+            // Remove lives in the status menu, which keeps the row editing while it is open.
+            // Open it and remove without an earlier pointer-down blur, isolating row cleanup.
             await row
-                .getByTitle('Remove filament', { exact: true })
+                .getByTestId('filament-status-chip')
+                .evaluate((button: HTMLButtonElement) => button.click());
+            await page
+                .getByRole('menu', { name: 'Hiding distance actions' })
+                .getByRole('menuitem', { name: 'Remove filament' })
                 .evaluate((button: HTMLButtonElement) => button.click());
             const dialog = page.getByRole('alertdialog');
             await expect(dialog).toContainText('Unsaved filament edits');
@@ -864,10 +869,10 @@ test('@smoke invalid and unreadable desktop files leave saved data intact and al
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText('New spools.kfil');
     expect(await profiles(page)).toEqual([]);
-    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
     await expect(dialog).toContainText('My spools 日本語.kapp');
     expect(await profiles(page)).toEqual([]);
-    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
     await expect(dialog).not.toBeVisible();
     await expect(page.locator('#palette-select')).toContainText('After errors');
     const palettesBefore = await page.evaluate(() => localStorage.getItem('kromacut.palettes'));
@@ -875,13 +880,13 @@ test('@smoke invalid and unreadable desktop files leave saved data intact and al
     await openFiles(page, [currentFile]);
     await expect(dialog).toContainText('New spools.kfil');
     expect(await profiles(page)).toEqual([]);
-    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
     await openFiles(page, [paletteFile('Cannot save')]);
     await expect(dialog).toContainText('Cannot save.kpal');
     expect(await page.evaluate(() => localStorage.getItem('kromacut.palettes'))).toBe(
         palettesBefore
     );
-    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
     await setFailWrites(page, false);
     await openFiles(page, [currentFile]);
     await expect.poll(() => lastProfileId(page)).toBe('new-profile');

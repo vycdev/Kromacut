@@ -34,7 +34,7 @@ Un rând de filament descrie o rolă reală, nu o culoare dorită a imaginii.
 | Calibrează acest filament… | În meniul cipului de stare, deschide calibrarea cu acest filament deja selectat | Același flux ca **Calibrează**, pornind de la această rolă. |
 | Estimează HD din culoare | În meniul cipului de stare, estimează HD din culoarea mostrei | Utilă ca punct de pornire, nu ca măsurătoare. Înlocuiește orice calibrare cu pană existentă. |
 | Convertește din TD… | În meniul cipului de stare, convertește TD convențional pentru retroiluminare/litofanie în HD folosind aproximativ TD × 0,1 | Introdu TD convențional aici, nu în câmpul HD. Valoarea convertită este o estimare și înlocuiește calibrarea cu pană. |
-| Adaugă filament / coș | Adaugă sau elimină o rolă din setul de lucru | Culorile fizice disponibile și compatibilitatea datelor se pot schimba. |
+| Adaugă filament / Elimină filamentul | Adaugă sau elimină o rolă din setul de lucru | Culorile fizice disponibile și compatibilitatea datelor se pot schimba. |
 
 Folosește bara de profiluri de sub **Filamente** pentru a păstra un set denumit, nemodificat, înainte de a înregistra date de aspect:
 

@@ -120,5 +120,8 @@
     "quantizeFailed": "Reducerea culorilor a eșuat. Încearcă din nou sau folosește o imagine mai mică.",
     "nothingToPrint": "Nimic de imprimat",
     "noVisiblePixels": "Această imagine este complet transparentă. Deschide o imagine cu pixeli vizibili."
+  },
+  "dialog": {
+    "close": "Închide"
   }
 }

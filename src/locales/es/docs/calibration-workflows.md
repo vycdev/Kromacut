@@ -34,7 +34,7 @@ Una fila describe una bobina real, no un color deseado de imagen.
 | Calibrar este filamento… | En el menú del chip de estado, abre la calibración con este filamento ya seleccionado | Mismo flujo que **Calibrar**, empezando por esta bobina. |
 | Estimar HD a partir del color | En el menú del chip de estado, estima HD según la muestra | Punto de partida, no medición. Sustituye cualquier calibración de cuña existente. |
 | Convertir desde TD… | En el menú del chip de estado, convierte TD convencional de retroiluminación/litofanía con aproximadamente TD × 0,1 | Introduce TD aquí, no en HD. La conversión es estimada y sustituye la calibración de cuña. |
-| Añadir filamento / papelera | Añade o quita una bobina del conjunto | Pueden cambiar colores físicos disponibles y compatibilidad de evidencia. |
+| Añadir filamento / Quitar filamento | Añade o quita una bobina del conjunto | Pueden cambiar colores físicos disponibles y compatibilidad de evidencia. |
 
 Usa la barra de perfiles bajo **Filamentos** para mantener un conjunto nombrado sin cambios antes de registrar apariencia:
 

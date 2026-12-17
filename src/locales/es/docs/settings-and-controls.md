@@ -14,6 +14,7 @@ Esta página reúne controles que afectan a toda la aplicación o que es fácil 
 | Control | Función |
 | ------------- | ------------------------------------------------------------------------------ |
 | Logotipo de Kromacut | Vuelve a la aplicación si la documentación está abierta; si no, abre la página principal. |
+| Volver a la aplicación | Aparece con la documentación abierta; vuelve a la aplicación. |
 | Ajustes | Abre el diálogo con controles de idioma, tema, recursos y actualizaciones. |
 
 El selector de tema ofrece **Sistema**, **Oscuro** y **Claro**. **Sistema** sigue la preferencia de colores del sistema operativo o navegador y se actualiza si cambia. La elección se guarda para futuras sesiones.

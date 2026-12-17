@@ -42,7 +42,7 @@ test('@smoke Printable detail paints the At-risk canvas on first open and reopen
         const dialog = page.getByRole('alertdialog');
         await expect(dialog).toBeVisible();
         await expectPaintedCanvas(dialog.getByTestId('printable-detail-canvas'));
-        await dialog.getByRole('button', { name: 'Close' }).click();
+        await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
         await expect(dialog).toBeHidden();
     }
 });

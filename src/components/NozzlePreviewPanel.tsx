@@ -31,6 +31,7 @@ import {
 } from '../lib/nozzlePreview';
 import { NARROW_MERGE_MAX_PIXELS, canMergeNarrowRegions } from '../lib/narrowRegionMerge';
 import type { NarrowMergeRule, NarrowMergeSettings, NozzleSourceImage } from '../types';
+import { CornerClose } from '@/components/ui/corner-close';
 
 interface Props {
     canvasRef: React.RefObject<CanvasPreviewHandle | null>;
@@ -617,7 +618,10 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                 >
                     <DialogHeader>
                         <DialogTitle>{t('nozzlePreview.title')}</DialogTitle>
-                        <DialogDescription>{t('nozzlePreview.disclaimer')}</DialogDescription>
+                        {/* The guide explains the estimate; the dialog only names it for screen readers. */}
+                        <DialogDescription className="sr-only">
+                            {t('nozzlePreview.disclaimer')}
+                        </DialogDescription>
                     </DialogHeader>
 
                     <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:max-w-xl">
@@ -698,13 +702,6 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                                 testIdPrefix="nozzle-merge-rule"
                                 onChange={setMergeRule}
                             />
-                            <p className="text-[11px] text-muted-foreground">
-                                {t(
-                                    mergeRule === 'nearest'
-                                        ? 'nozzlePreview.mergeRuleNearestHint'
-                                        : 'nozzlePreview.mergeRuleSimilarHint'
-                                )}
-                            </p>
                         </div>
                     </div>
 
@@ -768,18 +765,18 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                         </div>
                     )}
 
-                    <DialogFooter className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                        <p
-                            className={`text-[11px] ${tooLarge ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}
-                            data-testid="nozzle-merge-note"
-                        >
-                            {tooLarge && imageSize
-                                ? t('nozzlePreview.mergeTooLarge', {
-                                      size: format.megapixels(imageSize.width * imageSize.height),
-                                      max: format.megapixels(NARROW_MERGE_MAX_PIXELS),
-                                  })
-                                : t('nozzlePreview.mergeNote')}
-                        </p>
+                    <DialogFooter className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+                        {tooLarge && imageSize && (
+                            <p
+                                className="text-[11px] text-amber-700 dark:text-amber-400 sm:mr-auto"
+                                data-testid="nozzle-merge-note"
+                            >
+                                {t('nozzlePreview.mergeTooLarge', {
+                                    size: format.megapixels(imageSize.width * imageSize.height),
+                                    max: format.megapixels(NARROW_MERGE_MAX_PIXELS),
+                                })}
+                            </p>
+                        )}
                         <div className="flex flex-col-reverse gap-2 sm:flex-row">
                             <DialogClose asChild>
                                 <Button variant="outline" data-testid="nozzle-preview-close">
@@ -798,6 +795,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                             </Button>
                         </div>
                     </DialogFooter>
+                    <CornerClose kind="dialog" />
                 </DialogContent>
             </Dialog>
         </CollapsibleCard>

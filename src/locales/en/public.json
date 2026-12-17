@@ -46,7 +46,6 @@
     "crealityHi04MmNozzleAnd008Mm3": "Creality Hi, 0.4 mm nozzle and 0.08 mm layers. Slicer estimate: 5 h 55 min, 72.10 g including flushing and tower, nine filament changes.",
     "finishedNarutoLayeredPrintWithYellowHairOrangeClothingAnd": "Finished Naruto layered print with yellow hair, orange clothing, and a lavender-blue sky",
     "theCompletedOvernightPrintPhotographedByItsMakerLightingAnd": "The completed overnight print, photographed by its maker. Lighting and camera processing can affect the colors shown.",
-    "openAnyPhotoAtFullSize": "Open any photo at full size.",
     "u1PrintNotes": "Snapmaker U1 print notes",
     "onBuildPlate": "On the build plate",
     "preparedImage": "Prepared 2D image",
@@ -122,8 +121,6 @@
     "terms": "Terms",
     "heroTitle": "Turn pixels into <accent>printable layers.</accent>",
     "creator": "By <name>{{creator}}</name>",
-    "photos_one": "{{count}} photo",
-    "photos_other": "{{count}} photos",
     "openPhoto": "Open {{title}} — {{kind}} {{index}} at full size",
     "originalArtwork": "Original artwork: <credit>{{title}}</credit>",
     "themeLabel": "Theme: {{theme}}"
@@ -162,10 +159,8 @@
   "docs": {
     "label": "Documentation",
     "contents": "Contents",
-    "description": "User guide for turning images into printable color layers.",
     "currentHeadings": "Current document headings",
     "onThisPage": "On this page",
-    "headingsInside": "Headings inside <name>{{title}}</name>.",
     "startHere": "Start here",
     "printing": "3D and printing",
     "preparation": "2D image preparation",

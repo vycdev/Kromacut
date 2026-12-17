@@ -22,11 +22,14 @@ test.describe('landing page smoke @smoke', () => {
                 const card = cards.nth(index);
                 await expect(card.locator(':scope > header')).toHaveCount(1);
                 await expect(card.locator('header h3')).toHaveCount(1);
-                await expect(card.locator(':scope > footer')).toHaveCount(1);
-                await expect(card.locator('footer').getByText('Open any photo at full size.')).toHaveCount(1);
+                // A footer only holds links (post, artwork credit), so a card without them has none.
+                const footer = card.locator(':scope > footer');
+                expect(await footer.count()).toBeLessThanOrEqual(1);
+                if (await footer.count()) await expect(footer.getByRole('link').first()).toBeVisible();
+                await expect(card.getByText('Open any photo at full size.')).toHaveCount(0);
                 await expect(card.locator('img')).toHaveCount(count);
                 await expect(card.locator('figcaption')).toHaveCount(count);
-                await expect(card.locator('header').getByText(`${count} photos`, { exact: true })).toHaveCount(1);
+                await expect(card.locator('header').getByText(`${count} photos`, { exact: true })).toHaveCount(0);
                 const links = card.getByRole('link', { name: /at full size/ });
                 await expect(links).toHaveCount(count);
                 for (const link of await links.all()) {
@@ -318,6 +321,6 @@ test.describe('landing page smoke @smoke', () => {
 
         await expect(page).toHaveURL(/\/docs\/overview$/);
         await expect(page.getByRole('heading', { name: 'Contents' })).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Back to app' })).toBeVisible();
+        await expect(page.getByTestId('docs-back-to-app')).toBeVisible();
     });
 });

@@ -31,7 +31,7 @@ Durante a pesquisa de filamentos, **Cancelar pintura automática** termina o pro
 | **Calibrar este filamento…** | No menu do chip de estado, abra **Calibrar** com este filamento já selecionado. | Registe evidências físicas só desta bobina. |
 | **Estimar HD a partir da cor** | No menu do chip de estado, estime HD pela cor da amostra. | Suposição inicial, não medição. |
 | **Converter de TD…** | No menu do chip de estado, introduza TD convencional de litofania/retroiluminação e **Converta**. | Aproximadamente TD × 0,1, arredondado a 0,01 mm e limitado à gama HD. Não reconverta uma HD. |
-| **Lixo** | Remove a linha. | O filamento deixa de estar disponível. Perfis só mudam quando guardados. |
+| **Remover filamento** | No menu do chip de estado, remova a linha. | O filamento deixa de estar disponível. Perfis só mudam quando guardados. |
 | **Calibrar** | Abre HD, Prova de paleta ou Matriz. | Registe evidências físicas com [Fluxos de calibração](calibration-workflows). |
 
 Confirmar HD, converter TD ou usar **Estimar HD a partir da cor** apaga a calibração HD dessa linha. Mudar a cor calibrada desativa a calibração e usa uma estimativa pela cor. Regressar à cor medida pode reativar a calibração preservada, se não tiver sido apagada ou substituída. Mudar o nome não é medir.

@@ -120,5 +120,8 @@
         "quantizeFailed": "Color reduction failed. Try again, or use a smaller image.",
         "nothingToPrint": "Nothing to print",
         "noVisiblePixels": "This image is fully transparent. Open an image with visible pixels."
+    },
+    "dialog": {
+        "close": "Close"
     }
 }
