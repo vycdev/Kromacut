@@ -188,6 +188,15 @@ test("a newer build's profile keeps unknown fields only for the filaments it acc
     );
 });
 
+test('the same newer profile imported again is a duplicate, not a renamed copy', () => {
+    const file = () =>
+        profile([filament('ok'), filament('fruit', 'banana')], { version: 99, laterField: true });
+    const first = importProfiles([], [file()]);
+    const again = importProfiles(first.profiles, [{ ...file(), id: 'other-id' }]);
+    assert.equal(again.imported.length, 0);
+    assert.equal(again.profiles.length, 1);
+});
+
 test('a newer palette is not merged into a saved one that lacks its newer fields', () => {
     const saved = importCustomPalettes(
         [],

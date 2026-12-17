@@ -563,8 +563,20 @@ export function importProfiles(
 
         // A file a newer build exported keeps what this build cannot read, under the id and
         // name it was imported as, until the profile is edited here (see newerProfileRecords).
+        // Only the filaments accepted here keep their unknown fields.
         const rawRecord = raw as unknown as Record<string, unknown>;
-        const newerRecord = isNewerProfileRecord(rawRecord) ? rawRecord : undefined;
+        const accepted = new Set(validFilaments.map((filament) => filament.id));
+        const newerRecord = isNewerProfileRecord(rawRecord)
+            ? {
+                  ...rawRecord,
+                  filaments: raw.filaments.filter(
+                      (filament) =>
+                          isRecord(filament) &&
+                          typeof filament.id === 'string' &&
+                          accepted.has(filament.id)
+                  ),
+              }
+            : undefined;
         mergeImport(
             result.profiles,
             result,
@@ -576,20 +588,10 @@ export function importProfiles(
                 (!newerRecord || newerRecordsEqual(newerProfileRecords.get(saved), newerRecord))
         );
         if (newerRecord && result.imported.includes(profile)) {
-            // Keep the newer build's unknown fields, but only for the filaments accepted here.
-            const accepted = new Set(validFilaments.map((filament) => filament.id));
             newerProfileRecords.set(profile, {
                 ...structuredClone(newerRecord),
                 id: profile.id,
                 name: profile.name,
-                filaments: structuredClone(
-                    raw.filaments.filter(
-                        (filament) =>
-                            isRecord(filament) &&
-                            typeof filament.id === 'string' &&
-                            accepted.has(filament.id)
-                    )
-                ),
             });
         }
     }
