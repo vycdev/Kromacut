@@ -133,6 +133,7 @@ import { Loader, X } from 'lucide-react';
 import { delay } from './lib/yield';
 import { BuildSettingsContext, useBuildSettingsStore } from './hooks/useBuildSettings';
 import { createBuildSettings } from './lib/buildSettings';
+import { CornerClose } from './components/ui/corner-close';
 
 // The guides, their diagrams and fonts load only when the docs open.
 const DocsPage = lazy(() => import('./components/docs/DocsPage'));
@@ -531,7 +532,8 @@ function App(): React.ReactElement | null {
         if (!imageSrc) return;
         if (focusToolsAfterLoadRef.current) {
             focusToolsAfterLoadRef.current = false;
-            pickFileButtonRef.current?.focus();
+            // Without scrolling: on phones the toolbar row stays at its start (Undo).
+            pickFileButtonRef.current?.focus({ preventScroll: true });
         }
     }, [imageSrc]);
     const previewSwitchShown = mode === '3d' && autoPaintPaneStatus.available;
@@ -1349,7 +1351,8 @@ function App(): React.ReactElement | null {
                         </aside>
                         <main className="h-full w-full bg-background flex flex-col min-h-0">
                             <div
-                                className={`flex-1 relative min-h-0 w-full ${dropzone.dragOver ? 'bg-primary/20' : ''}`}
+                                // On phones the 2D toolbar is a row above the image instead of over it.
+                                className={`flex-1 relative min-h-0 w-full ${dropzone.dragOver ? 'bg-primary/20' : ''} ${mode === '2d' && (imageSrc || recoveringImage) ? 'max-sm:pt-[49px]' : ''}`}
                                 data-testid="image-dropzone"
                                 aria-busy={isImporting}
                                 onDrop={dropzone.onDrop}
@@ -1646,6 +1649,7 @@ function App(): React.ReactElement | null {
                                 {t('app.buildAnyway')}
                             </AlertDialogAction>
                         </AlertDialogFooter>
+                        <CornerClose kind="alert" />
                     </AlertDialogContent>
                 </AlertDialog>
 

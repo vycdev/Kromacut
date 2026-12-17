@@ -14,6 +14,7 @@ Esta página reúne controlos que afetam toda a aplicação ou passam despercebi
 | Controlo | Função |
 | ------------- | ------------------------------------------------------------------------------ |
 | Logótipo Kromacut | Volta à aplicação com documentação aberta; caso contrário abre a página inicial. |
+| Voltar à aplicação | Aparece com documentação aberta; volta à aplicação. |
 | Definições | Abre o diálogo com idioma, tema, recursos e atualizações. |
 
 O tema oferece **Sistema**, **Escuro** e **Claro**. **Sistema** segue a preferência do sistema operativo ou navegador e atualiza quando muda. A escolha fica guardada para outras sessões.

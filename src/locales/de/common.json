@@ -110,5 +110,8 @@
     "continue": "Möchtest du fortfahren?",
     "cancel": "Abbrechen",
     "buildAnyway": "Trotzdem erstellen"
+  },
+  "dialog": {
+    "close": "Schließen"
   }
 }

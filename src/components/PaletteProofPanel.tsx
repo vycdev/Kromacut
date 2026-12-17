@@ -127,7 +127,10 @@ function TargetColumnBadge({
     column,
     showTooltip = false,
 }: {
-    column: { column: number; targetColor: { hex: string; rgb: readonly [number, number, number] } };
+    column: {
+        column: number;
+        targetColor: { hex: string; rgb: readonly [number, number, number] };
+    };
     showTooltip?: boolean;
 }) {
     const { t } = useTranslation('calibration');
@@ -150,7 +153,7 @@ function TargetColumnBadge({
                     showTooltip
                         ? t('proof.target3', {
                               value1: column.column + 1,
-                              value2: column.targetColor.hex.toUpperCase(),
+                              value2: column.targetColor.hex.toLowerCase(),
                           })
                         : undefined
                 }

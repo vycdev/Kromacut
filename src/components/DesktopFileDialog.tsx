@@ -9,6 +9,7 @@ import {
     AlertDialogCancel,
     AlertDialogAction,
 } from './ui/alert-dialog';
+import { CornerClose } from '@/components/ui/corner-close';
 
 interface Props {
     name: string;
@@ -57,6 +58,7 @@ export function DesktopFileDialog({ name, onDismiss, onConfirm }: Props) {
                         </AlertDialogAction>
                     )}
                 </AlertDialogFooter>
+                <CornerClose kind="alert" onClick={onDismiss} />
             </AlertDialogContent>
         </AlertDialog>
     );

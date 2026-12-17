@@ -36,10 +36,14 @@ function MenuItem({
     icon,
     onSelect,
     children,
+    destructive = false,
+    title,
 }: {
     icon: React.ReactNode;
     onSelect: () => void;
     children: React.ReactNode;
+    destructive?: boolean;
+    title?: string;
 }) {
     return (
         <button
@@ -47,7 +51,13 @@ function MenuItem({
             role="menuitem"
             tabIndex={-1}
             onClick={onSelect}
-            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground cursor-pointer [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-shrink-0 [&_svg]:text-muted-foreground"
+            title={title}
+            className={cn(
+                'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition-colors cursor-pointer [&_svg]:h-4 [&_svg]:w-4 [&_svg]:flex-shrink-0',
+                destructive
+                    ? 'text-destructive hover:bg-destructive/10 focus-visible:bg-destructive/10 [&_svg]:text-destructive'
+                    : 'text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground [&_svg]:text-muted-foreground'
+            )}
         >
             {icon}
             <span className="min-w-0 flex-1">{children}</span>
@@ -477,6 +487,22 @@ const FilamentRow = React.memo(function FilamentRow({
                                         >
                                             {t('filamentRow.convertFromTdMenu')}
                                         </MenuItem>
+                                        {/* Remove lives here, so the name field keeps the row's room. */}
+                                        <div
+                                            role="separator"
+                                            className="-mx-1 my-1 h-px bg-border"
+                                        />
+                                        <MenuItem
+                                            icon={<Trash2 />}
+                                            destructive
+                                            title={t('filamentRow.removeFilament')}
+                                            onSelect={() => {
+                                                setMenuOpen(false);
+                                                onRemove(filament.id);
+                                            }}
+                                        >
+                                            {t('filamentRow.removeFilament')}
+                                        </MenuItem>
                                     </div>
                                 </PopoverContent>
                             </Popover>
@@ -531,17 +557,6 @@ const FilamentRow = React.memo(function FilamentRow({
                         </div>
                     </PopoverContent>
                 </Popover>
-
-                {/* Delete Button */}
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => onRemove(filament.id)}
-                    className="h-8 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer"
-                    title={t('filamentRow.removeFilament')}
-                >
-                    <Trash2 className="w-4 h-4" />
-                </Button>
             </div>
         </div>
     );

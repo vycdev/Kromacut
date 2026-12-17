@@ -110,5 +110,8 @@
         "continue": "続行しますか？",
         "cancel": "キャンセル",
         "buildAnyway": "そのまま生成"
+    },
+    "dialog": {
+        "close": "閉じる"
     }
 }

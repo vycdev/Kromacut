@@ -14,6 +14,7 @@ Cette page rassemble les commandes qui affectent toute l’application ou passen
 | Commande | Fonction |
 | ------------- | ------------------------------------------------------------------------------ |
 | Logo Kromacut | Revient à l’application lorsque la documentation est ouverte ; sinon, ouvre la page d’accueil. |
+| Retour à l’application | Visible lorsque la documentation est ouverte ; revient à l’application. |
 | Paramètres | Ouvre la boîte des paramètres, avec les commandes de langue, thème, ressources et mises à jour. |
 
 Le sélecteur de thème propose **Système**, **Sombre** et **Clair**. **Système** suit la préférence de couleurs du système d’exploitation ou du navigateur et se met à jour lorsqu’elle change. Le thème choisi est conservé pour les sessions suivantes.

@@ -110,5 +110,8 @@
     "continue": "Vuoi continuare?",
     "cancel": "Annulla",
     "buildAnyway": "Crea comunque"
+  },
+  "dialog": {
+    "close": "Chiudi"
   }
 }

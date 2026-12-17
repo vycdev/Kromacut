@@ -422,9 +422,6 @@ function ShowcaseCard({ project }: { project: ShowcaseProject }) {
                             />
                         </p>
                     </div>
-                    <span className="rounded-full border border-blue-500/25 bg-blue-500/10 px-2.5 py-1 text-xs font-bold text-blue-700 dark:text-blue-300">
-                        {t('landing.photos', { count: photos.length })}
-                    </span>
                 </div>
                 {project.dimensions && (
                     <p className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground">
@@ -476,39 +473,40 @@ function ShowcaseCard({ project }: { project: ShowcaseProject }) {
                     </figure>
                 ))}
             </div>
-            <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border/70 px-5 py-3 text-sm text-muted-foreground sm:px-6">
-                <p>{t('landing.openAnyPhotoAtFullSize')}</p>
-                {post && (
-                    <a
-                        href={post.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={sourceLinkClassName}
-                    >
-                        {t(post.label)}
-                        <ExternalArrow />
-                    </a>
-                )}
-                {artwork && (
-                    <p>
-                        <Trans
-                            t={t}
-                            i18nKey="landing.originalArtwork"
-                            values={{ title: artwork.label }}
-                            components={{
-                                credit: (
-                                    <a
-                                        href={artwork.href}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className={sourceLinkClassName}
-                                    />
-                                ),
-                            }}
-                        />
-                    </p>
-                )}
-            </footer>
+            {(post || artwork) && (
+                <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border/70 px-5 py-3 text-sm text-muted-foreground sm:px-6">
+                    {post && (
+                        <a
+                            href={post.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={sourceLinkClassName}
+                        >
+                            {t(post.label)}
+                            <ExternalArrow />
+                        </a>
+                    )}
+                    {artwork && (
+                        <p>
+                            <Trans
+                                t={t}
+                                i18nKey="landing.originalArtwork"
+                                values={{ title: artwork.label }}
+                                components={{
+                                    credit: (
+                                        <a
+                                            href={artwork.href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={sourceLinkClassName}
+                                        />
+                                    ),
+                                }}
+                            />
+                        </p>
+                    )}
+                </footer>
+            )}
         </article>
     );
 }
@@ -864,7 +862,8 @@ export default function LandingPage() {
                                 <img
                                     src={fuji3d}
                                     alt={t('landing.colorLayered3DPrintPreview')}
-                                    className="h-full w-full object-cover object-[95%_center]"
+                                    // Zoomed in on the model, past the older app toolbar in the capture.
+                                    className="h-full w-full origin-[50%_56%] scale-[1.6] object-cover object-[95%_center]"
                                     fetchPriority="high"
                                 />
                             </div>

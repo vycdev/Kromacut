@@ -46,7 +46,6 @@
     "crealityHi04MmNozzleAnd008Mm3": "Creality Hi, duză de 0.4 mm și straturi de 0.08 mm. Estimarea slicerului: 5 h 55 min, 72.10 g inclusiv purjarea și turnul, nouă schimbări de filament.",
     "finishedNarutoLayeredPrintWithYellowHairOrangeClothingAnd": "Imprimare stratificată Naruto finalizată, cu păr galben, haine portocalii și cer albastru-lavandă",
     "theCompletedOvernightPrintPhotographedByItsMakerLightingAnd": "Imprimarea finalizată peste noapte, fotografiată de creatorul său. Iluminarea și procesarea camerei pot influența culorile afișate.",
-    "openAnyPhotoAtFullSize": "Deschide orice fotografie la dimensiune completă.",
     "u1PrintNotes": "Note despre imprimarea pe Snapmaker U1",
     "onBuildPlate": "Pe placa de imprimare",
     "preparedImage": "Imagine 2D pregătită",
@@ -122,12 +121,9 @@
     "terms": "Condiții",
     "heroTitle": "Transformă pixelii în <accent>straturi imprimabile.</accent>",
     "creator": "De <name>{{creator}}</name>",
-    "photos_one": "{{count}} fotografie",
-    "photos_other": "{{count}} de fotografii",
     "openPhoto": "Deschide {{title}} — {{kind}} {{index}} la dimensiune completă",
     "originalArtwork": "Ilustrație originală: <credit>{{title}}</credit>",
-    "themeLabel": "Temă: {{theme}}",
-    "photos_few": "{{count}} fotografii"
+    "themeLabel": "Temă: {{theme}}"
   },
   "navigation": {
     "homeLabel": "Pagina principală Kromacut",
@@ -163,10 +159,8 @@
   "docs": {
     "label": "Documentație",
     "contents": "Cuprins",
-    "description": "Ghid pentru transformarea imaginilor în straturi de culoare imprimabile.",
     "currentHeadings": "Titlurile documentului curent",
     "onThisPage": "Pe această pagină",
-    "headingsInside": "Titluri din <name>{{title}}</name>.",
     "startHere": "Începe aici",
     "printing": "3D și imprimare",
     "preparation": "Pregătirea imaginii 2D",

@@ -38,8 +38,7 @@ import type {
 import type { Filament } from '../types';
 
 /** toFixed in the app language's decimal style, so German shows 12,3 rather than 12.3. */
-const fixed = (value: number, digits: number) =>
-    formatFixed(value, digits, i18n.resolvedLanguage);
+const fixed = (value: number, digits: number) => formatFixed(value, digits, i18n.resolvedLanguage);
 
 interface AutoPaintResultsProps {
     result: AutoPaintResult;
@@ -617,7 +616,7 @@ function NextFilamentSuggestion({
                             style={{ backgroundColor: candidate.hex }}
                         />
                         <span className="flex-1 font-mono text-sm font-semibold">
-                            {candidate.hex.toUpperCase()}
+                            {candidate.hex.toLowerCase()}
                         </span>
                         <span
                             className="cursor-default font-semibold"

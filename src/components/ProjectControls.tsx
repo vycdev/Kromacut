@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { decodeProject, type ProjectFile } from '../lib/projectFile';
+import { CornerClose } from '@/components/ui/corner-close';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 interface Props {
@@ -154,6 +155,7 @@ export default function ProjectControls({
                             {t('project.open')}
                         </Button>
                     </div>
+                    <CornerClose kind="plain" disabled={busy} onClick={() => setPending(null)} />
                 </dialog>
             )}
         </section>

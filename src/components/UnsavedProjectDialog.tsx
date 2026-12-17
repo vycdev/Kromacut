@@ -10,6 +10,7 @@ import {
     AlertDialogTitle,
 } from './ui/alert-dialog';
 import { Button } from './ui/button';
+import { CornerClose } from '@/components/ui/corner-close';
 
 interface Props {
     busy: boolean;
@@ -59,6 +60,7 @@ export function UnsavedProjectDialog({ busy, canSave, onSave, onDiscard, onCance
                         {t('project.unsavedSave')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
+                <CornerClose kind="alert" onClick={onCancel} disabled={busy} />
             </AlertDialogContent>
         </AlertDialog>
     );

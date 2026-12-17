@@ -110,5 +110,8 @@
         "continue": "Do you want to continue?",
         "cancel": "Cancel",
         "buildAnyway": "Build anyway"
+    },
+    "dialog": {
+        "close": "Close"
     }
 }

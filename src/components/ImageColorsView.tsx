@@ -262,20 +262,19 @@ interface ReadoutProps {
 /** The hex, share, and pixel count of the hovered or focused color. */
 export const SwatchReadout: React.FC<ReadoutProps> = ({ shown, locale }) => {
     const { t } = useTranslation('workspace');
-    let text = t('swatchesPanel.hoverForShare');
-    if (shown) {
-        const { swatch: s, share } = shown;
-        text =
-            s.a === 0
-                ? t('swatchesPanel.transparentReadout', {
-                      count: s.count.toLocaleString(locale),
-                  })
-                : t('swatchesPanel.colorReadout', {
-                      color: s.hex,
-                      share: formatShare(share, locale),
-                      count: s.count.toLocaleString(locale),
-                  });
-    }
+    // Nothing until a color is hovered or focused; the card keeps no standing hint.
+    if (!shown) return null;
+    const { swatch: s, share } = shown;
+    const text =
+        s.a === 0
+            ? t('swatchesPanel.transparentReadout', {
+                  count: s.count.toLocaleString(locale),
+              })
+            : t('swatchesPanel.colorReadout', {
+                  color: s.hex,
+                  share: formatShare(share, locale),
+                  count: s.count.toLocaleString(locale),
+              });
     return (
         <p
             className="min-h-4 break-words text-xs text-muted-foreground"

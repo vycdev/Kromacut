@@ -21,6 +21,7 @@ import {
     FileJson,
     FolderOpen,
     ExternalLink,
+    ArrowLeft,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
@@ -360,13 +361,27 @@ export const Header: React.FC<Props> = ({
                 )}
             </div>
             <div className="flex gap-2.5 items-center">
+                {docsOpen && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={onBackToApp}
+                        data-testid="docs-back-to-app"
+                        className="h-8 gap-1.5 border-border bg-transparent hover:bg-muted hover:border-border"
+                    >
+                        <ArrowLeft className="h-4 w-4" aria-hidden />
+                        {t('navigation.backToApp')}
+                    </Button>
+                )}
                 <Button
                     ref={settingsButtonRef}
                     size="icon"
+                    variant="ghost"
                     onClick={() => setSettingsOpen(true)}
                     title={t('settings.open')}
                     aria-label={t('settings.open')}
-                    className="h-8 w-8 bg-secondary hover:bg-secondary/80 text-secondary-foreground font-semibold transition-all duration-200 shadow-md hover:shadow-lg hover:scale-105 active:scale-95 shadow-black/20 dark:shadow-white/30 dark:border dark:border-white/20"
+                    className="h-8 w-8 bg-transparent"
                 >
                     <Settings className="w-4 h-4" />
                 </Button>
@@ -411,7 +426,11 @@ export const Header: React.FC<Props> = ({
                             <div className="grid gap-2 sm:grid-cols-3">
                                 {(
                                     [
-                                        { value: 'system', label: t('settings.system'), icon: Monitor },
+                                        {
+                                            value: 'system',
+                                            label: t('settings.system'),
+                                            icon: Monitor,
+                                        },
                                         { value: 'dark', label: t('settings.dark'), icon: Moon },
                                         { value: 'light', label: t('settings.light'), icon: Sun },
                                     ] satisfies Array<{

@@ -34,7 +34,7 @@ Una riga di filamento descrive una bobina reale, non un colore desiderato dell�
 | Calibra questo filamento… | Nel menu del chip di stato, apre la calibrazione con questo filamento già selezionato | Stesso flusso di **Calibra**, partendo da questa bobina. |
 | Stima HD dal colore | Nel menu del chip di stato, stima l’HD dal colore del campione | Utile come punto di partenza, non è una misura. Sostituisce qualsiasi calibrazione a cuneo esistente. |
 | Converti da TD… | Nel menu del chip di stato, converte un TD convenzionale per retroilluminazione/litofanie in HD usando circa TD × 0,1 | Inserisci qui un TD convenzionale, non nel campo HD. Il valore convertito è una stima e sostituisce la calibrazione a cuneo. |
-| Aggiungi filamento / cestino | Aggiunge o rimuove una bobina dall’insieme di lavoro | Possono cambiare i colori fisici disponibili e la compatibilità dei dati. |
+| Aggiungi filamento / Rimuovi filamento | Aggiunge o rimuove una bobina dall’insieme di lavoro | Possono cambiare i colori fisici disponibili e la compatibilità dei dati. |
 
 Usa la barra dei profili sotto **Filamenti** per conservare un insieme con nome e senza modifiche prima di registrare dati sull’aspetto:
 

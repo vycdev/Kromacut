@@ -31,7 +31,7 @@ Pendant la recherche de filaments, **Annuler la peinture automatique** arrête l
 | **Étalonner ce filament…** | Dans le menu de la pastille d’état, ouvre **Étalonner** avec ce filament déjà sélectionné. | Enregistrez des observations physiques pour cette seule bobine. |
 | **Estimer la HD à partir de la couleur** | Dans le menu de la pastille d’état, estime la HD à partir de la couleur de l’échantillon. | Estimation de départ, pas une mesure. |
 | **Convertir depuis TD…** | Dans le menu de la pastille d’état, saisissez la distance de transmission conventionnelle pour lithophanie/rétroéclairage et appuyez sur **Convertir**. | Convertit approximativement TD × 0,1, arrondi à 0,01 mm et borné à la plage HD. Ne reconvertissez pas une valeur HD. |
-| **Corbeille** | Retire la ligne. | Le filament n’est plus disponible. Les profils enregistrés ne changent pas tant qu’ils ne sont pas sauvegardés. |
+| **Retirer le filament** | Dans le menu de la pastille d’état, retire la ligne. | Le filament n’est plus disponible. Les profils enregistrés ne changent pas tant qu’ils ne sont pas sauvegardés. |
 | **Étalonner** | Ouvre Distance de masquage, Épreuve de palette ou Matrice d’empilements. | Enregistrez des observations physiques avec les [Méthodes d’étalonnage](calibration-workflows). |
 
 Valider une valeur HD, convertir une TD ou utiliser **Estimer la HD à partir de la couleur** efface l’étalonnage HD enregistré de cette ligne. Changer la couleur d’un filament étalonné rend son étalonnage inactif et utilise une estimation dérivée de la couleur. Revenir à la couleur mesurée peut réactiver l’étalonnage conservé, sauf s’il a été effacé ou remplacé entre-temps. Changer un nom n’est pas une mesure.

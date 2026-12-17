@@ -110,5 +110,8 @@
         "continue": "是否继续？",
         "cancel": "取消",
         "buildAnyway": "仍然生成"
+    },
+    "dialog": {
+        "close": "关闭"
     }
 }

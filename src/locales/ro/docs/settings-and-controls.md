@@ -14,6 +14,7 @@ Această pagină reunește comenzile care afectează întreaga aplicație sau su
 | Comandă | Ce face |
 | ------------- | ------------------------------------------------------------------------------ |
 | Sigla Kromacut | Revine la aplicație când documentația este deschisă; altfel deschide pagina principală. |
+| Înapoi la aplicație | Apare când documentația este deschisă; revine la aplicație. |
 | Setări | Deschide dialogul de setări, inclusiv comenzile pentru limbă, temă, resurse și actualizări. |
 
 Selectorul de temă oferă **Sistem**, **Întunecată** și **Luminoasă**. **Sistem** urmează preferința de schemă cromatică a sistemului de operare sau browserului și se actualizează când aceasta se schimbă. Alegerea temei se salvează pentru sesiunile viitoare.

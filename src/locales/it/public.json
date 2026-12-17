@@ -46,7 +46,6 @@
     "crealityHi04MmNozzleAnd008Mm3": "Creality Hi, ugello da 0.4 mm e strati da 0.08 mm. Stima dello slicer: 5 h 55 min, 72.10 g inclusi spurgo e torre, nove cambi di filamento.",
     "finishedNarutoLayeredPrintWithYellowHairOrangeClothingAnd": "Stampa a strati Naruto finita con capelli gialli, abiti arancioni e cielo blu lavanda",
     "theCompletedOvernightPrintPhotographedByItsMakerLightingAnd": "La stampa completata durante la notte, fotografata dal suo autore. L’illuminazione e l’elaborazione della fotocamera possono influenzare i colori mostrati.",
-    "openAnyPhotoAtFullSize": "Apri qualsiasi foto a dimensione intera.",
     "u1PrintNotes": "Note di stampa su Snapmaker U1",
     "onBuildPlate": "Sul piano di stampa",
     "preparedImage": "Immagine 2D preparata",
@@ -122,12 +121,9 @@
     "terms": "Condizioni",
     "heroTitle": "Trasforma i pixel in <accent>strati stampabili.</accent>",
     "creator": "Di <name>{{creator}}</name>",
-    "photos_one": "{{count}} foto",
-    "photos_other": "{{count}} foto",
     "openPhoto": "Apri {{title}} — {{kind}} {{index}} a dimensione intera",
     "originalArtwork": "Opera originale: <credit>{{title}}</credit>",
-    "themeLabel": "Tema: {{theme}}",
-    "photos_many": "{{count}} foto"
+    "themeLabel": "Tema: {{theme}}"
   },
   "navigation": {
     "homeLabel": "Pagina iniziale Kromacut",
@@ -163,10 +159,8 @@
   "docs": {
     "label": "Documentazione",
     "contents": "Indice",
-    "description": "Guida per trasformare immagini in strati colore stampabili.",
     "currentHeadings": "Titoli del documento attuale",
     "onThisPage": "In questa pagina",
-    "headingsInside": "Titoli in <name>{{title}}</name>.",
     "startHere": "Inizia qui",
     "printing": "3D e stampa",
     "preparation": "Preparazione immagine 2D",

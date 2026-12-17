@@ -46,7 +46,6 @@
     "crealityHi04MmNozzleAnd008Mm3": "Creality Hi, 0.4-mm-Düse und 0.08-mm-Schichten. Slicer-Schätzung: 5 h 55 min, 72.10 g inklusive Spülen und Turm, neun Filamentwechsel.",
     "finishedNarutoLayeredPrintWithYellowHairOrangeClothingAnd": "Fertiger Naruto-Schichtdruck mit gelbem Haar, orangefarbener Kleidung und lavendelblauem Himmel",
     "theCompletedOvernightPrintPhotographedByItsMakerLightingAnd": "Der über Nacht fertiggestellte Druck, fotografiert von seinem Ersteller. Beleuchtung und Kameraverarbeitung können die dargestellten Farben beeinflussen.",
-    "openAnyPhotoAtFullSize": "Beliebiges Foto in voller Größe öffnen.",
     "u1PrintNotes": "Drucknotizen zum Snapmaker U1",
     "onBuildPlate": "Auf der Druckplatte",
     "preparedImage": "Vorbereitetes 2D-Bild",
@@ -122,8 +121,6 @@
     "terms": "Nutzungsbedingungen",
     "heroTitle": "Verwandle Pixel in <accent>druckbare Schichten.</accent>",
     "creator": "Von <name>{{creator}}</name>",
-    "photos_one": "{{count}} Foto",
-    "photos_other": "{{count}} Fotos",
     "openPhoto": "{{title}} – {{kind}} {{index}} in voller Größe öffnen",
     "originalArtwork": "Originalmotiv: <credit>{{title}}</credit>",
     "themeLabel": "Design: {{theme}}"
@@ -162,10 +159,8 @@
   "docs": {
     "label": "Dokumentation",
     "contents": "Inhalt",
-    "description": "Benutzerhandbuch zum Umwandeln von Bildern in druckbare Farbschichten.",
     "currentHeadings": "Überschriften des aktuellen Dokuments",
     "onThisPage": "Auf dieser Seite",
-    "headingsInside": "Überschriften in <name>{{title}}</name>.",
     "startHere": "Hier beginnen",
     "printing": "3D und Drucken",
     "preparation": "2D-Bildvorbereitung",

@@ -14,6 +14,7 @@ Diese Seite sammelt Funktionen, die die gesamte App betreffen oder leicht übers
 | Steuerelement | Funktion |
 | ------------- | ------------------------------------------------------------------------------ |
 | Kromacut-Logo | Kehrt bei geöffneter Dokumentation zur App zurück; öffnet sonst die Startseite. |
+| Zurück zur App | Erscheint bei geöffneter Dokumentation; kehrt zur App zurück. |
 | Einstellungen | Öffnet den Einstellungsdialog mit Sprache, Darstellung, Ressourcen und Update-Funktionen. |
 
 Die Darstellungsauswahl bietet **System**, **Dunkel** und **Hell**. **System** folgt dem Farbschema des Betriebssystems oder Browsers und aktualisiert sich, wenn diese Vorgabe geändert wird. Die Auswahl wird für spätere Sitzungen gespeichert.

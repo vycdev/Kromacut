@@ -1,4 +1,4 @@
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { docs, defaultDocSlug } from '@/docs';
@@ -223,9 +223,6 @@ export default function DocsPage() {
                     id="docs-contents-panel"
                     className={`${contentsOpen ? 'block' : 'hidden'} lg:block`}
                 >
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                        {t('docs.description')}
-                    </p>
                     <div className="mt-3 space-y-5">
                         {DOC_NAV_GROUPS.map((group) => {
                             const groupDocs = group.slugs
@@ -258,7 +255,9 @@ export default function DocsPage() {
                                                             event.preventDefault();
                                                             navigate({ docSlug: doc.meta.slug });
                                                         }}
-                                                        className={`block border-l-2 px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                                                        // The description is a tooltip, so every guide fits on one screen.
+                                                        title={doc.meta.description || undefined}
+                                                        className={`block border-l-2 px-3 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                                                             selected
                                                                 ? 'border-primary bg-muted text-foreground'
                                                                 : 'border-transparent text-foreground hover:border-border hover:bg-muted/60'
@@ -274,17 +273,6 @@ export default function DocsPage() {
                                                         >
                                                             {doc.meta.title}
                                                         </span>
-                                                        {doc.meta.description && (
-                                                            <span
-                                                                className={`mt-1 block text-xs leading-5 ${
-                                                                    selected
-                                                                        ? 'text-foreground/80'
-                                                                        : 'text-muted-foreground'
-                                                                }`}
-                                                            >
-                                                                {doc.meta.description}
-                                                            </span>
-                                                        )}
                                                     </a>
                                                 </li>
                                             );
@@ -320,14 +308,6 @@ export default function DocsPage() {
                         id="docs-headings-panel"
                         className={`${headingsOpen ? 'block' : 'hidden'} lg:block`}
                     >
-                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                            <Trans
-                                t={t}
-                                i18nKey="docs.headingsInside"
-                                values={{ title: activeDoc.meta.title }}
-                                components={{ name: <span className="font-semibold" /> }}
-                            />
-                        </p>
                         <div className="mt-3 space-y-1">
                             {activeDoc.toc.map((entry) => {
                                 const selected = entry.id === activeHeading;

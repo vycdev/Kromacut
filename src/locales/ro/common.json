@@ -110,5 +110,8 @@
     "continue": "Vrei să continui?",
     "cancel": "Anulează",
     "buildAnyway": "Generează oricum"
+  },
+  "dialog": {
+    "close": "Închide"
   }
 }

@@ -46,7 +46,6 @@
         "crealityHi04MmNozzleAnd008Mm3": "Creality Hi、0.4 mmノズル、0.08 mmレイヤー。スライサー推定：5時間55分、パージとタワー込み72.10 g、フィラメント交換9回。",
         "finishedNarutoLayeredPrintWithYellowHairOrangeClothingAnd": "黄色い髪、オレンジの服、ラベンダーブルーの空を表現した完成済み「Naruto」積層印刷",
         "theCompletedOvernightPrintPhotographedByItsMakerLightingAnd": "制作者が撮影した、一晩で完成した印刷物です。照明やカメラ処理によって表示色が変わる場合があります。",
-        "openAnyPhotoAtFullSize": "写真を原寸で開けます。",
         "u1PrintNotes": "Snapmaker U1 での印刷メモ",
         "onBuildPlate": "ビルドプレート上の様子",
         "preparedImage": "印刷用の2D画像",
@@ -122,8 +121,6 @@
         "terms": "利用規約",
         "heroTitle": "ピクセルを<accent>印刷できるレイヤーに。</accent>",
         "creator": "制作：<name>{{creator}}</name>",
-        "photos_one": "写真{{count}}枚",
-        "photos_other": "写真{{count}}枚",
         "openPhoto": "{{title}} — {{kind}} {{index}}を原寸で開く",
         "originalArtwork": "元作品：<credit>{{title}}</credit>",
         "themeLabel": "テーマ：{{theme}}"
@@ -162,10 +159,8 @@
     "docs": {
         "label": "ドキュメント",
         "contents": "目次",
-        "description": "画像を印刷可能な色レイヤーに変換するためのユーザーガイド。",
         "currentHeadings": "現在の文書の見出し",
         "onThisPage": "このページの内容",
-        "headingsInside": "<name>{{title}}</name>の見出し。",
         "startHere": "はじめに",
         "printing": "3Dと印刷",
         "preparation": "2D画像の準備",
