@@ -260,24 +260,27 @@ export async function sampleNozzleSource(
     return { width: size.width, height: size.height, data: output, cropWidth, cropHeight };
 }
 
+/** Columns the nearest-seed transform handles at once, so its reads and writes run along rows. */
+const SEED_COLUMN_BLOCK = 16;
+
 /**
- * Exact squared Euclidean distance to the nearest seed on the pixel grid, with the index of
- * that seed. Ties go to the earlier seed, so results are deterministic.
+ * Index of the nearest seed on the pixel grid by exact Euclidean distance, ignoring what lies
+ * between. Ties go to the earlier seed, so results are deterministic. Needs at least one seed.
  */
 function nearestSeeds(width: number, height: number, seeds: Uint8Array) {
     const count = width * height;
-    const horizontal = new Float64Array(count).fill(Infinity);
-    const rowSeed = new Int32Array(count).fill(-1);
+    // Per row: squared distance to the nearest seed in the row, and that seed's index.
+    const horizontal = new Float64Array(count);
+    const rowSeed = new Int32Array(count);
     for (let y = 0; y < height; y++) {
         const row = y * width;
         let last = -1;
         for (let x = 0; x < width; x++) {
             if (seeds[row + x]) last = x;
-            if (last >= 0) {
-                horizontal[row + x] = (x - last) ** 2;
-                rowSeed[row + x] = row + last;
-            }
+            horizontal[row + x] = last >= 0 ? (x - last) ** 2 : Infinity;
+            rowSeed[row + x] = row + last;
         }
+        if (last < 0) continue;
         last = -1;
         for (let x = width - 1; x >= 0; x--) {
             if (seeds[row + x]) last = x;
@@ -288,23 +291,37 @@ function nearestSeeds(width: number, height: number, seeds: Uint8Array) {
         }
     }
 
-    const distance = new Float64Array(count).fill(Infinity);
-    const nearest = new Int32Array(count).fill(-1);
-    const values = new Float64Array(height);
+    // Per column: the row whose seed is nearest. Every column sees each row's nearest seed, so
+    // with any seed every pixel gets one. Columns go in blocks: each block is copied out row by
+    // row, solved column by column, and written back row by row.
+    const nearest = new Int32Array(count);
+    const block = new Float64Array(height * SEED_COLUMN_BLOCK);
+    const sites = new Int32Array(height * SEED_COLUMN_BLOCK);
     const locations = new Int32Array(height);
     const intersections = new Float64Array(height + 1);
-    for (let x = 0; x < width; x++) {
-        for (let y = 0; y < height; y++) values[y] = horizontal[y * width + x];
-        if (!buildDistanceEnvelope(values, locations, intersections, height)) continue;
-        let j = 0;
+    for (let left = 0; left < width; left += SEED_COLUMN_BLOCK) {
+        const columns = Math.min(SEED_COLUMN_BLOCK, width - left);
         for (let y = 0; y < height; y++) {
-            while (intersections[j + 1] < y) j++;
-            const site = locations[j];
-            distance[y * width + x] = (y - site) ** 2 + values[site];
-            nearest[y * width + x] = rowSeed[site * width + x];
+            const row = y * width + left;
+            for (let k = 0; k < columns; k++) block[k * height + y] = horizontal[row + k];
+        }
+        for (let k = 0; k < columns; k++) {
+            const column = block.subarray(k * height, (k + 1) * height);
+            buildDistanceEnvelope(column, locations, intersections, height);
+            let j = 0;
+            for (let y = 0; y < height; y++) {
+                while (intersections[j + 1] < y) j++;
+                sites[k * height + y] = locations[j];
+            }
+        }
+        for (let y = 0; y < height; y++) {
+            const row = y * width + left;
+            for (let k = 0; k < columns; k++) {
+                nearest[row + k] = rowSeed[sites[k * height + y] * width + left + k];
+            }
         }
     }
-    return { distance, nearest };
+    return nearest;
 }
 
 interface NozzleAppearance {
@@ -316,77 +333,348 @@ interface NozzleAppearance {
 /** Isolated narrow regions are drawn at this share of their alpha in the estimate. */
 export const NOZZLE_ISOLATED_ALPHA = 0.35;
 
-/** 8-connected islands of visible pixels, whatever their color; -1 for transparency. */
-function visibleIslands(width: number, height: number, source: Uint8ClampedArray) {
+// Per-pixel state while cores are checked for a clear path. Pending and the two clear states
+// come first, so `state <= ISOLATED_CLEAR` is "may lead to a core".
+const PENDING = 0;
+const CLEAR_PATH = 1;
+/** Isolated pixels with a clear path: a path may cross them, but they never give a color. */
+const ISOLATED_CLEAR = 2;
+const NO_PATH = 3;
+const VISITING = 4;
+const QUEUED = 5;
+/** Transparent pixels, and isolated pixels without a path: they never take a color. */
+const BLOCKED = 6;
+/** `stepsToward` results at or above this are a pending step to settle first, plus this. */
+const WAIT = 8;
+
+/** Masks for one RGBA pixel read as a 32-bit word, on this platform's byte order. */
+const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+const RGB_MASK = LITTLE_ENDIAN ? 0x00ffffff : 0xffffff00;
+const ALPHA_MASK = LITTLE_ENDIAN ? 0xff000000 : 0x000000ff;
+
+/** The RGBA pixels as 32-bit words, sharing memory when the buffer is aligned. */
+function pixelWords(source: Uint8ClampedArray, count: number): Uint32Array {
+    if (source.byteOffset % 4 === 0)
+        return new Uint32Array(source.buffer, source.byteOffset, count);
+    return new Uint32Array(source.slice().buffer, 0, count);
+}
+
+/**
+ * Whether `pixel`, at column `x`, has a clear path to its nearest core `core` (at column
+ * `coreX`, `dy` rows away in sign): CLEAR_PATH when a neighbor one step closer to the core (the
+ * diagonal, then the two straight steps) has one to a core of the same color, NO_PATH when none
+ * can, else WAIT plus the first such neighbor that is still pending.
+ */
+function stepsToward(
+    state: Uint8Array,
+    nearest: Int32Array,
+    words: Uint32Array,
+    width: number,
+    pixel: number,
+    x: number,
+    core: number,
+    coreX: number,
+    dy: number
+): number {
+    const dx = coreX > x ? 1 : coreX < x ? -1 : 0;
+    let waiting = -1;
+    for (let k = 0; k < 3; k++) {
+        const step = k === 0 ? pixel + dy * width + dx : k === 1 ? pixel + dx : pixel + dy * width;
+        const stepState = state[step];
+        if (stepState <= ISOLATED_CLEAR) {
+            const stepCore = nearest[step];
+            if (stepCore === core || ((words[stepCore] ^ words[core]) & RGB_MASK) === 0) {
+                if (stepState !== PENDING) return CLEAR_PATH;
+                if (waiting < 0) waiting = step;
+            }
+        }
+        // A straight step toward the core is the only step.
+        if (dx === 0 || dy === 0) break;
+    }
+    return waiting < 0 ? NO_PATH : WAIT + waiting;
+}
+
+/** How many bytes of a 0/1 mask are set, four at a time where the buffer allows it. */
+function countSet(mask: Uint8Array): number {
+    let total = 0;
+    let start = 0;
+    if (mask.byteOffset % 4 === 0) {
+        const words = new Uint32Array(mask.buffer, mask.byteOffset, mask.length >> 2);
+        // Each byte is 0 or 1, so the four bytes add up in the top byte of the product.
+        for (let i = 0; i < words.length; i++) total += Math.imul(words[i], 0x01010101) >>> 24;
+        start = words.length << 2;
+    }
+    for (let i = start; i < mask.length; i++) total += mask[i];
+    return total;
+}
+
+/** A copy of `list` with twice the room. */
+function grown(list: Int32Array): Int32Array {
+    const copy = new Int32Array(list.length * 2);
+    copy.set(list);
+    return copy;
+}
+
+/**
+ * The state a settled pixel keeps. An isolated pixel never takes a color nor gives one, but a
+ * clear path may cross it.
+ */
+function settledState(result: number, category: number): number {
+    if (category !== NOZZLE_NARROW_ISOLATED) return result;
+    return result === NO_PATH ? BLOCKED : ISOLATED_CLEAR;
+}
+
+/** Queues `next` with `core` when it still has no path; returns the new queue length. */
+function reach(
+    state: Uint8Array,
+    nearest: Int32Array,
+    queue: Int32Array,
+    queueColumns: Int32Array,
+    end: number,
+    next: number,
+    core: number,
+    column: number
+): number {
+    if (state[next] !== NO_PATH) return end;
+    state[next] = QUEUED;
+    nearest[next] = core;
+    queue[end] = next;
+    queueColumns[end] = column;
+    return end + 1;
+}
+
+/**
+ * Keeps each pixel's straight-line nearest core (from `nearestSeeds`) only where a path of
+ * visible pixels leads to it, so a color never jumps across transparency, even when both sides
+ * of a gap join up elsewhere (#310). Where that path is clear, the straight-line nearest core
+ * is also the nearest one by walking. Every other pixel takes its color the way "Merged" does:
+ * breadth first over visible, 8-connected pixels, each taking the core of the neighbor that
+ * reaches it first (edges before corners; the first wave picks the nearest core among its
+ * neighbors with a path). Edits `nearest` in place, with -1 where no core is reachable (the
+ * caller keeps the source color there).
+ *
+ * A pixel has a clear path when one of its neighbors one step closer to its core (the diagonal
+ * and the two straight steps toward it) is a core of the same color or has a clear path to
+ * one. Each such step is strictly closer to the neighbor's own core too, so this never loops.
+ * Isolated pixels keep their own color, so they never take or give a color, but a clear path
+ * may cross them, as it may cross any visible pixel.
+ *
+ * Linear in the pixel count. One backward raster pass settles the pixels whose core is down,
+ * or right in the same row: their steps come earlier in the pass. The rest, and the few whose
+ * step was still pending, are settled depth first in raster order, which settles most of them
+ * at once. The breadth-first walk visits each pixel without a path once.
+ */
+function keepReachableCores(
+    width: number,
+    height: number,
+    source: Uint8ClampedArray,
+    cores: Uint8Array,
+    coreCount: number,
+    categories: Uint8Array,
+    nearest: Int32Array
+) {
     const count = width * height;
-    const islands = new Int32Array(count).fill(-1);
-    const queue = new Int32Array(count);
-    let islandCount = 0;
-    for (let start = 0; start < count; start++) {
-        if (source[start * 4 + 3] === 0 || islands[start] >= 0) continue;
-        const id = islandCount++;
-        islands[start] = id;
-        let head = 0;
-        let tail = 1;
-        queue[0] = start;
-        while (head < tail) {
-            const pixel = queue[head++];
-            const x = pixel % width;
-            const y = (pixel - x) / width;
-            for (let dy = -1; dy <= 1; dy++) {
-                const ny = y + dy;
-                if (ny < 0 || ny >= height) continue;
-                for (let dx = -1; dx <= 1; dx++) {
-                    const nx = x + dx;
-                    if (nx < 0 || nx >= width) continue;
-                    const next = ny * width + nx;
-                    if (islands[next] >= 0 || source[next * 4 + 3] === 0) continue;
-                    islands[next] = id;
-                    queue[tail++] = next;
+    // Cores have a clear path; the pass below marks transparent pixels as blocked.
+    const state = new Uint8Array(cores);
+    const words = pixelWords(source, count);
+    // Painted pixels without a path, and with one (cores included).
+    let unreached = 0;
+    let givers = coreCount;
+    // Pixels left for the depth-first walk, in reverse raster order.
+    let waiting = new Int32Array(256);
+    let waitingCount = 0;
+    for (let y = height - 1, i = count - 1; y >= 0; y--) {
+        const row = y * width;
+        const next = row + width;
+        for (let x = width - 1; x >= 0; x--, i--) {
+            if ((words[i] & ALPHA_MASK) === 0) {
+                state[i] = BLOCKED;
+                continue;
+            }
+            if (state[i] !== PENDING) continue;
+            const core = nearest[i];
+            // A core up or to the left: its steps come later in this pass, so it waits too.
+            if (core < i) {
+                if (waitingCount === waiting.length) waiting = grown(waiting);
+                waiting[waitingCount++] = i;
+                continue;
+            }
+            const sameRow = core < next;
+            const result = stepsToward(
+                state,
+                nearest,
+                words,
+                width,
+                i,
+                x,
+                core,
+                sameRow ? core - row : core % width,
+                sameRow ? 0 : 1
+            );
+            if (result >= WAIT) {
+                if (waitingCount === waiting.length) waiting = grown(waiting);
+                waiting[waitingCount++] = i;
+                continue;
+            }
+            const settled = settledState(result, categories[i]);
+            state[i] = settled;
+            if (settled === NO_PATH) unreached++;
+            else if (settled === CLEAR_PATH) givers++;
+        }
+    }
+    if (waitingCount > 0) {
+        // Depth first, in raster order (the list is in reverse), so pixels whose core is up or
+        // to the left mostly find their steps settled. A pixel waits on the stack until the
+        // step it depends on is settled.
+        let stack = new Int32Array(1024);
+        for (let w = waitingCount - 1; w >= 0; w--) {
+            const start = waiting[w];
+            if (state[start] !== PENDING) continue;
+            state[start] = VISITING;
+            stack[0] = start;
+            let top = 1;
+            while (top > 0) {
+                const pixel = stack[top - 1];
+                const x = pixel % width;
+                const row = pixel - x;
+                const core = nearest[pixel];
+                const coreX = core % width;
+                const dy = core < row ? -1 : core < row + width ? 0 : 1;
+                const result = stepsToward(state, nearest, words, width, pixel, x, core, coreX, dy);
+                if (result >= WAIT) {
+                    const step = result - WAIT;
+                    state[step] = VISITING;
+                    if (top === stack.length) stack = grown(stack);
+                    stack[top++] = step;
+                    continue;
+                }
+                top--;
+                const settled = settledState(result, categories[pixel]);
+                state[pixel] = settled;
+                if (settled === NO_PATH) unreached++;
+                else if (settled === CLEAR_PATH) givers++;
+            }
+        }
+    }
+    if (unreached === 0) return;
+
+    // Painted pixels without a path take a core from a neighbor, breadth first.
+    const last = width - 1;
+    const below = height - 1;
+    // Neighbor offsets, edges before corners, as in "Merged".
+    const offsets = new Int32Array([
+        -width,
+        -1,
+        1,
+        width,
+        -width - 1,
+        -width + 1,
+        width - 1,
+        width + 1,
+    ]);
+    const columns = new Int32Array([0, -1, 1, 0, -1, 1, -1, 1]);
+    const rows = [-1, 0, 0, 1, -1, -1, 1, 1];
+    /** Bit k set when neighbor k of a pixel at (x, y) is inside the image. */
+    const insideMask = (x: number, y: number) => {
+        let mask = 0;
+        for (let k = 0; k < 8; k++) {
+            const nx = x + columns[k];
+            const ny = y + rows[k];
+            if (nx >= 0 && ny >= 0 && nx <= last && ny <= below) mask |= 1 << k;
+        }
+        return mask;
+    };
+    const queue = new Int32Array(unreached);
+    // The column of each queued pixel, so the walk never divides.
+    const queueColumns = new Int32Array(unreached);
+    let end = 0;
+    // The first wave: pixels without a path next to one with a path, found from whichever
+    // side is smaller.
+    const fromTakers = unreached <= givers;
+    for (let y = 0, i = 0; y < height; y++) {
+        const edgeRow = y === 0 || y === below;
+        for (let x = 0; x < width; x++, i++) {
+            const pixelState = state[i];
+            if (fromTakers ? pixelState !== NO_PATH : pixelState !== CLEAR_PATH) continue;
+            const mask = edgeRow || x === 0 || x === last ? insideMask(x, y) : 0xff;
+            for (let k = 0; k < 8; k++) {
+                if ((mask & (1 << k)) === 0) continue;
+                const next = i + offsets[k];
+                if (fromTakers) {
+                    if (state[next] === CLEAR_PATH) {
+                        state[i] = QUEUED;
+                        queueColumns[end] = x;
+                        queue[end++] = i;
+                        break;
+                    }
+                } else if (state[next] === NO_PATH) {
+                    state[next] = QUEUED;
+                    queueColumns[end] = x + columns[k];
+                    queue[end++] = next;
                 }
             }
         }
     }
-    return { islands, islandCount };
-}
-
-/**
- * For every visible pixel, a core reached by walking over visible pixels only (8-connected,
- * breadth first), so a color never jumps across transparency. -1 where no core is reachable.
- */
-function connectedNearestCores(
-    width: number,
-    height: number,
-    source: Uint8ClampedArray,
-    cores: Uint8Array
-) {
-    const count = width * height;
-    const nearest = new Int32Array(count).fill(-1);
-    const queue = new Int32Array(count);
-    let tail = 0;
-    for (let i = 0; i < count; i++) {
-        if (!cores[i]) continue;
-        nearest[i] = i;
-        queue[tail++] = i;
-    }
-    for (let head = 0; head < tail; head++) {
-        const pixel = queue[head];
-        const x = pixel % width;
+    // Each picks the nearest core among its neighbors with a path.
+    for (let q = 0; q < end; q++) {
+        const pixel = queue[q];
+        const x = queueColumns[q];
         const y = (pixel - x) / width;
-        for (let dy = -1; dy <= 1; dy++) {
-            const ny = y + dy;
-            if (ny < 0 || ny >= height) continue;
-            for (let dx = -1; dx <= 1; dx++) {
-                const nx = x + dx;
-                if (nx < 0 || nx >= width) continue;
-                const next = ny * width + nx;
-                if (nearest[next] >= 0 || source[next * 4 + 3] === 0) continue;
-                nearest[next] = nearest[pixel];
-                queue[tail++] = next;
+        const mask = x === 0 || y === 0 || x === last || y === below ? insideMask(x, y) : 0xff;
+        let best = -1;
+        let bestDistance = Infinity;
+        for (let k = 0; k < 8; k++) {
+            if ((mask & (1 << k)) === 0) continue;
+            const next = pixel + offsets[k];
+            if (state[next] !== CLEAR_PATH) continue;
+            const core = nearest[next];
+            if (core === best) continue;
+            const coreX = core % width;
+            const distance = (coreX - x) ** 2 + ((core - coreX) / width - y) ** 2;
+            if (distance < bestDistance || (distance === bestDistance && core < best)) {
+                best = core;
+                bestDistance = distance;
             }
         }
+        nearest[pixel] = best;
     }
-    return nearest;
+    // Then breadth first: each pixel takes the core of the queued neighbor that reaches it.
+    for (let head = 0; head < end; head++) {
+        const pixel = queue[head];
+        const core = nearest[pixel];
+        const x = queueColumns[head];
+        if (x > 0 && x < last && pixel >= width && pixel < count - width) {
+            const up = pixel - width;
+            const down = pixel + width;
+            end = reach(state, nearest, queue, queueColumns, end, up, core, x);
+            end = reach(state, nearest, queue, queueColumns, end, pixel - 1, core, x - 1);
+            end = reach(state, nearest, queue, queueColumns, end, pixel + 1, core, x + 1);
+            end = reach(state, nearest, queue, queueColumns, end, down, core, x);
+            end = reach(state, nearest, queue, queueColumns, end, up - 1, core, x - 1);
+            end = reach(state, nearest, queue, queueColumns, end, up + 1, core, x + 1);
+            end = reach(state, nearest, queue, queueColumns, end, down - 1, core, x - 1);
+            end = reach(state, nearest, queue, queueColumns, end, down + 1, core, x + 1);
+            continue;
+        }
+        const mask = insideMask(x, (pixel - x) / width);
+        for (let k = 0; k < 8; k++) {
+            if ((mask & (1 << k)) === 0) continue;
+            end = reach(
+                state,
+                nearest,
+                queue,
+                queueColumns,
+                end,
+                pixel + offsets[k],
+                core,
+                x + columns[k]
+            );
+        }
+    }
+    // Only pixels with no visible path to any core are left.
+    if (end < unreached) {
+        for (let i = 0; i < count; i++) if (state[i] === NO_PATH) nearest[i] = -1;
+    }
 }
 
 /**
@@ -394,9 +682,9 @@ function connectedNearestCores(
  * line inside their exact-color region, on the same half-pixel lattice the "Too narrow" view
  * uses (symmetric closed-cell mask, see `printableCorePixels`), so a region
  * keeps its color here exactly when it is not flagged there. Every other visible pixel takes
- * the color of its nearest core in the same visible island: regions narrower than the line lose
- * their color to wider neighbors and corners round off, but a color never jumps across
- * transparency. Isolated narrow regions (no wider color next to them) keep their color and are
+ * the color of its nearest core, reached over visible pixels only (see `keepReachableCores`):
+ * regions narrower than the line lose their color to wider neighbors and corners round off,
+ * but a color never jumps across transparency. Isolated narrow regions (no wider color next to them) keep their color and are
  * faded, as they may print thin, broken or not at all. Alpha (except that fade), the silhouette
  * and the source palette are kept. With no core at all the source is returned unchanged and
  * `coreCount` is 0, so callers can say no estimate is available.
@@ -428,8 +716,7 @@ export function estimateNozzleAppearance(
     const count = width * height;
     const coreMask =
         cores ?? printableCorePixels(source, width, height, lineWidthMm / pixelSizeMm, true);
-    let coreCount = 0;
-    for (let i = 0; i < count; i++) coreCount += coreMask[i];
+    const coreCount = countSet(coreMask);
     const data = new Uint8ClampedArray(source);
     if (coreCount === 0) return { data, changedPixelCount: 0, coreCount };
     const categories =
@@ -443,35 +730,26 @@ export function estimateNozzleAppearance(
             coreMask,
         }).changeMask;
 
-    const { nearest } = nearestSeeds(width, height, coreMask);
-    const { islands } = visibleIslands(width, height, source);
-    let connected: Int32Array | undefined;
+    const nearest = nearestSeeds(width, height, coreMask);
+    keepReachableCores(width, height, source, coreMask, coreCount, categories, nearest);
     let changedPixelCount = 0;
+    const words = pixelWords(source, count);
+    const output = pixelWords(data, count);
     for (let i = 0; i < count; i++) {
-        const to = i * 4;
-        if (source[to + 3] === 0) continue;
+        const word = words[i];
+        if ((word & ALPHA_MASK) === 0) continue;
         if (categories[i] === NOZZLE_NARROW_ISOLATED) {
-            data[to + 3] = Math.max(1, Math.round(source[to + 3] * NOZZLE_ISOLATED_ALPHA));
+            const at = i * 4 + 3;
+            data[at] = Math.max(1, Math.round(source[at] * NOZZLE_ISOLATED_ALPHA));
             changedPixelCount++;
             continue;
         }
-        let core = nearest[i];
-        if (islands[core] !== islands[i]) {
-            connected ??= connectedNearestCores(width, height, source, coreMask);
-            core = connected[i];
-            if (core < 0) continue;
-        }
-        const from = core * 4;
-        if (
-            source[to] !== source[from] ||
-            source[to + 1] !== source[from + 1] ||
-            source[to + 2] !== source[from + 2]
-        ) {
-            changedPixelCount++;
-            data[to] = source[from];
-            data[to + 1] = source[from + 1];
-            data[to + 2] = source[from + 2];
-        }
+        const core = nearest[i];
+        if (core < 0) continue;
+        const coreWord = words[core];
+        if (((word ^ coreWord) & RGB_MASK) === 0) continue;
+        changedPixelCount++;
+        output[i] = (coreWord & RGB_MASK) | (word & ALPHA_MASK);
     }
     return { data, changedPixelCount, coreCount };
 }
