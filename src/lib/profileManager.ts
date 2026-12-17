@@ -501,6 +501,7 @@ export function importProfiles(
         imported: [],
         resolved: [],
         skipped: [],
+        rejected: [],
         overwritten: [],
         renamed: [],
     };
@@ -515,7 +516,7 @@ export function importProfiles(
 
         // Thousands of filaments would stall Auto-paint; projects keep the same limit.
         if (raw.filaments.length > MAX_IMPORTED_PROFILE_FILAMENTS) {
-            result.skipped.push(`${raw.name} (too many filaments)`);
+            result.rejected!.push(`${raw.name} (too many filaments)`);
             continue;
         }
 
@@ -525,7 +526,7 @@ export function importProfiles(
             isUsableImportedFilament
         );
         if (raw.filaments.length > 0 && validFilaments.length === 0) {
-            result.skipped.push(`${raw.name} (no usable filaments)`);
+            result.rejected!.push(`${raw.name} (no usable filaments)`);
             continue;
         }
 
@@ -575,10 +576,20 @@ export function importProfiles(
                 (!newerRecord || newerRecordsEqual(newerProfileRecords.get(saved), newerRecord))
         );
         if (newerRecord && result.imported.includes(profile)) {
+            // Keep the newer build's unknown fields, but only for the filaments accepted here.
+            const accepted = new Set(validFilaments.map((filament) => filament.id));
             newerProfileRecords.set(profile, {
                 ...structuredClone(newerRecord),
                 id: profile.id,
                 name: profile.name,
+                filaments: structuredClone(
+                    raw.filaments.filter(
+                        (filament) =>
+                            isRecord(filament) &&
+                            typeof filament.id === 'string' &&
+                            accepted.has(filament.id)
+                    )
+                ),
             });
         }
     }

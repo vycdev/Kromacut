@@ -161,6 +161,7 @@
         "imported": "已导入 {{count}} 项",
         "overwritten": "已覆盖 {{count}} 项",
         "skipped": "已跳过 {{count}} 项（重复）",
+        "rejected": "{{count}} 项未导入（过大或无法读取）",
         "renamed": "已重命名 {{count}} 项"
     },
     "separation": {

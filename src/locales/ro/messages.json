@@ -225,6 +225,7 @@
     "imported": "{{count}} importate",
     "overwritten": "{{count}} suprascrise",
     "skipped": "{{count}} omise (duplicate)",
+    "rejected": "{{count}} neimportate (prea mari sau ilizibile)",
     "renamed": "{{count}} redenumite"
   },
   "instructions": {

@@ -211,6 +211,11 @@ test('@smoke a browser without WebGL explains why the 3D preview is missing', as
     await expect(failure).toContainText(
         "This browser couldn't start WebGL. Turn on hardware acceleration, or try another browser."
     );
+    // Build has no scene to build into; it must not leave the starting overlay up.
+    await chooseManualPaint(page);
+    await page.getByTestId('build-3d-model').click();
+    await expect(page.getByRole('progressbar')).toHaveCount(0);
+    await expect(page.getByTestId('build-3d-model')).toBeEnabled();
 });
 
 test('@smoke an app chunk that fails to load shows Reload instead of a blank page', async ({

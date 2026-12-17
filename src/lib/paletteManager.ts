@@ -421,6 +421,29 @@ function paletteContentEqual(a: CustomPalette, b: CustomPalette): boolean {
     return na.length === nb.length && na.every((v, i) => v === nb[i]);
 }
 
+const KNOWN_PALETTE_FIELDS = new Set([
+    'id',
+    'name',
+    'version',
+    'colors',
+    'disabledColors',
+    'colorNames',
+    'supplier',
+    'createdAt',
+    'updatedAt',
+]);
+
+/** The fields of a palette this build does not know, as stable JSON. */
+function unknownPaletteFields(palette: CustomPalette): string {
+    const record = palette as unknown as Record<string, unknown>;
+    return JSON.stringify(
+        Object.keys(record)
+            .filter((key) => !KNOWN_PALETTE_FIELDS.has(key))
+            .sort()
+            .map((key) => [key, record[key]])
+    );
+}
+
 interface ImportPaletteResult extends ImportSummary<CustomPalette> {
     palettes: CustomPalette[];
 }
@@ -444,6 +467,7 @@ export function importCustomPalettes(
         imported: [],
         resolved: [],
         skipped: [],
+        rejected: [],
         overwritten: [],
         renamed: [],
     };
@@ -453,7 +477,7 @@ export function importCustomPalettes(
         // Projects and undo history keep at most this many; a larger palette would freeze the
         // editor and drop out of saved projects.
         if (raw.colors.length > MAX_IMPORTED_PALETTE_COLORS) {
-            result.skipped.push(`${raw.name} (too many colors)`);
+            result.rejected!.push(`${raw.name} (too many colors)`);
             continue;
         }
 
@@ -495,7 +519,17 @@ export function importCustomPalettes(
             updatedAt: now,
         });
 
-        mergeImport(result.palettes, result, palette, paletteContentEqual);
+        // A newer palette matches a saved one only when the fields this build cannot read match too.
+        mergeImport(
+            result.palettes,
+            result,
+            palette,
+            newer
+                ? (saved, incoming) =>
+                      paletteContentEqual(saved, incoming) &&
+                      unknownPaletteFields(saved) === unknownPaletteFields(incoming)
+                : paletteContentEqual
+        );
     }
 
     return result;

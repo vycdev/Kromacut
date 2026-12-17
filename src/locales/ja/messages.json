@@ -161,6 +161,7 @@
         "imported": "{{count}} 件を読み込み",
         "overwritten": "{{count}} 件を上書き",
         "skipped": "{{count}} 件をスキップ（重複）",
+        "rejected": "{{count}} 件を読み込めませんでした（大きすぎるか読み取れません）",
         "renamed": "{{count}} 件を改名"
     },
     "separation": {

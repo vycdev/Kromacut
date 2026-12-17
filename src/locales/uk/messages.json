@@ -225,6 +225,7 @@
     "imported": "Імпортовано: {{count}}",
     "overwritten": "Перезаписано: {{count}}",
     "skipped": "Пропущено (дублікати): {{count}}",
+    "rejected": "Не імпортовано (завеликі або нечитабельні): {{count}}",
     "renamed": "Перейменовано: {{count}}"
   },
   "instructions": {

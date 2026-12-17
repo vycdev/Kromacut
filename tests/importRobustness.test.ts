@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import JSZip from 'jszip';
 import { toHex6 } from '../src/lib/colorUtils.ts';
+import { importSummaryMessage } from '../src/lib/importSummary.ts';
+import { messageCode } from '../src/lib/messageCode.ts';
 import { kromacutDataFileKind } from '../src/lib/imageFile.ts';
 import { importCustomPalettes, MAX_IMPORTED_PALETTE_COLORS } from '../src/lib/paletteManager.ts';
 import {
+    buildProfileExportSnapshot,
     importProfiles,
     MAX_IMPORTED_PROFILE_FILAMENTS,
     type AutoPaintProfile,
@@ -55,7 +58,8 @@ test('a profile with no usable filaments is skipped, not imported empty', () => 
         [profile([filament('a', 'banana'), { id: 'b', color: '#fff', td: '0.5' }])]
     );
     assert.equal(result.imported.length, 0);
-    assert.deepEqual(result.skipped, ['File (no usable filaments)']);
+    assert.deepEqual(result.skipped, []);
+    assert.deepEqual(result.rejected, ['File (no usable filaments)']);
 
     // A profile saved without filaments still round-trips.
     const empty = importProfiles([], [profile([])]);
@@ -68,7 +72,7 @@ test('a profile with more filaments than projects keep is skipped', () => {
     );
     const result = importProfiles([], [profile(many)]);
     assert.equal(result.imported.length, 0);
-    assert.deepEqual(result.skipped, ['File (too many filaments)']);
+    assert.deepEqual(result.rejected, ['File (too many filaments)']);
     assert.equal(
         importProfiles([], [profile(many.slice(0, MAX_IMPORTED_PROFILE_FILAMENTS))]).imported
             .length,
@@ -80,7 +84,12 @@ test('a palette larger than projects keep is skipped', () => {
     const colors = Array.from({ length: MAX_IMPORTED_PALETTE_COLORS + 1 }, () => '#123456');
     const result = importCustomPalettes([], [{ name: 'Huge', colors } as unknown as CustomPalette]);
     assert.equal(result.imported.length, 0);
-    assert.deepEqual(result.skipped, ['Huge (too many colors)']);
+    assert.deepEqual(result.rejected, ['Huge (too many colors)']);
+    // The summary says they were not imported, not that they were duplicates.
+    assert.deepEqual(importSummaryMessage(result, messageCode('messages:palettes.none')), {
+        list: [messageCode('messages:import.rejected', { count: 1 })],
+        separator: ', ',
+    });
 });
 
 test("a newer build's palette keeps the fields this build cannot read", () => {
@@ -155,4 +164,55 @@ test('Kromacut data files are told apart from images by extension', () => {
     assert.equal(kromacutDataFileKind('swatches.kpal'), 'palette');
     assert.equal(kromacutDataFileKind('photo.png'), null);
     assert.equal(kromacutDataFileKind('kproj'), null);
+});
+
+test("a newer build's profile keeps unknown fields only for the filaments it accepted", () => {
+    const result = importProfiles(
+        [],
+        [
+            profile([{ ...filament('ok'), later: 1 }, filament('fruit', 'banana')], {
+                version: 99,
+                laterField: true,
+            }),
+        ]
+    );
+    const imported = result.imported[0];
+    const exported = buildProfileExportSnapshot(imported, imported.filaments, false) as unknown as {
+        laterField?: boolean;
+        filaments: Array<{ id: string; later?: number }>;
+    };
+    assert.equal(exported.laterField, true);
+    assert.deepEqual(
+        exported.filaments.map((f) => [f.id, f.later]),
+        [['ok', 1]]
+    );
+});
+
+test('a newer palette is not merged into a saved one that lacks its newer fields', () => {
+    const saved = importCustomPalettes(
+        [],
+        [{ id: 'old', name: 'Same', version: 2, colors: ['#112233'] } as unknown as CustomPalette]
+    ).palettes;
+    const result = importCustomPalettes(saved, [
+        {
+            id: 'new',
+            name: 'Same',
+            version: 3,
+            colors: ['#112233'],
+            colorTd: [0.4],
+        } as unknown as CustomPalette,
+    ]);
+    assert.equal(result.imported.length, 1);
+    assert.deepEqual((result.imported[0] as CustomPalette & { colorTd?: number[] }).colorTd, [0.4]);
+    // The same newer palette again is a duplicate.
+    const again = importCustomPalettes(result.palettes, [
+        {
+            id: 'again',
+            name: 'Same',
+            version: 3,
+            colors: ['#112233'],
+            colorTd: [0.4],
+        } as unknown as CustomPalette,
+    ]);
+    assert.equal(again.imported.length, 0);
 });

@@ -161,6 +161,7 @@
         "imported": "{{count}} आयात किए गए",
         "overwritten": "{{count}} ओवरराइट किए गए",
         "skipped": "{{count}} छोड़े गए (दोहराव)",
+        "rejected": "{{count}} आयात नहीं हुए (बहुत बड़े या पढ़ने योग्य नहीं)",
         "renamed": "{{count}} के नाम बदले गए"
     },
     "proof": {

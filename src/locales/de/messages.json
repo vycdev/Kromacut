@@ -225,6 +225,7 @@
     "imported": "{{count}} importiert",
     "overwritten": "{{count}} überschrieben",
     "skipped": "{{count}} übersprungen (Duplikate)",
+    "rejected": "{{count}} nicht importiert (zu groß oder unlesbar)",
     "renamed": "{{count}} umbenannt"
   },
   "instructions": {
