@@ -237,7 +237,7 @@ test('@smoke Auto-paint analysis and Palette Proof read the shared profiled pixe
             );
         });
     expect(pixels.sort()).toEqual([...colors].sort());
-    await preview.getByRole('button', { name: 'Close', exact: true }).click();
+    await preview.getByRole('button', { name: 'Close', exact: true }).first().click();
     await page.getByRole('button', { name: 'Calibrate', exact: true }).click();
     const dialog = page.getByRole('alertdialog');
     await dialog.getByRole('tab', { name: 'Palette Proof' }).click();

@@ -481,7 +481,7 @@ export default function ThresholdPanel({
                             {t(session.busy ? 'threshold.applying' : 'threshold.apply')}
                         </Button>
                     </AlertDialogFooter>
-                    <CornerClose kind="alert" />
+                    <CornerClose onClick={close} />
                 </AlertDialogContent>
             </AlertDialog>
         </>

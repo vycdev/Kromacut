@@ -150,7 +150,7 @@ test('@smoke band colors keep their order, so inverted maps work, and added band
     await dialog.getByRole('spinbutton', { name: 'Number of colors' }).press('Enter');
     await expect(dialog.getByLabel('Color 1', { exact: true })).toHaveValue('#000000');
     await expect(dialog.getByLabel('Color 2', { exact: true })).toHaveValue('#808080');
-    await expect(dialog.getByLabel('Color 3', { exact: true })).toHaveValue('#FFFFFF');
+    await expect(dialog.getByLabel('Color 3', { exact: true })).toHaveValue('#ffffff');
 });
 
 const bandColors = (dialog: Locator) =>
@@ -290,7 +290,7 @@ test('@smoke an unreduced image starts the editor from a black, gray and white r
     await expect(dialog.getByRole('spinbutton', { name: 'Number of colors' })).toHaveValue('3');
     await expect(dialog.getByLabel('Color 1', { exact: true })).toHaveValue('#000000');
     await expect(dialog.getByLabel('Color 2', { exact: true })).toHaveValue('#808080');
-    await expect(dialog.getByLabel('Color 3', { exact: true })).toHaveValue('#FFFFFF');
+    await expect(dialog.getByLabel('Color 3', { exact: true })).toHaveValue('#ffffff');
 });
 
 type ApplyHold = {

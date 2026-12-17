@@ -262,8 +262,9 @@ interface ReadoutProps {
 /** The hex, share, and pixel count of the hovered or focused color. */
 export const SwatchReadout: React.FC<ReadoutProps> = ({ shown, locale }) => {
     const { t } = useTranslation('workspace');
-    // Nothing until a color is hovered or focused; the card keeps no standing hint.
-    if (!shown) return null;
+    // Empty until a color is hovered or focused: no standing hint, but the line keeps its
+    // height so the controls below don't move while focus passes over them.
+    if (!shown) return <p className="min-h-4" data-testid="swatch-readout" aria-hidden="true" />;
     const { swatch: s, share } = shown;
     const text =
         s.a === 0

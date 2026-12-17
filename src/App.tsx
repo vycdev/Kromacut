@@ -1649,7 +1649,7 @@ function App(): React.ReactElement | null {
                                 {t('app.buildAnyway')}
                             </AlertDialogAction>
                         </AlertDialogFooter>
-                        <CornerClose kind="alert" />
+                        <CornerClose onClick={cancelBuild} />
                     </AlertDialogContent>
                 </AlertDialog>
 

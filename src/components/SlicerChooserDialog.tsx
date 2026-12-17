@@ -253,7 +253,7 @@ export function SlicerChooserDialog({
                         {saveOnly ? t('slicerChooser.save') : t('slicerChooser.open')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
-                <CornerClose kind="alert" onClick={onCancel} />
+                <CornerClose onClick={onCancel} />
             </AlertDialogContent>
         </AlertDialog>
     );

@@ -60,7 +60,7 @@ export function UnsavedProjectDialog({ busy, canSave, onSave, onDiscard, onCance
                         {t('project.unsavedSave')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
-                <CornerClose kind="alert" onClick={onCancel} disabled={busy} />
+                <CornerClose onClick={onCancel} disabled={busy} />
             </AlertDialogContent>
         </AlertDialog>
     );

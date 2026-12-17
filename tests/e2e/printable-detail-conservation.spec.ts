@@ -69,7 +69,7 @@ async function resultPixels(page: Page) {
     const pixels = await canvas.evaluate((element: HTMLCanvasElement) =>
         Array.from(element.getContext('2d')!.getImageData(0, 0, 64, 64).data)
     );
-    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
     return pixels;
 }
 

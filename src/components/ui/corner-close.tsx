@@ -1,18 +1,16 @@
-import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 
-interface CornerCloseProps {
+type CornerCloseProps =
+    /** Inside a Radix Dialog: closes it like its Close button. */
+    | { kind: 'dialog'; onClick?: never; disabled?: boolean }
     /**
-     * Which dialog it closes: an AlertDialog closes like its Cancel button, a Dialog like
-     * its Close; a plain one (a native <dialog>) only runs onClick.
+     * Anywhere else: runs onClick. An AlertDialog passes its own close handler, because its
+     * Cancel primitive would take the dialog's first focus from the footer Cancel button.
      */
-    kind: 'alert' | 'dialog' | 'plain';
-    onClick?: () => void;
-    disabled?: boolean;
-}
+    | { kind?: undefined; onClick: () => void; disabled?: boolean };
 
 /**
  * The ✕ in a dialog's top-right corner. It comes last in the dialog so the first focus
@@ -36,8 +34,9 @@ export function CornerClose({ kind, onClick, disabled }: CornerCloseProps) {
             <X className="h-4 w-4" />
         </Button>
     );
-    if (kind === 'alert')
-        return <AlertDialogPrimitive.Cancel asChild>{button}</AlertDialogPrimitive.Cancel>;
-    if (kind === 'dialog') return <DialogPrimitive.Close asChild>{button}</DialogPrimitive.Close>;
-    return button;
+    return kind === 'dialog' ? (
+        <DialogPrimitive.Close asChild>{button}</DialogPrimitive.Close>
+    ) : (
+        button
+    );
 }

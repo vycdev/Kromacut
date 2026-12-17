@@ -332,9 +332,12 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     );
     const previewToolbarZIndex = await page
         .getByTestId('preview-render-mode-trigger')
-        .evaluate((element) =>
-            Number.parseInt(getComputedStyle(element.parentElement!).zIndex, 10)
-        );
+        .evaluate((element) => {
+            // The first ancestor that sets a stacking order: the toolbar's positioned wrapper.
+            let node = element.parentElement;
+            while (node && getComputedStyle(node).zIndex === 'auto') node = node.parentElement;
+            return Number.parseInt(node ? getComputedStyle(node).zIndex : '', 10);
+        });
     expect(dialogZIndex).toBeGreaterThan(previewToolbarZIndex);
     expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)

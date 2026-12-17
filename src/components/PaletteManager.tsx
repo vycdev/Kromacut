@@ -396,7 +396,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                 : t('paletteManager.createPalette')}
                         </Button>
                     </AlertDialogFooter>
-                    <CornerClose kind="alert" />
+                    <CornerClose onClick={() => setDialogOpen(false)} />
                 </AlertDialogContent>
             </AlertDialog>
         </>

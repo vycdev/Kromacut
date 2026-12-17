@@ -219,7 +219,7 @@ export default function PrintableFeaturePreview({
                 <AlertDialogFooter>
                     <AlertDialogCancel>{t('printableFeaturePreview.close')}</AlertDialogCancel>
                 </AlertDialogFooter>
-                <CornerClose kind="alert" />
+                <CornerClose onClick={() => setOpen(false)} />
             </AlertDialogContent>
         </AlertDialog>
     );

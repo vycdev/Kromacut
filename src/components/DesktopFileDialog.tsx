@@ -58,7 +58,7 @@ export function DesktopFileDialog({ name, onDismiss, onConfirm }: Props) {
                         </AlertDialogAction>
                     )}
                 </AlertDialogFooter>
-                <CornerClose kind="alert" onClick={onDismiss} />
+                <CornerClose onClick={onDismiss} />
             </AlertDialogContent>
         </AlertDialog>
     );

@@ -115,7 +115,10 @@ const FilamentRow = React.memo(function FilamentRow({
     // A click elsewhere closes the TD popover without pulling focus back to the chip.
     const convertInteractedOutsideRef = useRef(false);
     const [inputFocused, setInputFocused] = useState(false);
-    const editing = inputFocused || colorOpen || convertOpen || localColor !== filament.color;
+    // The status menu counts too: Remove lives there, so removing a row mid-edit ends the
+    // edit by unmounting it rather than by a blur when the menu opens.
+    const editing =
+        inputFocused || colorOpen || convertOpen || menuOpen || localColor !== filament.color;
 
     // OS opens do not blur the active input. Hold them until drafts are committed,
     // including color changes still waiting for the debounced parent update.

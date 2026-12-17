@@ -155,7 +155,7 @@ export default function ProjectControls({
                             {t('project.open')}
                         </Button>
                     </div>
-                    <CornerClose kind="plain" disabled={busy} onClick={() => setPending(null)} />
+                    <CornerClose disabled={busy} onClick={() => setPending(null)} />
                 </dialog>
             )}
         </section>
