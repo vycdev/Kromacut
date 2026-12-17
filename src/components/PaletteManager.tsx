@@ -292,7 +292,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                             <PopoverContent className="w-auto p-3" align="start">
                                                 <HexColorPickerBody
                                                     title={t('paletteManager.pickColor2')}
-                                                    color={color}
+                                                    color={color.toLowerCase()}
                                                     pickerColor={
                                                         isValidHex(color) ? color : '#000000'
                                                     }

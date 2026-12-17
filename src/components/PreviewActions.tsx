@@ -698,8 +698,8 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             className={
                 placement === 'inline'
                     ? 'relative z-40 ml-auto flex flex-wrap justify-end gap-2'
-                    : `absolute top-4 right-4 flex flex-wrap justify-end gap-2 z-40${
-                          mode === '2d' ? ' max-sm:inset-x-0 max-sm:top-0' : ''
+                    : `absolute top-4 right-4 max-w-[calc(100%-2rem)] flex flex-wrap justify-end gap-2 z-40${
+                          mode === '2d' ? ' max-sm:inset-x-0 max-sm:top-0 max-sm:max-w-none' : ''
                       }`
             }
             inert={inert}
@@ -707,9 +707,10 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             {toolbarGroups.length > 0 && (
                 <div
                     data-testid="preview-toolbar"
-                    className={`flex items-center gap-0.5 rounded-lg border border-border bg-card/95 p-1 shadow-md backdrop-blur-sm${
+                    // A pane narrower than the bar scrolls it sideways instead of clipping buttons.
+                    className={`flex min-w-0 max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-card/95 p-1 shadow-md backdrop-blur-sm${
                         placement === 'overlay' && mode === '2d'
-                            ? ' max-sm:w-full max-sm:min-w-0 max-sm:overflow-x-auto max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:px-3 max-sm:py-2 max-sm:shadow-none'
+                            ? ' max-sm:w-full max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:px-3 max-sm:py-2 max-sm:shadow-none'
                             : ''
                     }`}
                 >
