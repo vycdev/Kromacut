@@ -8,7 +8,14 @@ import {
     meshXml,
     type IndexedMesh as Mesh,
 } from './calibration3mf.ts';
-import { modelSettingsObjectXml, modelSettingsXml, modelStartTag, plateXml } from './package3mf.ts';
+import {
+    modelSettingsObjectXml,
+    modelSettingsXml,
+    modelStartTag,
+    platePlacement,
+    plateXml,
+    translationTransform,
+} from './package3mf.ts';
 import { randomUuid } from './uuid.ts';
 import { yieldToEventLoop } from './yield.ts';
 
@@ -240,13 +247,20 @@ export async function generateStackMatrix3mf(
     }
     const parentId = partIds.length + 2;
     objects.push(calibrationAssembly(parentId, 'Kromacut Stack Matrix', partIds));
+    // The board is centered on the origin; slicers keep project positions, so move it onto the plate.
+    const placement = platePlacement({
+        minX: -size.width / 2,
+        maxX: size.width / 2,
+        minY: -size.height / 2,
+        maxY: size.height / 2,
+    });
     const materials = record.filaments.map((f) => materialXml(f.name, f.color)).join('');
     const model =
         `<?xml version="1.0" encoding="UTF-8"?>\n` +
         modelStartTag() +
         `<metadata name="BambuStudio:3mfVersion">1</metadata>` +
         `<resources><basematerials id="1">${materials}</basematerials>${objects.join('')}</resources>` +
-        `<build p:UUID="${randomUuid()}"><item objectid="${parentId}" p:UUID="${randomUuid()}"/></build>` +
+        `<build p:UUID="${randomUuid()}"><item objectid="${parentId}" p:UUID="${randomUuid()}" transform="${translationTransform(placement.x, placement.y)}"/></build>` +
         `</model>`;
     const modelSettings = modelSettingsXml(
         modelSettingsObjectXml(parentId, 'Kromacut Stack Matrix', undefined, partSettings.join('')),

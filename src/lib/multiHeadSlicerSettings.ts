@@ -46,12 +46,21 @@ export function applyMultiHeadProjectSettings(
     // printer, but every other per-extruder array we omit stays at its length-1
     // default — and both project load (Tab::switch_excluder → extruder_type[k]) and
     // slicing index those by extruder id 1..N-1, hitting a std::vector::operator[]
-    // out-of-bounds abort. We emit the full per-extruder key set
-    // (PrintConfigDef::m_extruder_option_keys + nozzle_volume_type) at length N.
-    // Values are generic 0.4 mm direct-drive defaults — the print itself is governed
-    // by the user's selected printer profile; these only need to be present and the
-    // right length. Serialization matches Orca's profile JSON: enums as labels, bools
-    // as "1"/"0", points as "0x0".
+    // out-of-bounds abort. We emit the per-extruder key set
+    // (PrintConfigDef::m_extruder_option_keys) at length N. Values are generic 0.4 mm
+    // direct-drive defaults — the print itself is governed by the user's selected
+    // printer profile; these only need to be present and the right length.
+    // Serialization matches Orca's profile JSON: enums as labels, bools as "1"/"0",
+    // points as "0x0".
+    //
+    // nozzle_type and nozzle_volume_type are left out: their form differs between
+    // slicers, and a value one of them can't read stops the import with a "values
+    // have been replaced" dialog. Snapmaker Orca 2.4 (the U1's slicer) spells
+    // nozzle_volume_type "standard"/"high_flow" where OrcaSlicer spells it
+    // "Standard"/"High Flow", and OrcaSlicer 2.3 reads nozzle_type as one value, not a
+    // list. Without them each slicer uses its own default (Snapmaker Orca writes a
+    // single "standard" for the U1; OrcaSlicer 2.5 pads nozzle_volume_type from
+    // default_nozzle_volume_type below), and all three load and slice the file.
     const perExtruderDefaults: Record<string, string> = {
         // floats / percents
         min_layer_height: '0.08',
@@ -73,14 +82,12 @@ export function applyMultiHeadProjectSettings(
         retract_length_toolchange: '2',
         retract_restart_extra_toolchange: '0',
         retraction_distances_when_cut: '18',
-        // enums (label form). extruder_type[k] / nozzle_volume_type[k] are what the
-        // GUI's switch_excluder() indexes at load time, so these are essential.
+        // enums (label form). extruder_type[k] is what OrcaSlicer's switch_excluder()
+        // indexes at load time.
         extruder_type: 'Direct Drive',
         default_nozzle_volume_type: 'Standard',
-        nozzle_volume_type: 'Standard',
         z_hop_types: 'Auto Lift',
         retract_lift_enforce: 'All Surfaces',
-        nozzle_type: 'undefine',
         // ints
         nozzle_flush_dataset: '0',
         // bools

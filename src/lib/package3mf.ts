@@ -40,6 +40,59 @@ export function baseProjectSettings(
     return settings;
 }
 
+/**
+ * Where a model's XY center lands on the plate, in mm. Slicers keep a project's build
+ * positions instead of arranging it, so a model left at the origin can sit outside a
+ * plate whose printable area starts above 0 (the Snapmaker U1's starts at 0.5, 1).
+ * 110 is the assemble view's position; it lies on any common plate.
+ */
+const PLATE_CENTER_MM = 110;
+/** Gap to the plate origin for a model too large to center at {@link PLATE_CENTER_MM}. */
+const PLATE_MARGIN_MM = 10;
+
+/** XY extent of a model, in mm. */
+export interface PlateBounds {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+}
+
+/** Bounds that grow as points are added; empty until the first point. */
+export function emptyPlateBounds(): PlateBounds {
+    return { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+}
+
+export function addPlatePoint(bounds: PlateBounds, x: number, y: number): void {
+    if (x < bounds.minX) bounds.minX = x;
+    if (x > bounds.maxX) bounds.maxX = x;
+    if (y < bounds.minY) bounds.minY = y;
+    if (y > bounds.maxY) bounds.maxY = y;
+}
+
+function plateAxisOffset(min: number, max: number): number {
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return 0;
+    const center = Math.max(PLATE_CENTER_MM, (max - min) / 2 + PLATE_MARGIN_MM);
+    return Number((center - (min + max) / 2).toFixed(4));
+}
+
+/**
+ * Build-item translation that puts the model on the plate: its XY center at
+ * {@link PLATE_CENTER_MM}, or its corner {@link PLATE_MARGIN_MM} from the origin when it
+ * is too large for that. Z is unchanged, so layer heights stay on the print grid.
+ */
+export function platePlacement(bounds: PlateBounds): { x: number; y: number } {
+    return {
+        x: plateAxisOffset(bounds.minX, bounds.maxX),
+        y: plateAxisOffset(bounds.minY, bounds.maxY),
+    };
+}
+
+/** A 3MF `transform` attribute value that only translates. */
+export function translationTransform(x: number, y: number, z = 0): string {
+    return `1 0 0 0 1 0 0 0 1 ${x} ${y} ${z}`;
+}
+
 const expand = (value: string, count: number): string[] => Array(count).fill(value);
 
 /**
