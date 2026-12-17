@@ -49,9 +49,12 @@ test('@smoke the empty Auto-paint list downloads a community profile', async ({ 
     await open3D(page);
     const empty = page.getByTestId('autopaint-empty-state');
     await expect(empty).toContainText('No filaments added');
-    // Without filaments nothing has failed yet: the build waits for filaments, quietly.
+    // Without filaments nothing has failed yet: the build button offers to add them instead.
     await expect(page.getByTestId('build-3d-model')).toHaveText('Add filaments to build');
-    await expect(page.getByTestId('build-3d-model')).toBeDisabled();
+    await page.getByTestId('build-3d-model').click();
+    await expect(page.getByTestId('community-profiles-dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('community-profiles-dialog')).toHaveCount(0);
     await expect(page.getByTestId('print-instructions-pending')).toBeVisible();
     await expect(page.getByText(/did not produce a valid stack/)).toHaveCount(0);
     // Nothing is built, so there is no model to recolor.
@@ -100,6 +103,24 @@ test('@smoke a downloaded Snapmaker U1 profile uses its measured stacks and keep
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText('Downloaded Snapmaker U1 · SnapSpeed PLA.')).toBeVisible();
     await expect(page.getByPlaceholder('Name', { exact: true })).toHaveCount(4);
+
+    // Measured HDs show at the field's 0.01 step. Tabbing through one keeps the exact value
+    // and its calibration.
+    const whiteHd = page.getByTestId('filament-hd-input').first();
+    await expect(whiteHd).toHaveValue('0.75');
+    await expect(page.getByTestId('filament-status-chip').first()).toHaveText('Fair');
+    await whiteHd.focus();
+    await whiteHd.press('Tab');
+    await expect(whiteHd).toHaveValue('0.75');
+    await expect(page.getByTestId('filament-status-chip').first()).toHaveText('Fair');
+    await expect
+        .poll(() =>
+            page.evaluate(
+                (key) => JSON.parse(localStorage.getItem(key) ?? '{}').filaments?.[0]?.td,
+                AUTOPAINT_KEY
+            )
+        )
+        .toBe(0.7522667613405599);
 
     // The matrices were measured at 0.08 mm layers.
     const height = page.getByRole('textbox', { name: 'Layer height (mm)', exact: true });
