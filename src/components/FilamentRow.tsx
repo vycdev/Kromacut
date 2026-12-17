@@ -23,6 +23,12 @@ import {
 const HD_MIN = MIN_HIDING_DISTANCE;
 const HD_MAX = 2;
 
+/**
+ * The HD as the field shows it, rounded to the field's 0.01 step. A measured or downloaded HD keeps
+ * its full precision until someone types a different value.
+ */
+const hdText = (hd: number) => String(Math.round(hd * 100) / 100);
+
 interface FilamentRowProps {
     filament: Filament;
     onUpdate: (id: string, updates: Partial<Omit<Filament, 'id'>>) => void;
@@ -74,7 +80,7 @@ const FilamentRow = React.memo(function FilamentRow({
 }: FilamentRowProps) {
     const { t } = useTranslation('printing');
     // Local state for the input value to allow free typing
-    const [localTd, setLocalTd] = useState<string>(filament.td.toString());
+    const [localTd, setLocalTd] = useState<string>(hdText(filament.td));
     // Local state for color to allow smooth dragging without frequent parent updates
     const [localColor, setLocalColor] = useState<string>(filament.color);
     // Local state for name — auto-generates from color when no custom name is set
@@ -136,7 +142,7 @@ const FilamentRow = React.memo(function FilamentRow({
 
     // Sync local TD state if prop changes externally
     useEffect(() => {
-        setLocalTd(filament.td.toString());
+        setLocalTd(hdText(filament.td));
     }, [filament.td]);
 
     // Sync local color state if prop changes externally
@@ -191,11 +197,17 @@ const FilamentRow = React.memo(function FilamentRow({
 
     const handleBlur = () => {
         let val = parseFloat(localTd);
+        const shown = hdText(filament.td);
         if (isNaN(val)) {
-            setLocalTd(filament.td.toString());
+            setLocalTd(shown);
             return;
         }
         val = Math.min(HD_MAX, Math.max(HD_MIN, val));
+        // Leaving the field unchanged keeps the stored HD and its calibration.
+        if (val === Number(shown)) {
+            setLocalTd(shown);
+            return;
+        }
         onUpdate(filament.id, { td: val, calibration: undefined });
         setLocalTd(val.toString());
     };
@@ -469,7 +481,7 @@ const FilamentRow = React.memo(function FilamentRow({
                                             onSelect={() => {
                                                 const estimated =
                                                     estimateHidingDistanceFromColor(localColor);
-                                                setLocalTd(estimated.toString());
+                                                setLocalTd(hdText(estimated));
                                                 onUpdate(filament.id, {
                                                     td: estimated,
                                                     calibration: undefined,
