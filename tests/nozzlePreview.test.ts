@@ -17,6 +17,7 @@ import {
     type NozzlePixelReader,
 } from '../src/lib/nozzlePreview.ts';
 import { DEFAULT_EFFECTIVE_LINE_WIDTH } from '../src/lib/printSettingsStorage.ts';
+import { printableCorePixels, simulatePrintableFeatures } from '../src/lib/printableFeatures.ts';
 import type { NozzlePreviewResult, NozzleSourceImage } from '../src/types/imageEditing.ts';
 import { loadViteModule } from './helpers/viteModule.ts';
 
@@ -467,5 +468,359 @@ test('a narrow line takes the color of the wider region it touches, not one acro
     for (let y = 0; y < 40; y++) {
         const at = (y * 61 + 21) * 4;
         assert.deepEqual([...result.appearance.subarray(at, at + 4)], [...GREEN]);
+    }
+});
+
+const YELLOW: Rgba = [240, 220, 30, 255];
+
+/** One character per pixel: `.` is transparent, otherwise the first letter of its color. */
+function picture(rows: string[]) {
+    const colors: Record<string, Rgba> = { R: RED, B: BLUE, G: GREEN, Y: YELLOW, '.': CLEAR };
+    const width = rows[0].length;
+    return {
+        width,
+        height: rows.length,
+        data: image(width, rows.length, (x, y) => colors[rows[y][x]]),
+    };
+}
+
+function asPicture(width: number, height: number, data: Uint8ClampedArray) {
+    const names = new Map(
+        [RED, BLUE, GREEN, YELLOW].map((c, i) => [c.slice(0, 3).join(), 'RBGY'[i]])
+    );
+    const rows: string[] = [];
+    for (let y = 0; y < height; y++) {
+        let row = '';
+        for (let x = 0; x < width; x++) {
+            const at = (y * width + x) * 4;
+            row +=
+                data[at + 3] === 0
+                    ? '.'
+                    : (names.get([...data.subarray(at, at + 3)].join()) ?? '?');
+        }
+        rows.push(row);
+    }
+    return rows;
+}
+
+/**
+ * Every pixel the estimate recolors must be joined to a pixel that already had that color by an
+ * 8-connected path of visible pixels that all show that color: no color crosses transparency.
+ */
+function assertNoColorCrossesTransparency(
+    width: number,
+    height: number,
+    input: Uint8ClampedArray,
+    output: Uint8ClampedArray
+) {
+    const rgb = (data: Uint8ClampedArray, i: number) =>
+        (data[i * 4] << 16) | (data[i * 4 + 1] << 8) | data[i * 4 + 2];
+    const seen = new Uint8Array(width * height);
+    for (let start = 0; start < width * height; start++) {
+        if (seen[start] || input[start * 4 + 3] === 0) continue;
+        const color = rgb(output, start);
+        const queue = [start];
+        seen[start] = 1;
+        let rooted = false;
+        for (let head = 0; head < queue.length; head++) {
+            const pixel = queue[head];
+            if (rgb(input, pixel) === color) rooted = true;
+            const x = pixel % width;
+            const y = (pixel - x) / width;
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    const nx = x + dx;
+                    const ny = y + dy;
+                    if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+                    const next = ny * width + nx;
+                    if (seen[next] || input[next * 4 + 3] === 0 || rgb(output, next) !== color) {
+                        continue;
+                    }
+                    seen[next] = 1;
+                    queue.push(next);
+                }
+            }
+        }
+        assert.ok(
+            rooted,
+            `the color at (${start % width}, ${Math.floor(start / width)}) crossed transparency`
+        );
+    }
+}
+
+/** Runs the preview at 0.1 mm per pixel and a 0.42 mm line, the default coarse nozzle. */
+async function previewPicture(rows: string[], lineWidthMm = 0.42) {
+    const { width, height, data } = picture(rows);
+    const result = await computeNozzlePreview({
+        source: source(width, height, data),
+        printWidthMm: width * 0.1,
+        lineWidthMm,
+    });
+    assertNoColorCrossesTransparency(width, height, data, result.appearance);
+    return {
+        estimate: asPicture(width, height, result.appearance),
+        merged: asPicture(width, height, result.merged),
+    };
+}
+
+// #310: a wide red block and a 3 px blue line on either side of a 1 px transparent gap. The two
+// sides join below the gap, through green, so they are one visible island. The red cores are the
+// nearest in a straight line, but only green is reachable without crossing the gap.
+const U_SHAPE = [
+    ...Array<string>(10).fill('RRRRRRRR.BBBGGGGGGGGGGGG'),
+    ...Array<string>(6).fill('GGGGGGGGGGGGGGGGGGGGGGGG'),
+];
+
+test('#310: the estimate never takes a color across a transparent gap in a U shape', async () => {
+    const { estimate, merged } = await previewPicture(U_SHAPE);
+    const expected = [
+        ...Array<string>(10).fill('RRRRRRRR.GGGGGGGGGGGGGGG'),
+        ...Array<string>(6).fill('GGGGGGGGGGGGGGGGGGGGGGGG'),
+    ];
+    assert.deepEqual(estimate, expected);
+    assert.deepEqual(merged, expected, '"Merged" agrees');
+});
+
+test('#310: a diagonal gap keeps colors on their own side', async () => {
+    // The gap is a staircase two pixels thick, so no pixel touches the other side, not even at a
+    // corner. A gap one pixel thick on a diagonal does not separate pixels: they touch at corners.
+    const rows: string[] = [];
+    for (let y = 0; y < 28; y++) {
+        let row = '';
+        for (let x = 0; x < 40; x++) {
+            const d = x - y;
+            if (y >= 22) row += 'G';
+            else if (d < 6) row += 'R';
+            else if (d < 8) row += '.';
+            else if (d < 11) row += 'B';
+            else row += 'G';
+        }
+        rows.push(row);
+    }
+    const { estimate, merged } = await previewPicture(rows);
+    for (let y = 0; y < 22; y++) {
+        for (let x = 0; x < 40; x++) {
+            if (x - y >= 8) {
+                assert.notEqual(estimate[y][x], 'R', `(${x}, ${y}) took red across the gap`);
+                assert.notEqual(merged[y][x], 'R');
+            }
+        }
+    }
+});
+
+test('#310: gaps that run to the image edge, in either direction', async () => {
+    const turned = U_SHAPE[0].split('').map((_, x) => U_SHAPE.map((row) => row[x]).join(''));
+    for (const rows of [
+        turned,
+        [...U_SHAPE].reverse(),
+        turned.map((row) => [...row].reverse().join('')),
+    ]) {
+        const { estimate, merged } = await previewPicture(rows);
+        assert.equal(estimate.join('\n').includes('B'), false, 'the blue line is taken over');
+        assert.deepEqual(estimate, merged);
+    }
+});
+
+test('#310: a fully transparent hole inside the image is never crossed', async () => {
+    // A 1 px hole, enclosed on every side, between a wide red block and a blue line.
+    const rows = [
+        ...Array<string>(4).fill('GGGGGGGGGGGGGGGGGGGGGGGGGG'),
+        ...Array<string>(16).fill('GGRRRRRRRR.BBBGGGGGGGGGGGG'),
+        ...Array<string>(4).fill('GGGGGGGGGGGGGGGGGGGGGGGGGG'),
+    ];
+    const { estimate, merged } = await previewPicture(rows);
+    for (let y = 4; y < 20; y++) {
+        assert.equal(estimate[y].slice(11, 14), 'GGG', `row ${y}`);
+        assert.equal(merged[y].slice(11, 14), 'GGG');
+    }
+});
+
+test('#310: several gaps side by side', async () => {
+    const rows = [
+        ...Array<string>(12).fill('RRRRRRRR.BBBYYYYYYYY.BBBGGGGGGGG.BBBRRRRRRRR'),
+        ...Array<string>(6).fill('GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG'),
+    ];
+    const { estimate, merged } = await previewPicture(rows);
+    // Each blue line takes the wide color on its own side of its gap. Near the green band at the
+    // bottom, green also reaches the lines by a visible path.
+    for (let y = 0; y < 9; y++) {
+        assert.equal(estimate[y], 'RRRRRRRR.YYYYYYYYYYY.GGGGGGGGGGG.RRRRRRRRRRR', `row ${y}`);
+        assert.equal(merged[y], estimate[y]);
+    }
+});
+
+test('#310: random images with transparency never carry a color across it', () => {
+    let seed = 310;
+    const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+    const palette = [RED, BLUE, GREEN, YELLOW, CLEAR];
+    for (let round = 0; round < 40; round++) {
+        const width = 24 + Math.floor(random() * 24);
+        const height = 24 + Math.floor(random() * 24);
+        // Blocks of random sizes, so there are wide regions, thin lines and gaps of all kinds.
+        const data = image(width, height, () => CLEAR);
+        for (let block = 0; block < 30; block++) {
+            const color = palette[Math.floor(random() * palette.length)];
+            const w = 1 + Math.floor(random() * (random() < 0.5 ? 3 : 14));
+            const h = 1 + Math.floor(random() * (random() < 0.5 ? 3 : 14));
+            const left = Math.floor(random() * width);
+            const top = Math.floor(random() * height);
+            for (let y = top; y < Math.min(height, top + h); y++) {
+                for (let x = left; x < Math.min(width, left + w); x++) {
+                    data.set(color, (y * width + x) * 4);
+                }
+            }
+        }
+        for (const lineWidthMm of [0.2, 0.42, 0.8]) {
+            const { data: output } = estimateNozzleAppearance(
+                width,
+                height,
+                data,
+                0.1,
+                lineWidthMm
+            );
+            assertNoColorCrossesTransparency(width, height, data, output);
+        }
+    }
+});
+
+/** Whether the 8-connected (Bresenham) line from one pixel to another crosses transparency. */
+function lineBlocked(data: Uint8ClampedArray, width: number, from: number, to: number) {
+    let x = from % width;
+    let y = Math.floor(from / width);
+    const toX = to % width;
+    const toY = Math.floor(to / width);
+    const spanX = Math.abs(toX - x);
+    const spanY = -Math.abs(toY - y);
+    let error = spanX + spanY;
+    while (x !== toX || y !== toY) {
+        const twice = 2 * error;
+        if (twice >= spanY) {
+            error += spanY;
+            x += x < toX ? 1 : -1;
+        }
+        if (twice <= spanX) {
+            error += spanX;
+            y += y < toY ? 1 : -1;
+        }
+        if (data[(y * width + x) * 4 + 3] === 0) return true;
+    }
+    return false;
+}
+
+/**
+ * Every painted pixel whose straight line to its nearest core (ties to the earlier core) crosses
+ * no transparency keeps that core's color, as before #310.
+ */
+function assertClearLinesKeepNearestCore(
+    width: number,
+    height: number,
+    data: Uint8ClampedArray,
+    lineWidthMm: number,
+    label: string
+) {
+    const cores = printableCorePixels(data, width, height, lineWidthMm / 0.1, true);
+    const { changeMask } = simulatePrintableFeatures({
+        width,
+        height,
+        data,
+        pixelSizeMm: 0.1,
+        lineWidthMm,
+        coreMask: cores,
+    });
+    const { data: output } = estimateNozzleAppearance(width, height, data, 0.1, lineWidthMm);
+    for (let pixel = 0; pixel < width * height; pixel++) {
+        if (data[pixel * 4 + 3] === 0 || changeMask[pixel] === NOZZLE_NARROW_ISOLATED) continue;
+        let best = -1;
+        let bestDistance = Infinity;
+        for (let core = 0; core < width * height; core++) {
+            if (!cores[core]) continue;
+            const distance =
+                ((core % width) - (pixel % width)) ** 2 +
+                (Math.floor(core / width) - Math.floor(pixel / width)) ** 2;
+            if (distance < bestDistance) {
+                best = core;
+                bestDistance = distance;
+            }
+        }
+        if (best < 0 || lineBlocked(data, width, pixel, best)) continue;
+        assert.deepEqual(
+            [...output.subarray(pixel * 4, pixel * 4 + 3)],
+            [...data.subarray(best * 4, best * 4 + 3)],
+            `${label}: pixel (${pixel % width}, ${Math.floor(pixel / width)})`
+        );
+    }
+}
+
+test("#310: transparency off the straight line never changes a pixel's nearest core", () => {
+    // A two-color checkerboard with three 2 × 2 blocks: at a 0.2 mm line only the blocks have
+    // cores. On the pixel grid the area nearest one block can be cut off by areas nearest the
+    // others, so a walk toward the core alone would reject pixels whose straight line is clear.
+    const width = 15;
+    const height = 9;
+    const blocks: [number, number, Rgba][] = [
+        [2, 3, RED],
+        [3, 1, GREEN],
+        [1, 7, YELLOW],
+    ];
+    // Without transparency, with a transparent corner, and with a transparent pixel inside the
+    // rectangle between (14, 8) and its core but off the line.
+    for (const hole of [-1, width - 1, 3 * width + 13]) {
+        const data = image(width, height, (x, y) => {
+            if (y * width + x === hole) return CLEAR;
+            for (const [right, bottom, color] of blocks) {
+                if (x >= right - 1 && x <= right && y >= bottom - 1 && y <= bottom) return color;
+            }
+            return (x + y) % 2 ? BLUE : [200, 200, 200, 255];
+        });
+        assertClearLinesKeepNearestCore(width, height, data, 0.2, `hole ${hole}`);
+    }
+    // The same fixture with a large striped region below it, cut off by a transparent row:
+    // many pixels there need a long straight-line walk, which must not change (14, 8).
+    {
+        const width = 30;
+        const height = 40;
+        const data = image(width, height, (x, y) => {
+            if (x < 15 && y < 9) {
+                if (y === 3 && x === 13) return CLEAR;
+                for (const [right, bottom, color] of blocks) {
+                    if (x >= right - 1 && x <= right && y >= bottom - 1 && y <= bottom) {
+                        return color;
+                    }
+                }
+                return (x + y) % 2 ? BLUE : [200, 200, 200, 255];
+            }
+            if (y < 23) return CLEAR;
+            if (x >= 28 && y >= 38) return [150, 60, 200, 255];
+            if (x < 2) return GREEN;
+            if (y === 37) return CLEAR;
+            return y % 2 ? YELLOW : BLUE;
+        });
+        assertClearLinesKeepNearestCore(width, height, data, 0.2, 'striped region');
+        const { data: output } = estimateNozzleAppearance(width, height, data, 0.1, 0.2);
+        const at = (8 * width + 14) * 4;
+        assert.deepEqual([...output.subarray(at, at + 3)], [...RED.slice(0, 3)]);
+    }
+    // Random blocks over a checkerboard, with scattered transparent pixels.
+    let seed = 3100;
+    const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+    for (let round = 0; round < 30; round++) {
+        const w = 20 + Math.floor(random() * 20);
+        const h = 20 + Math.floor(random() * 20);
+        const data = image(w, h, (x, y) => ((x + y) % 2 ? BLUE : [200, 200, 200, 255]));
+        for (let block = 0; block < 4; block++) {
+            const color = [RED, GREEN, YELLOW][block % 3];
+            const size = 2 + Math.floor(random() * 4);
+            const left = Math.floor(random() * (w - size));
+            const top = Math.floor(random() * (h - size));
+            for (let y = top; y < top + size; y++) {
+                for (let x = left; x < left + size; x++) data.set(color, (y * w + x) * 4);
+            }
+        }
+        for (let hole = 0; hole < 6; hole++) {
+            data.set(CLEAR, Math.floor(random() * w * h) * 4);
+        }
+        for (const lineWidthMm of [0.2, 0.3]) {
+            assertClearLinesKeepNearestCore(w, h, data, lineWidthMm, `round ${round}`);
+        }
     }
 });
