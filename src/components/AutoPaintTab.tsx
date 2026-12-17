@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { localizeDecimal } from '../lib/numberFormat';
+import { formatFixed, localizeDecimal } from '../lib/numberFormat';
 import type { TFunction } from 'i18next';
 import { translateMessage } from '../lib/runtimeMessages';
 import React from 'react';
@@ -543,13 +543,15 @@ function ColorSeparationSummary({
     report: ColorSeparationReport;
     onShowDetails?: () => void;
 }) {
-    const { t } = useTranslation('printing');
+    const { t, i18n } = useTranslation('printing');
     const kept = t('autoPaintTab.separationKept', {
         kept: report.uniquelyPreservedWithinThresholdCount,
         total: report.requestedColorCount,
     });
     const worst = Number.isFinite(report.maximumPreservedDeltaE)
-        ? t('autoPaintTab.separationWorst', { value: report.maximumPreservedDeltaE.toFixed(1) })
+        ? t('autoPaintTab.separationWorst', {
+              value: formatFixed(report.maximumPreservedDeltaE, 1, i18n.resolvedLanguage),
+          })
         : null;
     return (
         <div className="flex items-center justify-between gap-3 text-[11px]">
@@ -628,6 +630,9 @@ interface AutoPaintTabProps {
     /** What the chosen filler does in the built model. */
     fillerResult?: FillerResult;
     onShowSeparationDetails?: () => void;
+    /** Whether the Community profiles dialog is open; the build button opens it too. */
+    communityOpen: boolean;
+    onCommunityOpenChange: (open: boolean) => void;
 }
 
 /** The Auto-paint settings tab. It reads and changes the build settings through their store. */
@@ -651,6 +656,8 @@ export default function AutoPaintTab({
     multiHeadNotice,
     fillerResult,
     onShowSeparationDetails,
+    communityOpen,
+    onCommunityOpenChange: setCommunityOpen,
 }: AutoPaintTabProps) {
     const { settings, actions } = useBuildSettings();
     const {
@@ -808,7 +815,6 @@ export default function AutoPaintTab({
     );
     const exactBaseOrderIsLarge = exactBaseOrderCount >= 1_000_000 || filaments.length >= 9;
     const profileTriggerRef = React.useRef<HTMLButtonElement>(null);
-    const [communityOpen, setCommunityOpen] = React.useState(false);
     const handleCommunityDownload = React.useCallback(
         (entry: { meta: { kind: 'measured' | 'estimated' } }, text: string) =>
             importCommunityProfile(communityProfileFromFile(text), entry.meta.kind === 'estimated'),
@@ -1079,7 +1085,11 @@ export default function AutoPaintTab({
                                                 className="text-[10px] text-muted-foreground"
                                             >
                                                 {t('autoPaintTab.height', {
-                                                    height: autoPaintResult.totalHeight.toFixed(2),
+                                                    height: formatFixed(
+                                                        autoPaintResult.totalHeight,
+                                                        2,
+                                                        i18n.resolvedLanguage
+                                                    ),
                                                 })}
                                                 {autoPaintMaxHeight === undefined && (
                                                     <span className="ml-1 text-primary">
@@ -1091,8 +1101,10 @@ export default function AutoPaintTab({
                                                         autoPaintResult.autoHeight && (
                                                         <span className="ml-1 text-amber-600">
                                                             {t('autoPaintTab.compressedBelowAuto', {
-                                                                height: autoPaintResult.autoHeight.toFixed(
-                                                                    1
+                                                                height: formatFixed(
+                                                                    autoPaintResult.autoHeight,
+                                                                    1,
+                                                                    i18n.resolvedLanguage
                                                                 ),
                                                             })}
                                                         </span>
