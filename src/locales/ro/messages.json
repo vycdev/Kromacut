@@ -65,21 +65,22 @@
     "palette": "Paletă de culori",
     "project": "Proiect Kromacut",
     "noImage": "Nicio imagine disponibilă pentru descărcare",
-    "imageFailed": "Exportul imaginii a eșuat. Vezi consola pentru detalii.",
+    "imageFailed": "Exportul imaginii a eșuat. Încearcă din nou.",
     "modelNotReady": "Modelul 3D nu este încă pregătit",
-    "stlFailed": "Exportul STL a eșuat. Vezi consola pentru detalii.",
-    "threeMfFailed": "Exportul 3MF a eșuat. Vezi consola pentru detalii.",
+    "stlFailed": "Exportul STL a eșuat. Încearcă din nou sau descarcă 3MF în schimb.",
+    "threeMfFailed": "Exportul 3MF a eșuat. Încearcă din nou.",
     "slicerFailed": "3MF-ul nu a putut fi deschis în slicer. Folosește „Descarcă 3MF” pentru a-l salva.",
     "noMeshes": "Nicio geometrie de exportat",
     "noStlMeshes": "Nu s-au găsit geometrii de exportat",
-    "triangleLimit": "Exportul STL depășește limita de triunghiuri a formatului STL binar",
+    "triangleLimit": "Modelul are prea multe triunghiuri pentru STL.",
     "modelXml": "Nu s-a putut codifica XML-ul complet al modelului 3MF",
     "metadataFilename": "Nume invalid de fișier metadate 3MF: {{name}}",
     "metadataType": "Tip invalid de conținut metadate 3MF: {{type}}",
     "metadataReserved": "Nume rezervat de fișier metadate 3MF: {{name}}",
     "metadataDuplicate": "Nume duplicat de fișier metadate 3MF: {{name}}",
     "groupColorMissing": "Grupului de export „{{name}}” îi lipsește kromacutFilamentHex",
-    "groupColorsMixed": "Grupul de export „{{name}}” conține mai multe culori de filament"
+    "groupColorsMixed": "Grupul de export „{{name}}” conține mai multe culori de filament",
+    "stlTooDetailed": "Modelul este prea detaliat pentru STL. Micșorează imaginea sau numărul de culori."
   },
   "workers": {
     "autoPaintFailed": "Procesul de fundal al colorării automate a eșuat",
@@ -306,5 +307,8 @@
     "desktopDiagnostics": "Fișierele de diagnostic de colorare automată sunt disponibile în aplicația desktop",
     "noPreservedColors": "Nicio culoare a imaginii nu poate fi păstrată în limita ΔE {{limit}}. Mărește limita de potrivire unică, înălțimea maximă sau limita totală de repetări, adaugă un filament potrivit ori redu paleta 2D.",
     "incompleteSeparation": "Nu s-au putut păstra distinct toate cele {{requested}} culori în limita ΔE {{limit}}. Pot fi păstrate {{preserved}}; {{merged}} ar fi eliminate și combinate. Cel mai mare ΔE păstrat: {{error}}. Mărește limita de potrivire unică dacă accepți potriviri mai puțin exacte, mărește înălțimea maximă sau limita totală de repetări, adaugă un filament ori redu paleta 2D."
+  },
+  "errors": {
+    "outOfMemory": "Memorie insuficientă. Închide alte file sau folosește o imagine mai mică ori mai puține culori."
   }
 }

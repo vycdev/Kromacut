@@ -65,21 +65,22 @@
     "palette": "Farbpalette",
     "project": "Kromacut-Projekt",
     "noImage": "Kein Bild zum Herunterladen verfügbar",
-    "imageFailed": "Bildexport fehlgeschlagen. Details stehen in der Konsole.",
+    "imageFailed": "Bildexport fehlgeschlagen. Versuche es erneut.",
     "modelNotReady": "3D-Modell ist noch nicht bereit",
-    "stlFailed": "STL-Export fehlgeschlagen. Details stehen in der Konsole.",
-    "threeMfFailed": "3MF-Export fehlgeschlagen. Details stehen in der Konsole.",
+    "stlFailed": "STL-Export fehlgeschlagen. Versuche es erneut oder lade stattdessen 3MF herunter.",
+    "threeMfFailed": "3MF-Export fehlgeschlagen. Versuche es erneut.",
     "slicerFailed": "Die 3MF-Datei konnte nicht im Slicer geöffnet werden. Speichere sie stattdessen mit „3MF herunterladen“.",
     "noMeshes": "Keine Netze zum Exportieren",
     "noStlMeshes": "Keine Netze zum Exportieren gefunden",
-    "triangleLimit": "STL-Export überschreitet die Dreiecksgrenze des binären STL-Formats",
+    "triangleLimit": "Das Modell hat zu viele Dreiecke für STL.",
     "modelXml": "Vollständiges 3MF-Modell-XML konnte nicht kodiert werden",
     "metadataFilename": "Ungültiger 3MF-Metadaten-Dateiname: {{name}}",
     "metadataType": "Ungültiger 3MF-Metadaten-Inhaltstyp: {{type}}",
     "metadataReserved": "Reservierter 3MF-Metadaten-Dateiname: {{name}}",
     "metadataDuplicate": "Doppelter 3MF-Metadaten-Dateiname: {{name}}",
     "groupColorMissing": "Exportgruppe „{{name}}“ fehlt kromacutFilamentHex",
-    "groupColorsMixed": "Exportgruppe „{{name}}“ enthält mehrere Filamentfarben"
+    "groupColorsMixed": "Exportgruppe „{{name}}“ enthält mehrere Filamentfarben",
+    "stlTooDetailed": "Das Modell ist zu detailreich für STL. Verkleinere das Bild oder verringere die Anzahl der Farben."
   },
   "workers": {
     "autoPaintFailed": "Hintergrundprozess der Autofärbung fehlgeschlagen",
@@ -302,5 +303,8 @@
     "desktopDiagnostics": "Diagnosedateien der Autofärbung sind in der Desktop-App verfügbar",
     "noPreservedColors": "Keine Bildfarbe kann innerhalb ΔE {{limit}} erhalten werden. Erhöhe die Grenze für eindeutige Zuordnung, die maximale Höhe oder das Wiederholungslimit, füge ein passendes Filament hinzu oder reduziere die 2D-Palette.",
     "incompleteSeparation": "Nicht alle {{requested}} Bildfarben konnten innerhalb ΔE {{limit}} eindeutig erhalten werden. {{preserved}} können erhalten bleiben; {{merged}} würden entfernt und zusammengeführt. Größtes erhaltenes ΔE {{error}}. Erhöhe die Grenze für eindeutige Zuordnung, wenn weniger genaue Treffer akzeptabel sind, erhöhe die maximale Höhe oder das Wiederholungslimit, füge ein Filament hinzu oder reduziere die 2D-Palette."
+  },
+  "errors": {
+    "outOfMemory": "Nicht genug Arbeitsspeicher. Schließe andere Tabs oder nutze ein kleineres Bild oder weniger Farben."
   }
 }

@@ -97,7 +97,8 @@
         "resetPasses": "Reset passes",
         "deditherPasses": "Dedither passes",
         "applying": "Applying...",
-        "apply": "Apply"
+        "apply": "Apply",
+        "failed": "Dedither failed. Try again, or use a smaller image."
     },
     "imageResizePanel": {
         "resizeImage": "Resize image",
@@ -445,7 +446,7 @@
         "saved": "Project saved.",
         "opened": "Project opened. Rebuild 3D when needed.",
         "error": "Project could not be read or saved. Current session retained.",
-        "version": "This project version is unsupported.",
+        "version": "This project was saved by a newer Kromacut. Update Kromacut to open it.",
         "tooLarge": "Project exceeds size limits.",
         "replace": "Opening replaces this session. Save it first if you want to keep it.",
         "cancel": "Cancel",
@@ -453,7 +454,9 @@
         "unsavedDescription": "A new image starts a new project with its own undo history. Save the current project to keep its image, settings and undo steps.",
         "unsavedSave": "Save project…",
         "unsavedDiscard": "Don't save",
-        "unsavedCannotSave": "The project can't be saved right now, for example while cropping or while another image is being checked. Cancel to finish that first, or continue without saving."
+        "unsavedCannotSave": "The project can't be saved right now, for example while cropping, building the 3D model or checking another image. Cancel to finish that first, or continue without saving.",
+        "openError": "This file isn't a Kromacut project, or it is damaged. Your current session was kept.",
+        "imageTooLarge": "Projects hold images up to 16.7 megapixels, so this one can't be saved. Resize it first."
     },
     "nozzlePreview": {
         "title": "Nozzle size preview",

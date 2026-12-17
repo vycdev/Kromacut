@@ -97,7 +97,7 @@
     "checkingImage": "Se verifică imaginea…",
     "restoringImage": "Se restaurează ultima imagine…",
     "uploadImage": "Încarcă un fișier imagine",
-    "resizeFailed": "Redimensionarea imaginii a eșuat. Consultă consola pentru detalii.",
+    "resizeFailed": "Redimensionarea imaginii a eșuat. Încearcă din nou sau alege o dimensiune mai mică.",
     "imageImportFailed": "Imaginea nu a putut fi deschisă",
     "imageDecodeFailed": "„{{name}}” nu a putut fi citit ca imagine. Imaginea curentă a fost păstrată. Alege un fișier PNG, JPEG sau WebP valid.",
     "imageDecodeFailedNoImage": "„{{name}}” nu a putut fi citit ca imagine. Alege un fișier PNG, JPEG sau WebP valid.",
@@ -109,6 +109,16 @@
     "slowBuild": "Generarea modelului 3D poate fi lentă din următoarele motive:",
     "continue": "Vrei să continui?",
     "cancel": "Anulează",
-    "buildAnyway": "Generează oricum"
+    "buildAnyway": "Generează oricum",
+    "crashTitle": "Ceva nu a funcționat",
+    "crashBody": "Reîncarcă pentru a continua. Ultima imagine este restaurată când este posibil.",
+    "reload": "Reîncarcă",
+    "dataFileProject": "„{{name}}” este un proiect Kromacut. Folosește Deschide proiectul pentru a-l deschide.",
+    "dataFileProfile": "„{{name}}” este un profil de filamente. Folosește Importă profil din Colorare automată.",
+    "dataFilePalette": "„{{name}}” este o paletă de culori. Folosește Importă paletă pentru a o adăuga.",
+    "unsupportedFormat": "„{{name}}” este un fișier {{format}}, pe care acest browser nu îl poate deschide. Salvează-l ca PNG sau JPEG și încearcă din nou.",
+    "quantizeFailed": "Reducerea culorilor a eșuat. Încearcă din nou sau folosește o imagine mai mică.",
+    "nothingToPrint": "Nimic de imprimat",
+    "noVisiblePixels": "Această imagine este complet transparentă. Deschide o imagine cu pixeli vizibili."
   }
 }

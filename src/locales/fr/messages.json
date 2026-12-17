@@ -65,21 +65,22 @@
     "palette": "Palette de couleurs",
     "project": "Projet Kromacut",
     "noImage": "Aucune image à télécharger",
-    "imageFailed": "Échec de l’export de l’image. Consultez la console pour plus de détails.",
+    "imageFailed": "Échec de l’export de l’image. Réessayez.",
     "modelNotReady": "Le modèle 3D n’est pas encore prêt",
-    "stlFailed": "Échec de l’export STL. Consultez la console pour plus de détails.",
-    "threeMfFailed": "Échec de l’export 3MF. Consultez la console pour plus de détails.",
+    "stlFailed": "Échec de l’export STL. Réessayez ou téléchargez plutôt le 3MF.",
+    "threeMfFailed": "Échec de l’export 3MF. Réessayez.",
     "slicerFailed": "Impossible d’ouvrir le 3MF dans votre logiciel de découpe. Utilisez « Télécharger le 3MF » pour l’enregistrer.",
     "noMeshes": "Aucun maillage à exporter",
     "noStlMeshes": "Aucun maillage trouvé pour l’export",
-    "triangleLimit": "L’export STL dépasse la limite de triangles du format STL binaire",
+    "triangleLimit": "Le modèle contient trop de triangles pour le STL.",
     "modelXml": "Impossible d’encoder le XML complet du modèle 3MF",
     "metadataFilename": "Nom de fichier de métadonnées 3MF non valide : {{name}}",
     "metadataType": "Type de contenu des métadonnées 3MF non valide : {{type}}",
     "metadataReserved": "Nom de fichier de métadonnées 3MF réservé : {{name}}",
     "metadataDuplicate": "Nom de fichier de métadonnées 3MF en double : {{name}}",
     "groupColorMissing": "Le groupe d’export « {{name}} » ne contient pas kromacutFilamentHex",
-    "groupColorsMixed": "Le groupe d’export « {{name}} » contient plusieurs couleurs de filament"
+    "groupColorsMixed": "Le groupe d’export « {{name}} » contient plusieurs couleurs de filament",
+    "stlTooDetailed": "Le modèle est trop détaillé pour le STL. Réduisez la taille de l’image ou le nombre de couleurs."
   },
   "workers": {
     "autoPaintFailed": "Échec du processus de peinture automatique",
@@ -306,5 +307,8 @@
     "desktopDiagnostics": "Les fichiers de diagnostic de peinture automatique sont disponibles dans l’application de bureau",
     "noPreservedColors": "Aucune couleur de l’image ne peut être conservée dans la limite ΔE {{limit}}. Augmentez la limite de correspondance unique, la hauteur maximale ou la limite totale de répétitions, ajoutez un filament adapté ou réduisez la palette 2D.",
     "incompleteSeparation": "Impossible de conserver séparément les {{requested}} couleurs de l’image dans la limite ΔE {{limit}}. {{preserved}} peuvent être conservées ; {{merged}} seraient supprimées et fusionnées. Pire ΔE conservé : {{error}}. Augmentez la limite de correspondance unique si des correspondances moins précises sont acceptables, augmentez la hauteur maximale ou la limite totale de répétitions, ajoutez un filament ou réduisez la palette 2D."
+  },
+  "errors": {
+    "outOfMemory": "Mémoire insuffisante. Fermez d’autres onglets, ou utilisez une image plus petite ou moins de couleurs."
   }
 }

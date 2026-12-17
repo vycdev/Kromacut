@@ -14,6 +14,7 @@ import {
     errorFromWorker,
     errorMessage,
     MessageError,
+    OUT_OF_MEMORY_CODE,
     workerErrorFields,
 } from '../src/lib/messageError.ts';
 import type { MessageCode } from '../src/types/index.ts';
@@ -354,14 +355,22 @@ test('a fallback crash message carries its catalog code; browser text and error 
     });
 
     const browser = client.request((id) => ({ id, kind: 'job' }), { handle });
-    workers[1].crash('out of memory');
+    workers[1].crash('Uncaught TypeError: x is not a function');
     await assert.rejects(browser, (error) => {
-        assert.equal(errorMessage(error), 'out of memory');
+        assert.equal(errorMessage(error), 'Uncaught TypeError: x is not a function');
+        return true;
+    });
+
+    // Running out of memory shows one translated notice instead of the engine's text.
+    const memory = client.request((id) => ({ id, kind: 'job' }), { handle });
+    workers[2].crash('Uncaught RangeError: Array buffer allocation failed');
+    await assert.rejects(memory, (error) => {
+        assert.deepEqual(errorMessage(error), OUT_OF_MEMORY_CODE);
         return true;
     });
 
     const unreadable = client.request((id) => ({ id, kind: 'job' }), { handle });
-    workers[2].onmessageerror?.({} as MessageEvent);
+    workers[3].onmessageerror?.({} as MessageEvent);
     await assert.rejects(unreadable, (error) => {
         assert.deepEqual(errorMessage(error), unreadableCode);
         return true;
@@ -375,11 +384,11 @@ test('a fallback crash message carries its catalog code; browser text and error 
         },
     });
     const posted = structuredClone({
-        id: workers[3].lastId(),
+        id: workers[4].lastId(),
         type: 'error' as const,
         ...workerErrorFields(new MessageError('messages:matrix.pickCorners')),
     });
-    workers[3].reply(posted);
+    workers[4].reply(posted);
     await assert.rejects(replied, (error) => {
         assert.equal((error as Error).message, 'Pick all four Stack Matrix corner markers');
         assert.deepEqual(errorMessage(error), { key: 'messages:matrix.pickCorners' });

@@ -269,7 +269,10 @@
         "height": "Height: {{height}} mm",
         "startSegment": "Start: {{color}} ({{height}} mm)",
         "swapSegment": "Swap at layer {{layer}}: {{color}} ({{height}} mm)",
-        "topHeight": "Top ({{height}})"
+        "topHeight": "Top ({{height}})",
+        "previewUnavailable": "3D preview unavailable",
+        "webglUnavailable": "This browser couldn't start WebGL. Turn on hardware acceleration, or try another browser.",
+        "previewLost": "The browser stopped the 3D preview. Reload to restore it."
     },
     "printSettingsCard": {
         "3DPrintSettings": "3D print settings",

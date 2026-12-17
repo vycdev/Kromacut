@@ -65,21 +65,22 @@
         "palette": "调色板",
         "project": "Kromacut 项目",
         "noImage": "没有可下载的图像",
-        "imageFailed": "图像导出失败，请查看控制台了解详情。",
+        "imageFailed": "图像导出失败。请重试。",
         "modelNotReady": "3D 模型尚未准备好",
-        "stlFailed": "STL 导出失败，请查看控制台了解详情。",
-        "threeMfFailed": "3MF 导出失败，请查看控制台了解详情。",
+        "stlFailed": "STL 导出失败。请重试，或改为下载 3MF。",
+        "threeMfFailed": "3MF 导出失败。请重试。",
         "slicerFailed": "无法在切片软件中打开 3MF。请改用“下载 3MF”保存。",
         "noMeshes": "没有可导出的网格",
         "noStlMeshes": "未找到可导出的网格",
-        "triangleLimit": "STL 导出超出了二进制 STL 的三角面数量上限",
+        "triangleLimit": "模型的三角面过多，无法导出 STL。",
         "modelXml": "无法编码完整的 3MF 模型 XML",
         "metadataFilename": "无效的 3MF 元数据文件名：{{name}}",
         "metadataType": "无效的 3MF 元数据内容类型：{{type}}",
         "metadataReserved": "保留的 3MF 元数据文件名：{{name}}",
         "metadataDuplicate": "重复的 3MF 元数据文件名：{{name}}",
         "groupColorMissing": "导出组“{{name}}”缺少 kromacutFilamentHex",
-        "groupColorsMixed": "导出组“{{name}}”包含多种耗材颜色"
+        "groupColorsMixed": "导出组“{{name}}”包含多种耗材颜色",
+        "stlTooDetailed": "模型细节过多，无法导出 STL。请缩小图像尺寸或减少颜色数量。"
     },
     "workers": {
         "autoPaintFailed": "自动配色后台任务失败",
@@ -302,5 +303,8 @@
         "patchFoundation": "- {{id}}：基础层边缘，叠层前缀 {{prefix}}，{{role}}",
         "patchCell": "- {{id}}：矩阵单元格 {{cell}}，叠层前缀 {{prefix}}，{{role}}",
         "viewTop": "请在通常评价所用的照明下观察打印件顶面。"
+    },
+    "errors": {
+        "outOfMemory": "内存不足。请关闭其他标签页，或使用更小的图像或更少的颜色。"
     }
 }

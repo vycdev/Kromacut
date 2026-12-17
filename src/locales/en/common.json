@@ -97,7 +97,7 @@
         "checkingImage": "Checking image…",
         "restoringImage": "Restoring your last image…",
         "uploadImage": "Please upload an image file",
-        "resizeFailed": "Image resize failed. See console for details.",
+        "resizeFailed": "Image resize failed. Try again, or choose a smaller size.",
         "imageImportFailed": "Couldn't open image",
         "imageDecodeFailed": "“{{name}}” could not be read as an image. Your current image was kept. Choose a valid PNG, JPEG, or WebP file.",
         "imageDecodeFailedNoImage": "“{{name}}” could not be read as an image. Choose a valid PNG, JPEG, or WebP file.",
@@ -109,6 +109,16 @@
         "slowBuild": "Building the 3D model may be slow due to:",
         "continue": "Do you want to continue?",
         "cancel": "Cancel",
-        "buildAnyway": "Build anyway"
+        "buildAnyway": "Build anyway",
+        "crashTitle": "Something went wrong",
+        "crashBody": "Reload to continue. Your last image is restored when possible.",
+        "reload": "Reload",
+        "dataFileProject": "“{{name}}” is a Kromacut project. Use Open project to open it.",
+        "dataFileProfile": "“{{name}}” is a filament profile. Use Import profile in Auto-paint.",
+        "dataFilePalette": "“{{name}}” is a color palette. Use Import palette to add it.",
+        "unsupportedFormat": "“{{name}}” is a {{format}} file, which this browser can't open. Save it as PNG or JPEG and try again.",
+        "quantizeFailed": "Color reduction failed. Try again, or use a smaller image.",
+        "nothingToPrint": "Nothing to print",
+        "noVisiblePixels": "This image is fully transparent. Open an image with visible pixels."
     }
 }

@@ -65,21 +65,22 @@
     "palette": "Paleta de cores",
     "project": "Projeto Kromacut",
     "noImage": "Não há nenhuma imagem disponível para transferir",
-    "imageFailed": "A exportação da imagem falhou. Consulte a consola para obter detalhes.",
+    "imageFailed": "A exportação da imagem falhou. Tente novamente.",
     "modelNotReady": "O modelo 3D ainda não está pronto",
-    "stlFailed": "A exportação STL falhou. Consulte a consola para obter detalhes.",
-    "threeMfFailed": "A exportação 3MF falhou. Consulte a consola para obter detalhes.",
+    "stlFailed": "A exportação STL falhou. Tente novamente ou transfira antes o 3MF.",
+    "threeMfFailed": "A exportação 3MF falhou. Tente novamente.",
     "slicerFailed": "Não foi possível abrir o 3MF no laminador. Utilize «Transferir 3MF» para o guardar.",
     "noMeshes": "Sem malhas para exportar",
     "noStlMeshes": "Não foram encontradas malhas para exportar",
-    "triangleLimit": "A exportação STL excede o limite de triângulos do formato STL binário",
+    "triangleLimit": "O modelo tem demasiados triângulos para STL.",
     "modelXml": "Não foi possível codificar o XML completo do modelo 3MF",
     "metadataFilename": "Nome de ficheiro de metadados 3MF inválido: {{name}}",
     "metadataType": "Tipo de conteúdo de metadados 3MF inválido: {{type}}",
     "metadataReserved": "Nome de ficheiro de metadados 3MF reservado: {{name}}",
     "metadataDuplicate": "Nome de ficheiro de metadados 3MF duplicado: {{name}}",
     "groupColorMissing": "O grupo de exportação «{{name}}» não contém kromacutFilamentHex",
-    "groupColorsMixed": "O grupo de exportação «{{name}}» contém várias cores de filamento"
+    "groupColorsMixed": "O grupo de exportação «{{name}}» contém várias cores de filamento",
+    "stlTooDetailed": "O modelo é demasiado detalhado para STL. Reduza o tamanho da imagem ou o número de cores."
   },
   "workers": {
     "autoPaintFailed": "O processo de pintura automática falhou",
@@ -306,5 +307,8 @@
     "desktopDiagnostics": "Os ficheiros de diagnóstico de pintura automática estão disponíveis na aplicação de ambiente de trabalho",
     "noPreservedColors": "Não é possível preservar nenhuma cor da imagem dentro de ΔE {{limit}}. Aumente o limite de correspondência única, a altura máxima ou o limite total de repetições, adicione um filamento adequado ou reduza a paleta 2D.",
     "incompleteSeparation": "Não foi possível preservar de forma única as {{requested}} cores da imagem dentro de ΔE {{limit}}. É possível preservar {{preserved}}; {{merged}} seriam removidas e fundidas. Pior ΔE preservado: {{error}}. Aumente o limite de correspondência única se aceitar correspondências menos precisas, aumente a altura máxima ou o limite total de repetições, adicione um filamento ou reduza a paleta 2D."
+  },
+  "errors": {
+    "outOfMemory": "Memória insuficiente. Feche outros separadores ou use uma imagem mais pequena ou menos cores."
   }
 }

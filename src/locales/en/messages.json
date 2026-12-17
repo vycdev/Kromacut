@@ -65,21 +65,22 @@
         "palette": "Color palette",
         "project": "Kromacut project",
         "noImage": "No image available to download",
-        "imageFailed": "Image export failed. See console for details.",
+        "imageFailed": "Image export failed. Try again.",
         "modelNotReady": "3D model not ready yet",
-        "stlFailed": "STL export failed. See console for details.",
-        "threeMfFailed": "3MF export failed. See console for details.",
+        "stlFailed": "STL export failed. Try again, or download 3MF instead.",
+        "threeMfFailed": "3MF export failed. Try again.",
         "slicerFailed": "Could not open the 3MF in your slicer. Use Download 3MF to save it instead.",
         "noMeshes": "No meshes to export",
         "noStlMeshes": "No meshes found to export",
-        "triangleLimit": "STL export exceeds the binary STL triangle limit",
+        "triangleLimit": "The model has too many triangles for STL.",
         "modelXml": "Could not encode complete 3MF model XML",
         "metadataFilename": "Invalid 3MF metadata filename: {{name}}",
         "metadataType": "Invalid 3MF metadata content type: {{type}}",
         "metadataReserved": "Reserved 3MF metadata filename: {{name}}",
         "metadataDuplicate": "Duplicate 3MF metadata filename: {{name}}",
         "groupColorMissing": "Export group \"{{name}}\" is missing kromacutFilamentHex",
-        "groupColorsMixed": "Export group \"{{name}}\" contains multiple filament colors"
+        "groupColorsMixed": "Export group \"{{name}}\" contains multiple filament colors",
+        "stlTooDetailed": "The model is too detailed for STL. Lower the image size or the number of colors."
     },
     "workers": {
         "autoPaintFailed": "Auto-paint worker failed",
@@ -302,5 +303,8 @@
         "desktopDiagnostics": "Auto-paint diagnostic files are available in the desktop app",
         "noPreservedColors": "No image colors can be preserved within ΔE {{limit}}. Raise the Unique-match limit, increase Max height or the total repeat limit, add a suitable filament, or reduce the 2D palette.",
         "incompleteSeparation": "Could not uniquely preserve all {{requested}} image colors within ΔE {{limit}}. {{preserved}} can be preserved; {{merged}} would be dropped and merged. Worst preserved ΔE {{error}}. Raise the Unique-match limit if less accurate matches are acceptable, increase Max height or the total repeat limit, add a filament, or reduce the 2D palette."
+    },
+    "errors": {
+        "outOfMemory": "Not enough memory. Close other tabs, or use a smaller image or fewer colors."
     }
 }

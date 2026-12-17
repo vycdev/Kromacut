@@ -99,7 +99,8 @@
     "resetPasses": "Resetează trecerile",
     "deditherPasses": "Treceri de eliminare a ditheringului",
     "applying": "Se aplică…",
-    "apply": "Aplică"
+    "apply": "Aplică",
+    "failed": "Eliminarea dithering-ului a eșuat. Încearcă din nou sau folosește o imagine mai mică."
   },
   "imageResizePanel": {
     "resizeImage": "Redimensionează imaginea",
@@ -453,7 +454,7 @@
     "saved": "Proiect salvat.",
     "opened": "Proiect deschis. Reconstruiește 3D când este nevoie.",
     "error": "Citirea sau salvarea a eșuat. Sesiunea curentă este păstrată.",
-    "version": "Versiune de proiect neacceptată.",
+    "version": "Acest proiect a fost salvat cu o versiune mai nouă de Kromacut. Actualizează Kromacut pentru a-l deschide.",
     "tooLarge": "Proiectul depășește limitele de mărime.",
     "replace": "Deschiderea înlocuiește sesiunea. Salveaz-o mai întâi dacă vrei s-o păstrezi.",
     "cancel": "Anulează",
@@ -461,7 +462,9 @@
     "unsavedDescription": "O imagine nouă pornește un proiect nou, cu propriul istoric de anulare. Salvează proiectul curent pentru a-i păstra imaginea, setările și pașii de anulare.",
     "unsavedSave": "Salvează proiectul…",
     "unsavedDiscard": "Nu salva",
-    "unsavedCannotSave": "Proiectul nu poate fi salvat acum, de exemplu în timpul decupării sau cât timp se verifică altă imagine. Anulează ca să termini întâi, sau continuă fără salvare."
+    "unsavedCannotSave": "Proiectul nu poate fi salvat acum, de exemplu în timpul decupării, al construirii modelului 3D sau cât timp se verifică altă imagine. Anulează ca să termini întâi, sau continuă fără salvare.",
+    "openError": "Acest fișier nu este un proiect Kromacut sau este deteriorat. Sesiunea curentă a fost păstrată.",
+    "imageTooLarge": "Proiectele păstrează imagini de până la 16,7 megapixeli, deci aceasta nu poate fi salvată. Redimensioneaz-o mai întâi."
   },
   "nozzlePreview": {
     "title": "Previzualizare după diametrul duzei",
