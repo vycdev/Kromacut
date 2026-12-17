@@ -2,6 +2,7 @@ import type { RegionStackPlan, RuntimeMessage, SmoothMeshingStrength } from '../
 import { useTranslation } from 'react-i18next';
 import { messageCode } from '../lib/messageCode.ts';
 import { errorMessage } from '../lib/messageError.ts';
+import { failureReason } from '../lib/failureMessage.ts';
 import { translateMessage } from '../lib/runtimeMessages';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
@@ -1111,7 +1112,7 @@ export default function ThreeDView({
                 setPreviewMinHeight(0);
                 setPreviewHeight(null);
                 const error = buildError instanceof Error ? buildError.message : String(buildError);
-                setBuildError(errorMessage(buildError));
+                setBuildError(failureReason(buildError) ?? errorMessage(buildError));
                 updateE2EBuild({
                     status: 'failed',
                     error,
