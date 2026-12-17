@@ -25,7 +25,8 @@ import {
     type ShapeEdgeTool,
     type TouchUpTool,
 } from './types';
-import { messageCode } from './lib/messageCode.ts';
+import { messageCode, type MessageTranslator } from './lib/messageCode.ts';
+import { failureText } from './lib/failureMessage.ts';
 import ThreeDView from './components/ThreeDView';
 import ImageStartScreen from './components/ImageStartScreen';
 // The Kromacut logo doubles as the start screen's sample image; sessions refer to it but never store its bytes.
@@ -73,7 +74,7 @@ import { selectedPaletteColors } from './lib/paletteSelection';
 import { Header } from './components/Header';
 import { ModeTabs } from './components/ModeTabs';
 import { PreviewActions } from './components/PreviewActions';
-import { useDropzone } from './hooks/useDropzone';
+import { useDropzone, usePreventFileNavigation } from './hooks/useDropzone';
 import { exportBuiltModel3mf, exportBuiltModelStl } from './lib/modelExport';
 import { export3mfOptionsFromState, modelBuildSettingsFromState } from './lib/headlessBuild';
 import {
@@ -707,11 +708,19 @@ function App(): React.ReactElement | null {
     const getPrintPixelSizeMm = () => buildSettings.pixelSize;
     // Apply renders in the background; image edits wait until it lands.
     const imageEditBusy = processingActive || swatchRemapping || imageActions.bakingAdjustments;
+    // A fully transparent image has nothing to build; say so instead of a silent empty model.
+    const noVisiblePixels =
+        !!imageSrc &&
+        !swatchesLoading &&
+        swatches.length > 0 &&
+        swatches.every((swatch) => swatch.a === 0);
     const imageToolDisabled = !imageSrc || isCropMode || imageEditBusy || imageCanvasLoading;
     const projectBlocked =
         imageEditBusy ||
         recoveringImage ||
         threeDBuildBusy ||
+        // Opening a project replaces the model an export is still writing.
+        exportingSTL ||
         isImporting ||
         isCropMode ||
         editorModalOpen;
@@ -852,6 +861,9 @@ function App(): React.ReactElement | null {
     };
     const imageImportErrorMessage = (error: ImageImportError) => {
         if (error.kind === 'notImage') return t('app.uploadImage');
+        if (error.kind === 'unsupportedFormat') {
+            return t('app.unsupportedFormat', { name: error.name, format: error.format });
+        }
         if (error.kind === 'dataFile') {
             if (error.fileKind === 'project') return t('app.dataFileProject', { name: error.name });
             if (error.fileKind === 'profile') return t('app.dataFileProfile', { name: error.name });
@@ -952,6 +964,7 @@ function App(): React.ReactElement | null {
 
     // Quantize and dedither commit their result through image history, which cancels a
     // pending import, so refuse new imports until they finish rather than drop one silently.
+    usePreventFileNavigation();
     const dropzone = useDropzone({
         enabled: mode === '2d' && !imageEditBusy,
         onFile: (file) => void requestNewImage({ kind: 'file', file }),
@@ -1582,6 +1595,20 @@ function App(): React.ReactElement | null {
                                                         ) : undefined
                                                     }
                                                 />
+                                                {noVisiblePixels && (
+                                                    <div
+                                                        role="alert"
+                                                        data-testid="no-visible-pixels"
+                                                        className="absolute left-4 right-4 top-4 z-10 rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words"
+                                                    >
+                                                        <p className="font-semibold text-destructive">
+                                                            {t('app.nothingToPrint')}
+                                                        </p>
+                                                        <p className="mt-1 text-muted-foreground">
+                                                            {t('app.noVisiblePixels')}
+                                                        </p>
+                                                    </div>
+                                                )}
                                             </div>
                                             {/* Results stay mounted so their scroll position survives switching views. */}
                                             <div
@@ -1679,6 +1706,10 @@ function App(): React.ReactElement | null {
                             !!imageCanvas &&
                             fitsProjectImage(imageCanvas.width, imageCanvas.height)
                         }
+                        imageTooLarge={
+                            !!imageCanvas &&
+                            !fitsProjectImage(imageCanvas.width, imageCanvas.height)
+                        }
                         onCancel={() => setPendingNewImage(null)}
                         onDiscard={() => {
                             setPendingNewImage(null);
@@ -1692,7 +1723,13 @@ function App(): React.ReactElement | null {
                                 startNewImage(pendingNewImage);
                             } catch (error) {
                                 console.warn('Project could not be saved', error);
-                                alert(t('workspace:project.error'));
+                                alert(
+                                    failureText(
+                                        t('workspace:project.error'),
+                                        error,
+                                        t as MessageTranslator
+                                    )
+                                );
                             } finally {
                                 setSavingBeforeNewImage(false);
                             }

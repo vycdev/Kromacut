@@ -5,6 +5,7 @@ import {
     IOS_MAX_SQUARE_IMAGE_SIDE,
     kromacutDataFileKind,
     MAX_SQUARE_IMAGE_SIDE,
+    unsupportedImageFormat,
     type KromacutDataFileKind,
 } from '../lib/imageFile';
 
@@ -48,6 +49,7 @@ function canDrawCanvasDimensions(width: number, height: number): boolean {
 export type ImageImportError =
     | { kind: 'notImage' }
     | { kind: 'dataFile'; name: string; fileKind: KromacutDataFileKind }
+    | { kind: 'unsupportedFormat'; name: string; format: string }
     | { kind: 'undecodable'; name: string; keptImage: boolean }
     | {
           kind: 'tooLarge';
@@ -135,12 +137,15 @@ export function useImageImport() {
                 // The request check above means the image has not changed since
                 // this import started, so hasImage still describes the screen.
                 const fileKind = kromacutDataFileKind(file.name);
+                const format = unsupportedImageFormat(file.name);
                 setImportError(
                     fileKind
                         ? { kind: 'dataFile', name: file.name, fileKind }
-                        : result.reason === 'notImage'
-                          ? { kind: 'notImage' }
-                          : { kind: 'undecodable', name: file.name, keptImage: hasImage }
+                        : format
+                          ? { kind: 'unsupportedFormat', name: file.name, format }
+                          : result.reason === 'notImage'
+                            ? { kind: 'notImage' }
+                            : { kind: 'undecodable', name: file.name, keptImage: hasImage }
                 );
                 return;
             }

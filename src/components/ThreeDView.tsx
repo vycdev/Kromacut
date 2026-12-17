@@ -2,7 +2,6 @@ import type { RegionStackPlan, RuntimeMessage, SmoothMeshingStrength } from '../
 import { useTranslation } from 'react-i18next';
 import { messageCode } from '../lib/messageCode.ts';
 import { errorMessage } from '../lib/messageError.ts';
-import { failureReason } from '../lib/failureMessage.ts';
 import { translateMessage } from '../lib/runtimeMessages';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
@@ -492,6 +491,7 @@ export default function ThreeDView({
         switchCamera,
         frameModel,
         sceneReady,
+        previewFailure,
     } = useThreeScene(mountRef, setIsBuilding, discardModel, active);
 
     const ensureWireframeOverlay = useCallback(() => {
@@ -1112,7 +1112,7 @@ export default function ThreeDView({
                 setPreviewMinHeight(0);
                 setPreviewHeight(null);
                 const error = buildError instanceof Error ? buildError.message : String(buildError);
-                setBuildError(failureReason(buildError) ?? errorMessage(buildError));
+                setBuildError(errorMessage(buildError));
                 updateE2EBuild({
                     status: 'failed',
                     error,
@@ -1185,6 +1185,24 @@ export default function ThreeDView({
 
     return (
         <div className="w-full h-full relative" ref={mountRef}>
+            {previewFailure && (
+                <div
+                    role="alert"
+                    data-testid="preview-failure"
+                    className="absolute top-4 left-4 right-4 z-10 rounded-md border border-destructive/50 bg-background/95 p-4 text-sm break-words"
+                >
+                    <p className="font-semibold text-destructive">
+                        {t('threeDView.previewUnavailable')}
+                    </p>
+                    <p className="mt-1 text-muted-foreground">
+                        {t(
+                            previewFailure === 'lost'
+                                ? 'threeDView.previewLost'
+                                : 'threeDView.webglUnavailable'
+                        )}
+                    </p>
+                </div>
+            )}
             {buildError && (
                 <div
                     role="alert"

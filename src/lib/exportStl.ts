@@ -60,10 +60,19 @@ export function publishStlStats(stats: CompactStlStats) {
 
 /**
  * Most pixel edges between two heights (or a height and the outside) one compact STL may have.
- * Its face mesher uses about 300 bytes of JS heap per edge; past this a busy photo would exhaust
- * a browser tab's heap (about 4 GB) and crash it. A noisy 20-megapixel photo has about 9 million.
+ * Its face mesher needs about 330 bytes of JS heap per edge, so this keeps it near 3 GB; past
+ * it a busy photo would exhaust the tab's heap (4 GB at most) and crash it. A noisy 16-color
+ * 20-megapixel photo has about 8.9 million.
  */
-export const MAX_STL_HEIGHTFIELD_EDGES = 10_000_000;
+export const MAX_STL_HEIGHTFIELD_EDGES = 9_000_000;
+
+/** The edge budget for this device: less where the browser reports under 8 GB of memory. */
+function stlEdgeBudget(): number {
+    const memory = (globalThis.navigator as { deviceMemory?: number } | undefined)?.deviceMemory;
+    return typeof memory === 'number' && memory > 0 && memory < 8
+        ? Math.floor((MAX_STL_HEIGHTFIELD_EDGES * memory) / 8)
+        : MAX_STL_HEIGHTFIELD_EDGES;
+}
 
 /** Pixel edges where the height changes, the outline of every face the STL will have. */
 export function countHeightfieldEdges(heightUnits: Int32Array, width: number, height: number) {
@@ -285,7 +294,7 @@ function buildKromacutHeightfieldQuads(meshes: ExportMesh[]): CompactHeightfield
         return null;
     }
 
-    if (countHeightfieldEdges(heightUnits, width, height) > MAX_STL_HEIGHTFIELD_EDGES) {
+    if (countHeightfieldEdges(heightUnits, width, height) > stlEdgeBudget()) {
         throw new MessageError('messages:files.stlTooDetailed');
     }
 

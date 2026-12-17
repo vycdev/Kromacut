@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { translate } from '../lib/i18n';
-import { messageCode, renderMessage, type MessageTranslator } from '../lib/messageCode.ts';
-import { failureReason } from '../lib/failureMessage.ts';
+import { messageCode, type MessageTranslator } from '../lib/messageCode.ts';
+import { failureText } from '../lib/failureMessage.ts';
 import { englishMessageText } from '../lib/messageError.ts';
 import type { RefObject } from 'react';
 import type { MessageCode } from '../types';
@@ -53,12 +53,7 @@ interface UseAppHandlersParams {
 
 /** Alerts a failed export: its title, then why when that is known (memory, a lib reason). */
 function alertFailure(key: string, error: unknown) {
-    const reason = failureReason(error);
-    alert(
-        reason
-            ? `${translate(key)}\n${renderMessage(reason, translate as MessageTranslator)}`
-            : translate(key)
-    );
+    alert(failureText(translate(key), error, translate as MessageTranslator));
 }
 
 export interface ExportProgressStep {

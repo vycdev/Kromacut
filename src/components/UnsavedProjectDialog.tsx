@@ -15,13 +15,22 @@ interface Props {
     busy: boolean;
     /** False while the project can't be saved, such as during Crop or another import. */
     canSave: boolean;
+    /** The image is past the size a project holds, so it can never be saved as it is. */
+    imageTooLarge?: boolean;
     onSave: () => void;
     onDiscard: () => void;
     onCancel: () => void;
 }
 
 /** Asks before a new image or the sample replaces a project with unsaved changes. */
-export function UnsavedProjectDialog({ busy, canSave, onSave, onDiscard, onCancel }: Props) {
+export function UnsavedProjectDialog({
+    busy,
+    canSave,
+    imageTooLarge = false,
+    onSave,
+    onDiscard,
+    onCancel,
+}: Props) {
     const { t } = useTranslation('workspace');
     return (
         <AlertDialog
@@ -38,7 +47,11 @@ export function UnsavedProjectDialog({ busy, canSave, onSave, onDiscard, onCance
                     </AlertDialogDescription>
                     {!canSave && !busy && (
                         <p className="text-sm text-muted-foreground">
-                            {t('project.unsavedCannotSave')}
+                            {t(
+                                imageTooLarge
+                                    ? 'project.imageTooLarge'
+                                    : 'project.unsavedCannotSave'
+                            )}
                         </p>
                     )}
                 </AlertDialogHeader>

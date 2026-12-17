@@ -33,7 +33,9 @@ export default function ProjectControls({
     // Opening names the likely cause; saving keeps the general message.
     const error = (e: unknown, fallback: 'error' | 'openError' = 'error') =>
         setStatus(
-            e instanceof Error && ['version', 'tooLarge'].includes(e.message) ? e.message : fallback
+            e instanceof Error && ['version', 'tooLarge', 'imageTooLarge'].includes(e.message)
+                ? e.message
+                : fallback
         );
     async function save() {
         if (running.current || disabled || !canSave) return;
@@ -86,6 +88,7 @@ export default function ProjectControls({
         !busy &&
         (status === 'error' ||
             status === 'openError' ||
+            status === 'imageTooLarge' ||
             status === 'tooLarge' ||
             status === 'version');
     return (

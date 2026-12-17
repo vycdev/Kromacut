@@ -120,12 +120,17 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
             activeBuild = controller;
             let buildId = 0;
             try {
+                // The pixels go over as a transferred copy: the page keeps its own for a build
+                // on the page, and a gigapixel buffer cannot be structured-cloned ("Data cannot
+                // be cloned, out of memory").
+                const sent = { ...image, data: image.data.slice() };
                 return await client.request<MeshWorkerBuild | null>(
                     (id) => {
                         buildId = id;
-                        return { type: 'build', id, image, bounds, settings: workerSettings };
+                        return { type: 'build', id, image: sent, bounds, settings: workerSettings };
                     },
                     {
+                        transfer: [sent.data.buffer],
                         signal: controller.signal,
                         handle: (message) => {
                             switch (message.type) {
