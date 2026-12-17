@@ -1800,10 +1800,8 @@ test('multi-head export: filament + per-extruder arrays are all length N', async
         'filament_diameter',
         'filament_map',
         'extruder_type',
-        'nozzle_volume_type',
         'z_hop_types',
         'retract_lift_enforce',
-        'nozzle_type',
         'nozzle_flush_dataset',
         'wipe',
         'retract_when_changing_layer',
@@ -1826,6 +1824,15 @@ test('multi-head export: filament + per-extruder arrays are all length N', async
     ]);
     assert.deepEqual(ps.wipe, ['1', '1', '1', '1']);
     assert.deepEqual(ps.extruder_offset, ['0x0', '0x0', '0x0', '0x0']);
+});
+
+test('multi-head export: leaves out keys Orca-family slicers spell differently', async () => {
+    // Snapmaker Orca 2.4 reads nozzle_volume_type as "standard", OrcaSlicer as "Standard",
+    // and OrcaSlicer 2.3 reads nozzle_type as one value; any of them stops the import with
+    // a "values have been replaced" dialog.
+    const { projectSettings: ps } = await exportMultiHead([1, 2, 3, 4], { extruderCount: 4 });
+    assert.equal('nozzle_volume_type' in ps, false);
+    assert.equal('nozzle_type' in ps, false);
 });
 
 test('multi-head export: flush_volumes_matrix is nozzleCount * filamentCount^2 zeros', async () => {
