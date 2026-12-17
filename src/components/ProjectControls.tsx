@@ -82,7 +82,9 @@ export default function ProjectControls({
             setBusy(false);
         }
     }
-    const failed = !busy && (status === 'error' ||
+    const failed =
+        !busy &&
+        (status === 'error' ||
             status === 'openError' ||
             status === 'tooLarge' ||
             status === 'version');
