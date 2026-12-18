@@ -653,7 +653,7 @@ export default function LandingPage() {
     const footerLinkClassName =
         'inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:wrap-anywhere [&>svg]:shrink-0';
     const footerGroupClassName =
-        'grid grid-cols-2 items-center gap-x-3 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-3 lg:justify-end';
+        'grid grid-cols-2 items-center gap-x-3 gap-y-0 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-3 lg:justify-end';
     const footerCommunityLinks = [
         {
             href: docsPath('overview'),
@@ -1186,7 +1186,7 @@ export default function LandingPage() {
                     </div>
                     <div
                         data-testid="landing-footer-utility"
-                        className={`${footerGroupClassName} max-sm:border-t max-sm:pt-2 max-sm:[&_button]:h-auto max-sm:[&_button]:py-0.5 max-sm:[&_button>span]:whitespace-normal max-sm:[&_button>span]:text-left`}
+                        className={`${footerGroupClassName} max-sm:border-t max-sm:pt-2 max-sm:[&_button]:h-auto max-sm:[&_button]:py-0.5 max-sm:[&_button>span]:whitespace-normal max-sm:[&_button>span]:wrap-anywhere max-sm:[&_button>span]:text-left`}
                     >
                         {footerUtilityLinks.map((item) => (
                             <a
