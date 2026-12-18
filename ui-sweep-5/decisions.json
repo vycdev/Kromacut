@@ -1,0 +1,86 @@
+[
+  {
+    "id": 1,
+    "title": "Touch-up help",
+    "question": "On narrow canvases, put touch-up hints behind ⓘ so the color picker stays visible?",
+    "status": "approved"
+  },
+  {
+    "id": 2,
+    "title": "Apply crop",
+    "question": "Use a checkmark to apply a crop, beside the ✕ to cancel?",
+    "status": "approved"
+  },
+  {
+    "id": 3,
+    "title": "Swatch bars",
+    "question": "Match each usage bar to its swatch in the Image colors list?",
+    "status": "rejected"
+  },
+  {
+    "id": 4,
+    "title": "Merge on phones",
+    "question": "Give the merge popover more width on phones so Recolor and Closest filaments fit side by side?",
+    "status": "approved"
+  },
+  {
+    "id": 5,
+    "title": "Palette names",
+    "question": "Tighten spacing in the phone palette editor so the optional name field is readable?",
+    "status": "approved"
+  },
+  {
+    "id": 6,
+    "title": "Community downloads",
+    "question": "On phones, use outlined download icons for community palettes and profiles to give the swatches more room?",
+    "status": "approved"
+  },
+  {
+    "id": 7,
+    "title": "Manual slice heights",
+    "question": "In Manual mode, fit more colors on screen with wider sliders, larger drag handles and plain height values?",
+    "status": "approved"
+  },
+  {
+    "id": 8,
+    "title": "Recommended settings",
+    "question": "Align the recommended print settings in two columns, with values on the right?",
+    "status": "approved"
+  },
+  {
+    "id": 9,
+    "title": "Color swap plan",
+    "question": "Give each swap a larger swatch on the left and separate the steps with thin lines?",
+    "status": "approved"
+  },
+  {
+    "id": 10,
+    "title": "Slicer reminder",
+    "question": "Use the app’s info icon and regular text for the slicer reminder?",
+    "status": "approved"
+  },
+  {
+    "id": 11,
+    "title": "3D framing",
+    "question": "On short previews, fit the initial 3D view above the layer slider so it doesn’t cover the model?",
+    "status": "approved"
+  },
+  {
+    "id": 12,
+    "title": "Landing page steps",
+    "question": "On phones, use wider image crops and put each step number beside its heading?",
+    "status": "approved"
+  },
+  {
+    "id": 13,
+    "title": "Guide navigation",
+    "question": "Match the active section in On this page to the highlight in Contents?",
+    "status": "approved"
+  },
+  {
+    "id": 14,
+    "title": "Guide tables",
+    "question": "On phones, stack wide guide tables into labeled rows so each description has the full width?",
+    "status": "approved"
+  }
+]
