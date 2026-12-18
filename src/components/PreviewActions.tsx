@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { Button } from '@/components/ui/button';
+import { InfoTip } from '@/components/ui/info-tip';
 import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
@@ -11,7 +12,6 @@ import {
     RotateCcw,
     RotateCw,
     Crop,
-    Save,
     X,
     Loader,
     Download,
@@ -617,7 +617,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                 onClick={onSaveCrop}
                                 className={TOOL_BTN_ACTIVE}
                             >
-                                <Save className="w-4 h-4" />
+                                <Check className="w-4 h-4" aria-hidden />
                             </Button>
                             <Button
                                 size="icon"
@@ -832,9 +832,9 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                 <div className="w-full flex justify-end">{shapeEdgeOptions}</div>
             )}
             {showTouchUpTools && touchUpTool && imageAvailable && (
-                <div className="w-full flex justify-end">
+                <div className="@container flex w-full min-w-0 justify-end max-sm:px-2">
                     <div
-                        className="flex items-center gap-2 p-2 rounded-md border border-border/40 bg-card shadow-md"
+                        className="flex min-w-0 items-center gap-2 p-2 rounded-md border border-border/40 bg-card shadow-md"
                         data-testid="touchup-options"
                     >
                         {touchUpColorRelevant && onTouchUpColorChange && (
@@ -913,8 +913,13 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                                 onChange={onTouchUpTextSizeChange}
                             />
                         )}
-                        <span className="text-xs text-muted-foreground whitespace-nowrap">
+                        <span className="hidden text-xs text-muted-foreground @min-[28rem]:inline">
                             {touchUpHints[touchUpTool]}
+                        </span>
+                        <span className="flex @min-[28rem]:hidden">
+                            <InfoTip key={touchUpTool} label={touchUpHints[touchUpTool]}>
+                                {touchUpHints[touchUpTool]}
+                            </InfoTip>
                         </span>
                     </div>
                 </div>

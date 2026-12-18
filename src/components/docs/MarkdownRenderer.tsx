@@ -9,6 +9,7 @@ import type {
     MarkdownRendererProps,
 } from '@/types/docs';
 import { resolveDocAsset } from '@/docs/assets';
+import { plainText } from '@/lib/docs/markdown';
 import { buildDocsPath, isSafeExternalHref, resolveDocHref } from '@/lib/docs/navigation';
 
 function linkClassName() {
@@ -206,13 +207,17 @@ function renderBlock(block: MarkdownBlock, props: MarkdownRendererProps, key: st
         );
     }
     if (block.type === 'table') {
+        const wide = block.headers.length > 2;
+        const labels = wide ? block.headers.map(plainText) : [];
         return (
             <div key={key} className="my-6 overflow-x-auto rounded-md border border-border">
-                <table className="w-full border-collapse text-left text-sm">
-                    <thead className="bg-muted text-foreground">
+                {/* Contain the visually hidden header so it can't extend the page past the guide. */}
+                <table className="relative w-full border-collapse text-left text-sm" role="table">
+                    <thead className={`bg-muted text-foreground ${wide ? 'max-sm:sr-only' : ''}`}>
                         <tr>
                             {block.headers.map((header, index) => (
                                 <th
+                                    scope="col"
                                     key={`${key}-head-${index}`}
                                     className="border-b border-border px-3 py-2 font-semibold"
                                 >
@@ -223,12 +228,33 @@ function renderBlock(block: MarkdownBlock, props: MarkdownRendererProps, key: st
                     </thead>
                     <tbody>
                         {block.rows.map((row, rowIndex) => (
-                            <tr key={`${key}-row-${rowIndex}`} className="odd:bg-muted/30">
+                            <tr
+                                key={`${key}-row-${rowIndex}`}
+                                role="row"
+                                className={`odd:bg-muted/30 ${
+                                    wide
+                                        ? 'max-sm:grid max-sm:grid-cols-1 max-sm:gap-2 max-sm:border-b max-sm:border-border max-sm:p-3 max-sm:last:border-b-0'
+                                        : ''
+                                }`}
+                            >
                                 {row.map((cell, cellIndex) => (
                                     <td
                                         key={`${key}-row-${rowIndex}-${cellIndex}`}
-                                        className="border-b border-border/60 px-3 py-2 align-top text-foreground/90 last:border-b-0"
+                                        role="cell"
+                                        className={`border-b border-border/60 px-3 py-2 align-top text-foreground/90 last:border-b-0 ${
+                                            wide
+                                                ? 'max-sm:border-0 max-sm:p-0 max-sm:wrap-anywhere max-sm:first:text-base max-sm:first:font-semibold'
+                                                : ''
+                                        }`}
                                     >
+                                        {cellIndex > 0 && labels[cellIndex] && (
+                                            <span
+                                                aria-hidden
+                                                className="block text-xs font-semibold text-muted-foreground sm:hidden"
+                                            >
+                                                {labels[cellIndex]}
+                                            </span>
+                                        )}
                                         {renderInlineNodes(
                                             cell,
                                             props,

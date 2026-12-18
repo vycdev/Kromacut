@@ -220,7 +220,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
             )}
 
             <AlertDialog open={dialogOpen} onOpenChange={setDialogOpen}>
-                <AlertDialogContent className="max-w-md">
+                <AlertDialogContent className="max-w-md max-sm:px-3.5">
                     <AlertDialogHeader>
                         <AlertDialogTitle>
                             {editingId
@@ -281,7 +281,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                             </div>
                             <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1">
                                 {editor.colors.map(({ hex: color, enabled, name }, index) => (
-                                    <div key={index} className="flex items-center gap-2">
+                                    <div key={index} className="flex items-center gap-1 sm:gap-2">
                                         <Popover>
                                             <PopoverTrigger asChild>
                                                 <button
@@ -320,7 +320,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                                 patchColor(index, { hex: e.target.value })
                                             }
                                             placeholder="#RRGGBB"
-                                            className={`h-8 text-xs font-mono w-24 flex-shrink-0 ${
+                                            className={`h-8 text-xs font-mono w-24 flex-shrink-0 max-sm:w-18 max-sm:px-1.5 ${
                                                 color && !isValidHex(color)
                                                     ? 'border-destructive'
                                                     : ''
@@ -335,7 +335,7 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                                             title={t(
                                                 'paletteManager.optionalColorNameEGPumpkinOrange'
                                             )}
-                                            className={`h-8 text-xs flex-1 min-w-0 ${
+                                            className={`h-8 text-xs flex-1 min-w-0 max-sm:px-1.5 ${
                                                 enabled ? '' : 'opacity-50'
                                             }`}
                                         />

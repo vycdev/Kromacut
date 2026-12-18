@@ -945,24 +945,24 @@ export default function LandingPage() {
                                 key={step.number}
                                 className="group overflow-hidden rounded-xl border border-slate-200/90 bg-white/90 shadow-md shadow-slate-200/60 transition-transform motion-safe:hover:-translate-y-1 motion-reduce:transition-none dark:border-border dark:bg-background/70 dark:shadow-sm dark:shadow-black/20"
                             >
-                                <div className="aspect-[4/3] overflow-hidden border-b border-border bg-muted">
+                                <div className="flex aspect-video items-center overflow-hidden border-b border-border bg-muted sm:aspect-[4/3]">
                                     <img
                                         src={step.image}
                                         alt={t(step.alt)}
                                         loading="lazy"
-                                        className={`h-full w-full ${step.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`}
+                                        className={`aspect-[4/3] w-full shrink-0 ${step.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`}
                                         style={{
                                             objectPosition: step.imagePosition,
                                             transform: `scale(${step.imageScale})`,
                                         }}
                                     />
                                 </div>
-                                <div className="p-5">
-                                    <div className="font-mono text-xs font-bold text-blue-700 dark:text-blue-300">
+                                <div className="p-4 max-sm:grid max-sm:grid-cols-[auto_1fr] max-sm:items-center max-sm:gap-x-2.5 sm:p-5">
+                                    <div className="font-mono text-xs font-bold text-blue-700 max-sm:rounded-md max-sm:bg-accent max-sm:px-1.5 max-sm:py-1 dark:text-blue-300">
                                         {step.number}
                                     </div>
-                                    <h3 className="mt-3 text-lg font-bold">{t(step.title)}</h3>
-                                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                    <h3 className="text-lg font-bold sm:mt-3">{t(step.title)}</h3>
+                                    <p className="col-span-2 mt-1.5 text-sm leading-6 text-muted-foreground sm:mt-2">
                                         {t(step.description)}
                                     </p>
                                 </div>

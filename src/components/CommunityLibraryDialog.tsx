@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Loader2, Search, X } from 'lucide-react';
+import { Download, ExternalLink, Loader2, RefreshCw, Search, X } from 'lucide-react';
 import {
     Dialog,
     DialogClose,
@@ -158,20 +158,28 @@ export function CommunityLibraryDialog(props: Props) {
                 type="button"
                 size="sm"
                 variant={done ? 'outline' : 'default'}
-                className="h-7 text-xs"
+                className="h-7 text-xs max-sm:size-9 max-sm:border max-sm:border-primary/30 max-sm:bg-primary/5 max-sm:p-0 max-sm:text-primary max-sm:shadow-none max-sm:hover:bg-primary/15"
                 disabled={busyId !== null}
                 aria-label={t('communityLibrary.downloadNamed', { name: entry.name })}
+                title={done ? t('communityLibrary.downloadAgain') : undefined}
+                aria-busy={busyId === entry.id}
                 onClick={onClick}
             >
                 {busyId === entry.id ? (
                     <>
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        {t('communityLibrary.downloading')}
+                        <span className="max-sm:sr-only">{t('communityLibrary.downloading')}</span>
                     </>
                 ) : done ? (
-                    t('communityLibrary.downloadAgain')
+                    <>
+                        <RefreshCw className="sm:hidden" aria-hidden />
+                        <span className="max-sm:sr-only">{t('communityLibrary.downloadAgain')}</span>
+                    </>
                 ) : (
-                    t('communityLibrary.download')
+                    <>
+                        <Download className="sm:hidden" aria-hidden />
+                        <span className="max-sm:sr-only">{t('communityLibrary.download')}</span>
+                    </>
                 )}
             </Button>
         </div>

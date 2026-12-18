@@ -101,6 +101,26 @@ test('@smoke canvas arrows reveal hidden tools and disappear when they fit', asy
     await expect(crop).toBeInViewport({ ratio: 1 });
 });
 
+test('@smoke the Text color picker and hint stay reachable on narrow canvases', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 768 });
+    await openFresh(page);
+    await page.getByTestId('start-try-sample').click();
+    await page.getByTestId('touchup-tool-text').click();
+    const options = page.getByTestId('touchup-options');
+    const hint = 'Click the image and start typing';
+    await expect(options.getByTestId('touchup-color-chip')).toBeInViewport({ ratio: 1 });
+    const info = options.getByRole('button', { name: hint });
+    await info.press('Enter');
+    const tip = page.getByRole('dialog', { name: hint });
+    await expect(tip).toBeVisible();
+    await expect(tip).toHaveText(hint);
+    // Rotating the phone hides the trigger while its help is still pinned.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(info).toBeHidden();
+    await expect(tip).toBeHidden();
+    await expect(options.getByText(hint)).toBeVisible();
+});
+
 test('@smoke Choose image and dropping a file both load the image', async ({ page }) => {
     await openFresh(page);
     const png = await smallPng(page);

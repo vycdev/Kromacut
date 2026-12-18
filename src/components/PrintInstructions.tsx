@@ -1,4 +1,4 @@
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Info } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import type { SwapEntry } from '../lib/swapPlan';
@@ -29,6 +29,8 @@ interface PrintInstructionsProps {
     /** Fixed base layer under the model (#95). */
     baseLayer?: InstructionBaseLayer;
 }
+
+const settingParts = { setting: <dt />, value: <dd className="shrink-0" /> };
 
 export default function PrintInstructions({
     swapPlan,
@@ -98,27 +100,23 @@ export default function PrintInstructions({
                     <div className="font-semibold text-foreground mb-2">
                         {t('printInstructions.recommendedSettings')}
                     </div>
-                    <div className="space-y-1 text-muted-foreground text-xs">
+                    <dl className="space-y-1 text-[13px] leading-[18px] text-muted-foreground [&>div]:flex [&>div]:justify-between [&>div]:gap-3 [&_dd]:text-right [&_dd]:font-medium [&_dd]:text-foreground [&_dd]:tabular-nums">
                         <div data-testid="print-instructions-smoothing">
-                            {t('printSettingsCard.smoothMeshing')}:{' '}
-                            {t(strengthKeys[smoothMeshingStrength])}
+                            <dt>{t('printSettingsCard.smoothMeshing')}</dt>
+                            <dd>{t(strengthKeys[smoothMeshingStrength])}</dd>
                         </div>
                         <div>
                             <Trans
                                 ns="printing"
                                 i18nKey="printInstructions.wallLoops"
-                                components={{
-                                    value: <span className="text-foreground font-medium" />,
-                                }}
+                                components={settingParts}
                             />
                         </div>
                         <div>
                             <Trans
                                 ns="printing"
                                 i18nKey="printInstructions.infill"
-                                components={{
-                                    value: <span className="text-foreground font-medium" />,
-                                }}
+                                components={settingParts}
                             />
                         </div>
                         <div>
@@ -126,9 +124,7 @@ export default function PrintInstructions({
                                 ns="printing"
                                 i18nKey="printInstructions.layerHeight"
                                 values={{ height: layerHeight.toFixed(3) }}
-                                components={{
-                                    value: <span className="text-foreground font-mono" />,
-                                }}
+                                components={settingParts}
                             />
                         </div>
                         <div>
@@ -136,12 +132,10 @@ export default function PrintInstructions({
                                 ns="printing"
                                 i18nKey="printInstructions.firstLayerHeight"
                                 values={{ height: slicerFirstLayerHeight.toFixed(3) }}
-                                components={{
-                                    value: <span className="text-foreground font-mono" />,
-                                }}
+                                components={settingParts}
                             />
                         </div>
-                    </div>
+                    </dl>
                 </div>
 
                 {/* Flat Paint: no manual swap sequence — slicer assigns filaments */}
@@ -267,35 +261,31 @@ export default function PrintInstructions({
                                     {t('printInstructions.onlyOneColorConfiguredNoSwapsNeeded')}
                                 </div>
                             ) : (
-                                <ol className="space-y-2">
+                                <ol className="divide-y divide-border">
                                     {swapPlan.map((entry, idx) => {
                                         if (entry.type === 'start') return null;
                                         return (
                                             <li
                                                 key={idx}
-                                                className="flex items-start gap-2 text-muted-foreground text-xs p-2 rounded bg-accent/5"
+                                                className="flex items-center gap-2.5 text-muted-foreground text-[13px] leading-[18px] py-2 px-1"
                                             >
-                                                <span className="text-primary font-semibold flex-shrink-0">
+                                                <span className="text-primary font-semibold shrink-0 tabular-nums">
                                                     {idx}.
                                                 </span>
-                                                <div className="flex-1 flex flex-col gap-1.5">
-                                                    <div className="flex items-center gap-2">
+                                                <span
+                                                    aria-hidden
+                                                    className="size-7 shrink-0 rounded-md border border-border"
+                                                    style={{ background: entry.swatch.hex }}
+                                                />
+                                                <div className="min-w-0 flex-1 space-y-0.5">
+                                                    <div>
                                                         <Trans
                                                             ns="printing"
                                                             i18nKey="printInstructions.swapToColor"
                                                             values={{ color: entry.swatch.hex }}
                                                             components={{
-                                                                swatch: (
-                                                                    <span
-                                                                        className="inline-block w-4 h-4 rounded border border-border flex-shrink-0"
-                                                                        style={{
-                                                                            background:
-                                                                                entry.swatch.hex,
-                                                                        }}
-                                                                    />
-                                                                ),
                                                                 color: (
-                                                                    <span className="font-mono text-foreground" />
+                                                                    <span className="font-mono font-semibold text-foreground" />
                                                                 ),
                                                             }}
                                                         />
@@ -337,9 +327,9 @@ export default function PrintInstructions({
                     <FillerBox filler={filler} />
                 )}
 
-                <div className="text-xs text-muted-foreground p-3 rounded-lg bg-accent/5 border border-border/50">
-                    <span>ℹ️</span>{' '}
-                    <span className="italic">
+                <div className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground p-3 rounded-lg bg-accent/5 border border-border/50">
+                    <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span>
                         {t(
                             'printInstructions.heightsAreApproximateAlwaysConfirmInYourSlicerBefore'
                         )}
