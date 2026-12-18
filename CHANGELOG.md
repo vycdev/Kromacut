@@ -38,7 +38,7 @@ All notable changes to Kromacut are documented in this file.
   - German uses "du" throughout, except Privacy and Terms.
   - Every language translates the feature names: German, Italian, Romanian and Ukrainian no longer keep Auto-paint, Flat Paint, Palette Proof and Stack Matrix in English.
   - The 2D and 3D canvas toolbars are one quiet bar of icon buttons in groups. Only the active tool is blue, and Remove image is a red icon instead of a red button. On phones the 2D toolbar is one row above the image that scrolls sideways, so it no longer covers the image.
-  - The 2D / 3D switch looks like the other switches, and the divider between the sidebar and the canvas is a thin line with a small grip.
+  - The 2D / 3D switch looks like the other switches and sits in the header on phones, leaving more room for controls. The divider between the sidebar and the canvas is a thin line with a small grip.
   - Cancel in Border and Round edges is a plain outlined button instead of a red one.
   - Every dialog has a ✕ in its top-right corner. Nozzle size preview and Color thresholds keep only one short line of text; the guides explain the rest.
   - Image colors drops its standing hover hint, and the Clean up colors note moves behind an ⓘ.
@@ -46,7 +46,7 @@ All notable changes to Kromacut are documented in this file.
   - A filament's Remove button moved into its status menu, so the name field has more room.
   - The Settings button in the header is a plain icon button, and the docs header has a **Back to app** button.
   - The docs contents list shows guide titles only, with each description as a tooltip.
-  - The landing page hero zooms in on the 3D model, and the community showcase cards drop their photo count and "Open any photo at full size." line.
+  - The landing page zooms in on the 3D model with larger labels and a darker green **Ready to print** in light mode. An arrow marks each community photo, and the photo and caption open the full image.
   - Toggle groups (Most used / Hue, grid / list, Border options, Resize method, Palette Proof targets and the Settings theme) look like the 2D / 3D switch instead of using blue, and the theme choice fits one row on phones.
   - In Image colors, Pick from image is an eyedropper icon beside the sort and layout toggles, and the swatches are about twice as large.
   - The canvas shows the image size as "1024 × 1024 px" and the model size as "73.5 × 87.2 × 1.3 mm" in plain text instead of blue code-style pills, and the image size hides while a tool preview caption shows, so the two no longer overlap on phones.
@@ -59,18 +59,21 @@ All notable changes to Kromacut are documented in this file.
   - On a narrow 3D pane, the 3D model and Results tabs show only their icons. The outdated dot sits inside the model tab so the toolbar still fits beside it. Phones show a shorter **Outdated** notice with **Rebuild**.
   - The docs contents list shows only the current guide in bold.
   - Filament names that don't fit end in "…", and Palette Proof and Stack Matrix show lowercase hex codes and "44 × 68 mm".
-  - On phones, Calibrate tab names wrap, stacked buttons have room between them, and the Palette Proof download sits beside the board summary.
+  - On phones, Calibrate tab names wrap, stacked buttons have room between them, and the Palette Proof download sits beside the board summary. The proof map fits five candidates per row with larger labels. Stack Matrix gives the maximum thickness and grid size their own rows.
   - Stack Matrix and Nozzle size preview keep their explanations behind an ⓘ.
   - Adjustment sliders fill from zero in either direction. In Adjustments and Dedither, only edited values are blue and show a reset arrow.
   - Arrows reveal canvas tools that don't fit. Palette and filament profile actions share the same layout, with Delete in red.
   - The 3D layer scale has larger labels and handles. The Results navigation highlights the section you're reading. In narrow panes, **Open Palette Proof** sits below the recommendation to give the text more room.
-  - On phones, the landing page groups links and theme settings in a menu beside **Open Kromacut**, and **Contents** and **On this page** share one row above the guide. The landing page palette dots match the Fuji preview.
+  - On phones, the landing page groups links and theme settings in a menu beside **Open Kromacut**. The guide menus **Contents** and **On this page** share one row and open at the current guide or section. The landing page palette dots match the Fuji preview.
   - On narrow canvases, touch-up hints move behind ⓘ so the color picker stays visible. A checkmark applies the crop.
   - On phones, the merge popover and palette editor give names and actions more room. Community palettes and profiles use download icons.
   - Manual color rows have larger drag handles and wider sliders. Short 3D previews leave room for the layer slider below the model.
   - Print instructions line up recommended values, mark each swap with a larger swatch and use the same info icon as the app for the slicer reminder.
   - On phones, landing page steps have wider pictures and guide tables with three or more columns stack under their labels. **On this page** marks the current section like **Contents** marks the current guide.
   - The landing page ends with full-width buttons and two columns of footer links on phones. When a guide points to one next page, the whole row opens it.
+  - The palette picker lines up swatches and extra color counts. With fixed palettes it shows the enabled count and hides the **Number of colors** field. Merge targets use two columns with larger swatches and right-aligned ΔE values.
+  - **Closest filaments** shows the image color beside each suggested color. **Chosen filaments** puts the color name before the brand.
+  - The 3D toolbar fits beside the tabs on narrow phones. Results pairs larger color swatches with the error and image share on the right. Multi-head color grouping shows a short label when closed and both full options when open.
 - **Add filaments to build opens Community profiles.** With an empty Auto-paint filament list, the button at the top of the 3D sidebar is no longer disabled: it opens **Community profiles**, so a first build no longer depends on finding the empty list further down.
 - **A new image starts a new project (#266).** Loading another image or the sample now starts a fresh undo history instead of adding an Undo step. If the image or its history changed since the project was last saved or opened, Kromacut first asks whether to **Save project…**, **Don't save** or **Cancel**.
 - **Resize has a Smooth or Sharp method (#266).** Both use Kromacut's own resampling instead of the browser's, so a project can repeat a resize exactly. **Smooth**, the default, blends with a Mitchell filter that keeps edges free of dark fringes, and looks close to the earlier browser smoothing. **Sharp** gives each pixel the most common color in its area and never adds a color. The choice is remembered on the device.

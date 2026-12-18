@@ -163,6 +163,15 @@ test('@docs mobile navigation leaves room to read and closes after selection', a
         .click();
     await expect(headings).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('#face-up-no-clear-layer')).toBeInViewport();
+
+    // Both current links are below the first screenful of their short menus.
+    await page.goto('/docs/auto-paint#height-dithering');
+    await expect(page.locator('#height-dithering')).toBeInViewport();
+    await headings.click();
+    await expect(page.locator('#docs-headings-panel [aria-current="location"]')).toBeInViewport();
+    await contents.click();
+    await expect(page.locator('#docs-contents-panel [aria-current="page"]')).toBeInViewport();
+    await expect(page.locator('#height-dithering')).toBeInViewport();
 });
 
 test('@docs static pages keep every guide and illustration without JavaScript', async ({

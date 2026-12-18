@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { docs, defaultDocSlug } from '@/docs';
 import type { DocLinkTarget, DocRecord, TocEntry } from '@/types/docs';
@@ -97,6 +97,13 @@ export default function DocsPage() {
     const [activeHeading, setActiveHeading] = useState(initialTarget?.headingSlug);
     const [openMenu, setOpenMenu] = useState<'contents' | 'headings' | null>(null);
     const scrollRef = useRef<HTMLElement | null>(null);
+
+    // Position the short phone menu once on opening, leaving it free to scroll afterwards.
+    useLayoutEffect(() => {
+        if (!openMenu) return;
+        const panel = document.getElementById(`docs-${openMenu}-panel`);
+        panel?.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+    }, [openMenu]);
 
     const canonical = findDoc(activeDocSlug);
     const {
