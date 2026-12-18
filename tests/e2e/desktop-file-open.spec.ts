@@ -7,7 +7,7 @@ import {
     type FakeDesktopWindow,
 } from './helpers/fakeDesktop';
 import { storedAutoPaint } from './helpers/appStorage';
-import { collectPageErrors } from './helpers/workspace';
+import { canvasSize, collectPageErrors } from './helpers/workspace';
 import { uploadRectsPng } from './helpers/testImages';
 
 const legacyContent = readFileSync('tests/assets/filament-profiles/2_Colors.kapp', 'utf8');
@@ -660,7 +660,7 @@ test('@smoke desktop imports wait while the threshold editor is open', async ({ 
     await mockDesktop(page, []);
     await page.getByRole('button', { name: '2D', exact: true }).click();
     await uploadRectsPng(page, 'thresholds.png', 32, 16, [[0, 0, 16, 16, '#202020']]);
-    await expect(page.getByText('32 × 16 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '32 × 16 px')).toBeVisible();
     await page.getByRole('button', { name: 'Edit thresholds', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Color thresholds' });
     await expect(dialog).toBeVisible();

@@ -118,7 +118,6 @@
     "afterResize": "Після зміни розміру",
     "resizing": "Зміна розміру…",
     "apply": "Застосувати",
-    "dimensions": "{{width}}x{{height}} px",
     "method": "Спосіб зміни розміру",
     "smooth": "Плавно",
     "sharp": "Чітко",

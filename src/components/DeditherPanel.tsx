@@ -211,8 +211,10 @@ export const DeditherPanel: React.FC<Props> = ({
                             <Label htmlFor={slider.id} className="font-medium">
                                 {slider.label}
                             </Label>
-                            <div className="flex items-center gap-2">
-                                <span className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold">
+                            <div className="flex items-center gap-2 [&>button:disabled]:invisible">
+                                <span
+                                    className={`py-1 text-xs tabular-nums ${slider.value === slider.defaultValue ? 'font-medium text-muted-foreground' : 'font-semibold text-primary'}`}
+                                >
                                     {slider.value}
                                 </span>
                                 <ResetButton

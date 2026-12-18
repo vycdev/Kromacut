@@ -50,6 +50,10 @@ export function collectPageErrors(page: Page): string[] {
 
 export const currentSize = (page: Page) => page.getByText('Current', { exact: true }).locator('..');
 
+// Resize image can show the same dimensions, even while the canvas caption is hidden.
+export const canvasSize = (page: Page, text: string | RegExp = /^\d+ × \d+ px$/) =>
+    page.getByTestId('canvas-preview').getByText(text, { exact: true });
+
 export const resizeApply = (page: Page) =>
     page
         .getByTestId('image-resize-percent-slider')

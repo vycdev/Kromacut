@@ -102,6 +102,25 @@ for (const viewport of [
     });
 }
 
+test('@docs a single next guide gets a full-width link and multiple choices stay separate', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 375, height: 844 });
+    await page.goto('/docs/overview');
+    const article = page.getByRole('article');
+    const next = article.getByRole('link', { name: 'Next Quick start', exact: true });
+    await expect(next).toBeVisible();
+    expect((await next.boundingBox())!.width).toBeCloseTo((await article.boundingBox())!.width, 0);
+    await next.press('Enter');
+    await expect(page).toHaveURL(/\/docs\/quick-start$/);
+    await expect(article.locator(':scope > p:last-child > a')).toHaveCount(3);
+    await page.goto('/ja/docs/overview');
+    await expect(article.getByRole('link', { name: /^次へ/ })).toHaveAttribute(
+        'href',
+        '/ja/docs/quick-start'
+    );
+});
+
 test('@docs direct anchor and keyboard navigation work', async ({ page }) => {
     await page.goto('/docs/generating-exporting-output#print-instructions');
     await expect(page.locator('#print-instructions')).toBeInViewport();

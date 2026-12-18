@@ -18,9 +18,9 @@ test.beforeEach(async ({ page }) => {
         localStorage.setItem('kromacut.palettes', JSON.stringify([palette]));
     }, downloadedPalette('palettes/bambu-lab/pla-basic'));
     await openWithSample(page);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
-    await expect(currentSize(page)).toContainText('1000x835');
+    await expect(currentSize(page)).toContainText('1000 × 835');
 });
 
 test('@smoke K-means quantization repeats exactly and Algorithm Weight is automatic', async ({
@@ -107,7 +107,7 @@ test('@smoke Median Cut gives the same image with and without WebAssembly', asyn
         }
     }
     await uploadRectsPng(page, 'many-colors.png', 1000, 835, rects);
-    await expect(currentSize(page)).toContainText('1000x835');
+    await expect(currentSize(page)).toContainText('1000 × 835');
     await page.locator('#algorithm').click();
     await page.getByRole('option', { name: 'Median-cut' }).click();
     await expect(page.locator('#algorithm')).toContainText('Median-cut');
@@ -180,7 +180,7 @@ test('@smoke a fixed palette without dark tones shows a gap note, and Keep detai
         rects.push([x, 0, 2, 20, (x / 2) % 2 ? '#2e2e2e' : '#404040']);
     }
     await uploadRectsPng(page, 'gap.png', 50, 20, rects);
-    await expect(currentSize(page)).toContainText('50x20');
+    await expect(currentSize(page)).toContainText('50 × 20');
     await page.evaluate(() => {
         const state = window as unknown as { stripes: string[][] };
         state.stripes = [];

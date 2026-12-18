@@ -33,6 +33,7 @@ import {
 import { NARROW_MERGE_MAX_PIXELS, canMergeNarrowRegions } from '../lib/narrowRegionMerge';
 import type { NarrowMergeRule, NarrowMergeSettings, NozzleSourceImage } from '../types';
 import { CornerClose } from '@/components/ui/corner-close';
+import { cn } from '@/lib/utils';
 
 interface Props {
     canvasRef: React.RefObject<CanvasPreviewHandle | null>;
@@ -83,12 +84,16 @@ function Segmented<T extends string>({
 }) {
     const { t } = useTranslation('workspace');
     return (
-        <div className="min-w-0 space-y-1">
+        <div className="@container min-w-0 space-y-1">
             <div className="text-xs text-muted-foreground">{label}</div>
             <div
                 role="group"
                 aria-label={label}
-                className="flex rounded-md border border-border/70 bg-muted/30 p-0.5 text-xs"
+                className={cn(
+                    'flex rounded-md border border-border/70 bg-muted/30 p-0.5 text-xs',
+                    options.length === 4 &&
+                        '@max-[25rem]:grid @max-[25rem]:grid-cols-2 @max-[25rem]:auto-rows-fr @max-[25rem]:gap-0.5 @max-[25rem]:[&>button]:min-h-9'
+                )}
             >
                 {options.map(([option, labelKey]) => (
                     <button
@@ -97,7 +102,7 @@ function Segmented<T extends string>({
                         aria-pressed={value === option}
                         data-testid={`${testIdPrefix}-${option}`}
                         onClick={() => onChange(option)}
-                        className={`flex-1 cursor-pointer rounded px-2 py-1.5 transition-colors ${value === option ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                        className={`min-w-0 flex-1 cursor-pointer rounded px-2 py-1.5 [overflow-wrap:anywhere] transition-colors ${value === option ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                     >
                         {t(labelKey)}
                     </button>
@@ -633,7 +638,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                         </DialogDescription>
                     </DialogHeader>
 
-                    <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:max-w-xl">
+                    <div className="grid grid-cols-2 items-end gap-2 sm:max-w-xl sm:grid-cols-[1fr_1fr_auto]">
                         <MmField
                             id={`${radioName}-width`}
                             label={t('nozzlePreview.printWidth')}
@@ -657,7 +662,7 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
                         <Button
                             size="sm"
                             variant="outline"
-                            className="h-8"
+                            className="min-h-8 max-sm:col-span-2 max-sm:h-auto max-sm:whitespace-normal max-sm:py-1.5"
                             disabled={!source}
                             data-testid="nozzle-use-3d-size"
                             onClick={() => {

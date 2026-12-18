@@ -114,7 +114,6 @@
     "afterResize": "Nach der Skalierung",
     "resizing": "Wird skaliert…",
     "apply": "Anwenden",
-    "dimensions": "{{width}}x{{height}} px",
     "method": "Skalierungsmethode",
     "smooth": "Weich",
     "sharp": "Scharf",

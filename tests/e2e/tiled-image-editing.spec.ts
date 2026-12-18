@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { uploadRectsPng } from './helpers/testImages';
+import { canvasSize } from './helpers/workspace';
 
 type RenderProbe = {
     workers: number;
@@ -13,7 +14,7 @@ type RenderProbe = {
 async function loadImage(page: Page) {
     await page.goto('/app');
     await uploadRectsPng(page, 'tiled-edits.png', 387, 269, [[0, 0, 387, 269, '#C04020']]);
-    await expect(page.getByText('387 × 269 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '387 × 269 px')).toBeVisible();
 }
 
 test('@smoke adjustment preview reuses one worker, cancels old requests, and can retry', async ({
@@ -179,7 +180,7 @@ test('@smoke Dedither still lands when 3D opens while its input is being prepare
     await page.goto('/app');
     // A dithered photo, so Dedither has pixels to change.
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
-    await expect(page.getByText('1000 × 835 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '1000 × 835 px')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     await page.getByTestId('dedither-apply').click();
     // The input export is waiting in the worker; leaving 2D unmounts the preview.

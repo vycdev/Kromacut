@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { InfoTip } from '@/components/ui/info-tip';
 import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
     ChevronLeft,
@@ -102,7 +103,7 @@ interface PreviewActionsProps {
     /** 2D shape-edge tool shown after crop; one at a time, like the touch-up tools. */
     shapeEdgeTool?: ShapeEdgeTool | null;
     onShapeEdgeToolChange?: (tool: ShapeEdgeTool | null) => void;
-    /** The open shape-edge tool's options row, shown under the toolbar. */
+    /** The open tool's options sit below the image on phones and below the toolbar elsewhere. */
     shapeEdgeOptions?: React.ReactNode;
 }
 
@@ -114,7 +115,11 @@ const TOOL_BTN_ACTIVE = `${TOOL_BTN} bg-primary text-primary-foreground hover:bg
 const TOOL_BTN_DESTRUCTIVE = `${TOOL_BTN} text-destructive hover:bg-destructive/10 hover:text-destructive`;
 const MENU_ITEM_CLS = 'justify-start gap-2 h-9 px-2 font-normal';
 
-function PreviewToolbar({ fullWidth, children }: React.PropsWithChildren<{ fullWidth: boolean }>) {
+function PreviewToolbar({
+    fullWidth,
+    aboveCanvas,
+    children,
+}: React.PropsWithChildren<{ fullWidth: boolean; aboveCanvas: boolean }>) {
     const { t } = useTranslation('workspace');
     const barRef = React.useRef<HTMLDivElement>(null);
     const scrollRef = React.useRef<HTMLDivElement>(null);
@@ -187,7 +192,12 @@ function PreviewToolbar({ fullWidth, children }: React.PropsWithChildren<{ fullW
     return (
         <div
             ref={barRef}
-            className={`relative flex min-w-0 max-w-full items-center rounded-lg border border-border bg-card/95 shadow-md backdrop-blur-sm${fullWidth ? ' max-sm:w-full max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:shadow-none' : ''}`}
+            className={cn(
+                'relative flex min-w-0 max-w-full items-center rounded-lg border border-border bg-card/95 shadow-md backdrop-blur-sm',
+                fullWidth &&
+                    'max-sm:w-full max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:shadow-none',
+                aboveCanvas && 'max-sm:absolute max-sm:top-0 max-sm:z-40'
+            )}
         >
             {left && arrow(-1)}
             <div
@@ -803,19 +813,25 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
         .map((group) => group.filter(([, node]) => Boolean(node)))
         .filter((group) => group.length > 0);
 
+    // On phones, only the toolbar stays above the image. Let the options take up their
+    // own space after the canvas so even a wrapped panel can scroll with the page.
+    const edgeOptions = showShapeEdgeTools && shapeEdgeTool && shapeEdgeOptions;
     return (
         <div
-            className={
+            className={cn(
                 placement === 'inline'
                     ? 'relative z-40 ml-auto flex flex-wrap justify-end gap-2'
-                    : `absolute top-4 right-4 max-w-[calc(100%-2rem)] flex flex-wrap justify-end gap-2 z-40${
-                          mode === '2d' ? ' max-sm:inset-x-0 max-sm:top-0 max-sm:max-w-none' : ''
-                      }`
-            }
+                    : 'absolute top-4 right-4 max-w-[calc(100%-2rem)] flex flex-wrap justify-end gap-2 z-40',
+                mode === '2d' && 'max-sm:inset-x-0 max-sm:top-0 max-sm:max-w-none',
+                !!edgeOptions && 'max-sm:contents'
+            )}
             inert={inert}
         >
             {toolbarGroups.length > 0 && (
-                <PreviewToolbar fullWidth={placement === 'overlay' && mode === '2d'}>
+                <PreviewToolbar
+                    fullWidth={placement === 'overlay' && mode === '2d'}
+                    aboveCanvas={!!edgeOptions}
+                >
                     {toolbarGroups.map((group, index) => (
                         <React.Fragment key={group[0][0]}>
                             {index > 0 && (
@@ -828,9 +844,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                     ))}
                 </PreviewToolbar>
             )}
-            {showShapeEdgeTools && shapeEdgeTool && shapeEdgeOptions && (
-                <div className="w-full flex justify-end">{shapeEdgeOptions}</div>
-            )}
+            {edgeOptions && <div className="w-full flex justify-end">{edgeOptions}</div>}
             {showTouchUpTools && touchUpTool && imageAvailable && (
                 <div className="@container flex w-full min-w-0 justify-end max-sm:px-2">
                     <div

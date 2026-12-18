@@ -397,10 +397,10 @@ export const Header: React.FC<Props> = ({
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby={settingsTitleId}
-                        className="max-h-[min(90vh,42rem)] w-[min(92vw,36rem)] overflow-y-auto rounded-lg border border-border bg-popover p-5 text-popover-foreground shadow-2xl"
+                        className="max-h-[min(90vh,42rem)] w-[min(92vw,36rem)] overflow-y-auto scroll-pt-16 rounded-lg border border-border bg-popover px-5 pb-5 text-popover-foreground shadow-2xl"
                         onClick={(event) => event.stopPropagation()}
                     >
-                        <div className="mb-5 flex items-center justify-between gap-4">
+                        <div className="sticky top-0 z-10 -mx-5 mb-5 flex items-center justify-between gap-4 border-b bg-popover px-5 py-3">
                             <h2
                                 id={settingsTitleId}
                                 className="text-lg font-semibold text-foreground"
@@ -451,11 +451,11 @@ export const Header: React.FC<Props> = ({
                                         aria-pressed={themeMode === value}
                                         className={segmentClass(
                                             themeMode === value,
-                                            'flex h-8 min-w-0 items-center justify-center gap-2 px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                                            'flex min-h-8 min-w-0 items-center justify-center gap-2 px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:flex-col max-sm:gap-1 max-sm:px-1 max-sm:py-2 max-sm:text-xs'
                                         )}
                                     >
                                         <Icon className="w-4 h-4 shrink-0" />
-                                        <span className="truncate">{label}</span>
+                                        <span className="[overflow-wrap:anywhere]">{label}</span>
                                     </button>
                                 ))}
                             </div>

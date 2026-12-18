@@ -114,7 +114,6 @@
         "afterResize": "调整后",
         "resizing": "正在调整…",
         "apply": "应用",
-        "dimensions": "{{width}}×{{height}} px",
         "method": "缩放方式",
         "smooth": "平滑",
         "sharp": "锐利",

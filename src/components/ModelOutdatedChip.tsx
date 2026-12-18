@@ -15,10 +15,13 @@ export default function ModelOutdatedChip({ canRebuild, onRebuild }: ModelOutdat
     return (
         <div
             data-testid="model-outdated-chip"
-            className="flex items-center gap-2 rounded-full border border-border bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground shadow-sm backdrop-blur-sm"
+            className="flex items-center gap-1.5 rounded-full border border-border bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground shadow-sm backdrop-blur-sm sm:gap-2"
         >
             <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
-            {t('autoPaintResults.outdatedChip')}
+            <span className="max-sm:sr-only">{t('autoPaintResults.outdatedChip')}</span>
+            <span className="sm:hidden" aria-hidden title={t('autoPaintResults.outdatedTabHint')}>
+                {t('autoPaintResults.outdatedShort')}
+            </span>
             <span className="h-3 w-px bg-border" aria-hidden />
             <button
                 type="button"

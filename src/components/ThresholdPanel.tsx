@@ -346,6 +346,26 @@ export default function ThresholdPanel({
                                     data-testid="threshold-slider"
                                     className="relative flex h-10 w-full touch-none select-none items-center"
                                 >
+                                    {/* Radix keeps each thumb inside the track. The first and last
+                                        bands extend half a thumb beyond the range of its center. */}
+                                    <span
+                                        aria-hidden
+                                        data-testid="threshold-colors"
+                                        className="pointer-events-none absolute inset-x-0 top-0 flex h-[7px] overflow-hidden rounded-sm outline outline-1 -outline-offset-1 outline-border/50"
+                                    >
+                                        {colors.map((color, i) => (
+                                            <span
+                                                key={i}
+                                                className="basis-0 first:basis-2.5 last:basis-2.5"
+                                                style={{
+                                                    backgroundColor: color,
+                                                    flexGrow:
+                                                        (boundaries[i] ?? 255) -
+                                                        (boundaries[i - 1] ?? 1),
+                                                }}
+                                            />
+                                        ))}
+                                    </span>
                                     <Slider.Track
                                         className="relative h-5 grow rounded border"
                                         style={{

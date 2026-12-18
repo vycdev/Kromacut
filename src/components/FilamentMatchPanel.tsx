@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Check, Info, Save, X } from 'lucide-react';
+import { Check, Save, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { InfoTip } from '@/components/ui/info-tip';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -52,7 +53,6 @@ export const FilamentMatchPanel: React.FC<Props> = ({
 }) => {
     const { t } = useTranslation('workspace');
     const sectionRef = useRef<HTMLElement | null>(null);
-    const noteId = useId();
     const pausedId = useId();
     const [paletteName, setPaletteName] = useState(() => t('filamentMatch.defaultPaletteName'));
     const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
@@ -84,7 +84,7 @@ export const FilamentMatchPanel: React.FC<Props> = ({
             tabIndex={-1}
             className="space-y-3 rounded-lg border border-border/70 bg-muted/20 p-3 outline-none"
             aria-label={t('filamentMatch.title')}
-            aria-describedby={noteId}
+            aria-description={t('filamentMatch.approximateNote')}
             data-testid="filament-match"
             onKeyDown={(e) => {
                 // Escape closes the suggestions; in an open filter menu it closes only the menu.
@@ -98,16 +98,11 @@ export const FilamentMatchPanel: React.FC<Props> = ({
             }}
         >
             <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold">{t('filamentMatch.title')}</div>
-                    <p
-                        id={noteId}
-                        className="mt-1 flex gap-1.5 text-xs text-muted-foreground"
-                        data-testid="filament-match-note"
-                    >
-                        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                <div className="flex min-w-0 flex-1 items-center gap-1">
+                    <span className="text-sm font-semibold">{t('filamentMatch.title')}</span>
+                    <InfoTip label={t('filamentMatch.title')}>
                         {t('filamentMatch.approximateNote')}
-                    </p>
+                    </InfoTip>
                 </div>
                 {openColor ? (
                     <button

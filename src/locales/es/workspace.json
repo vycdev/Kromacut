@@ -116,7 +116,6 @@
     "afterResize": "Después del cambio",
     "resizing": "Cambiando tamaño…",
     "apply": "Aplicar",
-    "dimensions": "{{width}}x{{height}} px",
     "method": "Método de redimensionado",
     "smooth": "Suave",
     "sharp": "Nítido",

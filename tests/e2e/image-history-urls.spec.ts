@@ -32,7 +32,7 @@ const image = (page: Page, size: number) =>
 async function resize(page: Page, size: number) {
     const before = (await objectUrls(page)).edits.length;
     await resizeApply(page).click();
-    await expect(currentSize(page)).toContainText(`${size}x${size}`);
+    await expect(currentSize(page)).toContainText(`${size} × ${size}`);
     // Only URLs created by this click count: resizing also decodes from a temporary
     // URL that it revokes itself, and other edits may keep URLs of their own.
     const log = await objectUrls(page);
@@ -60,7 +60,7 @@ test.beforeEach(async ({ page }) => {
         };
     });
     await openWithSample(page);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
 });
 
 test('@smoke a discarded redo image is released and kept images stay readable', async ({
@@ -69,7 +69,7 @@ test('@smoke a discarded redo image is released and kept images stay readable', 
     const undo = undoButton(page);
     const redo = redoButton(page);
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 64));
-    await expect(currentSize(page)).toContainText('64x64');
+    await expect(currentSize(page)).toContainText('64 × 64');
     await expect(resizeApply(page)).toBeEnabled();
     const [imported] = (await objectUrls(page)).imports;
     expect(imported).toMatch(/^blob:/);
@@ -78,7 +78,7 @@ test('@smoke a discarded redo image is released and kept images stay readable', 
     // the import below it stays undoable.
     const discarded = await resize(page, 32);
     await undo.click();
-    await expect(currentSize(page)).toContainText('64x64');
+    await expect(currentSize(page)).toContainText('64 × 64');
     expect(await readable(page, discarded)).toBe(true);
     const resized = await resize(page, 32);
     await expect(redo).toBeDisabled();
@@ -91,9 +91,9 @@ test('@smoke a discarded redo image is released and kept images stay readable', 
     // import started a fresh history, so it stays the oldest image.
     const further = await resize(page, 16);
     await undo.click();
-    await expect(currentSize(page)).toContainText('32x32');
+    await expect(currentSize(page)).toContainText('32 × 32');
     await undo.click();
-    await expect(currentSize(page)).toContainText('64x64');
+    await expect(currentSize(page)).toContainText('64 × 64');
     await expect(undo).toBeDisabled();
     await expect(redo).toBeEnabled();
     expect((await objectUrls(page)).revoked).not.toContain(resized);
@@ -114,15 +114,15 @@ test('@smoke a discarded redo image is released and kept images stay readable', 
     expect((await objectUrls(page)).revoked).not.toContain(imported);
     expect(await readable(page, imported)).toBe(true);
     await undo.click();
-    await expect(currentSize(page)).toContainText('64x64');
+    await expect(currentSize(page)).toContainText('64 × 64');
     await redo.click();
-    await expect(currentSize(page)).toContainText('32x32');
+    await expect(currentSize(page)).toContainText('32 × 32');
 });
 
 test('@smoke removing an image releases it but keeps the images below it', async ({ page }) => {
     const undo = undoButton(page);
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 64));
-    await expect(currentSize(page)).toContainText('64x64');
+    await expect(currentSize(page)).toContainText('64 × 64');
     await expect(resizeApply(page)).toBeEnabled();
     const [imported] = (await objectUrls(page)).imports;
     const resized = await resize(page, 32);
@@ -132,6 +132,6 @@ test('@smoke removing an image releases it but keeps the images below it', async
     await expect.poll(async () => (await objectUrls(page)).revoked).toContain(resized);
     expect((await objectUrls(page)).revoked).not.toContain(imported);
     await undo.click();
-    await expect(currentSize(page)).toContainText('64x64');
+    await expect(currentSize(page)).toContainText('64 × 64');
     expect(await readable(page, imported)).toBe(true);
 });

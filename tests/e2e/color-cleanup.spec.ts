@@ -8,9 +8,9 @@ const swatchCount = (page: Page) =>
 test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => localStorage.clear());
     await openWithSample(page);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
-    await expect(currentSize(page)).toContainText('1000x835');
+    await expect(currentSize(page)).toContainText('1000 × 835');
     // A reduced image to clean up: K-means, 64 colors.
     await page.locator('#final-colors').fill('64');
     await page.locator('#final-colors').press('Tab');

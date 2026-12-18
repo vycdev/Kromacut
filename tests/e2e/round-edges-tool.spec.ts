@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
 import { uploadRectsPng } from './helpers/testImages';
-import { initAppStorage, swatchTitles, undoButton } from './helpers/workspace';
+import { canvasSize, initAppStorage, swatchTitles, undoButton } from './helpers/workspace';
 
 /** The swatch colors alone, without their counts. */
 const swatchColors = async (page: Page) =>
@@ -39,7 +39,7 @@ test('@smoke Round edges previews on the canvas and applies in one Undo step', a
     await expect.poll(() => swatchTitles(page)).not.toEqual(before);
     // Pixels are removed or copied, never blended: every color was already in the image.
     for (const color of await swatchColors(page)) expect(beforeColors.has(color)).toBe(true);
-    await expect(page.getByText('1024 × 1024 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '1024 × 1024 px')).toBeVisible();
 
     await undoButton(page).click();
     await expect.poll(() => swatchTitles(page)).toEqual(before);
@@ -124,7 +124,7 @@ test('@smoke Round edges, Border, crop and touch-up tools never run together', a
 test('@smoke Round edges rounds the corners of an image without transparency', async ({ page }) => {
     // A fully opaque 128×128 square: beyond the image counts as transparent, so its corners round.
     await uploadRectsPng(page, 'opaque-square.png', 128, 128, [[0, 0, 128, 128, '#d64541']]);
-    await expect(page.getByText('128 × 128 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '128 × 128 px')).toBeVisible();
     await expect.poll(() => swatchTitles(page)).toEqual(['#d64541  alpha:255  count:16384']);
 
     await roundButton(page).click();
@@ -143,7 +143,7 @@ test('@smoke Round edges rounds the corners of an image without transparency', a
     await expect
         .poll(() => swatchTitles(page))
         .toEqual(['#000000 (transparent)  alpha:0  count:1700', '#d64541  alpha:255  count:14684']);
-    await expect(page.getByText('128 × 128 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '128 × 128 px')).toBeVisible();
     await undoButton(page).click();
     await expect.poll(() => swatchTitles(page)).toEqual(['#d64541  alpha:255  count:16384']);
 });

@@ -20,7 +20,7 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
     // 40x10: red 200 px, blue 120, green 60, white 20.
     const shares = await fourColors(page);
     await page.getByTestId('image-file-input').setInputFiles(shares);
-    await expect(currentSize(page)).toContainText('40x10');
+    await expect(currentSize(page)).toContainText('40 × 10');
 
     const mostUsed = page.getByRole('button', { name: 'Most used', exact: true });
     const hue = page.getByRole('button', { name: 'Hue', exact: true });
@@ -57,7 +57,7 @@ test('@smoke Image colors sort by share or hue, switch to a list, and remember b
     // Both choices survive a reload, for the next image too.
     await page.reload();
     await page.getByTestId('image-file-input').setInputFiles(shares);
-    await expect(currentSize(page)).toContainText('40x10');
+    await expect(currentSize(page)).toContainText('40 × 10');
     await expect(page.getByRole('button', { name: 'Hue', exact: true })).toHaveAttribute(
         'aria-pressed',
         'true'
@@ -83,7 +83,7 @@ test('@smoke sorting the panel leaves 3D color order and heights alone', async (
     }, STORAGE_KEYS.autoPaint);
     await openWithSample(page);
     await page.getByTestId('image-file-input').setInputFiles(await fourColors(page));
-    await expect(currentSize(page)).toContainText('40x10');
+    await expect(currentSize(page)).toContainText('40 × 10');
     // Switch the panel before 3D mounts for the first time.
     await page.getByRole('button', { name: 'Hue', exact: true }).click();
     await page.getByRole('button', { name: 'List view', exact: true }).click();

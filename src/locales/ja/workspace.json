@@ -114,7 +114,6 @@
         "afterResize": "変更後",
         "resizing": "サイズ変更中…",
         "apply": "適用",
-        "dimensions": "{{width}}×{{height}} px",
         "method": "リサイズ方法",
         "smooth": "なめらか",
         "sharp": "シャープ",

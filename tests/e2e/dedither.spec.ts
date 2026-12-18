@@ -22,11 +22,11 @@ test('@smoke dedither applies the pinned deterministic result in the browser wor
     page,
 }) => {
     await openWithSample(page);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     // Rocco has about 80,000 tied pixels at the default Weight 4, so a random tie-break
     // would not repeat, and would not match the golden.
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
-    await expect(currentSize(page)).toContainText('1000x835');
+    await expect(currentSize(page)).toContainText('1000 × 835');
     const apply = page.getByTestId('dedither-apply');
     await expect(apply).toBeEnabled();
     const golden = goldens['rocco w4 p1'];
@@ -45,12 +45,16 @@ test('@smoke dedither applies the pinned deterministic result in the browser wor
 
 test('@smoke a dedither started in 2D still commits after switching to 3D', async ({ page }) => {
     await openWithSample(page);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
-    await expect(currentSize(page)).toContainText('1000x835');
+    await expect(currentSize(page)).toContainText('1000 × 835');
     const passes = page.getByTestId('dedither-passes-slider').locator('[role="slider"]');
+    const reset = page.getByRole('button', { name: 'Reset passes', exact: true });
+    await expect(reset).toBeHidden();
     await passes.focus();
     await passes.press('ArrowRight');
+    await expect(reset).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reset weight', exact: true })).toBeHidden();
     await passes.press('ArrowRight');
     await expect(passes).toHaveAttribute('aria-valuenow', '3');
 
@@ -78,17 +82,17 @@ test('@smoke a dedither started in 2D still commits after switching to 3D', asyn
     await page.getByRole('button', { name: '2D', exact: true }).click();
     await expect(page.getByTestId('dedither-apply')).toBeEnabled();
     expect((await encodedCanvasDigests(page))[0]).toBe(goldens['rocco w4 p3']);
-    await expect(currentSize(page)).toContainText('1000x835');
+    await expect(currentSize(page)).toContainText('1000 × 835');
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 });
 
 /** Turns on experimental WebAssembly in Settings and loads Rocco. */
 async function roccoWithWasm(page: Page) {
     await openWithSample(page);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await enableExperimentalWasm(page);
     await page.getByTestId('image-file-input').setInputFiles('tests/assets/rocco__source.png');
-    await expect(currentSize(page)).toContainText('1000x835');
+    await expect(currentSize(page)).toContainText('1000 × 835');
 }
 
 async function dedither(page: Page) {

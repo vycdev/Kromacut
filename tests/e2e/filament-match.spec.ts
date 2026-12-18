@@ -75,7 +75,7 @@ test('@smoke Suggest the closest filaments, preview one live, apply it, undo, an
         [0, 0, 24, 10, 'rgb(200, 50, 40)'],
         [24, 0, 16, 10, 'rgb(240, 240, 240)'],
     ]);
-    await expect(currentSize(page)).toContainText('40x10');
+    await expect(currentSize(page)).toContainText('40 × 10');
     const before = ['#c83228  alpha:255  count:240', '#f0f0f0  alpha:255  count:160'];
     await expect.poll(() => swatchTitles(page)).toEqual(before);
     await expect.poll(() => shownPixel(page, 5, 5)).toEqual([200, 50, 40, 255]);
@@ -97,10 +97,16 @@ test('@smoke Suggest the closest filaments, preview one live, apply it, undo, an
     const panel = page.getByTestId('filament-match');
     await expect(panel).toBeFocused();
     await expect(panel).toContainText('Suggestions for #c83228');
-    // The panel says the reference colors are approximate, not print predictions.
-    await expect(page.getByTestId('filament-match-note')).toHaveText(
-        'Reference colors are approximate sRGB swatches from brand color charts, not calibrated print predictions. A printed filament can look different.'
-    );
+    const note =
+        'Reference colors are approximate sRGB swatches from brand color charts, not calibrated print predictions. A printed filament can look different.';
+    await expect(panel).toHaveAccessibleDescription(note);
+    const info = panel.getByRole('button', { name: 'Closest filaments', exact: true });
+    await info.press('Enter');
+    const tip = page.getByRole('dialog', { name: 'Closest filaments' });
+    await expect(tip).toHaveText(note);
+    await page.keyboard.press('Escape');
+    await expect(tip).toBeHidden();
+    await expect(panel).toBeVisible();
     // Choosing Closest filaments… again for the color already open still moves focus there.
     await page
         .getByTestId('swatch-grid')
@@ -214,7 +220,7 @@ test('@smoke Escape closes the filament suggestions and returns focus to the swa
         [0, 0, 24, 10, 'rgb(200, 50, 40)'],
         [24, 0, 16, 10, 'rgb(240, 240, 240)'],
     ]);
-    await expect(currentSize(page)).toContainText('40x10');
+    await expect(currentSize(page)).toContainText('40 × 10');
     const swatch = page.getByTestId('swatch-grid').getByTitle(/^#f0f0f0 /);
     await swatch.click();
     await page.getByTestId('swatch-filaments').click();
@@ -236,7 +242,7 @@ test('@smoke Closest filaments recolors only opaque pixels and leaves semi-trans
         [0, 0, 24, 10, 'rgb(200, 50, 40)'],
         [24, 0, 16, 10, 'rgba(200, 50, 40, 0.6)'],
     ]);
-    await expect(currentSize(page)).toContainText('40x10');
+    await expect(currentSize(page)).toContainText('40 × 10');
     const before = ['#c83228  alpha:255  count:240', '#c83228  alpha:153  count:160'];
     await expect.poll(() => swatchTitles(page)).toEqual(before);
 
@@ -278,7 +284,7 @@ test('@smoke A palette save that fails says so and leaves the palettes unchanged
         [0, 0, 24, 10, 'rgb(200, 50, 40)'],
         [24, 0, 16, 10, 'rgb(240, 240, 240)'],
     ]);
-    await expect(currentSize(page)).toContainText('40x10');
+    await expect(currentSize(page)).toContainText('40 × 10');
     await page
         .getByTestId('swatch-grid')
         .getByTitle(/^#c83228 /)
@@ -320,7 +326,7 @@ test('@smoke Closest filaments says how to get suggestions when no supplier pale
         [0, 0, 24, 10, 'rgb(200, 50, 40)'],
         [24, 0, 16, 10, 'rgb(240, 240, 240)'],
     ]);
-    await expect(currentSize(page)).toContainText('40x10');
+    await expect(currentSize(page)).toContainText('40 × 10');
     await page.getByTestId('swatch-grid').getByTitle(/^#c83228 /).click();
     await page.getByTestId('swatch-filaments').click();
     const panel = page.getByTestId('filament-match');

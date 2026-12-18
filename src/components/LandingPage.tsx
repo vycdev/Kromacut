@@ -651,7 +651,9 @@ export default function LandingPage() {
         { href: links.releases, label: t('landing.releases'), external: true },
     ];
     const footerLinkClassName =
-        'inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+        'inline-flex min-h-11 items-center gap-2 rounded-md px-1 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:wrap-anywhere [&>svg]:shrink-0';
+    const footerGroupClassName =
+        'grid grid-cols-2 items-center gap-x-3 gap-y-0 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-3 lg:justify-end';
     const footerCommunityLinks = [
         {
             href: docsPath('overview'),
@@ -1128,7 +1130,7 @@ export default function LandingPage() {
                             {t('landing.startWithAnImageFinishWithAPrint')}
                         </p>
                     </div>
-                    <div className="flex flex-wrap gap-3">
+                    <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:flex-col max-sm:text-center max-sm:[&>a]:justify-center">
                         <a
                             href={APP_PATH}
                             className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 font-bold text-white shadow-lg shadow-blue-700/20 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none"
@@ -1163,11 +1165,11 @@ export default function LandingPage() {
                 </div>
                 <nav
                     aria-label={t('landing.footerNavigation')}
-                    className="flex min-w-0 flex-col gap-3 text-sm text-muted-foreground"
+                    className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground sm:gap-3"
                 >
                     <div
                         data-testid="landing-footer-community"
-                        className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:justify-end"
+                        className={`${footerGroupClassName} max-sm:[&>a:last-child]:col-span-2`}
                     >
                         {footerCommunityLinks.map((item) => (
                             <a
@@ -1184,7 +1186,7 @@ export default function LandingPage() {
                     </div>
                     <div
                         data-testid="landing-footer-utility"
-                        className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:justify-end"
+                        className={`${footerGroupClassName} max-sm:border-t max-sm:pt-2 max-sm:[&_button]:h-auto max-sm:[&_button]:py-0.5 max-sm:[&_button>span]:whitespace-normal max-sm:[&_button>span]:wrap-anywhere max-sm:[&_button>span]:text-left`}
                     >
                         {footerUtilityLinks.map((item) => (
                             <a

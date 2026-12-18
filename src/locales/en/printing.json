@@ -441,6 +441,7 @@
         "viewResults": "Results",
         "outdatedTabHint": "The 3D model was built before the latest Auto-paint result.",
         "outdatedChip": "Outdated · built before the latest Auto-paint",
+        "outdatedShort": "Outdated",
         "rebuild": "Rebuild",
         "onThisPage": "On this page",
         "eyebrow": "Auto-paint result",

@@ -269,6 +269,22 @@ test.describe('landing page smoke @smoke', () => {
         await nav.getByRole('link', { name: 'How it works' }).click();
         await expect(nav).toBeHidden();
         await expect(page.locator('#workflow')).toBeFocused();
+
+        const releases = page.getByRole('link', { name: 'Desktop releases', exact: true }).last();
+        const actions = releases.locator('..');
+        const buttons = actions.getByRole('link');
+        await expect(buttons).toHaveCount(2);
+        const width = (await actions.boundingBox())!.width;
+        for (const button of await buttons.all()) {
+            expect((await button.boundingBox())!.width).toBeCloseTo(width, 0);
+        }
+        for (const id of ['landing-footer-community', 'landing-footer-utility']) {
+            const links = page.getByTestId(id).getByRole('link');
+            const columns = await links.evaluateAll((items) =>
+                items.map((el) => el.getBoundingClientRect().left)
+            );
+            expect(new Set(columns).size).toBe(2);
+        }
     });
 
     test('landing theme picker persists light mode', async ({ page }) => {

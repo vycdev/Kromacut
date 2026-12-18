@@ -1367,15 +1367,17 @@ function App(): React.ReactElement | null {
                                 )}
                             </div>
                         </aside>
-                        <main className="h-full w-full bg-background flex flex-col min-h-0">
+                        <main
+                            className="relative h-full w-full bg-background flex flex-col min-h-0 max-sm:h-auto"
+                            data-testid="image-dropzone"
+                            aria-busy={isImporting}
+                            onDrop={dropzone.onDrop}
+                            onDragOver={dropzone.onDragOver}
+                            onDragLeave={dropzone.onDragLeave}
+                        >
                             <div
-                                // On phones the 2D toolbar is a row above the image instead of over it.
-                                className={`flex-1 relative min-h-0 w-full ${dropzone.dragOver ? 'bg-primary/20' : ''} ${mode === '2d' && (imageSrc || recoveringImage) ? 'max-sm:pt-[49px]' : ''}`}
-                                data-testid="image-dropzone"
-                                aria-busy={isImporting}
-                                onDrop={dropzone.onDrop}
-                                onDragOver={dropzone.onDragOver}
-                                onDragLeave={dropzone.onDragLeave}
+                                // Keep the phone preview the same height when tool settings open below it.
+                                className={`flex-1 relative min-h-0 w-full max-sm:h-[45dvh] max-sm:flex-none ${dropzone.dragOver ? 'bg-primary/20' : ''} ${mode === '2d' && (imageSrc || recoveringImage) ? 'max-sm:pt-[49px]' : ''}`}
                             >
                                 {mode === '3d' && !hasMountedThreeDControls && (
                                     <ProgressOverlay
@@ -1649,8 +1651,8 @@ function App(): React.ReactElement | null {
                                         </div>
                                     </div>
                                 )}
-                                {!previewSwitchShown && previewActions}
                             </div>
+                            {!previewSwitchShown && previewActions}
                         </main>
                     </ResizableSplitter>
                 </div>

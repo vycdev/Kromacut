@@ -157,13 +157,19 @@ test('@smoke the Results next step opens the Palette Proof calibration tab', asy
     const nextStep = page.getByTestId('autopaint-results-next-step');
     await expect(nextStep).toBeVisible({ timeout: 90_000 });
     await expect(nextStep).toHaveAttribute('data-kind', 'measure-colors');
-    await nextStep.getByRole('button', { name: 'Open Palette Proof' }).click();
+    const proof = nextStep.getByRole('button', { name: 'Open Palette Proof' });
+    await page.setViewportSize({ width: 375, height: 844 });
+    const card = (await nextStep.boundingBox())!;
+    const action = (await proof.boundingBox())!;
+    expect(action.width).toBeGreaterThan(card.width * 0.85);
+    await proof.click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog.getByRole('tab', { name: 'Palette Proof' })).toHaveAttribute(
         'aria-selected',
         'true'
     );
     await dialog.getByRole('button', { name: 'Close calibration dialog' }).click();
+    await page.setViewportSize({ width: 1280, height: 900 });
 
     // The sidebar's Calibrate button still opens on Hiding Distance.
     await page.getByRole('button', { name: 'Calibrate', exact: true }).click();
@@ -208,9 +214,19 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
         header.getByTestId('preview-view-results'),
         header.getByTestId('download-3d-model'),
     ];
-    // 650 px fits labelled tabs; at phone width the tabs turn icon-only and still fit.
+    // At 650 px the sidebar leaves a narrow pane. At 375 px the full-width phone
+    // pane fits the tabs and toolbar in a single row even with the outdated dot.
     for (const width of [650, 375]) {
         await page.setViewportSize({ width, height: 900 });
+        if (width === 375) {
+            const tab = (await targets[0].boundingBox())!;
+            const download = (await targets[2].boundingBox())!;
+            expect(tab.y + tab.height / 2).toBeCloseTo(download.y + download.height / 2, 0);
+            await targets[0].click();
+            await expect(
+                page.getByTestId('model-outdated-chip').getByText('Outdated', { exact: true })
+            ).toBeVisible();
+        }
         for (const target of targets) {
             const reachable = await target.evaluate((element) => {
                 const box = element.getBoundingClientRect();

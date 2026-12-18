@@ -380,6 +380,7 @@ test('all languages fit mobile settings and use bundled fonts', async ({ page },
     expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(844);
     await page.screenshot({ path: testInfo.outputPath('language-selector-mobile.png') });
     await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 320, height: 844 });
     for (const { code } of SUPPORTED_LANGUAGES) {
         const catalog = JSON.parse(await readFile(`src/locales/${code}/common.json`, 'utf8'));
         const selector = page.getByTestId('app-language');
@@ -391,6 +392,15 @@ test('all languages fit mobile settings and use bundled fonts', async ({ page },
         await expect(
             dialog.getByRole('heading', { name: catalog.settings.title, exact: true })
         ).toBeVisible();
+        const theme = dialog.getByRole('group', { name: catalog.settings.theme, exact: true });
+        const labels = theme.locator('button span');
+        await expect(labels).toHaveCount(3);
+        expect(
+            await labels.evaluateAll((items) =>
+                items.every((el) => el.scrollWidth <= el.clientWidth + 1)
+            ),
+            code
+        ).toBe(true);
         expect(
             await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1),
             code
@@ -399,6 +409,10 @@ test('all languages fit mobile settings and use bundled fonts', async ({ page },
             await page.screenshot({ path: testInfo.outputPath(`settings-${code}.png`) });
         }
     }
+    const dialog = page.getByRole('dialog');
+    await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect(dialog.getByRole('heading', { level: 2 }).first()).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('button').first()).toBeInViewport({ ratio: 1 });
     expect(externalFonts).toEqual([]);
 });
 
