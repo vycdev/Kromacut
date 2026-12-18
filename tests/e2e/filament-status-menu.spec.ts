@@ -46,6 +46,8 @@ const hdInput = (page: Page, index = 0) => page.getByTestId('filament-hd-input')
 
 test('@smoke estimated and calibrated filaments stay on one row at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 844 });
+    // Keep the fixture's longest confidence label as the calibration ages.
+    await page.clock.setFixedTime(new Date('2026-11-15T12:00:00Z'));
     await openWithFilaments(page);
     const name = page.getByTestId('filament-row').first().getByRole('textbox');
     const checkRow = async () => {
