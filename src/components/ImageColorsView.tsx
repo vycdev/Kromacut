@@ -228,17 +228,17 @@ export const SwatchList = memo(function SwatchList({
                         aria-expanded={key === selectedKey}
                         data-swatch-key={key}
                         data-selected={key === selectedKey ? 'true' : undefined}
-                        className="data-[selected=true]:bg-accent grid w-full grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-2 py-1 text-left text-xs border-b border-border/40 last:border-b-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer select-none"
+                        className="data-[selected=true]:bg-accent grid w-full grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 px-2 py-1 text-left text-xs border-b border-border/40 last:border-b-0 hover:bg-accent focus-visible:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer select-none"
                     >
                         <span
-                            className="row-span-2 h-4 w-4 rounded border border-border/70"
+                            className="row-span-2 size-6 rounded border border-border/70"
                             style={swatchBackground(s)}
                             aria-hidden
                         />
                         <span className="min-w-0 truncate font-mono">
                             {s.a === 0 ? t('swatchesPanel.transparent') : s.hex}
                         </span>
-                        <span className="font-mono text-right text-muted-foreground">
+                        <span className="text-right font-medium tabular-nums text-muted-foreground">
                             {s.a === 0 ? '' : formatShare(share, locale)}
                         </span>
                         {/* The bar sits on its own line so the row fits a narrow sidebar. */}

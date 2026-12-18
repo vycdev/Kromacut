@@ -400,7 +400,6 @@
         "cleanEdgesResult_other": "輪郭を整える: {{before}} → {{count}} 色（領域の色: {{regions}}、線の色: {{lines}}）。",
         "tooManyColors": "これらは {{max}} 色以下に減色した画像で使えます。先に減色設定で色を減らしてください。",
         "tooFewColors": "2 色以上が必要です。",
-        "mergeTitle": "小さな色を統合",
         "mergeCounting": "色を数えています…",
         "mergeUnder": "未満",
         "mergeThresholdLabel": "画像の不透明なピクセルに占める割合がこの値未満の色を統合します",
@@ -411,7 +410,6 @@
         "mergeKeptGrown": "統合でしきい値を超えた色: {{grown}}。",
         "mergeApply_other": "{{count}} 色を統合",
         "mergeNothing": "統合する色はありません",
-        "close": "閉じる",
         "cleanEdgesNothing": "輪郭を整える: 変更はありません。輪郭はすでに整っています。",
         "mergeCountFailed": "色を数えられませんでした。",
         "retry": "再試行"

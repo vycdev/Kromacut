@@ -401,7 +401,6 @@
         "cleanEdgesResult_other": "কিনারা পরিষ্কার করুন: {{before}} → {{count}}টি রঙ (অঞ্চলের রঙ: {{regions}}, রেখার রঙ: {{lines}})।",
         "tooManyColors": "এগুলো সর্বোচ্চ {{max}}টি রঙে কমানো ছবিতে কাজ করে। আগে রঙ কমানোর সেটিংসে রঙ কমান।",
         "tooFewColors": "অন্তত ২টি রঙ দরকার।",
-        "mergeTitle": "ছোট রঙ মেলান",
         "mergeCounting": "রঙ গোনা হচ্ছে…",
         "mergeUnder": "এর কম",
         "mergeThresholdLabel": "ছবির অস্বচ্ছ পিক্সেলের এই শতাংশের কম জায়গা জুড়ে থাকা রঙগুলো মেলান",
@@ -414,7 +413,6 @@
         "mergeApply_one": "{{count}}টি রঙ মেলান",
         "mergeApply_other": "{{count}}টি রঙ মেলান",
         "mergeNothing": "মেলানোর কিছু নেই",
-        "close": "বন্ধ করুন",
         "cleanEdgesNothing": "কিনারা পরিষ্কার করুন: বদলানোর কিছু নেই, কিনারা আগেই পরিষ্কার।",
         "mergeCountFailed": "রঙ গোনা যায়নি।",
         "retry": "আবার চেষ্টা করুন"

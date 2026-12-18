@@ -406,7 +406,6 @@
     "cleanEdgesResult_other": "Limpar contornos: {{before}} → {{count}} cores (cores de zona: {{regions}}, cores de linha: {{lines}}).",
     "tooManyColors": "Estas ações funcionam em imagens reduzidas com {{max}} cores no máximo. Reduza primeiro as cores em Definições de quantização.",
     "tooFewColors": "São precisas pelo menos 2 cores.",
-    "mergeTitle": "Juntar cores pequenas",
     "mergeCounting": "A contar as cores…",
     "mergeUnder": "Abaixo de",
     "mergeThresholdLabel": "Juntar as cores que cobrem menos do que esta percentagem dos píxeis opacos da imagem",
@@ -421,7 +420,6 @@
     "mergeApply_many": "Juntar {{count}} cores",
     "mergeApply_other": "Juntar {{count}} cores",
     "mergeNothing": "Nada para juntar",
-    "close": "Fechar",
     "cleanEdgesNothing": "Limpar contornos: nada a alterar, os contornos já estão limpos.",
     "mergeCountFailed": "Não foi possível contar as cores.",
     "retry": "Tentar novamente"

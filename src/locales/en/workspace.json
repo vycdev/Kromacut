@@ -401,7 +401,6 @@
         "cleanEdgesResult_other": "Clean edges: {{before}} → {{count}} colors (region colors: {{regions}}, line colors: {{lines}}).",
         "tooManyColors": "These work on reduced images with up to {{max}} colors. Reduce colors first in Quantization settings.",
         "tooFewColors": "Needs at least 2 colors.",
-        "mergeTitle": "Merge small colors",
         "mergeCounting": "Counting colors…",
         "mergeUnder": "Under",
         "mergeThresholdLabel": "Merge colors that cover less than this percentage of the image's opaque pixels",
@@ -414,7 +413,6 @@
         "mergeApply_one": "Merge {{count}} color",
         "mergeApply_other": "Merge {{count}} colors",
         "mergeNothing": "Nothing to merge",
-        "close": "Close",
         "cleanEdgesNothing": "Clean edges: nothing to change, the edges are already clean.",
         "mergeCountFailed": "Couldn't count the colors.",
         "retry": "Retry"

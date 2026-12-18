@@ -10,6 +10,7 @@ import type {
     MarkdownRendererProps,
 } from '@/types/docs';
 import { resolveDocAsset } from '@/docs/assets';
+import { cn } from '@/lib/utils';
 import { plainText } from '@/lib/docs/markdown';
 import { buildDocsPath, isSafeExternalHref, resolveDocHref } from '@/lib/docs/navigation';
 
@@ -273,47 +274,67 @@ function renderBlock(block: MarkdownBlock, props: MarkdownRendererProps, key: st
     return <hr key={key} className="my-8 border-border" />;
 }
 
-// A guide can end with one localized “Next” link, a choice of several, or ordinary prose.
-// Only turn the single destination into a full-width link.
-function nextGuideLink(props: MarkdownRendererProps) {
+// The last paragraph can point to one guide or offer several translated choices.
+function nextGuideLinks(props: MarkdownRendererProps) {
     const last = props.doc.blocks.at(-1);
-    if (last?.type !== 'paragraph' || last.children.length !== 3) return null;
-    const [label, link, end] = last.children;
+    if (last?.type !== 'paragraph' || last.children.length < 3 || last.children.length % 2 === 0)
+        return null;
+    const label = last.children[0];
+    const end = last.children.at(-1);
     if (
         label.type !== 'text' ||
         !/[:：]\s*$/.test(label.value) ||
-        link.type !== 'link' ||
-        end.type !== 'text' ||
+        end?.type !== 'text' ||
         !/^[.。।]$/.test(end.value)
     )
         return null;
-    const target = resolveDocHref(link.href, props.doc.meta.slug, props.docs);
-    if (!target || target.docSlug === props.doc.meta.slug) return null;
+
+    const title = label.value.trimEnd().slice(0, -1).trimEnd();
+    const multiple = last.children.length > 3;
+    const links = [];
+    for (let i = 1; i < last.children.length - 1; i += 2) {
+        const link = last.children[i];
+        if (link.type !== 'link' || last.children[i + 1].type !== 'text') return null;
+        const target = resolveDocHref(link.href, props.doc.meta.slug, props.docs);
+        if (!target || target.docSlug === props.doc.meta.slug) return null;
+        const href = buildDocsPath(target.docSlug, target.headingSlug);
+        links.push(
+            <a
+                key={href}
+                href={href}
+                onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    props.onNavigate(target);
+                }}
+                className={cn(
+                    'flex items-center gap-2 px-4 text-primary hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    multiple ? 'py-3 focus-visible:ring-inset' : 'mt-8 rounded-lg border py-3.5'
+                )}
+            >
+                {!multiple && (
+                    <span className="shrink-0 text-sm text-muted-foreground">{title}</span>
+                )}
+                <span className="font-semibold wrap-anywhere">
+                    {renderInlineNodes(link.children, props, href)}
+                </span>
+                <ArrowRight className="ml-auto h-4 w-4 shrink-0" aria-hidden />
+            </a>
+        );
+    }
+    if (!multiple) return links[0];
     return (
-        <a
-            href={buildDocsPath(target.docSlug, target.headingSlug)}
-            onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                props.onNavigate(target);
-            }}
-            className="mt-8 flex items-center gap-2 rounded-lg border px-4 py-3.5 text-primary hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-            <span className="shrink-0 text-sm text-muted-foreground">
-                {label.value.trimEnd().slice(0, -1).trimEnd()}
-            </span>
-            <span className="font-semibold wrap-anywhere">
-                {renderInlineNodes(link.children, props, 'next-guide')}
-            </span>
-            <ArrowRight className="ml-auto h-4 w-4 shrink-0" aria-hidden />
-        </a>
+        <nav className="mt-8" aria-label={title}>
+            <div className="mb-1.5 text-sm text-muted-foreground">{title}</div>
+            <div className="divide-y overflow-hidden rounded-lg border">{links}</div>
+        </nav>
     );
 }
 
 export default function MarkdownRenderer(props: MarkdownRendererProps) {
     useTranslation('public');
     const { blocks } = props.doc;
-    const next = nextGuideLink(props);
+    const next = nextGuideLinks(props);
     const body = next ? blocks.slice(0, blocks.at(-2)?.type === 'hr' ? -2 : -1) : blocks;
     return (
         <article
