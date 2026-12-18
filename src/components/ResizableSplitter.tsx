@@ -52,6 +52,8 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
 
                 // Constrain the width within min/max bounds, and not below the 22rem floor.
                 const floor = Math.max(minSize, ((22 * rem) / containerWidth) * 100);
+                // When the CSS minimum already fills the allowed width, keep the desktop split.
+                if (floor >= maxSize) return;
                 const constrainedWidth = Math.max(floor, Math.min(maxSize, newWidth));
                 setLeftWidth(constrainedWidth);
             };

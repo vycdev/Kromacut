@@ -112,7 +112,6 @@ export default function ProjectControls({
                     className="h-8 w-8 shrink-0"
                     aria-label={t('project.save')}
                     title={t('project.save')}
-                    data-testid="project-save"
                     disabled={busy || disabled || !canSave}
                     onClick={save}
                 >
@@ -124,7 +123,6 @@ export default function ProjectControls({
                     className="h-8 w-8 shrink-0"
                     aria-label={t('project.open')}
                     title={t('project.open')}
-                    data-testid="project-open"
                     disabled={busy || disabled}
                     onClick={() => input.current?.click()}
                 >

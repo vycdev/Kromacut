@@ -27,6 +27,9 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
 
     if (unavailable === 'noImage') return null;
     const preview = merge.preview;
+    const countStatus = merge.failed
+        ? t('colorCleanup.mergeCountFailed')
+        : t('colorCleanup.mergeCounting');
     // A result for the current image stays visible even when it leaves a single color.
     const note =
         unavailable === 'tooManyColors'
@@ -120,9 +123,7 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                                 className="text-xs text-muted-foreground"
                                 data-testid="merge-under-count"
                             >
-                                {merge.failed
-                                    ? t('colorCleanup.mergeCountFailed')
-                                    : t('colorCleanup.mergeCounting')}
+                                {countStatus}
                             </span>
                         )}
                         {merge.failed && !preview && (
@@ -208,18 +209,16 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                                     setting: t('colorCleanup.keepThinLines'),
                                 })}
                             >
-                                <span data-testid="merge-keep-thin-lines-hint">
-                                    {t('colorCleanup.keepThinLinesHint')}
-                                    {preview
-                                        ? ` ${t('colorCleanup.mergeKept', {
-                                              distinct: preview.keptDistinct,
-                                              lines: preview.keptLines,
-                                          })}`
-                                        : null}
-                                    {preview && preview.keptGrown > 0
-                                        ? ` ${t('colorCleanup.mergeKeptGrown', { grown: preview.keptGrown })}`
-                                        : null}
-                                </span>
+                                {merge.keepThinLines && t('colorCleanup.keepThinLinesHint')}
+                                {preview
+                                    ? ` ${t('colorCleanup.mergeKept', {
+                                          distinct: preview.keptDistinct,
+                                          lines: preview.keptLines,
+                                      })}`
+                                    : ` ${countStatus}`}
+                                {preview && preview.keptGrown > 0
+                                    ? ` ${t('colorCleanup.mergeKeptGrown', { grown: preview.keptGrown })}`
+                                    : null}
                             </InfoTip>
                         </div>
                     </div>

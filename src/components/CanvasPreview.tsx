@@ -1936,7 +1936,6 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 {imageLoaded && committedCanvasRef.current && !overlayCaption ? (
                     <div
                         className="absolute bottom-2 left-2 z-40 rounded-full bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums"
-                        data-testid="canvas-image-size"
                         aria-hidden
                     >
                         {(() => {

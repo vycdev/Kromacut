@@ -136,6 +136,8 @@ test('@smoke several palettes can be checked at once and the saved single choice
     await page.keyboard.press('Space');
     await expect(grays).toHaveAttribute('aria-selected', 'false');
     await page.keyboard.press('Escape');
+    // Let the closing popover restore focus before measuring where Tab moves from the field.
+    await expect(trigger).toBeFocused();
     await expect(trigger).toContainText('Bambu Lab PLA Basic (30)');
     await expect(clone).toBeEnabled();
     // Tab closes the list and moves on from Palette, like from a closed field.

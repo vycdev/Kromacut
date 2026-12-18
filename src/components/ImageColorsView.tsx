@@ -74,10 +74,13 @@ interface ViewControlsProps {
 
 export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange, children }) => {
     const { t } = useTranslation('workspace');
+    const sortOption =
+        'min-h-7 h-auto flex-1 px-1.5 py-0 text-xs/3.5 whitespace-normal max-[22rem]:px-0.5';
+    const layoutOption = 'h-7 w-8 px-0 max-[22rem]:w-7';
     return (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-[22rem]:gap-1">
             <div
-                className="mr-auto grid grid-cols-2 gap-1 rounded-md bg-muted p-1"
+                className="mr-auto flex flex-1 max-w-44 gap-1 rounded-md bg-muted p-1"
                 role="group"
                 aria-label={t('swatchesPanel.sortColors')}
                 data-testid="swatch-sort"
@@ -86,7 +89,7 @@ export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className={segmentClass(view.sort === 'share', 'h-7 text-xs')}
+                    className={segmentClass(view.sort === 'share', sortOption)}
                     aria-pressed={view.sort === 'share'}
                     onClick={() => onChange({ sort: 'share' })}
                 >
@@ -96,7 +99,7 @@ export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className={segmentClass(view.sort === 'hue', 'h-7 text-xs')}
+                    className={segmentClass(view.sort === 'hue', sortOption)}
                     aria-pressed={view.sort === 'hue'}
                     onClick={() => onChange({ sort: 'hue' })}
                 >
@@ -114,7 +117,7 @@ export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className={segmentClass(view.layout === 'grid', 'h-7 w-8 px-0')}
+                    className={segmentClass(view.layout === 'grid', layoutOption)}
                     aria-pressed={view.layout === 'grid'}
                     aria-label={t('swatchesPanel.gridView')}
                     title={t('swatchesPanel.gridView')}
@@ -126,7 +129,7 @@ export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className={segmentClass(view.layout === 'list', 'h-7 w-8 px-0')}
+                    className={segmentClass(view.layout === 'list', layoutOption)}
                     aria-pressed={view.layout === 'list'}
                     aria-label={t('swatchesPanel.listView')}
                     title={t('swatchesPanel.listView')}
