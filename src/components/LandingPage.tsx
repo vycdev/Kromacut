@@ -831,13 +831,13 @@ export default function LandingPage() {
                     </CommunityLinks>
                 </header>
 
-                <section className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-14 px-5 pb-20 pt-12 sm:px-8 md:pb-28 md:pt-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:px-10 lg:pt-24">
+                <section className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-8 px-5 pb-20 pt-7 sm:gap-14 sm:px-8 sm:pt-12 md:pb-28 md:pt-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 lg:px-10 lg:pt-24">
                     <div className="max-w-2xl">
-                        <div className="mb-6 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-primary">
+                        <div className="mb-4 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-primary sm:mb-6">
                             <span aria-hidden="true" className="h-px w-8 bg-primary/70" />
                             {t('landing.openSourceBrowserFirst')}
                         </div>
-                        <h1 className="max-w-2xl text-balance font-sans text-5xl font-extrabold leading-[0.95] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
+                        <h1 className="max-w-2xl text-balance font-sans text-[2.625rem] font-extrabold leading-none tracking-[-0.045em] sm:text-6xl sm:leading-[0.95] lg:text-7xl">
                             <Trans
                                 t={t}
                                 i18nKey="landing.heroTitle"
@@ -848,10 +848,10 @@ export default function LandingPage() {
                                 }}
                             />
                         </h1>
-                        <p className="mt-7 max-w-xl text-lg leading-8 text-muted-foreground sm:text-xl">
+                        <p className="mt-4.5 max-w-xl text-base leading-relaxed text-muted-foreground sm:mt-7 sm:text-xl sm:leading-8">
                             {t('landing.kromacutTransforms2DImagesIntoStackedColorLayered3DPrints')}
                         </p>
-                        <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+                        <div className="mt-6 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:items-center">
                             <a
                                 href={APP_PATH}
                                 className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-blue-700 px-5 py-3 font-bold text-white shadow-xl shadow-blue-700/20 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background motion-safe:transition motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-reduce:transition-none"
@@ -867,7 +867,7 @@ export default function LandingPage() {
                                 {t('landing.readTheQuickStart')}
                             </a>
                         </div>
-                        <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-sm text-muted-foreground">
+                        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground sm:mt-8 sm:gap-y-3">
                             {[
                                 t('landing.freeToUse'),
                                 t('landing.browserDesktop'),
@@ -876,7 +876,7 @@ export default function LandingPage() {
                                 <span key={item} className="inline-flex items-center gap-2">
                                     <Check
                                         aria-hidden="true"
-                                        className="h-4 w-4 text-emerald-400"
+                                        className="h-4 w-4 text-emerald-700 sm:text-emerald-400 dark:text-emerald-400"
                                     />
                                     {item}
                                 </span>
@@ -1093,7 +1093,7 @@ export default function LandingPage() {
                 aria-labelledby="landing-awards-heading"
                 className="mx-auto max-w-7xl px-5 py-20 sm:px-8 md:py-24 lg:px-10"
             >
-                <div className="flex flex-col items-start gap-8 sm:flex-row sm:items-center sm:gap-12">
+                <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:gap-12 sm:text-left">
                     <img
                         src={innovationFundMedal}
                         alt=""
@@ -1109,7 +1109,7 @@ export default function LandingPage() {
                         </p>
                         <h2
                             id="landing-awards-heading"
-                            className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl"
+                            className="mt-3 text-3xl font-extrabold tracking-tight max-sm:text-balance sm:mt-4 sm:text-4xl"
                         >
                             {t('landing.snapmakerInnovationFundWinner')}
                         </h2>
@@ -1117,7 +1117,7 @@ export default function LandingPage() {
                             href={links.snapmakerInnovationFund}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="mt-6 inline-flex items-center gap-2 font-bold text-blue-700 underline decoration-blue-700/30 underline-offset-4 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-blue-300 dark:decoration-blue-300/30"
+                            className="mt-4.5 inline-flex items-center gap-2 font-bold text-blue-700 underline decoration-blue-700/30 underline-offset-4 transition-colors motion-reduce:transition-none hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:mt-6 dark:text-blue-300 dark:decoration-blue-300/30"
                         >
                             {t('landing.aboutTheSnapmakerInnovationFund')}
                             <ArrowUpRight aria-hidden="true" className="h-4 w-4" />

@@ -102,7 +102,7 @@ for (const viewport of [
     });
 }
 
-test('@docs a single next guide gets a full-width link and multiple choices stay separate', async ({
+test('@docs each next guide gets a full-width link, including multiple choices', async ({
     page,
 }) => {
     await page.setViewportSize({ width: 375, height: 844 });
@@ -113,7 +113,14 @@ test('@docs a single next guide gets a full-width link and multiple choices stay
     expect((await next.boundingBox())!.width).toBeCloseTo((await article.boundingBox())!.width, 0);
     await next.press('Enter');
     await expect(page).toHaveURL(/\/docs\/quick-start$/);
-    await expect(article.locator(':scope > p:last-child > a')).toHaveCount(3);
+    const choices = article.getByRole('navigation', { name: 'Next' }).getByRole('link');
+    await expect(choices).toHaveCount(3);
+    const articleWidth = (await article.boundingBox())!.width;
+    for (const link of await choices.all()) {
+        expect((await link.boundingBox())!.width).toBeGreaterThan(articleWidth - 4);
+    }
+    await choices.last().click();
+    await expect(page.locator('#before-you-export')).toBeInViewport();
     await page.goto('/ja/docs/overview');
     await expect(article.getByRole('link', { name: /^次へ/ })).toHaveAttribute(
         'href',
