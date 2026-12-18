@@ -1,0 +1,93 @@
+[
+  {
+    "id": 1,
+    "title": "Border and Round edges",
+    "question": "On phones, move Border and Round edges below the preview so you can see the image while editing?",
+    "status": "approved"
+  },
+  {
+    "id": 2,
+    "title": "Resize image",
+    "question": "Use plain numbers and a spaced × in Resize image, with the new size in bold?",
+    "status": "approved"
+  },
+  {
+    "id": 3,
+    "title": "Dedither controls",
+    "question": "In Dedither, show a blue value and reset arrow only for sliders you’ve changed?",
+    "status": "approved"
+  },
+  {
+    "id": 4,
+    "title": "Color thresholds on phones",
+    "question": "On phones, trim the empty space around the threshold preview to bring more controls into view?",
+    "status": "rejected",
+    "decision": "Keep the current layout. Both the smaller frame with reduced gaps and the smaller frame with the original gaps were declined."
+  },
+  {
+    "id": 5,
+    "title": "Threshold colors",
+    "question": "Show a thin strip above the grayscale slider to preview which color each range becomes?",
+    "status": "approved"
+  },
+  {
+    "id": 6,
+    "title": "Nozzle preview dimensions",
+    "question": "On phones, put Use 3D print size below the dimensions so both numbers stay readable?",
+    "status": "approved"
+  },
+  {
+    "id": 7,
+    "title": "Nozzle preview modes",
+    "question": "On narrow screens, arrange the four nozzle preview modes in two rows so longer labels fit?",
+    "status": "approved"
+  },
+  {
+    "id": 8,
+    "title": "Closest filaments",
+    "question": "Move the note about approximate filament colors behind ⓘ beside the heading?",
+    "status": "approved"
+  },
+  {
+    "id": 9,
+    "title": "Theme labels",
+    "question": "On narrow phones, stack the theme icons above their labels so the names fit?",
+    "status": "approved"
+  },
+  {
+    "id": 10,
+    "title": "Settings header",
+    "question": "Keep the Settings title and close button visible as you scroll?",
+    "status": "approved"
+  },
+  {
+    "id": 11,
+    "title": "Results next step",
+    "question": "On phones, put Open Palette Proof below the recommendation so the text has room?",
+    "status": "approved"
+  },
+  {
+    "id": 12,
+    "title": "Outdated 3D model",
+    "question": "On phones, tuck the blue dot into the model tab and shorten the notice to Outdated and Rebuild?",
+    "status": "approved"
+  },
+  {
+    "id": 13,
+    "title": "Landing page actions",
+    "question": "On phones, make both buttons at the end of the landing page full width?",
+    "status": "approved"
+  },
+  {
+    "id": 14,
+    "title": "Footer navigation",
+    "question": "On phones, align the footer links in two columns and separate the utility links with a line?",
+    "status": "approved"
+  },
+  {
+    "id": 15,
+    "title": "Next guide",
+    "question": "When a guide has one next page, make the whole row a link with a right arrow?",
+    "status": "approved"
+  }
+]
