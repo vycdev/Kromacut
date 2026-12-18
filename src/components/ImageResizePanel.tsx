@@ -99,7 +99,7 @@ export const ImageResizePanel: React.FC<Props> = ({
                         <Label htmlFor="image-resize-percent-slider" className="font-medium">
                             {t('imageResizePanel.scale')}
                         </Label>
-                        <span className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold">
+                        <span className="py-1 text-[13px] font-semibold tabular-nums">
                             {percent}%
                         </span>
                     </div>
@@ -150,9 +150,9 @@ export const ImageResizePanel: React.FC<Props> = ({
                         <span className="text-muted-foreground">
                             {t('imageResizePanel.current')}
                         </span>
-                        <span className="font-mono text-foreground">
+                        <span className="shrink-0 text-[13px] tabular-nums">
                             {imageDimensions
-                                ? t('imageResizePanel.dimensions', {
+                                ? t('canvasPreview.imageDimensions', {
                                       width: imageDimensions.width,
                                       height: imageDimensions.height,
                                   })
@@ -163,9 +163,9 @@ export const ImageResizePanel: React.FC<Props> = ({
                         <span className="text-muted-foreground">
                             {t('imageResizePanel.afterResize')}
                         </span>
-                        <span className="font-mono text-primary font-semibold">
+                        <span className="shrink-0 text-[13px] font-semibold tabular-nums">
                             {targetDimensions
-                                ? t('imageResizePanel.dimensions', {
+                                ? t('canvasPreview.imageDimensions', {
                                       width: targetDimensions.width,
                                       height: targetDimensions.height,
                                   })

@@ -76,7 +76,7 @@ for (const setting of ['print-layer-height', 'print-first-layer-height'] as cons
         await setSteps(secondHeight, 2, '0.24');
         await mode2d.click();
         await resizeApply(page).click();
-        await expect(currentSize(page)).toContainText('8x8');
+        await expect(currentSize(page)).toContainText('8 × 8');
         await page.getByRole('button', { name: 'Remove image', exact: true }).click();
         await mode3d.click();
         await expect(swatches).toHaveCount(0);
@@ -84,7 +84,7 @@ for (const setting of ['print-layer-height', 'print-first-layer-height'] as cons
         else await setPrintSetting(page, setting, '0.25');
         await mode2d.click();
         await undoButton(page).click();
-        await expect(currentSize(page)).toContainText('16x16');
+        await expect(currentSize(page)).toContainText('16 × 16');
         await mode3d.click();
         await expect(swatches).toHaveCount(2);
         if (setting === 'print-layer-height') {

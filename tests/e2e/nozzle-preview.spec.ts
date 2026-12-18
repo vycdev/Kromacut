@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { uploadRectsPng } from './helpers/testImages';
-import { swatchTitles, undoButton } from './helpers/workspace';
+import { canvasSize, swatchTitles, undoButton } from './helpers/workspace';
 
 type WorkerProbe = {
     workers: number;
@@ -73,6 +73,35 @@ async function probeImageWorker(page: Page) {
 const workerProbe = (page: Page) =>
     page.evaluate(() => (window as unknown as { workerProbe: WorkerProbe }).workerProbe);
 
+test('@smoke narrow nozzle previews fit both sizes and all four translated views', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 320, height: 768 });
+    await page.addInitScript(() => localStorage.setItem('kromacut.language.v1', 'de'));
+    await page.goto('/app');
+    await page.getByTestId('start-try-sample').click();
+    await page.getByTestId('nozzle-preview-open').click();
+    const dialog = page.getByTestId('nozzle-preview-dialog');
+    await expect(dialog).toBeVisible();
+    await finishedOpening(dialog);
+    await page.evaluate(() => document.fonts.ready);
+    const useSize = (await dialog.getByTestId('nozzle-use-3d-size').boundingBox())!;
+    for (const id of ['nozzle-print-width', 'nozzle-print-height']) {
+        const field = (await dialog.getByTestId(id).boundingBox())!;
+        expect(field.width).toBeGreaterThan(100);
+        expect(field.y + field.height).toBeLessThan(useSize.y);
+    }
+    const views = dialog.getByTestId(/^nozzle-view-/);
+    await expect(views).toHaveCount(4);
+    const rows = await views.evaluateAll((buttons) =>
+        buttons.map((button) => button.getBoundingClientRect().top)
+    );
+    expect(rows[0]).toBe(rows[1]);
+    expect(rows[2]).toBe(rows[3]);
+    expect(rows[0]).toBeLessThan(rows[2]);
+    expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
 test('@smoke nozzle preview compares line widths without changing the image', async ({ page }) => {
     await probeImageWorker(page);
     await page.goto('/app');
@@ -81,7 +110,7 @@ test('@smoke nozzle preview compares line widths without changing the image', as
         [10, 10, 200, 100, '#2040C0'],
         [100, 20, 3, 80, '#E01010'],
     ]);
-    await expect(page.getByText('220 × 120 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '220 × 120 px')).toBeVisible();
     await expect(undoButton(page)).toBeDisabled();
     const swatchesBefore = await swatchTitles(page);
     const hashBefore = await canvasHash(page);
@@ -171,7 +200,7 @@ test('@smoke nozzle preview compares line widths without changing the image', as
     await expect(undoButton(page)).toBeDisabled();
     expect(await swatchTitles(page)).toEqual(swatchesBefore);
     expect(await canvasHash(page)).toBe(hashBefore);
-    await expect(page.getByText('220 × 120 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '220 × 120 px')).toBeVisible();
 });
 
 test('@smoke the estimate never takes a color across a transparent gap (#310)', async ({
@@ -188,7 +217,7 @@ test('@smoke the estimate never takes a color across a transparent gap (#310)', 
         [12, 0, 12, 10, '#14B428'],
         [0, 10, 24, 6, '#14B428'],
     ]);
-    await expect(page.getByText('24 × 16 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '24 × 16 px')).toBeVisible();
     await page.getByTestId('nozzle-preview-open').click();
     const dialog = page.getByTestId('nozzle-preview-dialog');
     const coarse = dialog.getByTestId('nozzle-preview-column').nth(0);
@@ -217,7 +246,7 @@ test('@smoke Escape and the backdrop close the nozzle preview, not the active to
     await page.addInitScript(() => localStorage.clear());
     await page.goto('/app');
     await uploadRectsPng(page, 'nozzle-escape.png', 40, 40, [[0, 0, 40, 40, '#2040C0']]);
-    await expect(page.getByText('40 × 40 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '40 × 40 px')).toBeVisible();
     await page.getByTestId('touchup-tool-brush').click();
     const toolOptions = page.getByTestId('touchup-options');
     await expect(toolOptions).toBeVisible();
@@ -258,7 +287,7 @@ test('@smoke merging narrow regions previews, applies as one step and undoes', a
         [10, 10, 200, 100, '#2040C0'],
         [100, 20, 3, 80, '#E01010'],
     ]);
-    await expect(page.getByText('220 × 120 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '220 × 120 px')).toBeVisible();
     await expect(undoButton(page)).toBeDisabled();
     const swatchesBefore = await swatchTitles(page);
     expect(swatchesBefore.some((title) => /e01010/i.test(title ?? ''))).toBe(true);
@@ -335,7 +364,7 @@ test('@smoke a sampled preview leaves the merge decision to full resolution', as
         [0, 0, 1200, 1200, '#2040C0'],
         [601, 0, 1, 1200, '#E01010'],
     ]);
-    await expect(page.getByText('1200 × 1200 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '1200 × 1200 px')).toBeVisible();
     await page.getByTestId('nozzle-preview-open').click();
     const dialog = page.getByTestId('nozzle-preview-dialog');
     await expect(dialog.getByTestId('nozzle-source-info')).toContainText('Previewed at');

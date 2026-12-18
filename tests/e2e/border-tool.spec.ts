@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWithSample } from './helpers/sampleImage';
 import { uploadRectsPng } from './helpers/testImages';
-import { initAppStorage, swatchTitles, undoButton } from './helpers/workspace';
+import { canvasSize, initAppStorage, swatchTitles, undoButton } from './helpers/workspace';
 
 const borderButton = (page: Page) => page.getByTestId('shape-edge-tool-border');
 const options = (page: Page) => page.getByTestId('border-tool-options');
@@ -44,7 +44,7 @@ test('@smoke Border previews on the canvas and applies in one Undo step', async 
     const after = await swatchTitles(page);
     // Same colors, different counts: the border used an image color.
     expect(after).toHaveLength(before.length);
-    await expect(page.getByText('1024 × 1024 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '1024 × 1024 px')).toBeVisible();
 
     await undoButton(page).click();
     await expect.poll(() => swatchTitles(page)).toEqual(before);
@@ -95,6 +95,32 @@ test('@smoke Border settings persist, Escape cancels, and a new color is flagged
     );
 });
 
+test('@smoke phone edge controls leave the canvas clear and keep edits across rotation', async ({
+    page,
+}) => {
+    const phone = { width: 375, height: 844 };
+    await page.setViewportSize(phone);
+    const preview = page.getByTestId('canvas-preview');
+    const canvas = (await preview.boundingBox())!;
+    await borderButton(page).click();
+    await expect(options(page)).toBeInViewport({ ratio: 1 });
+    expect((await options(page).boundingBox())!.y).toBeGreaterThanOrEqual(canvas.y + canvas.height);
+    await options(page).getByTestId('border-tool-position-inside').click();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(options(page).getByTestId('border-tool-position-inside')).toHaveAttribute(
+        'aria-pressed',
+        'true'
+    );
+    await page.setViewportSize(phone);
+    await expect(options(page)).toBeInViewport({ ratio: 1 });
+    await page.getByTestId('shape-edge-tool-round-edges').click();
+    const round = page.getByTestId('round-edges-options');
+    await expect(round).toBeInViewport({ ratio: 1 });
+    expect((await round.boundingBox())!.y).toBeGreaterThanOrEqual(canvas.y + canvas.height);
+    await round.getByTestId('round-edges-cancel').click();
+    await expect(round).toHaveCount(0);
+});
+
 test('@smoke Border and crop never run together', async ({ page }) => {
     await borderButton(page).click();
     await expect(options(page)).toBeVisible();
@@ -114,7 +140,7 @@ test('@smoke Round corners round the inner corners of an opaque square frame', a
         [0, 0, 64, 64, '#e0e0e0'],
         [28, 28, 8, 8, '#202020'],
     ]);
-    await expect(page.getByText('64 × 64 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '64 × 64 px')).toBeVisible();
     await borderButton(page).click();
     const status = options(page).getByTestId('border-tool-status');
     // Round, width 4: 12 corner pixels of the image (3 per corner) take the border color in
@@ -131,7 +157,7 @@ test('@smoke Round corners round the inner corners of an opaque square frame', a
     await expect(status).toHaveText('Changes 1,060 px. The canvas grows from 64×64 to 72×72.');
 
     await options(page).getByTestId('border-tool-apply').click();
-    await expect(page.getByText('72 × 72 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '72 × 72 px')).toBeVisible();
     await expect(page.getByTitle('#e0e0e0  alpha:255  count:4020', { exact: true })).toBeAttached();
     await expect(page.getByTitle('#202020  alpha:255  count:1124', { exact: true })).toBeAttached();
 });

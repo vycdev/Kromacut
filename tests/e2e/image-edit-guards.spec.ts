@@ -60,7 +60,7 @@ async function reloadAs(page: Page, platform: string) {
     await page.reload();
     // Whatever the reload restored, continue on the 1024×1024 sample.
     await page.getByTestId('image-file-input').setInputFiles(SAMPLE_IMAGE_PATH);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await expect(resizeApply(page)).toBeEnabled();
 }
 
@@ -79,10 +79,10 @@ test.beforeEach(async ({ page }) => {
         };
     });
     await openWithSample(page);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     // A new image starts a new project, so each test begins with an empty history.
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 64));
-    await expect(currentSize(page)).toContainText('64x64');
+    await expect(currentSize(page)).toContainText('64 × 64');
     await expect(resizeApply(page)).toBeEnabled();
     await expect(undoButton(page)).toBeDisabled();
 });
@@ -92,12 +92,12 @@ for (const modifier of ['Control', 'Meta']) {
         page,
     }) => {
         await resizeApply(page).click();
-        await expect(currentSize(page)).toContainText('32x32');
+        await expect(currentSize(page)).toContainText('32 × 32');
         await blur(page);
         await page.keyboard.press(`${modifier}+z`);
-        await expect(currentSize(page)).toContainText('64x64');
+        await expect(currentSize(page)).toContainText('64 × 64');
         await page.keyboard.press(`${modifier}+Shift+z`);
-        await expect(currentSize(page)).toContainText('32x32');
+        await expect(currentSize(page)).toContainText('32 × 32');
 
         // All editable targets retain their native editing shortcuts.
         for (const kind of ['text', 'number', 'textarea', 'select', 'contenteditable']) {
@@ -116,7 +116,7 @@ for (const modifier of ['Control', 'Meta']) {
                 el.focus();
             }, kind);
             await page.keyboard.press(`${modifier}+z`);
-            await expect(currentSize(page)).toContainText('32x32');
+            await expect(currentSize(page)).toContainText('32 × 32');
             await page.locator('#shortcut-focus').evaluate((el) => el.remove());
         }
         await page.getByTitle('Create new palette', { exact: true }).click();
@@ -126,23 +126,23 @@ for (const modifier of ['Control', 'Meta']) {
         // Focus a button: modal protection must not depend on a focused text input.
         await dialog.getByRole('button', { name: 'Cancel', exact: true }).focus();
         await page.keyboard.press(`${modifier}+z`);
-        await expect(currentSize(page)).toContainText('32x32');
+        await expect(currentSize(page)).toContainText('32 × 32');
         await expect(dialog).toBeVisible();
         await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
 
         await page.getByRole('button', { name: 'Crop', exact: true }).click();
         await blur(page);
         await page.keyboard.press(`${modifier}+z`);
-        await expect(currentSize(page)).toContainText('32x32');
+        await expect(currentSize(page)).toContainText('32 × 32');
         await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
         await page.getByRole('button', { name: '3D', exact: true }).click();
         await blur(page);
         await page.keyboard.press(`${modifier}+z`);
         await page.getByRole('button', { name: '2D', exact: true }).click();
-        await expect(currentSize(page)).toContainText('32x32');
+        await expect(currentSize(page)).toContainText('32 × 32');
         await blur(page);
         await page.keyboard.press(`${modifier}+z`);
-        await expect(currentSize(page)).toContainText('64x64');
+        await expect(currentSize(page)).toContainText('64 × 64');
     });
 }
 
@@ -153,10 +153,10 @@ test('@smoke Ctrl+Y redoes in 2D, respects fields and follows the physical Y key
     await reloadAs(page, 'Win32');
     const redo = page.locator('button[aria-label="Redo"]');
     await resizeApply(page).click();
-    await expect(currentSize(page)).toContainText('512x512');
+    await expect(currentSize(page)).toContainText('512 × 512');
     await blur(page);
     await page.keyboard.press('Control+z');
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await expect(redo).toBeEnabled();
 
     // A text field keeps its own redo shortcut. History updates within the key event,
@@ -177,17 +177,17 @@ test('@smoke Ctrl+Y redoes in 2D, respects fields and follows the physical Y key
     expect(await redo.isEnabled()).toBe(true);
     await page.keyboard.press('Control+Shift+y');
     expect(await redo.isEnabled()).toBe(true);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
 
     await page.keyboard.press('Control+y');
-    await expect(currentSize(page)).toContainText('512x512');
+    await expect(currentSize(page)).toContainText('512 × 512');
     await expect(redo).toBeDisabled();
 
     // A Ukrainian layout reports `н` for the physical Y key.
     await page.keyboard.press('Control+z');
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await dispatchCtrlKey(page, 'н', 'KeyY');
-    await expect(currentSize(page)).toContainText('512x512');
+    await expect(currentSize(page)).toContainText('512 × 512');
     await expect(redo).toBeDisabled();
 });
 
@@ -195,17 +195,17 @@ test('@smoke Ctrl+Y does not redo on macOS', async ({ page }) => {
     await reloadAs(page, 'MacIntel');
     const redo = page.locator('button[aria-label="Redo"]');
     await resizeApply(page).click();
-    await expect(currentSize(page)).toContainText('512x512');
+    await expect(currentSize(page)).toContainText('512 × 512');
     await blur(page);
     await page.keyboard.press('Meta+z');
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await page.keyboard.press('Control+y');
     expect(await redo.isEnabled()).toBe(true);
     await page.keyboard.press('Meta+y');
     expect(await redo.isEnabled()).toBe(true);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await page.keyboard.press('Meta+Shift+z');
-    await expect(currentSize(page)).toContainText('512x512');
+    await expect(currentSize(page)).toContainText('512 × 512');
 });
 
 for (const operation of ['quantize', 'dedither']) {
@@ -235,7 +235,7 @@ for (const operation of ['quantize', 'dedither']) {
         await blur(page);
         await page.keyboard.press('Control+z');
         await page.keyboard.press('Meta+Shift+z');
-        await expect(currentSize(page)).toContainText('64x64');
+        await expect(currentSize(page)).toContainText('64 × 64');
         await releaseEncoding(page);
         await expect(input).toBeEnabled();
         await expect(
@@ -244,7 +244,7 @@ for (const operation of ['quantize', 'dedither']) {
         await expect(page.getByTestId(`${operation}-apply`)).toBeEnabled();
         // The processing result is the only step: the refused files added none.
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('64x64');
+        await expect(currentSize(page)).toContainText('64 × 64');
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     });
 }
@@ -257,7 +257,7 @@ for (const replacement of ['import', 'quantize', 'dedither']) {
         await waitForEncoding(page);
         if (replacement === 'import') {
             await page.getByTestId('image-file-input').setInputFiles(file);
-            await expect(currentSize(page)).toContainText('48x48');
+            await expect(currentSize(page)).toContainText('48 × 48');
         } else {
             await page.getByTestId(`${replacement}-apply`).click();
             await expect(page.getByTestId(`${replacement}-apply`)).toBeEnabled();
@@ -280,12 +280,12 @@ for (const replacement of ['import', 'quantize', 'dedither']) {
             (window as unknown as HeldEncoding).holdNextEncoding = false;
         });
         await expect(resizeApply(page)).toBeEnabled();
-        await expect(currentSize(page)).toContainText(replacement === 'import' ? '48x48' : '64x64');
+        await expect(currentSize(page)).toContainText(replacement === 'import' ? '48 × 48' : '64 × 64');
         // The import started a fresh history; processing added the only step. A late
         // resize would have added another.
         if (replacement !== 'import') {
             await page.getByRole('button', { name: 'Undo', exact: true }).click();
-            await expect(currentSize(page)).toContainText('64x64');
+            await expect(currentSize(page)).toContainText('64 × 64');
         }
         await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     });
@@ -309,12 +309,12 @@ for (const reenter of [false, true]) {
         await expect(page.getByRole('button', { name: 'Cancel crop', exact: true })).toHaveCount(
             reenter ? 1 : 0
         );
-        await expect(currentSize(page)).toContainText('64x64');
+        await expect(currentSize(page)).toContainText('64 × 64');
         await expect(redo).toBeDisabled();
         if (reenter) await page.getByRole('button', { name: 'Cancel crop', exact: true }).click();
         // History is still empty after the import: the crop added no step.
         await expect(undo).toBeDisabled();
-        await expect(currentSize(page)).toContainText('64x64');
+        await expect(currentSize(page)).toContainText('64 × 64');
     });
 }
 
@@ -362,10 +362,10 @@ test('@smoke an import started before processing cannot land after processing co
             )
         )
         .toBe(true);
-    await expect(currentSize(page)).toContainText('64x64');
+    await expect(currentSize(page)).toContainText('64 × 64');
     // Only the quantize is in history; the late import neither landed nor reset it.
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(currentSize(page)).toContainText('64x64');
+    await expect(currentSize(page)).toContainText('64 × 64');
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
 });
 
@@ -552,7 +552,7 @@ test('@smoke Ctrl+Z ignores an open select list and follows the physical Z key',
     page,
 }) => {
     await resizeApply(page).click();
-    await expect(currentSize(page)).toContainText('32x32');
+    await expect(currentSize(page)).toContainText('32 × 32');
     await page.getByRole('combobox').first().click();
     await expect(page.getByRole('listbox')).toBeVisible();
     // The open select hides the rest of the page from the accessibility tree.
@@ -563,13 +563,13 @@ test('@smoke Ctrl+Z ignores an open select list and follows the physical Z key',
     expect(await redo.isDisabled()).toBe(true);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('listbox')).toHaveCount(0);
-    await expect(currentSize(page)).toContainText('32x32');
+    await expect(currentSize(page)).toContainText('32 × 32');
     await expect(redo).toBeDisabled();
 
     // A Ukrainian layout reports `я` for the physical Z key.
     await blur(page);
     await dispatchCtrlKey(page, 'я', 'KeyZ');
-    await expect(currentSize(page)).toContainText('64x64');
+    await expect(currentSize(page)).toContainText('64 × 64');
     await expect(redo).toBeEnabled();
 });
 
@@ -645,7 +645,7 @@ test('@smoke a resize clicked while a stroke is still saving is saved as a resiz
     // Resize waits for the stroke to land, then records its step from the stroke's image.
     await resizeApply(page).click();
     await releaseEncoding(page);
-    await expect(currentSize(page)).toContainText('32x32');
+    await expect(currentSize(page)).toContainText('32 × 32');
 
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Save project', exact: true }).click();

@@ -49,7 +49,10 @@ function Segmented<T extends string>({
                     type="button"
                     size="sm"
                     variant="ghost"
-                    className={segmentClass(value === option.value, 'h-6 flex-1 px-2 text-xs')}
+                    className={segmentClass(
+                        value === option.value,
+                        'h-6 flex-1 px-2 text-xs max-[22rem]:px-1'
+                    )}
                     aria-pressed={value === option.value}
                     disabled={disabled}
                     onClick={() => onChange(option.value)}

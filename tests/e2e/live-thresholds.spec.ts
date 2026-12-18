@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Locator } from '@playwright/test';
 import type { ImageEditRequest, ImageEditResponse } from '../../src/types/imageEditing';
+import { canvasSize } from './helpers/workspace';
 
 async function fixture(page: Page, width = 48) {
     await page.goto('/app');
@@ -19,7 +20,7 @@ async function fixture(page: Page, width = 48) {
         mimeType: 'image/png',
         buffer: Buffer.from(png, 'base64'),
     });
-    await expect(page.getByText(`${width} × 30 px`, { exact: true })).toBeVisible();
+    await expect(canvasSize(page, `${width} × 30 px`)).toBeVisible();
 }
 
 const pixel = (canvas: Locator) =>
@@ -90,7 +91,7 @@ test('@smoke threshold handles preview, compare, apply at full resolution and un
     await expect(dialog).toHaveCount(0);
     const image = page.getByTestId('image-dropzone').locator('canvas').first();
     await expect.poll(() => pixel(image)).toEqual([255, 255, 255, opacity]);
-    await expect(page.getByText('960 × 30 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '960 × 30 px')).toBeVisible();
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect.poll(async () => (await pixel(image))[0]).toBeLessThan(165);
     await expect.poll(async () => (await pixel(image))[3]).toBe(opacity);
@@ -103,6 +104,10 @@ test('@smoke threshold handles move by dragging and with the arrow keys', async 
     await blackAndWhite(dialog);
     const handle = dialog.getByRole('slider', { name: 'Boundary 1', exact: true });
     const field = dialog.getByLabel('Boundary 1 value', { exact: true });
+    const colorBands = dialog.getByTestId('threshold-colors').locator('span');
+    await expect(colorBands).toHaveCount(2);
+    await expect(colorBands.first()).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+    await expect(colorBands.last()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expect(handle).toHaveAttribute('aria-valuenow', '128');
 
     await handle.focus();
@@ -123,6 +128,9 @@ test('@smoke threshold handles move by dragging and with the arrow keys', async 
     await page.mouse.up();
     await expect.poll(async () => Number(await field.inputValue())).toBeGreaterThan(200);
     await expect(handle).toHaveAttribute('aria-valuenow', await field.inputValue());
+    const band = (await colorBands.first().boundingBox())!;
+    const moved = (await handle.boundingBox())!;
+    expect(band.x + band.width).toBeCloseTo(moved.x + moved.width / 2, 0);
     // Dragged above 155, the same half now previews black.
     await expect.poll(async () => (await pixel(preview)).slice(0, 3)).toEqual([0, 0, 0]);
 });
@@ -285,7 +293,7 @@ test('@smoke an unreduced image starts the editor from a black, gray and white r
         mimeType: 'image/png',
         buffer: Buffer.from(png, 'base64'),
     });
-    await expect(page.getByText('64 × 64 px', { exact: true })).toBeVisible();
+    await expect(canvasSize(page, '64 × 64 px')).toBeVisible();
     const dialog = await openEditor(page);
     await expect(dialog.getByRole('spinbutton', { name: 'Number of colors' })).toHaveValue('3');
     await expect(dialog.getByLabel('Color 1', { exact: true })).toHaveValue('#000000');

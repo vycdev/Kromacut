@@ -116,7 +116,6 @@
     "afterResize": "După redimensionare",
     "resizing": "Se redimensionează…",
     "apply": "Aplică",
-    "dimensions": "{{width}}x{{height}} px",
     "method": "Metodă de redimensionare",
     "smooth": "Fin",
     "sharp": "Clar",

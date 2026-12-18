@@ -59,7 +59,7 @@ async function moveWhiteFirst(page: Page) {
 
 async function applyResize(page: Page) {
     await resizeApply(page).click();
-    await expect(currentSize(page)).toContainText('8x8');
+    await expect(currentSize(page)).toContainText('8 × 8');
 }
 
 for (const reordered of [false, true]) {
@@ -87,8 +87,8 @@ for (const reordered of [false, true]) {
         await expect(firstHeight).toHaveAttribute('aria-valuenow', '0.28');
         for (let i = 0; i < 2; i++) {
             for (const [action, size] of [
-                ['Undo', '16x16'],
-                ['Redo', '8x8'],
+                ['Undo', '16 × 16'],
+                ['Redo', '8 × 8'],
             ]) {
                 await mode2d.click();
                 await page.getByRole('button', { name: action, exact: true }).click();
@@ -138,7 +138,7 @@ for (const firstLayer of ['0.28', '0.25']) {
         await page.getByTestId('print-first-layer-height').press('Tab');
         await mode2d.click();
         await page.getByRole('button', { name: 'Undo', exact: true }).click();
-        await expect(currentSize(page)).toContainText('16x16');
+        await expect(currentSize(page)).toContainText('16 × 16');
         await mode3d.click();
         await expect(swatches).toHaveCount(2);
         await expect(firstColor).toHaveAttribute('aria-label', 'Color swatch: #000000');

@@ -213,7 +213,7 @@ const previewPixel = (page: Page, fraction = 0.5) =>
 
 async function importRedImage(page: Page) {
     await uploadRectsPng(page, 'red.png', 64, 48, [[0, 0, 64, 48, '#c04020']]);
-    await expect(currentSize(page)).toContainText('64x48');
+    await expect(currentSize(page)).toContainText('64 × 48');
     await expect(page.getByTestId('quantize-apply')).toBeEnabled();
 }
 
@@ -266,7 +266,7 @@ for (const bits of [8, 16]) {
                     .setInputFiles({ name: `opaque-${count}.png`, mimeType: 'image/png', buffer });
                 await expect(
                     page.getByText('Current', { exact: true }).locator('..')
-                ).toContainText('32x32');
+                ).toContainText('32 × 32');
                 await expect
                     .poll(() => decodes(page))
                     .toMatchObject({
@@ -389,7 +389,7 @@ for (const fallback of [false, true]) {
             mimeType: 'image/png',
             buffer: profiledPixels,
         });
-        await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('4x1');
+        await expect(page.getByText('Current', { exact: true }).locator('..')).toContainText('4 × 1');
         await expect(page.getByTestId('quantize-apply')).toBeEnabled();
         await expectImage();
         await expect
@@ -493,10 +493,10 @@ for (const fallback of [false, true]) {
         // Resize still has its own exported-source decode; each temporary or
         // committed URL loads once, instead of once per consumer.
         await resizeApply(page).click();
-        await expect(currentSize(page)).toContainText('32x24');
+        await expect(currentSize(page)).toContainText('32 × 24');
         expect((await decodes(page)).loads).toEqual([firstLoads, 2, 2, 1, 1]);
         await undoButton(page).click();
-        await expect(currentSize(page)).toContainText('64x48');
+        await expect(currentSize(page)).toContainText('64 × 48');
         await expect.poll(() => decodes(page)).toMatchObject({ loads: [firstLoads, 2, 3, 1, 1] });
         expect((await decodes(page)).closes).toBe(firstDecodes);
         expect(errors).toEqual([]);
@@ -527,7 +527,7 @@ test('@smoke an obsolete imported-file history decode closes its bitmap after re
     // It is a PNG, so it reloads through an image element and closes no bitmap.
     await redoButton(page).click();
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [1, 2], draws: [0, 2] });
-    await expect(currentSize(page)).toContainText('64x48');
+    await expect(currentSize(page)).toContainText('64 × 48');
     expect(await urlCloses(page)).toEqual([1, 0]);
 });
 
@@ -539,7 +539,7 @@ test('@smoke an obsolete edit decode cannot repopulate a cleared image', async (
     await page.getByRole('button', { name: 'Apply adjustments', exact: true }).click();
     await expect.poll(() => decodes(page)).toMatchObject({ loads: [0, 1], draws: [0, 0] });
     await expect.poll(() => heldDecodeCount(page)).toBe(1);
-    await expect(currentSize(page)).toContainText('64x48');
+    await expect(currentSize(page)).toContainText('64 × 48');
     await expect(page.getByText('Updating…', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
     await releaseHeldDecodes(page);
@@ -584,7 +584,7 @@ test('@smoke baking during a pending undo cannot commit the previous image pixel
     await expect(page.getByTestId('build-3d-model')).toBeDisabled();
     await page.getByRole('button', { name: '2D', exact: true }).click();
     await releaseHeldDecodes(page);
-    await expect(currentSize(page)).toContainText('64x48');
+    await expect(currentSize(page)).toContainText('64 × 48');
     await expect.poll(() => previewPixel(page)).toEqual([192, 64, 32, 255]);
     await expect(redoButton(page)).toBeEnabled();
 });
@@ -704,7 +704,7 @@ test('@smoke a failed shared snapshot ends loading and permits history recovery'
     await expect(currentSize(page)).toContainText('No image');
     await setDecodeState(page, { failImageLoads: false });
     await undoButton(page).click();
-    await expect(currentSize(page)).toContainText('64x48');
+    await expect(currentSize(page)).toContainText('64 × 48');
 });
 
 test('@smoke undo reloads a touch-up commit skipped by a batched render', async ({ page }) => {
@@ -714,7 +714,7 @@ test('@smoke undo reloads a touch-up commit skipped by a batched render', async 
         [0, 0, 32, 48, '#c04020'],
         [32, 0, 32, 48, '#2040c0'],
     ]);
-    await expect(currentSize(page)).toContainText('64x48');
+    await expect(currentSize(page)).toContainText('64 × 48');
     await page.getByTestId('touchup-tool-fill').click();
     const preview = previewCanvas(page);
     await preview.evaluate((canvas: HTMLCanvasElement) => {

@@ -56,7 +56,7 @@ export const ShapeEdgeOptionsShell: React.FC<ShellProps> = ({
     const { t } = useTranslation('workspace');
     return (
         <div
-            className="flex w-[25rem] max-w-full flex-col gap-2.5 p-2.5 rounded-md border border-border/40 bg-card shadow-md text-left"
+            className="flex w-full flex-col gap-2.5 border-t bg-card px-4 py-3 text-left sm:w-[25rem] sm:max-w-full sm:rounded-md sm:border sm:border-border/40 sm:p-2.5 sm:shadow-md"
             data-testid={containerTestId}
             role="group"
             aria-label={title}

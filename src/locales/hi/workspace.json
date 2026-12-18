@@ -114,7 +114,6 @@
         "afterResize": "आकार बदलने के बाद",
         "resizing": "आकार बदल रहा है…",
         "apply": "लागू करें",
-        "dimensions": "{{width}}×{{height}} px",
         "method": "आकार बदलने का तरीका",
         "smooth": "स्मूद",
         "sharp": "शार्प",

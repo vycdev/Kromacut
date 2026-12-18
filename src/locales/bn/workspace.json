@@ -114,7 +114,6 @@
         "afterResize": "আকার বদলানোর পর",
         "resizing": "আকার বদলানো হচ্ছে…",
         "apply": "প্রয়োগ করুন",
-        "dimensions": "{{width}}×{{height}} px",
         "method": "আকার বদলের পদ্ধতি",
         "smooth": "মসৃণ",
         "sharp": "তীক্ষ্ণ",

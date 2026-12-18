@@ -114,7 +114,6 @@
         "afterResize": "After resize",
         "resizing": "Resizing...",
         "apply": "Apply",
-        "dimensions": "{{width}}x{{height}} px",
         "method": "Resize method",
         "smooth": "Smooth",
         "sharp": "Sharp",

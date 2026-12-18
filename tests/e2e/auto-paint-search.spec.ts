@@ -71,7 +71,7 @@ async function setup(page: Page, colors: number) {
         mimeType: 'image/png',
         buffer: Buffer.from(png, 'base64'),
     });
-    await expect(currentSize(page)).toContainText(`64x${Math.ceil(colors / 64)}`);
+    await expect(currentSize(page)).toContainText(`64 × ${Math.ceil(colors / 64)}`);
     await openAutoPaintTab(page);
     await importFilamentProfile(page, FOUR_COLOR_PROFILE_PATH);
     await setSwitchState(page, 'autopaint-enhanced-color-match', true);

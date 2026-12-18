@@ -7,9 +7,9 @@ test('@smoke the same source file can be reloaded after resizing', async ({ page
     const input = page.getByTestId('image-file-input');
     const source = testAssetPath('1024x1024p.png');
     await input.setInputFiles(source);
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await resizeApply(page).click();
-    await expect(currentSize(page)).toContainText('512x512');
+    await expect(currentSize(page)).toContainText('512 × 512');
     // Playwright dispatches change even for repeated setInputFiles calls. Check
     // that the native input is empty too, so selecting the same path in a real
     // file picker will generate the event rather than silently ignoring it.
@@ -20,6 +20,6 @@ test('@smoke the same source file can be reloaded after resizing', async ({ page
         .getByTestId('unsaved-project-dialog')
         .getByRole('button', { name: "Don't save", exact: true })
         .click();
-    await expect(currentSize(page)).toContainText('1024x1024');
+    await expect(currentSize(page)).toContainText('1024 × 1024');
     await expect(input).toHaveValue('');
 });

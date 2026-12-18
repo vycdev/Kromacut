@@ -83,7 +83,7 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
 }) => {
     await openWithSample(page);
     await uploadMergeFixture(page);
-    await expect(currentSize(page)).toContainText('40x10');
+    await expect(currentSize(page)).toContainText('40 × 10');
     await expect(colorCount(page)).toHaveText('6');
     const before = await swatchTitles(page);
     const pixelsBefore = await shownImage(page);
@@ -183,7 +183,7 @@ test('@smoke Pick a color from the image, see where it is, and merge it into a t
 test('@smoke The merge popover works in the list view and keeps Recolor', async ({ page }) => {
     await openWithSample(page);
     await uploadMergeFixture(page);
-    await expect(currentSize(page)).toContainText('40x10');
+    await expect(currentSize(page)).toContainText('40 × 10');
     await page.getByRole('button', { name: 'List view', exact: true }).click();
     const row = page.getByTestId('swatch-list').getByTitle(/^#ffffff /);
     await row.click();

@@ -81,7 +81,7 @@ async function importFixture(page: Page, bits: number) {
     await page
         .getByTestId('image-file-input')
         .setInputFiles(testAssetPath(`close-colors-display-p3-${bits}.png`));
-    await expect(currentSize(page)).toContainText('32x32');
+    await expect(currentSize(page)).toContainText('32 × 32');
     await expect(page.getByTestId('quantize-apply')).toBeEnabled();
 }
 

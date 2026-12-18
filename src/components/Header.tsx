@@ -451,11 +451,11 @@ export const Header: React.FC<Props> = ({
                                         aria-pressed={themeMode === value}
                                         className={segmentClass(
                                             themeMode === value,
-                                            'flex h-8 min-w-0 items-center justify-center gap-2 px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                                            'flex min-h-8 min-w-0 items-center justify-center gap-2 px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:flex-col max-sm:gap-1 max-sm:px-1 max-sm:py-2 max-sm:text-xs'
                                         )}
                                     >
                                         <Icon className="w-4 h-4 shrink-0" />
-                                        <span className="truncate">{label}</span>
+                                        <span className="[overflow-wrap:anywhere]">{label}</span>
                                     </button>
                                 ))}
                             </div>
