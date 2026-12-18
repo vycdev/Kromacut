@@ -59,11 +59,14 @@ for (const viewport of [
             await page.goto(`/docs/${doc.slug}`);
             const article = page.getByRole('article', { name: doc.title, exact: true });
             await expect(article).toBeVisible();
+            const contents = page.getByRole('button', { name: 'Contents', exact: true });
+            if (viewport.width === 390) await contents.click();
             await expect(
                 page
                     .getByRole('navigation', { name: 'Documentation', exact: true })
                     .locator(`a[href="/docs/${doc.slug}"]`)
             ).toHaveAttribute('aria-current', 'page');
+            if (viewport.width === 390) await contents.click();
             await expect(article.locator('img')).toHaveCount(doc.images.length);
             for (const alt of doc.images) {
                 const illustration = article.getByRole('img', { name: alt, exact: true });
