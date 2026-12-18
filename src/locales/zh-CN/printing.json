@@ -262,7 +262,7 @@
         "generatingMesh": "正在生成网格",
         "startLayer1": "起始层1",
         "start": "开始",
-        "modelDimensions": "模型：{{width}}×{{height}}×{{depth}} mm",
+        "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
         "swapLayer": "换料层{{layer}}",
         "height": "高度：{{height}} mm",
         "startSegment": "开始：{{color}}（{{height}} mm）",

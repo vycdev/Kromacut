@@ -235,8 +235,8 @@
         "textToPlaceOnTheImage": "चित्र पर रखने वाला टेक्स्ट",
         "dragToChangeTheWrapWidth": "पंक्ति लपेटने की चौड़ाई बदलने के लिए खींचें",
         "resizeTextBox": "टेक्स्ट बॉक्स का आकार बदलें",
-        "imageDimensions": "चित्र: {{width}}×{{height}}",
-        "imageAndCropDimensions": "चित्र: {{width}}×{{height}} • क्रॉप: {{cropWidth}}×{{cropHeight}}"
+        "imageDimensions": "{{width}} × {{height}} px",
+        "imageAndCropDimensions": "{{width}} × {{height}} px · क्रॉप: {{cropWidth}} × {{cropHeight}} px"
     },
     "previewActions": {
         "colorAccurate": "सटीक रंग",
@@ -402,8 +402,6 @@
         "tooManyColors": "ये क्रियाएँ अधिकतम {{max}} रंगों वाली घटाई गई छवियों पर काम करती हैं। पहले रंग-संख्या घटाने की सेटिंग्स में रंग घटाएँ।",
         "tooFewColors": "कम से कम 2 रंग चाहिए।",
         "mergeTitle": "छोटे रंग मिलाएँ",
-        "mergeUnderCount_one": "सीमा से कम {{count}} रंग",
-        "mergeUnderCount_other": "सीमा से कम {{count}} रंग",
         "mergeCounting": "रंग गिने जा रहे हैं…",
         "mergeUnder": "इससे कम",
         "mergeThresholdLabel": "उन रंगों को मिलाएँ जो छवि के अपारदर्शी पिक्सेल के इस प्रतिशत से कम हिस्से में हैं",
@@ -447,6 +445,7 @@
         "error": "पढ़ना या सहेजना विफल। मौजूदा सत्र सुरक्षित है।",
         "version": "यह प्रोजेक्ट Kromacut के नए संस्करण में सहेजा गया था। इसे खोलने के लिए Kromacut अपडेट करें।",
         "tooLarge": "प्रोजेक्ट आकार सीमा से बड़ा है।",
+        "openTitle": "“{{name}}” खोलें?",
         "replace": "खोलने से यह सत्र बदल जाएगा। रखना हो तो पहले सहेजें।",
         "cancel": "रद्द करें",
         "unsavedTitle": "पहले यह प्रोजेक्ट सहेजें?",

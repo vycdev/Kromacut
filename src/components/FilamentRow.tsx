@@ -329,7 +329,7 @@ const FilamentRow = React.memo(function FilamentRow({
                     onBlur={handleNameBlur}
                     onKeyDown={handleNameKeyDown}
                     placeholder={t('filamentRow.name')}
-                    className="h-8 text-sm flex-1 min-w-0"
+                    className="h-8 text-sm flex-1 min-w-0 text-ellipsis"
                 />
             </div>
 

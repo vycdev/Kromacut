@@ -235,8 +235,8 @@
         "textToPlaceOnTheImage": "Text to place on the image",
         "dragToChangeTheWrapWidth": "Drag to change the wrap width",
         "resizeTextBox": "Resize text box",
-        "imageDimensions": "Image: {{width}}×{{height}}",
-        "imageAndCropDimensions": "Image: {{width}}×{{height}} • Crop: {{cropWidth}}×{{cropHeight}}"
+        "imageDimensions": "{{width}} × {{height}} px",
+        "imageAndCropDimensions": "{{width}} × {{height}} px · Crop: {{cropWidth}} × {{cropHeight}} px"
     },
     "previewActions": {
         "colorAccurate": "Color accurate",
@@ -402,8 +402,6 @@
         "tooManyColors": "These work on reduced images with up to {{max}} colors. Reduce colors first in Quantization settings.",
         "tooFewColors": "Needs at least 2 colors.",
         "mergeTitle": "Merge small colors",
-        "mergeUnderCount_one": "{{count}} color under the threshold",
-        "mergeUnderCount_other": "{{count}} colors under the threshold",
         "mergeCounting": "Counting colors…",
         "mergeUnder": "Under",
         "mergeThresholdLabel": "Merge colors that cover less than this percentage of the image's opaque pixels",
@@ -447,7 +445,8 @@
         "error": "Project could not be read or saved. Current session retained.",
         "version": "This project was saved by a newer Kromacut. Update Kromacut to open it.",
         "tooLarge": "Project exceeds size limits.",
-        "replace": "Opening replaces this session. Save it first if you want to keep it.",
+        "openTitle": "Open “{{name}}”?",
+        "replace": "This replaces the current session. Save it first to keep it.",
         "cancel": "Cancel",
         "unsavedTitle": "Save this project first?",
         "unsavedDescription": "A new image starts a new project with its own undo history. Save the current project to keep its image, settings and undo steps.",

@@ -288,7 +288,7 @@
     "generatingMesh": "Se generează geometria",
     "startLayer1": "Stratul de început 1",
     "start": "Început",
-    "modelDimensions": "Model: {{width}}×{{height}}×{{depth}} mm",
+    "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
     "swapLayer": "Stratul de schimbare {{layer}}",
     "height": "Înălțime: {{height}} mm",
     "startSegment": "Început: {{color}} ({{height}} mm)",

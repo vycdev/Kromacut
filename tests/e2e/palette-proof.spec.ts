@@ -16,7 +16,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await page.addInitScript(() => localStorage.clear());
     await page.goto('/app');
     await page.getByTestId('image-file-input').setInputFiles(testAssetPath('1024x1024p.png'));
-    await expect(page.locator('body')).toContainText('Image: 1024', { timeout: 60_000 });
+    await expect(page.locator('body')).toContainText('1024 × 1024 px', { timeout: 60_000 });
 
     await openAutoPaintTab(page);
     await importFilamentProfile(page, FOUR_COLOR_PROFILE_PATH, { timeout: 30_000 });
@@ -55,7 +55,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await page.getByRole('option', { name: '3', exact: true }).click();
     await dialog.getByRole('combobox', { name: 'Palette Proof candidate count' }).click();
     await page.getByRole('option', { name: '2', exact: true }).click();
-    await expect(panel.getByText('20 x 28 mm / 3 targets / 2 candidates')).toBeVisible();
+    await expect(panel.getByText('20 × 28 mm / 3 targets / 2 candidates')).toBeVisible();
     await panel.getByRole('button', { name: 'Choose from image', exact: true }).click();
     await expect(panel).toHaveAttribute('data-screen', 'target-selection');
     const targetImage = panel.getByTestId('palette-proof-target-image');
@@ -134,7 +134,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await page.getByRole('option', { name: '5', exact: true }).click();
     await dialog.getByRole('combobox', { name: 'Palette Proof candidate count' }).click();
     await page.getByRole('option', { name: '5', exact: true }).click();
-    await expect(panel.getByText('44 x 44 mm / 5 targets / 5 candidates')).toBeVisible();
+    await expect(panel.getByText('44 × 44 mm / 5 targets / 5 candidates')).toBeVisible();
     const firstProofRow = panel.getByTestId('palette-proof-map-target-1');
     await expect(firstProofRow.getByLabel('A1', { exact: true })).toBeVisible();
     await expect(firstProofRow.getByLabel('B1', { exact: true })).toBeVisible();
@@ -195,7 +195,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     // completed proof has a real continuation round to exercise below.
     await dialog.getByRole('combobox', { name: 'Palette Proof candidate count' }).click();
     await page.getByRole('option', { name: '4', exact: true }).click();
-    await expect(panel.getByText('36 x 44 mm / 5 targets / 4 candidates')).toBeVisible();
+    await expect(panel.getByText('36 × 44 mm / 5 targets / 4 candidates')).toBeVisible();
 
     const replacementDownloadPromise = page.waitForEvent('download');
     await page.getByTestId('download-palette-proof').click();

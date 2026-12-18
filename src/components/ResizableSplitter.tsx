@@ -19,6 +19,7 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
     const [leftWidth, setLeftWidth] = useState(defaultSize);
     const separatorRef = useRef<HTMLDivElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
+    const leftRef = useRef<HTMLDivElement>(null);
     const isDraggingRef = useRef(false);
     const dragStartRef = useRef({ startX: 0, startWidth: 0 });
 
@@ -27,14 +28,19 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
             e.preventDefault();
             e.stopPropagation();
 
+            const container = containerRef.current;
+            if (!container) return;
+
+            // Start from the width on screen, which the 22rem floor can make wider than leftWidth.
+            const shown = leftRef.current
+                ? (leftRef.current.offsetWidth / container.clientWidth) * 100
+                : leftWidth;
             isDraggingRef.current = true;
             dragStartRef.current = {
                 startX: e.clientX,
-                startWidth: leftWidth,
+                startWidth: Math.max(leftWidth, shown),
             };
-
-            const container = containerRef.current;
-            if (!container) return;
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
             const handleMouseMove = (e: MouseEvent) => {
                 if (!isDraggingRef.current) return;
@@ -44,8 +50,11 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
                 const deltaPercent = (deltaX / containerWidth) * 100;
                 const newWidth = dragStartRef.current.startWidth + deltaPercent;
 
-                // Constrain the width within min/max bounds
-                const constrainedWidth = Math.max(minSize, Math.min(maxSize, newWidth));
+                // Constrain the width within min/max bounds, and not below the 22rem floor.
+                const floor = Math.max(minSize, ((22 * rem) / containerWidth) * 100);
+                // When the CSS minimum already fills the allowed width, keep the desktop split.
+                if (floor >= maxSize) return;
+                const constrainedWidth = Math.max(floor, Math.min(maxSize, newWidth));
                 setLeftWidth(constrainedWidth);
             };
 
@@ -78,7 +87,11 @@ export const ResizableSplitter: React.FC<ResizableSplitterProps> = ({
                 } as React.CSSProperties
             }
         >
-            <div className="flex flex-col min-h-0 flex-shrink-0 overflow-hidden basis-(--left-width) max-sm:flex-1 max-sm:shrink max-sm:basis-auto max-sm:min-h-80">
+            {/* Never narrower than 22rem, so the sidebar stays usable on tablets. */}
+            <div
+                ref={leftRef}
+                className="flex flex-col min-h-0 flex-shrink-0 overflow-hidden basis-[max(var(--left-width),22rem)] max-sm:flex-1 max-sm:shrink max-sm:basis-auto max-sm:min-h-80"
+            >
                 {children[0]}
             </div>
             <Separator

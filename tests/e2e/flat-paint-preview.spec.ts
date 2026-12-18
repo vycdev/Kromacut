@@ -124,7 +124,7 @@ test('@smoke Flat Paint cuts physical layers, retains face colors, and exports t
             expect(layers).toBe(Math.round((info.top - 0.16) / 0.08) + 1);
             expect(info.parts).toBeGreaterThan(layers);
             await expect(
-                page.getByText(new RegExp(`^Model:.*\\(${layers} physical layers\\)$`))
+                page.getByText(new RegExp(`^[\\d.]+ × .* mm \\(${layers} physical layers\\)$`))
             ).toBeVisible();
             // Inspect the actual flat surface: total top-cap area must equal
             // the image footprint. Overlapping black/white masks exceeded it.

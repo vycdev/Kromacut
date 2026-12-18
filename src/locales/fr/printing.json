@@ -288,7 +288,7 @@
     "generatingMesh": "Génération du maillage",
     "startLayer1": "Début : couche 1",
     "start": "Début",
-    "modelDimensions": "Modèle : {{width}}×{{height}}×{{depth}} mm",
+    "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
     "swapLayer": "Changement à la couche {{layer}}",
     "height": "Hauteur : {{height}} mm",
     "startSegment": "Début : {{color}} ({{height}} mm)",

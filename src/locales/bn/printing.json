@@ -264,7 +264,7 @@
         "generatingMesh": "মেশ তৈরি হচ্ছে",
         "startLayer1": "শুরুর স্তর 1",
         "start": "শুরু",
-        "modelDimensions": "মডেল: {{width}}×{{height}}×{{depth}} mm",
+        "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
         "swapLayer": "বদলের স্তর {{layer}}",
         "height": "উচ্চতা: {{height}} mm",
         "startSegment": "শুরু: {{color}} ({{height}} mm)",

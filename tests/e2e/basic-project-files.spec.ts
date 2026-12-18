@@ -87,7 +87,7 @@ test('@smoke projects save the working image and settings and restore without ch
     await page.goto('/app');
     const input = page.getByTestId('image-file-input');
     await input.setInputFiles(await image(page, 23, 17));
-    await expect(page.getByText('Image: 23×17', { exact: true })).toBeVisible();
+    await expect(page.getByText('23 × 17 px', { exact: true })).toBeVisible();
     await page.getByRole('textbox', { name: 'Project name' }).fill('Round trip');
     await page.locator('#final-colors').fill('9');
     await page.locator('#final-colors').blur();
@@ -102,7 +102,7 @@ test('@smoke projects save the working image and settings and restore without ch
     expect(stored.state.print.pixelSize).toBe(0.13);
 
     await input.setInputFiles(await image(page, 11, 9));
-    await expect(page.getByText('Image: 11×9', { exact: true })).toBeVisible();
+    await expect(page.getByText('11 × 9 px', { exact: true })).toBeVisible();
     const otherDefaults = JSON.stringify({
         layerHeight: 0.3,
         slicerFirstLayerHeight: 0.3,
@@ -119,12 +119,12 @@ test('@smoke projects save the working image and settings and restore without ch
     await projectInput.setInputFiles(load);
     const dialog = page.getByRole('dialog', { name: 'Open project' });
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(page.getByText('Image: 11×9', { exact: true })).toBeVisible();
+    await expect(page.getByText('11 × 9 px', { exact: true })).toBeVisible();
 
     await projectInput.setInputFiles(load);
     await dialog.getByRole('button', { name: 'Open project', exact: true }).click();
     await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
-    await expect(page.getByText('Image: 23×17', { exact: true })).toBeVisible();
+    await expect(page.getByText('23 × 17 px', { exact: true })).toBeVisible();
     await expect(page.locator('#final-colors')).toHaveValue('9');
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: '3D', exact: true }).click();
@@ -171,10 +171,10 @@ test('@smoke a corrupt project image leaves the current workspace and history in
     await page.goto('/app');
     const source = await image(page, 15, 11);
     await page.getByTestId('image-file-input').setInputFiles(source);
-    await expect(page.getByText('Image: 15×11', { exact: true })).toBeVisible();
+    await expect(page.getByText('15 × 11 px', { exact: true })).toBeVisible();
     // A resize leaves a step to undo.
     await resizeApply(page).click();
-    await expect(page.getByText('Image: 8×6', { exact: true })).toBeVisible();
+    await expect(page.getByText('8 × 6 px', { exact: true })).toBeVisible();
     await openProjectArchive(
         page,
         'corrupt.kproj',
@@ -184,7 +184,7 @@ test('@smoke a corrupt project image leaves the current workspace and history in
     await expect(page.getByRole('alert')).toHaveText(
         "This file isn't a Kromacut project, or it is damaged. Your current session was kept."
     );
-    await expect(page.getByText('Image: 8×6', { exact: true })).toBeVisible();
+    await expect(page.getByText('8 × 6 px', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled();
 });
 
@@ -249,7 +249,10 @@ test('@smoke project palette snapshots preserve existing palettes and find downl
     });
     await expect(page.locator('#palette-select')).toContainText('Bambu prototype snapshot');
     expect(await storedPalettes()).toHaveLength(4);
-    expect((await storedPalettes())[1]).toMatchObject({ id: 'sup_bambu-pla-basic', name: 'Bambu Lab PLA Basic' });
+    expect((await storedPalettes())[1]).toMatchObject({
+        id: 'sup_bambu-pla-basic',
+        name: 'Bambu Lab PLA Basic',
+    });
 });
 
 test('@smoke an opened project keeps its adjustments and 3D options, and defaults save again after leaving it', async ({
@@ -274,7 +277,7 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
     );
     await page.goto('/app');
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 15, 11));
-    await expect(page.getByText('Image: 15×11', { exact: true })).toBeVisible();
+    await expect(page.getByText('15 × 11 px', { exact: true })).toBeVisible();
     // A reset leaves the outgoing panel with a commit that must not land after the open.
     const exposure = page.getByRole('slider').first();
     await exposure.focus();
@@ -307,7 +310,7 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
         (await image(page, 23, 17)).buffer
     );
     await expect(page.getByText('Project opened. Rebuild 3D when needed.')).toBeVisible();
-    await expect(page.getByText('Image: 23×17', { exact: true })).toBeVisible();
+    await expect(page.getByText('23 × 17 px', { exact: true })).toBeVisible();
     await expect(exposure).toHaveAttribute('aria-valuenow', '2');
     await expect(page.locator('#keep-detail')).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('#palette-select')).toContainText('3 palettes');
@@ -340,7 +343,7 @@ test('@smoke an opened project keeps its adjustments and 3D options, and default
     // Loading another image leaves the project; the settings in use save as defaults again.
     await page.getByRole('button', { name: '2D', exact: true }).click();
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 9, 7));
-    await expect(page.getByText('Image: 9×7', { exact: true })).toBeVisible();
+    await expect(page.getByText('9 × 7 px', { exact: true })).toBeVisible();
     await expect
         .poll(async () =>
             JSON.parse((await page.evaluate((key) => localStorage.getItem(key), key)) ?? '{}')
@@ -364,7 +367,7 @@ test('@smoke a palette file still being read when a project opens neither select
     }, installed);
     await page.goto('/app');
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 15, 11));
-    await expect(page.getByText('Image: 15×11', { exact: true })).toBeVisible();
+    await expect(page.getByText('15 × 11 px', { exact: true })).toBeVisible();
     await page.evaluate(() => {
         const readAsText = FileReader.prototype.readAsText;
         FileReader.prototype.readAsText = function (file, encoding) {
@@ -430,7 +433,8 @@ test('@smoke projects save undo steps as edits and rebuild them exactly on Undo 
             [5, 5, 6, 6, '#F0E020'],
         ])
     );
-    const size = (text: string) => page.getByText(`Image: ${text}`, { exact: true });
+    const size = (text: string) =>
+        page.getByText(`${text.replace('×', ' × ')} px`, { exact: true });
     await expect(size('40×30')).toBeVisible();
     await expect(undoButton(page)).toBeDisabled();
 
@@ -520,7 +524,8 @@ test('@smoke a new image asks before replacing unsaved changes', async ({ page }
     await page.goto('/app');
     const input = page.getByTestId('image-file-input');
     await input.setInputFiles(await image(page, 24, 16));
-    const size = (text: string) => page.getByText(`Image: ${text}`, { exact: true });
+    const size = (text: string) =>
+        page.getByText(`${text.replace('×', ' × ')} px`, { exact: true });
     await expect(size('24×16')).toBeVisible();
     // Loading an image alone is not an unsaved change.
     await input.setInputFiles(await image(page, 22, 16));
@@ -597,7 +602,7 @@ test('@smoke undo steps this version cannot read are left out with a notice', as
         .getByRole('dialog', { name: 'Open project' })
         .getByRole('button', { name: 'Open project', exact: true })
         .click();
-    await expect(page.getByText('Image: 12×10', { exact: true })).toBeVisible();
+    await expect(page.getByText('12 × 10 px', { exact: true })).toBeVisible();
     const notice = page.getByTestId('history-notice');
     await expect(notice).toHaveText(
         "Undo steps this version can't read were left out of the project (1)."
@@ -607,7 +612,7 @@ test('@smoke undo steps this version cannot read are left out with a notice', as
     await expect(redoButton(page)).toBeDisabled();
     // A new image starts a new project, which closes the old project's notice.
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 9, 9));
-    await expect(page.getByText('Image: 9×9', { exact: true })).toBeVisible();
+    await expect(page.getByText('9 × 9 px', { exact: true })).toBeVisible();
     await expect(notice).toHaveCount(0);
 });
 
@@ -620,7 +625,7 @@ test('@smoke a saved narrow-region merge replays exactly on Redo', async ({ page
             [100, 20, 3, 80, '#E01010'],
         ])
     );
-    await expect(page.getByText('Image: 220×120', { exact: true })).toBeVisible();
+    await expect(page.getByText('220 × 120 px', { exact: true })).toBeVisible();
     await page.getByTestId('nozzle-preview-open').click();
     const dialog = page.getByTestId('nozzle-preview-dialog');
     const apply = dialog.getByTestId('nozzle-merge-apply');
@@ -664,7 +669,8 @@ test('@smoke an edit after Undo replaces saved redo steps and counts as unsaved'
     await page.goto('/app');
     const input = page.getByTestId('image-file-input');
     await input.setInputFiles(await image(page, 40, 30));
-    const size = (text: string) => page.getByText(`Image: ${text}`, { exact: true });
+    const size = (text: string) =>
+        page.getByText(`${text.replace('×', ' × ')} px`, { exact: true });
     await expect(size('40×30')).toBeVisible();
     await resizeApply(page).click();
     await expect(size('20×15')).toBeVisible();
@@ -689,7 +695,8 @@ test('@smoke an edit after Undo replaces saved redo steps and counts as unsaved'
 test('@smoke Undo after Remove image rebuilds an opened project step', async ({ page }) => {
     await page.goto('/app');
     await page.getByTestId('image-file-input').setInputFiles(await image(page, 40, 30));
-    const size = (text: string) => page.getByText(`Image: ${text}`, { exact: true });
+    const size = (text: string) =>
+        page.getByText(`${text.replace('×', ' × ')} px`, { exact: true });
     await expect(size('40×30')).toBeVisible();
     for (const next of ['20×15', '10×8', '5×4']) {
         await resizeApply(page).click();
@@ -728,7 +735,8 @@ test('@smoke removing the image of a project opened at its first step leaves not
     await page.goto('/app');
     const input = page.getByTestId('image-file-input');
     await input.setInputFiles(await image(page, 40, 30));
-    const size = (text: string) => page.getByText(`Image: ${text}`, { exact: true });
+    const size = (text: string) =>
+        page.getByText(`${text.replace('×', ' × ')} px`, { exact: true });
     await expect(size('40×30')).toBeVisible();
     await resizeApply(page).click();
     await expect(size('20×15')).toBeVisible();

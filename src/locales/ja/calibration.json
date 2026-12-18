@@ -186,7 +186,7 @@
             "discriminator": "識別用",
             "fallback": "予備"
         },
-        "boardSummary": "{{width}} x {{height}} mm / {{targets}} / {{candidates}}",
+        "boardSummary": "{{width}} × {{height}} mm / {{targets}} / {{candidates}}",
         "targetCount_one": "目標色{{count}}色",
         "targetCount_other": "目標色{{count}}色",
         "candidateCount_one": "候補{{count}}個",

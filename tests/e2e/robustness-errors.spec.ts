@@ -94,7 +94,7 @@ test('@smoke Kromacut files and unsupported formats dropped as images say where 
     await expect(error).toContainText(
         "“quadrants.heic” is a HEIC file, which this browser can't open. Save it as PNG or JPEG"
     );
-    await expect(page.getByText('Image: 1024×1024', { exact: true })).toBeVisible();
+    await expect(page.getByText('1024 × 1024 px', { exact: true })).toBeVisible();
     expect(errors).toEqual([]);
 });
 
@@ -117,7 +117,7 @@ test('@smoke a file dropped outside the drop zone does not replace the app', asy
         return event.defaultPrevented;
     });
     expect(prevented).toBe(true);
-    await expect(page.getByText('Image: 1024×1024', { exact: true })).toBeVisible();
+    await expect(page.getByText('1024 × 1024 px', { exact: true })).toBeVisible();
 });
 
 test('@smoke a damaged or newer project file says what went wrong and keeps the session', async ({
@@ -135,14 +135,14 @@ test('@smoke a damaged or newer project file says what went wrong and keeps the 
     await expect(page.getByRole('alert').filter({ hasText: 'Kromacut project' })).toHaveText(
         "This file isn't a Kromacut project, or it is damaged. Your current session was kept."
     );
-    await expect(page.getByText('Image: 1024×1024', { exact: true })).toBeVisible();
+    await expect(page.getByText('1024 × 1024 px', { exact: true })).toBeVisible();
 });
 
 test('@smoke a fully transparent image says there is nothing to print', async ({ page }) => {
     await page.addInitScript(() => localStorage.clear());
     await page.goto('/app');
     await uploadRectsPng(page, 'empty.png', 32, 32, []);
-    await expect(page.getByText('Image: 32×32', { exact: true })).toBeVisible();
+    await expect(page.getByText('32 × 32 px', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: '3D', exact: true }).click();
     const notice = page.getByTestId('no-visible-pixels');
     await expect(notice).toContainText('Nothing to print');
@@ -188,7 +188,7 @@ test('@smoke a failed color reduction is reported and leaves the image as it was
             'Color reduction failed. Try again, or use a smaller image.\nNot enough memory. Close other tabs, or use a smaller image or fewer colors.',
         ]);
     await expect(page.getByTestId('quantize-apply')).toBeEnabled();
-    await expect(page.getByText('Image: 1024×1024', { exact: true })).toBeVisible();
+    await expect(page.getByText('1024 × 1024 px', { exact: true })).toBeVisible();
 });
 
 test('@smoke a browser without WebGL explains why the 3D preview is missing', async ({ page }) => {

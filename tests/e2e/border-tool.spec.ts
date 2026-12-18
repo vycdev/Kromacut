@@ -44,7 +44,7 @@ test('@smoke Border previews on the canvas and applies in one Undo step', async 
     const after = await swatchTitles(page);
     // Same colors, different counts: the border used an image color.
     expect(after).toHaveLength(before.length);
-    await expect(page.getByText('Image: 1024×1024', { exact: true })).toBeVisible();
+    await expect(page.getByText('1024 × 1024 px', { exact: true })).toBeVisible();
 
     await undoButton(page).click();
     await expect.poll(() => swatchTitles(page)).toEqual(before);
@@ -114,7 +114,7 @@ test('@smoke Round corners round the inner corners of an opaque square frame', a
         [0, 0, 64, 64, '#e0e0e0'],
         [28, 28, 8, 8, '#202020'],
     ]);
-    await expect(page.getByText('Image: 64×64', { exact: true })).toBeVisible();
+    await expect(page.getByText('64 × 64 px', { exact: true })).toBeVisible();
     await borderButton(page).click();
     const status = options(page).getByTestId('border-tool-status');
     // Round, width 4: 12 corner pixels of the image (3 per corner) take the border color in
@@ -131,7 +131,7 @@ test('@smoke Round corners round the inner corners of an opaque square frame', a
     await expect(status).toHaveText('Changes 1,060 px. The canvas grows from 64×64 to 72×72.');
 
     await options(page).getByTestId('border-tool-apply').click();
-    await expect(page.getByText('Image: 72×72', { exact: true })).toBeVisible();
+    await expect(page.getByText('72 × 72 px', { exact: true })).toBeVisible();
     await expect(page.getByTitle('#e0e0e0  alpha:255  count:4020', { exact: true })).toBeAttached();
     await expect(page.getByTitle('#202020  alpha:255  count:1124', { exact: true })).toBeAttached();
 });

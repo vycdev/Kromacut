@@ -289,14 +289,15 @@ export const SwatchesPanel: React.FC<Props> = ({
                                 type="button"
                                 size="sm"
                                 variant={inspector.pickActive ? 'default' : 'outline'}
-                                className="h-7 text-xs"
+                                className="h-9 w-9 px-0"
                                 disabled={!inspector.enabled}
                                 aria-pressed={inspector.pickActive}
+                                aria-label={t('swatchesPanel.pickFromImage')}
+                                title={t('swatchesPanel.pickFromImage')}
                                 data-testid="swatch-pick-from-image"
                                 onClick={() => inspector.setPickActive(!inspector.pickActive)}
                             >
                                 <Pipette aria-hidden />
-                                {t('swatchesPanel.pickFromImage')}
                             </Button>
                         </SwatchViewControls>
                         <Popover

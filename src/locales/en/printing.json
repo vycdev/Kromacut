@@ -264,7 +264,7 @@
         "generatingMesh": "Generating mesh",
         "startLayer1": "Start layer 1",
         "start": "Start",
-        "modelDimensions": "Model: {{width}}×{{height}}×{{depth}} mm",
+        "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
         "swapLayer": "Swap layer {{layer}}",
         "height": "Height: {{height}} mm",
         "startSegment": "Start: {{color}} ({{height}} mm)",

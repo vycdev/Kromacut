@@ -4,7 +4,7 @@ import { dropFile, renderRectsPng } from './helpers/testImages';
 import { initAppStorage } from './helpers/workspace';
 
 const startScreen = (page: Page) => page.getByTestId('image-start-screen');
-const imageSize = (page: Page) => page.getByText(/^Image: \d+×\d+$/);
+const imageSize = (page: Page) => page.getByText(/^\d+ × \d+ px$/);
 
 async function openFresh(page: Page) {
     await initAppStorage(page, {
@@ -59,7 +59,7 @@ test('@smoke Try a sample loads the bundled sample, which is not kept after a re
     await openFresh(page);
     await page.getByTestId('start-try-sample').click();
     await expect(startScreen(page)).toHaveCount(0);
-    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
+    await expect(imageSize(page)).toHaveText('1024 × 1024 px');
     await expect(page.getByTestId('touchup-tool-brush')).toBeEnabled();
 
     // The unedited sample is bundled, so nothing is stored and a reload starts fresh.
@@ -75,7 +75,7 @@ test('@smoke Choose image and dropping a file both load the image', async ({ pag
     const chooser = page.waitForEvent('filechooser');
     await page.getByTestId('start-choose-image').click();
     await (await chooser).setFiles({ name: 'chosen.png', mimeType: 'image/png', buffer: png });
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(imageSize(page)).toHaveText('12 × 6 px');
 
     // Remove image returns to the drop zone.
     await page.getByRole('button', { name: 'Remove image', exact: true }).click();
@@ -87,7 +87,7 @@ test('@smoke Choose image and dropping a file both load the image', async ({ pag
         { name: 'dropped.png', mimeType: 'image/png', buffer: png },
         { dragover: true }
     );
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(imageSize(page)).toHaveText('12 × 6 px');
     await expect(startScreen(page)).toHaveCount(0);
 });
 
@@ -100,13 +100,13 @@ test('@smoke a stored session reopens its image without flashing the drop zone',
         mimeType: 'image/png',
         buffer: await smallPng(page),
     });
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(imageSize(page)).toHaveText('12 × 6 px');
     await expect.poll(async () => (await storedImageSession(page))?.record ?? null).not.toBeNull();
 
     // Record whether the drop zone ever appears while the stored image is restored.
     await watchStartScreen(page);
     await page.reload();
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(imageSize(page)).toHaveText('12 × 6 px');
     expect(await wasStartScreenSeen(page)).toBe(false);
 });
 
@@ -119,7 +119,7 @@ test('@smoke a stored session read slower than startup still never shows the dro
         mimeType: 'image/png',
         buffer: await smallPng(page),
     });
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(imageSize(page)).toHaveText('12 × 6 px');
     await expect.poll(async () => (await storedImageSession(page))?.record ?? null).not.toBeNull();
 
     await watchStartScreen(page);
@@ -149,7 +149,7 @@ test('@smoke a stored session read slower than startup still never shows the dro
         } as typeof transaction;
     });
     await page.reload();
-    await expect(imageSize(page)).toHaveText('Image: 12×6', { timeout: 20_000 });
+    await expect(imageSize(page)).toHaveText('12 × 6 px', { timeout: 20_000 });
     expect(await wasStartScreenSeen(page)).toBe(false);
 });
 
@@ -157,7 +157,7 @@ test('@smoke focus moves on when Remove image or Try a sample disappears', async
     await openFresh(page);
     await page.getByTestId('start-try-sample').focus();
     await page.keyboard.press('Enter');
-    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
+    await expect(imageSize(page)).toHaveText('1024 × 1024 px');
     await expect(page.getByRole('button', { name: 'Choose file', exact: true })).toBeFocused();
 
     await page.getByRole('button', { name: 'Remove image', exact: true }).focus();
@@ -198,7 +198,7 @@ test('@smoke only file drags light up the drop zone, and a drop on the card load
     await card.dispatchEvent('dragover', { dataTransfer: files });
     await expect(card).toHaveClass(/bg-primary\/10/);
     await card.dispatchEvent('drop', { dataTransfer: files });
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(imageSize(page)).toHaveText('12 × 6 px');
 });
 
 test('@smoke Try a sample works right after Remove image cancels a slow import', async ({
@@ -219,7 +219,7 @@ test('@smoke Try a sample works right after Remove image cancels a slow import',
     });
     await openFresh(page);
     await page.getByTestId('start-try-sample').click();
-    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
+    await expect(imageSize(page)).toHaveText('1024 × 1024 px');
 
     await page.evaluate(() => {
         (window as unknown as { __decodeHold: { hold: boolean } }).__decodeHold.hold = true;
@@ -234,12 +234,12 @@ test('@smoke Try a sample works right after Remove image cancels a slow import',
 
     // The cancelled import is still decoding, but it can no longer commit.
     await page.getByTestId('start-try-sample').click();
-    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
+    await expect(imageSize(page)).toHaveText('1024 × 1024 px');
     await page.evaluate(() =>
         (window as unknown as { __decodeHold: { release: () => void } }).__decodeHold.release()
     );
     await page.waitForTimeout(300);
-    await expect(imageSize(page)).toHaveText('Image: 1024×1024');
+    await expect(imageSize(page)).toHaveText('1024 × 1024 px');
 });
 
 test('@smoke Remove image during startup recovery still focuses Choose image', async ({ page }) => {
@@ -250,7 +250,7 @@ test('@smoke Remove image during startup recovery still focuses Choose image', a
         mimeType: 'image/png',
         buffer: png,
     });
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(imageSize(page)).toHaveText('12 × 6 px');
     await expect.poll(async () => Boolean((await storedImageSession(page))?.record)).toBe(true);
 
     // Hold the restored image's decode, so recovery is still running when the user acts.
@@ -272,7 +272,7 @@ test('@smoke Remove image during startup recovery still focuses Choose image', a
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Choose file', exact: true }).click();
     await (await chooser).setFiles({ name: 'replacement.png', mimeType: 'image/png', buffer: png });
-    await expect(imageSize(page)).toHaveText('Image: 12×6');
+    await expect(imageSize(page)).toHaveText('12 × 6 px');
     await page.getByRole('button', { name: 'Remove image', exact: true }).focus();
     await page.keyboard.press('Enter');
     // The start screen waits for recovery, then takes the focus Remove image gave up.

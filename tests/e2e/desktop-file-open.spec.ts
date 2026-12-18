@@ -279,7 +279,7 @@ for (const ownerChange of ['unchanged', 'renamed', 'replaced', 'deleted'] as con
         const owner = await loadSingleProfile(page, firstFile);
         await page.getByRole('button', { name: '2D', exact: true }).click();
         await page.getByTestId('image-file-input').setInputFiles('tests/assets/1024x1024p.png');
-        await expect(page.locator('body')).toContainText('Image: 1024', { timeout: 60_000 });
+        await expect(page.locator('body')).toContainText('1024 × 1024 px', { timeout: 60_000 });
         await page.getByRole('button', { name: '3D', exact: true }).click();
         await page.getByRole('tab', { name: 'Auto-paint', exact: true }).click();
         await expect(page.getByTestId('build-3d-model')).toBeEnabled({ timeout: 90_000 });
@@ -660,7 +660,7 @@ test('@smoke desktop imports wait while the threshold editor is open', async ({ 
     await mockDesktop(page, []);
     await page.getByRole('button', { name: '2D', exact: true }).click();
     await uploadRectsPng(page, 'thresholds.png', 32, 16, [[0, 0, 16, 16, '#202020']]);
-    await expect(page.getByText('Image: 32×16', { exact: true })).toBeVisible();
+    await expect(page.getByText('32 × 16 px', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Edit thresholds', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Color thresholds' });
     await expect(dialog).toBeVisible();

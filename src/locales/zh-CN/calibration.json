@@ -186,7 +186,7 @@
             "discriminator": "区分候选",
             "fallback": "后备"
         },
-        "boardSummary": "{{width}} x {{height}} mm / {{targets}} / {{candidates}}",
+        "boardSummary": "{{width}} × {{height}} mm / {{targets}} / {{candidates}}",
         "targetCount_one": "{{count}}个目标",
         "targetCount_other": "{{count}}个目标",
         "candidateCount_one": "{{count}}个候选",

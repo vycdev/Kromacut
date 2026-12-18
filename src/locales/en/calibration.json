@@ -186,7 +186,7 @@
             "discriminator": "discriminator",
             "fallback": "fallback"
         },
-        "boardSummary": "{{width}} x {{height}} mm / {{targets}} / {{candidates}}",
+        "boardSummary": "{{width}} × {{height}} mm / {{targets}} / {{candidates}}",
         "targetCount_one": "{{count}} target",
         "targetCount_other": "{{count}} targets",
         "candidateCount_one": "{{count}} candidate",

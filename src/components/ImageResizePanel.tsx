@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { segmentClass } from '@/components/ui/segmented';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { CollapsibleCard, DirtyDot, ResetButton } from '@/components/CollapsibleCard';
@@ -118,7 +119,7 @@ export const ImageResizePanel: React.FC<Props> = ({
 
                 <div className="space-y-1.5">
                     <div
-                        className="flex gap-1 rounded-md bg-muted/40 p-1"
+                        className="flex gap-1 rounded-md bg-muted p-1"
                         role="group"
                         aria-label={t('imageResizePanel.method')}
                         data-testid="image-resize-mode"
@@ -128,8 +129,8 @@ export const ImageResizePanel: React.FC<Props> = ({
                                 key={option}
                                 type="button"
                                 size="sm"
-                                variant={mode === option ? 'default' : 'ghost'}
-                                className="h-6 flex-1 px-2 text-xs"
+                                variant="ghost"
+                                className={segmentClass(mode === option, 'h-6 flex-1 px-2 text-xs')}
                                 aria-pressed={mode === option}
                                 disabled={working}
                                 onClick={() => setMode(option)}

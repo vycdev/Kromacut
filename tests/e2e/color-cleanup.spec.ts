@@ -48,10 +48,8 @@ test('@smoke Merge small colors previews its count and merges in one Undo step',
         'true'
     );
     await expect(helper.getByTestId('merge-threshold')).toHaveValue('0.5');
-    await expect(helper.getByTestId('merge-under-count')).toHaveText(
-        /^\d+ colors? under the threshold$/
-    );
     const result = helper.getByTestId('merge-result-count');
+    await expect(result).toHaveText(/^→ \d+ colors?$/);
     const withLines = Number((await result.textContent())!.match(/(\d+)/)![1]);
     expect(withLines).toBeLessThan(64);
 

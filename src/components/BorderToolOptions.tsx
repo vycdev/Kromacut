@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pipette, Plus } from 'lucide-react';
 import { HexColorPickerBody } from '@/components/ui/localized-color-picker';
 import { Button } from '@/components/ui/button';
+import { segmentClass } from '@/components/ui/segmented';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -37,7 +38,7 @@ function Segmented<T extends string>({
 }) {
     return (
         <div
-            className="flex gap-1 rounded-md bg-muted/40 p-1"
+            className="flex gap-1 rounded-md bg-muted p-1"
             role="group"
             aria-label={label}
             data-testid={testId}
@@ -47,8 +48,8 @@ function Segmented<T extends string>({
                     key={option.value}
                     type="button"
                     size="sm"
-                    variant={value === option.value ? 'default' : 'ghost'}
-                    className="h-6 flex-1 px-2 text-xs"
+                    variant="ghost"
+                    className={segmentClass(value === option.value, 'h-6 flex-1 px-2 text-xs')}
                     aria-pressed={value === option.value}
                     disabled={disabled}
                     onClick={() => onChange(option.value)}

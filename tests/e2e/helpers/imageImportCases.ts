@@ -194,7 +194,9 @@ export async function importAndCheck(
 
     const error = page.getByTestId('image-import-error');
     if ('accepted' in expected) {
-        await expect(page.getByText(`Image: ${expected.accepted}`, { exact: true })).toBeVisible();
+        await expect(
+            page.getByText(`${expected.accepted.replace('×', ' × ')} px`, { exact: true })
+        ).toBeVisible();
         await expect(error).toHaveCount(0);
         await expect.poll(() => previewCorners(page)).toBe(expected.corners);
     } else {
@@ -206,6 +208,6 @@ export async function importAndCheck(
                   ? 'Please upload an image file'
                   : `“${file}” could not be read as an image. Your current image was kept.`
         );
-        await expect(page.getByText('Image: 1024×1024', { exact: true })).toBeVisible();
+        await expect(page.getByText('1024 × 1024 px', { exact: true })).toBeVisible();
     }
 }

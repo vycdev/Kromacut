@@ -235,8 +235,8 @@
         "textToPlaceOnTheImage": "ছবির ওপর বসানোর লেখা",
         "dragToChangeTheWrapWidth": "লাইন ভাঙার প্রস্থ বদলাতে টানুন",
         "resizeTextBox": "লেখার বাক্সের আকার বদলান",
-        "imageDimensions": "ছবি: {{width}}×{{height}}",
-        "imageAndCropDimensions": "ছবি: {{width}}×{{height}} • ক্রপ: {{cropWidth}}×{{cropHeight}}"
+        "imageDimensions": "{{width}} × {{height}} px",
+        "imageAndCropDimensions": "{{width}} × {{height}} px · ক্রপ: {{cropWidth}} × {{cropHeight}} px"
     },
     "previewActions": {
         "colorAccurate": "নির্ভুল রঙ",
@@ -402,8 +402,6 @@
         "tooManyColors": "এগুলো সর্বোচ্চ {{max}}টি রঙে কমানো ছবিতে কাজ করে। আগে রঙ কমানোর সেটিংসে রঙ কমান।",
         "tooFewColors": "অন্তত ২টি রঙ দরকার।",
         "mergeTitle": "ছোট রঙ মেলান",
-        "mergeUnderCount_one": "সীমার নিচে {{count}}টি রঙ",
-        "mergeUnderCount_other": "সীমার নিচে {{count}}টি রঙ",
         "mergeCounting": "রঙ গোনা হচ্ছে…",
         "mergeUnder": "এর কম",
         "mergeThresholdLabel": "ছবির অস্বচ্ছ পিক্সেলের এই শতাংশের কম জায়গা জুড়ে থাকা রঙগুলো মেলান",
@@ -447,6 +445,7 @@
         "error": "পড়া বা সংরক্ষণ ব্যর্থ। বর্তমান সেশন অক্ষত আছে।",
         "version": "এই প্রকল্পটি Kromacut-এর নতুন সংস্করণে সংরক্ষিত। এটি খুলতে Kromacut আপডেট করুন।",
         "tooLarge": "প্রকল্প আকারের সীমা ছাড়িয়েছে।",
+        "openTitle": "“{{name}}” খুলবেন?",
         "replace": "খুললে এই সেশন বদলে যাবে। রাখতে চাইলে আগে সংরক্ষণ করুন।",
         "cancel": "বাতিল",
         "unsavedTitle": "আগে এই প্রকল্প সংরক্ষণ করবেন?",

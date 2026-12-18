@@ -189,7 +189,7 @@
       "discriminator": "discriminator",
       "fallback": "rezervă"
     },
-    "boardSummary": "{{width}} x {{height}} mm / {{targets}} / {{candidates}}",
+    "boardSummary": "{{width}} × {{height}} mm / {{targets}} / {{candidates}}",
     "targetCount_one": "{{count}} țintă",
     "targetCount_other": "{{count}} de ținte",
     "candidateCount_one": "{{count}} candidat",

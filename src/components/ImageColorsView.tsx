@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import React, { memo } from 'react';
 import { LayoutGrid, List } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { segmentClass } from '@/components/ui/segmented';
 import {
     formatShare,
     swatchKey,
@@ -67,16 +68,19 @@ interface SwatchHandlers {
 interface ViewControlsProps {
     view: SwatchViewPrefs;
     onChange: (patch: Partial<SwatchViewPrefs>) => void;
-    /** Extra controls shown before the layout toggle, such as Pick from image. */
+    /** Extra controls shown before the layout toggle, such as the Pick from image eyedropper. */
     children?: React.ReactNode;
 }
 
 export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange, children }) => {
     const { t } = useTranslation('workspace');
+    const sortOption =
+        'min-h-7 h-auto flex-1 px-1.5 py-0 text-xs/3.5 whitespace-normal max-[22rem]:px-0.5';
+    const layoutOption = 'h-7 w-8 px-0 max-[22rem]:w-7';
     return (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-[22rem]:gap-1">
             <div
-                className="grid grid-cols-2 gap-1 rounded-md bg-muted/40 p-1"
+                className="mr-auto flex flex-1 max-w-44 gap-1 rounded-md bg-muted p-1"
                 role="group"
                 aria-label={t('swatchesPanel.sortColors')}
                 data-testid="swatch-sort"
@@ -84,8 +88,8 @@ export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange
                 <Button
                     type="button"
                     size="sm"
-                    variant={view.sort === 'share' ? 'default' : 'ghost'}
-                    className="h-7 text-xs"
+                    variant="ghost"
+                    className={segmentClass(view.sort === 'share', sortOption)}
                     aria-pressed={view.sort === 'share'}
                     onClick={() => onChange({ sort: 'share' })}
                 >
@@ -94,8 +98,8 @@ export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange
                 <Button
                     type="button"
                     size="sm"
-                    variant={view.sort === 'hue' ? 'default' : 'ghost'}
-                    className="h-7 text-xs"
+                    variant="ghost"
+                    className={segmentClass(view.sort === 'hue', sortOption)}
                     aria-pressed={view.sort === 'hue'}
                     onClick={() => onChange({ sort: 'hue' })}
                 >
@@ -104,7 +108,7 @@ export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange
             </div>
             {children}
             <div
-                className="grid grid-cols-2 gap-1 rounded-md bg-muted/40 p-1"
+                className="grid grid-cols-2 gap-1 rounded-md bg-muted p-1"
                 role="group"
                 aria-label={t('swatchesPanel.colorLayout')}
                 data-testid="swatch-layout"
@@ -112,8 +116,8 @@ export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange
                 <Button
                     type="button"
                     size="sm"
-                    variant={view.layout === 'grid' ? 'default' : 'ghost'}
-                    className="h-7 w-8 px-0"
+                    variant="ghost"
+                    className={segmentClass(view.layout === 'grid', layoutOption)}
                     aria-pressed={view.layout === 'grid'}
                     aria-label={t('swatchesPanel.gridView')}
                     title={t('swatchesPanel.gridView')}
@@ -124,8 +128,8 @@ export const SwatchViewControls: React.FC<ViewControlsProps> = ({ view, onChange
                 <Button
                     type="button"
                     size="sm"
-                    variant={view.layout === 'list' ? 'default' : 'ghost'}
-                    className="h-7 w-8 px-0"
+                    variant="ghost"
+                    className={segmentClass(view.layout === 'list', layoutOption)}
                     aria-pressed={view.layout === 'list'}
                     aria-label={t('swatchesPanel.listView')}
                     title={t('swatchesPanel.listView')}
@@ -155,7 +159,7 @@ export const SwatchGrid = memo(function SwatchGrid({
     return (
         <div
             className="grid gap-x-2 gap-y-2.5 p-3 rounded-lg bg-muted/30 max-h-72 overflow-y-auto"
-            style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(15px, 1fr))' }}
+            style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(28px, 1fr))' }}
             data-testid="swatch-grid"
         >
             {entries.map(({ swatch: s, share, bar }) => {

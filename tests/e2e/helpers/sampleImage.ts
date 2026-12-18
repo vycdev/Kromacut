@@ -12,7 +12,7 @@ export const SAMPLE_IMAGE_PATH = fileURLToPath(
  */
 export async function trySample(page: Page) {
     await page.getByTestId('start-try-sample').click();
-    await expect(page.getByText('Image: 1024×1024', { exact: true })).toBeVisible();
+    await expect(page.getByText('1024 × 1024 px', { exact: true })).toBeVisible();
 }
 
 /** Opens the app on a fresh start and loads the sample. */

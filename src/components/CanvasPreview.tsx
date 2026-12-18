@@ -1747,6 +1747,20 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
             },
         }));
 
+        const overlayShown =
+            imageLoaded &&
+            (swatchPickActive ||
+                swatchView?.kind === 'merge' ||
+                !!toolPreview ||
+                (hasReplacements && !!colorPreview));
+        const overlayCaption = !overlayShown
+            ? null
+            : swatchView?.kind === 'merge'
+              ? swatchView.caption
+              : swatchPickActive
+                ? (swatchPick?.hint ?? null)
+                : (toolPreview?.caption ?? colorPreview?.caption ?? null);
+
         return (
             <div
                 ref={previewContainerRef}
@@ -1791,19 +1805,9 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                 }}
             >
                 <canvas ref={canvasRef} style={{ imageRendering: 'pixelated' }} />
-                {imageLoaded &&
-                (swatchPickActive ||
-                    swatchView?.kind === 'merge' ||
-                    toolPreview ||
-                    (hasReplacements && colorPreview)) ? (
+                {overlayShown ? (
                     <SwatchCanvasOverlay
-                        caption={
-                            swatchView?.kind === 'merge'
-                                ? swatchView.caption
-                                : swatchPickActive
-                                  ? (swatchPick?.hint ?? null)
-                                  : (toolPreview?.caption ?? colorPreview?.caption ?? null)
-                        }
+                        caption={overlayCaption}
                         previewing={
                             swatchView?.kind === 'merge' ||
                             (!swatchPickActive && (!!toolPreview || hasReplacements))
@@ -1927,10 +1931,11 @@ const CanvasPreview = forwardRef<CanvasPreviewHandle, Props>(
                         />
                     </div>
                 ) : null}
-                {/* small HUD showing image size and crop size (when active) */}
-                {imageLoaded && committedCanvasRef.current ? (
+                {/* Image size (and crop size while cropping); hidden while a preview caption
+                shows, which would sit over it on a phone. */}
+                {imageLoaded && committedCanvasRef.current && !overlayCaption ? (
                     <div
-                        className="absolute bottom-2 left-2 z-40 px-2 py-1 rounded-full bg-background/90 text-primary text-xs font-mono font-semibold shadow-sm"
+                        className="absolute bottom-2 left-2 z-40 rounded-full bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums"
                         aria-hidden
                     >
                         {(() => {

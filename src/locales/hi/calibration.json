@@ -186,7 +186,7 @@
             "discriminator": "भेदकारी",
             "fallback": "फ़ॉलबैक"
         },
-        "boardSummary": "{{width}} x {{height}} mm / {{targets}} / {{candidates}}",
+        "boardSummary": "{{width}} × {{height}} mm / {{targets}} / {{candidates}}",
         "targetCount_one": "{{count}} लक्ष्य",
         "targetCount_other": "{{count}} लक्ष्य",
         "candidateCount_one": "{{count}} विकल्प",

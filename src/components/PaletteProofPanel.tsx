@@ -19,6 +19,7 @@ import {
 
 import PaletteProofImageTargetPicker from '@/components/PaletteProofImageTargetPicker';
 import { Button } from '@/components/ui/button';
+import { segmentClass } from '@/components/ui/segmented';
 import {
     Select,
     SelectContent,
@@ -163,8 +164,8 @@ function TargetColumnBadge({
             </div>
             <div className={showTooltip ? 'min-w-0' : 'min-w-0 flex-1'}>
                 <p className="text-[10px] font-medium">{targetLabel}</p>
-                <p className="truncate text-[9px] uppercase text-muted-foreground">
-                    {column.targetColor.hex}
+                <p className="truncate text-[9px] text-muted-foreground">
+                    {column.targetColor.hex.toLowerCase()}
                 </p>
             </div>
         </div>
@@ -674,7 +675,7 @@ export default function PaletteProofPanel({
 
                 <div className="space-y-1.5">
                     <div
-                        className="grid grid-cols-2 gap-1 rounded-md bg-muted/40 p-1"
+                        className="grid grid-cols-2 gap-1 rounded-md bg-muted p-1"
                         role="group"
                         aria-label={t('proof.paletteProofTargetColorSource')}
                         data-testid="palette-proof-target-color-mode"
@@ -689,8 +690,11 @@ export default function PaletteProofPanel({
                                 key={mode}
                                 type="button"
                                 size="sm"
-                                variant={targetColorMode === mode ? 'default' : 'ghost'}
-                                className="h-7 text-[10px]"
+                                variant="ghost"
+                                className={segmentClass(
+                                    targetColorMode === mode,
+                                    'h-7 text-[10px]'
+                                )}
                                 aria-pressed={targetColorMode === mode}
                                 onClick={() => handleTargetColorModeChange(mode)}
                             >
