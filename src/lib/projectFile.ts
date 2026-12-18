@@ -1,7 +1,11 @@
 import { unzipSync } from 'fflate';
 import type { CustomPalette } from '../types/index.ts';
 import { toHex6 } from './colorUtils.ts';
-import { normalizeDisabledColors, normalizeColorNames } from './paletteManager.ts';
+import {
+    normalizeColorNames,
+    normalizeDisabledColors,
+    normalizeSupplierInfo,
+} from './paletteManager.ts';
 import { readStoredBuildSettings, type StoredBuildSettings } from './buildSettings.ts';
 import {
     DEFAULT_PRINT_SETTINGS,
@@ -130,6 +134,7 @@ function paletteFrom(value: unknown): CustomPalette | undefined {
         colors,
         disabledColors: normalizeDisabledColors(colors, palette.disabledColors),
         colorNames: normalizeColorNames(colors, palette.colorNames),
+        supplier: normalizeSupplierInfo(palette.supplier),
     };
 }
 

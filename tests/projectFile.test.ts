@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import JSZip from 'jszip';
+import { referenceFilamentsFromPalettes } from '../src/lib/filamentMatch.ts';
+import { importSupplierPalette } from '../src/lib/paletteManager.ts';
 import {
     checkZipDirectory,
     decodeProject,
@@ -43,6 +45,36 @@ test('project ZIP round-trips the image, optional settings and custom palette me
         new Uint8Array(await reopened.image.arrayBuffer()),
         new Uint8Array(await image.arrayBuffer())
     );
+});
+
+test('a project carries supplier colors into Closest filaments on a fresh device', async () => {
+    const supplier = { brand: 'Bambu Lab', line: 'PLA Basic', material: 'PLA' as const };
+    const palette = {
+        id: 'sup_bambu-pla-basic',
+        name: 'Bambu Lab PLA Basic',
+        version: 2,
+        createdAt: 1,
+        updatedAt: 1,
+        colors: ['#FFFFFF', '#000000'],
+        colorNames: ['White', 'Black'],
+        disabledColors: [1],
+        supplier,
+    };
+    const state = readProjectState({});
+    state.quantize.paletteIds = [palette.id];
+    state.quantize.palettes = [palette];
+    const reopened = await decodeProject(await encodeProject({ state, image }));
+    const [snapshot] = reopened.state.quantize.palettes;
+    assert.deepEqual(snapshot.supplier, supplier);
+    const restored = importSupplierPalette([], snapshot).palettes;
+    assert.deepEqual(referenceFilamentsFromPalettes(restored).map((f) => f.id), [
+        'bambu-pla-basic/white',
+    ]);
+
+    const invalid = { ...palette, supplier: { ...supplier, material: 'unknown' } };
+    const parsed = readProjectState({ quantize: { palettes: [invalid] } });
+    assert.equal(parsed.quantize.palettes[0].supplier, undefined);
+    assert.deepEqual(parsed.quantize.palettes[0].colors, palette.colors);
 });
 
 test('reads the current image from the earlier project prototype', async () => {
