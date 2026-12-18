@@ -1,0 +1,86 @@
+[
+  {
+    "id": 1,
+    "title": "Phone mode switch",
+    "question": "On phones, move the 2D / 3D switch into the header to free up 73 px for controls?",
+    "status": "approved"
+  },
+  {
+    "id": 2,
+    "title": "Narrow 3D toolbar",
+    "question": "Tighten the gaps on narrow phones so the 3D toolbar fits beside the tabs at 360 px?",
+    "status": "approved"
+  },
+  {
+    "id": 3,
+    "title": "Results color comparison",
+    "question": "On phones, enlarge the paired swatches in Results and align ΔE and image share on the right?",
+    "status": "approved"
+  },
+  {
+    "id": 4,
+    "title": "Multi-head color grouping",
+    "question": "Shorten the selected color grouping to “Layer-based” or “Color-based” and keep the full labels in the menu?",
+    "status": "approved"
+  },
+  {
+    "id": 5,
+    "title": "Palette Proof map",
+    "question": "On phones, fit five Palette Proof candidates in one row and enlarge the labels?",
+    "status": "approved"
+  },
+  {
+    "id": 6,
+    "title": "Stack Matrix settings",
+    "question": "On phones, stack Max color thickness and Maximum cells so the full grid size is visible?",
+    "status": "approved"
+  },
+  {
+    "id": 7,
+    "title": "Palette picker",
+    "question": "Line up palette swatches and extra color counts in columns on the right?",
+    "status": "approved"
+  },
+  {
+    "id": 8,
+    "title": "Fixed palette size",
+    "question": "Hide the disabled Number of colors field when the palette already sets the count?",
+    "status": "approved"
+  },
+  {
+    "id": 9,
+    "title": "Merge targets",
+    "question": "Arrange merge targets in two equal columns with larger swatches and right-aligned ΔE values?",
+    "status": "approved"
+  },
+  {
+    "id": 10,
+    "title": "Filament comparisons",
+    "question": "In Closest filaments, show the image color on the left half of every suggested swatch for direct comparison?",
+    "status": "approved"
+  },
+  {
+    "id": 11,
+    "title": "Chosen filaments",
+    "question": "Show the color name first in Chosen filaments so the brand can’t push it out of view?",
+    "status": "approved"
+  },
+  {
+    "id": 12,
+    "title": "Landing preview contrast",
+    "question": "Enlarge the Fuji preview labels and darken the green “Ready to print” text in light mode?",
+    "status": "approved"
+  },
+  {
+    "id": 13,
+    "title": "Community photo links",
+    "question": "Add a corner arrow to community photos and let their captions open the full image too?",
+    "status": "approved"
+  },
+  {
+    "id": 14,
+    "title": "Guide navigation",
+    "question": "On phones, open Contents and On this page at the current guide or section?",
+    "status": "approved"
+  }
+]
