@@ -435,7 +435,10 @@ export function FilamentCalibrationDialog({
         [calibrationTargets, printOptions, calibrationLayerHeight, firstLayerHeight, maxLayers]
     );
     const activeMeasurePlan = printedPlan ?? currentPrintPlan;
-    const firstLayerPrintHeight = printableFirstLayerHeight(calibrationLayerHeight, firstLayerHeight);
+    const firstLayerPrintHeight = printableFirstLayerHeight(
+        calibrationLayerHeight,
+        firstLayerHeight
+    );
     const swapZ = calibrationBaseHeight(printOptions);
 
     const reset = useCallback(() => {
@@ -1611,7 +1614,7 @@ export function FilamentCalibrationDialog({
                     variant="ghost"
                     size="icon"
                     onClick={handleClose}
-                    className="absolute right-3 top-7 h-7 w-7 text-muted-foreground hover:text-foreground"
+                    className="absolute right-3 top-7 h-7 w-7 bg-transparent text-muted-foreground hover:text-foreground"
                     aria-label={t('hd.closeCalibrationDialog')}
                     disabled={isDownloading}
                 >

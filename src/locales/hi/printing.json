@@ -264,7 +264,7 @@
         "generatingMesh": "मेश बन रहा है",
         "startLayer1": "शुरुआती परत 1",
         "start": "शुरू",
-        "modelDimensions": "मॉडल: {{width}}×{{height}}×{{depth}} mm",
+        "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
         "swapLayer": "बदलाव परत {{layer}}",
         "height": "ऊँचाई: {{height}} mm",
         "startSegment": "शुरू: {{color}} ({{height}} mm)",

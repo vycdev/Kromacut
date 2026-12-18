@@ -189,7 +189,7 @@
       "discriminator": "discriminante",
       "fallback": "alternativa de reserva"
     },
-    "boardSummary": "{{width}} x {{height}} mm / {{targets}} / {{candidates}}",
+    "boardSummary": "{{width}} × {{height}} mm / {{targets}} / {{candidates}}",
     "targetCount_one": "{{count}} objetivo",
     "targetCount_other": "{{count}} objetivos",
     "candidateCount_one": "{{count}} candidato",

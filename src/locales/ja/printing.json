@@ -262,7 +262,7 @@
         "generatingMesh": "メッシュを生成中",
         "startLayer1": "開始レイヤー1",
         "start": "開始",
-        "modelDimensions": "モデル：{{width}}×{{height}}×{{depth}} mm",
+        "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
         "swapLayer": "交換レイヤー{{layer}}",
         "height": "高さ：{{height}} mm",
         "startSegment": "開始：{{color}}（{{height}} mm）",

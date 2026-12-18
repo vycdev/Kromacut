@@ -264,7 +264,7 @@
     "generatingMesh": "Netz wird erzeugt",
     "startLayer1": "Startschicht 1",
     "start": "Start",
-    "modelDimensions": "Modell: {{width}}×{{height}}×{{depth}} mm",
+    "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
     "swapLayer": "Wechselschicht {{layer}}",
     "height": "Höhe: {{height}} mm",
     "startSegment": "Start: {{color}} ({{height}} mm)",

@@ -288,7 +288,7 @@
     "generatingMesh": "Generazione della mesh",
     "startLayer1": "Strato iniziale 1",
     "start": "Inizio",
-    "modelDimensions": "Modello: {{width}}×{{height}}×{{depth}} mm",
+    "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
     "swapLayer": "Strato di cambio {{layer}}",
     "height": "Altezza: {{height}} mm",
     "startSegment": "Inizio: {{color}} ({{height}} mm)",

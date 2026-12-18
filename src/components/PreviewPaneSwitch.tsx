@@ -10,7 +10,8 @@ interface PreviewPaneSwitchProps {
     modelOutdated: boolean;
 }
 
-/** Switches the right pane between the 3D model and the Auto-paint Results report. */
+/** Switches the right pane between the 3D model and the Auto-paint Results report. On a pane
+ * narrower than 32rem the tabs show only their icons, so the 3D toolbar fits beside them. */
 export default function PreviewPaneSwitch({
     value,
     onChange,
@@ -26,11 +27,11 @@ export default function PreviewPaneSwitch({
                     id={PREVIEW_TAB_IDS.model}
                     data-testid="preview-view-model"
                     aria-controls={PREVIEW_PANE_IDS.model}
-                    title={modelOutdated ? outdatedHint : undefined}
+                    title={modelOutdated ? outdatedHint : t('autoPaintResults.viewModel')}
                     className="gap-1.5"
                 >
                     <Box className="h-3.5 w-3.5" aria-hidden />
-                    <span className="@max-[22rem]:sr-only">{t('autoPaintResults.viewModel')}</span>
+                    <span className="@max-[32rem]:sr-only">{t('autoPaintResults.viewModel')}</span>
                     {modelOutdated && (
                         <>
                             <span
@@ -47,10 +48,11 @@ export default function PreviewPaneSwitch({
                     id={PREVIEW_TAB_IDS.results}
                     data-testid="preview-view-results"
                     aria-controls={PREVIEW_PANE_IDS.results}
+                    title={t('autoPaintResults.viewResults')}
                     className="gap-1.5"
                 >
                     <ChartColumn className="h-3.5 w-3.5" aria-hidden />
-                    <span className="@max-[22rem]:sr-only">
+                    <span className="@max-[32rem]:sr-only">
                         {t('autoPaintResults.viewResults')}
                     </span>
                 </TabsTrigger>

@@ -1,3 +1,4 @@
+import { Check, Copy } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import type { SwapEntry } from '../lib/swapPlan';
@@ -71,12 +72,17 @@ export default function PrintInstructions({
                     onClick={onCopy}
                     title={t('printInstructions.copyPrintInstructionsToClipboard')}
                     aria-pressed={copied}
-                    className={`px-3 py-1.5 rounded-md text-sm font-medium transition-all duration-200 ${
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors ${
                         copied
-                            ? 'bg-green-600 text-white'
-                            : 'bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed'
+                            ? 'border-green-600 bg-green-600 text-white'
+                            : 'border-border bg-transparent text-foreground hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed'
                     }`}
                 >
+                    {copied ? (
+                        <Check className="h-3.5 w-3.5" aria-hidden />
+                    ) : (
+                        <Copy className="h-3.5 w-3.5" aria-hidden />
+                    )}
                     {copied ? t('printInstructions.copied') : t('printInstructions.copy')}
                 </button>
             }

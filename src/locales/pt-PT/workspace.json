@@ -239,8 +239,8 @@
     "textToPlaceOnTheImage": "Texto a colocar na imagem",
     "dragToChangeTheWrapWidth": "Arraste para alterar a largura da quebra de linha",
     "resizeTextBox": "Redimensionar caixa de texto",
-    "imageDimensions": "Imagem: {{width}}×{{height}}",
-    "imageAndCropDimensions": "Imagem: {{width}}×{{height}} • Recorte: {{cropWidth}}×{{cropHeight}}"
+    "imageDimensions": "{{width}} × {{height}} px",
+    "imageAndCropDimensions": "{{width}} × {{height}} px · Recorte: {{cropWidth}} × {{cropHeight}} px"
   },
   "previewActions": {
     "colorAccurate": "Cores fiéis",
@@ -407,9 +407,6 @@
     "tooManyColors": "Estas ações funcionam em imagens reduzidas com {{max}} cores no máximo. Reduza primeiro as cores em Definições de quantização.",
     "tooFewColors": "São precisas pelo menos 2 cores.",
     "mergeTitle": "Juntar cores pequenas",
-    "mergeUnderCount_one": "{{count}} cor abaixo do limite",
-    "mergeUnderCount_many": "{{count}} cores abaixo do limite",
-    "mergeUnderCount_other": "{{count}} cores abaixo do limite",
     "mergeCounting": "A contar as cores…",
     "mergeUnder": "Abaixo de",
     "mergeThresholdLabel": "Juntar as cores que cobrem menos do que esta percentagem dos píxeis opacos da imagem",
@@ -455,6 +452,7 @@
     "error": "Não foi possível ler ou guardar. A sessão atual foi mantida.",
     "version": "Este projeto foi guardado por uma versão mais recente do Kromacut. Atualize o Kromacut para o abrir.",
     "tooLarge": "O projeto excede os limites de tamanho.",
+    "openTitle": "Abrir «{{name}}»?",
     "replace": "Abrir substitui esta sessão. Guarde-a primeiro se a quiser manter.",
     "cancel": "Cancelar",
     "unsavedTitle": "Guardar primeiro este projeto?",

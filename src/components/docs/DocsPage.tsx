@@ -234,7 +234,7 @@ export default function DocsPage() {
                                 <section key={group.id} aria-labelledby={`docs-nav-${group.id}`}>
                                     <h3
                                         id={`docs-nav-${group.id}`}
-                                        className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
+                                        className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
                                     >
                                         {t(group.label)}
                                     </h3>
@@ -257,18 +257,19 @@ export default function DocsPage() {
                                                         }}
                                                         // The description is a tooltip, so every guide fits on one screen.
                                                         title={doc.meta.description || undefined}
-                                                        className={`block border-l-2 px-3 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                                                        className={`group block border-l-2 px-3 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                                                             selected
                                                                 ? 'border-primary bg-muted text-foreground'
                                                                 : 'border-transparent text-foreground hover:border-border hover:bg-muted/60'
                                                         }`}
                                                         aria-current={selected ? 'page' : undefined}
                                                     >
+                                                        {/* Only the current page is bold, so the list stays light. */}
                                                         <span
-                                                            className={`block text-sm font-semibold ${
+                                                            className={`block text-sm ${
                                                                 selected
-                                                                    ? 'text-primary'
-                                                                    : 'text-foreground'
+                                                                    ? 'font-semibold text-primary'
+                                                                    : 'text-muted-foreground group-hover:text-foreground'
                                                             }`}
                                                         >
                                                             {doc.meta.title}

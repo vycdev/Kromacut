@@ -235,8 +235,8 @@
         "textToPlaceOnTheImage": "画像に配置する文字",
         "dragToChangeTheWrapWidth": "ドラッグして折り返し幅を変更",
         "resizeTextBox": "テキストボックスのサイズ変更",
-        "imageDimensions": "画像：{{width}}×{{height}}",
-        "imageAndCropDimensions": "画像：{{width}}×{{height}} • 切り抜き：{{cropWidth}}×{{cropHeight}}"
+        "imageDimensions": "{{width}} × {{height}} px",
+        "imageAndCropDimensions": "{{width}} × {{height}} px · 切り抜き：{{cropWidth}} × {{cropHeight}} px"
     },
     "previewActions": {
         "colorAccurate": "色を正確に表示",
@@ -401,7 +401,6 @@
         "tooManyColors": "これらは {{max}} 色以下に減色した画像で使えます。先に減色設定で色を減らしてください。",
         "tooFewColors": "2 色以上が必要です。",
         "mergeTitle": "小さな色を統合",
-        "mergeUnderCount_other": "しきい値未満の色: {{count}}",
         "mergeCounting": "色を数えています…",
         "mergeUnder": "未満",
         "mergeThresholdLabel": "画像の不透明なピクセルに占める割合がこの値未満の色を統合します",
@@ -443,6 +442,7 @@
         "error": "読み込みまたは保存に失敗しました。現在のセッションは保持されます。",
         "version": "このプロジェクトは新しいバージョンの Kromacut で保存されています。開くには Kromacut を更新してください。",
         "tooLarge": "プロジェクトのサイズが上限を超えています。",
+        "openTitle": "「{{name}}」を開きますか？",
         "replace": "開くと現在のセッションが置き換わります。残す場合は先に保存してください。",
         "cancel": "キャンセル",
         "unsavedTitle": "先にこのプロジェクトを保存しますか？",

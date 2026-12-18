@@ -213,7 +213,7 @@ async function runFlow(
             await page
                 .getByTestId('image-file-input')
                 .setInputFiles(path.join(assetRoot, image.fileName));
-            await expect(page.locator('body')).toContainText(`Image: ${image.width}`, {
+            await expect(page.locator('body')).toContainText(`${image.width} × `, {
                 timeout: 60 * 1000,
             });
         },
@@ -273,7 +273,9 @@ async function runFlow(
             await setNumberInput(page.getByTestId('print-layer-height'), '0.08');
             await setNumberInput(page.getByTestId('print-first-layer-height'), '0.16');
             await page.getByTestId('print-smooth-meshing').click();
-            await page.getByRole('option', { name: mesher.smooth ? 'Medium' : 'None', exact: true }).click();
+            await page
+                .getByRole('option', { name: mesher.smooth ? 'Medium' : 'None', exact: true })
+                .click();
 
             await page.getByRole('tab', { name: 'Auto-paint' }).click();
             await page

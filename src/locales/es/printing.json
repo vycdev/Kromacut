@@ -288,7 +288,7 @@
     "generatingMesh": "Generando malla",
     "startLayer1": "Inicio: capa 1",
     "start": "Inicio",
-    "modelDimensions": "Modelo: {{width}}×{{height}}×{{depth}} mm",
+    "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
     "swapLayer": "Cambio en la capa {{layer}}",
     "height": "Altura: {{height}} mm",
     "startSegment": "Inicio: {{color}} ({{height}} mm)",

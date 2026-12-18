@@ -186,7 +186,7 @@
             "discriminator": "পার্থক্যকারী",
             "fallback": "বিকল্প ব্যবস্থা"
         },
-        "boardSummary": "{{width}} x {{height}} mm / {{targets}} / {{candidates}}",
+        "boardSummary": "{{width}} × {{height}} mm / {{targets}} / {{candidates}}",
         "targetCount_one": "{{count}}টি লক্ষ্য",
         "targetCount_other": "{{count}}টি লক্ষ্য",
         "candidateCount_one": "{{count}}টি বিকল্প",

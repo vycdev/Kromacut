@@ -312,7 +312,7 @@
     "generatingMesh": "Створення сітки",
     "startLayer1": "Початковий шар 1",
     "start": "Початок",
-    "modelDimensions": "Модель: {{width}}×{{height}}×{{depth}} mm",
+    "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
     "swapLayer": "Шар заміни {{layer}}",
     "height": "Висота: {{height}} mm",
     "startSegment": "Початок: {{color}} ({{height}} mm)",

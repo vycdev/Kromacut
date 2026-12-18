@@ -115,16 +115,16 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                             {t('colorCleanup.mergeTitle')}
                         </span>
                         <span className="flex-1" />
-                        <span
-                            className="text-xs text-muted-foreground"
-                            data-testid="merge-under-count"
-                        >
-                            {preview
-                                ? t('colorCleanup.mergeUnderCount', { count: preview.under })
-                                : merge.failed
-                                  ? t('colorCleanup.mergeCountFailed')
-                                  : t('colorCleanup.mergeCounting')}
-                        </span>
+                        {!preview && (
+                            <span
+                                className="text-xs text-muted-foreground"
+                                data-testid="merge-under-count"
+                            >
+                                {merge.failed
+                                    ? t('colorCleanup.mergeCountFailed')
+                                    : t('colorCleanup.mergeCounting')}
+                            </span>
+                        )}
                         {merge.failed && !preview && (
                             <button
                                 type="button"
@@ -194,7 +194,6 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                                 id="merge-keep-thin-lines"
                                 checked={merge.keepThinLines}
                                 onCheckedChange={merge.setKeepThinLines}
-                                aria-describedby="merge-keep-thin-lines-hint"
                                 data-testid="merge-keep-thin-lines"
                             />
                             <Label
@@ -203,22 +202,27 @@ export const ColorCleanupActions: React.FC<Props> = ({ cleanup }) => {
                             >
                                 {t('colorCleanup.keepThinLines')}
                             </Label>
+                            {/* What stays and why lives behind the ⓘ, not in the panel. */}
+                            <InfoTip
+                                label={t('printing:autoPaintTab.aboutSetting', {
+                                    setting: t('colorCleanup.keepThinLines'),
+                                })}
+                            >
+                                <span data-testid="merge-keep-thin-lines-hint">
+                                    {t('colorCleanup.keepThinLinesHint')}
+                                    {preview
+                                        ? ` ${t('colorCleanup.mergeKept', {
+                                              distinct: preview.keptDistinct,
+                                              lines: preview.keptLines,
+                                          })}`
+                                        : null}
+                                    {preview && preview.keptGrown > 0
+                                        ? ` ${t('colorCleanup.mergeKeptGrown', { grown: preview.keptGrown })}`
+                                        : null}
+                                </span>
+                            </InfoTip>
                         </div>
                     </div>
-                    <p
-                        id="merge-keep-thin-lines-hint"
-                        className="text-[11px] leading-snug text-muted-foreground"
-                    >
-                        {preview
-                            ? t('colorCleanup.mergeKept', {
-                                  distinct: preview.keptDistinct,
-                                  lines: preview.keptLines,
-                              })
-                            : t('colorCleanup.keepThinLinesHint')}
-                        {preview && preview.keptGrown > 0
-                            ? ` ${t('colorCleanup.mergeKeptGrown', { grown: preview.keptGrown })}`
-                            : null}
-                    </p>
                     <Button
                         size="sm"
                         disabled={disabled || !draftInRange || !preview || preview.merged === 0}

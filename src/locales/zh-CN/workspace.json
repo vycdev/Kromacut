@@ -235,8 +235,8 @@
         "textToPlaceOnTheImage": "要放置到图像上的文字",
         "dragToChangeTheWrapWidth": "拖动以调整换行宽度",
         "resizeTextBox": "调整文本框尺寸",
-        "imageDimensions": "图像：{{width}}×{{height}}",
-        "imageAndCropDimensions": "图像：{{width}}×{{height}} • 裁剪：{{cropWidth}}×{{cropHeight}}"
+        "imageDimensions": "{{width}} × {{height}} px",
+        "imageAndCropDimensions": "{{width}} × {{height}} px · 裁剪：{{cropWidth}} × {{cropHeight}} px"
     },
     "previewActions": {
         "colorAccurate": "准确颜色",
@@ -401,7 +401,6 @@
         "tooManyColors": "这些操作适用于已减到 {{max}} 种颜色以内的图像。请先在减色设置中减少颜色。",
         "tooFewColors": "至少需要 2 种颜色。",
         "mergeTitle": "合并小颜色",
-        "mergeUnderCount_other": "低于阈值的颜色：{{count}}",
         "mergeCounting": "正在统计颜色…",
         "mergeUnder": "低于",
         "mergeThresholdLabel": "合并占图像不透明像素比例低于此百分比的颜色",
@@ -443,6 +442,7 @@
         "error": "无法读取或保存项目。当前会话已保留。",
         "version": "此项目由更新版本的 Kromacut 保存。请更新 Kromacut 后再打开。",
         "tooLarge": "项目超过大小限制。",
+        "openTitle": "打开“{{name}}”？",
         "replace": "打开将替换当前会话。如需保留，请先保存。",
         "cancel": "取消",
         "unsavedTitle": "先保存此项目吗？",

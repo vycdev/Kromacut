@@ -1636,8 +1636,8 @@ export default function StackMatrixCalibrationPanel({
                                                 <span className="block text-xs font-medium">
                                                     {t(marker.labelKey)}
                                                 </span>
-                                                <span className="block font-mono text-[10px] uppercase text-muted-foreground">
-                                                    {color}
+                                                <span className="block font-mono text-[10px] text-muted-foreground">
+                                                    {color.toLowerCase()}
                                                 </span>
                                             </span>
                                         </div>

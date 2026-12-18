@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import LanguageSetting from './LanguageSetting';
 import { Button } from '@/components/ui/button';
+import { SEGMENT_GROUP, segmentClass } from '@/components/ui/segmented';
 import {
     AlertCircle,
     BookOpen,
@@ -413,7 +414,7 @@ export const Header: React.FC<Props> = ({
                                 onClick={() => setSettingsOpen(false)}
                                 aria-label={t('settings.close')}
                                 title={t('settings.close')}
-                                className="h-8 w-8"
+                                className="h-8 w-8 bg-transparent"
                             >
                                 <X className="w-4 h-4" />
                             </Button>
@@ -423,7 +424,11 @@ export const Header: React.FC<Props> = ({
                             <div className="text-sm font-medium text-foreground">
                                 {t('settings.theme')}
                             </div>
-                            <div className="grid gap-2 sm:grid-cols-3">
+                            <div
+                                role="group"
+                                aria-label={t('settings.theme')}
+                                className={cn('grid grid-cols-3 gap-1', SEGMENT_GROUP)}
+                            >
                                 {(
                                     [
                                         {
@@ -444,15 +449,13 @@ export const Header: React.FC<Props> = ({
                                         type="button"
                                         onClick={() => setTheme(value)}
                                         aria-pressed={themeMode === value}
-                                        className={cn(
-                                            'flex h-10 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                                            themeMode === value
-                                                ? 'border-primary bg-primary text-primary-foreground shadow-md'
-                                                : 'border-border bg-background hover:bg-muted'
+                                        className={segmentClass(
+                                            themeMode === value,
+                                            'flex h-8 min-w-0 items-center justify-center gap-2 px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
                                         )}
                                     >
-                                        <Icon className="w-4 h-4" />
-                                        {label}
+                                        <Icon className="w-4 h-4 shrink-0" />
+                                        <span className="truncate">{label}</span>
                                     </button>
                                 ))}
                             </div>

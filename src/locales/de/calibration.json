@@ -186,7 +186,7 @@
       "discriminator": "Unterscheidungskandidat",
       "fallback": "Ersatz"
     },
-    "boardSummary": "{{width}} x {{height}} mm / {{targets}} / {{candidates}}",
+    "boardSummary": "{{width}} × {{height}} mm / {{targets}} / {{candidates}}",
     "targetCount_one": "{{count}} Ziel",
     "targetCount_other": "{{count}} Ziele",
     "candidateCount_one": "{{count}} Kandidat",

@@ -235,8 +235,8 @@
     "textToPlaceOnTheImage": "Text, der auf dem Bild platziert werden soll",
     "dragToChangeTheWrapWidth": "Ziehen, um die Umbruchbreite zu ändern",
     "resizeTextBox": "Größe des Textfelds ändern",
-    "imageDimensions": "Bild: {{width}}×{{height}}",
-    "imageAndCropDimensions": "Bild: {{width}}×{{height}} • Zuschnitt: {{cropWidth}}×{{cropHeight}}"
+    "imageDimensions": "{{width}} × {{height}} px",
+    "imageAndCropDimensions": "{{width}} × {{height}} px · Zuschnitt: {{cropWidth}} × {{cropHeight}} px"
   },
   "previewActions": {
     "colorAccurate": "Farbgetreu",
@@ -402,8 +402,6 @@
     "tooManyColors": "Diese Aktionen arbeiten mit reduzierten Bildern mit höchstens {{max}} Farben. Reduziere zuerst die Farben unter Farbquantisierung.",
     "tooFewColors": "Mindestens 2 Farben nötig.",
     "mergeTitle": "Kleine Farben zusammenführen",
-    "mergeUnderCount_one": "{{count}} Farbe unter dem Schwellenwert",
-    "mergeUnderCount_other": "{{count}} Farben unter dem Schwellenwert",
     "mergeCounting": "Farben werden gezählt…",
     "mergeUnder": "Unter",
     "mergeThresholdLabel": "Farben zusammenführen, die weniger als diesen Prozentsatz der deckenden Pixel des Bildes bedecken",
@@ -447,6 +445,7 @@
     "error": "Projekt konnte nicht gelesen oder gespeichert werden. Sitzung bleibt erhalten.",
     "version": "Dieses Projekt wurde mit einer neueren Kromacut-Version gespeichert. Aktualisiere Kromacut, um es zu öffnen.",
     "tooLarge": "Projekt überschreitet die Größenbegrenzung.",
+    "openTitle": "„{{name}}“ öffnen?",
     "replace": "Öffnen ersetzt diese Sitzung. Zum Behalten zuerst speichern.",
     "cancel": "Abbrechen",
     "unsavedTitle": "Dieses Projekt zuerst speichern?",

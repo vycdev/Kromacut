@@ -239,8 +239,8 @@
     "textToPlaceOnTheImage": "Texte à placer sur l’image",
     "dragToChangeTheWrapWidth": "Faites glisser pour modifier la largeur de retour à la ligne",
     "resizeTextBox": "Redimensionner la zone de texte",
-    "imageDimensions": "Image : {{width}}×{{height}}",
-    "imageAndCropDimensions": "Image : {{width}}×{{height}} • Recadrage : {{cropWidth}}×{{cropHeight}}"
+    "imageDimensions": "{{width}} × {{height}} px",
+    "imageAndCropDimensions": "{{width}} × {{height}} px · Recadrage : {{cropWidth}} × {{cropHeight}} px"
   },
   "previewActions": {
     "colorAccurate": "Couleurs fidèles",
@@ -407,9 +407,6 @@
     "tooManyColors": "Ces actions s’appliquent aux images réduites à {{max}} couleurs au plus. Réduisez d’abord les couleurs dans Paramètres de quantification.",
     "tooFewColors": "Il faut au moins 2 couleurs.",
     "mergeTitle": "Fusionner les petites couleurs",
-    "mergeUnderCount_one": "{{count}} couleur sous le seuil",
-    "mergeUnderCount_many": "{{count}} couleurs sous le seuil",
-    "mergeUnderCount_other": "{{count}} couleurs sous le seuil",
     "mergeCounting": "Comptage des couleurs…",
     "mergeUnder": "Sous",
     "mergeThresholdLabel": "Fusionner les couleurs qui couvrent moins que ce pourcentage des pixels opaques de l’image",
@@ -455,6 +452,7 @@
     "error": "Lecture ou enregistrement impossible. Session actuelle conservée.",
     "version": "Ce projet a été enregistré par une version plus récente de Kromacut. Mettez Kromacut à jour pour l’ouvrir.",
     "tooLarge": "Le projet dépasse les limites de taille.",
+    "openTitle": "Ouvrir « {{name}} » ?",
     "replace": "L’ouverture remplace cette session. Enregistrez-la d’abord pour la conserver.",
     "cancel": "Annuler",
     "unsavedTitle": "Enregistrer d'abord ce projet ?",

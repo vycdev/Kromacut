@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FolderOpen, Save } from 'lucide-react';
 import { decodeProject, type ProjectFile } from '../lib/projectFile';
 import { CornerClose } from '@/components/ui/corner-close';
 import { Button } from './ui/button';
@@ -94,33 +95,40 @@ export default function ProjectControls({
             status === 'version');
     return (
         <section className="border-b p-3 space-y-2" aria-label={t('project.title')}>
-            <label className="flex items-center gap-2 text-sm">
-                <span className="font-medium text-foreground">{t('project.title')}</span>
+            {/* One row: the name, then Save and Open as icon buttons named by their tooltips. */}
+            <div className="flex items-center gap-1.5">
                 <Input
                     aria-label={t('project.name')}
+                    placeholder={t('project.name')}
                     className="h-8 min-w-0 flex-1"
                     value={name}
                     maxLength={256}
                     disabled={busy || disabled}
                     onChange={(e) => onNameChange(e.target.value)}
                 />
-            </label>
-            <div className="flex flex-wrap gap-2">
                 <Button
                     variant="outline"
-                    size="sm"
+                    size="icon"
+                    className="h-8 w-8 shrink-0"
+                    aria-label={t('project.save')}
+                    title={t('project.save')}
+                    data-testid="project-save"
                     disabled={busy || disabled || !canSave}
                     onClick={save}
                 >
-                    {t('project.save')}
+                    <Save aria-hidden />
                 </Button>
                 <Button
                     variant="outline"
-                    size="sm"
+                    size="icon"
+                    className="h-8 w-8 shrink-0"
+                    aria-label={t('project.open')}
+                    title={t('project.open')}
+                    data-testid="project-open"
                     disabled={busy || disabled}
                     onClick={() => input.current?.click()}
                 >
-                    {t('project.open')}
+                    <FolderOpen aria-hidden />
                 </Button>
                 <input
                     ref={input}
@@ -155,7 +163,9 @@ export default function ProjectControls({
                     className="fixed inset-0 m-auto grid h-fit w-[min(32rem,calc(100vw-2rem))] gap-4 rounded-lg border bg-background p-6 text-foreground shadow-lg backdrop:bg-background/70 backdrop:backdrop-blur-sm"
                 >
                     <div className="flex flex-col space-y-2 text-center sm:text-left">
-                        <h2 className="text-lg font-semibold">{pending.state.name}</h2>
+                        <h2 className="text-lg font-semibold">
+                            {t('project.openTitle', { name: pending.state.name })}
+                        </h2>
                         <p className="text-sm text-muted-foreground">{t('project.replace')}</p>
                     </div>
                     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

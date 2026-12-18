@@ -1244,7 +1244,8 @@ export default function ThreeDView({
                 <div className="pointer-events-none absolute top-2 left-2 right-2 z-10 flex flex-wrap items-center gap-2">
                     {modelDimensions && (
                         <div
-                            className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold"
+                            className="rounded-full bg-background/70 px-2 py-1 text-xs font-medium text-muted-foreground tabular-nums"
+                            data-testid="model-dimensions"
                             aria-hidden
                         >
                             {t('threeDView.modelDimensions', {

@@ -288,7 +288,7 @@
     "generatingMesh": "A gerar a malha",
     "startLayer1": "Início: camada 1",
     "start": "Início",
-    "modelDimensions": "Modelo: {{width}}×{{height}}×{{depth}} mm",
+    "modelDimensions": "{{width}} × {{height}} × {{depth}} mm",
     "swapLayer": "Troca na camada {{layer}}",
     "height": "Altura: {{height}} mm",
     "startSegment": "Início: {{color}} ({{height}} mm)",

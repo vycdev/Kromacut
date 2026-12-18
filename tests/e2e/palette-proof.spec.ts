@@ -16,7 +16,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await page.addInitScript(() => localStorage.clear());
     await page.goto('/app');
     await page.getByTestId('image-file-input').setInputFiles(testAssetPath('1024x1024p.png'));
-    await expect(page.locator('body')).toContainText('Image: 1024', { timeout: 60_000 });
+    await expect(page.locator('body')).toContainText('1024 × 1024 px', { timeout: 60_000 });
 
     await openAutoPaintTab(page);
     await importFilamentProfile(page, FOUR_COLOR_PROFILE_PATH, { timeout: 30_000 });
@@ -134,7 +134,7 @@ test('@smoke Palette Proof stays usable, persists results, and downloads its fro
     await page.getByRole('option', { name: '5', exact: true }).click();
     await dialog.getByRole('combobox', { name: 'Palette Proof candidate count' }).click();
     await page.getByRole('option', { name: '5', exact: true }).click();
-    await expect(panel.getByText('44 x 44 mm / 5 targets / 5 candidates')).toBeVisible();
+    await expect(panel.getByText('44 × 44 mm / 5 targets / 5 candidates')).toBeVisible();
     const firstProofRow = panel.getByTestId('palette-proof-map-target-1');
     await expect(firstProofRow.getByLabel('A1', { exact: true })).toBeVisible();
     await expect(firstProofRow.getByLabel('B1', { exact: true })).toBeVisible();

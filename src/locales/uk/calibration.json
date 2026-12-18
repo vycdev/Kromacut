@@ -192,7 +192,7 @@
       "discriminator": "розрізнювальний",
       "fallback": "резервний"
     },
-    "boardSummary": "{{width}} x {{height}} mm / {{targets}} / {{candidates}}",
+    "boardSummary": "{{width}} × {{height}} mm / {{targets}} / {{candidates}}",
     "targetCount_one": "{{count}} ціль",
     "targetCount_other": "{{count}} цілі",
     "candidateCount_one": "{{count}} кандидат",

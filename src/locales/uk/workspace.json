@@ -243,8 +243,8 @@
     "textToPlaceOnTheImage": "Текст для розміщення на зображенні",
     "dragToChangeTheWrapWidth": "Перетягніть, щоб змінити ширину перенесення тексту",
     "resizeTextBox": "Змінити розмір текстового поля",
-    "imageDimensions": "Зображення: {{width}}×{{height}}",
-    "imageAndCropDimensions": "Зображення: {{width}}×{{height}} • Обрізання: {{cropWidth}}×{{cropHeight}}"
+    "imageDimensions": "{{width}} × {{height}} px",
+    "imageAndCropDimensions": "{{width}} × {{height}} px · Обрізання: {{cropWidth}} × {{cropHeight}} px"
   },
   "previewActions": {
     "colorAccurate": "Точні кольори",
@@ -412,10 +412,6 @@
     "tooManyColors": "Ці дії працюють із зменшеними зображеннями, що мають до {{max}} кольорів. Спершу зменште кількість кольорів у Налаштуваннях квантування.",
     "tooFewColors": "Потрібно щонайменше 2 кольори.",
     "mergeTitle": "Об’єднати малі кольори",
-    "mergeUnderCount_one": "{{count}} колір нижче порогу",
-    "mergeUnderCount_few": "{{count}} кольори нижче порогу",
-    "mergeUnderCount_many": "{{count}} кольорів нижче порогу",
-    "mergeUnderCount_other": "{{count}} кольору нижче порогу",
     "mergeCounting": "Підрахунок кольорів…",
     "mergeUnder": "Менше ніж",
     "mergeThresholdLabel": "Об’єднати кольори, що займають менше цього відсотка непрозорих пікселів зображення",
@@ -463,6 +459,7 @@
     "error": "Не вдалося прочитати або зберегти. Поточний сеанс збережено.",
     "version": "Цей проєкт збережено новішою версією Kromacut. Оновіть Kromacut, щоб відкрити його.",
     "tooLarge": "Проєкт перевищує обмеження розміру.",
+    "openTitle": "Відкрити «{{name}}»?",
     "replace": "Відкриття замінить цей сеанс. Спочатку збережіть його, якщо хочете залишити.",
     "cancel": "Скасувати",
     "unsavedTitle": "Спершу зберегти цей проєкт?",
