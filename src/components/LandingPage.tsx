@@ -438,40 +438,46 @@ function ShowcaseCard({ project }: { project: ShowcaseProject }) {
             </header>
             <div className={`grid flex-1 p-5 sm:p-6 ${columns}`}>
                 {photos.map((item, index) => (
-                    <figure
+                    <a
                         key={item.image}
-                        className={`min-w-0 ${thumbnail && index === 2 ? 'max-sm:col-span-2' : ''}`}
+                        href={item.image}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={t('landing.openPhoto', {
+                            title: project.title,
+                            kind: t(item.kind),
+                            index: index + 1,
+                        })}
+                        className={`group min-w-0 self-start rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${thumbnail && index === 2 ? 'max-sm:col-span-2' : ''}`}
                     >
-                        <a
-                            href={item.image}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={t('landing.openPhoto', {
-                                title: project.title,
-                                kind: t(item.kind),
-                                index: index + 1,
-                            })}
-                            className={`block overflow-hidden rounded-lg bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${frame}`}
-                        >
-                            <img
-                                src={item.image}
-                                alt={t(item.alt)}
-                                loading="lazy"
-                                className={`h-full w-full ${item.crop ? 'object-cover' : 'object-contain'}`}
-                                style={item.crop}
-                            />
-                        </a>
-                        <figcaption className="mt-3 space-y-3 break-words">
-                            <p className="text-sm font-bold text-blue-700 dark:text-blue-300">
-                                {t(item.kind)}
-                            </p>
-                            {item.note && (
-                                <p className="text-sm leading-6 text-muted-foreground">
-                                    {t(item.note)}
+                        <figure>
+                            <div
+                                className={`relative overflow-hidden rounded-lg bg-muted ${frame}`}
+                            >
+                                <img
+                                    src={item.image}
+                                    alt={t(item.alt)}
+                                    loading="lazy"
+                                    className={`h-full w-full ${item.crop ? 'object-cover' : 'object-contain'}`}
+                                    style={item.crop}
+                                />
+                                <ArrowUpRight
+                                    aria-hidden
+                                    className="absolute right-2 top-2 size-6 rounded-md bg-black/70 p-1 text-white ring-1 ring-white/25"
+                                />
+                            </div>
+                            <figcaption className="mt-3 space-y-3 break-words">
+                                <p className="text-sm font-bold text-blue-700 underline-offset-4 group-hover:underline dark:text-blue-300">
+                                    {t(item.kind)}
                                 </p>
-                            )}
-                        </figcaption>
-                    </figure>
+                                {item.note && (
+                                    <p className="text-sm leading-6 text-muted-foreground">
+                                        {t(item.note)}
+                                    </p>
+                                )}
+                            </figcaption>
+                        </figure>
+                    </a>
                 ))}
             </div>
             {(post || artwork) && (
@@ -884,10 +890,10 @@ export default function LandingPage() {
                             className="absolute inset-0 rounded-[2rem] bg-primary/10 blur-3xl sm:-inset-8"
                         />
                         <div className="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-white/90 p-2 shadow-2xl shadow-slate-300/60 backdrop-blur dark:border-white/10 dark:bg-card/80 dark:shadow-black/30">
-                            <div className="flex items-center justify-between border-b border-border px-3 py-2.5 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+                            <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.09em] text-muted-foreground">
                                 <span>{t('landing.text3DLayerPreview')}</span>
-                                <span className="inline-flex items-center gap-1.5 text-emerald-400">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                                <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                                    <span className="size-1.5 shrink-0 rounded-full bg-current" />
                                     {t('landing.readyToPrint')}
                                 </span>
                             </div>

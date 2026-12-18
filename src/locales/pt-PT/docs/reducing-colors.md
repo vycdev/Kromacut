@@ -22,7 +22,7 @@ O **Algoritmo** agrupa primeiro a origem numa paleta intermédia cujo tamanho o 
 | Paleta: Auto | Encontra cores dependentes da imagem e limita o número. |
 | Paleta: integrada, fornecedor ou personalizada | Mapeia a imagem intermédia para as cores ativadas de todas as paletas marcadas. Nem todas têm de aparecer. |
 | Manter detalhes | Apenas paletas fixas; desativado por predefinição. Mantém separadas as cores vizinhas quando a paleta o permite, com uma pequena perda de fidelidade de cor. |
-| Número de cores | Limite final de Auto: 2–256, predefinição 16. Com paletas fixas fica desativado e mostra quantas cores ativadas oferecem. |
+| Número de cores | Em Auto, o limite final é de 2 a 256 cores (16 por predefinição). Com paletas fixas, o campo fica oculto e o seletor de paletas mostra o número de cores ativas. |
 | Algoritmo | Método da primeira redução. Predefinição: K-means. |
 | Aplicar | Processa a imagem subjacente e cria um passo de Anular. Mudar uma definição só não recolore. |
 | Seta de reposição | Repõe Auto, 16 cores e K-means e desativa Manter detalhes. Não restaura uma imagem anterior. |

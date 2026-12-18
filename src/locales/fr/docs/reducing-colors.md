@@ -22,7 +22,7 @@ L’**Algorithme** regroupe d’abord la source en une palette intermédiaire do
 | Palette : Auto | Trouve des couleurs adaptées à l’image, puis limite leur nombre. |
 | Palette : intégrée, fournisseur ou personnalisée | Associe l’image intermédiaire aux couleurs activées de toutes les palettes cochées. Toutes les couleurs disponibles ne doivent pas nécessairement apparaître. |
 | Conserver les détails | Palettes fixes uniquement ; désactivé par défaut. Garde distinctes les couleurs voisines quand la palette le permet, au prix d’une légère perte de fidélité des couleurs. |
-| Nombre de couleurs | Limite finale d’Auto : de 2 à 256, avec 16 par défaut. Avec des palettes fixes, désactivé ; indique alors combien de couleurs activées elles offrent. |
+| Nombre de couleurs | En mode Auto, la limite finale est de 2 à 256 couleurs (16 par défaut). Avec des palettes fixes, le champ est masqué et le sélecteur de palettes indique le nombre de couleurs actives. |
 | Algorithme | Méthode de réduction de première étape. Par défaut : K-means. |
 | Appliquer | Traite l’image sous-jacente et crée une étape d’annulation. Changer un réglage seul ne recolore pas l’image. |
 | Flèche de réinitialisation | Rétablit Auto, 16 couleurs et K-means, et désactive Conserver les détails. Ne restaure pas une image antérieure. |

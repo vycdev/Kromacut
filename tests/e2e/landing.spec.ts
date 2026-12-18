@@ -34,6 +34,7 @@ test.describe('landing page smoke @smoke', () => {
                 await expect(links).toHaveCount(count);
                 for (const link of await links.all()) {
                     const image = link.locator('img');
+                    await expect(link.locator('figcaption')).toHaveCount(1);
                     await image.scrollIntoViewIfNeeded();
                     await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
                     await expect(image).toHaveAttribute('alt', /^(?!landing\.).+/);
@@ -42,7 +43,7 @@ test.describe('landing page smoke @smoke', () => {
                     await expect(link).toHaveAttribute('target', '_blank');
                     if (index >= u1Projects.length) {
                         await expect(image).toHaveCSS('object-fit', 'contain');
-                        await expect(link).toHaveCSS('height', width >= 640 ? '320px' : '288px');
+                        await expect(image).toHaveCSS('height', width >= 640 ? '320px' : '288px');
                     }
                 }
             }
@@ -54,7 +55,8 @@ test.describe('landing page smoke @smoke', () => {
                 const artwork = card.locator('footer p a');
                 await expect(artwork).toHaveAttribute('href', `https://ro.pinterest.com/pin/${project.pin}/`);
                 await expect(artwork).toHaveText(project.artwork ?? project.title);
-                const frames = await card.locator('figure a').evaluateAll(links => links.map(link => link.getBoundingClientRect()));
+                // Cropped photos can be scaled past the edges of their visible frames.
+                const frames = await card.locator('figure > div').evaluateAll(elements => elements.map(frame => frame.getBoundingClientRect()));
                 for (const frame of frames) {
                     expect(frame.width / frame.height).toBeCloseTo(frames.length === 3 ? 1 : 0.8, 2);
                 }

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { docs, defaultDocSlug } from '@/docs';
 import type { DocLinkTarget, DocRecord, TocEntry } from '@/types/docs';
@@ -97,6 +97,13 @@ export default function DocsPage() {
     const [activeHeading, setActiveHeading] = useState(initialTarget?.headingSlug);
     const [openMenu, setOpenMenu] = useState<'contents' | 'headings' | null>(null);
     const scrollRef = useRef<HTMLElement | null>(null);
+
+    // Position the short phone menu once on opening, leaving it free to scroll afterwards.
+    useLayoutEffect(() => {
+        if (!openMenu) return;
+        const panel = document.getElementById(`docs-${openMenu}-panel`);
+        panel?.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+    }, [openMenu]);
 
     const canonical = findDoc(activeDocSlug);
     const {
@@ -206,6 +213,25 @@ export default function DocsPage() {
             </main>
         );
 
+    const toggleHeadings = () => {
+        const root = scrollRef.current;
+        if (openMenu !== 'headings' && root) {
+            // A fast scroll can skip the observer's entire heading band. Read the article
+            // before the menu reduces its height, allowing for the headings' scroll margin.
+            const top = root.getBoundingClientRect().top + 25;
+            const atEnd =
+                root.scrollTop > 0 && root.scrollHeight - root.clientHeight - root.scrollTop <= 1;
+            const current = atEnd
+                ? activeDoc.toc.at(-1)
+                : [...activeDoc.toc].reverse().find(({ id }) => {
+                      const heading = document.getElementById(id);
+                      return heading && heading.getBoundingClientRect().top <= top;
+                  });
+            setActiveHeading(current?.id ?? activeDoc.toc[0]?.id);
+        }
+        setOpenMenu(openMenu === 'headings' ? null : 'headings');
+    };
+
     return (
         <div className="flex h-full min-h-0 w-full flex-col bg-background text-foreground lg:flex-row">
             <div className="flex shrink-0 items-center gap-4 border-b border-border bg-card/70 px-4 py-0.5 lg:hidden">
@@ -220,7 +246,7 @@ export default function DocsPage() {
                     title={t('docs.onThisPage')}
                     panelId="docs-headings-panel"
                     open={openMenu === 'headings'}
-                    onToggle={() => setOpenMenu(openMenu === 'headings' ? null : 'headings')}
+                    onToggle={toggleHeadings}
                 />
             </div>
             <nav

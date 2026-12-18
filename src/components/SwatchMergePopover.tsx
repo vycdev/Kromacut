@@ -75,16 +75,19 @@ export const SwatchMergePopover: React.FC<Props> = ({
                     // Clearing a picked target removes its chip; keep focus in the popover.
                     if (chosen && !suggested.has(key)) closeRef.current?.focus();
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-1.5 py-1 font-mono text-xs cursor-pointer transition-colors ${
+                className={`flex min-h-8 flex-wrap items-center gap-x-1.5 rounded-md border px-1.5 py-1 text-left text-xs font-medium cursor-pointer transition-colors ${
                     chosen
                         ? 'border-primary bg-primary/10 text-foreground'
                         : 'border-border/70 hover:border-primary hover:bg-accent'
                 }`}
             >
-                <SwatchChip swatch={s} className="h-3.5 w-3.5 rounded-sm border border-border/70" />
-                {name(s)}
+                <SwatchChip
+                    swatch={s}
+                    className="size-4.5 shrink-0 rounded border border-border/70"
+                />
+                <span className="wrap-anywhere">{name(s)}</span>
                 {deltaE !== undefined ? (
-                    <span className="text-muted-foreground">
+                    <span className="ml-auto whitespace-nowrap tabular-nums text-muted-foreground">
                         {t('swatchesPanel.deltaE', {
                             value: new Intl.NumberFormat(locale, {
                                 maximumFractionDigits: deltaE < 10 ? 1 : 0,
@@ -166,7 +169,7 @@ export const SwatchMergePopover: React.FC<Props> = ({
                     .map((group) => (
                         <section key={group.label} className="space-y-1" aria-label={group.label}>
                             <div className="text-xs text-muted-foreground">{group.label}</div>
-                            <div className="flex flex-wrap gap-1.5" data-testid={group.testId}>
+                            <div className="grid grid-cols-2 gap-1.5" data-testid={group.testId}>
                                 {group.chips}
                             </div>
                         </section>

@@ -419,7 +419,7 @@ test('@smoke a palette file still being read when a project opens neither select
             [false, 'Late palette edited', 2],
         ]);
     await expect(page.locator('#palette-select')).not.toContainText('edited');
-    await expect(page.locator('#final-colors')).toHaveValue('3');
+    await expect(page.locator('#palette-select')).toContainText('Late palette (3)');
 });
 
 test('@smoke projects save undo steps as edits and rebuild them exactly on Undo and Redo', async ({

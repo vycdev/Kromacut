@@ -157,32 +157,28 @@ export const ControlsPanel: React.FC<Props> = ({
                             </span>
                         </div>
                     )}
-                    <div className="space-y-2">
-                        <Label htmlFor="final-colors" className="font-medium">
-                            {t('controlsPanel.numberOfColors')}
-                        </Label>
-                        <NumberInput
-                            id="final-colors"
-                            min={2}
-                            max={256}
-                            value={localColors}
-                            disabled={fixedPalette}
-                            title={
-                                fixedPalette
-                                    ? t('controlsPanel.determinedByTheSelectedPalette')
-                                    : undefined
-                            }
-                            onChange={(e) => {
-                                const v = Number(e.target.value);
-                                if (!Number.isNaN(v)) setLocalColors(v);
-                            }}
-                            onBlur={() => {
-                                const clamped = Math.max(2, Math.min(256, localColors));
-                                setLocalColors(clamped);
-                                onFinalColorsChange(clamped);
-                            }}
-                        />
-                    </div>
+                    {!fixedPalette && (
+                        <div className="space-y-2">
+                            <Label htmlFor="final-colors" className="font-medium">
+                                {t('controlsPanel.numberOfColors')}
+                            </Label>
+                            <NumberInput
+                                id="final-colors"
+                                min={2}
+                                max={256}
+                                value={localColors}
+                                onChange={(e) => {
+                                    const v = Number(e.target.value);
+                                    if (!Number.isNaN(v)) setLocalColors(v);
+                                }}
+                                onBlur={() => {
+                                    const clamped = Math.max(2, Math.min(256, localColors));
+                                    setLocalColors(clamped);
+                                    onFinalColorsChange(clamped);
+                                }}
+                            />
+                        </div>
+                    )}
                     <div className="space-y-2">
                         <Label htmlFor="algorithm" className="font-medium">
                             {t('controlsPanel.algorithm')}

@@ -22,7 +22,7 @@ Decupează și redimensionează întâi; folosește metoda de redimensionare **F
 | Paletă: Auto | Găsește culori dependente de imagine, apoi le limitează numărul. |
 | Paletă: încorporată, de furnizor sau personalizată | Mapează imaginea intermediară la culorile activate ale tuturor paletelor bifate. Nu trebuie să apară fiecare culoare disponibilă. |
 | Păstrează detaliile | Doar pentru palete fixe; dezactivat implicit. Păstrează separate culorile vecine când paleta permite, cu o mică pierdere de fidelitate a culorilor. |
-| Număr de culori | Limita finală superioară pentru Auto: 2–256, implicit 16. Cu palete fixe este dezactivat și arată câte culori activate oferă acestea. |
+| Număr de culori | În modul Auto, limita finală este între 2 și 256 de culori (implicit 16). Pentru palete fixe, câmpul este ascuns, iar selectorul de palete arată numărul de culori active. |
 | Algoritm | Metoda de reducere din prima etapă. Implicit: K-means. |
 | Aplică | Procesează imaginea de bază și creează un pas de anulare. Simpla schimbare a unei setări nu recolorează imaginea. |
 | Săgeată de resetare | Restabilește Auto, 16 culori și K-means și dezactivează Păstrează detaliile. Nu restaurează o imagine anterioară. |

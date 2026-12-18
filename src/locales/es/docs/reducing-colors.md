@@ -22,7 +22,7 @@ El **Algoritmo** agrupa primero el original en una paleta intermedia cuyo tamañ
 | Paleta: Auto | Encuentra colores según la imagen y limita su número. |
 | Paleta: integrada, proveedor o personalizada | Asigna la imagen intermedia a los colores activados de todas las paletas marcadas. No tienen que aparecer todos los disponibles. |
 | Conservar detalles | Solo paletas fijas; desactivado por defecto. Mantiene separados los colores vecinos cuando la paleta lo permite, a costa de un poco de fidelidad de color. |
-| Número de colores | Límite final superior de Auto: 2 a 256, predeterminado 16. Con paletas fijas se desactiva y muestra cuántos colores activados ofrecen. |
+| Número de colores | En Auto, el límite final es de 2 a 256 colores (16 por defecto). Con paletas fijas, el campo se oculta y el selector de paletas muestra el número de colores activos. |
 | Algoritmo | Método de reducción inicial. Predeterminado: K-means. |
 | Aplicar | Procesa la imagen subyacente y crea un paso de Deshacer. Cambiar un ajuste no la recolorea por sí solo. |
 | Flecha de restablecimiento | Recupera Auto, 16 colores y K-means, y desactiva Conservar detalles. No restaura una imagen anterior. |

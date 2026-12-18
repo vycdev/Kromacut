@@ -22,7 +22,7 @@ L’**Algoritmo** raggruppa prima in una tavolozza intermedia di cui Kromacut sc
 | Tavolozza: Automatico | Trova colori dipendenti dall’immagine, poi ne limita il numero. |
 | Tavolozza: integrata, fornitore o personalizzata | Mappa l’intermedio sui colori abilitati di tutte le tavolozze spuntate. Non tutti quelli disponibili devono apparire. |
 | Mantieni i dettagli | Solo tavolozze fisse; disattivato per impostazione predefinita. Mantiene distinti i colori vicini quando la tavolozza lo consente, con una lieve perdita di fedeltà cromatica. |
-| Numero di colori | Limite finale Automatico: 2–256, predefinito 16. Con tavolozze fisse è disattivato e mostra quanti colori abilitati offrono. |
+| Numero di colori | In Automatico, il limite finale va da 2 a 256 colori (16 per impostazione predefinita). Con le tavolozze fisse, il campo è nascosto e il selettore mostra il numero di colori attivi. |
 | Algoritmo | Metodo della prima fase. Predefinito: K-means. |
 | Applica | Elabora l’immagine sottostante e crea un passo Annulla. Cambiare un’impostazione da solo non ricolora. |
 | Freccia di ripristino | Ripristina Automatico, 16 colori e K-means e disattiva Mantieni i dettagli. Non recupera un’immagine precedente. |

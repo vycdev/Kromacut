@@ -22,7 +22,7 @@ Der **Algorithmus** gruppiert die Quelle zunächst in eine Zwischenpalette, dere
 | Palette: Automatisch | Findet bildabhängige Farben und begrenzt anschließend ihre Anzahl. |
 | Palette: integriert, Hersteller oder eigene | Ordnet das Zwischenbild den aktivierten Farben aller angehakten Paletten zu. Nicht jede verfügbare Farbe muss vorkommen. |
 | Details erhalten | Nur für feste Paletten; standardmäßig aus. Hält benachbarte Farben getrennt, wenn die Palette es zulässt, bei etwas geringerer Farbtreue. |
-| Anzahl der Farben | Endgültige Obergrenze für Automatisch: 2 bis 256, Standard 16. Bei festen Paletten deaktiviert; zeigt dann, wie viele aktivierte Farben sie bieten. |
+| Anzahl der Farben | In Automatisch liegt die Obergrenze bei 2 bis 256 Farben (Standard 16). Bei festen Paletten wird das Feld ausgeblendet und die Palettenauswahl zeigt die Anzahl der aktivierten Farben. |
 | Algorithmus | Reduktionsmethode der ersten Stufe. Standard: K-Means. |
 | Anwenden | Verarbeitet das zugrunde liegende Bild und erzeugt einen Rückgängig-Schritt. Das Ändern einer Einstellung allein färbt es nicht um. |
 | Rücksetz-Pfeil | Stellt Automatisch, 16 Farben und K-Means wieder her und schaltet Details erhalten aus. Ein früheres Bild wird damit nicht wiederhergestellt. |

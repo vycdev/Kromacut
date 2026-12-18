@@ -121,6 +121,7 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
         await openAutoPaintTab(page);
         await page.locator('#multi-head-color-mode').click();
         await page.getByRole('option', { name: 'Color-based (per-hue)', exact: true }).click();
+        await expect(page.locator('#multi-head-color-mode')).toHaveText('Color-based');
         await expect
             .poll(() => storedAutoPaint(page))
             .toMatchObject({ multiHeadColorMode: 'color' });
@@ -203,7 +204,7 @@ for (const outcome of ['worker-error', 'no-layout'] as const) {
         );
         await expect(page.locator('#multi-head-count')).toHaveValue('5');
         await expect(page.locator('#multi-head-search-depth')).toHaveText('Thorough');
-        await expect(page.locator('#multi-head-color-mode')).toHaveText('Layer-based (current)');
+        await expect(page.locator('#multi-head-color-mode')).toHaveText('Layer-based');
     });
 }
 

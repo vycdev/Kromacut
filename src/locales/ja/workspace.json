@@ -13,7 +13,6 @@
         "unofficialReferencePalettesOfFilamentColorNamesAndHex": "フィラメントの色名と16進カラー値をまとめた非公式の参考パレットです。メーカーとの提携、承認、支援関係はありません。名称は参照先の製品を示すためにのみ使用しています。",
         "customPalettes": "カスタムパレット",
         "numberOfColors": "色数",
-        "determinedByTheSelectedPalette": "選択したパレットにより決まります",
         "algorithm": "アルゴリズム",
         "selectAlgorithm": "アルゴリズムを選択",
         "nonePostprocessOnly": "なし（後処理のみ）",

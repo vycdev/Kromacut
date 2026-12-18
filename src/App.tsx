@@ -1007,6 +1007,7 @@ function App(): React.ReactElement | null {
 
     // In 3D with Results, the actions join the view switch in a header row that wraps,
     // instead of floating over it.
+    const modeTabs = <ModeTabs mode={mode} onChange={handleModeChange} />;
     const previewActions = (
         <PreviewActions
             placement={previewSwitchShown ? 'inline' : 'overlay'}
@@ -1107,6 +1108,7 @@ function App(): React.ReactElement | null {
         <BuildSettingsContext.Provider value={buildSettingsStore}>
             <div className="box-border text-inherit font-sans flex flex-col flex-1 min-w-0 max-w-full min-h-0 h-screen w-full">
                 <Header
+                    modeTabs={modeTabs}
                     notifications={notifications}
                     docsOpen={docsOpen}
                     onBackToApp={backToApp}
@@ -1140,7 +1142,9 @@ function App(): React.ReactElement | null {
                 >
                     <ResizableSplitter defaultSize={30} minSize={20} maxSize={50}>
                         <aside className="h-full w-full bg-card border-r border-border flex flex-col min-h-0">
-                            <ModeTabs mode={mode} onChange={handleModeChange} />
+                            <div className="hidden border-b border-border p-4 pr-[25px] sm:block">
+                                {modeTabs}
+                            </div>
                             <ProjectControls
                                 disabled={projectBlocked}
                                 canSave={!!imageCanvas}
@@ -1537,7 +1541,7 @@ function App(): React.ReactElement | null {
                                     >
                                         {previewSwitchShown && (
                                             <div
-                                                className="@container flex flex-shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3"
+                                                className="@container flex flex-shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-background px-4 py-3 max-[375px]:gap-x-1.5 max-[375px]:px-2 max-[350px]:px-1"
                                                 data-testid="preview-view-switch"
                                             >
                                                 <PreviewPaneSwitch

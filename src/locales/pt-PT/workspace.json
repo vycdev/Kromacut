@@ -13,7 +13,6 @@
     "unofficialReferencePalettesOfFilamentColorNamesAndHex": "Paletas de referência não oficiais de nomes e valores hexadecimais de cores de filamentos. Sem afiliação, aprovação ou patrocínio de fabricantes; os nomes identificam apenas os produtos de referência.",
     "customPalettes": "Paletas personalizadas",
     "numberOfColors": "Número de cores",
-    "determinedByTheSelectedPalette": "Determinado pela paleta selecionada",
     "algorithm": "Algoritmo",
     "selectAlgorithm": "Selecione o algoritmo",
     "nonePostprocessOnly": "Nenhum (apenas pós-processamento)",
