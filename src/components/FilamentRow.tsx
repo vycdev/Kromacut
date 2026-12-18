@@ -202,12 +202,12 @@ const FilamentRow = React.memo(function FilamentRow({
             setLocalTd(shown);
             return;
         }
-        val = Math.min(HD_MAX, Math.max(HD_MIN, val));
         // Leaving the field unchanged keeps the stored HD and its calibration.
         if (val === Number(shown)) {
             setLocalTd(shown);
             return;
         }
+        val = Math.min(HD_MAX, Math.max(HD_MIN, val));
         onUpdate(filament.id, { td: val, calibration: undefined });
         setLocalTd(val.toString());
     };

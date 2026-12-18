@@ -55,6 +55,16 @@ test('@smoke the empty Auto-paint list downloads a community profile', async ({ 
     await expect(page.getByTestId('community-profiles-dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('community-profiles-dialog')).toHaveCount(0);
+    // It works with the Auto-paint card collapsed too.
+    const cardToggle = page
+        .getByRole('heading', { name: 'Auto-paint', exact: true })
+        .getByRole('button');
+    await cardToggle.click();
+    await expect(empty).toHaveCount(0);
+    await page.getByTestId('build-3d-model').click();
+    await expect(page.getByTestId('community-profiles-dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await cardToggle.click();
     await expect(page.getByTestId('print-instructions-pending')).toBeVisible();
     await expect(page.getByText(/did not produce a valid stack/)).toHaveCount(0);
     // Nothing is built, so there is no model to recolor.

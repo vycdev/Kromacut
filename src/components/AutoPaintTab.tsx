@@ -956,12 +956,6 @@ export default function AutoPaintTab({
                                 className={LIBRARY_ACTION}
                                 testId="autopaint-profile-import"
                             />
-                            <CommunityLibraryDialog
-                                kind="profiles"
-                                open={communityOpen}
-                                onOpenChange={setCommunityOpen}
-                                onDownload={handleCommunityDownload}
-                            />
 
                             <Button
                                 variant="ghost"
@@ -1642,6 +1636,14 @@ export default function AutoPaintTab({
                     )}
                 </div>
             </CollapsibleCard>
+
+            {/* Outside the card, so the build button can open it while the card is collapsed. */}
+            <CommunityLibraryDialog
+                kind="profiles"
+                open={communityOpen}
+                onOpenChange={setCommunityOpen}
+                onDownload={handleCommunityDownload}
+            />
 
             <FilamentCalibrationDialog
                 open={calibrationDialogOpen}
