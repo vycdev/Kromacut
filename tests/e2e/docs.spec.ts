@@ -92,6 +92,10 @@ for (const viewport of [
             expect(
                 await page.evaluate(() => document.documentElement.scrollWidth)
             ).toBeLessThanOrEqual(viewport.width);
+            // Only the guide pane scrolls. A hidden table header mustn't stretch the page.
+            expect(
+                await page.evaluate(() => document.documentElement.scrollHeight)
+            ).toBeLessThanOrEqual(viewport.height);
             await article.locator('h1').scrollIntoViewIfNeeded();
             await page.screenshot({ path: test.info().outputPath(`${doc.slug}-page.png`) });
         }

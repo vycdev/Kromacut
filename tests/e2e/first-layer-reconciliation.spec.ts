@@ -163,7 +163,8 @@ test('@smoke a first layer thinner than the layer height builds, plans and expor
     // The second color starts at slicer layer 2, which begins at 0.3 mm.
     await expect(page.getByText(/at layer 2 \(~/)).toBeVisible();
     // The instructions name the first layer the model is built on.
-    await expect(page.getByText(/First layer height: 0\.300 mm/)).toBeVisible();
+    const firstLayerSetting = page.locator('dl > div').filter({ hasText: 'First layer height' });
+    await expect(firstLayerSetting.locator('dd')).toHaveText('0.300 mm');
 
     const { bytes } = await downloadModelFile(page, '3mf');
     const zip = await JSZip.loadAsync(bytes);

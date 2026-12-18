@@ -65,6 +65,11 @@ All notable changes to Kromacut are documented in this file.
   - Arrows reveal canvas tools that don't fit. Palette and filament profile actions share the same layout, with Delete in red.
   - The 3D layer scale has larger labels and handles. The Results navigation highlights the section you're reading.
   - On phones, the landing page groups links and theme settings in a menu beside **Open Kromacut**, and **Contents** and **On this page** share one row above the guide. The landing page palette dots match the Fuji preview.
+  - On narrow canvases, touch-up hints move behind ⓘ so the color picker stays visible. A checkmark applies the crop.
+  - On phones, the merge popover and palette editor give names and actions more room. Community palettes and profiles use download icons.
+  - Manual color rows have larger drag handles and wider sliders. Short 3D previews leave room for the layer slider below the model.
+  - Print instructions line up recommended values, mark each swap with a larger swatch and use the same info icon as the app for the slicer reminder.
+  - On phones, landing page steps have wider pictures and guide tables with three or more columns stack under their labels. **On this page** marks the current section like **Contents** marks the current guide.
 - **A new image starts a new project (#266).** Loading another image or the sample now starts a fresh undo history instead of adding an Undo step. If the image or its history changed since the project was last saved or opened, Kromacut first asks whether to **Save project…**, **Don't save** or **Cancel**.
 - **Resize has a Smooth or Sharp method (#266).** Both use Kromacut's own resampling instead of the browser's, so a project can repeat a resize exactly. **Smooth**, the default, blends with a Mitchell filter that keeps edges free of dark fringes, and looks close to the earlier browser smoothing. **Sharp** gives each pixel the most common color in its area and never adds a color. The choice is remembered on the device.
 - **Pixel-exact Crop (#266).** Crop cuts along whole image pixels, so a project can repeat it exactly.

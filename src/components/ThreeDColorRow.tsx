@@ -33,13 +33,13 @@ function ThreeDColorRowInner({ fi, hex, value, layerHeight, minHeight, onChange 
 
     return (
         <SortableItem value={String(fi)} asChild>
-            <div className="flex gap-3 items-center px-4 py-3 rounded-lg transition-all duration-200 group hover:bg-primary/5 data-dragging:bg-primary/15 data-dragging:shadow-lg border border-border/0 hover:border-border/50 hover:shadow-sm">
+            <div className="flex gap-2 items-center px-1 py-1.5 rounded-lg transition-all duration-200 group hover:bg-primary/5 data-dragging:bg-primary/15 data-dragging:shadow-lg border border-border/0 hover:border-border/50 hover:shadow-sm">
                 {/* Drag handle */}
                 <SortableItemHandle asChild>
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="h-5 w-5 flex-shrink-0 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                        className="h-7 w-7 flex-shrink-0 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
                         aria-label={t('threeDColorRow.reorderColorDragHandle')}
                         title={t('threeDColorRow.dragToReorder')}
                     >
@@ -69,8 +69,7 @@ function ThreeDColorRowInner({ fi, hex, value, layerHeight, minHeight, onChange 
                     />
                 </div>
 
-                {/* Height value display with badge styling */}
-                <div className="flex-shrink-0 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold">
+                <div className="shrink-0 px-1 text-xs font-medium tabular-nums">
                     {tempValue.toFixed(2)} mm
                 </div>
             </div>

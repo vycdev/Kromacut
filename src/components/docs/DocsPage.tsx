@@ -313,10 +313,10 @@ export default function DocsPage() {
                                             headingSlug: entry.id,
                                         });
                                     }}
-                                    className={`block rounded-md px-2 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                                    className={`block border-l-2 px-2 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                                         selected
-                                            ? 'bg-primary/10 text-primary'
-                                            : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                                            ? 'border-primary bg-muted font-semibold text-primary'
+                                            : 'border-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground'
                                     }`}
                                     style={{ paddingLeft: `${8 + tocIndent(entry)}px` }}
                                     aria-current={selected ? 'location' : undefined}

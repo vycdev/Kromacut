@@ -1001,7 +1001,7 @@ export default function ThreeDControls({
                             onValueChange={handleColorOrderChange}
                         >
                             <SortableContent asChild>
-                                <div className="space-y-2">
+                                <div>
                                     {displayOrder.length > 256 ? (
                                         <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-md text-sm text-destructive-foreground">
                                             <p className="font-semibold mb-2">

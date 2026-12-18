@@ -102,7 +102,7 @@ export const SwatchMergePopover: React.FC<Props> = ({
             sideOffset={6}
             collisionPadding={8}
             // A short window scrolls the popover instead of pushing Merge out of reach.
-            className="w-[var(--radix-popover-trigger-width)] min-w-64 max-w-[calc(100vw-2rem)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-3 space-y-3"
+            className="w-[var(--radix-popover-trigger-width)] max-sm:w-[calc(100vw-2rem)] min-w-64 max-w-[calc(100vw-2rem)] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto p-3 space-y-3"
             data-testid="swatch-merge-popover"
             aria-label={t('swatchesPanel.mergeDialogLabel', { color: name(swatch) })}
             onInteractOutside={(e) => {
@@ -180,7 +180,7 @@ export const SwatchMergePopover: React.FC<Props> = ({
                 <Button
                     type="button"
                     variant="outline"
-                    className="flex-auto max-w-full"
+                    className="flex-auto max-w-full max-sm:px-2.5"
                     onClick={onRecolor}
                 >
                     {t('swatchesPanel.recolor')}
@@ -189,7 +189,7 @@ export const SwatchMergePopover: React.FC<Props> = ({
                     <Button
                         type="button"
                         variant="outline"
-                        className="flex-auto max-w-full"
+                        className="flex-auto max-w-full max-sm:px-2.5"
                         onClick={onFilaments}
                         data-testid="swatch-filaments"
                     >

@@ -1193,7 +1193,13 @@ export default function ThreeDView({
     )} 0 ${sliderCenterPercentCss(previewSelectionLeft)})`;
 
     return (
-        <div className="w-full h-full relative" ref={mountRef}>
+        <div className="w-full h-full relative">
+            {/* The camera already leaves about 14% clear below a fitted model. On short
+                panes reserve the missing space for the layer control and a small gap. */}
+            <div
+                ref={mountRef}
+                className="absolute inset-x-0 top-0 bottom-[clamp(0px,5rem_-_16%,50%)]"
+            />
             {previewFailure && (
                 <div
                     role="alert"
