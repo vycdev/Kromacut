@@ -28,14 +28,14 @@ export default function PreviewPaneSwitch({
                     data-testid="preview-view-model"
                     aria-controls={PREVIEW_PANE_IDS.model}
                     title={modelOutdated ? outdatedHint : t('autoPaintResults.viewModel')}
-                    className="gap-1.5"
+                    className="relative gap-1.5"
                 >
                     <Box className="h-3.5 w-3.5" aria-hidden />
                     <span className="@max-[32rem]:sr-only">{t('autoPaintResults.viewModel')}</span>
                     {modelOutdated && (
                         <>
                             <span
-                                className="h-1.5 w-1.5 rounded-full bg-primary"
+                                className="h-1.5 w-1.5 rounded-full bg-primary @max-[32rem]:absolute @max-[32rem]:right-1 @max-[32rem]:top-0.5"
                                 data-testid="model-outdated-dot"
                                 aria-hidden
                             />

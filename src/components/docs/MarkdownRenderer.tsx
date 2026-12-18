@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { translate } from '@/lib/i18n';
 import type {
@@ -272,14 +273,55 @@ function renderBlock(block: MarkdownBlock, props: MarkdownRendererProps, key: st
     return <hr key={key} className="my-8 border-border" />;
 }
 
+// A guide can end with one localized “Next” link, a choice of several, or ordinary prose.
+// Only turn the single destination into a full-width link.
+function nextGuideLink(props: MarkdownRendererProps) {
+    const last = props.doc.blocks.at(-1);
+    if (last?.type !== 'paragraph' || last.children.length !== 3) return null;
+    const [label, link, end] = last.children;
+    if (
+        label.type !== 'text' ||
+        !/[:：]\s*$/.test(label.value) ||
+        link.type !== 'link' ||
+        end.type !== 'text' ||
+        !/^[.。।]$/.test(end.value)
+    )
+        return null;
+    const target = resolveDocHref(link.href, props.doc.meta.slug, props.docs);
+    if (!target || target.docSlug === props.doc.meta.slug) return null;
+    return (
+        <a
+            href={buildDocsPath(target.docSlug, target.headingSlug)}
+            onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                props.onNavigate(target);
+            }}
+            className="mt-8 flex items-center gap-2 rounded-lg border px-4 py-3.5 text-primary hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+            <span className="shrink-0 text-sm text-muted-foreground">
+                {label.value.trimEnd().slice(0, -1).trimEnd()}
+            </span>
+            <span className="font-semibold wrap-anywhere">
+                {renderInlineNodes(link.children, props, 'next-guide')}
+            </span>
+            <ArrowRight className="ml-auto h-4 w-4 shrink-0" aria-hidden />
+        </a>
+    );
+}
+
 export default function MarkdownRenderer(props: MarkdownRendererProps) {
     useTranslation('public');
+    const { blocks } = props.doc;
+    const next = nextGuideLink(props);
+    const body = next ? blocks.slice(0, blocks.at(-2)?.type === 'hr' ? -2 : -1) : blocks;
     return (
         <article
             aria-label={props.doc.meta.title}
             className="docs-markdown min-w-0 text-base text-foreground"
         >
-            {props.doc.blocks.map((block, index) => renderBlock(block, props, `block-${index}`))}
+            {body.map((block, index) => renderBlock(block, props, `block-${index}`))}
+            {next}
         </article>
     );
 }

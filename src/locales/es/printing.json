@@ -473,6 +473,7 @@
     "viewResults": "Resultados",
     "outdatedTabHint": "El modelo 3D se generó antes del último resultado de Pintura automática.",
     "outdatedChip": "Desactualizado · anterior a la última Pintura automática",
+    "outdatedShort": "Desactualizado",
     "rebuild": "Regenerar",
     "onThisPage": "En esta página",
     "eyebrow": "Resultado de Pintura automática",

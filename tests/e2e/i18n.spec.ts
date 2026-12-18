@@ -396,7 +396,9 @@ test('all languages fit mobile settings and use bundled fonts', async ({ page },
         const labels = theme.locator('button span');
         await expect(labels).toHaveCount(3);
         expect(
-            await labels.evaluateAll((items) => items.every((el) => el.scrollWidth <= el.clientWidth + 1)),
+            await labels.evaluateAll((items) =>
+                items.every((el) => el.scrollWidth <= el.clientWidth + 1)
+            ),
             code
         ).toBe(true);
         expect(
@@ -407,6 +409,10 @@ test('all languages fit mobile settings and use bundled fonts', async ({ page },
             await page.screenshot({ path: testInfo.outputPath(`settings-${code}.png`) });
         }
     }
+    const dialog = page.getByRole('dialog');
+    await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await expect(dialog.getByRole('heading', { level: 2 }).first()).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('button').first()).toBeInViewport({ ratio: 1 });
     expect(externalFonts).toEqual([]);
 });
 

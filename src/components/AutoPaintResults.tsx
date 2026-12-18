@@ -543,11 +543,14 @@ function NextStepCard({
     }
     return (
         <div
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-3"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 @max-[32rem]:grid @max-[32rem]:grid-cols-[auto_1fr] @max-[32rem]:items-start @max-[32rem]:gap-2.5"
             data-testid="autopaint-results-next-step"
             data-kind={step.kind}
         >
-            <Sparkles className="h-4 w-4 flex-shrink-0 text-primary" aria-hidden />
+            <Sparkles
+                className="h-4 w-4 flex-shrink-0 text-primary @max-[32rem]:mt-0.5"
+                aria-hidden
+            />
             <div className="min-w-0 flex-1 space-y-1">
                 <div className="text-sm font-semibold">{title}</div>
                 <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -555,7 +558,11 @@ function NextStepCard({
                 </div>
             </div>
             {showProofAction && (
-                <Button size="sm" onClick={onOpenPaletteProof}>
+                <Button
+                    size="sm"
+                    className="@max-[32rem]:col-span-2 @max-[32rem]:h-auto @max-[32rem]:min-h-8 @max-[32rem]:whitespace-normal @max-[32rem]:py-1.5"
+                    onClick={onOpenPaletteProof}
+                >
                     <FlaskConical className="h-3.5 w-3.5" />
                     {t('autoPaintResults.openPaletteProof')}
                 </Button>
