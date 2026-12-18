@@ -63,7 +63,7 @@ Use **Manual** para controlar diretamente as cores reduzidas. Este modo usa as a
 
 Numa primeira utilização:
 
-1. Adicione os filamentos que realmente pretende usar. Se a lista estiver vazia, pode antes transferir a partir dela um perfil da comunidade e depois retirar as cores que não possui. Consulte [Perfis da comunidade](auto-paint#community-profiles).
+1. Adicione os filamentos que realmente pretende usar. Se a lista estiver vazia, pode antes transferir a partir dela um perfil da comunidade e depois retirar as cores que não possui. **Adicione filamentos para gerar**, no topo da barra lateral, abre a mesma lista. Consulte [Perfis da comunidade](auto-paint#community-profiles).
 2. Defina a cor de cada um com a maior exatidão possível.
 3. Defina a **HD**. Clique no chip de estado do filamento: **Estimar HD a partir da cor** serve para experimentar e **Converter de TD…** converte uma TD convencional (≈10 vezes a HD); distâncias calibradas costumam dar melhores resultados.
 4. Deixe inicialmente **Altura máxima** em **Auto**.

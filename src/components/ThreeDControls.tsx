@@ -672,6 +672,9 @@ export default function ThreeDControls({
             !autoPaintSliceData);
     // Auto-paint without filaments cannot build, even while an earlier result is cleared.
     const autoPaintNeedsFilaments = paintMode === 'autopaint' && filaments.length === 0;
+    // Until there are filaments, the build button adds them: it opens Community profiles.
+    const [communityOpen, setCommunityOpen] = useState(false);
+    const addsFilaments = autoPaintNeedsFilaments && !!imageCanvas && !autoPaintError;
     const buildDisabled =
         !imageCanvas ||
         autoPaintNeedsFilaments ||
@@ -843,10 +846,14 @@ export default function ThreeDControls({
             <div className="sticky [@media(max-height:560px)]:static -top-4 z-20 -mx-4 -mt-4 px-4 pt-4 pb-2 bg-card border-b border-border flex flex-col gap-2">
                 <Button
                     onClick={
-                        paintMode === 'autopaint' && isAwaitingStart ? startAutoPaint : handleApply
+                        addsFilaments
+                            ? () => setCommunityOpen(true)
+                            : paintMode === 'autopaint' && isAwaitingStart
+                              ? startAutoPaint
+                              : handleApply
                     }
                     data-testid="build-3d-model"
-                    disabled={buildDisabled}
+                    disabled={buildDisabled && !addsFilaments}
                     className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition-all duration-200 shadow-md hover:shadow-lg active:scale-95 gap-1.5 disabled:opacity-60"
                 >
                     {isAutoPaintComputing || isMultiHeadComputing || isRegionStacksComputing ? (
@@ -858,7 +865,7 @@ export default function ThreeDControls({
                                 })}
                             </span>
                         </>
-                    ) : autoPaintNeedsFilaments && imageCanvas && !autoPaintError ? (
+                    ) : addsFilaments ? (
                         <span>{t('threeDControls.addFilamentsToBuild')}</span>
                     ) : paintMode === 'autopaint' && isAwaitingStart ? (
                         <span>{t('threeDControls.runAutoPaint')}</span>
@@ -968,6 +975,8 @@ export default function ThreeDControls({
                             ? t(multiHeadNotice.key, { heads: multiHeadNotice.heads })
                             : undefined
                     }
+                    communityOpen={communityOpen}
+                    onCommunityOpenChange={setCommunityOpen}
                 />
 
                 {/* Manual Tab */}

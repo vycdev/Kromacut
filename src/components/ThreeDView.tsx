@@ -1,5 +1,6 @@
 import type { RegionStackPlan, RuntimeMessage, SmoothMeshingStrength } from '../types';
 import { useTranslation } from 'react-i18next';
+import { formatFixed } from '../lib/numberFormat';
 import { messageCode } from '../lib/messageCode.ts';
 import { errorMessage } from '../lib/messageError.ts';
 import { translateMessage } from '../lib/runtimeMessages';
@@ -415,7 +416,7 @@ export default function ThreeDView({
         layerHeight,
         requestedFirstLayerHeight
     );
-    const { t } = useTranslation('printing');
+    const { t, i18n } = useTranslation('printing');
     const onFillerSummaryRef = useRef(onFillerSummary);
     useEffect(() => {
         onFillerSummaryRef.current = onFillerSummary;
@@ -1175,8 +1176,8 @@ export default function ThreeDView({
         buildOverlayStep ?? getBuildOverlayStep(buildProgress, colorOrder.length, autoPaintEnabled);
     const previewHeightLabel =
         previewHeight !== null && previewMinHeight > 0.0001
-            ? `${previewMinHeight.toFixed(2)} - ${previewHeight.toFixed(2)} mm`
-            : `${(previewHeight ?? 0).toFixed(2)} mm`;
+            ? `${formatFixed(previewMinHeight, 2, i18n.resolvedLanguage)} - ${formatFixed(previewHeight, 2, i18n.resolvedLanguage)} mm`
+            : `${formatFixed(previewHeight ?? 0, 2, i18n.resolvedLanguage)} mm`;
     const previewMinPercent = slabLayout
         ? heightToPercent(flatPreviewIndex(previewMinHeight), flatPreviewHeights.length - 1)
         : heightToPercent(previewMinHeight, maxModelHeight);
@@ -1254,9 +1255,13 @@ export default function ThreeDView({
                             aria-hidden
                         >
                             {t('threeDView.modelDimensions', {
-                                width: modelDimensions.width.toFixed(1),
-                                height: modelDimensions.height.toFixed(1),
-                                depth: modelDimensions.depth.toFixed(1),
+                                width: formatFixed(modelDimensions.width, 1, i18n.resolvedLanguage),
+                                height: formatFixed(
+                                    modelDimensions.height,
+                                    1,
+                                    i18n.resolvedLanguage
+                                ),
+                                depth: formatFixed(modelDimensions.depth, 1, i18n.resolvedLanguage),
                             })}
                             {slabLayout &&
                                 ` ${t('autoPaintTab.physicalLayers', { count: flatPreviewHeights.length - 1 })}`}
@@ -1296,8 +1301,10 @@ export default function ThreeDView({
                                         </div>
                                         <div className="mt-1 text-[10px] text-muted-foreground">
                                             {t('threeDView.height', {
-                                                height: hoveredSegment.segment.startHeight.toFixed(
-                                                    2
+                                                height: formatFixed(
+                                                    hoveredSegment.segment.startHeight,
+                                                    2,
+                                                    i18n.resolvedLanguage
                                                 ),
                                             })}
                                         </div>
@@ -1384,8 +1391,10 @@ export default function ThreeDView({
                                                                           {
                                                                               layer: segment.transitionLayer,
                                                                               color: segment.color,
-                                                                              height: segment.startHeight.toFixed(
-                                                                                  2
+                                                                              height: formatFixed(
+                                                                                  segment.startHeight,
+                                                                                  2,
+                                                                                  i18n.resolvedLanguage
                                                                               ),
                                                                           }
                                                                       )
@@ -1477,7 +1486,11 @@ export default function ThreeDView({
                                             handleReliefPreviewKeyDown(event, false)
                                         }
                                         aria-valuetext={t('threeDView.height', {
-                                            height: previewMinHeight.toFixed(2),
+                                            height: formatFixed(
+                                                previewMinHeight,
+                                                2,
+                                                i18n.resolvedLanguage
+                                            ),
                                         })}
                                         className="block h-4 w-4 rounded-full border border-primary/70 bg-background shadow transition-colors hover:shadow-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-2"
                                     />
@@ -1487,7 +1500,11 @@ export default function ThreeDView({
                                             handleReliefPreviewKeyDown(event, true)
                                         }
                                         aria-valuetext={t('threeDView.height', {
-                                            height: previewHeight.toFixed(2),
+                                            height: formatFixed(
+                                                previewHeight,
+                                                2,
+                                                i18n.resolvedLanguage
+                                            ),
                                         })}
                                         className="block h-4 w-4 rounded-full border border-primary/70 bg-background shadow transition-colors hover:shadow-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-2"
                                     />
@@ -1497,7 +1514,11 @@ export default function ThreeDView({
                                 <span>{t('threeDView.base0')}</span>
                                 <span>
                                     {t('threeDView.topHeight', {
-                                        height: maxModelHeight.toFixed(2),
+                                        height: formatFixed(
+                                            maxModelHeight,
+                                            2,
+                                            i18n.resolvedLanguage
+                                        ),
                                     })}
                                 </span>
                             </div>

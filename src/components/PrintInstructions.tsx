@@ -6,6 +6,7 @@ import type { MultiHeadScheduleEvent } from '../lib/multiHeadSchedule';
 import type { InstructionBaseLayer, InstructionFiller, SmoothMeshingStrength } from '../types';
 import { fillerEmptyKey, fillerLoadKey, fillerSharePercent } from '../lib/fillerFilament';
 import { baseLayerInstructionKey } from '../lib/baseLayer';
+import { formatFixed } from '../lib/numberFormat';
 
 interface PrintInstructionsProps {
     swapPlan: SwapEntry[];
@@ -49,7 +50,7 @@ export default function PrintInstructions({
     filler,
     baseLayer,
 }: PrintInstructionsProps) {
-    const { t } = useTranslation('printing');
+    const { t, i18n } = useTranslation('printing');
     const strengthKeys = {
         none: 'printSettingsCard.smoothingNone',
         minimal: 'printSettingsCard.smoothingMinimal',
@@ -123,7 +124,9 @@ export default function PrintInstructions({
                             <Trans
                                 ns="printing"
                                 i18nKey="printInstructions.layerHeight"
-                                values={{ height: layerHeight.toFixed(3) }}
+                                values={{
+                                    height: formatFixed(layerHeight, 3, i18n.resolvedLanguage),
+                                }}
                                 components={settingParts}
                             />
                         </div>
@@ -131,7 +134,13 @@ export default function PrintInstructions({
                             <Trans
                                 ns="printing"
                                 i18nKey="printInstructions.firstLayerHeight"
-                                values={{ height: slicerFirstLayerHeight.toFixed(3) }}
+                                values={{
+                                    height: formatFixed(
+                                        slicerFirstLayerHeight,
+                                        3,
+                                        i18n.resolvedLanguage
+                                    ),
+                                }}
                                 components={settingParts}
                             />
                         </div>
@@ -296,7 +305,11 @@ export default function PrintInstructions({
                                                             i18nKey="printInstructions.atLayer"
                                                             values={{
                                                                 layer: entry.layer,
-                                                                height: entry.height.toFixed(3),
+                                                                height: formatFixed(
+                                                                    entry.height,
+                                                                    3,
+                                                                    i18n.resolvedLanguage
+                                                                ),
                                                             }}
                                                             components={{
                                                                 layer: (
@@ -433,7 +446,7 @@ function BaseLayerBox({
     baseLayer: InstructionBaseLayer;
     faceDown: boolean;
 }) {
-    const { t } = useTranslation('printing');
+    const { t, i18n } = useTranslation('printing');
     return (
         <div
             data-testid="print-instructions-base"
@@ -447,7 +460,7 @@ function BaseLayerBox({
                         i18nKey={baseLayerInstructionKey(faceDown)}
                         values={{
                             name: baseLayer.name,
-                            thickness: baseLayer.thickness.toFixed(2),
+                            thickness: formatFixed(baseLayer.thickness, 2, i18n.resolvedLanguage),
                         }}
                         components={{
                             swatch: (
