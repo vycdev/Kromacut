@@ -239,6 +239,8 @@
         "imageAndCropDimensions": "{{width}} × {{height}} px · 切り抜き：{{cropWidth}} × {{cropHeight}} px"
     },
     "previewActions": {
+        "scrollToolsLeft": "ツールを左にスクロール",
+        "scrollToolsRight": "ツールを右にスクロール",
         "colorAccurate": "色を正確に表示",
         "wireframe": "ワイヤーフレーム",
         "transparent": "透過表示",

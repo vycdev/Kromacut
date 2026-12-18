@@ -125,7 +125,7 @@ interface LayerPreviewSegment {
     isBase: boolean;
 }
 
-const LAYER_PREVIEW_THUMB_SIZE_PX = 14;
+const LAYER_PREVIEW_THUMB_SIZE_PX = 16;
 
 function heightToPercent(height: number, maxHeight: number) {
     if (maxHeight <= 0) return 0;
@@ -1263,11 +1263,11 @@ export default function ThreeDView({
             )}
             {/* Layer Preview Slider */}
             {!isBuilding && maxModelHeight > 0 && previewHeight !== null && (
-                <div className="absolute bottom-2 left-4 right-4 bg-background/90 backdrop-blur-sm border border-border/50 rounded-md px-3 py-1.5 shadow-lg z-10">
+                <div className="absolute bottom-2 left-4 right-4 bg-background/90 backdrop-blur-sm border border-border/50 rounded-md px-3 py-1 shadow-lg z-10">
                     <div className="flex items-center gap-2.5">
                         <Layers className="w-3.5 h-3.5 text-primary flex-shrink-0" />
                         <div className="flex-1 space-y-0.5">
-                            <div className="flex items-center justify-between text-[11px] leading-none">
+                            <div className="flex items-center justify-between text-xs leading-none">
                                 <span className="text-muted-foreground font-medium">
                                     {t('threeDView.layerPreview')}
                                 </span>
@@ -1328,7 +1328,7 @@ export default function ThreeDView({
                                 >
                                     <SliderPrimitive.Track
                                         ref={previewTrackRef}
-                                        className="relative h-1.5 w-full grow rounded-full bg-primary/15"
+                                        className="relative h-2 w-full grow rounded-full bg-primary/15"
                                     >
                                         {(() => {
                                             const renderSegments = (active: boolean) =>
@@ -1473,7 +1473,7 @@ export default function ThreeDView({
                                         aria-valuetext={t('threeDView.height', {
                                             height: previewMinHeight.toFixed(2),
                                         })}
-                                        className="block h-3.5 w-3.5 rounded-full border border-primary/70 bg-background shadow transition-colors hover:shadow-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                        className="block h-4 w-4 rounded-full border border-primary/70 bg-background shadow transition-colors hover:shadow-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-2"
                                     />
                                     <SliderPrimitive.Thumb
                                         aria-label={t('threeDView.previewTopLayerCutoff')}
@@ -1483,11 +1483,11 @@ export default function ThreeDView({
                                         aria-valuetext={t('threeDView.height', {
                                             height: previewHeight.toFixed(2),
                                         })}
-                                        className="block h-3.5 w-3.5 rounded-full border border-primary/70 bg-background shadow transition-colors hover:shadow-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                        className="block h-4 w-4 rounded-full border border-primary/70 bg-background shadow transition-colors hover:shadow-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-2"
                                     />
                                 </SliderPrimitive.Root>
                             </div>
-                            <div className="flex justify-between text-[8px] leading-none text-muted-foreground">
+                            <div className="flex justify-between text-[11px] leading-none text-muted-foreground">
                                 <span>{t('threeDView.base0')}</span>
                                 <span>
                                     {t('threeDView.topHeight', {

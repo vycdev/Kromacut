@@ -920,9 +920,9 @@ export default function PaletteProofPanel({
             data-proof-id={selectedSpec.id}
             className="min-w-0 max-w-full space-y-3"
         >
-            <div className="flex flex-wrap items-start gap-2">
-                <div className="min-w-0 flex-1 max-[480px]:basis-full">
-                    <p className="text-[10px] text-muted-foreground tabular-nums">
+            <div className="flex flex-wrap items-start gap-2 max-[480px]:items-center">
+                <div className="min-w-0 flex-1">
+                    <p className="text-[10px] text-muted-foreground tabular-nums max-[480px]:text-xs">
                         {t('proof.boardSummary', {
                             width: selectedSpec.layout.widthMm,
                             height: selectedSpec.layout.heightMm,

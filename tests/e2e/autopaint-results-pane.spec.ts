@@ -86,6 +86,16 @@ test('@smoke Auto-paint results live in the right pane and an outdated model sta
     await expect(details.getByText('Result confidence', { exact: true })).toBeVisible();
     await expect(results.getByTestId('autopaint-results-appearance-model')).toBeVisible();
 
+    // Opening Details makes even this two-color report long enough to scroll.
+    const pane = page.getByTestId('autopaint-results-pane');
+    const current = results.locator('nav [aria-current="location"]');
+    await expect(current).toHaveText('Summary');
+    await pane.evaluate((node) => node.scrollTo(0, node.scrollHeight));
+    await expect(current).toHaveText('Details');
+    await results.getByRole('button', { name: 'Summary', exact: true }).click();
+    await expect(results.getByTestId('autopaint-results-headline')).toBeInViewport({ ratio: 1 });
+    await expect(current).toHaveText('Summary');
+
     // Results show no outdated banner; the 3D model tab carries the dot.
     await expect(page.getByTestId('model-outdated-dot')).toBeVisible();
     await expect(results.getByText(/outdated/i)).toHaveCount(0);

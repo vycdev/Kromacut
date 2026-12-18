@@ -239,6 +239,8 @@
         "imageAndCropDimensions": "{{width}} × {{height}} px · 裁剪：{{cropWidth}} × {{cropHeight}} px"
     },
     "previewActions": {
+        "scrollToolsLeft": "向左滚动工具栏",
+        "scrollToolsRight": "向右滚动工具栏",
         "colorAccurate": "准确颜色",
         "wireframe": "线框",
         "transparent": "透明",

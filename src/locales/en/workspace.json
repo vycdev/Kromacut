@@ -239,6 +239,8 @@
         "imageAndCropDimensions": "{{width}} × {{height}} px · Crop: {{cropWidth}} × {{cropHeight}} px"
     },
     "previewActions": {
+        "scrollToolsLeft": "Scroll tools left",
+        "scrollToolsRight": "Scroll tools right",
         "colorAccurate": "Color accurate",
         "wireframe": "Wireframe",
         "transparent": "Transparent",

@@ -68,6 +68,39 @@ test('@smoke Try a sample loads the bundled sample, which is not kept after a re
     await expect(startScreen(page)).toBeVisible();
 });
 
+test('@smoke canvas arrows reveal hidden tools and disappear when they fit', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openFresh(page);
+    await page.getByTestId('start-try-sample').click();
+    const left = page.getByRole('button', { name: 'Scroll tools left' });
+    const right = page.getByRole('button', { name: 'Scroll tools right' });
+    const remove = page.getByRole('button', { name: 'Remove image', exact: true });
+    await expect(left).toBeHidden();
+    await right.press('Enter');
+    await expect(left).toBeVisible();
+    await expect(right).toBeHidden();
+    await expect(remove).toBeFocused();
+    await expect(remove).toBeInViewport({ ratio: 1 });
+    await left.press('Enter');
+    await expect(left).toBeHidden();
+    await expect(page.getByTestId('touchup-tool-brush')).toBeFocused();
+    await expect(right).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(right).toBeHidden();
+    await expect(remove).toBeInViewport({ ratio: 1 });
+
+    // At 320 px Crop is partly clipped at the left edge when scrolled to the end.
+    await page.setViewportSize({ width: 320, height: 768 });
+    await page.getByTestId('preview-toolbar').evaluate((bar) => {
+        bar.scrollTo({ left: bar.scrollWidth, behavior: 'instant' });
+    });
+    await page.getByRole('button', { name: 'Border', exact: true }).focus();
+    await page.keyboard.press('Shift+Tab');
+    const crop = page.getByRole('button', { name: 'Crop', exact: true });
+    await expect(crop).toBeFocused();
+    await expect(crop).toBeInViewport({ ratio: 1 });
+});
+
 test('@smoke Choose image and dropping a file both load the image', async ({ page }) => {
     await openFresh(page);
     const png = await smallPng(page);
@@ -154,13 +187,16 @@ test('@smoke a stored session read slower than startup still never shows the dro
 });
 
 test('@smoke focus moves on when Remove image or Try a sample disappears', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await openFresh(page);
     await page.getByTestId('start-try-sample').focus();
     await page.keyboard.press('Enter');
     await expect(imageSize(page)).toHaveText('1024 × 1024 px');
     await expect(page.getByRole('button', { name: 'Choose file', exact: true })).toBeFocused();
 
-    await page.getByRole('button', { name: 'Remove image', exact: true }).focus();
+    const remove = page.getByRole('button', { name: 'Remove image', exact: true });
+    await expect(remove).toBeInViewport({ ratio: 1 });
+    await remove.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('start-choose-image')).toBeFocused();
 

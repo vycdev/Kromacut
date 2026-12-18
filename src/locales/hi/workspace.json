@@ -239,6 +239,8 @@
         "imageAndCropDimensions": "{{width}} × {{height}} px · क्रॉप: {{cropWidth}} × {{cropHeight}} px"
     },
     "previewActions": {
+        "scrollToolsLeft": "टूल बाईं ओर स्क्रॉल करें",
+        "scrollToolsRight": "टूल दाईं ओर स्क्रॉल करें",
         "colorAccurate": "सटीक रंग",
         "wireframe": "वायरफ़्रेम",
         "transparent": "पारदर्शी",

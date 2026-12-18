@@ -936,7 +936,7 @@ export function FilamentCalibrationDialog({
                     })}
                 </div>
             </div>
-            <AlertDialogFooter>
+            <AlertDialogFooter className="max-sm:gap-2">
                 <Button variant="outline" onClick={handleClose}>
                     {t('hd.cancel')}
                 </Button>
@@ -1035,7 +1035,7 @@ export function FilamentCalibrationDialog({
                     })}
                 </div>
             </div>
-            <AlertDialogFooter>
+            <AlertDialogFooter className="max-sm:gap-2">
                 <Button variant="outline" onClick={() => setStep('select')}>
                     <ArrowLeft className="mr-1 h-4 w-4" />
                     {t('hd.back')}
@@ -1280,7 +1280,7 @@ export function FilamentCalibrationDialog({
                     </ul>
                 </Card>
             </div>
-            <AlertDialogFooter>
+            <AlertDialogFooter className="max-sm:gap-2">
                 <Button variant="outline" onClick={() => setStep('base')} disabled={isDownloading}>
                     <ArrowLeft className="mr-1 h-4 w-4" />
                     {t('hd.back')}
@@ -1553,7 +1553,7 @@ export function FilamentCalibrationDialog({
                     })}
                 </div>
             </div>
-            <AlertDialogFooter>
+            <AlertDialogFooter className="max-sm:gap-2">
                 <Button variant="outline" onClick={() => setStep('print')}>
                     <ArrowLeft className="mr-1 h-4 w-4" />
                     {t('hd.back')}
@@ -1586,7 +1586,7 @@ export function FilamentCalibrationDialog({
                 </AlertDialogTitle>
             </AlertDialogHeader>
             {panel}
-            <AlertDialogFooter>
+            <AlertDialogFooter className="max-sm:gap-2">
                 <Button variant="outline" onClick={handleClose}>
                     {t('hd.close')}
                 </Button>
@@ -1610,26 +1610,26 @@ export function FilamentCalibrationDialog({
                 <AlertDialogDescription className="sr-only">
                     {t('hd.filamentCalibrationToolsForHidingDistanceJobSpecific')}
                 </AlertDialogDescription>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={handleClose}
-                    className="absolute right-3 top-7 h-7 w-7 bg-transparent text-muted-foreground hover:text-foreground"
-                    aria-label={t('hd.closeCalibrationDialog')}
-                    disabled={isDownloading}
-                >
-                    <X className="h-4 w-4" />
-                </Button>
                 <Tabs
-                    className="pr-10"
+                    className="relative flex shrink-0 items-center pr-10"
                     value={calibrationSurface}
                     onValueChange={(value) => {
                         setCalibrationSurface(value as CalibrationSurface);
                         setStep('select');
                     }}
                 >
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={handleClose}
+                        className="absolute -right-3 h-7 w-7 bg-transparent text-muted-foreground hover:text-foreground"
+                        aria-label={t('hd.closeCalibrationDialog')}
+                        disabled={isDownloading}
+                    >
+                        <X className="h-4 w-4" />
+                    </Button>
                     <TabsList
-                        className="grid w-full grid-cols-3"
+                        className="grid h-auto w-full grid-cols-3 items-stretch"
                         data-testid="calibration-surface-tabs"
                     >
                         {(
@@ -1642,10 +1642,10 @@ export function FilamentCalibrationDialog({
                             <TabsTrigger
                                 key={value}
                                 value={value}
-                                className="gap-1.5"
+                                className="min-w-0 gap-1.5 text-balance whitespace-normal [overflow-wrap:anywhere] max-sm:min-h-9 max-sm:px-1.5 max-sm:text-xs max-sm:leading-tight"
                                 disabled={isDownloading}
                             >
-                                <Icon className="h-4 w-4" />
+                                <Icon className="h-4 w-4 shrink-0 max-sm:hidden" />
                                 {label}
                             </TabsTrigger>
                         ))}

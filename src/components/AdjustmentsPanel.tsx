@@ -164,8 +164,10 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                     <span className="font-medium text-foreground">
                                         {t(s.labelKey)}
                                     </span>
-                                    <div className="flex items-center gap-2">
-                                        <span className="px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-mono font-semibold">
+                                    <div className="flex items-center gap-2 [&>button:disabled]:invisible">
+                                        <span
+                                            className={`rounded-full px-2 py-1 text-xs ${isDefault ? 'font-medium tabular-nums text-muted-foreground' : 'bg-primary/10 text-primary font-mono font-semibold'}`}
+                                        >
                                             {displayVal}
                                             {s.unitKey
                                                 ? ` ${t(s.unitKey)}`
@@ -191,6 +193,7 @@ export const AdjustmentsPanel: React.FC<Props> = React.memo(
                                     </div>
                                 </div>
                                 <Slider
+                                    centered
                                     aria-label={t(s.labelKey)}
                                     disabled={disabled}
                                     min={s.min}

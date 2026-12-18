@@ -59,6 +59,12 @@ All notable changes to Kromacut are documented in this file.
   - On a narrow 3D pane, such as a phone, the 3D model and Results tabs show only their icons so the 3D toolbar fits beside them.
   - The docs contents list shows only the current guide in bold.
   - Filament names that don't fit end in "…", and Palette Proof and Stack Matrix show lowercase hex codes and "44 × 68 mm".
+  - On phones, Calibrate tab names wrap, stacked buttons have room between them, and the Palette Proof download sits beside the board summary.
+  - Stack Matrix and Nozzle size preview keep their explanations behind an ⓘ.
+  - Adjustment sliders fill from zero in either direction. Only edited values are blue and show a reset arrow.
+  - Arrows reveal canvas tools that don't fit. Palette and filament profile actions share the same layout, with Delete in red.
+  - The 3D layer scale has larger labels and handles. The Results navigation highlights the section you're reading.
+  - On phones, the landing page groups links and theme settings in a menu beside **Open Kromacut**, and **Contents** and **On this page** share one row above the guide. The landing page palette dots match the Fuji preview.
 - **A new image starts a new project (#266).** Loading another image or the sample now starts a fresh undo history instead of adding an Undo step. If the image or its history changed since the project was last saved or opened, Kromacut first asks whether to **Save project…**, **Don't save** or **Cancel**.
 - **Resize has a Smooth or Sharp method (#266).** Both use Kromacut's own resampling instead of the browser's, so a project can repeat a resize exactly. **Smooth**, the default, blends with a Mitchell filter that keeps edges free of dark fringes, and looks close to the earlier browser smoothing. **Sharp** gives each pixel the most common color in its area and never adds a color. The choice is remembered on the device.
 - **Pixel-exact Crop (#266).** Crop cuts along whole image pixels, so a project can repeat it exactly.

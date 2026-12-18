@@ -83,8 +83,9 @@ test.describe('sticky mobile landing CTA @smoke', () => {
         const sticky = page.getByTestId('landing-sticky-cta');
         await page.getByTestId('landing-open-app').focus();
         await page.keyboard.press('Tab');
-        await expect(page.getByRole('navigation', { name: 'Mobile navigation' })
-            .getByRole('link', { name: 'How it works', exact: true })).toBeFocused();
+        const menu = page.getByRole('button', { name: 'Mobile navigation' });
+        await expect(menu).toBeFocused();
+        await expect(menu).toHaveAttribute('aria-expanded', 'false');
         await expect(sticky.getByRole('link')).toHaveCount(0);
 
         await scrollToFooter(page);

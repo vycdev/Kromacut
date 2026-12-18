@@ -5,6 +5,12 @@ import { translateMessage } from '../lib/runtimeMessages';
 import React from 'react';
 import { CollapsibleCard, DirtyDot } from '@/components/CollapsibleCard';
 import { NumberInput, Input } from '@/components/ui/input';
+import {
+    LIBRARY_ACTION,
+    LIBRARY_DELETE,
+    LIBRARY_DIVIDER,
+    LIBRARY_TOOLBAR,
+} from '@/components/ui/library-toolbar';
 import { Button } from '@/components/ui/button';
 import {
     Plus,
@@ -89,8 +95,6 @@ const SUBRULE = 'ml-1 border-l-2 border-border/60 pl-3';
 const SUBLIST = `${SUBRULE} space-y-2`;
 // A switched-off row or group fades once; its disabled controls don't fade a second time.
 const DIMMED = 'opacity-60 pointer-events-none [&_:disabled]:!opacity-100 [&_[data-disabled]]:!opacity-100';
-const ICON_BTN =
-    'h-8 w-8 text-muted-foreground hover:text-primary cursor-pointer flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed';
 
 const CONFLICT_NOTE_MS = 4000;
 type ConflictAnchor = 'flatPaint' | 'regionStacks' | 'multiHead';
@@ -498,7 +502,7 @@ function ProfileNamePopover({
                 <Button
                     variant="ghost"
                     size="icon"
-                    className={ICON_BTN}
+                    className={LIBRARY_ACTION}
                     title={triggerTitle}
                     disabled={disabled}
                 >
@@ -888,93 +892,95 @@ export default function AutoPaintTab({
                             </SelectContent>
                         </Select>
 
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className={ICON_BTN}
-                            title={t('autoPaintTab.saveChangesToCurrentProfile')}
-                            disabled={!activeProfileId || !isDirty}
-                            onClick={handleOverwriteProfile}
-                        >
-                            <Save className="w-4 h-4" />
-                        </Button>
+                        <div className={LIBRARY_TOOLBAR}>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className={LIBRARY_ACTION}
+                                title={t('autoPaintTab.saveChangesToCurrentProfile')}
+                                disabled={!activeProfileId || !isDirty}
+                                onClick={handleOverwriteProfile}
+                            >
+                                <Save className="w-4 h-4" />
+                            </Button>
 
-                        <ProfileNamePopover
-                            open={showSaveNewPopover}
-                            onOpenChange={setShowSaveNewPopover}
-                            title={t('autoPaintTab.saveNewProfile')}
-                            triggerTitle={t('autoPaintTab.saveAsNewProfile')}
-                            placeholder={t('autoPaintTab.profileName')}
-                            value={saveProfileName}
-                            onChange={setSaveProfileName}
-                            onSubmit={() => handleSaveNewProfile(saveProfileName)}
-                            submitLabel={t('autoPaintTab.save')}
-                            icon={<FilePlus className="w-4 h-4" />}
-                        />
+                            <ProfileNamePopover
+                                open={showSaveNewPopover}
+                                onOpenChange={setShowSaveNewPopover}
+                                title={t('autoPaintTab.saveNewProfile')}
+                                triggerTitle={t('autoPaintTab.saveAsNewProfile')}
+                                placeholder={t('autoPaintTab.profileName')}
+                                value={saveProfileName}
+                                onChange={setSaveProfileName}
+                                onSubmit={() => handleSaveNewProfile(saveProfileName)}
+                                submitLabel={t('autoPaintTab.save')}
+                                icon={<FilePlus className="w-4 h-4" />}
+                            />
 
-                        <ProfileNamePopover
-                            open={showRenamePopover}
-                            onOpenChange={setShowRenamePopover}
-                            title={t('autoPaintTab.renameProfile')}
-                            triggerTitle={t('autoPaintTab.renameSelectedProfile')}
-                            placeholder={t('autoPaintTab.profileName')}
-                            value={renameProfileName}
-                            onChange={setRenameProfileName}
-                            onSubmit={() => handleRenameProfile(renameProfileName)}
-                            submitLabel={t('autoPaintTab.rename')}
-                            disabled={!activeProfileId}
-                            icon={<Pencil className="w-4 h-4" />}
-                        />
+                            <ProfileNamePopover
+                                open={showRenamePopover}
+                                onOpenChange={setShowRenamePopover}
+                                title={t('autoPaintTab.renameProfile')}
+                                triggerTitle={t('autoPaintTab.renameSelectedProfile')}
+                                placeholder={t('autoPaintTab.profileName')}
+                                value={renameProfileName}
+                                onChange={setRenameProfileName}
+                                onSubmit={() => handleRenameProfile(renameProfileName)}
+                                submitLabel={t('autoPaintTab.rename')}
+                                disabled={!activeProfileId}
+                                icon={<Pencil className="w-4 h-4" />}
+                            />
 
-                        <div className="w-px h-5 bg-border/70 flex-shrink-0" />
+                            <span aria-hidden className={LIBRARY_DIVIDER} />
 
-                        <input
-                            ref={importInputRef}
-                            type="file"
-                            accept=".kfil,.kapp,.json,.csv,.tsv"
-                            data-testid="autopaint-profile-import-input"
-                            className="hidden"
-                            onChange={handleImportFile}
-                        />
-                        <ImportMenu
-                            title={t('autoPaintTab.importProfile')}
-                            fileLabel={t('autoPaintTab.importFromFile')}
-                            communityLabel={t('autoPaintTab.importFromCommunity')}
-                            onFile={() => importInputRef.current?.click()}
-                            onCommunity={() => setCommunityOpen(true)}
-                            className={ICON_BTN}
-                            testId="autopaint-profile-import"
-                        />
-                        <CommunityLibraryDialog
-                            kind="profiles"
-                            open={communityOpen}
-                            onOpenChange={setCommunityOpen}
-                            onDownload={handleCommunityDownload}
-                        />
+                            <input
+                                ref={importInputRef}
+                                type="file"
+                                accept=".kfil,.kapp,.json,.csv,.tsv"
+                                data-testid="autopaint-profile-import-input"
+                                className="hidden"
+                                onChange={handleImportFile}
+                            />
+                            <ImportMenu
+                                title={t('autoPaintTab.importProfile')}
+                                fileLabel={t('autoPaintTab.importFromFile')}
+                                communityLabel={t('autoPaintTab.importFromCommunity')}
+                                onFile={() => importInputRef.current?.click()}
+                                onCommunity={() => setCommunityOpen(true)}
+                                className={LIBRARY_ACTION}
+                                testId="autopaint-profile-import"
+                            />
+                            <CommunityLibraryDialog
+                                kind="profiles"
+                                open={communityOpen}
+                                onOpenChange={setCommunityOpen}
+                                onDownload={handleCommunityDownload}
+                            />
 
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className={ICON_BTN}
-                            title={t('autoPaintTab.exportCurrentFilamentsAsKfilFile')}
-                            onClick={handleExportProfile}
-                            disabled={filaments.length === 0}
-                        >
-                            <Download className="w-4 h-4" />
-                        </Button>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className={LIBRARY_ACTION}
+                                title={t('autoPaintTab.exportCurrentFilamentsAsKfilFile')}
+                                onClick={handleExportProfile}
+                                disabled={filaments.length === 0}
+                            >
+                                <Download className="w-4 h-4" />
+                            </Button>
 
-                        <div className="w-px h-5 bg-border/70 flex-shrink-0" />
+                            <span aria-hidden className={LIBRARY_DIVIDER} />
 
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-                            title={t('autoPaintTab.deleteSelectedProfile')}
-                            disabled={!activeProfileId}
-                            onClick={() => activeProfileId && handleDeleteProfile(activeProfileId)}
-                        >
-                            <Trash2 className="w-4 h-4" />
-                        </Button>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className={LIBRARY_DELETE}
+                                title={t('autoPaintTab.deleteSelectedProfile')}
+                                disabled={!activeProfileId}
+                                onClick={() => activeProfileId && handleDeleteProfile(activeProfileId)}
+                            >
+                                <Trash2 className="w-4 h-4" />
+                            </Button>
+                        </div>
                     </div>
 
                     {importFeedback && (
