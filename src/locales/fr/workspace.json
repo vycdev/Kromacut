@@ -406,7 +406,6 @@
     "cleanEdgesResult_other": "Nettoyer les bords : {{before}} → {{count}} couleurs (couleurs de zone : {{regions}}, couleurs de ligne : {{lines}}).",
     "tooManyColors": "Ces actions s’appliquent aux images réduites à {{max}} couleurs au plus. Réduisez d’abord les couleurs dans Paramètres de quantification.",
     "tooFewColors": "Il faut au moins 2 couleurs.",
-    "mergeTitle": "Fusionner les petites couleurs",
     "mergeCounting": "Comptage des couleurs…",
     "mergeUnder": "Sous",
     "mergeThresholdLabel": "Fusionner les couleurs qui couvrent moins que ce pourcentage des pixels opaques de l’image",
@@ -421,7 +420,6 @@
     "mergeApply_many": "Fusionner {{count}} couleurs",
     "mergeApply_other": "Fusionner {{count}} couleurs",
     "mergeNothing": "Rien à fusionner",
-    "close": "Fermer",
     "cleanEdgesNothing": "Nettoyer les bords : rien à changer, les bords sont déjà nets.",
     "mergeCountFailed": "Impossible de compter les couleurs.",
     "retry": "Réessayer"

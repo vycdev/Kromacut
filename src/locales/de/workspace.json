@@ -401,7 +401,6 @@
     "cleanEdgesResult_other": "Kanten bereinigen: {{before}} → {{count}} Farben (Flächenfarben: {{regions}}, Linienfarben: {{lines}}).",
     "tooManyColors": "Diese Aktionen arbeiten mit reduzierten Bildern mit höchstens {{max}} Farben. Reduziere zuerst die Farben unter Farbquantisierung.",
     "tooFewColors": "Mindestens 2 Farben nötig.",
-    "mergeTitle": "Kleine Farben zusammenführen",
     "mergeCounting": "Farben werden gezählt…",
     "mergeUnder": "Unter",
     "mergeThresholdLabel": "Farben zusammenführen, die weniger als diesen Prozentsatz der deckenden Pixel des Bildes bedecken",
@@ -414,7 +413,6 @@
     "mergeApply_one": "{{count}} Farbe zusammenführen",
     "mergeApply_other": "{{count}} Farben zusammenführen",
     "mergeNothing": "Nichts zusammenzuführen",
-    "close": "Schließen",
     "cleanEdgesNothing": "Kanten bereinigen: nichts zu ändern, die Kanten sind schon sauber.",
     "mergeCountFailed": "Die Farben konnten nicht gezählt werden.",
     "retry": "Erneut versuchen"

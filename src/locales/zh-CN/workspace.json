@@ -400,7 +400,6 @@
         "cleanEdgesResult_other": "清理边缘：{{before}} → {{count}} 种颜色（区域颜色：{{regions}}，线条颜色：{{lines}}）。",
         "tooManyColors": "这些操作适用于已减到 {{max}} 种颜色以内的图像。请先在减色设置中减少颜色。",
         "tooFewColors": "至少需要 2 种颜色。",
-        "mergeTitle": "合并小颜色",
         "mergeCounting": "正在统计颜色…",
         "mergeUnder": "低于",
         "mergeThresholdLabel": "合并占图像不透明像素比例低于此百分比的颜色",
@@ -411,7 +410,6 @@
         "mergeKeptGrown": "合并后超过阈值的颜色：{{grown}}。",
         "mergeApply_other": "合并 {{count}} 种颜色",
         "mergeNothing": "没有可合并的颜色",
-        "close": "关闭",
         "cleanEdgesNothing": "清理边缘：无需更改，边缘已经很干净。",
         "mergeCountFailed": "无法统计颜色。",
         "retry": "重试"

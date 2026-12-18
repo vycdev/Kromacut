@@ -406,7 +406,6 @@
     "cleanEdgesResult_other": "Ripulisci i bordi: {{before}} → {{count}} colori (colori di zona: {{regions}}, colori di linea: {{lines}}).",
     "tooManyColors": "Queste azioni funzionano su immagini ridotte con al massimo {{max}} colori. Riduci prima i colori in Impostazioni di quantizzazione.",
     "tooFewColors": "Servono almeno 2 colori.",
-    "mergeTitle": "Unisci i colori piccoli",
     "mergeCounting": "Conteggio dei colori…",
     "mergeUnder": "Sotto",
     "mergeThresholdLabel": "Unisci i colori che coprono meno di questa percentuale dei pixel opachi dell’immagine",
@@ -421,7 +420,6 @@
     "mergeApply_many": "Unisci {{count}} colori",
     "mergeApply_other": "Unisci {{count}} colori",
     "mergeNothing": "Niente da unire",
-    "close": "Chiudi",
     "cleanEdgesNothing": "Ripulisci i bordi: niente da cambiare, i bordi sono già puliti.",
     "mergeCountFailed": "Impossibile contare i colori.",
     "retry": "Riprova"

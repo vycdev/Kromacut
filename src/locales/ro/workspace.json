@@ -406,7 +406,6 @@
     "cleanEdgesResult_other": "Curăță marginile: {{before}} → {{count}} de culori (culori de zonă: {{regions}}, culori de linie: {{lines}}).",
     "tooManyColors": "Acestea funcționează pe imagini reduse cu cel mult {{max}} de culori. Redu mai întâi culorile în Setări de cuantizare.",
     "tooFewColors": "Sunt necesare cel puțin 2 culori.",
-    "mergeTitle": "Unește culorile mici",
     "mergeCounting": "Se numără culorile…",
     "mergeUnder": "Sub",
     "mergeThresholdLabel": "Unește culorile care acoperă mai puțin decât acest procent din pixelii opaci ai imaginii",
@@ -421,7 +420,6 @@
     "mergeApply_few": "Unește {{count}} culori",
     "mergeApply_other": "Unește {{count}} de culori",
     "mergeNothing": "Nimic de unit",
-    "close": "Închide",
     "cleanEdgesNothing": "Curăță marginile: nimic de schimbat, marginile sunt deja curate.",
     "mergeCountFailed": "Culorile nu au putut fi numărate.",
     "retry": "Încearcă din nou"

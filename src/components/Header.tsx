@@ -467,13 +467,8 @@ export const Header: React.FC<Props> = ({
                         <LanguageSetting />
 
                         <section className="mt-5 space-y-3 border-t border-border pt-5">
-                            <div>
-                                <div className="text-sm font-medium text-foreground">
-                                    {t('settings.resources')}
-                                </div>
-                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                                    {t('settings.resourcesDescription')}
-                                </p>
+                            <div className="text-sm font-medium text-foreground">
+                                {t('settings.resources')}
                             </div>
                             <div className="space-y-2">
                                 <button
@@ -482,18 +477,13 @@ export const Header: React.FC<Props> = ({
                                         setSettingsOpen(false);
                                         onOpenDocs();
                                     }}
-                                    className="group flex w-full items-center gap-3 rounded-lg bg-muted/50 p-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    className="group flex w-full items-center gap-3 rounded-lg bg-muted/50 px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 >
-                                    <span className="flex size-9 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                    <span className="flex size-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                                         <BookOpen className="h-4 w-4" />
                                     </span>
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block text-sm font-semibold text-foreground">
-                                            {t('settings.docs')}
-                                        </span>
-                                        <span className="mt-0.5 block text-xs text-muted-foreground">
-                                            {t('settings.docsDescription')}
-                                        </span>
+                                    <span className="min-w-0 flex-1 text-sm font-semibold text-foreground">
+                                        {t('settings.docs')}
                                     </span>
                                     <ChevronRight className="h-4 w-4 flex-shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                                 </button>

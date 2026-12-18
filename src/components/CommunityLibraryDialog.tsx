@@ -173,7 +173,9 @@ export function CommunityLibraryDialog(props: Props) {
                 ) : done ? (
                     <>
                         <RefreshCw className="sm:hidden" aria-hidden />
-                        <span className="max-sm:sr-only">{t('communityLibrary.downloadAgain')}</span>
+                        <span className="max-sm:sr-only">
+                            {t('communityLibrary.downloadAgain')}
+                        </span>
                     </>
                 ) : (
                     <>
@@ -285,6 +287,10 @@ export function CommunityLibraryDialog(props: Props) {
 
     const paletteCard = (entry: CommunityPaletteEntry) => {
         const { meta } = entry;
+        const includesMaterial = entry.name
+            .toUpperCase()
+            .split(/[^A-Z0-9]+/)
+            .includes(meta.material);
         const saved = props.kind === 'palettes' && !!props.savedIds?.has(entry.id);
         return (
             <li
@@ -294,10 +300,14 @@ export function CommunityLibraryDialog(props: Props) {
             >
                 <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-medium">{entry.name}</span>
-                            <span className="text-[11px] text-muted-foreground">
-                                {meta.material}
+                        <div className="flex items-center justify-between gap-1">
+                            <span className="min-w-0 text-sm font-medium wrap-anywhere">
+                                {entry.name}
+                            </span>
+                            <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                                {includesMaterial
+                                    ? t('controlsPanel.colorCount', { count: entry.colors.length })
+                                    : meta.material}
                             </span>
                         </div>
                         <Swatches colors={entry.colors} max={24} />

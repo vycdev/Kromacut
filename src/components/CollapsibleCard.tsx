@@ -78,9 +78,14 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
     );
 
     return (
-        <Card className={cn('p-4 border border-border/50', className)}>
+        <Card className={cn('p-4 border border-border/50', !open && 'py-3', className)}>
             <Collapsible open={open} onOpenChange={handleOpenChange}>
-                <div className="flex items-start justify-between gap-2">
+                <div
+                    className={cn(
+                        'flex justify-between gap-2',
+                        open ? 'items-start' : 'items-center'
+                    )}
+                >
                     <Heading className="flex-1 min-w-0">
                         <CollapsibleTrigger asChild>
                             <button
@@ -92,7 +97,7 @@ export const CollapsibleCard: React.FC<CollapsibleCardProps> = ({
                                     <span className="block text-sm font-semibold text-foreground">
                                         {title}
                                     </span>
-                                    {subtitle && (
+                                    {open && subtitle && (
                                         <span className="block text-xs text-muted-foreground">
                                             {subtitle}
                                         </span>
