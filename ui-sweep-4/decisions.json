@@ -1,0 +1,86 @@
+[
+  {
+    "id": 1,
+    "title": "Phone calibration tabs",
+    "question": "On phones, let Calibrate tab names wrap so they stop running together?",
+    "status": "approved"
+  },
+  {
+    "id": 2,
+    "title": "Calibration footer spacing",
+    "question": "Leave an 8 px gap between stacked Calibrate buttons on phones?",
+    "status": "approved"
+  },
+  {
+    "id": 3,
+    "title": "Palette Proof download",
+    "question": "Put the Palette Proof download beside the board summary and make the summary easier to read on phones?",
+    "status": "approved"
+  },
+  {
+    "id": 4,
+    "title": "Stack Matrix explanation",
+    "question": "Move the Stack Matrix explanation behind ⓘ and drop the duplicate grid icon?",
+    "status": "approved"
+  },
+  {
+    "id": 5,
+    "title": "Adjustment sliders",
+    "question": "Fill adjustment sliders from zero so blue shows the direction and amount of each edit?",
+    "status": "approved"
+  },
+  {
+    "id": 6,
+    "title": "Adjustment values and resets",
+    "question": "Use quiet text for unchanged adjustments and show each reset arrow only when there’s an edit?",
+    "status": "approved"
+  },
+  {
+    "id": 7,
+    "title": "Canvas toolbar overflow",
+    "question": "Show a small arrow to reveal the remaining canvas tools when the toolbar overflows?",
+    "status": "approved"
+  },
+  {
+    "id": 8,
+    "title": "Nozzle preview help",
+    "question": "Move the Nozzle size preview paragraph behind ⓘ and keep the subtitle?",
+    "status": "approved"
+  },
+  {
+    "id": 9,
+    "title": "Palette and profile tools",
+    "question": "Group palette and filament profile actions in a single tool strip, with a red delete icon?",
+    "status": "approved"
+  },
+  {
+    "id": 10,
+    "title": "3D layer preview",
+    "question": "Make the 3D layer scale labels, track and handles easier to see in the same space?",
+    "status": "approved"
+  },
+  {
+    "id": 11,
+    "title": "Results section tracking",
+    "question": "Highlight the current section in Results as you scroll?",
+    "status": "approved"
+  },
+  {
+    "id": 12,
+    "title": "Mobile landing header",
+    "question": "On phones, put the navigation, community links and theme in a menu beside Open Kromacut?",
+    "status": "approved"
+  },
+  {
+    "id": 13,
+    "title": "Landing palette",
+    "question": "Match the four palette dots to the blues, green and snow in the Fuji preview?",
+    "status": "approved"
+  },
+  {
+    "id": 14,
+    "title": "Docs navigation",
+    "question": "On phones, put Contents and On this page together above the guide to free up reading space?",
+    "status": "approved"
+  }
+]
