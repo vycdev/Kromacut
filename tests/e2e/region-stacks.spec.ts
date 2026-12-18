@@ -105,7 +105,7 @@ test('@smoke per-region stacks build relief and Flat Paint models with one 3MF o
     const top = Math.max(...relief.parts.map((part) => part.topZ));
     expect(layers).toBe(Math.round((top - 0.16) / 0.08) + 1);
     await expect(
-        page.getByText(new RegExp(`^Model:.*\\(${layers} physical layers\\)$`))
+        page.getByText(new RegExp(`^[\\d.]+ × .* mm \\(${layers} physical layers\\)$`))
     ).toBeVisible();
     await page.screenshot({ path: test.info().outputPath('region-stacks-relief.png') });
     const reliefObjects = await exportObjects(page);
