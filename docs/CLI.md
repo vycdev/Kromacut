@@ -30,8 +30,8 @@ Run `kromacut --help`, `kromacut <command> --help` or `kromacut schema --json` t
 - **`--json`** prints exactly one JSON document on stdout, and nothing else:
 
     ```json
-    { "ok": true, "command": "export", "version": "4.4.0", "result": { ... }, "warnings": [] }
-    { "ok": false, "command": "export", "version": "4.4.0",
+    { "ok": true, "command": "export", "version": "4.5.0", "result": { ... }, "warnings": [] }
+    { "ok": false, "command": "export", "version": "4.5.0",
       "error": { "code": "INVALID_INPUT", "message": "...", "exitCode": 4, "details": null },
       "warnings": [] }
     ```
