@@ -122,6 +122,7 @@ function PreviewToolbar({ fullWidth, children }: React.PropsWithChildren<{ fullW
     const [left, setLeft] = React.useState(false);
     const [right, setRight] = React.useState(false);
 
+    // The left arrow changes the viewport offset even when the bar stays the same size.
     React.useLayoutEffect(() => {
         const bar = barRef.current!;
         const viewport = scrollRef.current!;
@@ -130,12 +131,22 @@ function PreviewToolbar({ fullWidth, children }: React.PropsWithChildren<{ fullW
             // Compare against the whole bar so the arrows can't keep themselves visible.
             const overflow = tools.offsetWidth > bar.clientWidth;
             const atStart = viewport.scrollLeft <= 1;
+            const showLeft = overflow && !atStart;
             // Hide the end arrow once the remaining tools fit in the space it frees.
             const available = bar.clientWidth - viewport.offsetLeft;
-            setLeft(overflow && !atStart);
-            setRight(
-                overflow && (atStart || viewport.scrollLeft + available < tools.offsetWidth - 1)
-            );
+            const showRight =
+                overflow && (atStart || viewport.scrollLeft + available < tools.offsetWidth - 1);
+            // Hand keyboard focus to the revealed edge before removing its arrow.
+            if (!showLeft && viewport.previousElementSibling?.matches(':focus-visible')) {
+                tools
+                    .querySelector<HTMLButtonElement>('button:enabled')
+                    ?.focus({ preventScroll: true });
+            } else if (!showRight && viewport.nextElementSibling?.matches(':focus-visible')) {
+                const buttons = tools.querySelectorAll<HTMLButtonElement>('button:enabled');
+                buttons[buttons.length - 1]?.focus({ preventScroll: true });
+            }
+            setLeft(showLeft);
+            setRight(showRight);
         };
         const observer = new ResizeObserver(update);
         observer.observe(bar);
@@ -146,7 +157,7 @@ function PreviewToolbar({ fullWidth, children }: React.PropsWithChildren<{ fullW
             viewport.removeEventListener('scroll', update);
             observer.disconnect();
         };
-    }, []);
+    }, [left]);
 
     const arrow = (direction: -1 | 1) => {
         const Icon = direction === -1 ? ChevronLeft : ChevronRight;
@@ -184,17 +195,19 @@ function PreviewToolbar({ fullWidth, children }: React.PropsWithChildren<{ fullW
                 data-testid="preview-toolbar"
                 className="min-w-0 flex-auto overflow-x-auto motion-safe:scroll-smooth"
                 onFocus={({ currentTarget, target }) => {
-                    // Browsers can leave a partially visible tool clipped when tabbing.
-                    if (!target.matches(':focus-visible') || !currentTarget.contains(target))
-                        return;
-                    const viewport = currentTarget.getBoundingClientRect();
-                    const tool = target.getBoundingClientRect();
-                    if (tool.left < viewport.left + 2 || tool.right > viewport.right - 2) {
-                        currentTarget.scrollBy({
-                            left: tool.left - viewport.left - (viewport.width - tool.width) / 2,
-                            behavior: 'instant',
-                        });
-                    }
+                    // The initial focus can arrive before the overflow arrows are in place.
+                    requestAnimationFrame(() => {
+                        if (!target.matches(':focus-visible') || !currentTarget.contains(target))
+                            return;
+                        const viewport = currentTarget.getBoundingClientRect();
+                        const tool = target.getBoundingClientRect();
+                        if (tool.left < viewport.left + 2 || tool.right > viewport.right - 2) {
+                            currentTarget.scrollBy({
+                                left: tool.left - viewport.left - (viewport.width - tool.width) / 2,
+                                behavior: 'instant',
+                            });
+                        }
+                    });
                 }}
             >
                 <div
