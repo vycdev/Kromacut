@@ -180,6 +180,7 @@ function SelectRow({
     tip,
     aboutLabel,
     value,
+    selectedLabel,
     onValueChange,
     options,
     disabled,
@@ -191,6 +192,7 @@ function SelectRow({
     tip?: string;
     aboutLabel?: string;
     value: string;
+    selectedLabel?: string;
     onValueChange: (value: string) => void;
     options: ReadonlyArray<readonly [string, string]>;
     disabled?: boolean;
@@ -234,7 +236,7 @@ function SelectRow({
                         tip ? 'ml-auto h-7 w-36 shrink-0 text-xs' : 'h-7 text-xs flex-1'
                     }
                 >
-                    <SelectValue />
+                    <SelectValue>{selectedLabel}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                     {options.map(([optValue, optLabel]) => (
@@ -1488,6 +1490,11 @@ export default function AutoPaintTab({
                                             aboutLabel={about(t('multiHead.colorGrouping'))}
                                             tip={t('multiHead.colorGroupingHelp')}
                                             value={multiHeadColorMode}
+                                            selectedLabel={
+                                                multiHeadColorMode === 'color'
+                                                    ? t('multiHead.colorBasedShort')
+                                                    : t('multiHead.layerBasedShort')
+                                            }
                                             onValueChange={(v) =>
                                                 setMultiHeadColorMode(v as 'luminance' | 'color')
                                             }

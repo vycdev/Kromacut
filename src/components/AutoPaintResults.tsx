@@ -730,11 +730,11 @@ function ColorRow({
     const MethodIcon = color.method ? METHOD_ICONS[color.method] : CircleHelp;
     return (
         <li
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/60 py-2 last:border-b-0"
+            className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-2.5 gap-y-0.5 border-b border-border/60 py-2 last:border-b-0 @lg:flex @lg:flex-wrap @lg:gap-x-3 @lg:gap-y-1"
             data-testid="autopaint-results-color"
         >
             <span
-                className="flex flex-shrink-0 overflow-hidden rounded-md border border-border"
+                className="row-span-2 flex flex-shrink-0 overflow-hidden rounded-md border border-border"
                 role="img"
                 aria-label={t('autoPaintResults.targetPredicted', {
                     target: color.targetHex,
@@ -745,10 +745,13 @@ function ColorRow({
                     predicted: color.predictedHex,
                 })}
             >
-                <span className="h-5 w-5" style={{ backgroundColor: color.targetHex }} />
-                <span className="h-5 w-5" style={{ backgroundColor: color.predictedHex }} />
+                <span className="h-9 w-6 @lg:size-5" style={{ backgroundColor: color.targetHex }} />
+                <span
+                    className="h-9 w-6 @lg:size-5"
+                    style={{ backgroundColor: color.predictedHex }}
+                />
             </span>
-            <span className="w-16 flex-shrink-0 font-mono text-xs text-muted-foreground">
+            <span className="text-[13px] font-semibold @lg:w-16 @lg:flex-shrink-0 @lg:font-mono @lg:text-xs @lg:font-normal @lg:text-muted-foreground">
                 {color.targetHex}
             </span>
             <span className="hidden h-1.5 max-w-48 min-w-16 flex-1 overflow-hidden rounded-full bg-muted @lg:block">
@@ -759,23 +762,23 @@ function ColorRow({
                     }}
                 />
             </span>
-            <span className="w-16 flex-shrink-0 text-sm font-semibold tabular-nums">
+            <span className="col-start-4 row-start-1 justify-self-end text-sm font-semibold tabular-nums @lg:w-16 @lg:flex-shrink-0">
                 {t('autoPaintResults.deltaE', { value: fixed(color.deltaE, 1) })}
             </span>
-            <span className="w-14 flex-shrink-0">
+            <span className="col-start-3 row-start-1 @lg:w-14 @lg:flex-shrink-0">
                 {isWorst && (
                     <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
                         {t('autoPaintResults.worst')}
                     </span>
                 )}
             </span>
-            <span className="flex min-w-28 flex-shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
-                <MethodIcon className="h-3.5 w-3.5" aria-hidden />
+            <span className="col-span-2 col-start-2 row-start-2 flex items-center gap-1.5 text-xs text-muted-foreground @lg:min-w-28 @lg:shrink-0 @lg:whitespace-nowrap">
+                <MethodIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 {color.method
                     ? t(`autoPaintResults.method.${color.method}`)
                     : t('autoPaintResults.method.unknown')}
             </span>
-            <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+            <span className="col-start-4 row-start-2 ml-auto text-right text-xs tabular-nums text-muted-foreground">
                 {t('autoPaintResults.colorShare', {
                     percentage: fixed(color.share * 100, 1),
                 })}

@@ -222,7 +222,10 @@ function PreviewToolbar({
             >
                 <div
                     ref={toolsRef}
-                    className={`flex w-max items-center gap-0.5 p-1${fullWidth ? ' max-sm:px-3 max-sm:py-2' : ''}`}
+                    className={cn(
+                        'flex w-max items-center gap-0.5 p-1',
+                        fullWidth ? 'max-sm:px-3 max-sm:py-2' : 'max-[375px]:gap-px'
+                    )}
                 >
                     {children}
                 </div>
@@ -835,7 +838,13 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                     {toolbarGroups.map((group, index) => (
                         <React.Fragment key={group[0][0]}>
                             {index > 0 && (
-                                <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
+                                <span
+                                    aria-hidden
+                                    className={cn(
+                                        'mx-1 h-5 w-px shrink-0 bg-border',
+                                        placement === 'inline' && 'max-[375px]:mx-0.5'
+                                    )}
+                                />
                             )}
                             {group.map(([key, node]) => (
                                 <React.Fragment key={key}>{node}</React.Fragment>

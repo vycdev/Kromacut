@@ -15,25 +15,23 @@ const SEGMENT_IDLE = 'text-muted-foreground hover:bg-accent/50 hover:text-accent
 export const ModeTabs: React.FC<Props> = ({ mode, onChange }) => {
     const { t } = useTranslation('workspace');
     return (
-        <div className="p-4 border-b border-border pr-[25px]">
-            <div className="flex gap-1 rounded-lg bg-muted p-1">
-                {(
-                    [
-                        ['2d', t('modeTabs.2d')],
-                        ['3d', t('modeTabs.3d')],
-                    ] as const
-                ).map(([value, label]) => (
-                    <button
-                        key={value}
-                        type="button"
-                        className={`${SEGMENT} ${mode === value ? SEGMENT_ACTIVE : SEGMENT_IDLE}`}
-                        onClick={() => onChange(value)}
-                        aria-pressed={mode === value}
-                    >
-                        {label}
-                    </button>
-                ))}
-            </div>
+        <div className="flex gap-1 rounded-lg bg-muted p-1">
+            {(
+                [
+                    ['2d', t('modeTabs.2d')],
+                    ['3d', t('modeTabs.3d')],
+                ] as const
+            ).map(([value, label]) => (
+                <button
+                    key={value}
+                    type="button"
+                    className={`${SEGMENT} ${mode === value ? SEGMENT_ACTIVE : SEGMENT_IDLE}`}
+                    onClick={() => onChange(value)}
+                    aria-pressed={mode === value}
+                >
+                    {label}
+                </button>
+            ))}
         </div>
     );
 };

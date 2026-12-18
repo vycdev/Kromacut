@@ -69,6 +69,7 @@ interface SlicerSetting {
 }
 
 interface Props {
+    modeTabs: React.ReactNode;
     notifications: { enabled: boolean; change: (enabled: boolean) => void };
     docsOpen: boolean;
     onBackToApp: () => void;
@@ -162,6 +163,7 @@ function SettingsSwitchRow({
 }
 
 export const Header: React.FC<Props> = ({
+    modeTabs,
     docsOpen,
     onBackToApp,
     onOpenDocs,
@@ -361,6 +363,7 @@ export const Header: React.FC<Props> = ({
                     </a>
                 )}
             </div>
+            {!docsOpen && <div className="w-42 max-w-3/5 sm:hidden">{modeTabs}</div>}
             <div className="flex gap-2.5 items-center">
                 {docsOpen && (
                     <Button

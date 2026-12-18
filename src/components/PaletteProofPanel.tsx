@@ -163,8 +163,15 @@ function TargetColumnBadge({
                 {column.column + 1}
             </div>
             <div className={showTooltip ? 'min-w-0' : 'min-w-0 flex-1'}>
-                <p className="text-[10px] font-medium">{targetLabel}</p>
-                <p className="truncate text-[9px] text-muted-foreground">
+                <p className={cn('text-[10px] font-medium', showTooltip && 'max-sm:text-xs')}>
+                    {targetLabel}
+                </p>
+                <p
+                    className={cn(
+                        'truncate text-[9px] text-muted-foreground',
+                        showTooltip && 'max-sm:text-xs'
+                    )}
+                >
                     {column.targetColor.hex.toLowerCase()}
                 </p>
             </div>
@@ -1179,7 +1186,7 @@ export default function PaletteProofPanel({
                                 data-target-mapping-id={column.targetMappingId}
                             >
                                 <TargetColumnBadge column={column} showTooltip />
-                                <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+                                <div className="grid grid-cols-5 gap-1.5">
                                     {column.cellIds.map((cellId) => {
                                         const { cell, isFoundation, label, style } =
                                             resolveCellDisplay(cellId);
@@ -1187,7 +1194,7 @@ export default function PaletteProofPanel({
                                             <div
                                                 key={cellId}
                                                 className={cn(
-                                                    'flex h-10 items-center justify-center rounded border text-[10px] font-semibold tabular-nums',
+                                                    'flex h-10 items-center justify-center rounded border text-[11px] font-semibold tabular-nums sm:text-[10px]',
                                                     isFoundation
                                                         ? 'border-dashed border-foreground/60'
                                                         : 'border-border/70'

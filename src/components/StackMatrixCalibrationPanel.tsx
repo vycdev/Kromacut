@@ -2001,7 +2001,7 @@ export default function StackMatrixCalibrationPanel({
                 </Card>
 
                 <Card className="space-y-3 p-4">
-                    <div className="grid grid-cols-2 items-end gap-3">
+                    <div className="grid items-end gap-3 sm:grid-cols-2">
                         <div className="space-y-1.5">
                             <Label htmlFor="matrix-maximum-thickness" className="text-xs">
                                 {t('matrix.maxColorThicknessMm')}

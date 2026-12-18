@@ -214,11 +214,12 @@ test('@smoke the view switch and toolbar stay clickable in a narrow pane', async
         header.getByTestId('preview-view-results'),
         header.getByTestId('download-3d-model'),
     ];
-    // At 650 px the sidebar leaves a narrow pane. At 375 px the full-width phone
-    // pane fits the tabs and toolbar in a single row even with the outdated dot.
-    for (const width of [650, 375]) {
+    // At 650 px the sidebar leaves a narrow pane. Phones use the full width for one row.
+    for (const width of [650, 375, 360, 320]) {
         await page.setViewportSize({ width, height: 900 });
-        if (width === 375) {
+        if (width < 640) {
+            await expect(page.getByRole('banner').getByRole('button', { name: '3D', exact: true }))
+                .toHaveAttribute('aria-pressed', 'true');
             const tab = (await targets[0].boundingBox())!;
             const download = (await targets[2].boundingBox())!;
             expect(tab.y + tab.height / 2).toBeCloseTo(download.y + download.height / 2, 0);
