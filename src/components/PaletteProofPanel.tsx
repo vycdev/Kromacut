@@ -1124,15 +1124,15 @@ export default function PaletteProofPanel({
 
             {canEditCurrentProof && proofGeneration.mode !== 'continue' && (
                 <div
-                    className="flex items-center gap-2 rounded-md border border-border/70 bg-muted/20 p-2"
+                    className="flex items-center gap-2 rounded-md border border-border/70 bg-muted/20 p-2 max-sm:flex-wrap max-sm:p-2.5"
                     data-testid="palette-proof-target-summary"
                 >
                     <ImageIcon className="h-4 w-4 shrink-0 text-primary" />
                     <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-medium text-foreground">
+                        <p className="text-[10px] font-medium text-foreground max-sm:text-xs">
                             {t('proof.targetSelection')}
                         </p>
-                        <p className="truncate text-[9px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground sm:truncate sm:text-[9px]">
                             {targetColorMode === 'fitted'
                                 ? t('proof.fittedAchievable')
                                 : t('proof.originalImage')}
@@ -1152,7 +1152,7 @@ export default function PaletteProofPanel({
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="h-7 shrink-0 px-2 text-[10px]"
+                        className="h-7 shrink-0 px-2 text-[10px] max-sm:h-8 max-sm:w-full max-sm:text-xs"
                         disabled={!imageCanvas}
                         onClick={() => setIsSelectingTargets(true)}
                     >

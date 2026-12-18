@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Input, NumberInput } from '@/components/ui/input';
+import { InfoTip } from '@/components/ui/info-tip';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -836,16 +837,20 @@ export function FilamentCalibrationDialog({
 
     const renderSelect = () => (
         <>
-            <AlertDialogHeader>
+            <AlertDialogHeader className="flex-row items-center gap-1.5 space-y-0 text-left">
                 <AlertDialogTitle className="flex items-center gap-2">
-                    <FlaskConical className="h-5 w-5 text-primary" />
+                    <FlaskConical className="h-5 w-5 shrink-0 text-primary" />
                     {t('hd.calibrateFilaments')}
                 </AlertDialogTitle>
+                <InfoTip
+                    label={t('printing:autoPaintTab.aboutSetting', {
+                        setting: t('hd.calibrateFilaments'),
+                    })}
+                >
+                    {t('hd.pickTheFilamentsToCalibrateYouLlPrint')}
+                </InfoTip>
             </AlertDialogHeader>
             <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                    {t('hd.pickTheFilamentsToCalibrateYouLlPrint')}
-                </p>
                 <button
                     type="button"
                     onClick={() => {
@@ -861,12 +866,12 @@ export function FilamentCalibrationDialog({
                     <button
                         type="button"
                         onClick={toggleAll}
-                        className="flex w-full items-center justify-between rounded-lg px-1 py-1"
+                        className="flex w-full items-center justify-between gap-2 rounded-lg border border-transparent px-3 py-1 text-left"
                     >
-                        <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                        <span className="flex items-center gap-3 text-sm font-medium text-foreground">
                             <span
                                 className={cn(
-                                    'flex h-5 w-5 flex-none items-center justify-center rounded-md border',
+                                    'flex h-5 w-5 flex-none items-center justify-center rounded-[4px] border',
                                     selectedIds.size > 0
                                         ? 'border-primary bg-primary text-primary-foreground'
                                         : 'border-border'
@@ -899,6 +904,7 @@ export function FilamentCalibrationDialog({
                                 key={filament.id}
                                 type="button"
                                 onClick={() => toggleFilament(filament.id)}
+                                aria-pressed={selected}
                                 className={cn(
                                     'flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors',
                                     selected
@@ -908,7 +914,7 @@ export function FilamentCalibrationDialog({
                             >
                                 <span
                                     className={cn(
-                                        'flex h-5 w-5 flex-none items-center justify-center rounded-md border',
+                                        'flex h-5 w-5 flex-none items-center justify-center rounded-[4px] border',
                                         selected
                                             ? 'border-primary bg-primary text-primary-foreground'
                                             : 'border-border'

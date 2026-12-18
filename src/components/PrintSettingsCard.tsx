@@ -50,7 +50,11 @@ function formatModelDimension(value: number, language?: string) {
 }
 
 function fieldInputClass(error: string | undefined, paddingRight: string) {
-    return cn('h-9', paddingRight, error && 'border-red-500 focus-visible:ring-red-500');
+    return cn(
+        'h-9 @max-[18rem]:pl-2',
+        paddingRight,
+        error && 'border-red-500 focus-visible:ring-red-500'
+    );
 }
 
 /** Label above, unit as a muted suffix inside the field, error below. */
@@ -77,7 +81,7 @@ function SettingField({
                 {children}
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground"
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground @max-[18rem]:right-2"
                 >
                     {unit}
                 </span>
@@ -250,10 +254,9 @@ export default function PrintSettingsCard({ modelSizeEstimate, onReset }: PrintS
             }
         >
             <div className="@container space-y-3">
-                {/* Pixel size | Line width, then Layer height | First layer.
-                    One column when the sidebar is narrower than about 360px. */}
+                {/* Keep the pairs together down to a 320px phone. */}
                 <div
-                    className="grid grid-cols-1 gap-x-3 gap-y-3 @min-[18rem]:grid-cols-2"
+                    className="grid grid-cols-1 items-end gap-3 @min-[15.5rem]:grid-cols-2 @max-[18rem]:gap-x-2"
                     data-testid="print-settings-grid"
                 >
                     <DraftSettingField

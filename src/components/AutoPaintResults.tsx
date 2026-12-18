@@ -1012,15 +1012,21 @@ export default function AutoPaintResults({
 
     return (
         <div className="@container" data-testid="autopaint-results">
-            <div className="mx-auto flex max-w-5xl gap-8 px-4 py-6 @lg:px-6">
+            <div className="mx-auto flex max-w-5xl gap-8 px-4 py-3.5 @lg:p-6">
                 <ResultsNavigation onNavigate={scrollTo} />
 
                 <div className="min-w-0 max-w-3xl flex-1 space-y-6">
-                    <section id={SECTION_IDS.summary} className="scroll-mt-4 space-y-3">
-                        <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <section
+                        id={SECTION_IDS.summary}
+                        className="scroll-mt-4 space-y-2 @lg:space-y-3"
+                    >
+                        <div className="hidden text-xs font-semibold uppercase tracking-wider text-muted-foreground @lg:block">
                             {t('autoPaintResults.eyebrow')}
                         </div>
-                        <h2 className="text-2xl font-bold" data-testid="autopaint-results-headline">
+                        <h2
+                            className="text-lg font-bold leading-6 @lg:text-2xl"
+                            data-testid="autopaint-results-headline"
+                        >
                             {headline}
                         </h2>
                         <p className="text-sm text-muted-foreground">
@@ -1035,7 +1041,7 @@ export default function AutoPaintResults({
                             {kpis.map((kpi, index) => (
                                 <div
                                     key={index}
-                                    className="flex flex-col-reverse border-border p-3 [&:not(:first-child)]:border-l @max-2xl:[&:nth-child(3)]:border-l-0 @max-2xl:[&:nth-child(n+3)]:border-t"
+                                    className="flex flex-col-reverse border-border px-3 py-2 @lg:py-3 [&:not(:first-child)]:border-l @max-2xl:[&:nth-child(3)]:border-l-0 @max-2xl:[&:nth-child(n+3)]:border-t"
                                 >
                                     <dt className="mt-0.5 text-xs text-muted-foreground">
                                         {kpi.label}

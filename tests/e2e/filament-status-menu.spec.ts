@@ -44,6 +44,29 @@ const savedTd = (page: Page, id: string) =>
 const chip = (page: Page, index = 0) => page.getByTestId('filament-status-chip').nth(index);
 const hdInput = (page: Page, index = 0) => page.getByTestId('filament-hd-input').nth(index);
 
+test('@smoke estimated and calibrated filaments stay on one row at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await openWithFilaments(page);
+    const name = page.getByTestId('filament-row').first().getByRole('textbox');
+    const checkRow = async () => {
+        const top = (await name.boundingBox())!.y;
+        expect((await hdInput(page).boundingBox())!.y).toBeCloseTo(top, 0);
+        expect((await chip(page).boundingBox())!.y).toBeCloseTo(top, 0);
+    };
+    await expect(chip(page)).toHaveAccessibleName('HD status: Estimate');
+    await expect(chip(page).getByText('Estimate')).toBeHidden();
+    await checkRow();
+
+    await page
+        .getByTestId('autopaint-profile-import-input')
+        .setInputFiles('tests/assets/filament-profiles/8_Colors_Calibrated_Frontlit.kfil');
+    const confidence = chip(page).getByText('Excellent');
+    await expect(confidence).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await confidence.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await checkRow();
+});
+
 test('@smoke the filament status chip replaces the wand and TD buttons with a keyboard menu', async ({
     page,
 }) => {
