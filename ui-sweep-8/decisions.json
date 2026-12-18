@@ -1,0 +1,92 @@
+[
+  {
+    "id": 1,
+    "title": "Print settings on small phones",
+    "question": "Keep the four print settings in a 2×2 grid down to 320 px, saving 140 px of scrolling?",
+    "status": "approved"
+  },
+  {
+    "id": 2,
+    "title": "Results summary",
+    "question": "On phones, drop the “Auto-paint result” label and tighten the heading so all four metrics fit in view?",
+    "status": "approved"
+  },
+  {
+    "id": 3,
+    "title": "Filament status on narrow screens",
+    "question": "On narrow phones, use a wand icon for Estimate so the filament name and HD stay on one row?",
+    "status": "approved"
+  },
+  {
+    "id": 4,
+    "title": "Hiding distance introduction",
+    "question": "Move the Calibrate filaments paragraph behind ⓘ and keep the guide link visible?",
+    "status": "approved"
+  },
+  {
+    "id": 5,
+    "title": "Calibration checkboxes",
+    "question": "Use square checkboxes for multi-select and line up Select all with the filament rows?",
+    "status": "approved"
+  },
+  {
+    "id": 6,
+    "title": "Palette Proof target selection",
+    "question": "On phones, enlarge the target summary and put Choose from image underneath it?",
+    "status": "approved"
+  },
+  {
+    "id": 7,
+    "title": "Collapsed panels",
+    "question": "Hide subtitles and trim padding when a panel is collapsed? They return when it opens.",
+    "status": "approved"
+  },
+  {
+    "id": 8,
+    "title": "Image colors list",
+    "question": "Enlarge list swatches from 16 to 24 px and use regular numbers for percentages, keeping the blue bars?",
+    "status": "approved"
+  },
+  {
+    "id": 9,
+    "title": "Merge small colors",
+    "question": "When Merge small colors is open, use its button to collapse it, drop the duplicate header and keep only the final action blue?",
+    "status": "approved"
+  },
+  {
+    "id": 10,
+    "title": "Community palette counts",
+    "question": "Show the color count on the right when the palette name already includes the material?",
+    "status": "approved"
+  },
+  {
+    "id": 11,
+    "title": "Settings resources",
+    "question": "Remove the two descriptions under Resources & community and Docs to fit more links in view?",
+    "status": "approved"
+  },
+  {
+    "id": 12,
+    "title": "Phone landing page",
+    "question": "On phones, use a smaller headline and tighter spacing so more of the Fuji preview shows before scrolling?",
+    "status": "approved"
+  },
+  {
+    "id": 13,
+    "title": "Landing page award",
+    "question": "On phones, center the medal, award title and link together?",
+    "status": "approved"
+  },
+  {
+    "id": 14,
+    "title": "Guide captions",
+    "question": "Place diagram captions closer to the image and use smaller, muted text?",
+    "status": "approved"
+  },
+  {
+    "id": 15,
+    "title": "Next guide choices",
+    "question": "When a guide has several next pages, give each link its own row with an arrow?",
+    "status": "approved"
+  }
+]
