@@ -799,8 +799,7 @@ test('@smoke desktop startup imports legacy profiles; warm batches import/select
         paletteFile('First palette'),
         paletteFile('Second palette'),
     ]);
-    await expect(page.locator('#palette-select')).toContainText('Second palette');
-    await expect(page.locator('#final-colors')).toHaveValue('1');
+    await expect(page.locator('#palette-select')).toContainText('Second palette (1/2)');
     expect((await profiles(page)).length).toBe(2);
     const palettes = await savedPalettes(page);
     expect(palettes.length).toBe(2);

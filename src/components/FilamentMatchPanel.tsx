@@ -224,7 +224,13 @@ export const FilamentMatchPanel: React.FC<Props> = ({
                                                     : 'border-border/70 hover:border-primary hover:bg-accent'
                                             }`}
                                         >
-                                            <Chip color={filament.hex} className="h-5 w-5" />
+                                            <span
+                                                aria-hidden
+                                                className="h-7 w-10 shrink-0 rounded-md border border-border/70"
+                                                style={{
+                                                    background: `linear-gradient(to right, ${openColor} 50%, ${filament.hex} 50%)`,
+                                                }}
+                                            />
                                             <span className="min-w-0 flex-1">
                                                 <span className="block truncate font-medium">
                                                     {filament.name}
@@ -267,8 +273,11 @@ export const FilamentMatchPanel: React.FC<Props> = ({
                                 <span className="font-mono">{from}</span>
                                 <span aria-hidden>→</span>
                                 <Chip color={filament.hex} className="h-3.5 w-3.5" />
-                                <span className="min-w-0 flex-1 truncate">
-                                    {`${filament.brand} ${filament.line} · ${filament.name}`}
+                                <span
+                                    className="min-w-0 flex-1 truncate"
+                                    title={`${filament.name} · ${filament.brand} ${filament.line}`}
+                                >
+                                    {`${filament.name} · ${filament.brand} ${filament.line}`}
                                 </span>
                                 <button
                                     type="button"

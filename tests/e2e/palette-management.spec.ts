@@ -46,10 +46,9 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
 
-    // Checking it drives the color count, which becomes palette-determined
-    const finalColors = page.locator('#final-colors');
-    await expect(finalColors).toHaveValue('30');
-    await expect(finalColors).toBeDisabled();
+    // A fixed palette reports the count in the picker instead of a second, disabled field.
+    await expect(paletteTrigger).toContainText('Bambu Lab PLA Basic (30)');
+    await expect(page.locator('#final-colors')).toBeHidden();
 
     // Clone into an editable custom palette (auto-selected, feedback shown)
     await page.getByRole('button', { name: /clone selected palette/i }).click();
@@ -62,8 +61,8 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
     await page.getByRole('button', { name: 'Disable color 1', exact: true }).click();
     await page.getByRole('button', { name: 'Save changes' }).click();
 
-    // The dropdown now reports enabled/total and the count input follows
-    await expect(finalColors).toHaveValue('29');
+    // The selected palette and its dropdown option both report enabled/total.
+    await expect(paletteTrigger).toContainText('(29/30)');
     await paletteTrigger.click();
     await expect(
         page.getByRole('option', { name: /Bambu Lab PLA Basic \(copy\) \(29\/30\)/ })
@@ -72,7 +71,7 @@ test('@smoke supplier palettes, clone, and color toggles work end to end', async
 
     // Toggle state survives a reload (persisted to localStorage)
     await page.reload();
-    await expect(page.locator('#final-colors')).toHaveValue('29');
+    await expect(paletteTrigger).toContainText('(29/30)');
 });
 
 test('@smoke several palettes can be checked at once and the saved single choice carries over', async ({
@@ -92,7 +91,7 @@ test('@smoke several palettes can be checked at once and the saved single choice
     const finalColors = page.locator('#final-colors');
     const clone = page.getByRole('button', { name: /clone selected palette/i });
     await expect(trigger).toContainText('Bambu Lab PLA Basic (30)');
-    await expect(finalColors).toHaveValue('30');
+    await expect(finalColors).toBeHidden();
     await expect(clone).toBeEnabled();
 
     // Check a second palette: the field sums them up and the count follows the combined colors.
@@ -105,18 +104,17 @@ test('@smoke several palettes can be checked at once and the saved single choice
     await expect(bambu).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Escape');
     await expect(trigger).toContainText(/2 palettes · \d+ colors/);
-    const combined = Number(await finalColors.inputValue());
+    const combined = Number((await trigger.innerText()).match(/(\d+) colors/)?.[1]);
     expect(combined).toBeGreaterThan(30);
     expect(combined).toBeLessThanOrEqual(34);
-    await expect(finalColors).toBeDisabled();
+    await expect(finalColors).toBeHidden();
     await expect(page.getByRole('switch', { name: 'Keep detail' })).toBeVisible();
     // Palette actions need a single palette.
     await expect(clone).toBeDisabled();
 
     // Both stay checked after a reload; the old key keeps the first one for older versions.
     await page.reload();
-    await expect(trigger).toContainText('2 palettes');
-    await expect(finalColors).toHaveValue(String(combined));
+    await expect(trigger).toContainText(`2 palettes · ${combined} colors`);
     expect(
         await page.evaluate(() => ({
             ids: JSON.parse(localStorage.getItem('kromacut.palettes.selectedIds') ?? 'null'),

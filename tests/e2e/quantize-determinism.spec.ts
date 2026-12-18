@@ -154,7 +154,7 @@ test('@smoke the quantization reset arrow restores Auto, 16 colors and K-means',
     await page.getByRole('option', { name: /Bambu Lab PLA Basic \(30\)/ }).click();
     await page.keyboard.press('Escape');
     await expect(palette).toContainText('Bambu Lab PLA Basic');
-    await expect(colors).toBeDisabled();
+    await expect(colors).toBeHidden();
     await algorithm.click();
     await page.getByRole('option', { name: 'Octree', exact: true }).click();
     await expect(algorithm).toContainText('Octree');

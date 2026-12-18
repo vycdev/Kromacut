@@ -13,7 +13,6 @@
     "unofficialReferencePalettesOfFilamentColorNamesAndHex": "Palete de referință neoficiale cu nume de culori de filamente și valori hexazecimale. Nu există afiliere, aprobare sau sponsorizare din partea vreunui producător; numele identifică doar produsele menționate.",
     "customPalettes": "Palete personalizate",
     "numberOfColors": "Număr de culori",
-    "determinedByTheSelectedPalette": "Determinat de paleta selectată",
     "algorithm": "Algoritm",
     "selectAlgorithm": "Selectează algoritmul",
     "nonePostprocessOnly": "Niciunul (doar postprocesare)",

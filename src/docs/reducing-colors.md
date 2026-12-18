@@ -22,7 +22,7 @@ The **Algorithm** first groups the source into an intermediate palette, and Krom
 | Palette: Auto                          | Finds image-dependent colors, then limits their count.                                                                             |
 | Palette: built-in, supplier, or custom | Maps the intermediate image to the enabled colors of every checked palette. Not every available color must appear.                 |
 | Keep detail                            | Fixed palettes only; off by default. Keeps neighboring colors apart when the palette allows it, at a small cost in color accuracy. |
-| Number of colors                       | Auto's final upper limit: 2 to 256, default 16. With fixed palettes it is disabled and shows how many enabled colors they offer.   |
+| Number of colors                       | Auto limits the final palette to 2–256 colors (16 by default). With fixed palettes, this field is hidden and the palette picker shows the enabled color count. |
 | Algorithm                              | First-stage reduction method. Default: K-means.                                                                                    |
 | Apply                                  | Processes the underlying image and creates an Undo step. Changing a setting alone does not recolor it.                             |
 | Reset arrow                            | Restores Auto, 16 colors, K-means, and Keep detail off. It does not restore an earlier image.                                      |
