@@ -47,9 +47,9 @@ function PaletteLabel({ palette }: { palette: MergedPalette }) {
             ? `${palette.size}/${palette.totalColors}`
             : palette.size;
     return (
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
             {named ? (
-                <span className="flex min-w-0 items-center">
+                <span className="flex min-w-0 grow basis-32 items-center">
                     <span className="truncate" title={palette.label}>
                         {palette.label}
                     </span>

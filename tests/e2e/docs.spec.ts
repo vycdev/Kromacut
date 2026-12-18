@@ -167,11 +167,20 @@ test('@docs mobile navigation leaves room to read and closes after selection', a
     // Both current links are below the first screenful of their short menus.
     await page.goto('/docs/auto-paint#height-dithering');
     await expect(page.locator('#height-dithering')).toBeInViewport();
+    const current = page.locator('#docs-headings-panel [aria-current="location"]');
     await headings.click();
-    await expect(page.locator('#docs-headings-panel [aria-current="location"]')).toBeInViewport();
+    await expect(current).toHaveAttribute('href', '/docs/auto-paint#height-dithering');
+    await expect(current).toBeInViewport();
     await contents.click();
     await expect(page.locator('#docs-contents-panel [aria-current="page"]')).toBeInViewport();
     await expect(page.locator('#height-dithering')).toBeInViewport();
+
+    // A long jump can skip every heading between the starting and ending paragraphs.
+    await contents.click();
+    await page.getByRole('main').evaluate((main) => main.scrollTo(0, main.scrollHeight));
+    await headings.click();
+    await expect(current).toHaveAttribute('href', '/docs/auto-paint#multi-head-printing');
+    await expect(current).toBeInViewport();
 });
 
 test('@docs static pages keep every guide and illustration without JavaScript', async ({
