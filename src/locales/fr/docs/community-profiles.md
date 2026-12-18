@@ -36,7 +36,7 @@ Les palettes de fabricants répertorient par nom les couleurs d’une gamme de f
 
 [Filaments les plus proches](reducing-colors#closest-filaments) ne cherche que dans les palettes de fabricants téléchargées ; téléchargez donc les marques que vous pouvez acheter. Désactiver une couleur dans une palette téléchargée la retire aussi des suggestions.
 
-Les projets enregistrés avec une palette de fabricant d’une version antérieure la retrouvent dès que vous téléchargez la même palette.
+Si une palette de fabricant manque dans un ancien projet ou une sélection enregistrée, elle reste cochée même si vous enregistrez le projet hors ligne. Avant de réduire les couleurs, téléchargez chaque palette manquante ou décochez-la dans la liste des palettes. Le téléchargement rétablit ses couleurs sans modifier le reste de la sélection.
 
 ## Quand étalonner vos propres filaments
 

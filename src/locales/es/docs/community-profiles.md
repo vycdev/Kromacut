@@ -36,7 +36,7 @@ Las paletas de fabricantes enumeran por nombre los colores de una línea de fila
 
 [Filamentos más cercanos](reducing-colors#closest-filaments) solo busca en las paletas de fabricantes que has descargado, así que descarga las marcas que puedas comprar. Desactivar un color en una paleta descargada también lo quita de las sugerencias.
 
-Los proyectos guardados con una paleta de fabricante de una versión anterior la vuelven a encontrar en cuanto descargas la misma paleta.
+Si falta una paleta de fabricante de un proyecto anterior o de una selección guardada, seguirá marcada aunque guardes el proyecto sin conexión. Antes de reducir los colores, descarga cada paleta que falte o desmárcala en la lista de paletas. La descarga recupera sus colores sin cambiar el resto de la selección.
 
 ## Cuándo calibrar los tuyos
 

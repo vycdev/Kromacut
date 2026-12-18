@@ -3,6 +3,16 @@ import type { Palette } from '../types/index.ts';
 /** Defined in src/types so data and lib modules share it without an import cycle. */
 export type { Palette };
 
+/** Older projects and saved selections carry only these IDs. Show their names even offline. */
+export const LEGACY_SUPPLIER_NAMES = new Map([
+    ['sup_bambu-pla-basic', 'Bambu Lab PLA Basic'],
+    ['sup_elegoo-pla-rfid', 'ELEGOO PLA (RFID)'],
+    ['sup_polymaker-panchroma-basic', 'Polymaker Panchroma Basic PLA'],
+    ['sup_prusament-petg-solid', 'Prusament PETG'],
+    ['sup_prusament-pla-solid', 'Prusament PLA'],
+    ['sup_sunlu-pla-classic', 'SUNLU PLA Classic'],
+]);
+
 const PALETTES: Palette[] = [
     { id: 'auto', label: 'Auto', colors: [], size: 0 },
 

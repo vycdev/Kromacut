@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CustomPalette, MessageCode, RuntimeMessage } from '../types';
 import type { MergedPalette } from '../types/workspace';
 import type { Palette } from '../data/palettes';
-import { ALL_BUILTIN_PALETTES } from '../data/palettes';
+import { ALL_BUILTIN_PALETTES, LEGACY_SUPPLIER_NAMES } from '../data/palettes';
+import { SUPPLIER_PALETTE_PREFIX } from '../lib/reservedIds';
 import { saveBlobToFile } from './saveBlobToFile';
 import {
     loadCustomPalettes,
@@ -72,9 +73,33 @@ export function usePaletteManager() {
     // The checked palettes from localStorage; [] is Auto.
     const [selectedPaletteIds, setSelectedPaletteIdsState] =
         useState<string[]>(loadSelectedPaletteIds);
-    // The palette that Edit, Clone, Export and Delete act on: the only checked palette, or 'auto'
-    // when none or several are checked.
-    const selectedPalette = selectedPaletteIds.length === 1 ? selectedPaletteIds[0] : 'auto';
+    // Keep an unavailable supplier checked until the user can download it or uncheck it.
+    // These rows belong only to the picker. Never save an empty snapshot in the project or library.
+    const missingSuppliers = useMemo(
+        () =>
+            selectedPaletteIds
+                .filter(
+                    (id) =>
+                        id.startsWith(SUPPLIER_PALETTE_PREFIX) &&
+                        !customPalettes.some((palette) => palette.id === id)
+                )
+                .map(
+                    (id): MergedPalette => ({
+                        id,
+                        label: LEGACY_SUPPLIER_NAMES.get(id) ?? id,
+                        group: 'supplier',
+                        missing: true,
+                        colors: [],
+                        size: 0,
+                    })
+                ),
+        [selectedPaletteIds, customPalettes]
+    );
+    // Edit, Clone, Export and Delete require exactly one available palette.
+    const selectedPalette =
+        selectedPaletteIds.length === 1 && !missingSuppliers.length
+            ? selectedPaletteIds[0]
+            : 'auto';
 
     const setSelectedPaletteIds = useCallback((ids: string[]) => {
         setSelectedPaletteIdsState(ids);
@@ -90,8 +115,8 @@ export function usePaletteManager() {
     // Merge built-in + custom palettes for the dropdown
     const allPalettes: MergedPalette[] = useMemo(() => {
         const customs = customPalettes.map(toPalette);
-        return [...ALL_BUILTIN_PALETTES, ...customs];
-    }, [customPalettes]);
+        return [...ALL_BUILTIN_PALETTES, ...customs, ...missingSuppliers];
+    }, [customPalettes, missingSuppliers]);
 
     const commitPalettes = useCallback(
         (
@@ -221,11 +246,12 @@ export function usePaletteManager() {
             }
             const saved = result.resolved[0];
             if (!saved) return false;
-            setSelectedPalette(saved.id);
+            // Filling a gap in an open project must preserve its other checks and the user's default.
+            if (!missingSuppliers.length) setSelectedPalette(saved.id);
             setImportFeedback(messageCode('messages:palettes.downloaded', { name: saved.name }));
             return true;
         },
-        [setCustomPalettes, setSelectedPalette]
+        [setCustomPalettes, setSelectedPalette, missingSuppliers]
     );
 
     // ---- Import / Export ----
@@ -285,12 +311,12 @@ export function usePaletteManager() {
 
             // Auto-select the first imported palette
             const first = (selectExisting ? result.resolved : result.imported)[0];
-            if (first && !stale) {
+            if (first && !stale && !missingSuppliers.some((p) => p.id === first.id)) {
                 setSelectedPalette(first.id);
             }
             return result.resolved.length > 0;
         },
-        [setCustomPalettes, setSelectedPalette]
+        [setCustomPalettes, setSelectedPalette, missingSuppliers]
     );
 
     const handleImportFile = useCallback(
@@ -329,7 +355,10 @@ export function usePaletteManager() {
                 }
                 const snapshot = snapshots.find((palette) => palette.id === id);
                 if (!snapshot) {
-                    if (palettes.some((existing) => existing.id === id)) {
+                    if (
+                        id.startsWith(SUPPLIER_PALETTE_PREFIX) ||
+                        palettes.some((existing) => existing.id === id)
+                    ) {
                         checked.push(id);
                         kept.add(id);
                     }
@@ -377,6 +406,7 @@ export function usePaletteManager() {
     return {
         customPalettes,
         allPalettes,
+        missingSuppliers,
         selectedPalette,
         setSelectedPalette,
         selectedPaletteIds,

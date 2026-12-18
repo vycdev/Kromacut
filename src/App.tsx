@@ -191,6 +191,7 @@ function App(): React.ReactElement | null {
     const {
         customPalettes,
         allPalettes,
+        missingSuppliers,
         setSelectedPalette,
         selectedPaletteIds,
         restoreProjectPalettes,
@@ -241,9 +242,10 @@ function App(): React.ReactElement | null {
     // enough.
     // Back on Auto, a palette's count outside the field's 2 to 256 range comes back within it.
     useEffect(() => {
+        if (missingSuppliers.length) return;
         if (checkedPaletteColors.length > 0) setFinalColors(checkedPaletteColors.length);
         else setFinalColors((n) => Math.min(256, Math.max(2, n)));
-    }, [checkedPaletteColors]);
+    }, [checkedPaletteColors, missingSuppliers]);
     const {
         importFile,
         isImporting,

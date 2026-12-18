@@ -126,6 +126,7 @@
         "importPalette": "パレットを読み込む",
         "importFromFile": "ファイルから…",
         "importFromCommunity": "コミュニティのパレット…",
+        "missingSuppliers": "適用する前に、不足しているパレットをダウンロードするか、チェックを外してください。",
         "exportSelectedPaletteAsKpalFile": "選択中のパレットを .kpal ファイルとして書き出す",
         "deleteSelectedPalette": "選択中のパレットを削除",
         "editPalette": "パレットを編集",

@@ -128,6 +128,7 @@
     "importPalette": "Importar paleta",
     "importFromFile": "Desde archivo…",
     "importFromCommunity": "Paletas de la comunidad…",
+    "missingSuppliers": "Descarga las paletas que faltan o desmárcalas antes de aplicar los cambios.",
     "exportSelectedPaletteAsKpalFile": "Exportar la paleta seleccionada como archivo .kpal",
     "deleteSelectedPalette": "Eliminar la paleta seleccionada",
     "editPalette": "Editar paleta",

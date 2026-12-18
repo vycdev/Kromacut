@@ -36,7 +36,7 @@ Supplier palettes list a filament line's colors by name, from the brand's color 
 
 [Closest filaments](reducing-colors#closest-filaments) searches only the supplier palettes you downloaded, so download the brands you can buy. Disabling a color in a downloaded palette also removes it from the suggestions.
 
-Projects saved with a supplier palette from an earlier version find it again once you download the same palette.
+If an older project or saved selection uses a missing supplier palette, it stays checked even when you save offline. Before applying color reduction, download each missing palette or uncheck it in the Palette list. Downloading restores its colors without changing your other selections.
 
 ## When to calibrate your own
 

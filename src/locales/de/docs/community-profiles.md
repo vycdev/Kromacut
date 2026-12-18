@@ -36,7 +36,7 @@ Herstellerpaletten listen die Farben einer Filamentlinie mit Namen auf, entweder
 
 [Ähnlichste Filamente](reducing-colors#closest-filaments) durchsucht nur die Herstellerpaletten, die du heruntergeladen hast. Lade also die Marken herunter, die du kaufen kannst. Deaktivierst du eine Farbe in einer heruntergeladenen Palette, verschwindet sie auch aus den Vorschlägen.
 
-Projekte, die mit einer Herstellerpalette aus einer früheren Version gespeichert wurden, finden diese wieder, sobald du dieselbe Palette herunterlädst.
+Fehlt eine Herstellerpalette aus einem älteren Projekt oder einer gespeicherten Auswahl, bleibt sie auch beim Speichern ohne Internetverbindung ausgewählt. Lade vor der Farbreduktion jede fehlende Palette herunter oder wähle sie in der Palettenliste ab. Beim Herunterladen werden die Farben wiederhergestellt, ohne die übrige Auswahl zu ändern.
 
 ## Wann du selbst kalibrieren solltest
 
