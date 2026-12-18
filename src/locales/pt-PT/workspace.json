@@ -243,6 +243,8 @@
     "imageAndCropDimensions": "{{width}} × {{height}} px · Recorte: {{cropWidth}} × {{cropHeight}} px"
   },
   "previewActions": {
+    "scrollToolsLeft": "Deslocar ferramentas para a esquerda",
+    "scrollToolsRight": "Deslocar ferramentas para a direita",
     "colorAccurate": "Cores fiéis",
     "wireframe": "Estrutura de arame",
     "transparent": "Transparente",

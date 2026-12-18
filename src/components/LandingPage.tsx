@@ -10,6 +10,7 @@ import {
     FileText,
     Github,
     Heart,
+    Menu,
     MessageCircle,
     Monitor,
     Moon,
@@ -633,6 +634,14 @@ function ThemePicker({ onChange, themeMode }: ThemePickerProps) {
 export default function LandingPage() {
     const { t } = useTranslation('public');
     const [themeMode, setTheme] = useThemeMode();
+    const [menuOpen, setMenuOpen] = React.useState(false);
+    React.useEffect(() => {
+        if (!menuOpen) return;
+        const desktop = window.matchMedia('(min-width: 48rem)');
+        const close = () => setMenuOpen(false);
+        desktop.addEventListener('change', close);
+        return () => desktop.removeEventListener('change', close);
+    }, [menuOpen]);
     const scrollRootRef = React.useRef<HTMLElement>(null);
     const originalActionRef = React.useRef<HTMLAnchorElement>(null);
     const showStickyCta = useStickyMobileCta(scrollRootRef, originalActionRef);
@@ -718,13 +727,14 @@ export default function LandingPage() {
                     <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(71,85,105,0.12)_1px,transparent_1px),linear-gradient(to_bottom,rgba(71,85,105,0.12)_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:linear-gradient(to_bottom,black,transparent_88%)] dark:bg-[linear-gradient(to_right,rgba(148,163,184,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.06)_1px,transparent_1px)]" />
                 </div>
 
-                <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-white/55 px-5 py-5 backdrop-blur-xl sm:gap-6 sm:px-8 lg:px-10 dark:border-transparent dark:bg-transparent">
+                <header className="mx-auto flex max-w-7xl items-center justify-between gap-2 border-b border-slate-200/80 bg-white/55 px-4 py-3 backdrop-blur-xl max-md:w-full md:flex-wrap md:gap-6 md:px-8 md:py-5 lg:px-10 dark:border-transparent dark:bg-transparent">
                     <a
                         href={APP_PATH}
-                        className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+                        aria-label="Kromacut"
+                        className="flex items-center gap-1.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background max-md:@container max-md:min-w-9 max-md:flex-1 md:gap-3"
                     >
                         <img src={logo} alt="" className="h-9 w-auto sm:h-10" />
-                        <span className="hidden font-sans text-lg font-extrabold tracking-[0.12em] min-[390px]:inline">
+                        <span className="hidden font-sans text-sm font-extrabold tracking-[1px] @min-[8.5rem]:inline md:inline md:text-lg md:tracking-[0.12em]">
                             KROMACUT
                         </span>
                     </a>
@@ -760,30 +770,51 @@ export default function LandingPage() {
                         {t('landing.openKromacut')}
                         <ExternalArrow />
                     </a>
-                    <div className="order-last w-full border-t border-border/70 pt-2 md:hidden">
-                        <nav
+                    <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+                        <PopoverTrigger asChild>
+                            <button
+                                type="button"
+                                aria-label={t('landing.mobileNavigation')}
+                                className="grid h-11 w-10 shrink-0 cursor-pointer place-items-center rounded-md hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+                            >
+                                <Menu className="h-5 w-5" aria-hidden />
+                            </button>
+                        </PopoverTrigger>
+                        <PopoverContent
+                            align="end"
                             aria-label={t('landing.mobileNavigation')}
-                            className="flex items-center justify-center gap-1 text-xs font-semibold text-muted-foreground"
+                            className="max-h-[var(--radix-popover-content-available-height)] w-64 overflow-y-auto p-2"
+                            onCloseAutoFocus={(event) => {
+                                // Keep focus at the in-page link's destination.
+                                if (document.activeElement?.id === 'workflow')
+                                    event.preventDefault();
+                            }}
                         >
-                            {primaryNavItems.map((item) => (
-                                <a
-                                    key={item.href}
-                                    href={item.href}
-                                    target={item.external ? '_blank' : undefined}
-                                    rel={item.external ? 'noopener noreferrer' : undefined}
-                                    className="inline-flex min-h-11 items-center rounded-md px-3 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                >
-                                    {item.label}
-                                </a>
-                            ))}
-                        </nav>
-                        <CommunityLinks
-                            testId="landing-mobile-community-links"
-                            className="mt-1 flex items-center justify-center gap-1 border-t border-border/50 pt-1"
-                        >
-                            <ThemePicker themeMode={themeMode} onChange={setTheme} />
-                        </CommunityLinks>
-                    </div>
+                            <nav
+                                aria-label={t('landing.mobileNavigation')}
+                                className="flex flex-col text-sm font-semibold text-muted-foreground"
+                            >
+                                {primaryNavItems.map((item) => (
+                                    <a
+                                        key={item.href}
+                                        href={item.href}
+                                        onClick={() => setMenuOpen(false)}
+                                        target={item.external ? '_blank' : undefined}
+                                        rel={item.external ? 'noopener noreferrer' : undefined}
+                                        className="inline-flex min-h-11 items-center rounded-md px-3 transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    >
+                                        {item.label}
+                                    </a>
+                                ))}
+                            </nav>
+                            <CommunityLinks
+                                testId="landing-mobile-community-links"
+                                className="mt-1 flex items-center justify-center gap-1 border-t border-border/50 pt-1"
+                            >
+                                <ThemePicker themeMode={themeMode} onChange={setTheme} />
+                            </CommunityLinks>
+                        </PopoverContent>
+                    </Popover>
                     <CommunityLinks
                         testId="landing-tablet-community-links"
                         className="order-last hidden w-full items-center justify-center gap-1 border-t border-border/70 pt-3 md:flex lg:hidden"
@@ -870,7 +901,7 @@ export default function LandingPage() {
                         </div>
                         <div className="absolute -bottom-5 -left-4 hidden items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xl shadow-slate-300/50 sm:flex dark:border-border dark:bg-card dark:shadow-black/30">
                             <div className="flex -space-x-1.5">
-                                {['#191d3d', '#5867d9', '#d64996', '#f5bd5a'].map((color) => (
+                                {['#142836', '#0278b5', '#8ba53f', '#dce5ed'].map((color) => (
                                     <span
                                         key={color}
                                         className="h-7 w-7 rounded-full border-2 border-card"

@@ -23,6 +23,7 @@ import {
     ZoomOut,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { InfoTip } from '@/components/ui/info-tip';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { NumberInput } from '@/components/ui/input';
@@ -1914,14 +1915,15 @@ export default function StackMatrixCalibrationPanel({
     return (
         <div className="space-y-4">
             <div className="flex items-start justify-between gap-4">
-                <div>
-                    <h4 className="flex items-center gap-2 text-sm font-semibold">
-                        <Grid3X3 className="h-4 w-4 text-primary" />
-                        {t('matrix.newStackMatrix')}
-                    </h4>
-                    <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
+                <div className="flex items-center gap-1.5">
+                    <h4 className="text-sm font-semibold">{t('matrix.newStackMatrix')}</h4>
+                    <InfoTip
+                        label={t('printing:autoPaintTab.aboutSetting', {
+                            setting: t('matrix.newStackMatrix'),
+                        })}
+                    >
                         {t('matrix.samplesColorRecipesUpToAThicknessCap')}
-                    </p>
+                    </InfoTip>
                 </div>
                 {records.length > 0 && (
                     <Button

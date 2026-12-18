@@ -243,6 +243,8 @@
     "imageAndCropDimensions": "{{width}} × {{height}} px · Decupaj: {{cropWidth}} × {{cropHeight}} px"
   },
   "previewActions": {
+    "scrollToolsLeft": "Derulează instrumentele spre stânga",
+    "scrollToolsRight": "Derulează instrumentele spre dreapta",
     "colorAccurate": "Culori fidele",
     "wireframe": "Cadru de muchii",
     "transparent": "Transparent",

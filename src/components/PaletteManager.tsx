@@ -1,6 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { translateMessage } from '../lib/runtimeMessages';
 import React, { useCallback, useMemo, useState } from 'react';
+import {
+    LIBRARY_ACTION,
+    LIBRARY_DELETE,
+    LIBRARY_DIVIDER,
+    LIBRARY_TOOLBAR,
+} from '@/components/ui/library-toolbar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -126,36 +132,36 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
 
     return (
         <>
-            <div className="flex items-center gap-1.5 mt-2">
+            <div className={`${LIBRARY_TOOLBAR} mt-2`}>
                 <Button
                     variant="ghost"
                     size="icon"
-                    className={ICON_BTN}
+                    className={LIBRARY_ACTION}
                     title={t('paletteManager.createNewPalette')}
                     onClick={openCreate}
                 >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-4 h-4" />
                 </Button>
                 {isCustomSelected && (
                     <Button
                         variant="ghost"
                         size="icon"
-                        className={ICON_BTN}
+                        className={LIBRARY_ACTION}
                         title={t('paletteManager.editSelectedPalette')}
                         onClick={openEdit}
                     >
-                        <Pencil className="w-3.5 h-3.5" />
+                        <Pencil className="w-4 h-4" />
                     </Button>
                 )}
                 <Button
                     variant="ghost"
                     size="icon"
-                    className={ICON_BTN}
+                    className={LIBRARY_ACTION}
                     title={t('paletteManager.cloneSelectedPaletteIntoAnEditableCustomPalette')}
                     onClick={() => onClonePalette(selectedPalette)}
                     disabled={selectedPalette === 'auto'}
                 >
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="w-4 h-4" />
                 </Button>
                 <input
                     ref={importInputRef}
@@ -165,13 +171,14 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                     data-testid="palette-import-input"
                     onChange={onImportFile}
                 />
+                <span aria-hidden className={LIBRARY_DIVIDER} />
                 <ImportMenu
                     title={t('paletteManager.importPalette')}
                     fileLabel={t('paletteManager.importFromFile')}
                     communityLabel={t('paletteManager.importFromCommunity')}
                     onFile={() => importInputRef.current?.click()}
                     onCommunity={() => setCommunityOpen(true)}
-                    className={ICON_BTN}
+                    className={LIBRARY_ACTION}
                     testId="palette-import"
                 />
                 <CommunityLibraryDialog
@@ -186,20 +193,21 @@ export const PaletteManager: React.FC<PaletteManagerProps> = ({
                         <Button
                             variant="ghost"
                             size="icon"
-                            className={ICON_BTN}
+                            className={LIBRARY_ACTION}
                             title={t('paletteManager.exportSelectedPaletteAsKpalFile')}
                             onClick={() => onExportPalette(selectedPalette)}
                         >
-                            <Download className="w-3.5 h-3.5" />
+                            <Download className="w-4 h-4" />
                         </Button>
+                        <span aria-hidden className={LIBRARY_DIVIDER} />
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer flex-shrink-0"
+                            className={LIBRARY_DELETE}
                             title={t('paletteManager.deleteSelectedPalette')}
                             onClick={() => onDeletePalette(selectedPalette)}
                         >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                         </Button>
                     </>
                 )}

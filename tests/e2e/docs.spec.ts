@@ -113,9 +113,14 @@ test('@docs mobile navigation leaves room to read and closes after selection', a
     const headings = page.getByRole('button', { name: 'On this page', exact: true });
     await expect(contents).toHaveAttribute('aria-expanded', 'false');
     await expect(headings).toHaveAttribute('aria-expanded', 'false');
-    expect((await page.getByRole('main').boundingBox())!.height).toBeGreaterThan(550);
-
+    const guide = (await page.getByRole('main').boundingBox())!;
+    expect(guide.height).toBeGreaterThan(700);
+    expect((await contents.boundingBox())!.y).toBe((await headings.boundingBox())!.y);
+    expect((await headings.boundingBox())!.y).toBeLessThan(guide.y);
+    await headings.click();
+    await expect(headings).toHaveAttribute('aria-expanded', 'true');
     await contents.click();
+    await expect(headings).toHaveAttribute('aria-expanded', 'false');
     await expect(contents).toHaveAttribute('aria-expanded', 'true');
     await page
         .getByRole('navigation', { name: 'Documentation', exact: true })

@@ -243,6 +243,8 @@
     "imageAndCropDimensions": "{{width}} × {{height}} px · Recadrage : {{cropWidth}} × {{cropHeight}} px"
   },
   "previewActions": {
+    "scrollToolsLeft": "Faire défiler les outils vers la gauche",
+    "scrollToolsRight": "Faire défiler les outils vers la droite",
     "colorAccurate": "Couleurs fidèles",
     "wireframe": "Fil de fer",
     "transparent": "Transparent",

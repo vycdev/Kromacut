@@ -237,10 +237,6 @@ test.describe('landing page smoke @smoke', () => {
         await page.addInitScript(() => localStorage.clear());
         await page.goto('/');
 
-        await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeVisible();
-        const mobileCommunityLinks = page.getByTestId('landing-mobile-community-links');
-        await expect(mobileCommunityLinks).toBeVisible();
-        await expect(mobileCommunityLinks.getByRole('link')).toHaveCount(4);
         await expect(page.getByTestId('landing-open-app')).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
         await expect.poll(() => page.getByTestId('landing-page').evaluate(
@@ -250,6 +246,28 @@ test.describe('landing page smoke @smoke', () => {
         await page.keyboard.press('Tab');
         await expect(page.getByText('Skip to workflow', { exact: true })).toBeFocused();
         await page.keyboard.press('Enter');
+        await expect(page.locator('#workflow')).toBeFocused();
+
+        await page.goto('/');
+        const menu = page.getByRole('button', { name: 'Mobile navigation' });
+        const nav = page.getByRole('navigation', { name: 'Mobile navigation' });
+        await expect(nav).toBeHidden();
+        await menu.focus();
+        await page.keyboard.press('Enter');
+        await expect(nav.getByRole('link')).toHaveCount(3);
+        await expect(nav).toBeVisible();
+        const mobileCommunityLinks = page.getByTestId('landing-mobile-community-links');
+        await expect(mobileCommunityLinks).toBeVisible();
+        await expect(mobileCommunityLinks.getByRole('link')).toHaveCount(4);
+        await mobileCommunityLinks.getByRole('button', { name: /Theme:/ }).click();
+        await page.getByRole('button', { name: 'Light', exact: true }).click();
+        await expect(mobileCommunityLinks.getByRole('button', { name: 'Theme: light' })).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(nav).toBeHidden();
+        await expect(menu).toBeFocused();
+        await menu.click();
+        await nav.getByRole('link', { name: 'How it works' }).click();
+        await expect(nav).toBeHidden();
         await expect(page.locator('#workflow')).toBeFocused();
     });
 

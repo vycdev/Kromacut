@@ -6,6 +6,8 @@ import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { PreviewColorMode, PreviewRenderMode, ShapeEdgeTool, TouchUpTool } from '@/types';
 import {
+    ChevronLeft,
+    ChevronRight,
     RotateCcw,
     RotateCw,
     Crop,
@@ -111,6 +113,101 @@ const TOOL_BTN =
 const TOOL_BTN_ACTIVE = `${TOOL_BTN} bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground`;
 const TOOL_BTN_DESTRUCTIVE = `${TOOL_BTN} text-destructive hover:bg-destructive/10 hover:text-destructive`;
 const MENU_ITEM_CLS = 'justify-start gap-2 h-9 px-2 font-normal';
+
+function PreviewToolbar({ fullWidth, children }: React.PropsWithChildren<{ fullWidth: boolean }>) {
+    const { t } = useTranslation('workspace');
+    const barRef = React.useRef<HTMLDivElement>(null);
+    const scrollRef = React.useRef<HTMLDivElement>(null);
+    const toolsRef = React.useRef<HTMLDivElement>(null);
+    const [left, setLeft] = React.useState(false);
+    const [right, setRight] = React.useState(false);
+
+    React.useLayoutEffect(() => {
+        const bar = barRef.current!;
+        const viewport = scrollRef.current!;
+        const tools = toolsRef.current!;
+        const update = () => {
+            // Compare against the whole bar so the arrows can't keep themselves visible.
+            const overflow = tools.offsetWidth > bar.clientWidth;
+            const atStart = viewport.scrollLeft <= 1;
+            // Hide the end arrow once the remaining tools fit in the space it frees.
+            const available = bar.clientWidth - viewport.offsetLeft;
+            setLeft(overflow && !atStart);
+            setRight(
+                overflow && (atStart || viewport.scrollLeft + available < tools.offsetWidth - 1)
+            );
+        };
+        const observer = new ResizeObserver(update);
+        observer.observe(bar);
+        observer.observe(tools);
+        viewport.addEventListener('scroll', update, { passive: true });
+        update();
+        return () => {
+            viewport.removeEventListener('scroll', update);
+            observer.disconnect();
+        };
+    }, []);
+
+    const arrow = (direction: -1 | 1) => {
+        const Icon = direction === -1 ? ChevronLeft : ChevronRight;
+        const label =
+            direction === -1
+                ? t('previewActions.scrollToolsLeft')
+                : t('previewActions.scrollToolsRight');
+        return (
+            <Button
+                variant="ghost"
+                size="icon"
+                className="mx-1 h-8 w-8 shrink-0 border bg-card shadow-sm"
+                aria-label={label}
+                title={label}
+                onClick={() => {
+                    const viewport = scrollRef.current!;
+                    viewport.scrollBy({
+                        left: direction * Math.max(40, viewport.clientWidth - 80),
+                    });
+                }}
+            >
+                <Icon />
+            </Button>
+        );
+    };
+
+    return (
+        <div
+            ref={barRef}
+            className={`relative flex min-w-0 max-w-full items-center rounded-lg border border-border bg-card/95 shadow-md backdrop-blur-sm${fullWidth ? ' max-sm:w-full max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:shadow-none' : ''}`}
+        >
+            {left && arrow(-1)}
+            <div
+                ref={scrollRef}
+                data-testid="preview-toolbar"
+                className="min-w-0 flex-auto overflow-x-auto motion-safe:scroll-smooth"
+                onFocus={({ currentTarget, target }) => {
+                    // Browsers can leave a partially visible tool clipped when tabbing.
+                    if (!target.matches(':focus-visible') || !currentTarget.contains(target))
+                        return;
+                    const viewport = currentTarget.getBoundingClientRect();
+                    const tool = target.getBoundingClientRect();
+                    if (tool.left < viewport.left + 2 || tool.right > viewport.right - 2) {
+                        currentTarget.scrollBy({
+                            left: tool.left - viewport.left - (viewport.width - tool.width) / 2,
+                            behavior: 'instant',
+                        });
+                    }
+                }}
+            >
+                <div
+                    ref={toolsRef}
+                    className={`flex w-max items-center gap-0.5 p-1${fullWidth ? ' max-sm:px-3 max-sm:py-2' : ''}`}
+                >
+                    {children}
+                </div>
+            </div>
+            {right && arrow(1)}
+        </div>
+    );
+}
 
 function renderToolButtons<T extends string>(
     options: ReadonlyArray<{ value: T; label: string; icon: React.ReactNode }>,
@@ -705,15 +802,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
             inert={inert}
         >
             {toolbarGroups.length > 0 && (
-                <div
-                    data-testid="preview-toolbar"
-                    // A pane narrower than the bar scrolls it sideways instead of clipping buttons.
-                    className={`flex min-w-0 max-w-full items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-card/95 p-1 shadow-md backdrop-blur-sm${
-                        placement === 'overlay' && mode === '2d'
-                            ? ' max-sm:w-full max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:px-3 max-sm:py-2 max-sm:shadow-none'
-                            : ''
-                    }`}
-                >
+                <PreviewToolbar fullWidth={placement === 'overlay' && mode === '2d'}>
                     {toolbarGroups.map((group, index) => (
                         <React.Fragment key={group[0][0]}>
                             {index > 0 && (
@@ -724,7 +813,7 @@ export const PreviewActions: React.FC<PreviewActionsProps> = ({
                             ))}
                         </React.Fragment>
                     ))}
-                </div>
+                </PreviewToolbar>
             )}
             {showShapeEdgeTools && shapeEdgeTool && shapeEdgeOptions && (
                 <div className="w-full flex justify-end">{shapeEdgeOptions}</div>

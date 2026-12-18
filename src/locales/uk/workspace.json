@@ -247,6 +247,8 @@
     "imageAndCropDimensions": "{{width}} × {{height}} px · Обрізання: {{cropWidth}} × {{cropHeight}} px"
   },
   "previewActions": {
+    "scrollToolsLeft": "Прокрутити інструменти ліворуч",
+    "scrollToolsRight": "Прокрутити інструменти праворуч",
     "colorAccurate": "Точні кольори",
     "wireframe": "Каркас",
     "transparent": "Прозорий",

@@ -243,6 +243,8 @@
     "imageAndCropDimensions": "{{width}} × {{height}} px · Ritaglio: {{cropWidth}} × {{cropHeight}} px"
   },
   "previewActions": {
+    "scrollToolsLeft": "Scorri gli strumenti a sinistra",
+    "scrollToolsRight": "Scorri gli strumenti a destra",
     "colorAccurate": "Colori fedeli",
     "wireframe": "Reticolo",
     "transparent": "Trasparente",

@@ -71,17 +71,19 @@ function MobileCollapsibleHeading({
     onToggle: () => void;
 }) {
     return (
-        <h2 className="text-sm font-semibold text-foreground">
-            <span className="hidden lg:block">{title}</span>
+        <h2 className="min-w-0 flex-1 text-sm font-semibold text-foreground">
             <button
                 type="button"
                 aria-expanded={open}
                 aria-controls={panelId}
                 onClick={onToggle}
-                className="flex min-h-11 w-full items-center justify-between rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+                className="flex min-h-11 w-full items-center justify-between gap-1 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
                 {title}
-                <ChevronDown aria-hidden="true" className={`h-4 w-4 ${open ? 'rotate-180' : ''}`} />
+                <ChevronDown
+                    aria-hidden="true"
+                    className={`h-4 w-4 shrink-0 ${open ? 'rotate-180' : ''}`}
+                />
             </button>
         </h2>
     );
@@ -93,8 +95,7 @@ export default function DocsPage() {
     const [activeDocSlug, setActiveDocSlug] = useState(initialTarget?.docSlug);
     const [pendingHeading, setPendingHeading] = useState(initialTarget?.headingSlug);
     const [activeHeading, setActiveHeading] = useState(initialTarget?.headingSlug);
-    const [contentsOpen, setContentsOpen] = useState(false);
-    const [headingsOpen, setHeadingsOpen] = useState(false);
+    const [openMenu, setOpenMenu] = useState<'contents' | 'headings' | null>(null);
     const scrollRef = useRef<HTMLElement | null>(null);
 
     const canonical = findDoc(activeDocSlug);
@@ -120,8 +121,7 @@ export default function DocsPage() {
         setActiveDocSlug(target.docSlug);
         setPendingHeading(target.headingSlug);
         setActiveHeading(target.headingSlug);
-        setContentsOpen(false);
-        setHeadingsOpen(false);
+        setOpenMenu(null);
         window.history.pushState(null, '', buildDocsPath(target.docSlug, target.headingSlug));
     }, []);
 
@@ -131,8 +131,7 @@ export default function DocsPage() {
             setActiveDocSlug(target?.docSlug);
             setPendingHeading(target?.headingSlug);
             setActiveHeading(target?.headingSlug);
-            setContentsOpen(false);
-            setHeadingsOpen(false);
+            setOpenMenu(null);
         };
         window.addEventListener('hashchange', onLocationChange);
         window.addEventListener('popstate', onLocationChange);
@@ -209,82 +208,126 @@ export default function DocsPage() {
 
     return (
         <div className="flex h-full min-h-0 w-full flex-col bg-background text-foreground lg:flex-row">
-            <nav
-                aria-label={t('docs.label')}
-                className="max-h-48 flex-shrink-0 overflow-y-auto border-b border-border bg-card/70 px-4 py-2 lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r lg:py-4"
-            >
+            <div className="flex shrink-0 items-center gap-4 border-b border-border bg-card/70 px-4 py-0.5 lg:hidden">
                 <MobileCollapsibleHeading
                     title={t('docs.contents')}
                     panelId="docs-contents-panel"
-                    open={contentsOpen}
-                    onToggle={() => setContentsOpen((open) => !open)}
+                    open={openMenu === 'contents'}
+                    onToggle={() => setOpenMenu(openMenu === 'contents' ? null : 'contents')}
                 />
-                <div
-                    id="docs-contents-panel"
-                    className={`${contentsOpen ? 'block' : 'hidden'} lg:block`}
-                >
-                    <div className="mt-3 space-y-5">
-                        {DOC_NAV_GROUPS.map((group) => {
-                            const groupDocs = group.slugs
-                                .map((slug) => localizedDocs.find((doc) => doc.meta.slug === slug))
-                                .filter((doc): doc is DocRecord => doc !== undefined);
-                            if (groupDocs.length === 0) return null;
+                <span aria-hidden className="h-5 w-px bg-border" />
+                <MobileCollapsibleHeading
+                    title={t('docs.onThisPage')}
+                    panelId="docs-headings-panel"
+                    open={openMenu === 'headings'}
+                    onToggle={() => setOpenMenu(openMenu === 'headings' ? null : 'headings')}
+                />
+            </div>
+            <nav
+                id="docs-contents-panel"
+                aria-label={t('docs.label')}
+                className={`${openMenu === 'contents' ? 'block' : 'hidden'} max-h-48 shrink-0 overflow-y-auto border-b border-border bg-card/70 px-4 py-2 lg:block lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r lg:py-4`}
+            >
+                <h2 className="hidden text-sm font-semibold lg:block">{t('docs.contents')}</h2>
+                <div className="space-y-5 lg:mt-3">
+                    {DOC_NAV_GROUPS.map((group) => {
+                        const groupDocs = group.slugs
+                            .map((slug) => localizedDocs.find((doc) => doc.meta.slug === slug))
+                            .filter((doc): doc is DocRecord => doc !== undefined);
+                        if (groupDocs.length === 0) return null;
 
-                            return (
-                                <section key={group.id} aria-labelledby={`docs-nav-${group.id}`}>
-                                    <h3
-                                        id={`docs-nav-${group.id}`}
-                                        className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-                                    >
-                                        {t(group.label)}
-                                    </h3>
-                                    <ul
-                                        className={
-                                            group.nested
-                                                ? 'ml-2 space-y-1 border-l border-border pl-3'
-                                                : 'space-y-1'
-                                        }
-                                    >
-                                        {groupDocs.map((doc) => {
-                                            const selected = doc.meta.slug === activeDoc.meta.slug;
-                                            return (
-                                                <li key={doc.meta.slug}>
-                                                    <a
-                                                        href={buildDocsPath(doc.meta.slug)}
-                                                        onClick={(event) => {
-                                                            event.preventDefault();
-                                                            navigate({ docSlug: doc.meta.slug });
-                                                        }}
-                                                        // The description is a tooltip, so every guide fits on one screen.
-                                                        title={doc.meta.description || undefined}
-                                                        className={`group block border-l-2 px-3 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                        return (
+                            <section key={group.id} aria-labelledby={`docs-nav-${group.id}`}>
+                                <h3
+                                    id={`docs-nav-${group.id}`}
+                                    className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
+                                >
+                                    {t(group.label)}
+                                </h3>
+                                <ul
+                                    className={
+                                        group.nested
+                                            ? 'ml-2 space-y-1 border-l border-border pl-3'
+                                            : 'space-y-1'
+                                    }
+                                >
+                                    {groupDocs.map((doc) => {
+                                        const selected = doc.meta.slug === activeDoc.meta.slug;
+                                        return (
+                                            <li key={doc.meta.slug}>
+                                                <a
+                                                    href={buildDocsPath(doc.meta.slug)}
+                                                    onClick={(event) => {
+                                                        event.preventDefault();
+                                                        navigate({ docSlug: doc.meta.slug });
+                                                    }}
+                                                    // The description is a tooltip, so every guide fits on one screen.
+                                                    title={doc.meta.description || undefined}
+                                                    className={`group block border-l-2 px-3 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                                                        selected
+                                                            ? 'border-primary bg-muted text-foreground'
+                                                            : 'border-transparent text-foreground hover:border-border hover:bg-muted/60'
+                                                    }`}
+                                                    aria-current={selected ? 'page' : undefined}
+                                                >
+                                                    {/* Only the current page is bold, so the list stays light. */}
+                                                    <span
+                                                        className={`block text-sm ${
                                                             selected
-                                                                ? 'border-primary bg-muted text-foreground'
-                                                                : 'border-transparent text-foreground hover:border-border hover:bg-muted/60'
+                                                                ? 'font-semibold text-primary'
+                                                                : 'text-muted-foreground group-hover:text-foreground'
                                                         }`}
-                                                        aria-current={selected ? 'page' : undefined}
                                                     >
-                                                        {/* Only the current page is bold, so the list stays light. */}
-                                                        <span
-                                                            className={`block text-sm ${
-                                                                selected
-                                                                    ? 'font-semibold text-primary'
-                                                                    : 'text-muted-foreground group-hover:text-foreground'
-                                                            }`}
-                                                        >
-                                                            {doc.meta.title}
-                                                        </span>
-                                                    </a>
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                </section>
+                                                        {doc.meta.title}
+                                                    </span>
+                                                </a>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </section>
+                        );
+                    })}
+                </div>
+            </nav>
+
+            <aside
+                id="docs-headings-panel"
+                className={`${openMenu === 'headings' ? 'block' : 'hidden'} max-h-48 shrink-0 overflow-y-auto border-b border-border bg-card/70 px-4 py-2 lg:order-last lg:block lg:max-h-none lg:w-64 lg:border-b-0 lg:border-l lg:py-4`}
+            >
+                <nav aria-label={t('docs.currentHeadings')}>
+                    <h2 className="hidden text-sm font-semibold lg:block">
+                        {t('docs.onThisPage')}
+                    </h2>
+                    <div className="space-y-1 lg:mt-3">
+                        {activeDoc.toc.map((entry) => {
+                            const selected = entry.id === activeHeading;
+                            return (
+                                <a
+                                    key={entry.id}
+                                    href={buildDocsPath(activeDoc.meta.slug, entry.id)}
+                                    onClick={(event) => {
+                                        event.preventDefault();
+                                        navigate({
+                                            docSlug: activeDoc.meta.slug,
+                                            headingSlug: entry.id,
+                                        });
+                                    }}
+                                    className={`block rounded-md px-2 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                                        selected
+                                            ? 'bg-primary/10 text-primary'
+                                            : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                                    }`}
+                                    style={{ paddingLeft: `${8 + tocIndent(entry)}px` }}
+                                    aria-current={selected ? 'location' : undefined}
+                                >
+                                    {entry.title}
+                                </a>
                             );
                         })}
                     </div>
-                </div>
-            </nav>
+                </nav>
+            </aside>
 
             <main ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto" tabIndex={-1}>
                 <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:px-8">
@@ -296,49 +339,6 @@ export default function DocsPage() {
                     />
                 </div>
             </main>
-
-            <aside className="max-h-44 flex-shrink-0 overflow-y-auto border-t border-border bg-card/70 px-4 py-2 lg:max-h-none lg:w-64 lg:border-l lg:border-t-0 lg:py-4">
-                <nav aria-label={t('docs.currentHeadings')}>
-                    <MobileCollapsibleHeading
-                        title={t('docs.onThisPage')}
-                        panelId="docs-headings-panel"
-                        open={headingsOpen}
-                        onToggle={() => setHeadingsOpen((open) => !open)}
-                    />
-                    <div
-                        id="docs-headings-panel"
-                        className={`${headingsOpen ? 'block' : 'hidden'} lg:block`}
-                    >
-                        <div className="mt-3 space-y-1">
-                            {activeDoc.toc.map((entry) => {
-                                const selected = entry.id === activeHeading;
-                                return (
-                                    <a
-                                        key={entry.id}
-                                        href={buildDocsPath(activeDoc.meta.slug, entry.id)}
-                                        onClick={(event) => {
-                                            event.preventDefault();
-                                            navigate({
-                                                docSlug: activeDoc.meta.slug,
-                                                headingSlug: entry.id,
-                                            });
-                                        }}
-                                        className={`block rounded-md px-2 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
-                                            selected
-                                                ? 'bg-primary/10 text-primary'
-                                                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                                        }`}
-                                        style={{ paddingLeft: `${8 + tocIndent(entry)}px` }}
-                                        aria-current={selected ? 'location' : undefined}
-                                    >
-                                        {entry.title}
-                                    </a>
-                                );
-                            })}
-                        </div>
-                    </div>
-                </nav>
-            </aside>
         </div>
     );
 }

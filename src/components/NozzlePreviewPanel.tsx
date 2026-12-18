@@ -11,6 +11,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { InfoTip } from '@/components/ui/info-tip';
 import { NumberInput } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CollapsibleCard } from '@/components/CollapsibleCard';
@@ -581,9 +582,17 @@ export const NozzlePreviewPanel: React.FC<Props> = ({
             id="nozzle-preview"
             title={t('nozzlePreview.title')}
             subtitle={t('nozzlePreview.subtitle')}
+            actions={
+                <InfoTip
+                    label={t('printing:autoPaintTab.aboutSetting', {
+                        setting: t('nozzlePreview.title'),
+                    })}
+                >
+                    {t('nozzlePreview.cardHint')}
+                </InfoTip>
+            }
         >
-            <div className="space-y-2 outline-none" ref={cardBodyRef} tabIndex={-1}>
-                <p className="text-xs text-muted-foreground">{t('nozzlePreview.cardHint')}</p>
+            <div className="outline-none" ref={cardBodyRef} tabIndex={-1}>
                 <Button
                     ref={openButtonRef}
                     size="sm"

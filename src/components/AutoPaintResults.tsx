@@ -28,7 +28,7 @@ import { confidenceLabelMessage } from '../lib/calibration';
 import { translateMessage } from '../lib/runtimeMessages';
 import { formatColorSeparationStatus } from '../lib/colorSeparationStatus';
 import type { MessageTranslator } from '../lib/messageCode';
-import { RESULTS_SEPARATION_ID } from '../lib/previewPane';
+import { PREVIEW_PANE_IDS, RESULTS_SEPARATION_ID } from '../lib/previewPane';
 import { scrollToTopWithin } from '../lib/scrollWithin';
 import { useNextBestColorWorker } from '../hooks/useNextBestColorWorker';
 import type {
@@ -839,6 +839,84 @@ function FoldSection({
     );
 }
 
+function ResultsNavigation({ onNavigate }: { onNavigate: (id: string) => void }) {
+    const { t } = useTranslation('printing');
+    const [current, setCurrent] = React.useState<string>(SECTION_IDS.summary);
+    const requested = React.useRef<string | null>(null);
+    React.useEffect(() => {
+        const pane = document.getElementById(PREVIEW_PANE_IDS.results);
+        if (!pane) return;
+        const sections = Object.values(SECTION_IDS)
+            .reverse()
+            .map((id) => document.getElementById(id)!);
+        let lastScrollTop = pane.scrollTop;
+        const update = () => {
+            if (!pane.clientHeight) return;
+            if (pane.scrollTop < lastScrollTop) requested.current = null;
+            lastScrollTop = pane.scrollTop;
+            const top = pane.getBoundingClientRect().top + 24;
+            const atEnd = pane.scrollHeight - pane.clientHeight - pane.scrollTop <= 1;
+            // Several short sections may share the same final scroll position.
+            const target = requested.current && document.getElementById(requested.current);
+            if (atEnd && target && target.getBoundingClientRect().top >= top - 8) {
+                setCurrent(target.id);
+            } else if (atEnd && pane.scrollTop > 0) {
+                setCurrent(SECTION_IDS.details);
+            } else {
+                const active = sections.find(
+                    (section) => section.getBoundingClientRect().top <= top
+                );
+                setCurrent(active?.id ?? SECTION_IDS.summary);
+            }
+        };
+        const observer = new ResizeObserver(update);
+        observer.observe(pane);
+        sections.forEach((section) => observer.observe(section));
+        pane.addEventListener('scroll', update, { passive: true });
+        update();
+        return () => {
+            pane.removeEventListener('scroll', update);
+            observer.disconnect();
+        };
+    }, []);
+
+    const nav: Array<[string, string]> = [
+        [SECTION_IDS.summary, t('autoPaintResults.sectionSummary')],
+        [SECTION_IDS.nextStep, t('autoPaintResults.sectionNextStep')],
+        [SECTION_IDS.colors, t('autoPaintResults.sectionColors')],
+        [SECTION_IDS.zones, t('autoPaintResults.sectionTransitionZones')],
+        [SECTION_IDS.details, t('autoPaintResults.sectionDetails')],
+    ];
+    return (
+        <nav
+            className="sticky top-6 hidden w-40 flex-shrink-0 self-start @4xl:block"
+            aria-label={t('autoPaintResults.onThisPage')}
+        >
+            <div className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {t('autoPaintResults.onThisPage')}
+            </div>
+            <ul className="space-y-0.5">
+                {nav.map(([id, label]) => (
+                    <li key={id}>
+                        <button
+                            type="button"
+                            aria-current={current === id ? 'location' : undefined}
+                            onClick={() => {
+                                requested.current = id;
+                                setCurrent(id);
+                                onNavigate(id);
+                            }}
+                            className="w-full rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-[current=location]:bg-primary/10 aria-[current=location]:font-semibold aria-[current=location]:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                            {label}
+                        </button>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    );
+}
+
 /** Auto-paint results report shown in the right pane (M2 single-column layout, #122). */
 export default function AutoPaintResults({
     result,
@@ -894,13 +972,6 @@ export default function AutoPaintResults({
             if (target) scrollToTopWithin(target, 'smooth');
         });
     };
-    const nav: Array<[string, string]> = [
-        [SECTION_IDS.summary, t('autoPaintResults.sectionSummary')],
-        [SECTION_IDS.nextStep, t('autoPaintResults.sectionNextStep')],
-        [SECTION_IDS.colors, t('autoPaintResults.sectionColors')],
-        [SECTION_IDS.zones, t('autoPaintResults.sectionTransitionZones')],
-        [SECTION_IDS.details, t('autoPaintResults.sectionDetails')],
-    ];
     const kpis: Array<{ value: React.ReactNode; label: string }> = [
         {
             value: `${qualityPercent}%`,
@@ -932,27 +1003,7 @@ export default function AutoPaintResults({
     return (
         <div className="@container" data-testid="autopaint-results">
             <div className="mx-auto flex max-w-5xl gap-8 px-4 py-6 @lg:px-6">
-                <nav
-                    className="sticky top-6 hidden w-40 flex-shrink-0 self-start @4xl:block"
-                    aria-label={t('autoPaintResults.onThisPage')}
-                >
-                    <div className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        {t('autoPaintResults.onThisPage')}
-                    </div>
-                    <ul className="space-y-0.5">
-                        {nav.map(([id, label]) => (
-                            <li key={id}>
-                                <button
-                                    type="button"
-                                    onClick={() => scrollTo(id)}
-                                    className="w-full rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                >
-                                    {label}
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                </nav>
+                <ResultsNavigation onNavigate={scrollTo} />
 
                 <div className="min-w-0 max-w-3xl flex-1 space-y-6">
                     <section id={SECTION_IDS.summary} className="scroll-mt-4 space-y-3">
