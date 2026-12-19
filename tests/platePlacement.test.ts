@@ -80,6 +80,7 @@ function assertCenteredOnPlate(bounds: PlacedBounds, label: string) {
     near((bounds.minY + bounds.maxY) / 2, 110, 'Y center');
     // Inside the U1's printable area (0.5..270.5, 1..271).
     assert.ok(bounds.minX >= 0.5 && bounds.minY >= 1, `${label} starts on the plate`);
+    assert.ok(bounds.maxX <= 270.5 && bounds.maxY <= 271, `${label} ends on the plate`);
     assert.ok(bounds.minZ >= 0, `${label} sits on the bed`);
 }
 
@@ -105,6 +106,33 @@ test('a model too wide to center keeps a margin from the plate origin', async ()
     assert.deepEqual(platePlacement({ minX: 0, maxX: 250, minY: 0, maxY: 40 }), {
         x: 10,
         y: 90,
+    });
+});
+
+test('near-bed-size 3MFs fit the U1 on both axes without resizing or moving Z', async () => {
+    for (const [width, depth] of [
+        [265, 40],
+        [40, 265],
+        [270, 270],
+        [260.5, 269.5],
+    ]) {
+        const root = new THREE.Group();
+        root.add(box(width, depth, -30, 5));
+        const bounds = await placedBounds(await exportObjectTo3MFBlob(root));
+        assert.ok(bounds.minX >= 0.5 && bounds.maxX <= 270.5, JSON.stringify(bounds));
+        assert.ok(bounds.minY >= 1 && bounds.maxY <= 271, JSON.stringify(bounds));
+        assert.equal(bounds.maxX - bounds.minX, width);
+        assert.equal(bounds.maxY - bounds.minY, depth);
+        assert.equal(bounds.minZ, 0);
+        assert.equal((bounds.minX + bounds.maxX) / 2, width === 40 ? 110 : 135.5);
+        assert.equal((bounds.minY + bounds.maxY) / 2, depth === 40 ? 110 : 136);
+    }
+});
+
+test('larger printers keep the original margin for models beyond the U1 bed', () => {
+    assert.deepEqual(platePlacement({ minX: -5, maxX: 275, minY: 0, maxY: 310 }), {
+        x: 15,
+        y: 10,
     });
 });
 
