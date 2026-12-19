@@ -132,6 +132,9 @@ jobs:
                   script: |
                       const fs = require('node:fs');
 
+                      const tagName = process.env.GITHUB_REF_NAME || context.ref.replace('refs/tags/', '');
+                      const version = tagName.replace(/^v/, '');
+                      const debName = `Kromacut_${version}_amd64.deb`;
                       const installationNotes = `## Installation
 
                       **macOS:**
@@ -152,7 +155,7 @@ jobs:
                       **Linux:**
                       1. Download the .AppImage or .deb file
                       2. For AppImage: chmod +x Kromacut*.AppImage && ./Kromacut*.AppImage
-                      3. For Debian/Ubuntu: sudo dpkg -i kromacut*.deb
+                      3. For Debian/Ubuntu: sudo dpkg -i ${debName}
                       4. AppImages from this release include update information for compatible tools such as AppImageUpdate. The matching .AppImage.zsync asset enables delta downloads; it is not an installer. Older AppImages without update information need a one-time manual download. Kromacut's built-in update notification still opens the release page.`;
 
                       function getChangelogEntry(changelog, tagName) {
@@ -176,7 +179,6 @@ jobs:
                           return '';
                       }
 
-                      const tagName = process.env.GITHUB_REF_NAME || context.ref.replace('refs/tags/', '');
                       const changelog = fs.readFileSync('CHANGELOG.md', 'utf8');
                       const changelogEntry = getChangelogEntry(changelog, tagName);
                       const changelogNotes = changelogEntry
@@ -190,26 +192,36 @@ jobs:
                           per_page: 100
                       });
                       const draftRelease = releases.find(r => r.draft && r.tag_name === tagName);
-                      if (draftRelease) {
-                          const assets = await github.paginate(github.rest.repos.listReleaseAssets, {
-                              owner: context.repo.owner,
-                              repo: context.repo.repo,
-                              release_id: draftRelease.id,
-                              per_page: 100
-                          });
-                          const appImageName = `Kromacut_${tagName.replace(/^v/, '')}_amd64.AppImage`;
-                          for (const name of [appImageName, `${appImageName}.zsync`]) {
-                              if (!assets.some(asset => asset.name === name && asset.state === 'uploaded' && asset.size > 0)) {
-                                  throw new Error(`Refusing to publish without AppImage update asset: ${name}`);
-                              }
-                          }
-                          await github.rest.repos.updateRelease({
-                              owner: context.repo.owner,
-                              repo: context.repo.repo,
-                              release_id: draftRelease.id,
-                              draft: false,
-                              body: releaseBody
-                          });
-                      } else {
-                          core.warning(`No draft release found for ${tagName}.`);
+                      if (!draftRelease) {
+                          throw new Error(`No draft release found for ${tagName}.`);
                       }
+                      const assets = await github.paginate(github.rest.repos.listReleaseAssets, {
+                          owner: context.repo.owner,
+                          repo: context.repo.repo,
+                          release_id: draftRelease.id,
+                          per_page: 100
+                      });
+                      const appImageName = `Kromacut_${version}_amd64.AppImage`;
+                      const required = [
+                          `Kromacut_${version}_aarch64.dmg`,
+                          `Kromacut_${version}_x64.dmg`,
+                          `Kromacut_${version}_x64-setup.exe`,
+                          `Kromacut_${version}_windows_x64_offline-setup.exe`,
+                          debName,
+                          `Kromacut-${version}-1.x86_64.rpm`,
+                          appImageName,
+                          `${appImageName}.zsync`,
+                      ];
+                      const missing = required.filter(name => !assets.some(asset =>
+                          asset.name === name && asset.state === 'uploaded' && asset.size > 0
+                      ));
+                      if (missing.length) {
+                          throw new Error(`Missing or incomplete release assets: ${missing.join(', ')}`);
+                      }
+                      await github.rest.repos.updateRelease({
+                          owner: context.repo.owner,
+                          repo: context.repo.repo,
+                          release_id: draftRelease.id,
+                          draft: false,
+                          body: releaseBody
+                      });

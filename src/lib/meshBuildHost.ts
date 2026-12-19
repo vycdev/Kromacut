@@ -12,9 +12,27 @@ import { workerErrorFields } from './messageError.ts';
 import { exportMeshFromPart } from './modelPartMesh.ts';
 import {
     modelBuildSettings,
+    type MeshImagePort,
     type MeshWorkerRequest,
     type MeshWorkerResponse,
 } from './meshWorkerProtocol.ts';
+import type { RgbaRowSource } from './png.ts';
+
+/** PNG passes read sequentially, so there is at most one outstanding request on this port. */
+function remoteImage({ width, height, port }: MeshImagePort): RgbaRowSource {
+    return {
+        width,
+        height,
+        readRows(y, rows) {
+            return new Promise<Uint8ClampedArray>((resolve, reject) => {
+                const fail = () => reject(new Error('Could not read the model image'));
+                port.onmessageerror = fail;
+                port.onmessage = ({ data }) => (data ? resolve(data) : fail());
+                port.postMessage({ y, rows });
+            });
+        },
+    };
+}
 
 export type MeshWorkerPost = (message: MeshWorkerResponse, transfer?: Transferable[]) => void;
 
@@ -153,7 +171,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
     }
 
     async function exportModel(request: Extract<MeshWorkerRequest, { type: 'export' }>) {
-        const { id } = request;
+        const { id, sourceImage } = request;
         const progress = throttled<number>((value) =>
             post({ type: 'exportProgress', id, progress: value })
         );
@@ -171,7 +189,10 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
             } else {
                 const model: ExportModel = {
                     meshes,
-                    sourceImage: request.sourceImage ?? undefined,
+                    sourceImage:
+                        sourceImage && 'port' in sourceImage
+                            ? remoteImage(sourceImage)
+                            : (sourceImage ?? undefined),
                 };
                 if (retained?.buildId === request.buildId) {
                     model.buildExportMeshes = retained.buildExportMeshes;
@@ -180,7 +201,7 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
                 }
                 blob = await exportModelTo3MFBlob(model, {
                     ...request.options,
-                    ...(request.sourceImage === null ? { sourceImage: null } : {}),
+                    ...(sourceImage === null ? { sourceImage: null } : {}),
                     onProgress: (value) => progress.push(value),
                     onZipProgress: (value) => zip.push(value),
                 });
@@ -190,6 +211,8 @@ export function createMeshBuildHost(post: MeshWorkerPost, options: MeshBuildHost
             post({ type: 'exported', id, blob, ...(stlStats ? { stlStats } : {}) });
         } catch (error) {
             post({ type: 'error', id, ...workerErrorFields(error) });
+        } finally {
+            if (sourceImage && 'port' in sourceImage) sourceImage.port.close();
         }
     }
 

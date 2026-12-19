@@ -8,16 +8,19 @@ export interface RgbaImage {
     data: Uint8Array | Uint8ClampedArray;
 }
 
+type RgbaBand = Uint8Array | Uint8ClampedArray;
+
 /**
  * An image read a band of rows at a time, so a large one never has to exist
  * whole in memory. `readRows(y, rows)` returns rows `[y, y + rows)` as
  * straight 8-bit RGBA, `rows * width * 4` bytes. Callers ask for bands in
- * top-to-bottom order and never hold more than one at a time.
+ * top-to-bottom order and never hold more than one at a time. Worker exports
+ * can fetch each band asynchronously from the page.
  */
 export interface RgbaRowSource {
     width: number;
     height: number;
-    readRows(y: number, rows: number): Uint8Array | Uint8ClampedArray;
+    readRows(y: number, rows: number): RgbaBand | Promise<RgbaBand>;
 }
 
 export type RgbaPixels = RgbaImage | RgbaRowSource;
@@ -85,13 +88,13 @@ export function isRgbaRowSource(source: unknown): source is RgbaRowSource {
 }
 
 /** Reads an in-memory image through the row interface, without copying. */
-export function imageRowSource(image: RgbaImage): RgbaRowSource {
+export function imageRowSource(image: RgbaImage) {
     const { width, height, data } = image;
     return {
         width,
         height,
         readRows: (y, rows) => data.subarray(y * width * 4, (y + rows) * width * 4),
-    };
+    } satisfies RgbaRowSource;
 }
 
 /** The pixels as a row source, or null if they are neither form. */
@@ -120,18 +123,24 @@ function bandReader(source: RgbaRowSource) {
     return {
         /** Whether reading row `y` will fetch a new band. */
         needsBand: (y: number) => y >= bandEnd,
-        row(y: number): Uint8Array | Uint8ClampedArray {
+        *row(y: number): Generator<Promise<void>, RgbaBand, void> {
             if (y < bandStart) throw new Error('Image rows must be read in order');
             if (y >= bandEnd) {
                 const rows = Math.min(rowsPerBand, height - y);
                 const next = source.readRows(y, rows);
+                if (next instanceof Promise) {
+                    yield next.then((pixels) => {
+                        band = pixels;
+                    });
+                } else {
+                    band = next;
+                }
                 if (
-                    !(next instanceof Uint8Array || next instanceof Uint8ClampedArray) ||
-                    next.length !== rows * rowBytes
+                    !(band instanceof Uint8Array || band instanceof Uint8ClampedArray) ||
+                    band.length !== rows * rowBytes
                 ) {
                     throw new Error(`Image rows ${y}-${y + rows} are not RGBA pixels`);
                 }
-                band = next;
                 bandStart = y;
                 bandEnd = y + rows;
             }
@@ -142,13 +151,13 @@ function bandReader(source: RgbaRowSource) {
 }
 
 /** Whether every pixel is opaque, reading the source a band at a time. */
-function* scanOpaque(source: RgbaRowSource): Generator<void, boolean, void> {
+function* scanOpaque(source: RgbaRowSource): Generator<Promise<void> | number, boolean, void> {
     const reader = bandReader(source);
     for (let y = 0; y < source.height; y++) {
         const fresh = y > 0 && reader.needsBand(y);
-        const row = reader.row(y);
+        const row = yield* reader.row(y);
         for (let i = 3; i < row.length; i += 4) if (row[i] !== 255) return false;
-        if (fresh) yield;
+        if (fresh) yield 0;
     }
     return true;
 }
@@ -227,17 +236,26 @@ function drain<T>(parts: Generator<unknown, T, void>): T {
     for (;;) {
         const step = parts.next();
         if (step.done) return step.value;
+        if (step.value instanceof Promise) {
+            // A synchronous caller cannot consume the pending read, including a rejection.
+            void step.value.catch(() => {});
+            throw new Error('Use an asynchronous PNG encoder or thumbnail for asynchronous rows');
+        }
     }
 }
 
 /** Runs a generator to the end, giving the page a turn at each yield. */
 async function drainAsync<T>(
-    parts: Generator<number | void, T, void>,
+    parts: Generator<number | void | Promise<void>, T, void>,
     onStep?: (fraction: number) => void
 ): Promise<T> {
     for (;;) {
         const step = parts.next();
         if (step.done) return step.value;
+        if (step.value instanceof Promise) {
+            await step.value;
+            continue;
+        }
         if (typeof step.value === 'number') onStep?.(step.value);
         await new Promise((resolve) => setTimeout(resolve, 0));
     }
@@ -258,21 +276,10 @@ function* pngParts(
     source: RgbaRowSource,
     emit: (bytes: Uint8Array) => void,
     options: PngWriteOptions
-): Generator<number, void, void> {
+): Generator<number | Promise<void>, void, void> {
     const { width, height } = source;
     const level = options.level ?? defaultPngLevel(width, height);
-    let opaque = options.opaque;
-    if (opaque === undefined) {
-        const scan = scanOpaque(source);
-        for (;;) {
-            const step = scan.next();
-            if (step.done) {
-                opaque = step.value;
-                break;
-            }
-            yield 0;
-        }
-    }
+    const opaque = options.opaque ?? (yield* scanOpaque(source));
     const bpp = opaque ? 3 : 4;
     const stride = width * bpp;
 
@@ -315,7 +322,7 @@ function* pngParts(
     let bytesSinceYield = 0;
 
     for (let y = 0; y < height; y++) {
-        const row = reader.row(y);
+        const row = yield* reader.row(y);
         if (opaque) {
             for (let s = 0, d = 0; s < row.length; s += 4, d += 3) {
                 if (row[s + 3] !== 255) {
@@ -422,7 +429,10 @@ export interface FittedImage {
  * Scales the source into a square, reading it a band at a time from the top,
  * and notes whether it was fully opaque. Yields after each new band.
  */
-function* fitParts(source: RgbaRowSource, size: number): Generator<void, FittedImage, void> {
+function* fitParts(
+    source: RgbaRowSource,
+    size: number
+): Generator<void | Promise<void>, FittedImage, void> {
     if (!Number.isInteger(size) || size < 1) throw new Error(`Invalid thumbnail size: ${size}`);
     const { width, height } = source;
     const scale = Math.min(size / width, size / height);
@@ -446,7 +456,7 @@ function* fitParts(source: RgbaRowSource, size: number): Generator<void, FittedI
         for (let j = 0; j < wy.length; j++) {
             const y = sy0 + j;
             if (y > 0 && reader.needsBand(y)) yield;
-            const row = reader.row(y);
+            const row = yield* reader.row(y);
             if (opaque && y >= scanned) {
                 for (let i = 3; i < row.length; i += 4) {
                     if (row[i] !== 255) {
@@ -487,7 +497,7 @@ function* fitParts(source: RgbaRowSource, size: number): Generator<void, FittedI
     if (opaque && scanned < height) {
         for (let y = scanned; y < height && opaque; y++) {
             if (y > 0 && reader.needsBand(y)) yield;
-            const row = reader.row(y);
+            const row = yield* reader.row(y);
             for (let i = 3; i < row.length; i += 4) {
                 if (row[i] !== 255) {
                     opaque = false;
@@ -514,7 +524,7 @@ export function fitImageToSquare(pixels: RgbaPixels, size: number): RgbaImage {
  * the source was fully opaque, so a later PNG encode needn't check again.
  */
 export function fitImageToSquareAsync(pixels: RgbaPixels, size: number): Promise<FittedImage> {
-    let parts: Generator<void, FittedImage, void>;
+    let parts: Generator<void | Promise<void>, FittedImage, void>;
     try {
         parts = fitParts(sourceOrThrow(pixels, 'Thumbnail source'), size);
     } catch (err) {

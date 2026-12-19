@@ -16,7 +16,7 @@ import {
     KROMACUT_SOURCE_IMAGE,
 } from '../lib/export3mf';
 import { exportObjectToStlBlob } from '../lib/exportStl';
-import type { RgbaImage, RgbaRowSource } from '../lib/png';
+import type { RgbaRowSource } from '../lib/png';
 import {
     buildModelMeshes,
     modelStlUnavailable,
@@ -288,14 +288,6 @@ function canvasSourceImage(canvas: HTMLCanvasElement): RgbaRowSource {
     };
 }
 
-/** The canvas pixels for a 3MF export in the mesh worker, or null when they can't be read. */
-function canvasPixels(canvas: HTMLCanvasElement): RgbaImage | null {
-    const { width, height } = canvas;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (!context || width <= 0 || height <= 0) return null;
-    return { width, height, data: context.getImageData(0, 0, width, height).data };
-}
-
 /**
  * Exports a model the mesh worker built, in the worker. If the worker is gone, a model with
  * preview parts only is written on the page from its meshes instead.
@@ -333,7 +325,7 @@ function workerModelExporter(
                         options,
                         onProgress: options.onProgress,
                         onZipProgress: options.onZipProgress,
-                        sourceImage: options.sourceImage === null ? null : canvasPixels(canvas),
+                        sourceImage: options.sourceImage === null ? null : canvasSourceImage(canvas),
                     }),
                 () => exportObjectTo3MFBlob(modelGroup, options)
             ),

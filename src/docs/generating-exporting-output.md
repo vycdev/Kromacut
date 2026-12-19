@@ -52,7 +52,7 @@ Successful **Multi-head** builds also offer only 3MF, because STL can't carry th
 
 **Per-region stacks** relief builds also offer only 3MF, because each color has its own stack and the model contains one object per filament. A relief build that fell back to the shared filament sequence still offers STL.
 
-Every 3MF also stores the 2D image the model was built from, with your edits and reduced colors, as a full-size lossless PNG at `Metadata/kromacut-source.png`. A 3MF is a ZIP archive: open it with an archive tool, or copy it and rename the copy to end in `.zip`, to take the image out. A smaller copy of the image is the file's preview, so file browsers that show 3MF thumbnails and slicers such as Bambu Studio and Orca-based slicers can show the artwork instead of a blank model. A slicer that saves the project again may replace that preview with its own render and leave the PNG out, so keep the 3MF that Kromacut exported if you want the image.
+When you export an image as a 3MF, Kromacut tries to save the edited 2D image with its reduced colors as a full-size lossless PNG at `Metadata/kromacut-source.png`. If the image cannot be read or embedded, you can still export the model without the PNG. A 3MF is a ZIP archive: open it with an archive tool, or copy it and rename the copy to end in `.zip`, to take the image out. A smaller copy of the image is the file's preview, so file browsers that show 3MF thumbnails and slicers such as Bambu Studio and Orca-based slicers can show the artwork instead of a blank model. A slicer that saves the project again may replace that preview with its own render and leave the PNG out, so keep the 3MF that Kromacut exported if you want the image.
 
 ## Print instructions
 

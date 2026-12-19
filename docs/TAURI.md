@@ -55,12 +55,13 @@ The GitHub Actions workflow will automatically build native applications for:
 
 - **macOS**: Apple Silicon (M1/M2/M3) and Intel
 - **Windows**: x64 NSIS setup installer, plus an offline NSIS setup installer with the WebView2 offline installer embedded
-- **Linux**: AppImage and .deb package
+- **Linux**: AppImage, .deb and .rpm packages
 
-All artifacts are attached to a draft GitHub release. The publication job waits for all native
-builds and the AppImage metadata checks before publishing it. Check that every platform completed
-successfully and that the published downloads match the version; local web tests alone do not
-verify all native installers.
+All artifacts are attached to a draft GitHub release. After the native builds and AppImage
+metadata checks, the publication job requires a draft for the exact tag. It checks that both
+macOS disk images, both Windows installers, the Debian and RPM packages, the AppImage and its
+zsync file have finished uploading with the expected versioned names and nonzero sizes. A missing
+or incomplete upload stops publication. Verify the installers on their target platforms.
 
 ### Website and update-feed ordering
 

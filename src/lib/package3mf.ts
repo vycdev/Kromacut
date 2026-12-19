@@ -49,6 +49,8 @@ export function baseProjectSettings(
 const PLATE_CENTER_MM = 110;
 /** Gap to the plate origin for a model too large to center at {@link PLATE_CENTER_MM}. */
 const PLATE_MARGIN_MM = 10;
+/** Snapmaker Orca's U1 profile has 270 mm of travel from (0.5, 1). */
+const U1_SPAN_MM = 270;
 
 /** XY extent of a model, in mm. */
 export interface PlateBounds {
@@ -70,21 +72,28 @@ export function addPlatePoint(bounds: PlateBounds, x: number, y: number): void {
     if (y > bounds.maxY) bounds.maxY = y;
 }
 
-function plateAxisOffset(min: number, max: number): number {
+function plateAxisOffset(min: number, max: number, u1Start: number): number {
     if (!Number.isFinite(min) || !Number.isFinite(max)) return 0;
+    // Match the image mesh's five decimal places. At the exact bed limit a rounding
+    // error in the span or translation can put one edge outside the printable area.
+    const span = Number((max - min).toFixed(5));
+    const clearance = (U1_SPAN_MM - span) / 2;
+    if (clearance >= 0 && u1Start + clearance < PLATE_MARGIN_MM) {
+        return Number((u1Start + clearance - min).toFixed(5));
+    }
     const center = Math.max(PLATE_CENTER_MM, (max - min) / 2 + PLATE_MARGIN_MM);
     return Number((center - (min + max) / 2).toFixed(4));
 }
 
 /**
  * Build-item translation that puts the model on the plate: its XY center at
- * {@link PLATE_CENTER_MM}, or its corner {@link PLATE_MARGIN_MM} from the origin when it
- * is too large for that. Z is unchanged, so layer heights stay on the print grid.
+ * {@link PLATE_CENTER_MM}, or a margin from the origin for larger models, reduced
+ * near the U1 bed limits. Z is unchanged, so layer heights stay on the print grid.
  */
 export function platePlacement(bounds: PlateBounds): { x: number; y: number } {
     return {
-        x: plateAxisOffset(bounds.minX, bounds.maxX),
-        y: plateAxisOffset(bounds.minY, bounds.maxY),
+        x: plateAxisOffset(bounds.minX, bounds.maxX, 0.5),
+        y: plateAxisOffset(bounds.minY, bounds.maxY, 1),
     };
 }
 

@@ -453,6 +453,58 @@ describe('mesh build client', () => {
         client.dispose();
     });
 
+    test('3MF requests bounded canvas bands and survives a read failure on either pass', async (t) => {
+        const { parts } = await workerBuild(await prepare('blocks.png'));
+        const client = createMeshBuildClient(() => new FakeWorker() as unknown as Worker);
+        t.after(() => client.dispose());
+        const width = 16384;
+        const height = 65;
+        const data = new Uint8ClampedArray(width * height * 4).fill(255);
+        data[width * 64 * 4] = 33;
+        const job = { buildId: 1, format: '3mf' as const, parts };
+        const expected = await threeMfEntries(
+            await client.export({
+                ...job,
+                sourceImage: { width, height, data: data.slice() },
+            })
+        );
+        const requests: [number, number][] = [];
+        const exportRows = async (failAt?: number) => {
+            requests.length = 0;
+            return threeMfEntries(
+                await client.export({
+                    ...job,
+                    sourceImage: {
+                        width,
+                        height,
+                        readRows(y, rows) {
+                            requests.push([y, rows]);
+                            if (requests.length === failAt)
+                                throw new RangeError('canvas read failed');
+                            return data.subarray(y * width * 4, (y + rows) * width * 4);
+                        },
+                    },
+                })
+            );
+        };
+        assert.deepEqual(await exportRows(), expected);
+        assert.deepEqual(requests, [
+            [0, 64],
+            [64, 1],
+            [0, 64],
+            [64, 1],
+        ]);
+        t.mock.method(console, 'warn', () => {});
+        const withoutImage = await threeMfEntries(
+            await client.export({ ...job, sourceImage: null })
+        );
+        assert.deepEqual(await exportRows(1), withoutImage);
+        const partial = await exportRows(4);
+        assert.ok(expected['Metadata/kromacut-source.png']);
+        delete expected['Metadata/kromacut-source.png'];
+        assert.deepEqual(partial, expected, 'a late failure keeps the thumbnails and the model');
+    });
+
     test('build steps arrive as message codes', async () => {
         const build = await prepare('blocks.png');
         const client = createMeshBuildClient(() => new FakeWorker() as unknown as Worker);

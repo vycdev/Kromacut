@@ -31,7 +31,7 @@ const testFiles = findTestFiles(testsRoot).sort((a, b) =>
 
 if (process.argv.includes('--parallel')) {
     // One process per test file, several at a time (`npm run test:parallel`, `test:quick`). The
-    // files share no state, so results match the serial run; `npm test` stays serial for CI.
+    // files share no state. CI uses test:parallel and npm test runs the same files serially.
     const concurrency = Math.max(1, Math.min(8, availableParallelism() - 1));
     const result = spawnSync(
         process.execPath,

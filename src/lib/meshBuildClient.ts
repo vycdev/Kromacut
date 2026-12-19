@@ -13,13 +13,14 @@ import type {
 } from './modelBuild.ts';
 import {
     meshWorkerSettings,
+    type MeshImagePort,
     type MeshWorker3mfOptions,
     type MeshWorkerBuildSummary,
     type MeshWorkerRequest,
     type MeshWorkerResponse,
 } from './meshWorkerProtocol.ts';
 import { errorFromWorker } from './messageError.ts';
-import type { RgbaImage } from './png.ts';
+import type { RgbaImage, RgbaPixels, RgbaRowSource } from './png.ts';
 import { createWorkerClient } from './workerClient.ts';
 import { isOutOfMemoryError } from './failureMessage.ts';
 
@@ -49,7 +50,7 @@ export interface MeshWorkerExport {
     parts: ModelMeshPart[];
     options?: Export3MFOptions;
     /** The image a 3MF stores and makes thumbnails from; null leaves it out. */
-    sourceImage?: RgbaImage | null;
+    sourceImage?: RgbaPixels | null;
     onProgress?: (progress: number) => void;
     onZipProgress?: (progress: { percent: number; currentFile?: string | null }) => void;
 }
@@ -68,6 +69,25 @@ export interface MeshBuildClient {
     /** Lets the worker drop what it keeps for a build's export. */
     release(buildId: number): void;
     dispose(): void;
+}
+
+/** Each message is one request for a bounded band, never a queue of the whole canvas. */
+function serveImageRows(image: RgbaRowSource): MessageChannel {
+    const channel = new MessageChannel();
+    const port = channel.port1;
+    port.onmessage = async ({ data: { y, rows } }) => {
+        try {
+            const pixels = await image.readRows(y, rows);
+            // Clone only this band. A source can reuse its buffer on the second pass.
+            port.postMessage(
+                pixels.byteLength === pixels.buffer.byteLength ? pixels : pixels.slice()
+            );
+        } catch (error) {
+            console.warn('3MF export: could not read canvas rows', error);
+            port.postMessage(null);
+        }
+    };
+    return channel;
 }
 
 /** Why a build stopped without a result: a newer build or {@link MeshBuildClient.cancel}. */
@@ -170,7 +190,7 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
         },
         cancel,
         async export(job) {
-            // Callbacks stay here; the image goes separately, its pixels transferred.
+            // Callbacks stay here. Only the worker knows when the PNG encoder needs more rows.
             const options = job.options
                 ? (Object.fromEntries(
                       Object.entries(job.options).filter(
@@ -178,7 +198,16 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                       )
                   ) as MeshWorker3mfOptions)
                 : undefined;
+            let channel: MessageChannel | undefined;
+            let sourceImage: MeshImagePort | RgbaImage | null | undefined;
             try {
+                const image = job.sourceImage;
+                if (image && 'readRows' in image) {
+                    channel = serveImageRows(image);
+                    sourceImage = { width: image.width, height: image.height, port: channel.port2 };
+                } else {
+                    sourceImage = image;
+                }
                 return await client.request<Blob>(
                     // The parts are copied: the preview keeps showing them.
                     (id) => ({
@@ -188,10 +217,12 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                         format: job.format,
                         parts: job.parts,
                         options,
-                        sourceImage: job.sourceImage,
+                        sourceImage,
                     }),
                     {
-                        transfer: job.sourceImage ? [job.sourceImage.data.buffer] : [],
+                        transfer: sourceImage
+                            ? ['port' in sourceImage ? sourceImage.port : sourceImage.data.buffer]
+                            : [],
                         handle: (message) => {
                             switch (message.type) {
                                 case 'exportProgress':
@@ -213,6 +244,9 @@ export function createMeshBuildClient(createWorker: () => Worker): MeshBuildClie
                 );
             } catch (error) {
                 return unavailable(error);
+            } finally {
+                channel?.port1.close();
+                channel?.port2.close();
             }
         },
         release(buildId) {
