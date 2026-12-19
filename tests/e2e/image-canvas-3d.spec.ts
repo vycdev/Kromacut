@@ -156,6 +156,40 @@ async function expectExportedLayers(page: Page) {
     }
 }
 
+test('@smoke a failed canvas read leaves a printable worker 3MF without dangling image references', async ({
+    page,
+}) => {
+    await prepare(page);
+    await importFixture(page, 8);
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    await page.getByRole('tab', { name: 'Manual', exact: true }).click();
+    await expectLayers(page);
+    // Fail only after the build, when the mesh worker requests the optional artwork.
+    const warnings: string[] = [];
+    page.on('console', (message) => {
+        if (message.type() === 'warning') warnings.push(message.text());
+    });
+    await page.evaluate(() => {
+        const original = CanvasRenderingContext2D.prototype.getImageData;
+        CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+            if (args[2] === 32 && args[3] === 32) throw new RangeError('canvas read failed');
+            return original.apply(this, args);
+        };
+    });
+    const { bytes } = await downloadModelFile(page, '3mf');
+    expect(warnings.some((warning) => warning.includes('could not read canvas rows'))).toBe(true);
+    const zip = await JSZip.loadAsync(bytes);
+    expect(zip.file(/\.png$/)).toHaveLength(0);
+    expect(await zip.file('_rels/.rels')!.async('string')).not.toContain('thumbnail');
+    expect(await zip.file('Metadata/model_settings.config')!.async('string')).not.toContain(
+        'thumbnail_file'
+    );
+    const meshes = (await read3mfModelXml(bytes)).match(/<mesh>[\s\S]*?<\/mesh>/g)!;
+    expect(meshes).toHaveLength(2);
+    for (const mesh of meshes)
+        expect(inspectMeshIntegrity(parse3mfMeshXml(mesh)).isValid).toBe(true);
+});
+
 for (const bits of [8, 16]) {
     for (const fallback of [false, true]) {
         test(`@smoke shared ${bits}-bit profiled pixels preserve manual 3D layers and exported regions (${fallback ? 'img fallback' : 'bitmap'})`, async ({

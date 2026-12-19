@@ -42,6 +42,13 @@ export interface MeshWorkerBuildSummary {
     exportsSolids: boolean;
 }
 
+/** The worker requests one band at a time from the immutable canvas on the page. */
+export interface MeshImagePort {
+    width: number;
+    height: number;
+    port: MessagePort;
+}
+
 export type MeshWorkerRequest =
     | {
           type: 'build';
@@ -62,7 +69,7 @@ export type MeshWorkerRequest =
           parts: ModelMeshPart[];
           options?: MeshWorker3mfOptions;
           /** The image the 3MF stores and makes thumbnails from; null leaves it out. */
-          sourceImage?: RgbaImage | null;
+          sourceImage?: RgbaImage | MeshImagePort | null;
       }
     /** Drop what the worker keeps for a build's export. */
     | { type: 'release'; buildId: number };
