@@ -74,14 +74,14 @@ export function addPlatePoint(bounds: PlateBounds, x: number, y: number): void {
 
 function plateAxisOffset(min: number, max: number, u1Start: number): number {
     if (!Number.isFinite(min) || !Number.isFinite(max)) return 0;
-    const span = max - min;
-    // Share the remaining clearance between both edges when the usual margin is
-    // too wide. Keep the original placement for prints that require a larger bed.
-    const margin =
-        span <= U1_SPAN_MM
-            ? Math.min(PLATE_MARGIN_MM, u1Start + (U1_SPAN_MM - span) / 2)
-            : PLATE_MARGIN_MM;
-    const center = Math.max(PLATE_CENTER_MM, span / 2 + margin);
+    // Match the image mesh's five decimal places. At the exact bed limit a rounding
+    // error in the span or translation can put one edge outside the printable area.
+    const span = Number((max - min).toFixed(5));
+    const clearance = (U1_SPAN_MM - span) / 2;
+    if (clearance >= 0 && u1Start + clearance < PLATE_MARGIN_MM) {
+        return Number((u1Start + clearance - min).toFixed(5));
+    }
+    const center = Math.max(PLATE_CENTER_MM, (max - min) / 2 + PLATE_MARGIN_MM);
     return Number((center - (min + max) / 2).toFixed(4));
 }
 

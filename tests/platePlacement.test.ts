@@ -127,6 +127,12 @@ test('near-bed-size 3MFs fit the U1 on both axes without resizing or moving Z', 
         assert.equal((bounds.minX + bounds.maxX) / 2, width === 40 ? 110 : 135.5);
         assert.equal((bounds.minY + bounds.maxY) / 2, depth === 40 ? 110 : 136);
     }
+    // At exactly 270 mm there is no clearance for rounding the translation.
+    // Subtracting these Y coordinates gives 270.00000000000006 in binary.
+    assert.deepEqual(
+        platePlacement({ minX: 0.12345, maxX: 270.12345, minY: -781.9998, maxY: -511.9998 }),
+        { x: 0.37655, y: 782.9998 }
+    );
 });
 
 test('larger printers keep the original margin for models beyond the U1 bed', () => {
